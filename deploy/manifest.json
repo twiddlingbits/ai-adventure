@@ -1,8 +1,11 @@
 {
   "manifest_version": 1,
+  "application": "11e548f4-8eb4-4338-beac-8830da30ddcb",
   "services": [],
   "region": "usa",
   "egress": [],
-  "audience": { "kind": "public" },
+  "audience": {
+    "kind": "public"
+  },
   "packages": []
 }
