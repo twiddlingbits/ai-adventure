@@ -1,0 +1,114 @@
+{
+  "title": "The Last Tram",
+  "premise": "You're a traveler in a mountain tram station trying to get home.",
+  "voice": "Dry, observant and helpful. Keep replies short and lead with what just happened.",
+  "mode": "Classic",
+  "startRoom": "waiting-room",
+  "rooms": [
+    {
+      "id": "waiting-room",
+      "name": "Waiting room",
+      "description": "You're alone in the waiting room of a mountain tram station.",
+      "view": {
+        "distant": "Outside, the last tram sits across a ravine.",
+        "docked": "Outside, the last tram waits at the platform.",
+        "departed": "The ravine is quiet again."
+      },
+      "details": "A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM.",
+      "approach": "The platform door stands open to the east.",
+      "routes": [{ "id": "east", "to": "platform", "label": "East to platform", "aliases": ["east", "e", "platform", "outside"] }]
+    },
+    {
+      "id": "platform",
+      "name": "Platform",
+      "description": "The platform hangs over a steep ravine.",
+      "view": {
+        "distant": "The last tram sits across the gorge.",
+        "docked": "The last tram waits at the platform with its doors open.",
+        "departed": "The last tram has left the station."
+      },
+      "details": "A signal box is bolted to the railing. It has a round brass slot and a fixed bell beside it.",
+      "approach": "The waiting room is west.",
+      "routes": [{ "id": "west", "to": "waiting-room", "label": "West to waiting room", "aliases": ["west", "w", "waiting room", "inside", "back"] }]
+    }
+  ],
+  "objects": [
+    {
+      "id": "bench",
+      "name": "Bench",
+      "aliases": ["seat"],
+      "room": "waiting-room",
+      "actions": ["examine"],
+      "examination": "The slats are worn smooth by people waiting for a ride home."
+    },
+    {
+      "id": "notice",
+      "name": "Notice",
+      "aliases": ["sign", "noticeboard"],
+      "room": "waiting-room",
+      "actions": ["examine"],
+      "examination": "OUT OF HOURS — SIGNAL FROM THE PLATFORM."
+    },
+    {
+      "id": "token",
+      "name": "Brass token",
+      "aliases": ["token", "coin", "fare"],
+      "room": "waiting-room",
+      "actions": ["examine", "take", "drop"],
+      "examination": "The brass token bears a tiny tram emblem.",
+      "fact": "The brass token bears a tiny tram emblem."
+    },
+    {
+      "id": "box",
+      "name": "Signal box",
+      "aliases": ["box", "slot", "brass slot"],
+      "room": "platform",
+      "actions": ["examine", "insert"],
+      "examination": "A tiny tram emblem is stamped above the round brass slot. Below it, an inscription reads:",
+      "fact": "A tiny tram emblem is stamped above the slot on the signal box.",
+      "clue": "One fare. Two rings."
+    },
+    {
+      "id": "bell",
+      "name": "Bell",
+      "aliases": ["chime"],
+      "room": "platform",
+      "actions": ["examine", "ring"],
+      "examination": "The bell is fixed beside the signal box. Its handle is cold enough to make you reconsider gloves."
+    },
+    {
+      "id": "tram",
+      "name": "Last tram",
+      "aliases": ["tram", "car", "cable car"],
+      "room": "platform",
+      "actions": ["board"],
+      "examination": ""
+    }
+  ],
+  "fare": {
+    "item": "token",
+    "slot": "box",
+    "initialDescription": "A brass token glints beneath the bench.",
+    "accepted": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free.",
+    "fit": "The slot and token look about the same size.",
+    "paidDetail": "The signal box has accepted the fare and the bell is ready."
+  },
+  "signal": {
+    "object": "bell",
+    "threshold": 2,
+    "unpaid": "The bell gives a dry click. Beside it, the round brass slot is empty.",
+    "partial": "The bell's note echoes across the ravine.",
+    "arrived": "The tram glides up to the platform and opens its doors."
+  },
+  "departure": {
+    "object": "tram",
+    "early": "The tram is still across the ravine. You need it at the platform before you can board.",
+    "ending": "You step aboard. The doors fold shut and the tram carries you out over the ravine toward home."
+  },
+  "objectives": {
+    "start": "Call and board the last tram",
+    "arrived": "Board the tram",
+    "won": "Journey complete"
+  },
+  "accents": ["The mountain air is cold and still.", "The valley gives every small sound room to travel."]
+}
