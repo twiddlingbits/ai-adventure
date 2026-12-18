@@ -1,0 +1,16 @@
+body {
+  margin: 0;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  background: #101714;
+  color: #a0e7b3;
+  font: 1rem/1.5 ui-monospace, monospace;
+}
+
+h1 {
+  margin: 0;
+  color: #fff4d6;
+  font-size: clamp(2rem, 7vw, 5rem);
+  letter-spacing: -0.06em;
+}

@@ -1,0 +1,9 @@
+node_modules/
+deploy/client/
+dist/
+.env*
+!.env.example
+*.log
+*.local
+.turnzero/
+.tzteam/

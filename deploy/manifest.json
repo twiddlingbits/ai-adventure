@@ -1,0 +1,8 @@
+{
+  "manifest_version": 1,
+  "services": [],
+  "region": "usa",
+  "egress": [],
+  "audience": { "kind": "public" },
+  "packages": []
+}
