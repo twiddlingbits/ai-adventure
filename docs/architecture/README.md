@@ -1,0 +1,32 @@
+# Architecture rules
+
+Use these rules when planning, reviewing or changing the system. They describe the intended dependencies as the game grows. The starter currently builds the browser and the health handler.
+
+## The engine runs on its own
+
+The engine must be able to play an adventure without the website, Turn Zero, a database or a live model. A local test supplies a story, scripted model responses and in-memory state. The hosted backend supplies real services through the same small interfaces.
+
+| Component | Owns | Boundary |
+| --- | --- | --- |
+| Engine | Game state, legal actions, Game Master briefings and adventure validation | Never import the browser, hosting code, a provider SDK or a specific built-in adventure into the engine. |
+| Adventures | Story definitions, clues, conditions and consequences | The caller loads the selected story. Changing the required bell count and its clue changes only adventure data. |
+| Backend | HTTP, access checks, persistence and calls to the AI provider | Pass the engine only the facts and services it needs. Keep HTTP and credentials here. |
+| Website | The prompt, transcript and player-visible state | Send intent and display confirmed results. Share only browser-safe contracts. Never bundle the full story or private state. |
+| Authoring | Creator guides, templates, validation and playtesting tools | Reuse the engine's format and behavior. Never depend on a player's hosted save. |
+
+**From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
+
+## The deployment package has its own layout
+
+Run builds from the repository root. [Turn Zero's function routing](https://turnzero.ai/cloud/guides/deploy-functions/) makes every file under the deployment's `functions/` significant. Keep route handlers separate from shared code.
+
+| Source | Packaged destination | When |
+| --- | --- | --- |
+| `web/` | `deploy/client/` | Starter |
+| `backend/functions/` | `deploy/functions/` | Starter |
+| `engine/`, selected adventure definitions and backend helpers | `deploy/lib/engine/`, `deploy/lib/adventures/` and `deploy/lib/backend/` | As introduced from Step 1 |
+| `backend/migrations/` | `deploy/migrations/` | When hosted storage is introduced |
+
+Keep `deploy/manifest.json` under version control. Keep generated output out of Git. Verify that packaged imports resolve and the [packaging checks](../../tests/packaging.test.mjs) list exactly the intended routes. Never copy the entire source tree into a release.
+
+Keep component tests near their code. Put cross-component and packaging tests in `tests/`. Add shared build utilities under `scripts/` when the package commands need them.

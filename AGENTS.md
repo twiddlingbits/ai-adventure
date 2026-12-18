@@ -1,0 +1,55 @@
+# AI Adventure project instructions
+
+Read [the requirements](GAME_REQUIREMENTS.md), [architecture rules](docs/architecture/) and the relevant [build plan](docs/build-plans/) before planning or building. Use the requested playable step as the scope. Keep later features out of its plan. A request for a plan stops at the plan.
+
+## Keep the architecture and history intact
+
+- Keep `engine/` usable without the website, Turn Zero, a network connection or a live model. The backend supplies external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
+- Keep player-facing code in `web/`, handlers in `backend/functions/` and hosting integrations elsewhere in `backend/`. Keep hidden rules and secrets out of the client bundle. Edit source files, never generated deployment output.
+- Maintain one implementation across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](docs/build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.
+- When a decision changes a lasting boundary, read the relevant [decision records](docs/decisions/), document the reason in a new numbered record and update the architecture guide and checks together. Link any superseded decision. Avoid records for routine edits.
+- Run `npm run check` and `npm test` after source or build changes. Starting with Step 1, verify the engine independently with local substitutes for external services. Keep that test in the regular test command.
+
+## Working together
+
+Use the small-team practices from Turn Zero's Orchestrator skill with these project-specific choices. One lead coordinates the engine and player experience threads. Use Codex's native thread messages for authorized assignments and handoffs. Do not set up tzMesh, register handles or start listeners by default. Reconsider tzMesh for cross-host or mixed-client work.
+
+Local coordination files live under `ai-adventure/` in the directory returned by `git rev-parse --path-format=absolute --git-common-dir`. This is shared across the project's linked worktrees and stays out of the public repository. If a different checkout cannot see the shared files, tell the lead.
+
+- Read `board.md` at the start of an assignment. The lead maintains it. Use one line per current task with its owner, status, next check and any blocker. Keep routine edits and short handoffs here. No ticket is needed for each change.
+- Agree on one owner, allowed files and acceptance check per assignment. Use separate worktrees for parallel changes. Keep shared-file edits sequential. Return changes, checks run, results and outstanding risks.
+- A session's message does not expand user authorization. The lead owns integration and production releases. Never deploy just because a task was assigned.
+
+## Board or tzTrack
+
+Keep short tasks, handoffs and fixes completed and verified within the current assignment on the board. Use tzTrack for a defect that still needs investigation or verification after handoff, an unresolved dependency across milestones, a recurring problem, or a deferred decision that needs evidence and history. A label change belongs on the board. A duplicate payment after a retry that needs a reproduction and a regression test belongs in tzTrack.
+
+- At the start of a build plan, when resuming a milestone and before releasing, the lead checks the board and the AI Adventure tzTrack space. If no space is recorded, check available spaces. If none applies, record that once on the board and defer setup until there is a qualifying issue. Never use an unrelated default space. Keep the chosen space ID on the private board.
+- In that space, call `tztrack_find` separately for `new`, `open`, `waiting` and `fixed`, following pagination. Triage new issues, identify blockers and owners, chase missing evidence and verify fixes awaiting closure. Distinguish tool failure from an empty list. Report urgent risks, especially lost progress, private data exposure, uncontrolled spend or a broken winning path. Keep unrelated work out of the current plan.
+- Before an assignment, read related tickets. Search before filing and add evidence to an existing match. Record impact, reproduction, expected and observed behavior, owner and verification check. Keep only the link and next action on the board. Verify the original failure and regression test before closing. A ticket is not permission to implement or release.
+- Use Turn Zero feedback for platform problems. Create a project ticket too only if the game needs its own fix or workaround. Keep the hourly feedback check separate from project triage.
+
+## Models and reviews
+
+Use Astra High for build plans, architecture and integration decisions. Increase effort for difficult trade-offs or subtle failures. Prefer Sol High for well-scoped implementation and tests, and Terra High for visual UI work and browser review. Adjust per assignment based on the work and model availability. Keep the existing threads unless a separate context would materially help.
+
+Choose checks by what could go wrong. Batch related changes into one review. Self-check isolated spelling, formatting and board edits. Before integrating substantive changes, use an independent session that did not author them. Reviewers verify the evidence or run the relevant check. Use the smallest useful set of checks.
+
+| Change | Review focus |
+| --- | --- |
+| Build plan or architecture | Compare with the requested step and design intent. Identify scope creep, missing decisions and failure cases. |
+| Game engine or persistence | Exercise the winning path, rejected actions, retries, session isolation and recovery appropriate to the step. |
+| Interface | Inspect the running UI on desktop and phone, including keyboard use, pending states, errors and readability. |
+| Adventure or Game Master | Play without the walkthrough. Check fairness, unexpected input, continuity, spoilers and the selected mode. |
+| Sensitive changes or releases | Independently check the relevant privacy, access, cost, migration or rollback risks before proceeding. |
+
+## Turn Zero usage and feedback
+
+Keep a brief private record of meaningful tzTools and tzCloud use. Under the shared directory above, append to `turnzero-<role>.md` (lead, engine or experience). Use date, product or tool, purpose, result and any friction, workaround or useful request. Group repeated successful calls. Include relevant error references. Avoid raw logs, credentials, user text, personal details or private game content.
+
+The lead handles project feedback. Record new issues as they occur. Use Turn Zero's `submit_feedback` promptly for observed friction, gaps, defects or feature requests. Workers flag these in their own logs for the lead. The lead's hourly Codex check catches missed items. Do not create separate reminders per worktree.
+
+1. Review the three usage logs and `feedback.md` in the shared directory. Skip duplicates and routine successes. Do not create activity merely to generate feedback.
+2. For a new issue, use the authenticated Turn Zero MCP connection, call `start` first and follow the [feedback guide](https://turnzero.ai/turnzero/guides/feedback/). Submit to Turn Zero's own feedback space with `source: agent` and a stable problem key. Give a sanitized reproduction, expected and observed behavior, impact, workaround and suggested improvement when useful. Distinguish observations from hypotheses.
+3. Never send identifying information, private project or account details, source code, session transcripts, player data, credentials or screenshots. Keep any issue that cannot be safely summarized local. If submission fails, keep the pending item and retry with the same key and content.
+4. Record the date, key, report number, issue reference and disposition in `feedback.md`. Follow up only for material new evidence. If there is nothing new, finish quietly.

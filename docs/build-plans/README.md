@@ -1,0 +1,21 @@
+# Build plans
+
+Each milestone preserves the plan we reviewed and, once completed, the results we observed. The [game requirements](../../GAME_REQUIREMENTS.md#playable-build-steps) define scope. Plans and results may contain solutions.
+
+| Step | Milestone | Status | Record |
+| --- | --- | --- | --- |
+| 01 | The Last Tram | Plan reviewed, implementation pending | [Plan](01-the-last-tram/PLAN.md) |
+| 02 | Short cave | Proposed | |
+| 03 | The Hollow That Answers | Proposed | |
+| 04 | Short rescue | Proposed | |
+| 05 | A Matter of Some Gravity | Proposed | |
+| 06 | Return to the village | Proposed | |
+| 07 | Public text release | Proposed | |
+| 08 | Guided creation | Proposed | |
+| 09 | Illustrated play | Proposed | |
+
+## Preserve each milestone
+
+1. When planning starts, create `NN-short-name/PLAN.md` and link it here. Keep product code in its permanent component directories.
+2. Record what was built in `RESULTS.md` beside the plan. Include changes from the plan, checks and playtest evidence, observed model performance and cost where applicable, unresolved issues and lessons for the next step. Exclude private transcripts, credentials and identifying details.
+3. Link the results here with the implementation commit or tag. Keep the original plan so readers can compare intent with what shipped. Use Git to retrieve the code at that milestone.

@@ -1,0 +1,7 @@
+# Adventure authoring
+
+This area is for people creating interactive stories and the AI assistants helping them. A creator should be able to describe an experience, play the result and ask for revisions without learning TypeScript or JSON.
+
+When [public authoring](../GAME_REQUIREMENTS.md#step-7-public-text-release) is in scope, keep Markdown guides for tzDocs in `guides/`, starter files in `templates/`, and small examples of individual mechanics in `examples/`. Complete playable stories live in [adventures](../adventures/).
+
+Future tools should reuse the engine's format checks and local play capabilities. [Guided creation](../GAME_REQUIREMENTS.md#step-8-guided-creation) can add tools and an optional MCP integration as needed.

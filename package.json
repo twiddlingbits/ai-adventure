@@ -7,9 +7,11 @@
     "dev": "vite",
     "check": "tsc --noEmit && tsc -p tsconfig.functions.json --noEmit",
     "build": "tsc --noEmit && tsc -p tsconfig.functions.json && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "npm run build && node --test tests/packaging.test.mjs"
   },
   "devDependencies": {
+    "turnzero": "0.60.53",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }

@@ -2,9 +2,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
-    "rootDir": "functions",
+    "rootDir": "backend/functions",
     "outDir": "deploy/functions",
     "types": []
   },
-  "include": ["functions"]
+  "include": ["backend/functions"]
 }

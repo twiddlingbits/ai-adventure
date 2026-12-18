@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  build: { outDir: "deploy/client" },
+  root: "web",
+  build: { outDir: "../deploy/client", emptyOutDir: true },
 });
