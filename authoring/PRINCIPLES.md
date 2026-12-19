@@ -94,6 +94,7 @@ Before revising a puzzle, write down what the creator wants the player to experi
 | Miss the clue. Stop after one paid ring. Inspect the mechanism, read the writing and return later. | There is a lead to investigate. The clue is accurate. Looking and travelling preserve the first ring. The extra glint appears just once. |
 | Branch from the same position. Try “Pay”, “Could I pay?”, “I say ‘pay’” and “Pay with a card”. | Only the first spends the token. Compare inventory, the actual reply and what the player has learned. |
 | Try a near miss for each broad action alias, such as “give it a rest” alongside “give it two dings”. | Only the intentional signal should advance the count. Require enough of a phrase to distinguish the two. |
+| Send an object someplace the adventure cannot represent. Compare dropping a key at your feet with throwing it across a river. | Never quietly substitute the nearest legal action. If the throw cannot be made, keep the key in the bag. Check both the next room description and inventory. Avoid narrating that the player changed their mind. |
 | Try a creative shortcut and a plausible mistake. | In Classic, respect the written constraints. In Adaptive, allow another valid method when the goal permits it. Test the consequences later, such as climbing the hill with a lid tied shut. |
 | Leave, restore or undo where supported, then try again. | Check ownership, memories, clues and the ending. A restored ally should know only what they witnessed on this path. |
 

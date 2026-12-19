@@ -16,6 +16,75 @@ const route = [
   'Hop aboard.',
 ];
 
+test('an interpreter cannot replace a throw across a gap with a local drop', async () => {
+  const ready = await progress(['take token', 'east']);
+  const drop = {
+    async interpret() {
+      return { kind: 'action', verb: 'drop', target: 'token' };
+    },
+  };
+  for (const text of [
+    'throw the token over the railing',
+    'drop my coin into the gorge',
+    'throw my token down the gorge',
+  ]) {
+    const turn = await play(adventure, ready, text, drop);
+    assert.match(turn.reply, /still have the brass token/);
+    assert.deepEqual(turn.state, ready);
+    const look = await play(adventure, turn.state, 'look', scriptedGM);
+    assert.doesNotMatch(look.reply, /token/);
+    assert.deepEqual(scene(adventure, turn.state).inventory, ['Brass token']);
+  }
+  for (const text of ['drop the token here', 'put down the token', 'toss my coin onto the floor']) {
+    const local = await play(adventure, ready, text, drop);
+    assert.equal(local.state.positions.token.kind, 'floor');
+  }
+});
+
+test('a repeated action keeps its explicit count when the interpreter omits the argument', async () => {
+  const paid = await progress(['get token', 'east', 'pay']);
+  const noCount = {
+    async interpret() {
+      return { kind: 'action', verb: 'ring', target: 'bell' };
+    },
+  };
+  const once = await play(adventure, paid, 'ring', noCount);
+  const twice = await play(adventure, paid, 'ring twice.', noCount);
+  assert.equal(once.state.counters.calls, 1);
+  assert.equal(twice.state.counters.calls, 2);
+  assert.equal(scene(adventure, twice.state).objective, 'Board the tram');
+});
+
+test('inventory shortcuts use confirmed state, even when the model is unavailable', async () => {
+  const offline: GameMaster = {
+    async interpret() {
+      throw new Error('Unexpected model call');
+    },
+  };
+  const empty = initialState(adventure);
+  const held = await progress(['get token']);
+  for (const command of ['i', 'inv', '  InV  ', 'INVENTORY']) {
+    assert.deepEqual(await play(adventure, empty, command, offline), {
+      state: empty,
+      reply: 'You are carrying nothing.',
+    });
+    assert.deepEqual(await play(adventure, held, command, offline), {
+      state: held,
+      reply: 'You are carrying Brass token.',
+    });
+  }
+  assert.equal(
+    (
+      await play(adventure, held, 'I drop the token', {
+        async interpret() {
+          return { kind: 'action', verb: 'drop', target: 'token' };
+        },
+      })
+    ).state.positions.token.kind,
+    'floor',
+  );
+});
+
 test('an overeager interpreter cannot spend the token for a question, condition or quotation', async () => {
   const ready = await progress(route.slice(0, 3));
   const overeager = { interpret: async () => ({ kind: 'action', verb: 'insert', target: 'box' }) };

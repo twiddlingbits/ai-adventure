@@ -310,10 +310,12 @@ Accept terse commands such as **N**, **I**, **X MAP** and **LOOK**, ordinary sen
 | Observe | Look, examine, search, listen, smell, read or ask a question. “Could I open it?” checks feasibility. “Open it” attempts the action. |
 | Act | Move, enter, climb, take, drop, wear, give, put, unlock, light, combine, use, wait or try an adventure-specific action. **TAKE ALL** reports exceptions. |
 | Talk | Address a character, ask, lie, negotiate, offer a trade, enlist help or answer a riddle in context. |
-| Orient | **HELP** offers spoiler-free examples. **INVENTORY**, **EXITS**, **GOALS** and **JOURNAL** show known facts and discoveries. **HINT** is optional. |
+| Orient | **HELP** offers spoiler-free examples. **INVENTORY** (also **I** and **INV**), **EXITS**, **GOALS** and **JOURNAL** show known facts and discoveries. **HINT** is optional. |
 | Manage | **SAVE**, **RESTORE**, **UNDO**, **RESTART** and **QUIT** work independently of the narrator. Confirm before discarding progress. “Restart the clock” acts on a clock. |
 
 Ask before guessing among materially different targets, quantities or outcomes, especially when a mistake would destroy a useful object. Keep the question open for a short answer, cancellation or replacement command. From Step 3, attempt a short sequence in order, stopping at an obstacle, danger, warning, ambiguity or ending. Keep completed steps and say where play stopped. A new player decision is required before proceeding past a warning.
+
+**Sequence test for Step 3.** Place a loose token beside a payment slot. “Pick up the coin, then feed it into the slot” expresses an order. Offer a choice in Step 2A. In Step 3, check the second action against the result of the first. An inaccessible coin prevents both actions. A blocked slot leaves the collected coin in the bag. A successful sequence transfers the same coin once. Undo returns it to its original location.
 
 Only actions designated by the adventure advance time. Reading, thinking, interface commands, asking for clarification, connection failures and closing the browser never advance the world. Explain countdowns and their stakes. Avoid unwinnable random events, obligatory guesswork and quiet dead ends. An indispensable item must be recoverable, replaceable or lead to an explicit failure with a way back.
 

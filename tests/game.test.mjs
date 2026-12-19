@@ -203,7 +203,7 @@ test("a failed interpretation leaves no action and a lost commit acknowledgement
 });
 
 test("turn seven failures preserve the request and recover exactly once", async () => {
-  for (const failure of ["model_timeout", "invalid_reply", "lost_commit"]) {
+  for (const failure of ["model_timeout", "invalid_reply", "reply_truncated", "lost_commit"]) {
     const store = memoryStore();
     let injected = false;
     let observations = 0;
@@ -225,7 +225,7 @@ test("turn seven failures preserve the request and recover exactly once", async 
             observations++;
             if (!injected && failure !== "lost_commit") {
               injected = true;
-              if (failure === "model_timeout") throw new TurnError("model_timeout");
+              if (failure === "model_timeout" || failure === "reply_truncated") throw new TurnError(failure);
               return { kind: "action", verb: "invented", won: true };
             }
           }

@@ -211,10 +211,14 @@ async function submit(settings: Settings, key: string, command: Command) {
           : error instanceof Error && error.name === "InvalidProposal"
             ? "invalid_reply"
             : "gateway";
-    diagnostic(phase, category);
+    diagnostic(
+      phase,
+      error instanceof Error && error.name === "InvalidProposal" ? "invalid_proposal" : category,
+    );
     const messages: Record<string, string> = {
       model_timeout: "The Game Master took too long. Nothing changed. Try again.",
       provider_refusal: "The Game Master could not respond. Nothing changed. Try again.",
+      reply_truncated: "The Game Master's reply was cut short. Nothing changed. Try again.",
       invalid_reply: "The Game Master's reply could not be understood. Nothing changed. Try again.",
       gateway: "The Game Master is unavailable. Nothing changed. Try again.",
       uncertain_commit: "We couldn't confirm your move. Retry to check the result.",

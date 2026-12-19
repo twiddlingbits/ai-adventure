@@ -24,7 +24,7 @@ test("gateway failures have safe categories and a failed reaction never repeats 
     ],
     ["provider_refusal", () => Response.json({ promptFeedback: { blockReason: "SAFETY" } })],
     ["provider_refusal", () => Response.json({ candidates: [{ finishReason: "SAFETY" }] })],
-    ["invalid_reply", () => Response.json({ candidates: [{ finishReason: "MAX_TOKENS" }] })],
+    ["reply_truncated", () => Response.json({ candidates: [{ finishReason: "MAX_TOKENS" }] })],
     ["invalid_reply", () => new Response("private")],
   ];
   for (const [category, respond] of cases) {
@@ -53,7 +53,21 @@ test("live prompts use the current briefing and keep private puzzle rules out of
     assert.doesNotMatch(systemInstruction.parts[0].text, /tram|token|bell|fare|ravine/i);
     const prompt = JSON.parse(contents[0].parts[0].text);
     assert.doesNotMatch(JSON.stringify(prompt), /One fare\. Two rings\.|"requires"|"effect"|"limit"/);
-    if (n === 1) assert.equal(prompt.briefing.visit, 1);
+    if (n === 0) {
+      const [schema, question, clarification] = generationConfig.responseJsonSchema.anyOf;
+      assert.equal(clarification.properties.verb, undefined);
+      assert.equal(question.properties.verb, undefined);
+      assert.equal(schema.additionalProperties, false);
+      assert.equal(schema.properties.argument, undefined);
+      assert.ok(schema.properties.verb.enum.includes("insert"));
+      assert.ok(schema.properties.target.enum.includes("east"));
+      assert.ok(!schema.properties.target.enum.includes("box"));
+      assert.equal(clarification.properties.options.items.additionalProperties, false);
+      assert.ok(generationConfig.maxOutputTokens >= 1024);
+    } else {
+      assert.equal(generationConfig.responseJsonSchema, undefined);
+      assert.equal(prompt.briefing.visit, 1);
+    }
     const answer =
       n++ === 0 ? { kind: "action", verb: "move", target: "east" } : { outcome: "succeeded", line: "" };
     return Response.json({

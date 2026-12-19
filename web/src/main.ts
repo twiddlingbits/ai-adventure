@@ -7,6 +7,7 @@ const transcript = $("#transcript"),
   form = $<HTMLFormElement>("#command-form"),
   notice = $("#notice"),
   retryArea = $<HTMLElement>("#retry-area"),
+  editMove = $<HTMLButtonElement>("#edit-move"),
   send = $<HTMLButtonElement>("#send"),
   playAgain = $<HTMLButtonElement>("#play-again");
 const inviteDialog = $<HTMLDialogElement>("#invite-dialog"),
@@ -107,8 +108,13 @@ function setBusy(value: boolean) {
 async function dispatch(request: Request) {
   if (busy) return;
   setBusy(true);
+  editMove.hidden = true;
   const move = showMove(request);
-  notice.textContent = move ? "" : request.action === "start" ? "Opening the adventure…" : "The story is unfolding…";
+  notice.textContent = move
+    ? ""
+    : request.action === "start"
+      ? "Opening the adventure…"
+      : "The story is unfolding…";
   try {
     const response = await fetch("/api/game", {
       method: "POST",
@@ -146,11 +152,16 @@ async function dispatch(request: Request) {
       if (response.status >= 500) {
         pending = request;
         retryArea.hidden = false;
-        retryArea.querySelector("p")!.textContent =
-          data.category &&
-          ["model_timeout", "provider_refusal", "invalid_reply", "gateway"].includes(data.category)
-            ? "Retry your move when you are ready."
-            : "Retry the same move to check its result.";
+        // Editing starts a new request. Only offer it after a confirmed rejection.
+        const rejected =
+          request.action === "submit" &&
+          ["model_timeout", "provider_refusal", "invalid_reply", "reply_truncated", "gateway"].includes(
+            data.category ?? "",
+          );
+        editMove.hidden = !rejected;
+        retryArea.querySelector("p")!.textContent = rejected
+          ? "Retry this move or change what you typed."
+          : "Retry the same move to check its result.";
         notice.textContent = `${data.error || "We couldn't confirm your move. Retry to check the result."}${data.reference ? ` Reference: ${data.reference}.` : ""}`;
         return;
       }
@@ -235,7 +246,7 @@ form.addEventListener("submit", (event) => {
     help.showModal();
     return;
   }
-  if (/^inventory$/i.test(text)) {
+  if (/^(i|inv|inventory)$/i.test(text)) {
     input.value = "";
     notice.textContent = `Inventory: ${game.scene.inventory.join(", ") || "Empty"}.`;
     return;
@@ -261,6 +272,15 @@ playAgain.addEventListener("click", () => {
 $("#confirm-restart").addEventListener("click", () => {
   restart.close();
   if (game) void dispatch(request("restart"));
+});
+editMove.addEventListener("click", () => {
+  if (busy || editMove.hidden || pending?.action !== "submit") return;
+  pending = undefined;
+  retryArea.hidden = true;
+  notice.textContent = "";
+  setBusy(false);
+  input.focus();
+  input.select();
 });
 $("#retry").addEventListener("click", () => {
   if (pending) void dispatch(pending);

@@ -363,6 +363,16 @@ kbd {
 .dialog-action {
   padding: 16px 20px;
 }
+#edit-move {
+  margin: 6px 0 0 6px;
+  padding-inline: 12px;
+  background: transparent;
+  border: 1px solid #d1bd83;
+  color: #d1bd83;
+}
+#edit-move:hover {
+  background: #25362a;
+}
 .play-again {
   margin-top: 16px;
   scroll-margin-bottom: 24px;

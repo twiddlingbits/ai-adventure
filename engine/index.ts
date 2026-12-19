@@ -9,6 +9,7 @@ import { clarifyUse, mentions, normalized } from './gm/scripted.ts';
 export { initialState, scene } from './core/game.ts';
 export type { GameState } from './core/game.ts';
 export type { Adventure } from './format/adventure.ts';
+export { standard as standardVerbs } from './format/adventure.ts';
 export type {
   Action,
   Briefing,
@@ -33,8 +34,10 @@ export async function play(
       return {
         state,
         reply:
-          'Classic mode follows the adventure’s rules. Try one action in your own words. For example, type LOOK, ask what you can see, or say which way you want to go. INVENTORY shows what you carry. RESTART offers a new run.',
+          'Classic mode follows the adventure’s rules. Try one action in your own words. For example, type LOOK, ask what you can see, or say which way you want to go. INVENTORY (or INV or I) shows what you carry. RESTART offers a new run.',
       };
+    case 'I':
+    case 'INV':
     case 'INVENTORY': {
       const inventory = scene(adventure, state).inventory;
       return {
@@ -78,7 +81,21 @@ export async function play(
   // For explicit offers, match the named item and destination against the scene.
   if (!choice && proposal.kind === 'action') {
     const { verb, item } = proposal;
+    // Dropping an item here is not a substitute for sending it elsewhere.
+    const directed = /\b(?:throw|toss|hurl|fling|over|into|across|off|through|away|beyond)\b/i;
+    const local = /\b(?:here|at my feet|on(?:to)? the (?:floor|ground))\s*[.!]?$/i;
+    if (verb === 'drop' && directed.test(command) && !local.test(command)) {
+      const id = proposal.target;
+      const held = before.objects.find((o) => o.id === id && state.positions[o.id].kind === 'held');
+      if (held) return { state, reply: `You can't send it there. You still have the ${held.name.toLowerCase()}.` };
+    }
     const interaction = adventure.interactions.find((i) => i.id === verb);
+    // Preserve an explicit repetition when the model identifies the right
+    // action but omits its optional count. Never infer a puzzle threshold.
+    if (interaction?.effect.type === 'advance' && proposal.count === undefined) {
+      const repeat = normalized(command).match(/\b(once|twice|thrice)$/)?.[1];
+      if (repeat) proposal = { ...proposal, count: ['once', 'twice', 'thrice'].indexOf(repeat) + 1 };
+    }
     if (interaction?.effect.type === 'store') {
       const effect = interaction.effect;
       const words = normalized(command);
