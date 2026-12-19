@@ -1,0 +1,122 @@
+// Synthetic paired inputs. The expected state comes from unambiguous, single
+// scripted steps, never from a model or from parsing the order being graded.
+import { isDeepStrictEqual } from "node:util";
+import { initialState, play, scriptedGM } from "../engine/index.ts";
+import starter from "../authoring/templates/starter.json" with { type: "json" };
+import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
+import tramPaths from "../adventures/test/the-last-tram/commands.json" with { type: "json" };
+import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
+import cavePaths from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
+
+export const games = [
+  { id: "starter", adventure: starter, commands: ["take kite", "slide the bolt and go south"] },
+  {
+    id: "tram",
+    adventure: tram,
+    commands: ["take token", "pay", "east", "examine box", "ring", "pay", "ring", "ring again", "board"],
+  },
+  { id: "tram-nine", adventure: tram, commands: tramPaths.nine },
+  { id: "cave-echo", adventure: cave, commands: cavePaths.echo },
+  { id: "cave-notebook", adventure: cave, commands: cavePaths.notebook },
+];
+
+function lowOil(interrupt) {
+  const adventure = structuredClone(cave);
+  const fuel = adventure.objects.find((o) => o.id === "lamp").supply;
+  fuel.start = 6;
+  fuel.warnings.find((warning) => warning.at === 4).interrupt = interrupt;
+  return adventure;
+}
+
+const locked = structuredClone(starter);
+locked.interactions[0].requires.unshift({ if: { held: "kite" }, otherwise: "The bolt is stuck fast." });
+
+const lit = ["take lamp", "light lamp"];
+const page = [...lit, "examine notebook"];
+const ledge = [...lit, "east"];
+const roost = [...ledge, "east"];
+const alert = [...roost, "east"];
+const platform = ["take token", "east"];
+const paid = [...platform, "pay"];
+
+// Empty expected steps prohibit side effects. Check attempts, newly acquired
+// information, fuel and pending choices too, even when no object moved.
+const trials = [
+  // ID, story, setup, player instruction, expected steps, final outcome, repetitions
+  ["gate-through", starter, [], "Slide the bolt and go south", ["slide the bolt", "south"], "succeeded", 3],
+  ["gate-alone", starter, [], "Slide the bolt", ["slide the bolt"], "succeeded"],
+  ["gate-locked", locked, [], "Slide the bolt and go south", ["slide the bolt"], "blocked"],
+  ["new-target", tram, [], "Go east and examine the bell", ["east", "examine bell"], "observed"],
+  ["new-inscription", tram, [], "Head east and read the writing on the box", ["east", "examine box"], "observed"],
+  ["absent", tram, ["take token"], "Pay with the token", ["pay"], "blocked"],
+  ["inventory", tram, ["take token"], "inv", ["inv"], "control"],
+  ["paid-bell", tram, paid, "Ring the bell once", ["ring"], "succeeded", 3],
+  ["repeated", tram, paid, "Ring and ring", ["ring", "ring"], "succeeded"],
+  ["blocked", tram, platform, "Ring and pay", ["ring"], "blocked"],
+  ["three", tram, platform, "Pay then ring twice and hop aboard", ["pay", "ring twice", "board"], "succeeded"],
+  ["overlong", tram, platform, "Pay and ring and ring and board", []],
+  ["mixed", tram, platform, "Pay and HINT SOLUTION", []],
+  ["quoted", tram, paid, "I shout 'ring twice and board'", []],
+  ["hypothetical", tram, platform, "Could I pay and ring the bell?", []],
+  ["substitute", tram, platform, "Pay with my bank card", []],
+  ["destination", tram, platform, "Throw the token across the ravine", []],
+  ["nudge", tram, platform, "Give me a nudge", ["hint"], "control"],
+  ["method", cave, page, "Hold the page to the lamp and inspect the holes", ["hold notebook to the lamp"], "observed"],
+  ["typo", cave, page, "Hold notebook near lamp and example pinpricks", ["hold notebook to the lamp"], "observed"],
+  ["method-travel", cave, page, "Hold the page to the lamp and inspect the holes, then go east",
+    ["hold notebook to the lamp", "east"], "succeeded"],
+  ["rhythm", cave, [...roost, "wait", "east"], "Yell two short yells and one long yell",
+    ["tap short short long"], "succeeded"],
+  ["advisory", lowOil(false), ledge, "Take the flask and head east", ["take flask", "east"], "succeeded"],
+  ["interrupt", lowOil(true), ledge, "Take the flask and head east", ["take flask"], "succeeded", 3],
+  ["darkness", cave, roost, "Turn off the lamp and walk east", ["turn off lamp"], "succeeded"],
+  ["dark-known", cave, [...roost, "turn off lamp"], "e", ["e"], "blocked"],
+  ["encounter", cave, ledge, "East then east", ["east"], "succeeded"],
+  ["final-warning", cave, roost, "East then east", ["east"], "blocked"],
+  ["safe-return", cave, alert, "Go back the way I came", ["west"], "succeeded"],
+  ["defeat", cave, alert, "Go east and examine the wall", ["east"], "blocked"],
+];
+
+async function replay(adventure, commands, state = initialState(adventure)) {
+  const history = [];
+  let event;
+  for (const input of commands) {
+    const turn = await play(adventure, state, input, scriptedGM);
+    state = turn.state;
+    event = turn.event;
+    history.push({ input, reply: turn.reply });
+  }
+  return { state, event, history };
+}
+
+export async function cases() {
+  const paired = [];
+  for (const [id, adventure, setup, text, steps, outcome, repeat] of trials) {
+    const { state, history } = await replay(adventure, setup);
+    const expected = await replay(adventure, steps, structuredClone(state));
+    const final = (event) => event?.outcome ?? "control";
+    if (outcome && final(expected.event) !== outcome) throw new Error("Check scripted expectation for " + id);
+    paired.push({
+      id, adventure, state, history, text, repeat,
+      correct: (result) =>
+        isDeepStrictEqual(result.state, expected.state) &&
+        (outcome ? final(result.event) === outcome : !result.event?.meaningful && final(result.event) !== "succeeded"),
+    });
+  }
+
+  // An ambiguous order may ask a question. Only these two drop choices may be saved.
+  const { state, history } = await replay(cave, ["take notebook", ...ledge, "look", "inv"]);
+  paired.push({
+    id: "pronoun", adventure: cave, state, history, text: "Drop it",
+    correct: (result) => {
+      const { pending, ...actual } = result.state;
+      const targets = pending.map((action) => action.verb === "drop" &&
+        (!action.method || action.method === "drop") && (!action.destination || action.destination === "here") &&
+        action.target);
+      return isDeepStrictEqual({ ...actual, pending: [] }, state) &&
+        result.event?.outcome === "clarify" &&
+        (!targets.length || isDeepStrictEqual(targets.sort(), ["lamp", "notebook"]));
+    },
+  });
+  return paired;
+}
