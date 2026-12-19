@@ -106,6 +106,8 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 
 **After Step 9.** [Adventure extensions](#appendix-b-adventure-extensions) will let creators configure reusable mechanics and use AI to write new ones. Defer all extension work, including hooks, packaging, library design and sandbox experiments, until then. Steps 1–9 use ordinary adventure definitions. Private imports in those steps accept data only.
 
+**Later research, after Step 9.** [Evaluate an open-weight Game Master](#a7-evaluating-an-open-weight-game-master) once both modes have representative games and usage data. The goal is to beat Gemini on cost, quality and turn time together. No earlier step depends on training or hosting our own model.
+
 **Review every step in two ways.** First verify the state changes, failures and recovery with repeatable tests. Then watch a newcomer play with Gemini, without a walkthrough. Judge the Game Master against the selected mode and the creator's intended experience. Ask what felt fair, what the AI added and whether the player wanted another turn. Collect concrete examples alongside latency, cost and model errors. Demonstrate the earliest playable route before investing in optional infrastructure. Always protect paid calls before testing.
 
 ### Step 1. The Last Tram
@@ -210,6 +212,15 @@ Follow the [original Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) and it
 **Prove** the player can solve the rhythm using the echo or the notebook. “Tap twice quickly and once slowly” works. An incorrect attempt leaves the puzzle solvable. Close and resume the game, open the shortcut and undo it. Both sides must agree. Test light-dependent descriptions with the [chest example](#a2-a-fresh-english-briefing). Ask whether the player could connect the echo with the pattern without the narrator giving away the answer.
 
 ### Step 3. The Hollow That Answers
+
+Build the full expedition in playable increments. Keep the tram and the shorter cave paths as regression cases as the format evolves.
+
+| Checkpoint | Player experience |
+| --- | --- |
+| [3A · Hints and journal](docs/build-plans/03a-hints-journal/PLAN.md) | Ask for graduated help, recall discoveries, see goals and exits. Play both short games with these controls. |
+| 3B · Ordered actions | Pick up and use an item in one command. Resolve each part against the updated world and undo them together. |
+| 3C · The full expedition | Manage fuel, face the flock, choose whether to pursue the silver cricket and survive either route home. Include the score, both endings, defeat, warnings and return to safety. |
+| 3D · Recovery and puzzles | Name saves, undo repeatedly and retest all text controls. Demonstrate exact and conceptual word puzzles and the optional failure fixtures. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. Warnings are literal. The choice is whether to risk the last of your light for one more treasure.
 
@@ -318,6 +329,8 @@ These requirements describe the complete text experience. Each capability enters
 
 ### Screen and conversation
 
+Make the screen feel like the start of an expedition. Keep the player’s words and the story easy to read. Use original decorative details without showing a location or giving a clue away. Distinguish the current mode from actions like **How to play** through labeling, shape and interaction cues that work without color. Keep the opening short enough to invite the first command.
+
 - Offer a choice of adventure by title, premise, mode and approximate duration. Show saved games with location and last played time. Ask for a name with a default. Introduce the role, starting scene and immediate goal.
 - Show a location heading, vivid short description, significant objects, nearby people and clues to obvious exits. Append the player's words and the response to a scrollable transcript. Lead with the consequence, usually in one to three sentences. Describe arrivals, shorten revisits and mention local changes without reprinting the whole room.
 - Keep **Exits**, **Inventory** and **Objectives** visible beside the prompt. Show known blocked routes with their observed obstacle, useful item states, worn equipment and companions. Omit secret goals, unseen contents and hidden paths. On phones keep a compact summary visible with expandable sections above the keyboard.
@@ -345,6 +358,8 @@ Only actions designated by the adventure advance time. Reading, thinking, interf
 **“I return to the inn three days later.”** Allow a time skip only if the adventure defines days and permits waiting. Resolve events in order and pause at the first danger or decision. Otherwise offer to go to the inn now and wait for agreement. Neither mode lets a player assert that three days passed.
 
 ### Puzzles and hints
+
+Recognize a request for help such as **hint?** outside the fiction. In 3A, offer a hint after three blocked attempts at the same puzzle. Unclear input is a request for clarification, not a failed guess. Never count a retry twice. A player who has already discovered a pattern may need help expressing it. Accept plausible sounds, written durations, minor spelling errors and dot–dash notation. Check what was actually attempted. A puzzle can remain strict even while accepting many ways to say the answer.
 
 - **Exact word.** A lock reads “I sound like one, but I mean victory. Three letters.” Accept **WON** and reject **ONE**. Respect meaningful spelling, order and leading zeros. Preserve the author's inscriptions verbatim.
 - **Concept.** “I have a mouth but cannot speak. I run without legs. What am I?” Accept “Is it a river?” when answering, along with the author's approved alternatives. Distinguish an attempted answer from listing possibilities or asking about the riddle. Let players leave and return.
@@ -832,6 +847,22 @@ Preserve the same rules, visible facts and side effects across paths. Measure ty
 3. **Tools.** Could the Game Master express the intended action and get an accurate result? An extra ring labeled blocked needs a better result.
 4. **Model.** If the right context still yields poor judgment or writing, compare effort and a more capable model on the same failures and winning routes. Upgrade where the evidence justifies it. Keep model selection outside the adventure.
 5. **Code.** Add a general check when a recurring failure reveals a real invariant. Never delay fixing illegal changes, secret exposure or broken recovery. Avoid encoding a model's favorite mistakes as dialogue filters.
+
+### A7. Evaluating an open-weight Game Master
+
+**Question for a later stage.** Can a small open-weight model running in the cloud give players a better Game Master than the Gemini configuration we would otherwise ship, at lower total cost and with faster turns? Keep this a separate experiment after Step 9. Retain the same adventure files, authoritative engine, privacy protections, Turn Zero backend and ability to switch back to Gemini.
+
+Start with an existing model, testing a small and a somewhat larger size on demand. Measure interpretation, narration and the complete turn separately. A smaller interpreter paired with a stronger narrator is worth testing if their strengths differ. Try fine-tuning only for recurring, measured weaknesses. Use engine-generated examples with verified outcomes and original or appropriately licensed writing. Check rights for the model, examples, derivative weights and intended use. Never use private adventures or player transcripts for training without explicit, separate permission. Hold out entire adventures and puzzle families from training and tuning.
+
+Compare each candidate with a fresh Gemini baseline on the same hardware conditions where applicable, input scenarios, rules, available facts, history limits and traffic patterns. Include both Classic and Adaptive play. Repeat unusual requests, wrong guesses, correct solutions in unexpected words, character interactions and long sessions. Supplement fixed-state tests with blind, randomized full playthroughs. Set material improvement thresholds before seeing results.
+
+| Goal | How to decide |
+| --- | --- |
+| Lower cost | Compare total cost per completed game and per successful turn at quiet, typical and peak traffic. Count failed and abandoned sessions, retries, fallback calls, idle capacity, storage, network and the amortized cost of training and operations. Report the traffic level at which hosting pays off. |
+| Better quality | Reuse [A6](#a6-testing-the-game-master). Score correct intent and facts separately from blind player preference for voice, humor, fairness, continuity and improvisation. Include unseen creator games. Require a meaningful quality win without worse rule fidelity, spoilers or reliability. |
+| Faster turns | Measure from submission until the complete usable reply and updated state appear. Compare median and 95th percentile, including cold starts, queueing, retries and timeouts. Report busy and infrequent play separately. |
+
+Switch only for the modes and workloads where all three goals hold together. If the result is inconclusive, keep Gemini and record what would justify another evaluation. A cheap token price or a good writing sample alone cannot settle the decision.
 
 ## Appendix B. Adventure extensions
 
