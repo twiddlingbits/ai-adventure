@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 570" width="100%" role="img" aria-labelledby="t d">
-<title id="t">The Game Master's tool loop</title><desc id="d">The player enters a command and the harness prepares a briefing. The Game Master may call inspect, attempt_action or game_control. Each result returns to the Game Master, who may call again or reply directly. The harness saves one turn and updates the screen.</desc>
+<title id="t">The Game Master's tool loop</title><desc id="d">The player enters a command and the backend prepares a briefing. The Game Master may call inspect, attempt_action or game_control. Ordinary results return to the Game Master, who may call again or reply. Control prompts and losses can go directly to the player. The backend saves one turn.</desc>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#43617d" d="M0 0L6 3L0 6Z"/></marker></defs>
 <rect width="850" height="570" rx="12" fill="#f8fbff"/>
 <g font-family="system-ui,sans-serif" font-size="18" text-anchor="middle" fill="#163f72">
 <rect x="250" y="16" width="350" height="58" rx="10" fill="#e8f3ff" stroke="#b7cde4"/><text x="425" y="51">Player enters a command</text>
-<rect x="250" y="98" width="350" height="58" rx="10" fill="#e8f3ff" stroke="#b7cde4"/><text x="425" y="133">Harness prepares the briefing</text>
+<rect x="250" y="98" width="350" height="58" rx="10" fill="#e8f3ff" stroke="#b7cde4"/><text x="425" y="133">Backend prepares the briefing</text>
 <rect x="250" y="180" width="350" height="66" rx="10" fill="#d4e9e4" stroke="#b7cde4"/><text x="425" y="209" font-weight="700">Game Master</text><text x="425" y="232">Call a tool or reply directly</text>
 <rect x="30" y="302" width="240" height="74" rx="10" fill="#e8f3ff" stroke="#b7cde4"/><text x="150" y="331">inspect</text><text x="150" y="354" font-size="15">Read public facts</text>
 <rect x="305" y="302" width="240" height="74" rx="10" fill="#e8f3ff" stroke="#b7cde4"/><text x="425" y="331">attempt_action</text><text x="425" y="354" font-size="15">Try one checked action</text>
-<rect x="580" y="302" width="240" height="74" rx="10" fill="#e8f3ff" stroke="#b7cde4"/><text x="700" y="331">game_control</text><text x="700" y="354" font-size="15">Hint, clarify or cancel</text>
+<rect x="580" y="302" width="240" height="74" rx="10" fill="#e8f3ff" stroke="#b7cde4"/><text x="700" y="331">game_control</text><text x="700" y="354" font-size="15">Control prompt may end turn</text>
 <rect x="250" y="419" width="350" height="58" rx="10" fill="#d4e9e4" stroke="#b7cde4"/><text x="425" y="454">Result and fresh facts return</text>
-<rect x="250" y="500" width="350" height="58" rx="10" fill="#f5e7c8" stroke="#b7cde4"/><text x="425" y="535">Save one turn and update the screen</text>
-<text x="730" y="468" font-size="14">Direct reply</text><text x="104" y="462" font-size="14">Decide again</text>
+<rect x="250" y="500" width="350" height="58" rx="10" fill="#f5e7c8" stroke="#b7cde4"/><text x="425" y="535">Backend saves one turn</text>
+<text x="730" y="468" font-size="14">Direct reply</text><text x="104" y="462" font-size="14">Decide again</text><text x="690" y="493" font-size="14">Control or loss</text>
 </g>
-<g fill="none" stroke="#43617d" stroke-width="2" marker-end="url(#a)"><path d="M425 74v21"/><path d="M425 156v21"/><path d="M315 246L150 299"/><path d="M425 246v53"/><path d="M535 246L700 299"/><path d="M150 376L325 416"/><path d="M425 376v40"/><path d="M700 376L525 416"/><path d="M250 448H12V213H247"/><path d="M600 213H838V529H603"/></g>
+<g fill="none" stroke="#43617d" stroke-width="2" marker-end="url(#a)"><path d="M425 74v21"/><path d="M425 156v21"/><path d="M315 246L150 299"/><path d="M425 246v53"/><path d="M535 246L700 299"/><path d="M150 376L325 416"/><path d="M425 376v40"/><path d="M700 376V529H603"/><path d="M425 376V390H610V529H603"/><path d="M250 448H12V213H247"/><path d="M600 213H838V529H603"/></g>
 </svg>

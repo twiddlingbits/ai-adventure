@@ -10,7 +10,7 @@ The [tram walkthrough](TRAM.md) showed a counter changing across several moves. 
 
 An adventure file works like a published scenario in the hands of a tabletop Game Master. It supplies the setting, voice, objects and rules. The engine keeps a separate record of each playthrough. When the gate opens, that player's record changes. The next player still finds it shut.
 
-The tools and rules are the same for Terra, the current live default, and Gemini. The JSON examples show selected tool fields shared by both providers.
+The tools and rules are the same for Terra, the current live default, and Gemini. The examples use Gemini notation, including uppercase schema types and `args`. Terra and Gemini use different wire formats, while the tools and game rules stay the same.
 
 ## One move at a glance
 
@@ -24,25 +24,9 @@ The player is on the dunes. The kite is still in the grass. The gate is shut.
 
 In **Classic**, your file determines which actions can change the world. The engine already knows how to take a portable object, examine it, drop it or follow an exit. You define special actions like opening the gate. If the player tries to climb the fence, the Game Master can acknowledge the idea. The player can reach the garden only by a route the file allows.
 
-The engine gives the Game Master a set of actions to choose from. The harness coordinates the turn, checks what the model requests and runs the corresponding operation. The model cannot edit the saved game or run arbitrary code. You can add an interaction using an existing effect without writing a tool.
+The engine gives the Game Master a set of actions to choose from. The backend coordinates the turn and passes each request to the engine. The model cannot edit the saved game or run arbitrary code. You can add an interaction using an existing effect without writing a tool.
 
-### How choices change during a turn
-
-Three tools cover live play. `inspect` reads facts the player already has access to. `attempt_action` tries one action, including an examination that could uncover a clue. `game_control` handles hints, a choice between actions or cancellation. Gemini can also answer directly without a call.
-
-For example, in The Customs Shed the player asks to open the chest and take a ruby. Here are selected values from the live tool schema before opening.
-
-```json
-{"target":{"type":"STRING","enum":["chest","west"]}}
-```
-
-The file has a ruby inside, but the player has only guessed. Gemini can call `attempt_action` with `{"verb":"open","target":"chest"}`. If the lid opens, the ruling reports what became visible. The next schema includes the new target.
-
-```json
-{"target":{"type":"STRING","enum":["chest","ruby","west"]}}
-```
-
-Gemini can now request `{"verb":"take","target":"ruby"}`. The engine checks reach and the pickup rule. A ruby visible behind glass may be a valid target for examination and still be out of reach. An interrupting alarm ends the order immediately, even if the lid opened and revealed the ruby.
+Three tools cover live play. `inspect` reads public facts. `attempt_action` tries one checked action, including an examination that can uncover a clue. `game_control` handles hints, clarification or cancellation. The Game Master can also answer a question directly without a tool call.
 
 ## Inside a live turn
 
@@ -83,7 +67,7 @@ The engine validates the request, checks that the gate is in reach and applies t
 | Gate shut | `succeeded`. Set the gate switch to `true`. | Go south or stay to pick up the kite. |
 | Gate already open | `blocked`. Leave the switch alone. | The south exit remains open. |
 
-The gate, its description and the exit all read the same switch. Neither attempt moves the kite. An unsupported proposal cannot grant a shortcut. If interpretation fails altogether, the move makes no change.
+The gate, its description and the exit all read the same switch. Neither attempt moves the kite. An unsupported request cannot grant a shortcut. If interpretation fails altogether, the move makes no change.
 
 ### 3. Describe and save the result
 
@@ -91,11 +75,9 @@ The tool result includes the updated scene and what actually happened. The follo
 
 ```json
 {
-  "result": {
-    "outcome": "succeeded",
-    "observations": ["The bolt slides back. The gate swings open to the south."]
-  },
-  "briefing": {"routes": [{"id": "south", "label": "South to the garden"}]}
+  "outcome": "succeeded",
+  "observations": ["The bolt slides back. The gate swings open to the south."],
+  "briefing": {"exits": ["South to the garden"]}
 }
 ```
 
@@ -201,13 +183,13 @@ For an inscription whose **words** matter, use `{"type":"discover","literal":"On
 
 Try **“Slide the bolt and go south.”** At first, the gate is shut. The briefing lacks a south exit. Opening the gate brings the exit into view. Gemini can use that new information in the same turn.
 
-![The player enters a command. The harness prepares a briefing. The Game Master can read facts, try a checked action or write a reply directly. Each tool returns facts to the Game Master, who can call again or reply. The harness saves one turn and updates the screen.](tool-loop.svg)
+![The player enters a command. The backend prepares a briefing. The Game Master can read facts, try a checked action or write a reply directly. Ordinary tool results return to the Game Master, who can call again or reply. Control prompts and a loss can go directly to the player. The backend saves one turn and updates the screen.](tool-loop.svg)
 
 [Enlarge the tool loop](tool-loop.svg)
 
-This diagram follows ordinary play. A hint or pending choice can instead use `game_control`. A terminal loss can show the authored outcome directly.
+For a hint, clarification or cancellation, the engine can provide the control prompt directly. A loss can likewise return the authored outcome without another model reply.
 
-A tool is a request the game knows how to check. For example, `inspect` can read the contents of the bag without changing anything. When a player examines an object to find a hidden inscription, Gemini uses `attempt_action` because that can teach the player something new. A separate `game_control` request handles hints and choices.
+An `inspect` request can read the bag without changing it. Examining an object can reveal a clue, so it uses `attempt_action`.
 
 Here is the gate example with selected fields from the exchange. The first call refers to the interaction you wrote.
 
@@ -219,9 +201,9 @@ The engine checks the bolt, changes the switch and rebuilds the visible routes. 
 
 ```json
 {
-  "result":{"outcome":"succeeded",
-    "observations":["The bolt slides back. The gate swings open to the south."]},
-  "briefing":{"routes":[{"id":"south","label":"South to the garden"}]},
+  "outcome":"succeeded",
+  "observations":["The bolt slides back. The gate swings open to the south."],
+  "briefing":{"exits":["South to the garden"]},
   "remaining":{"actions":4,"reads":2}
 }
 ```
@@ -236,4 +218,21 @@ One live playtest produced this reply.
 
 > The rusty bolt gives way with a clatter as the gate swings open, and you step south into the sheltered garden, where the breeze carries the sharp scent of wild mint along the path leading back north to the dunes.
 
-The kite stays on the dunes. **Undo** once and the gate is shut again. Test “Slide the bolt” alone too. A player who only opened the gate should stay on the dunes. If the bolt is stuck, the first result stops the order. If the connection fails after the bolt slides, the game can still save that confirmed action and tell the player where it stopped.
+The kite stays on the dunes. **Undo** once and the gate is shut again. Test “Slide the bolt” alone too. A player who only opened the gate should stay on the dunes. If the bolt is stuck, the first result stops the order. If the model provider fails after the bolt slides, the game can save the confirmed action and report where the order stopped. If the browser loses the response, retry the same request to check its saved result without repeating the action.
+
+### A hidden item becomes available
+
+For example, in The Customs Shed the player asks to open the chest and take a ruby. Here are selected values from the live tool schema before opening.
+
+```json
+{"target":{"type":"STRING","enum":["chest","west"]}}
+```
+
+The file has a ruby inside, but the player has only guessed. Gemini can call `attempt_action` with `{"verb":"open","target":"chest"}`. If the lid opens, the ruling reports what became visible. The next schema includes the new target.
+
+```json
+{"target":{"type":"STRING","enum":["chest","ruby","west"]}}
+```
+
+Gemini can now request `{"verb":"take","target":"ruby"}`. The engine checks reach and the pickup rule. A ruby visible behind glass may be a valid target for examination and still be out of reach. An interrupting alarm ends the order immediately, even if the lid opened and revealed the ruby.
+
