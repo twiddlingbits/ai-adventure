@@ -44,6 +44,8 @@ For the tram, try these replies at different moments.
 
 **Check the entire response.** A fair description of the fading note can be undone by an extra sentence like “A single chime won’t tempt it across.” For a sensitive Classic interaction, the author can keep the response exact. Try the first ring without reading the clue, then ask whether the tram is moving. The first reply should give evidence and the second should answer once. Neither should recommend the next move.
 
+**Acknowledge an action even when the puzzle is over.** If the tram is already waiting, the bell can still ring. “The bell rings. Its echo fades across the ravine. The tram doors stay open.” Try the extra ring, check that the tram arrives only once and make sure the player can still board.
+
 Each reply serves a different purpose. Let the player decide what to try. Give a curious player room to experiment. If they succeed without seeing the clue, honor the solution unless learning that information is itself an explicit requirement.
 
 ## 4. Distinguish thinking from being stuck

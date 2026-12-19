@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "id": "the-last-tram",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "title": "The Last Tram",
   "mode": "Classic",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
@@ -318,7 +318,7 @@
             "complete": "calls",
             "not": true
           },
-          "otherwise": "The tram is already here."
+          "otherwise": "The bell rings. Its echo fades across the ravine. The tram doors stay open."
         }
       ],
       "effect": {

@@ -319,6 +319,10 @@ test('invalid, remote, repeated and post-arrival actions cannot alter protected 
   assert.match(spent.reply, /out of reach/);
   const arrived = await progress(['ring 500', 'ring twice'], adventure, paid);
   assert.equal(arrived.counters.calls, 2);
+  const extra = await play(adventure, arrived, 'ring bell', scriptedGM);
+  assert.match(extra.reply, /bell rings.*doors stay open/i);
+  assert.deepEqual(extra.state, arrived);
+  assert.equal((await play(adventure, extra.state, 'board', scriptedGM)).state.won, true);
   assert.equal(arrived.won, false);
   assert.deepEqual(other, original);
 });
