@@ -288,3 +288,57 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
     assert.throws(() => initialState(story), expected);
   }
 });
+
+test('looking into either end of the shaft shows the same bars and access as the exits', async () => {
+  const hut = initialState(cave);
+  const below = await run(vault);
+  const opened = await run(['open the shaft'], cave, below);
+  const above = await run(['climb shaft'], cave, opened);
+  for (const [state, prepositions, direction, other] of [
+    [hut, ['into', 'inside', 'down', 'through', 'along'], 'down', 'vault'],
+    [below, ['into', 'up', 'along'], 'up', 'hut'],
+    [opened, ['up', 'through'], 'up', 'hut'],
+    [above, ['down', 'inside'], 'down', 'vault'],
+    [restore(below), ['up'], 'up', 'hut'],
+  ] as const) {
+    const open = state === opened || state === above;
+    const b = briefing(cave, state);
+    assert.equal(
+      b.routes.some((r) => r.id === direction),
+      open,
+    );
+    assert.equal(
+      b.scene.exits.some((e) => e.toLowerCase().includes('shaft')),
+      open,
+    );
+    const status = b.objects.find((o) => o.name === 'Shaft')!.status!;
+    assert.ok(b.scene.description.includes(status));
+    assert.match(status, open ? /bars are raised/i : /bars block/i);
+    for (const prep of prepositions) {
+      const text = 'look ' + prep + ' the shaft';
+      const turn = await play(cave, state, text, scriptedGM);
+      assert.equal(turn.event?.action, 'examine', text);
+      assert.equal(turn.event?.outcome, 'observed', text);
+      assert.ok(turn.reply.includes(status));
+      assert.equal(turn.state.room, state.room);
+      assert.deepEqual(turn.state.switches, state.switches);
+      if (open) assert.match(turn.reply, new RegExp('climb ' + direction + '.*' + other, 'i'));
+      else assert.doesNotMatch(turn.reply, /hut|vault|ladder/i);
+    }
+  }
+  const opening = JSON.stringify(briefing(cave, hut));
+  assert.doesNotMatch(opening, /vault|lever|ladder|water|drip/i);
+  assert.match((await play(cave, hut, 'read the chalk on the door', scriptedGM)).reply, /BRING BACK THE SUNSTONE/);
+});
+
+test('the louder drip is heard once on arrival and once when the light goes out', async () => {
+  const ledge = await play(cave, await run(lit), 'east', scriptedGM);
+  const dark = await play(cave, ledge.state, 'extinguish lamp', scriptedGM);
+  for (const text of [ledge.reply, dark.reply, scene(cave, dark.state).description]) {
+    assert.equal(text.match(/drip/gi)?.length, 1);
+    assert.equal(text.match(/louder/gi)?.length, 1);
+    assert.doesNotMatch(text, /two short|sound of water returns/i);
+  }
+  assert.doesNotMatch(dark.reply, /well of black water|passage/i);
+  assert.match((await play(cave, dark.state, 'shout', scriptedGM)).reply, /two short notes/);
+});

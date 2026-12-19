@@ -5,7 +5,7 @@ import type { Action, Briefing, GameMaster, Proposal } from './contract.ts';
 // uses the same visible objects and action signatures, without these patterns.
 const commands: [RegExp, string][] = [
   [/^(look around|look|l)$/, 'look'],
-  [/^(examine|inspect|read|check|look (at|under)|study|x)\b/, 'examine'],
+  [/^(examine|inspect|read|check|look (at|under|into|inside|down|up|through|along)|study|x)\b/, 'examine'],
   [/^(sit|settle|take a seat)\b/, 'sit'],
   [/^(stand|rise|get up)\b/, 'stand'],
   [/^(drop|put down|set down|throw|toss|hurl|fling|send)\b|^(put|set|place)\b.*\b(down|floor|ground)\b/, 'drop'],
@@ -142,7 +142,9 @@ function command(text: string, briefing: Briefing): Action | undefined {
     else if (/\b(with|using|by|into|inside|in)\b/.test(text)) action.description = text.slice(0, 80);
     if (other && offered) action.target = other.id;
   } else {
-    if (named[0] && !named.some((o) => o.id === local.target)) action.target = named[0].id;
+    // An exact authored command can name the scenery affected by a separate control.
+    if (!local.aliases.includes(text) && named[0] && !named.some((o) => o.id === local.target))
+      action.target = named[0].id;
     if (local.argument === 'count') {
       const countedAlias = shorthand !== text && local.aliases.includes(shorthand);
       const count = requestedCount(countedAlias ? text.slice(0, text.lastIndexOf(' ')) : text, true);

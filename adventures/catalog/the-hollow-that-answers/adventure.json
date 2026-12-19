@@ -1,12 +1,12 @@
 {
   "formatVersion": 2,
   "id": "the-hollow-that-answers",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "title": "The Hollow That Answers",
   "duration": "5–10 min",
   "mode": "Classic",
   "premise": "A surveyor has left you a task in a hollow mountain. Bring the sunstone back to daylight.",
-  "voice": "Brief and quietly curious. Notice the sounds of water and stone. Give the explorer the evidence, then leave room for a thought.",
+  "voice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
   "startRoom": "hut",
   "counters": [],
   "objectives": {
@@ -28,28 +28,7 @@
       "id": "hut",
       "name": "Survey hut",
       "description": "Daylight slips through the survey hut's roof in more places than the surveyor intended.",
-      "details": [
-        {
-          "text": "Chalk on the door reads BRING BACK THE SUNSTONE."
-        },
-        {
-          "if": [
-            {
-              "switched": "lever",
-              "not": true
-            }
-          ],
-          "text": "Iron bars seal a shaft beside the stove."
-        },
-        {
-          "if": [
-            {
-              "switched": "lever"
-            }
-          ],
-          "text": "The bars have lifted. A ladder descends the open shaft."
-        }
-      ],
+      "details": [],
       "approach": "A path runs east into the mountain.",
       "routes": [
         {
@@ -92,10 +71,14 @@
     {
       "id": "ledge",
       "name": "Drip ledge",
-      "description": "A narrow ledge skirts a well of black water. A drip lands far below and comes back a little louder.",
-      "dark": "It's dark. Water drips somewhere below you. Each drop comes back louder.",
+      "description": "A narrow ledge skirts a well of black water.",
+      "dark": "It's dark.",
       "guidance": "Let the distance register in the delay between a sound and its return.",
-      "details": [],
+      "details": [
+        {
+          "text": "A drip lands far below and comes back a little louder."
+        }
+      ],
       "approach": "A low passage continues east. The hut lies west.",
       "routes": [
         {
@@ -127,25 +110,7 @@
       "description": "A stone slab hums under your feet. Its rim is cut with the words ANSWER THE HOLLOW.",
       "dark": "It's dark. A low hum travels through the floor.",
       "guidance": "Give the slab a deep, physical resonance. Keep the space otherwise still.",
-      "details": [
-        {
-          "if": [
-            {
-              "switched": "lever",
-              "not": true
-            }
-          ],
-          "text": "A release lever juts from the wall beside a barred shaft."
-        },
-        {
-          "if": [
-            {
-              "switched": "lever"
-            }
-          ],
-          "text": "The shaft is open. A ladder leads up into the hut."
-        }
-      ],
+      "details": [],
       "approach": "The passage returns west to the ledge.",
       "routes": [
         {
@@ -264,8 +229,8 @@
         "echo"
       ],
       "room": "ledge",
-      "examination": "A splash travels through the hollow and finds you again.",
-      "touch": "The sound of water returns across the hollow."
+      "examination": "A drop strikes the water. Its echo comes back louder than the splash.",
+      "touch": "A drip lands far below and comes back a little louder."
     },
     {
       "id": "slab",
@@ -337,6 +302,82 @@
       "room": "vault",
       "switch": false,
       "examination": "An iron handle is connected by a chain to the bars of the shaft."
+    },
+    {
+      "id": "chalk",
+      "name": "Chalk lettering",
+      "aliases": [
+        "chalk",
+        "writing",
+        "door",
+        "message",
+        "lettering"
+      ],
+      "room": "hut",
+      "initialDescription": "Chalk on the door reads BRING BACK THE SUNSTONE.",
+      "examination": "The surveyor pressed so hard that the letters left grooves in the wood. BRING BACK THE SUNSTONE."
+    },
+    {
+      "id": "shaft-mouth",
+      "name": "Shaft",
+      "aliases": [
+        "bars",
+        "iron bars",
+        "opening"
+      ],
+      "room": "hut",
+      "initialDescription": "A shaft drops away beside the stove.",
+      "examination": "The stone lip of the shaft is worn smooth.",
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "lever",
+              "not": true
+            }
+          ],
+          "text": "Iron bars block the way down. The far end is lost in darkness."
+        },
+        {
+          "if": [
+            {
+              "switched": "lever"
+            }
+          ],
+          "text": "The bars are raised. You can climb down the ladder to the vault."
+        }
+      ]
+    },
+    {
+      "id": "shaft-foot",
+      "name": "Shaft",
+      "aliases": [
+        "bars",
+        "iron bars",
+        "opening"
+      ],
+      "room": "vault",
+      "initialDescription": "A release lever juts from the wall beside a narrow shaft.",
+      "examination": "Square footholds are cut into the wall of the shaft.",
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "lever",
+              "not": true
+            }
+          ],
+          "text": "Iron bars block the way up. A chain runs from the bars to the release lever."
+        },
+        {
+          "if": [
+            {
+              "switched": "lever"
+            }
+          ],
+          "text": "The bars are raised. You can climb up the ladder to the hut."
+        }
+      ]
     }
   ],
   "interactions": [
