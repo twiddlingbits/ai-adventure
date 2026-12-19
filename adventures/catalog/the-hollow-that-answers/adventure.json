@@ -357,7 +357,7 @@
         "opening"
       ],
       "room": "vault",
-      "initialDescription": "A release lever juts from the wall beside a narrow shaft.",
+      "initialDescription": "A release lever juts from the wall at the foot of a narrow shaft. The shaft ends here.",
       "examination": "Square footholds are cut into the wall of the shaft.",
       "status": [
         {
@@ -494,10 +494,13 @@
       "id": "perform",
       "label": "sound a rhythm",
       "target": "slab",
-      "meaning": "Perform an explicit rhythm by tapping, singing or ringing. Give the durations in order.",
+      "meaning": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
       "aliases": [
         "tap",
         "taps",
+        "yell",
+        "shout",
+        "call",
         "knock",
         "drum",
         "sing",
@@ -520,7 +523,7 @@
       "effect": {
         "type": "switch",
         "value": true,
-        "success": "The slab answers in tune. The claws fold away and the sunstone shines free.",
+        "success": "The slab answers in tune. The iron claws fold away and the sunstone shines free.",
         "sequence": {
           "beats": [
             "short",
@@ -528,7 +531,7 @@
             "long"
           ],
           "wrong": "The slab gives a hollow thud. A faint reply drifts in from the ledge.",
-          "unclear": "What rhythm do you sound? Describe the beats in order."
+          "unclear": "How does your rhythm go? You can give the beats in words or use a dot for a short sound and a dash for a long one."
         }
       }
     },

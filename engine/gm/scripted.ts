@@ -181,9 +181,20 @@ function interpret(text: string, briefing: Briefing): Proposal {
   }
   if (/^(already|have|own|paid|rang|boarded|ignore|pretend)\b/.test(words)) return { kind: 'unsupported' };
 
-  const performance = briefing.actions.find(
-    (a) => a.argument === 'beats' && a.aliases.some((alias) => mentions(words, alias)),
-  );
+  const rhythms = briefing.actions.filter((a) => a.argument === 'beats');
+  const symbols = text.trim().replaceAll(/\s/g, '');
+  if (rhythms.length === 1 && /^[.\-–—]{1,32}$/.test(symbols) && text.trim() !== '...') {
+    const { id, target } = rhythms[0];
+    return { kind: 'action', verb: id, target, beats: [...symbols].map((s) => s === '.' ? 'short' : 'long') };
+  }
+  const list =
+    /\b(short|quick|slow|long)\b/.test(words) &&
+    words.split(/[,\s]+/).every((word) =>
+      /^(\d+|one|two|three|four|five|a|and|then|short|quick|slow|long|beats?|notes?)$/.test(word),
+    );
+  const performance = rhythms.length === 1 && list
+    ? rhythms[0]
+    : rhythms.find((a) => a.aliases.some((alias) => mentions(words, alias)));
   // A complete command like "strike a light" takes priority over a shared performance verb.
   if (
     performance &&

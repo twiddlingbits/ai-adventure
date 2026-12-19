@@ -111,6 +111,8 @@ test('only a performed sequence frees the stone and a first guess works without 
   );
   for (const text of [
     'tap short long',
+    '. - .',
+    'I say “. . -”',
     'sing one long and two short notes',
     'ring short short long long',
     'tap',
@@ -129,6 +131,9 @@ test('only a performed sequence frees the stone and a first guess works without 
     'two quick taps and one slow one',
     'sing short short long',
     'ring twice quickly and once slowly',
+    'shout two quick calls and a long one',
+    'short short long',
+    '. . –',
   ]) {
     const won = await run([text, 'take sunstone', text, 'take sunstone', 'west', 'west'], cave, s);
     assert.equal(won.won, true, text);
@@ -324,7 +329,7 @@ test('looking into either end of the shaft shows the same bars and access as the
   const above = await run(['climb shaft'], cave, opened);
   for (const [state, prepositions, direction, other] of [
     [hut, ['into', 'inside', 'down', 'through', 'along'], 'down', 'vault'],
-    [below, ['into', 'up', 'along'], 'up', 'hut'],
+    [below, ['into', 'up', 'down', 'along'], 'up', 'hut'],
     [opened, ['up', 'through'], 'up', 'hut'],
     [above, ['down', 'inside'], 'down', 'vault'],
     [restore(below), ['up'], 'up', 'hut'],

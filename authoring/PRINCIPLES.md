@@ -56,6 +56,10 @@ In a brief introduction, discovering that the bell is part of a signal may be en
 
 If finding fire is a puzzle, make it clear the lamp needs a flame. If it is routine, show a built-in striker when the player first sees the lamp. A word or two can prevent a fruitless search for matches. Save the thumb wheel and wick for closer inspection. Show “Brass lamp (lit)” in the inventory from the same fact that controls visibility. Check the opening scene, inspection, inventory and darkness after the lamp goes out. Ask a first-time player what they expect to need.
 
+#### Keep a fact recognizable when it changes
+
+When iron claws release a stone, the new scene may no longer describe the claws at all. Say “The iron claws fold away” in the outcome. Include the material once, even if the player last saw it ten turns ago. Test after a detour longer than the dialogue window. Read both the facts the Game Master received and the line the player got.
+
 #### Let players inspect what draws their eye
 
 A barred shaft is an invitation to look down. Give each end a local description and derive both the visible bars and the available route from the same state. Try looking from above and below before opening it, afterward and after undo. Background details like holes in a roof can stay in the room description. A focused question about them deserves a reply grounded in what is visible. The Game Master should ask for a subject only when one is missing or genuinely unclear.

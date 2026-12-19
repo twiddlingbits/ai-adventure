@@ -111,6 +111,7 @@ test("only a performed sequence requires a transcription and the schema never su
   assert.ok(allowed[0].required.includes("beats"));
   assert.doesNotMatch(JSON.stringify(calls[0]), /two short|short.{1,8}short|sequence.{1,10}beats/i);
   assert.equal(turn.state.switches.slab, true);
+  assert.match(calls[1].prompt.observations.join(" "), /iron claws fold/i);
   const gm = gemini({
     gateway: "https://example.invalid",
     token: "fake",
