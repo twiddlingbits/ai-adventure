@@ -11,6 +11,10 @@ Read [the requirements](GAME_REQUIREMENTS.md), [architecture rules](docs/archite
 - When a decision changes a lasting boundary, read the relevant [decision records](docs/decisions/), document the reason in a new numbered record and update the architecture guide and checks together. Link any superseded decision. Avoid records for routine edits.
 - Run `npm run check` and `npm test` after source or build changes. Keep offline playthroughs for every built-in adventure in `npm test`, using local substitutes for external services. Replay earlier games after every engine change. When rewriting an adventure, compare its scenarios before and after the rewrite and document intentional behavior changes.
 
+## Keep the authoring principles current
+
+Read [the authoring principles](authoring/PRINCIPLES.md) when designing or reviewing adventures. Update them as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.
+
 ## Working together
 
 Use the small-team practices from Turn Zero's Orchestrator skill with these project-specific choices. One lead coordinates the engine and player experience threads. Use Codex's native thread messages for authorized assignments and handoffs. Do not set up tzMesh, register handles or start listeners by default. Reconsider tzMesh for cross-host or mixed-client work.
