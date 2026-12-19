@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "id": "the-last-tram",
-  "contentVersion": 5,
+  "contentVersion": 6,
   "title": "The Last Tram",
   "mode": "Classic",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
@@ -236,7 +236,7 @@
         "cable car"
       ],
       "room": "platform",
-      "examination": "The tram is still across the gorge.",
+      "examination": "The last tram hangs from a single cable.",
       "status": [
         {
           "if": [

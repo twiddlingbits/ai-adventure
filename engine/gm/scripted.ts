@@ -88,10 +88,10 @@ export function clauses(words: string) {
 
 // Offline examples use ordinary duration words. The live adapter can also
 // interpret other phrasings. Neither adapter receives the target sequence.
-export function durations(text: string): Beat[] {
+function durations(text: string): Beat[] {
   const beats: Beat[] = [];
   for (const match of text.matchAll(
-    /\b(?:(\d+|zero|once|one|twice|two|thrice|three|four|five)\s+)?(short|quick|fast|brief|long|slow|sustained)(?:ly|s)?\b/g,
+    /\b(?:(\d+|zero|once|one|twice|two|thrice|three|four|five)\s+)?(short|quick|fast|brief|long|slow|sustain(?:ed)?|hold)(?:ly|s)?\b/g,
   )) {
     const count = match[1] ? requestedCount(match[1], true)! : 1;
     if (!count || count + beats.length > 32) return [];
@@ -134,7 +134,8 @@ function command(text: string, briefing: Briefing): Action | undefined {
   }
   if (local.target) action.target = local.target;
   if (local.argument === 'item') {
-    const offered = named.find((o) => o.portable) ?? (reference?.portable ? reference : undefined);
+    const offered =
+      named.find((o) => o.portable && o.id !== local.target) ?? (reference?.portable ? reference : undefined);
     const other = named.find((o) => o.id !== local.target && o.id !== offered?.id);
     if (offered) action.item = offered.id;
     else if (other) action.item = other.id;

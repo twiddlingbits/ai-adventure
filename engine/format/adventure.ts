@@ -68,9 +68,8 @@ export interface Interaction extends Named {
   label: string;
   target: string;
   meaning: string;
-  remote: string;
+  remote?: string;
   guidance?: string;
-  localOnly?: boolean;
   requires: Requirement[];
   effect:
     | { type: 'store'; item: string; implicit: string[]; missing: string; rejected: string; success: string }
@@ -280,14 +279,13 @@ export function validateAdventure(a: Adventure): void {
   }
   for (const action of actions.values()) {
     const path = 'interactions.' + action.id;
-    fields(action, path, 'id label target meaning aliases remote requires effect guidance localOnly');
-    if (action.localOnly !== undefined)
-      check(typeof action.localOnly === 'boolean', path + '.localOnly', 'expected boolean');
+    fields(action, path, 'id label target meaning aliases remote requires effect guidance');
+    if (action.remote !== undefined) text(action.remote, path + '.remote');
     guidance(action, path);
     check(!standard.some((verb) => verb === action.id), path, 'reserved action ID');
     check(objects.has(action.target), path + '.target', 'unknown object');
     aliases(action, path);
-    for (const key of ['label', 'meaning', 'remote'] as const) text(action[key], path + '.' + key);
+    for (const key of ['label', 'meaning'] as const) text(action[key], path + '.' + key);
     requirements(action.requires, path + '.requires');
     const effect = action.effect;
     const here = path + '.effect';

@@ -4,15 +4,7 @@ import type { Adventure } from './format/adventure.ts';
 import { validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
-import {
-  clarifyUse,
-  clauses,
-  durations,
-  normalized,
-  placement,
-  requestedCount,
-  transferIntent,
-} from './gm/scripted.ts';
+import { clarifyUse, clauses, normalized, placement, requestedCount, transferIntent } from './gm/scripted.ts';
 
 export { briefing, initialState, scene } from './core/game.ts';
 export type { GameState, Resolution } from './core/game.ts';
@@ -47,11 +39,14 @@ function checkIntent(adventure: Adventure, before: Briefing, proposal: Action, w
   if (!interaction) return proposal;
   const { effect, target } = interaction;
   if (effect.type === 'switch' && effect.sequence) {
-    const beats = durations(words);
     // A bare reference to a prior pattern or a claim is not a performance.
-    if (excluded || /^(?:solve|tell|guess|know|already|tapped|sang|rang|did|would|could|can|should)\b/.test(words))
+    if (
+      excluded ||
+      interaction.aliases.includes(words) ||
+      /^(?:solve|tell|guess|know|already|tapped|sang|rang|did|would|could|can|should)\b/.test(words)
+    )
       return { ...proposal, beats: undefined };
-    return { ...proposal, beats: beats.length ? beats : proposal.beats };
+    return proposal;
   }
   if (effect.type === 'advance') {
     const count = requestedCount(words, proposal.count === undefined);
@@ -105,7 +100,7 @@ export async function play(
   const ordinal = ['first', 'second', 'third'].indexOf(selection);
   const selected = /^\d$/.test(selection) ? state.pending[Number(selection) - 1] : state.pending[ordinal];
   const choices = state.pending.filter(
-    (option) => actionLabel(adventure, option).toLowerCase() === selection || option.verb === selection,
+    (option) => actionLabel(adventure, state, option).toLowerCase() === selection || option.verb === selection,
   );
   const before = briefing(adventure, state);
   const choice = selected ?? (choices.length === 1 ? choices[0] : undefined);
@@ -162,6 +157,7 @@ export async function play(
       (turn.state.clues.length > state.clues.length || turn.state.cues.length > state.cues.length))
   )
     changed.push(...turn.observations);
+  if (turn.state.clues.length > state.clues.length && turn.literal) changed.push(turn.literal);
   const event = { action, outcome: turn.outcome, changed };
   const baseline = (gm.presentation ?? 'baseline') === 'baseline';
   if (!gm.narrate || (baseline && turn.direct) || turn.outcome === 'clarify' || turn.outcome === 'cancelled')

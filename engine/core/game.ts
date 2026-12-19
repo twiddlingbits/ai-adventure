@@ -124,6 +124,7 @@ export function scene(a: Adventure, s: GameState): Scene {
         scenery.push(position.kind === 'floor' ? `You can feel the ${o.name.toLowerCase()} at your feet.` : o.touch);
       continue;
     }
+    const status = details(a, s, o.status)[0];
     switch (position.kind) {
       case 'initial':
         if (o.initialDescription) scenery.push(o.initialDescription);
@@ -133,6 +134,7 @@ export function scene(a: Adventure, s: GameState): Scene {
         scenery.push(`On the floor lies the ${o.name.toLowerCase()}.`);
         break;
     }
+    if (status && (o.initialDescription || o.portable)) scenery.push(status);
   }
   const view = !light
     ? scenery
@@ -157,7 +159,7 @@ function posture(a: Adventure, s: GameState) {
 // Availability and attempted actions use the same prerequisites, including after completion.
 function blocked(a: Adventure, s: GameState, action: Interaction) {
   if (s.won) return { reason: 'Your journey is complete.' };
-  if (!reachable(a, s, action.target)) return { reason: action.remote };
+  if (!reachable(a, s, action.target)) return { reason: action.remote ?? "You can't do that from here." };
   const failed = action.requires.find((rule) => !holds(a, s, rule.if));
   if (failed) return { reason: failed.otherwise, event: failed.event };
   const { effect } = action;
@@ -180,7 +182,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       status: lit(a, s) ? details(a, s, o.status)[0] : o.touch,
     }));
   const actions: Briefing['actions'] = a.interactions
-    .filter((action) => !action.localOnly || reachable(a, s, action.target))
+    .filter((action) => action.remote || reachable(a, s, action.target))
     .map((action) => {
       const { id, aliases, label, target, meaning, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
@@ -242,11 +244,10 @@ export function narrationFacts(before: Briefing, after: Briefing): NarrationInpu
   return { changed, unchanged };
 }
 
-export function actionLabel(a: Adventure, action: Action): string {
+export function actionLabel(a: Adventure, s: GameState, action: Action): string {
   const label = a.interactions.find((i) => i.id === action.verb)?.label;
   if (label) return label;
-  if (action.verb === 'move')
-    return a.rooms.flatMap((r) => r.routes).find((r) => r.id === action.target)?.label ?? 'move';
+  if (action.verb === 'move') return routes(a, s).find((r) => r.id === action.target)?.label ?? 'move';
   const target = a.objects.find((o) => o.id === action.target);
   return target ? `${action.verb} the ${target.name.toLowerCase()}` : action.verb;
 }
@@ -302,7 +303,9 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
     if (!lit(a, s)) return answer('observed', object.touch ?? 'It is too dark to see any detail.');
     const cue = object.cue && !s.cues.includes(object.id) && details(a, s, [object.cue])[0];
     const learned = (object.clue || object.fact) && !s.clues.includes(object.id);
-    const observations = [details(a, s, object.status)[0] ?? object.examination];
+    const observations = [object.examination];
+    const status = details(a, s, object.status)[0];
+    if (status) observations.push(status);
     if (cue) observations.push(cue);
     return answer(
       'observed',
@@ -337,7 +340,7 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
       ) {
         return answer('blocked', 'You cannot see that from here.');
       }
-      const labels = options.map((option) => actionLabel(a, option));
+      const labels = options.map((option) => actionLabel(a, s, option));
       if (new Set(labels).size !== labels.length)
         return answer('clarify', 'Which action do you want to try? Please describe just one.');
       return answer(
@@ -508,7 +511,13 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
         if (beats.length !== sequence.beats.length || beats.some((beat, i) => beat !== sequence.beats[i]))
           return answer('blocked', sequence.wrong);
       }
-      if (s.switches[focus] === effect.value) return answer('observed', 'It is already set that way.');
+      if (s.switches[focus] === effect.value) {
+        const subject = a.objects.find((o) => o.id === focus)!;
+        const status = lit(a, s) ? details(a, s, subject.status)[0] : subject.touch;
+        return answer('observed', status ? [status] : [], undefined, {
+          fallback: status ?? 'It is already set that way.',
+        });
+      }
       return answer('succeeded', effect.success, { switches: { ...s.switches, [focus]: effect.value }, focus });
     }
     case 'finish':

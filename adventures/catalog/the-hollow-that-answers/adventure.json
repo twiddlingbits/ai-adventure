@@ -193,7 +193,7 @@
         "light"
       ],
       "initialDescription": "A brass lamp hangs from a peg.",
-      "examination": "There is a striker on the side.",
+      "examination": "A brass striker is fitted to the side.",
       "touch": "Your fingers find the striker of the brass lamp.",
       "switch": false,
       "light": [
@@ -217,7 +217,7 @@
               "not": true
             }
           ],
-          "text": "The brass lamp is unlit. Its striker is easy to find by touch."
+          "text": "The brass lamp is unlit."
         }
       ],
       "inventory": [
@@ -253,7 +253,7 @@
       "room": "hut",
       "portable": true,
       "initialDescription": "A field notebook lies open beside the peg.",
-      "examination": "Pinpricks run along the ragged edge of the page. A wavering point of daylight shines through one of them."
+      "examination": "Pinpricks run along the ragged edge of the page. They are hard to make out against the paper."
     },
     {
       "id": "drip",
@@ -354,8 +354,6 @@
         "strike a light",
         "turn the lamp on"
       ],
-      "localOnly": true,
-      "remote": "You can't do that from here.",
       "requires": [
         {
           "if": {
@@ -385,8 +383,6 @@
         "switch off",
         "turn the lamp off"
       ],
-      "localOnly": true,
-      "remote": "You can't do that from here.",
       "requires": [
         {
           "if": {
@@ -415,8 +411,6 @@
         "read notebook by lamplight",
         "read the notebook by lamplight"
       ],
-      "localOnly": true,
-      "remote": "You can't do that from here.",
       "requires": [
         {
           "if": {
@@ -449,8 +443,6 @@
         "sing",
         "cry out"
       ],
-      "localOnly": true,
-      "remote": "You can't do that from here.",
       "requires": [],
       "effect": {
         "type": "discover",
@@ -475,8 +467,6 @@
         "sound",
         "clap"
       ],
-      "localOnly": true,
-      "remote": "You can't do that from here.",
       "requires": [
         {
           "if": {
@@ -515,8 +505,6 @@
         "tug",
         "yank"
       ],
-      "localOnly": true,
-      "remote": "You can't do that from here.",
       "requires": [
         {
           "if": {
