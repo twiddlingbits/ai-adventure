@@ -28,7 +28,6 @@
           <p>Two stories. Your words. Wherever they take you.</p>
         </div>
         <div id="catalog-status" role="status"></div>
-        <div id="catalog-list" class="catalog-list"></div>
         <div class="catalog-foot">
           <label for="player-name">YOUR NAME / OPTIONAL</label
           ><input
@@ -39,6 +38,7 @@
           />
           <p id="disclosure"></p>
         </div>
+        <div id="catalog-list" class="catalog-list"></div>
         <button id="catalog-retry" class="dialog-action" type="button" hidden>
           TRY AGAIN ↗
         </button>
@@ -47,7 +47,7 @@
         <section class="story-column" aria-label="Story transcript">
           <div class="title-block">
             <div class="eyebrow">
-              <span>AN AI ADVENTURE</span><span>NO. 01 / CLASSIC</span>
+              <span>AN AI ADVENTURE</span><span>CLASSIC MODE</span>
             </div>
             <h1>AI <em>Adventure</em></h1>
             <p class="subtitle">A short journey in your own words.</p>
@@ -180,6 +180,30 @@
         BACK TO THE STORY ↗
       </button>
     </dialog>
+    <dialog
+      id="restore-dialog"
+      aria-labelledby="restore-title"
+      aria-describedby="restore-description"
+    >
+      <div class="dialog-head">
+        <span>CHECKPOINT</span
+        ><button class="close" type="button" aria-label="Cancel restore">
+          ×
+        </button>
+      </div>
+      <h2 id="restore-title">Restore checkpoint?</h2>
+      <p id="restore-description">
+        This replaces your current progress with the checkpoint. Before your
+        first victory, that is the beginning; after victory, it is the moment
+        before you won. Later progress and transcript entries will be removed.
+      </p>
+      <div class="dialog-actions">
+        <button class="close secondary" type="button">KEEP PLAYING</button
+        ><button id="confirm-restore" class="dialog-action" type="button">
+          RESTORE CHECKPOINT ↗
+        </button>
+      </div>
+    </dialog>
     <dialog id="restart-dialog">
       <div class="dialog-head">
         <span>NEW JOURNEY</span
@@ -188,9 +212,7 @@
         </button>
       </div>
       <h2>Start again?</h2>
-      <p>
-        Your current journey and transcript will be replaced with a fresh start.
-      </p>
+      <p id="restart-description"></p>
       <label for="restart-name">NAME / OPTIONAL</label
       ><input
         id="restart-name"

@@ -18,12 +18,13 @@ const transcript = $("#transcript"),
 const inviteDialog = $<HTMLDialogElement>("#invite-dialog"),
   inviteCode = $<HTMLInputElement>("#invite-code");
 const help = $<HTMLDialogElement>("#help-dialog"),
-  restart = $<HTMLDialogElement>("#restart-dialog");
+  restart = $<HTMLDialogElement>("#restart-dialog"),
+  restoreDialog = $<HTMLDialogElement>("#restore-dialog");
 let game: Game | undefined,
   pending: Request | undefined,
   busy = false;
 let catalog: CatalogView | undefined;
-let replacement: { runId: string; revision: number } | undefined;
+let replacement: { runId: string; revision: number; title: string } | undefined;
 const catalogView = $<HTMLElement>("#catalog"),
   storyView = $<HTMLElement>("#story");
 function paragraph(className: string, text: string) {
@@ -415,12 +416,13 @@ form.addEventListener("submit", (event) => {
       return;
     }
     input.value = "";
-    void dispatch(request(action));
+    if (action === "restore") restoreDialog.showModal();
+    else void dispatch(request(action));
     return;
   }
   if (/^restart$/i.test(text)) {
     input.value = "";
-    restart.showModal();
+    openRestart();
     return;
   }
   void dispatch(request("submit", text));
@@ -434,7 +436,7 @@ $("#invite-form").addEventListener("submit", (event) => {
 });
 $("#help").addEventListener("click", () => help.showModal());
 playAgain.addEventListener("click", () => {
-  if (game) restart.showModal();
+  if (game) openRestart();
 });
 $("#confirm-restart").addEventListener("click", () => {
   const target = replacement;
@@ -448,7 +450,12 @@ $("#confirm-restart").addEventListener("click", () => {
     restart.close();
     replacement = undefined;
     const command: Request = target
-      ? { action: "restart", ...target, requestId: crypto.randomUUID() }
+      ? {
+          action: "restart",
+          runId: target.runId,
+          revision: target.revision,
+          requestId: crypto.randomUUID(),
+        }
       : request("restart");
     void dispatch({
       ...command,
@@ -549,9 +556,13 @@ function renderCatalog() {
       fresh.setAttribute("aria-label", `Start a new game of ${story.title}`);
       fresh.addEventListener("click", () => {
         if (busy || pending) return;
-        replacement = { runId: saved.runId, revision: saved.revision };
+        replacement = {
+          runId: saved.runId,
+          revision: saved.revision,
+          title: story.title,
+        };
         $<HTMLInputElement>("#restart-name").value = "";
-        restart.showModal();
+        openRestart();
       });
       card.append(fresh);
     }
@@ -574,11 +585,21 @@ $("#undo").addEventListener("click", () => {
   if (game?.canUndo) void dispatch(request("undo"));
 });
 $("#restore").addEventListener("click", () => {
-  if (game?.canRestore) void dispatch(request("restore"));
+  if (game?.canRestore && !busy && !pending) restoreDialog.showModal();
 });
 $("#restart-button").addEventListener("click", () => {
   replacement = undefined;
+  openRestart();
+});
+function openRestart() {
+  const title = replacement?.title ?? game?.title ?? "this adventure";
+  $("#restart-description").textContent =
+    `Your saved journey in ${title} and its transcript will be replaced with a fresh start.`;
   restart.showModal();
+}
+$("#confirm-restore").addEventListener("click", () => {
+  restoreDialog.close();
+  if (game?.canRestore && !busy && !pending) void dispatch(request("restore"));
 });
 restart.addEventListener("close", () => {
   replacement = undefined;
