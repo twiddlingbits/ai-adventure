@@ -84,6 +84,16 @@ function render() {
   $("#exits").textContent = scene.exits.join(" · ") || "None";
   $("#inventory").textContent = scene.inventory.join(", ") || "Empty";
   $("#objective").textContent = scene.objective;
+  $("#objective-label").textContent = scene.quest
+    ? "MAIN OBJECTIVE"
+    : "OBJECTIVE";
+  const questPanel = $<HTMLElement>("#quest-panel");
+  questPanel.hidden = !scene.quest;
+  if (scene.quest) {
+    $("#quest-status").textContent = scene.quest.status.toUpperCase();
+    $("#quest-title").textContent = scene.quest.title;
+    $("#quest-objective").textContent = scene.quest.objective;
+  }
   $("#service").textContent =
     game.mode === "local" ? "LOCAL / SCRIPTED" : "LIVE SESSION";
   $("#turn-count").textContent =
@@ -137,13 +147,30 @@ function render() {
   $<HTMLButtonElement>("#undo").disabled = !game.canUndo || busy || !!pending;
   $<HTMLButtonElement>("#restore").disabled =
     !game.canRestore || busy || !!pending;
-  form.hidden = scene.won;
-  playAgain.hidden = !scene.won;
-  if (scene.won) notice.textContent = "JOURNEY COMPLETE  ✳";
+  const ended = scene.won || !!scene.lost;
+  const outcome = $<HTMLElement>("#outcome");
+  outcome.hidden = !ended;
+  form.hidden = ended;
+  playAgain.hidden = !ended;
+  if (ended) {
+    $("#outcome-kicker").textContent = scene.won
+      ? "✳ JOURNEY COMPLETE"
+      : "✳ JOURNEY ENDED";
+    $("#outcome-title").textContent = scene.won
+      ? "A tale to tell."
+      : "The journey ends here.";
+    const score = $<HTMLElement>("#outcome-score");
+    score.hidden = !scene.won || scene.score === undefined;
+    score.textContent =
+      scene.won && scene.score !== undefined ? `SCORE / ${scene.score}` : "";
+    $("#outcome-recovery").textContent = scene.lost
+      ? "Your journey has ended. Choose an available recovery option below or start again."
+      : "Your story is here to revisit. Choose an available recovery option below or start a new journey.";
+  }
   if (!game.revision) window.scrollTo(0, 0);
   else
     requestAnimationFrame(() =>
-      (scene.won ? playAgain : form).scrollIntoView({ block: "end" }),
+      (ended ? outcome : form).scrollIntoView({ block: "end" }),
     );
 }
 function setBusy(value: boolean) {
@@ -310,7 +337,10 @@ async function dispatch(request: Request) {
       retryArea.scrollIntoView({ block: "nearest" });
     }
     if (!pending && game && !storyView.hidden)
-      (game.scene.won ? playAgain : input).focus({ preventScroll: true });
+      (game.scene.won || game.scene.lost
+        ? $<HTMLElement>("#outcome-title")
+        : input
+      ).focus({ preventScroll: true });
   }
 }
 async function refreshAfterStale() {

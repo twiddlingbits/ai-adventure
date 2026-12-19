@@ -1526,3 +1526,88 @@ body[data-theme="railway"] .panel-top::before {
     position: sticky;
   }
 }
+.quest-title {
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+#objective-label,
+#quest-status {
+  display: inline !important;
+}
+.outcome {
+  margin: 30px 0 8px;
+  padding: 22px 26px;
+  border: 1px solid #d7bc82;
+  border-left: 4px solid #e9c688;
+  border-radius: 4px;
+  background: #253629;
+  color: #f9eedb;
+}
+.outcome-kicker,
+.outcome-score {
+  color: #f0cf90;
+  font:
+    11px/1.5 "DM Mono",
+    monospace;
+  letter-spacing: 0.1em;
+}
+.outcome h2 {
+  color: #fff2dc;
+  font:
+    400 clamp(28px, 4vw, 40px)/1.15 Georgia,
+    serif;
+  margin: 8px 0;
+}
+.outcome p:last-child {
+  font:
+    16px/1.5 Georgia,
+    serif;
+  margin-bottom: 0;
+}
+body[data-theme="lantern"] .outcome {
+  background: #183c49;
+  border-color: #9be3d0;
+}
+body[data-theme="railway"] .outcome {
+  background: #694037;
+  border-color: #f1be91;
+}
+@media (max-width: 900px) {
+  .side-panel,
+  body[data-theme="lantern"] .side-panel,
+  body[data-theme="railway"] .side-panel {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+  }
+  .panel-heading {
+    order: 0;
+  }
+  .exits-panel {
+    order: 1;
+  }
+  .objective {
+    order: 2;
+  }
+  .inventory-panel {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+  .quest-panel {
+    order: 4;
+    grid-column: 1 / -1;
+  }
+  .panel-bottom {
+    order: 5;
+  }
+  .outcome {
+    order: 3;
+    width: 100%;
+  }
+}
+@media (max-width: 900px) {
+  .journey-controls {
+    order: 4;
+    width: 100%;
+  }
+}

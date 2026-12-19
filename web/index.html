@@ -169,6 +169,12 @@
             aria-live="polite"
             aria-relevant="additions"
           ></div>
+          <section id="outcome" class="outcome" aria-live="polite" hidden>
+            <p class="outcome-kicker" id="outcome-kicker"></p>
+            <h2 id="outcome-title" tabindex="-1"></h2>
+            <p id="outcome-score" class="outcome-score" hidden></p>
+            <p id="outcome-recovery"></p>
+          </section>
           <div id="notice" class="notice" role="status"></div>
           <form id="command-form" class="command-form">
             <label for="command"
@@ -201,7 +207,8 @@
           </div>
           <div class="journey-controls">
             <button id="undo" type="button">↶ UNDO</button
-            ><button id="restore" type="button">↺ RESTORE CHECKPOINT</button
+            ><button id="restore" type="button">
+              ↺ RETURN TO LAST SAFE AUTOSAVE</button
             ><button id="restart-button" type="button">START AGAIN</button>
           </div>
           <button id="play-again" class="play-again" type="button" hidden>
@@ -220,17 +227,22 @@
             </div>
             <span class="location-symbol" aria-hidden="true">✳</span>
           </div>
-          <div class="panel-section">
+          <div class="panel-section exits-panel">
             <h3><span>01</span> EXITS</h3>
             <div id="exits">—</div>
           </div>
-          <div class="panel-section">
+          <div class="panel-section inventory-panel">
             <h3><span>02</span> INVENTORY</h3>
             <div id="inventory">Empty</div>
           </div>
           <div class="panel-section objective">
-            <h3><span>03</span> OBJECTIVE</h3>
+            <h3><span>03</span> <span id="objective-label">OBJECTIVE</span></h3>
             <div id="objective">—</div>
+          </div>
+          <div id="quest-panel" class="panel-section quest-panel" hidden>
+            <h3>SIDE QUEST / <span id="quest-status"></span></h3>
+            <div id="quest-title" class="quest-title"></div>
+            <div id="quest-objective"></div>
           </div>
           <div class="panel-bottom">
             <span data-story></span><span id="service">CONNECTING</span>
@@ -278,14 +290,21 @@
         <strong>UNDO</strong> or <strong>RESTORE</strong> to go back.
       </p>
       <p>
-        You can give up to three actions in order. Try “look around and go east.”
-        If a step fails, you keep what worked. <strong>UNDO</strong> takes back the whole move.
-        Ask for hints or check your inventory separately.
+        You can give up to three actions in order. Try “look around and go
+        east.” If a step fails, you keep what worked.
+        <strong>UNDO</strong> takes back the whole move. Ask for hints or check
+        your inventory separately.
       </p>
       <p>
         <strong>HINT</strong> offers a nudge, <strong>JOURNAL</strong> recalls
         discoveries, <strong>GOALS</strong> shows your aims, and
         <strong>EXITS</strong> lists ways onward.
+      </p>
+      <p>
+        When a side quest is available, type
+        <strong>BACK TO MAIN QUEST</strong> to pause it,
+        <strong>RESUME SIDE QUEST</strong> to return to it, or
+        <strong>ABANDON SIDE QUEST</strong> to leave it behind.
       </p>
       <button class="dialog-action close" type="button">
         BACK TO THE STORY ↗
@@ -297,21 +316,21 @@
       aria-describedby="restore-description"
     >
       <div class="dialog-head">
-        <span>CHECKPOINT</span
+        <span>SAFE AUTOSAVE</span
         ><button class="close" type="button" aria-label="Cancel restore">
           ×
         </button>
       </div>
-      <h2 id="restore-title">Restore checkpoint?</h2>
+      <h2 id="restore-title">Return to your last safe autosave?</h2>
       <p id="restore-description">
-        Until you win, restoring takes you back to the start. After you win, it
-        takes you to the moment before victory. You’ll lose later moves and
-        their replies.
+        This returns your journey to its last safe autosave. You’ll lose later
+        moves and their replies. Restart begins a completely new journey
+        instead.
       </p>
       <div class="dialog-actions">
         <button class="close secondary" type="button">KEEP PLAYING</button
         ><button id="confirm-restore" class="dialog-action" type="button">
-          RESTORE CHECKPOINT ↗
+          RETURN TO AUTOSAVE ↗
         </button>
       </div>
     </dialog>
