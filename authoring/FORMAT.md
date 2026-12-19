@@ -39,6 +39,8 @@ Use the optional `gameMasterName` for the person telling the story. Use the requ
 
 Choose a public name of up to 64 characters on one line, with no surrounding spaces. Without one, the narrator can answer to “Game Master.” A name gives the narrator no location, possessions or ability to help with a puzzle. Keep secrets out of both fields.
 
+### Name actions and place objects
+
 Do not create interactions named `look`, `examine`, `take`, `drop`, `move`, `sit`, `stand` or `wait`. These are built in. Objects start fixed in a room unless `portable` is true. Use `seat` only on fixed objects. Give a fixture an initial description or mention it in the room so the player can find it.
 
 ## Try the starter
@@ -49,7 +51,7 @@ To adapt it, change the setting, rename the objects and write a different ending
 
 ## What the player can discover
 
-- Use `formatVersion` 2 and a positive `contentVersion`. Bump the latter for a revised adventure so the host can offer a fresh start. IDs begin with a lowercase letter and can include lowercase letters, digits, hyphens and underscores. Use distinct IDs within each collection. Route IDs only need to be unique within a room.
+- Use `formatVersion` 2 and a positive `contentVersion`. Increase the latter when changing rules, IDs or placements that would invalidate saved progress. A voice edit alone can preserve existing saves. IDs begin with a lowercase letter and can include lowercase letters, digits, hyphens and underscores. Use distinct IDs within each collection. Route IDs only need to be unique within a room.
 - Write a short `premise`, `voice`, initial objective and optional `duration`. Assume players may see the title, premise and duration before they begin. Save jokes and local sensory direction for optional `guidance` on a place, object or interaction. Guidance never unlocks anything.
 - Optionally choose a built-in cover and matching play screen with `"theme": "lantern"` or `"theme": "railway"`. Omit it for the default. Graphics and styles come from the client. A change to this field alone needs no new content version.
 - Start each room with a stable `description`. Add a `details` list. Every matching entry appears in order. A route names its destination with `to`. Its `label` and `aliases` should reveal only what a traveler can tell from this end. A conditional route uses `if`. For a two-way shortcut, check the same switch at both ends.
@@ -89,7 +91,7 @@ For offline tests use separate commands such as `open chest`, `take ruby`, then 
 }
 ```
 
-A list of conditions requires every entry to hold. Add `"not": true` to invert a condition. For example, `{"switched":"gate","not":true}` describes the closed gate. Use `held` for possession, `near` for a reachable object, `inside` with `container` for storage, and `partial` or `complete` for a counter. Partial means greater than zero and below the limit. Complete means at the limit. Use `{"inside":"cell","container":"radio"}` for storage and `{"held":"cell"}` for the same item in hand. The first matching entry in `objectives.when` replaces the starting goal.
+A list of conditions requires every entry to hold. Add `"not": true` to invert a condition. For example, `{"switched":"gate","not":true}` describes the closed gate. Use `held` for possession, `near` for a reachable object (including a held item or accessible contents), `inside` with `container` for storage, and `partial` or `complete` for a counter. Partial means greater than zero and below the limit. Complete means at the limit. Use `{"inside":"cell","container":"radio"}` for storage and `{"held":"cell"}` for the same item in hand. The first matching entry in `objectives.when` replaces the starting goal.
 
 **Offline vocabulary.** Use lowercase aliases. Include complete phrases for risky actions like `file report` or `send warning`. An exact multiword action alias takes priority over a generic transfer. The offline interpreter also recognizes many short verbs with a named target. Test false friends like “file taxes” and “press the wrong button”. For a radio with several controls, keep “press the transmit key” distinct from “press the power switch”. A list of every part of the radio as aliases of the radio cannot tell those parts apart. If two actions share a verb, prefer distinct full phrases for the offline checks. Test natural paraphrases separately with the live Game Master.
 
@@ -164,6 +166,48 @@ Give the gate an inscription and an initial `switch` of `false`. Attach this eff
 
 The model passes the player's actual answer as a short span from their command. The engine checks it privately. Both modes ignore case and trim outside spaces. `concept` accepts 1–16 specified alternatives, ignores an initial English article and collapses repeated spaces. Include “brook” explicitly if it should count. `exact` accepts one spelling and keeps leading zeros. Try `0042` and `42`. Choose either an answer or a beat sequence for a single switch.
 
+### A keypad you can test
+
+Here is the complete interaction from *One Night at the Cat Cinema*. The fixed object `keypad` starts with `"switch": false`. A film poster gives the screening time as 00:15. Examining the keypad reveals four windows marked SHOWTIME (HHMM).
+
+```json
+{
+  "id": "unlock",
+  "label": "enter a code",
+  "target": "keypad",
+  "aliases": [
+    "enter",
+    "type",
+    "answer"
+  ],
+  "meaning": "Enter a numerical code on the keypad.",
+  "requires": [
+    {
+      "if": {
+        "switched": "keypad",
+        "not": true
+      },
+      "otherwise": "The keypad is already unlocked."
+    }
+  ],
+  "effect": {
+    "type": "switch",
+    "value": true,
+    "success": "The padlock blinks out. The start button glows.",
+    "answer": {
+      "mode": "exact",
+      "accepted": [
+        "0015"
+      ],
+      "wrong": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME.",
+      "unclear": "The keypad needs a single code."
+    }
+  }
+}
+```
+
+In the booth, try `enter 15`, then `enter 0015`, then repeat the correct code. Expect a reminder about the four windows, a green light and an already-unlocked reply. The alias `enter` lets the offline player supply just the digits after the verb. The lock accepts a correct guess even if the player skipped the poster. Require a discovery separately only when finding that evidence matters to the story.
+
 ## Three small effects
 
 Each example replaces the `effect` field of an interaction. The surrounding interaction still supplies the target, prerequisites and action vocabulary.
@@ -213,7 +257,7 @@ Use the [expedition](https://github.com/twiddlingbits/ai-adventure/blob/main/adv
 
 `noisy` must include a positive `held` condition. `returnsOn` names a physical interaction on a fixed object outside the home room. It cannot use `finish`, `discover` or `divert`. Write the first warning in `arrival`, the last warning in `alert`, and the defeat in `loss`. The `wait` observation explains what covers an immediate crossing. A held object can defeat that cover when all `noisy` conditions hold. Explain the problem in `noise` and test a way to quiet or drop it in darkness. Make the way back usable from both rooms. The `arrival`, `noise` and `return` warnings interrupt by default. Use an object such as `"return": { "text": "The guards hurry back to the gallery.", "interrupt": false }` for news that can wait. The final `alert` always stops an order. Run `node scripts/check-orders.mjs local-expedition` to exercise the cave cases.
 
-For a treasure hunt, give the `finish` interaction or destination's `finish` positive `points`. Use an interaction for a deliberate ending at a place the player may visit many times. An optional top-level `quest` names a `title`, an `objective`, the side `room` that starts it and a portable `item` there. Use a side room other than the starting room. Supply bonus `points` and an alternate `ending`. The player earns the bonus only by carrying that item when they win. Taking, dropping or changing focus never awards points. Keep the side room optional. Walking into it signifies pursuit.
+For a treasure hunt, give the `finish` interaction or destination's `finish` positive `points`. Use an interaction for a deliberate ending at a place the player may visit many times. An optional top-level `quest` names a `title`, an `objective`, the side `room` that starts it and a portable `item` there. The prize can start in the side room or inside a fixed container there with `access` set to `open`. Give the player a way to open it. A player sees the side objective on entry, so avoid naming concealed contents. Try “Find the missing cargo” and check what the player can see before and after opening the crate. Use a side room other than the starting room. Supply bonus `points` and an alternate `ending`. The player earns the bonus only by carrying that item when they win. Taking, dropping or changing focus never awards points. Keep the side room optional. Walking into it signifies pursuit.
 
 ## Light, battery life and other limited supplies
 
@@ -236,7 +280,7 @@ Put both the player and the powered device in the listed area for a step to drai
 
 Use `interrupt: true` to finish the triggering step, deliver the warning exactly and leave the next decision to the player. With `false`, the Game Master can describe the notice alongside later events. Losing the light, a blocked action, a need for clarification or an ending still stops the order. Try the same order under both settings and check the final gauge, the location and undo.
 
-Successful physical actions and WAIT normally count. Reading, looking and asking for advice are free. Use `cost: 1` on a noisy discovery or risky attempt that takes time even if it fails. Use `cost: 0` to exempt an otherwise costly interaction. Refilling a running device takes effect before the step's cost. A refill never turns the switch on.
+Successful physical actions and WAIT normally count. Reading, looking and asking for advice are free. Use `cost: 1` for a noisy discovery. To charge for a failed prerequisite, also give that requirement an `event`, for example `{"if":{"held":"badge"},"otherwise":"The door stays shut.","event":"The reader buzzes."}`. Without an event, the refusal costs nothing. Test the gauge before and after both attempts. Use `cost: 0` to exempt an otherwise costly interaction. Refilling a running device takes effect before the step's cost. A refill never turns the switch on.
 
 Compare the [cave lamp, flask and oil drum](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json). Try `node scripts/check-supplies.mjs` from the repository root. A partly filled lamp makes the last steps easy to test without playing an entire route.
 

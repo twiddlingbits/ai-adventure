@@ -12,6 +12,8 @@ Read [the requirements](GAME_REQUIREMENTS.md), [architecture rules](docs/archite
 - When a decision changes a lasting boundary, read the relevant [decision records](docs/decisions/), document the reason in a new numbered record and update the architecture guide and checks together. Link any superseded decision. Avoid records for routine edits.
 - Run `npm run check` and `npm test` after source or build changes. Keep offline playthroughs for every built-in adventure in `npm test`, using local substitutes for external services. Replay earlier games after every engine change. When rewriting an adventure, compare its scenarios before and after the rewrite and document intentional behavior changes.
 
+When reviewing a local playtest, keep the running save database under the sole control of the preview. Use a private, disposable copy for transcript queries. Never connect a second SQL client to the active PGlite socket. Keep raw transcripts out of logs, tests and Git.
+
 ## Keep the authoring principles current
 
 Read [the authoring principles](authoring/PRINCIPLES.md) when designing or reviewing adventures. Update them as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.

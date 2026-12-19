@@ -42,6 +42,14 @@ Ask the assistant to describe an actual playthrough. Read it as a player would. 
 
 The current **Classic** format lets the player express a supported action in their own words. If climbing the fence should also work, ask the assistant to design and test that route. Free-form Adaptive rulings, autonomous characters and custom code in an adventure file are outside the current format.
 
+## Give the storyteller a voice
+
+Tell your assistant how the Game Master should sound on an ordinary move and when the player does something unexpected. A name is optional.
+
+> Call the storyteller Kit. Enjoy the absurdity of customs paperwork, but keep routine actions brief. If someone tries to eat a jewel, acknowledge the joke and make it clear where the jewel stayed.
+
+Ask “Who are you?” and “Can you hand me the treasure?” A named narrator can chat with the player. To give someone in the world the power to hand over treasure, design a character and a rule for the exchange.
+
 ## Ask for a playable file
 
 > Use the starter as a model. Write my adventure as one complete Classic JSON file in a new draft. Keep the starter intact. Check the format, run the winning path and try a blocked move, a repeat and a recovery. Show me the commands you ran, the replies and the final state. Identify anything you could only review on paper.
@@ -66,12 +74,14 @@ Substitute your draft's path and moves. Use the file path alone to check that th
 node scripts/try-adventure.mjs authoring/templates/starter.json --trace "slide bolt" "slide bolt"
 ```
 
-Look for `succeeded` followed by `blocked`. The second attempt should leave the gate open. Append `undo` to rewind a decision, `restore` to return to a safe point when one exists or `restart` to start over. To test a discovery, inspect the clue, check `journal`, then try `undo` and check the journal again.
+Read `outcome` to see the ruling. The `meaningful` flag tracks progress for the engine. A successful inspection can show an important label and still say `meaningful: false` if it only reports what is visible. Learning a new journal clue counts as progress.
+
+For the bolt, look for `succeeded` followed by `blocked`. The second attempt should leave the gate open. Append `undo` to rewind a decision, `restore` to return to a safe point when one exists or `restart` to start over. To test a discovery, inspect the clue, check `journal`, then try `undo` and check the journal again.
 
 ## Decide what to revise
 
 Try a fresh player who hasn't seen the solution. Where did they look first? Did the bolt seem worth examining? If they tried a plausible action that failed, ask what they expected to happen.
 
-Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path. For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how Gemini will respond.
+Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path. For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how the live Game Master will respond. Terra is the current default for live tests.
 
 Continue with [authoring principles](PRINCIPLES.md) for a puzzle review or follow [The Last Tram](TRAM.md) through the engine.

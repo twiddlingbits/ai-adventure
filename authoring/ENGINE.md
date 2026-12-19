@@ -10,6 +10,8 @@ The [tram walkthrough](TRAM.md) showed a counter changing across several moves. 
 
 An adventure file works like a published scenario in the hands of a tabletop Game Master. It supplies the setting, voice, objects and rules. The engine keeps a separate record of each playthrough. When the gate opens, that player's record changes. The next player still finds it shut.
 
+The tools and rules are the same for Terra, the current live default, and Gemini. The detailed examples use Gemini’s message format to match the recorded tram walkthrough.
+
 ## One move at a glance
 
 The player is on the dunes. The kite is still in the grass. The gate is shut.
@@ -22,7 +24,7 @@ The player is on the dunes. The kite is still in the grass. The gate is shut.
 
 In **Classic**, your file determines which actions can change the world. The engine already knows how to take a portable object, examine it, drop it or follow an exit. You define special actions like opening the gate. If the player tries to climb the fence, the Game Master can acknowledge the idea. The player can reach the garden only by a route the file allows.
 
-The engine gives the Game Master a set of actions to choose from. The harness coordinates the turn, checks what Gemini requests and runs the corresponding operation. Gemini cannot edit the saved game or run arbitrary code. You can add an interaction using an existing effect without writing a tool.
+The engine gives the Game Master a set of actions to choose from. The harness coordinates the turn, checks what the model requests and runs the corresponding operation. The model cannot edit the saved game or run arbitrary code. You can add an interaction using an existing effect without writing a tool.
 
 ### How choices change during a turn
 
@@ -95,13 +97,13 @@ The second briefing includes the updated scene and what actually happened. The f
 }
 ```
 
-The voice and recent exchanges help the Game Master tell the story. It might reply *“The bolt squeals. A gust catches the gate and swings it south.”* On a repeat it receives the obstacle *“The gate is already open.”* A blocked action still gets a reply. If narration fails, the engine uses its factual account and keeps the result. The backend records the reply and updated game together.
+The briefing can include up to three recent exchanges. It drops the oldest first if space runs short. A player who has just heard that the quay is nearby can ask “Which way?” The Game Master can use the last reply to understand the question, then check the current exits. An earlier remark about a door being open never overrides its present state. It might reply *“The bolt squeals. A gust catches the gate and swings it south.”* On a repeat it receives the obstacle *“The gate is already open.”* A blocked action still gets a reply. If narration fails, the engine uses its factual account and keeps the result. The backend records the reply and updated game together.
 
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
 - **A request can contain several actions.** Live play has room for up to five tool calls before the final reply. A lookup or retry uses one of those slots. Try “take the kite, slide the bolt and go south.” Gemini can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
-- **Offline testing** uses a limited interpreter and factual replies. It rejects orders longer than five steps as a whole. Try dependent actions live too. The examples here show Gemini. OpenAI uses the same rules and tools with different API message fields.
+- **Offline testing** uses a limited interpreter and factual replies. It rejects orders longer than five steps as a whole. Try dependent actions live too.
 
 ## How the file fits together
 

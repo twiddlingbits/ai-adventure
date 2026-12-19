@@ -26,7 +26,7 @@ test('both bridge routes charge one toll, spend one dose, clear the bridge and r
     assert.deepEqual(end.clues, ['potion']);
     assert.equal(end.switches.potion, true);
     assert.deepEqual(end.positions.meat, { kind: 'inside', container: 'dog' });
-    assert.deepEqual(end.positions.boulder, { kind: 'inside', container: 'troll' });
+    assert.deepEqual(end.positions.boulder, { kind: 'lost' });
     assert.deepEqual(scene(a, end).inventory, ['Red bottle (empty)']);
   }
   const fed = await run(a, arrive.slice(0, 2));
@@ -55,7 +55,7 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
   assert.equal(thrown.outcome, 'succeeded');
   assert.equal(thrown.state.room, 'bridge');
   assert.deepEqual((await play(a, strong, roll, scriptedGM)).state, thrown.state);
-  assert.deepEqual(thrown.state.positions.boulder, { kind: 'inside', container: 'troll' });
+  assert.deepEqual(thrown.state.positions.boulder, { kind: 'lost' });
   assert.deepEqual(strong.positions.boulder, { kind: 'initial' });
   assert.deepEqual(resolveProposal(a, thrown.state, toss).state, thrown.state);
   for (const change of [
@@ -100,7 +100,7 @@ test('a risky or costly pickup requires a separate instruction and a failed thro
   assert.match(stopped.reply, /separately/);
   const completed = await play(timed, ticking, 'take boulder and throw it at the troll', scriptedGM);
   assert.equal(completed.state.supplies.clock, ticking.supplies.clock - 2);
-  assert.equal(completed.state.positions.boulder.kind, 'inside');
+  assert.equal(completed.state.positions.boulder.kind, 'lost');
 });
 
 test('a remote public verb can refuse freely, a risky shelf attempt needs its own ruling', async () => {
@@ -169,17 +169,16 @@ test('renamed objects, interactions and conditions retain the rules', async () =
   const a = JSON.parse(
     JSON.stringify(bridge())
       .replaceAll('boulder', 'crate')
-      .replaceAll('troll', 'cart')
-      .replaceAll('throw', 'load')
+      .replaceAll('troll', 'chute')
+      .replaceAll('throw', 'discard')
       .replaceAll('potion', 'tonic')
       .replaceAll('drink', 'use'),
   );
   const start = await run(a, arrive);
-  const action = { kind: 'action', verb: 'load', item: 'crate', target: 'cart' };
+  const action = { kind: 'action', verb: 'discard', item: 'crate', target: 'chute' };
   assert.equal(resolveProposal(a, start, action).outcome, 'blocked');
   const strong = await run(a, [...arrive, 'take tonic', 'use tonic']);
   assert.deepEqual(resolveProposal(a, strong, action).state.positions.crate, {
-    kind: 'inside',
-    container: 'cart',
+    kind: 'lost',
   });
 });

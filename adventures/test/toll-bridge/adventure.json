@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "id": "toll-bridge",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "title": "The Toll Bridge",
   "mode": "Classic",
   "duration": "3–5 min",
@@ -11,7 +11,7 @@
   "objectives": {
     "start": "Get past the first toll collector",
     "when": [
-      { "if": [{ "inside": "boulder", "container": "troll" }], "text": "Cross to the fair" },
+      { "if": [{ "lost": "boulder" }], "text": "Cross to the fair" },
       { "if": [{ "inside": "meat", "container": "dog" }], "text": "Get across the bridge" }
     ],
     "won": "In time for pie"
@@ -34,12 +34,12 @@
       "name": "Bridge",
       "description": "The bridge shivers above the current. A toll booth leans over the water.",
       "details": [
-        { "if": [{ "inside": "boulder", "container": "troll", "not": true }], "text": "A troll blocks the north end, taunting you from the very lip of the bridge." },
-        { "if": [{ "inside": "boulder", "container": "troll" }], "text": "Below, the troll floats on its back. The boulder has sunk. The north end is clear." }
+        { "if": [{ "lost": "boulder", "not": true }], "text": "A troll blocks the north end, taunting you from the very lip of the bridge." },
+        { "if": [{ "lost": "boulder" }], "text": "Below, the troll floats on its back. The boulder has sunk. The north end is clear." }
       ],
       "routes": [
         { "id": "south", "to": "approach", "aliases": ["south", "s", "tollhouse"], "label": "South to the tollhouse" },
-        { "id": "north", "to": "bank", "aliases": ["north", "n", "cross", "fair"], "label": "North to the fair", "if": [{ "inside": "boulder", "container": "troll" }] }
+        { "id": "north", "to": "bank", "aliases": ["north", "n", "cross", "fair"], "label": "North to the fair", "if": [{ "lost": "boulder" }] }
       ]
     },
     {
@@ -106,7 +106,7 @@
       "meaning": "Send an object at the troll by throwing or rolling it. Both require moving the object. Preserve the chosen method.",
       "requires": [],
       "effect": {
-        "type": "store", "item": "boulder", "source": "reachable", "implicit": [],
+        "type": "store", "item": "boulder", "source": "reachable", "landing": { "lost": true }, "implicit": [],
         "missing": "You need the boulder within reach.", "rejected": "That cannot reach its mark.",
         "success": "The boulder strikes the troll. Both tumble into the river. The way north is clear."
       }

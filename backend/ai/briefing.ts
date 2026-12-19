@@ -66,7 +66,7 @@ export function narrationBriefing(input: NarrationInput, style: GameMaster["pres
 export function serializePrompt(current: object, history: Exchange[]) {
   const recent = history.slice(-3);
   for (;;) {
-    const prompt = JSON.stringify({ ...current, recent });
+    const prompt = JSON.stringify({ recent, ...current });
     if (prompt.length <= 9000) return prompt;
     if (!recent.length) throw new Error("Required briefing exceeds the model budget.");
     recent.shift();

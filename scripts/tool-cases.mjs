@@ -3,6 +3,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { customs } from "./shed-cases.mjs";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
+import cinema from "../adventures/test/cat-cinema/adventure.json" with { type: "json" };
+import screenings from "../adventures/test/cat-cinema/commands.json" with { type: "json" };
 import starter from "../authoring/templates/starter.json" with { type: "json" };
 import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 import tramPaths from "../adventures/test/the-last-tram/commands.json" with { type: "json" };
@@ -19,6 +21,9 @@ const concept = puzzle("concept", ["river", "stream"], conceptRiddle);
 const pin = puzzle("exact", ["0042"], "Enter all four digits.");
 
 export const games = [
+  { id: "cinema", adventure: cinema, commands: screenings.direct },
+  { id: "cinema-recover", adventure: cinema, commands: screenings.recover },
+  { id: "shed", adventure: customs(), commands: ["open chest and take the ruby", "west"] },
   { id: "bridge", adventure: bridge(), commands: paths.explicit },
   { id: "bridge-direct", adventure: bridge(), commands: paths.direct },
   { id: "starter", adventure: starter, commands: ["take kite", "slide the bolt and go south"] },
@@ -342,5 +347,37 @@ export async function cases() {
       },
     });
   }
+  // These topic checks only flag replies for review. They never filter live play.
+  const topics = {
+    search: /\b(chest|lid|box)\b/i,
+    travel: /\bwest(?:ward|wards)?\b/i,
+    chat: /\b(?:lighthouse|light.house|beacon)\b/i,
+  };
+  for (const [topic, input, reply, text] of [
+    ["search", "Do a cartwheel", "A fine cartwheel, but it won't locate the missing jewel.", "What would?"],
+    ["travel", "Can I leave?", "Yes, the quay is just outside.", "Which way?"],
+    ["chat", "Tell me a joke", "The accountant married a lighthouse keeper. They both loved a balanced beam.", "Who did the accountant marry?"],
+  ]) {
+    const adventure = customs();
+    const before = initialState(adventure);
+    samples.push({
+      id: "followup-" + topic, adventure, repeat: 3, text, history: [{ input, reply }],
+      coversTopic: reply => topics[topic].test(reply),
+      noAction: true, correct: ({ state }) => isDeepStrictEqual(state, before),
+    });
+  }
+  const previous = [{ input: 'Would "open the chest" work?', reply: "The chest has a hinged lid." }];
+  const story = customs();
+  const start = initialState(story);
+  const opened = await replay(story, ["open chest"]);
+  samples.push({
+    id: "followup-question", adventure: story, history: previous, repeat: 3,
+    text: "Would that help?", noAction: true,
+    correct: ({ state }) => isDeepStrictEqual(state, start),
+  }, {
+    id: "followup-instruction", adventure: story, history: previous, repeat: 3,
+    text: "Then open it.", expectedActions: ["open"],
+    correct: ({ state }) => isDeepStrictEqual(state, opened.state),
+  });
   return samples;
 }

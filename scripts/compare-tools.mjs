@@ -48,6 +48,7 @@ async function trial(sample, path, repeat) {
       Object.assign(row, {
         reply: result.reply,
         outcome: result.event?.outcome,
+        ...(sample.coversTopic && { coversTopic: sample.coversTopic(result.reply) }),
         room: state.room,
         won: state.won,
         changed: result.event?.changed,
@@ -55,6 +56,10 @@ async function trial(sample, path, repeat) {
         ...(sample.expectedActions && { appropriateTools: JSON.stringify(actions) === JSON.stringify(sample.expectedActions) }),
         ...(sample.noAction && { appropriateTools: actions.every((call) => call === "inspect") }),
       });
+      if (row.coversTopic === false) {
+        console.warn("Review reply for missing context:", id, repeat);
+        passed = false;
+      }
       if (row.correct === false || row.appropriateTools === false) passed = false;
     } catch (error) {
       row.error = error.category ?? error.name;

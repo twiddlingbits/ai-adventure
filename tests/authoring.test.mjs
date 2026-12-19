@@ -108,3 +108,22 @@ test("the published tram playtest replays offline with the recorded Gemini calls
   }
   assert.equal(state.won, true);
 });
+
+test("the independent cinema draft supports a direct win, a wrong code, a retry and undo", () => {
+  const root = "adventures/test/cat-cinema/";
+  const routes = JSON.parse(readFileSync(root + "commands.json", "utf8"));
+  const run = moves => execFileSync(process.execPath,
+    ["scripts/try-adventure.mjs", root + "adventure.json", "--trace", ...moves], { encoding: "utf8" });
+  const direct = run(routes.direct);
+  assert.match(direct, /"won": true/);
+  assert.match(direct, /SHOWTIME \(HHMM\)/);
+  const recovery = run(routes.recover);
+  assert.match(recovery, /"won": true/);
+  assert.match(recovery, /Four empty digit windows/);
+  assert.match(recovery, /already unlocked/);
+  const rewind = run(routes.rewind);
+  assert.match(rewind, /"won": false/);
+  assert.match(rewind, /"action":"start","outcome":"blocked"/);
+  const book = JSON.parse(readFileSync(root + "adventure.json", "utf8"));
+  assert.deepEqual(snippets("authoring/FORMAT.md").find(s => s.id === "unlock"), book.interactions[0]);
+});

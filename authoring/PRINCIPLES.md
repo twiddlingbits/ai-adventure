@@ -224,3 +224,11 @@ When spelling matters, tell the player why. A three-letter homophone for victory
 Give an irreversible move a destination and a consequence. A fare thrown over a railing might land on a reachable ledge, disappear while a footpath remains, or leave the traveler stranded. Check that the panel reveals the remaining route, or that a defeat explains the loss. Undo should restore the fare. When the adventure has no such destination or action, an attempted throw should leave the item in hand.
 
 See [item destinations](FORMAT.md#where-does-the-item-land) and [answer rules](FORMAT.md#a-word-or-code-opens-a-gate).
+
+## Try a question that depends on the last reply
+
+After the Game Master mentions a nearby quay, try “Which way?” Check for a useful direction without moving the player. Then walk through and ask how to return. The answer should reflect the new location. Put important clues in the journal so the player can find them after the conversation moves on.
+
+## Let a wrong answer teach the player something
+
+A cinema keypad needs a four-digit screening time. A beep alone says only that the guess failed. Four empty windows blinking beneath SHOWTIME give the player a reason to look at the poster again. Try a short code, a wrong four-digit code and the right code. Check that mistakes leave the lock shut, that players can return to the poster and that the reminder never supplies the answer.

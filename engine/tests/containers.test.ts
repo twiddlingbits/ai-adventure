@@ -377,3 +377,26 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
   });
   assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
 });
+
+test('a side prize can start out of sight in a fixed container in the side room', async () => {
+  const a = shed();
+  a.startRoom = 'quay';
+  a.rooms[1].finish = { if: [], points: 5, ending: 'Survey complete.' };
+  a.quest = {
+    room: 'shed', item: gem.id, points: 3, title: 'Extra cargo',
+    objective: 'Recover the cargo', ending: 'Cargo recovered.',
+  };
+  const start = initialState(a);
+  const enter = (await play(a, start, 'east', scriptedGM)).state;
+  assert.equal(enter.quest, 'active');
+  assert.doesNotMatch(JSON.stringify([scene(a, enter), briefing(a, enter)]), /ruby/i);
+  assert.equal((await play(a, enter, 'west', scriptedGM)).state.score, 5);
+  const open = (await play(a, enter, 'open chest', scriptedGM)).state;
+  const take = (await play(a, open, 'take ruby', scriptedGM)).state;
+  assert.equal((await play(a, take, 'west', scriptedGM)).state.score, 8);
+  a.objects[0].container!.access = 'never';
+  assert.throws(() => initialState(a), /retrievable/);
+  a.objects[0].container!.access = 'open';
+  a.objects[0].room = 'quay';
+  assert.throws(() => initialState(a), /quest.item/);
+});

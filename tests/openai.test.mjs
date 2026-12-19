@@ -213,3 +213,34 @@ test("local live play selects Terra by default and Vertex only by explicit ID", 
     selected.close();
   }
 });
+
+test("a short follow-up carries the latest exchange even when older history is too long", async () => {
+  const last = { input: "May I leave?", reply: "The quay is just outside." };
+  let prompt;
+  const gm = callable({
+    model,
+    history: [{ input: "A tall tale", reply: "Once ".repeat(2000) }, last],
+    reserve: async () => {},
+    direct: async body => {
+      prompt = JSON.parse(JSON.parse(body).input[0].content);
+      return completed(text("West."));
+    },
+  });
+  const state = initialState(shed);
+  const turn = await play(shed, state, "Which way?", gm);
+  assert.deepEqual(prompt.recent, [last]);
+  assert.equal(prompt.text, "Which way?");
+  assert.deepEqual(turn.state, state);
+  assert.equal(turn.reply, "West.");
+});
+
+test("follow-up evals flag a generic reply even when no game state changes", async () => {
+  const { cases } = await import("../scripts/tool-cases.mjs");
+  const samples = (await cases()).filter(sample => sample.coversTopic);
+  assert.equal(samples.length, 3);
+  for (const sample of samples) {
+    assert.equal(sample.correct({ state: initialState(sample.adventure) }), true);
+    assert.equal(sample.coversTopic("What would you like to know?"), false);
+  }
+  assert.equal(samples.find(s => s.id === "followup-search").coversTopic("Try looking at the lid."), true);
+});

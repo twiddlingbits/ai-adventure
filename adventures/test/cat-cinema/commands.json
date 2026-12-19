@@ -1,0 +1,5 @@
+{
+  "direct": ["examine poster", "up", "examine keypad", "enter 0015", "start projector"],
+  "recover": ["up", "press button", "enter 15", "down", "examine poster", "journal", "up", "enter 0015", "enter 0015", "press button"],
+  "rewind": ["examine poster", "journal", "undo", "journal", "up", "enter 0015", "undo", "start projector"]
+}

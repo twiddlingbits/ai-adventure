@@ -375,7 +375,9 @@ export function validateAdventure(a: Adventure): void {
     for (const key of ['title', 'objective', 'ending'] as const) text(q[key], 'quest.' + key);
     check(rooms.has(q.room) && q.room !== a.startRoom, 'quest.room', 'expected a room beyond the start');
     const item = objects.get(q.item);
-    check(item?.portable && item.room === q.room, 'quest.item', 'expected a portable item in the side room');
+    const parent = item?.inside ? objects.get(item.inside) : undefined;
+    check(item?.portable && (item.room ?? parent?.room) === q.room, 'quest.item', 'expected a portable item in the side room');
+    check(parent?.container?.access !== 'never', 'quest.item', 'the prize must be retrievable from its container');
     points(q.points, 'quest.points');
     check(
       a.rooms.some((room) => room.finish?.points !== undefined) ||

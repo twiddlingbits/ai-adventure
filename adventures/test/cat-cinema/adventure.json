@@ -1,0 +1,68 @@
+{
+  "formatVersion": 2,
+  "contentVersion": 1,
+  "id": "cat-cinema",
+  "title": "One Night at the Cat Cinema",
+  "duration": "1-2 min",
+  "mode": "Classic",
+  "premise": "Every cat in town has bought a ticket. Get tonight's film rolling.",
+  "voice": "Treat the cats as discerning film critics. Keep your observations short and perfectly serious.",
+  "startRoom": "stalls",
+  "objectives": {
+    "start": "Start the film in the projection booth",
+    "when": [{"if":[{"switched":"keypad"}],"text":"Start the projector"}],
+    "won": "Show underway"
+  },
+  "rooms": [
+    {
+      "id": "stalls",
+      "name": "Stalls",
+      "description": "A hundred cats sit bolt upright in red velvet seats. A silver film poster hangs beside the stairs.",
+      "details": [],
+      "routes": [{"id":"up","aliases":["up","stairs","booth"],"label":"Up to the projection booth","to":"booth"}]
+    },
+    {
+      "id": "booth",
+      "name": "Projection booth",
+      "description": "Warm dust tickles your nose. A keypad sits beside the projector's big green start button.",
+      "details": [
+        {"if":[{"switched":"keypad","not":true}],"text":"A red padlock glows on the keypad."},
+        {"if":[{"switched":"keypad"}],"text":"The padlock is dark. The start button glows."}
+      ],
+      "routes": [{"id":"down","aliases":["down","stairs","stalls"],"label":"Down to the stalls","to":"stalls"}]
+    }
+  ],
+  "objects": [
+    {
+      "id": "poster", "name":"Poster", "room":"stalls", "aliases":["film poster"],
+      "examination":"A gold laurel curls around a single red dot.",
+      "clue":"THE CHASE. One screening only at 00:15."
+    },
+    {
+      "id":"keypad", "name":"Keypad", "room":"booth", "aliases":["lock","padlock"],
+      "switch":false, "examination":"Four little windows. The label reads SHOWTIME (HHMM)."
+    },
+    {
+      "id":"projector", "name":"Projector", "room":"booth", "aliases":["button","start button","film"],
+      "examination":"The film is threaded. A small wire links the start button to the keypad."
+    }
+  ],
+  "counters": [],
+  "interactions": [
+    {
+      "id":"unlock", "label":"enter a code", "target":"keypad",
+      "aliases":["enter","type","answer"], "meaning":"Enter a numerical code on the keypad.",
+      "requires":[{"if":{"switched":"keypad","not":true},"otherwise":"The keypad is already unlocked."}],
+      "effect":{
+        "type":"switch","value":true,"success":"The padlock blinks out. The start button glows.",
+        "answer":{"mode":"exact","accepted":["0015"],"wrong":"A sharp beep. Four empty digit windows blink beneath the word SHOWTIME.","unclear":"The keypad needs a single code."}
+      }
+    },
+    {
+      "id":"start","label":"start the projector","target":"projector",
+      "aliases":["start","press","play"],"meaning":"Start the projector by pressing its green button.",
+      "requires":[{"if":{"switched":"keypad"},"otherwise":"The button clicks uselessly. A red padlock flashes on the keypad."}],
+      "effect":{"type":"finish","ending":"A red dot skitters across the silver screen. A hundred velvet seats flip up at once."}
+    }
+  ]
+}

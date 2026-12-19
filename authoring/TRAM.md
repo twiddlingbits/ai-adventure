@@ -6,7 +6,9 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 # The Last Tram, move by move
 
-The last tram waits across a ravine. How do you call it back? In this short Classic game, you define two rooms, a fare and a bell. Gemini handles what the player means. The engine decides whether the fare was paid and counts the rings.
+The last tram waits across a ravine. How do you call it back? In this short Classic game, you define two rooms, a fare and a bell. In this recorded run, Gemini interpreted the player’s words. The engine decides whether the fare was paid and counts the rings.
+
+Terra is now the default for live play. Both models use the same game rules and tools. We kept the original replies and the Gemini message format here so you can compare the actual calls with their results.
 
 These are seven moves from a **live Gemini playtest** using a scripted set of player commands. Each example pairs part of the adventure file with the exchange it produced. The first box is for the author. Private conditions and undiscovered clues stay out of the Game Master's briefing.
 
