@@ -22,6 +22,39 @@ function paragraph(className: string, text: string) {
   p.textContent = text;
   return p;
 }
+function turnRow(index: number, command: string, reply: HTMLElement) {
+  const block = document.createElement("article");
+  block.className = "turn";
+  const number = document.createElement("div");
+  number.className = "turn-number";
+  number.textContent = String(index + 1).padStart(2, "0");
+  const body = document.createElement("div");
+  body.append(paragraph("player-line", `›  ${command}`), reply);
+  block.append(number, body);
+  return block;
+}
+
+// Render a provisional turn only in the browser. A retry uses the same command
+// and the saved transcript remains the sole source of confirmed turns.
+function showMove(request: Request) {
+  if (request.action !== "submit" || !request.text) return;
+  const reply = paragraph("reply thinking", "The Game Master is thinking");
+  const dots = document.createElement("span");
+  dots.className = "thinking-dots";
+  dots.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 3; i++) dots.append(document.createElement("span"));
+  reply.append(dots);
+  const row = turnRow(request.revision, request.text, reply);
+  row.classList.add("pending-turn");
+  transcript.append(row);
+  retryArea.hidden = true;
+  form.setAttribute("aria-busy", "true");
+  requestAnimationFrame(() => {
+    if (row.isConnected) form.scrollIntoView({ block: "nearest" });
+  });
+  return row;
+}
+
 let historyIndex = 0;
 let draft = "";
 function render() {
@@ -56,15 +89,7 @@ function render() {
   const displayed = transcript.children.length - 1;
   game.transcript.forEach((turn, index) => {
     if (index < displayed) return;
-    const block = document.createElement("article");
-    block.className = "turn";
-    const number = document.createElement("div");
-    number.className = "turn-number";
-    number.textContent = String(index + 1).padStart(2, "0");
-    const body = document.createElement("div");
-    body.append(paragraph("player-line", `›  ${turn.input}`), paragraph("reply", turn.reply));
-    block.append(number, body);
-    transcript.append(block);
+    transcript.append(turnRow(index, turn.input, paragraph("reply", turn.reply)));
   });
   form.hidden = scene.won;
   playAgain.hidden = !scene.won;
@@ -82,7 +107,8 @@ function setBusy(value: boolean) {
 async function dispatch(request: Request) {
   if (busy) return;
   setBusy(true);
-  notice.textContent = request.action === "start" ? "Opening the adventure…" : "The story is unfolding…";
+  const move = showMove(request);
+  notice.textContent = move ? "" : request.action === "start" ? "Opening the adventure…" : "The story is unfolding…";
   try {
     const response = await fetch("/api/game", {
       method: "POST",
@@ -92,6 +118,7 @@ async function dispatch(request: Request) {
       signal: AbortSignal.timeout(34_000),
     });
     const data = (await response.json()) as Game & { error?: string; reference?: string; category?: string };
+    move?.remove();
     if (response.status === 401) {
       pending = undefined;
       retryArea.hidden = true;
@@ -150,6 +177,8 @@ async function dispatch(request: Request) {
       reference.slice(0, 8) +
       ".";
   } finally {
+    move?.remove();
+    form.removeAttribute("aria-busy");
     setBusy(false);
     if (pending && !retryArea.hidden) {
       $<HTMLButtonElement>("#retry").focus({ preventScroll: true });

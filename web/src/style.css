@@ -283,39 +283,56 @@ footer {
   opacity: 0.5;
   cursor: not-allowed;
 }
-/* Both controls are disabled only while a request is in flight. A failed
-   command leaves Send disabled but enables Retry. Keep the button's width. */
-.story-column:has(#retry:disabled) #send:disabled {
-  position: relative;
-  cursor: progress;
-  opacity: 1;
-  color: transparent;
-  background: #d1bd83;
+.thinking {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  color: #e0ca91;
+  font-style: italic;
 }
-.story-column:has(#retry:disabled) #send:disabled::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 20px;
-  height: 20px;
-  border: 3px solid #17201942;
-  border-top-color: #172019;
-  border-right-color: #172019;
+.thinking-dots {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 5px;
+}
+.thinking-dots span {
+  width: 0.32em;
+  height: 0.32em;
+  background: currentColor;
   border-radius: 50%;
-  animation: waiting 0.8s linear infinite;
 }
-@keyframes waiting {
-  to { transform: rotate(1turn); }
+.command-form[aria-busy="true"] .input-wrap {
+  border-color: #d1bd83;
+  box-shadow: 0 0 0 1px #d1bd834d;
+  cursor: progress;
 }
-@media (prefers-reduced-motion: reduce) {
-  .story-column:has(#retry:disabled) #send:disabled::after {
-    content: "•••";
-    color: #172019;
-    font-size: 18px;
-    width: auto;
-    border: none;
-    animation: none;
+/* Keep the exact draft for a retry, without echoing it twice on screen. */
+.command-form[aria-busy="true"] input,
+.command-form[aria-busy="true"] .prompt-hint {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thinking-dots span {
+    animation: thinking-dot 1.35s ease-in-out infinite;
+  }
+  .thinking-dots span:nth-child(2) {
+    animation-delay: 0.16s;
+  }
+  .thinking-dots span:nth-child(3) {
+    animation-delay: 0.32s;
+  }
+  .command-form[aria-busy="true"] .input-wrap {
+    animation: prompt-glow 2.4s ease-in-out infinite;
+  }
+}
+@keyframes thinking-dot {
+  0%, 65%, 100% { opacity: 0.4; }
+  30% { opacity: 1; transform: translateY(-0.17em); }
+}
+@keyframes prompt-glow {
+  50% {
+    border-color: #f1d995;
+    box-shadow: 0 0 0 1px #e9cf87a8, 0 0 18px #e5c36a30;
   }
 }
 .prompt-hint {
