@@ -18,7 +18,7 @@ AI Adventure reimagines classic text adventures and tabletop role-playing for th
 | [web](web/) | Browser application |
 | [backend](backend/) | HTTP handlers and hosted integrations |
 | [contracts](contracts/) | Player-facing request and response types for the web and future clients |
-| [scripts](scripts/) | Local play, opt-in Gemini evaluations and packaging |
+| [scripts](scripts/) | Local play, opt-in Game Master evaluations and packaging |
 | [tests](tests/) | Checks that span components and the deployment package |
 | [deploy](deploy/) | Turn Zero manifest and locally generated release files |
 
@@ -33,19 +33,25 @@ npm run dev
 
 Open [the local game](http://127.0.0.1:5173/) on the same machine. Choose a story and try `look`. The offline Game Master recognizes a limited set of phrases. Try `help` or `inventory`. Use `exits` and `goals` for orientation, `journal` to recall discoveries and `hint` to ask for help one level at a time. A full solution requires explicit confirmation.
 
-Try up to three actions together, such as `take the lamp and light it`. An ordinary fuel warning lets you continue. An obstacle, darkness or an interrupting warning gives you the next decision. In danger, `retreat` tries the way you came in. Change focus with `back to main quest` or `resume side quest` without moving. Use `undo` up to 20 times to revisit choices. A whole order takes one undo. `save` opens a dialog for up to five named saves per adventure and guest, each up to 32 characters. `restore` offers your bookmarks, the starting point and the available safe autosave. `restart` keeps named saves for this story version. `quit` returns home with your game intact.
+Try several actions together, such as `take the lamp and light it`. An ordinary fuel warning lets you continue. An obstacle, darkness or an interrupting warning gives you the next decision. In danger, `retreat` tries the way you came in. Change focus with `back to main quest` or `resume side quest` without moving. Use `undo` up to 20 times to revisit choices. A whole order takes one undo. `save` opens a dialog for up to five named saves per adventure and guest, each up to 32 characters. `restore` offers your bookmarks, the starting point and the available safe autosave. `restart` keeps named saves for this story version. `quit` returns home with your game intact.
 
 Local offline and live servers each own a separate PGlite database under the ignored `.local-saves/` directory. The same PostgreSQL adapter runs on the server and in local play. Keep this directory private. It includes active transcripts. Restarting the process preserves saves. A browser cookie identifies the guest for 30 days after activity. Clearing it loses access. Changing a story's content version requires a fresh start for that story. Restart after changing backend or adventure files. Only one server per mode can own the database at a time.
 
 Run commands from the repository root. Use `npm run check` for type checks and `npm test` for a build and offline tests of the engine, API, storage and package. Neither command calls an AI service. The SQL tests exercise the migration, pool and transaction logic. In-memory doubles simulate lost replies and expired sessions. `npm run preview` serves static files only.
 
-### Optional live Gemini testing
+### Optional live testing
+
+For [OpenAI play](http://127.0.0.1:5176/), put the restricted Responses credential in the ignored `backend/.env` as `OPENAI_API_KEY`. Run `npm run dev:openai`. The default for this command is GPT-6.1 Terra. Set `OPENAI_MODEL` to `gpt-6-luna` or `gpt-5.4-mini` to try another model. The backend sends the same player data as for Gemini. Each provider has its own local save directory and cookie. Switching providers never forwards earlier games.
+
+Live play checks ordered actions one step at a time. Up to five tool calls fit before the last reply. A lookup, retry, interruption or timeout can shorten the move. Undo rewinds that entire move.
 
 With the settings below in the ignored `backend/.env`, run `npm run dev:live` (alias `npm run dev:tools`) and open [the local Gemini game](http://127.0.0.1:5175/). Try “slide the bolt and go south” in The Kite Line. The Toll Bridge tests implied pickups, ambiguous offers and strength. The server sends player input, scene facts and recent dialogue directly to Google Cloud. Keep this private test on loopback.
 
 Use a backend-only `GEMINI_API_KEY` restricted to the Vertex AI endpoint and its `GOOGLE_CLOUD_PROJECT`. Set `GOOGLE_CLOUD_LOCATION=global`, `GEMINI_MODEL=gemini-3.8-flash`, `VERTEX_AI_LLM_REQUEST_TYPE=shared` and `VERTEX_AI_LLM_SHARED_REQUEST_TYPE=priority`. Google can serve a request at standard priority. No key belongs in the browser, in a Vite variable or in Git.
 
-Run `npm run eval:tools -- cases tools` for isolated trials or `npm run eval:tools -- games tools` for complete routes. Limit runs with a pattern such as `npm run eval:tools -- cases tools "^gate-through$" --serial`. Substitute `compact` for `tools` to compare smaller declarations. The server and evaluations share a persistent $10 local allowance under `.local-saves/`, independent of the cloud budget. Requests reserve an estimate first. Missing usage receipts retain that estimate, so the local tally can exceed actual charges. Keep results private.
+Run `npm run eval:tools -- cases tools` for isolated trials or `npm run eval:tools -- games tools` for complete routes. Limit runs with a pattern such as `npm run eval:tools -- cases tools "^gate-through$" --serial`. Substitute `compact` for `tools` to compare smaller declarations. For the same trials on OpenAI, supply the model after the filter, for example `npm run eval:tools -- cases tools ".*" gpt-6.1-terra`. Repeat with `games`. Run `node scripts/report-tools.mjs cases-file.jsonl games-file.jsonl` with one pair of completed log files per model. See [the comparison](docs/build-plans/03e-engine-and-adventure-format/PROVIDERS.md).
+
+The local server and evaluations share persistent ceilings of $10 for Vertex and $5 across OpenAI models under `.local-saves/`, independent of the cloud budget. Requests reserve an estimate first. Missing usage receipts retain that estimate, so the local tally can exceed actual charges. Keep results private.
 
 Build the HTML guides and AI text exports with `npm run docs:build`. The guide covers writing with AI first, then the engine and file format. Only files under `authoring/` supply its content. Use `npm run docs:preview` to serve `dist/authoring` on [loopback](http://127.0.0.1:5192/). This is separate from the game and deployment package.
 
@@ -60,6 +66,8 @@ Metered checks use `node --env-file=backend/.env` before the script path. For ex
 Turn Zero Cloud hosts the [live site](https://ai-adventure-t9qt7u.ai.host/) and its backend. The [health endpoint](https://ai-adventure-t9qt7u.ai.host/api/health) returns JSON from the [TypeScript handler](backend/functions/api/health.ts).
 
 The tracked manifest still describes the public starter. The game route stays disabled outside a configured development environment. Before [hosting](https://turnzero.ai/cloud/getting-started/deploy-an-application/), follow the [private test plan](docs/build-plans/01-the-last-tram/PLAN.md#5-hosted-testing-and-timeout-protection). A separate development setup needs PostgreSQL, the numbered [migrations](backend/migrations/) in order, a secret `TRAM_INVITE` of at least 24 random characters and a positive `TRAM_CALL_LIMIT` of at most 120. The database counter persists across runs. The handler also requires `TRAM_CALLABLE_ENABLED=true`. Leave it disabled until storage, access checks and gateway support for custom functions are verified. Never publish credentials or local settings.
+
+The hosted development handler defaults to the Turn Zero Gemini route. To select OpenAI set `GAME_MASTER_PROVIDER=openai` and provide the same backend-only `OPENAI_API_KEY` through the hosting secret store. Reuse this single credential when production is authorized. No environment-specific key names, client keys or automatic provider switching. The current build keeps production play disabled. Confirm provider egress and billing before enabling hosted play.
 
 ## Optional Codex integration
 

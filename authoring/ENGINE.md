@@ -100,8 +100,8 @@ The voice and recent exchanges help the Game Master tell the story. It might rep
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
-- **A request can contain up to three actions.** Try “take the kite, slide the bolt and go south.” Gemini can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
-- **Offline testing** uses a limited interpreter and factual replies. It exercises the rules without Gemini.
+- **A request can contain several actions.** Live play has room for up to five tool calls before the final reply. A lookup or retry uses one of those slots. Try “take the kite, slide the bolt and go south.” Gemini can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
+- **Offline testing** uses a limited interpreter and factual replies. It rejects orders longer than five steps as a whole. Try dependent actions live too. The examples here show Gemini. OpenAI uses the same rules and tools with different API message fields.
 
 ## How the file fits together
 
@@ -212,7 +212,7 @@ The engine checks the bolt, changes the switch and rebuilds the visible routes. 
   "outcome":"succeeded",
   "observations":["The bolt slides back. The gate swings open to the south."],
   "briefing":{"routes":[{"id":"south","label":"South to the garden"}]},
-  "remaining":{"actions":2,"reads":2}
+  "remaining":{"actions":4,"reads":2}
 }
 ```
 

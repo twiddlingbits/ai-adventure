@@ -14,5 +14,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [008 · Let an order to use an item include picking it up](008-implied-pickup.md) | Accepted for callable play. Revises 007 on pickup authorization. |
 | [009 · Use one live Game Master](009-live-tools.md) | Accepted. Retire structured interpretation. |
 | [010 · Separate placement, visibility and reach](010-visible-and-reachable.md) | Accepted for Classic play. |
+| [011 · One callable turn across providers](011-provider-turns.md) | Accepted. Update the live step budget and support OpenAI. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.
