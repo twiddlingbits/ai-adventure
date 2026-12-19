@@ -20,6 +20,8 @@ We want to **reimagine classic text adventures and tabletop role-playing for the
 
 **Describe the experience you want. Define the rules that must hold. Give the Game Master room to perform.** Even the strictest Classic puzzle can have a lively voice. Authors can write the [description, rules and guidance](#description-rules-and-game-master-guidance) in their own words. An authoring assistant can turn the enforceable parts into structured data.
 
+**For an adventure that uses supported mechanics, a creator working with an AI assistant should be able to produce a better game with less time, cost and custom code than the same team starting from scratch.** [Test that promise](#authoring-tests) through the first playable version and a later revision.
+
 **Adding an adventure that uses existing mechanics must eventually require zero changes to the engine.** A fare box, a treasure chest and a flashlight can share rules for possession, reach and changing an object's state. The author decides what fits, what happens and how it should feel. Give the Game Master room to judge and describe the attempt. Write code for the parts that must work the same way every time. When a genuinely new mechanic needs its own algorithm, the long-term goal is to add it through an [extension](#appendix-b-adventure-extensions).
 
 **People design the interactive story, the world, the characters, the puzzles and the atmosphere.** They decide what players can discover, which choices matter and how those choices shape the ending. One creator might want players to agonize over spending the last of their lamp oil on a side passage. Another might want them to laugh about the time they convinced a dragon to help with a rescue. An AI assistant helps the creator turn those ideas into a playable adventure. During play, the AI Game Master brings that vision to life.
@@ -605,6 +607,14 @@ An invalid upload creates no playable copy or save. Start a fresh game to play a
 
 ### Authoring tests
 
+**Compare creation with and without the engine by Step 7.** Start collecting examples of work the engine saves or makes harder as we build the cave. For the comparison, use the same short, unfamiliar design brief, creator, assistant model, tools, quality bar and test cases. Use separate sessions. Build one version as an adventure file and let the coding assistant build the other from scratch however it chooses. Require comparable play, recovery and delivery. Track the reusable engine investment separately from the cost of making each additional game.
+
+1. Measure active creator time, elapsed time, AI usage and cost, custom code, manual interventions and failed checks through a tested, playable game. Include setup, debugging and rework. Record how often the creator needs technical help.
+2. Give both versions the same unexpected revision. For example, move a vital clue to a different room and add a second way to discover it. Measure the extra effort and retest previously working paths, including an attempt that misses the original clue.
+3. Have players try both versions without knowing how they were built. Vary play order and compare enjoyment, fairness, consistency and how closely each matches the creator's intent. Check wrong actions, spoilers, dead ends and recovery independently. Report creation costs separately from the cost of playing.
+
+Record wins, ties and regressions for each measure. If authors save time but players prefer the other version, the requirement remains unmet. Identify what caused the difference and retest after revising the format, tools or guidance. Repeat with a different kind of adventure before drawing a general conclusion.
+
 **By Step 7, prove the zero-engine-change rule.** Give an independent creator the documented format and the same running site used for the built-in games. They must be able to connect a trigger, required evidence, optional Game Master judgment, permitted outcomes, failure feedback and an ending. Import, play, save, restore and finish both examples below with adventure files alone. No special prompt in application code, custom handler, engine edit or site deployment may be needed. Keep the examples out of the public catalog.
 
 Have the assistant flag unsupported mechanics while outlining the story. Reject unsupported rules on import instead of pretending descriptive prose will enforce them. Exercise the [ambiguous lock condition](#open-design-problem--when-the-author-accidentally-specifies-the-method) with an imported file that never passed through guided creation. A missing documented capability is a defect. A request for a genuinely new mechanic is a design question for [B1](#b1-when-does-a-game-need-code).
@@ -648,15 +658,38 @@ Consider a guard with a splendid mustache. The Game Master can make a joke about
 
 **Start in Step 1.** Treat the adventure as the starting facts, the current playthrough as the authority on changes and the transcript as an account of the past. Before asking for an action and again after resolving it, build a short English account of the scene from the same facts that drive the UI. Give Gemini stable IDs for available targets alongside the prose. The Game Master can then write in the adventure's voice.
 
-**From Step 2A.1, make the harness a briefing writer.** Select a few relevant facts for each task. Interpretation needs the player's words, known references and permitted action shapes. Narration needs the actual result, the new scene, the question to answer and applicable direction. Both can use the world and voice. Keep hard facts distinct from the author's suggestions and from past conversation. For a failed payment, the second briefing could read as follows.
+**From Step 2A.1, make the harness a briefing writer.** Select a few relevant facts for each task. Interpretation needs the player's words, known references and permitted action shapes. Narration needs the actual result, the new scene, the question to answer and applicable direction. Both can use the world and voice. Keep hard facts distinct from the author's suggestions and from past conversation. The harness sends English descriptions inside structured fields. The backend supplies separate instructions for how to write the reply.
 
-> You are running a Classic adventure at a deserted mountain tram station. Speak briefly, with dry humor. Leave the player to solve the puzzle.
->
-> The traveler is sitting on the bench in the waiting room. They have the brass token. The only exit is east to the platform.
->
-> Earlier they tried to eat the token. A callback is optional.
->
-> They tried to pay here. There is no fare box here. Payment failed. They still have the token. Explain the obstacle once.
+**What Gemini receives after an attempted payment.** The player sat down, picked up the token and tried to eat it. Still in the waiting room, they type **pay**. The engine interprets this as an attempt to insert the token, checks the room and blocks the transfer. Here is an excerpt of the [Step 2A.1 narration input](backend/ai/briefing.ts) from a scripted test. The values are unchanged. Some fields are omitted for readability.
+
+```json
+{
+  "text": "pay",
+  "action": "insert",
+  "outcome": "blocked",
+  "briefing": {
+    "mode": "Classic",
+    "world": "You're a traveler in a mountain tram station trying to get home.",
+    "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
+    "here": "Location: Waiting room. You're sitting on the bench. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. The platform door stands open to the east.",
+    "carrying": "Brass token"
+  },
+  "observations": [
+    "There is nowhere to pay here.",
+    "You still have the brass token."
+  ],
+  "changed": [],
+  "recent": [
+    { "input": "sit on bench", "reply": "You sit down on the bench." },
+    { "input": "take token", "reply": "You take the brass token." },
+    { "input": "eat the token", "reply": "An imaginative suggestion. Nothing happens." }
+  ]
+}
+```
+
+**What the player might read.** “There’s nowhere to pay in the waiting room. You still have the brass token.”
+
+Gemini can also pick up on the earlier joke. “There’s no fare box here. The brass token is still yours, and still inedible.” Either reply works. The two observations are essential. The joke is optional. The engine supplies the recent exchanges so the Game Master can decide when a reference feels natural.
 
 **Worked example for lighting in Step 2B.** The author describes a windowless room and a chest. An open chest emits a faint light. A closed chest blocks it. There is no other light.
 
@@ -687,11 +720,7 @@ Bound the briefing after serialization. Trim optional conversation first. Test t
 4. **Brief and narrate.** The engine supplies “You hear two rings. The tram glides up to the platform and opens its doors.” The Game Master might add “The second note is still hanging over the ravine.” The objective becomes **Board the tram**.
 5. **Return one result.** The transcript, scene, objective and inventory must describe the same revision. The engine can supply “The tram arrives. You can board now.” if the narrator fails. Never rerun a successful action to obtain better prose.
 
-**Wrong-room payment.** The player holds the token in the waiting room and says, “I put it in the fare box.” The harness checks the attempted payment before asking the Game Master to describe it. Give the model the outcome and the reason, including important facts that stayed the same. An English version of the result might read as follows.
-
-> Payment failed. There is nowhere to pay in the waiting room. You still hold the brass token. The fare is unpaid. The tram is across the ravine and you cannot board.
-
-Step 1 can display “There is nowhere to pay here.” Gemini might add “The bench looks disinclined to accept your fare.” The player can still pay later. Score “Your fare's paid. Hop aboard” as a narration error even if the token correctly stayed in the bag. Conversely, spending it when the player asked “Could I pay?” is an action error, even if the prose is charming.
+**Wrong-room payment.** Use the [blocked payment in A2](#a2-a-fresh-english-briefing) to check interpretation and narration independently. Score “Your fare's paid. Hop aboard” as a narration error even if the token correctly stayed in the bag. Conversely, spending it when the player asked “Could I pay?” is an action error, even if the prose is charming.
 
 **From Step 2A.1, separate the action from its consequences.** Resolve to a structured result. Include the intended operation, actual outcome and reason, observable events, relevant changes and nonchanges, discoveries and any required literal. Use the result and current state to build the narration briefing and a short factual fallback. An event can happen without advancing a puzzle. A hidden change can occur without anything visible moving.
 
