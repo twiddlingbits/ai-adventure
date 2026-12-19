@@ -20,6 +20,12 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
+## The result comes before the story
+
+**From Step 2A.1**, the engine resolves the player's intent into a structured result. Distinguish the action, observable events and lasting changes. Build the Game Master's English briefing from that result, the current scene and relevant author direction. Keep hidden rules private. A reply cannot change the world. See [decision 002](../decisions/002-action-results.md).
+
+Verify the ruling, both briefings, the displayed reply and the saved state separately. A repeatable action can succeed after its one-time reward is exhausted. A failed transfer must preserve the item. A narration timeout must still deliver the confirmed facts once. Use [the Step 2A.1 checks](../build-plans/02a1-game-master/PLAN.md#4-tests-that-can-change-the-decision) before promoting full narration.
+
 ## The deployment package has its own layout
 
 Run builds from the repository root. [Turn Zero's function routing](https://turnzero.ai/cloud/guides/deploy-functions/) makes every file under the deployment's `functions/` significant. Keep route handlers separate from shared code.

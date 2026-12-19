@@ -1,14 +1,50 @@
-# Designing a satisfying discovery
+# Writing an adventure for a Game Master
 
 **Working guidance for adventure authors and their AI assistants.** Use this when outlining a puzzle, revising a room or reviewing a playtest. Ask what the creator wants players to enjoy figuring out. Preserve that challenge when improving the clues. Treat these suggestions as starting points for playtesting.
 
-## 1. Decide what should be hard
+**Describe the experience you want. Define the rules that must hold. Give the Game Master room to perform.** Imagine handing your story to a friend to run at the table. What must they get right every time? Where would you enjoy hearing their own take?
+
+## Write the adventure in three parts
+
+These are three questions to ask about a scene. A creator can answer in plain English. The authoring assistant should show the creator what it understood, turn the rules into adventure data and test the result. Flag an unsupported rule before promising it will work. Some examples below describe capabilities planned for later steps.
+
+| Question | Example from a mountain station |
+| --- | --- |
+| **What is there?** | A brass signal bell hangs from the rail. Generations of travelers have polished the handle smooth. |
+| **What must happen?** | Until the fare is paid the bell only clicks. Two paid rings summon the tram once. Extra rings still sound. Reading the inscription reveals exactly “One fare. Two rings.” |
+| **How should it feel?** | The echo makes the traveler aware of how alone they are. Keep the humor dry. Let them draw their own conclusions from what they hear and whether the tram moves. |
+
+Put the general direction in the world description and voice. Add a local note only where it helps. “Let the valley go quiet after the note” belongs with this bell. The private answer belongs with the puzzle rules. Even a warning like “never tell them it takes two rings” gives the playing model the answer. Keep examples separate from required quotations. Read the first ring aloud in two different voices. Can both sound right while leaving the same mystery?
+
+**Give a character motives.** “The innkeeper is getting tired of questions. He's kind to a traveler who's genuinely lost and appreciates a good joke.” Let the Game Master judge his patience. If he can lend the cellar key, specify who has it and what conditions matter. Test two conversations with different wording. The jokes may differ. If he lends the key, it must leave his pocket and be in yours. Asking twice should never produce two keys.
+
+**Choose the freedom that matters.** Classic can insist on the cellar key and still let the innkeeper improvise. Adaptive might welcome a different way in while protecting an exact password elsewhere. Ask what a good unexpected solution should accomplish. Write that condition down when the method is negotiable.
+
+## Decide what the next turn must remember
+
+- A joke about eating the fare can come back when the player pays. Don't make a heckler answer every question just because a voice is available. Try a quiet exchange immediately after a joke.
+- Sitting on the bench is a short-lived fact. Stay in the waiting room. After several unrelated questions, “Where am I?” should mention the bench. Try a blocked exit, then stand, leave and return. The player should remain seated only until standing or leaving. Asking “Could I sit?” never seats them.
+- Some details eventually carry consequences. A raised sword stays raised until lowered or put away. Mud can wash off. A broken latch needs repair. If a detail changes what the player can do, specify the effect or identify it as a later Adaptive ruling. Test a return visit and, when available, an undo.
+
+## Decide where an object can go
+
+A ravine in the view can be scenery. Throwing the fare over the railing needn't mean the bottom is a playable location. Ask the creator what they want to allow.
+
+- **Scenery only.** “You can't throw it over the railing here. You still have the token.” Keep the token. Don't decide the player changed their mind or drop it at their feet.
+- **Reachable landing.** If a ledge can receive the token, place it there once. Make retrieval possible. A landing the player can't see should stay a mystery.
+- **Permanent loss.** An adventure can let the token disappear. What other fare, route or ending is available? If the last chance to win really is gone, specify the exact failure condition, tell the player promptly and let them undo or recover a safe save.
+
+Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The [ravine examples](../GAME_REQUIREMENTS.md#where-can-an-object-go) distinguish the current tram from later test cases.
+
+## Designing a satisfying discovery
+
+### 1. Decide what should be hard
 
 Finish this sentence for the author. **“The moment I hope the player has is when they realize ___.”** Then identify what the player must notice to have that moment.
 
 In a brief introduction, discovering that the bell is part of a signal may be enough. In a demanding mystery, piecing together three conflicting alibis may take an evening. Both can be fair. If difficulty comes from finding a tiny inscription, make searching an enjoyable, established part of play. If the challenge is interpreting the inscription, make the writing easy to find.
 
-### Decide what deserves a closer look
+#### Decide what deserves a closer look
 
 Ask the creator which discoveries should reward deliberate investigation and which a character would naturally make while doing something else. The same physical detail can support either experience.
 
@@ -20,7 +56,7 @@ Ask the creator which discoveries should reward deliberate investigation and whi
 
 **Reward attention without demanding a magic verb.** In a tabletop game, “I run a finger along the underside of the desk” is a better reason to discover a concealed catch than “I examine the room.” Let specific actions matter in either mode. An Adaptive character can still walk past a secret compartment. Decide whether the intended challenge is noticing, investigating or interpreting the clue. If an action reveals something useful, record the discovery before describing it and respect the author's protected conditions.
 
-## 2. Give the player another way in
+### 2. Give the player another way in
 
 For a discovery that blocks the whole story, imagine the player overlooks the most obvious clue. What can they still do? Give them another source of evidence, a useful experiment or another objective to pursue. Let them return when the significance of an earlier detail becomes clear.
 
@@ -31,7 +67,7 @@ Justin Alexander's tabletop [Three Clue Rule](https://thealexandrian.net/wordpre
 | The Last Tram | Tiny lettering on the signal box | A paid ring produces a clear note where an unpaid tug produced a click. The bell stays usable and the player can experiment. Examining the bell can lead back to the lettering. |
 | The Hollow That Answers | The notebook's pinpricks form a rhythm in lamplight | Call across the ledge and listen. Revisit the ledge after hearing the vault respond to an incorrect rhythm. |
 
-## 3. Reward good attempts with information
+### 3. Reward good attempts with information
 
 When a plausible idea fails, tell the player something they can use. [Emily Short discusses how fair early clues and responses to reasonable attempts build trust](https://www.theguardian.com/technology/gamesblog/2008/jun/09/wikigameaninterviewwithif). [Ron Gilbert's adventure design essay](https://grumpygamer.com/why_adventure_games_suck/) also explains the value of incremental rewards and keeping necessary items recoverable.
 
@@ -42,13 +78,13 @@ For the tram, try these replies at different moments.
 - **Asked whether the tram is moving.** “No. It's still on the far side.”
 - **Looking more closely at the mechanism.** “The paint has worn away beneath the slot, exposing a line of lettering.”
 
-**Check the entire response.** A fair description of the fading note can be undone by an extra sentence like “A single chime won’t tempt it across.” For a sensitive Classic interaction, the author can keep the response exact. Try the first ring without reading the clue, then ask whether the tram is moving. The first reply should give evidence and the second should answer once. Neither should recommend the next move.
+**Check the entire response.** A fair description of the fading note can be undone by an extra sentence like “A single chime won’t tempt it across.” Reserve exact wording for moments where the words themselves matter, such as the inscription. For the ring, require the sound and the stationary tram. Let the Game Master choose the words. Try the first ring without reading the clue, then ask whether the tram is moving. The first reply should give evidence and the second should answer once. Neither should recommend the next move.
 
-**Acknowledge an action even when the puzzle is over.** If the tram is already waiting, the bell can still ring. “The bell rings. Its echo fades across the ravine. The tram doors stay open.” Try the extra ring, check that the tram arrives only once and make sure the player can still board.
+**Acknowledge an action even when the puzzle is over.** If the tram is already waiting, the bell can still ring. “The bell rings. Its echo fades across the ravine. The tram doors stay open.” Try the extra ring, check that the tram arrives only once and make sure the player can still board. A successful ring with no further effect sounds different from a blocked pull. Test both.
 
 Each reply serves a different purpose. Let the player decide what to try. Give a curious player room to experiment. If they succeed without seeing the clue, honor the solution unless learning that information is itself an explicit requirement.
 
-## 4. Distinguish thinking from being stuck
+### 4. Distinguish thinking from being stuck
 
 Someone drawing a map, testing different ideas or returning to check a theory may be having the best part of their evening. Silence and elapsed time alone tell us very little. Look for a sequence of attempts that produces no new information.
 
@@ -62,7 +98,7 @@ Someone drawing a map, testing different ideas or returning to check a theory ma
 
 For a short introductory puzzle, **review the playtest after three consecutive attempts that yield no new information**. Ask what the player thinks they could try next. Use this as a playtesting cue. Keep the game quiet while the player is thinking. For a deliberately difficult game, ask the creator how much unaided investigation they want. Classic and Adaptive describe freedom of action, a separate choice from how much help to offer.
 
-## 5. Let players choose how much to learn
+### 5. Let players choose how much to learn
 
 Use ordinary feedback and discoverable details from the start. For the optional hint system planned in Step 3, reveal one level at a time. The [history of Infocom's InvisiClues](https://www.ifarchive.org/if-archive/books/IFTheoryBook.pdf#page=286) offers a useful precedent. A [study of hints in a spatial puzzle game](https://www.sift.net/sites/default/files/publications/wauck_iui2017hints.pdf#page=10) recommends trying on-demand help first and learning from when players request it. Test timing with our own players before adopting automatic offers.
 
@@ -74,7 +110,7 @@ Suppose the player has paid and rung once. Reveal these hints individually on re
 
 Stop when the player has enough. Recheck the state before giving a hint, especially after undo or a change of approach. Never perform the move for them. A player who declines help should still get honest feedback about the world.
 
-## 6. Ask the authoring AI to review each bottleneck
+### 6. Ask the authoring AI to review each bottleneck
 
 For each essential puzzle, return a short design note that answers these questions in the creator's language.
 
@@ -86,7 +122,7 @@ For each essential puzzle, return a short design note that answers these questio
 
 Play once following the clues, once missing the obvious one and once with a plausible wrong theory. Record what changed the player's mind, which attempts led nowhere, whether help came too early and whether the solution felt earned. If a player wins by luck, also test someone who stops at the same obstacle. **A win proves there is a path. It does not prove a player can find it.**
 
-## 7. Run evaluations against the draft
+### 7. Run evaluations against the draft
 
 Before revising a puzzle, write down what the creator wants the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
 
@@ -101,5 +137,7 @@ Before revising a puzzle, write down what the creator wants the player to experi
 | Leave, restore or undo where supported, then try again. | Check ownership, memories, clues and the ending. A restored ally should know only what they witnessed on this path. |
 
 Use the [test environment for the current step](../GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft). Report which cases actually ran. A paper review is useful when the assistant cannot run the game. Label it as a review. Use offline checks for rules and recovery. With permission and a budget, try natural paraphrases, a typo and a follow-up through the live model. Read the replies together for tone, accidental hints, repetition and contradictions. Compare meaning, reserving exact matches for required wording.
+
+**Design for an increasingly capable Game Master.** Before scripting a disappointing reply, ask whether the model saw the relevant facts, whether the guidance was clear and whether the tools could express the action. If those are sound, try the same scene with a stronger model under the agreed test budget. Enforce a real rule in the engine whenever consistency depends on it. Fix a double payment immediately. A stale joke usually calls for better direction. Judge the whole exchange for voice and accuracy, including a reply that says the fare was paid when the record shows it wasn't.
 
 Give the creator the shortest failing example, what they intended, what happened and a suggested change. After a fix, rerun the example and earlier successes. Keep open questions visible. A fresh player without the answer can tell you whether the lettering caught their eye and whether finding it felt rewarding.

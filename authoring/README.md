@@ -2,7 +2,7 @@
 
 This area is for people creating interactive stories and the AI assistants helping them. A creator should be able to describe an experience, play the result and ask for revisions without learning TypeScript or JSON.
 
-Start with [Designing a satisfying discovery](PRINCIPLES.md). Give these principles to the authoring assistant when outlining puzzles and reviewing playtests. They cover missed clues, rewarding experimentation and offering help without spoiling a discovery.
+Start with [Writing an adventure for a Game Master](PRINCIPLES.md). Give these principles to the authoring assistant when outlining puzzles and reviewing playtests. They cover rules and voice, continuity, consequences, missed clues and offering help without spoiling a discovery.
 
 When [public authoring](../GAME_REQUIREMENTS.md#step-7-public-text-release) is in scope, keep Markdown guides for tzDocs in `guides/`, starter files in `templates/`, and small examples of individual mechanics in `examples/`. Complete playable stories live in [adventures](../adventures/).
 

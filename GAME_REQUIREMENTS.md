@@ -16,6 +16,10 @@ We want to **reimagine classic text adventures and tabletop role-playing for the
 
 **Combine AI judgment with deterministic code.** Let the AI decide whether Pip believes your promise to get his job back. Let the engine remember that you made it, that Pip joined you and that the rope is now tied to the basket. Later, back at the inn, Pip can ask you to keep your word. You cannot use that same rope somewhere else unless you go back for it.
 
+**Design for an increasingly capable Game Master.** Give the model the world, the author's intent, a clear account of the present and tools that report what actually happened. A better model should be able to improve play without rewriting the adventure. Always enforce ownership, legal changes, protected solutions and endings in code. For failures of judgment or expression, [check context, guidance, tools and model quality](#a6-testing-the-game-master) before adding a new rule.
+
+**Describe the experience you want. Define the rules that must hold. Give the Game Master room to perform.** Even the strictest Classic puzzle can have a lively voice. Authors can write the [description, rules and guidance](#description-rules-and-game-master-guidance) in their own words. An authoring assistant can turn the enforceable parts into structured data.
+
 **Adding an adventure that uses existing mechanics must eventually require zero changes to the engine.** A fare box, a treasure chest and a flashlight can share rules for possession, reach and changing an object's state. The author decides what fits, what happens and how it should feel. Give the Game Master room to judge and describe the attempt. Write code for the parts that must work the same way every time. When a genuinely new mechanic needs its own algorithm, the long-term goal is to add it through an [extension](#appendix-b-adventure-extensions).
 
 **People design the interactive story, the world, the characters, the puzzles and the atmosphere.** They decide what players can discover, which choices matter and how those choices shape the ending. One creator might want players to agonize over spending the last of their lamp oil on a side passage. Another might want them to laugh about the time they convinced a dragon to help with a rescue. An AI assistant helps the creator turn those ideas into a playable adventure. During play, the AI Game Master brings that vision to life.
@@ -49,6 +53,8 @@ Facts can change through play. When the merchant accepts two coins, the player h
 **Classic** can be a very good natural-language parser with personality. The pleasure comes from solving the author's puzzles in your own words. The Game Master interprets, clarifies, gives clues fairly and brings the author's voice to life. A general authored rule can admit a solution the writer never thought of. Useful properties, lasting changes, rewards and quests must follow from the adventure. A faithful, concise reply is a success even when the AI invents nothing.
 
 **Adaptive** invites the Game Master to judge new methods, establish consistent details and improvise consequences within the author's boundaries. An author can still protect a puzzle or require specific evidence. The test is whether a sound idea can genuinely change what happens and whether that change still matters later. Start with local rulings in Step 4, add richer interactions in Step 5 and let optional stories grow in Step 6. Use Adaptive as the proposed default for new adventures. Show the mode and explain it in **HELP**.
+
+Use one engine for both modes. The mode sets the default freedom to improvise. Either mode can remember an incidental detail like sitting on a bench. A Classic innkeeper can improvise a conversation without inventing a way through a locked door. An Adaptive adventure can insist on an exact password. Local guidance can shape tone and judgment within the permitted rules. It cannot grant new powers.
 
 **Same idea, different ruling.** The bridge has collapsed. A player ties a rope to a beam to cross. If a Classic adventure requires repairing a ferry, the rope cannot unlock the crossing. Explain the observable obstacle honestly. Never claim a thirty-foot rope is too short for a ten-foot gap just to defend a puzzle. If the author allows any secure crossing, the rope can qualify even in Classic. In Adaptive, a sound plan can work without an advance ruling about ropes. Success leaves the rope attached. Neither mode allows inventing a key to satisfy a two-key vault.
 
@@ -86,6 +92,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | --- | --- |
 | [1. The Last Tram](#step-1-the-last-tram) | A short Classic game with a real AI narrator, one puzzle and a victory. |
 | [2A. Rebuild the tram](#2a-rebuild-the-tram) | The same Classic puzzle on the shared engine, clearer clues and safe retry. |
+| [2A.1. Game Master refinement](#2a1-game-master-refinement) | Play the tram with better context, remembered posture and a comparison of complete Game Master replies. |
 | [2B. Short cave](#2b-short-cave) | Choose either game. Explore by lamplight, solve an echo puzzle, resume and undo. |
 | [3. Full cave](#step-3-the-hollow-that-answers) | Survival pressure, a dangerous flock and optional treasure. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
@@ -109,7 +116,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 
 **First screen.** Begin in the story with a default player identity. Show the scene, a focused English prompt and a persistent panel with **Exits** (east to platform), **Inventory** (empty) and **Objective** (call and board the last tram). No countdown. Append each input and its result to the transcript. Give a short response, describe a new location on arrival and refresh the panel from the same result. Support keyboard and phone use, visible progress during a request, help, inventory and restart.
 
-**Adventure definition.** Keep the premise, voice, mode, locations, objects, clues, conditions, effects and ending in a separate structured adventure file. Step 1 may use specialized checks for fares, signals and boarding. Changing the names or the required bell count in the adventure and its clue should not require changing engine code. Keep the current structured action and result exchange. An engine-supplied consequence with an optional Gemini reaction is enough here. Generalize in Step 2A and evaluate [full Game Master narration](#a6-testing-the-game-master) in Step 2B.
+**Adventure definition.** Keep the premise, voice, mode, locations, objects, clues, conditions, effects and ending in a separate structured adventure file. Step 1 may use specialized checks for fares, signals and boarding. Changing the names or the required bell count in the adventure and its clue should not require changing engine code. Keep the current structured action and result exchange. An engine-supplied consequence with an optional Gemini reaction is enough here. Generalize in Step 2A and evaluate [full Game Master narration](#a6-testing-the-game-master) first in Step 2A.1 and across both games in Step 2B.
 
 | Situation | Required behavior |
 | --- | --- |
@@ -166,7 +173,7 @@ A dry echo or a short answer also works. Preserve the conversational reference w
 
 ### Step 2. Short cave
 
-Use the [Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) in two playable checkpoints. Stop for comparison at the end of 2A. Carry each game's cases forward as [examples for authoring assistants](#how-an-authoring-assistant-tests-a-draft).
+Follow the [original Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) for 2A and 2B. Between them, complete the [Step 2A.1 plan](docs/build-plans/02a1-game-master/PLAN.md) added after the tram playtest. This is a new playable checkpoint, distinct from the original plan's internal task numbers. Carry each game's cases forward as [examples for authoring assistants](#how-an-authoring-assistant-tests-a-draft).
 
 #### 2A. Rebuild the tram
 
@@ -174,9 +181,19 @@ Use the [Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) in two playable ch
 
 **Play and compare.** Replay the direct route, detour and [nine-turn playtest](docs/build-plans/02-short-cave/PLAN.md#the-nine-turn-playtest) offline and with Gemini. Keep the token visible in inventory only on turns 2–4 of that playtest. Answer the question about motion directly. Distinguish first visits from returns. Retain the confirmed consequence and optional reaction while gathering evidence for full narration. An author may require exact feedback for a sensitive interaction, such as the first bell note. Test the whole reply for unrequested hints. Answer a focused question once.
 
-**Make discovery fair.** Show tiny lettering without revealing its words. After one paid ring, describe the sound and the stationary tram. If the inscription is unread, inspecting the mechanism can draw attention to the lettering once. Reading it preserves the ring. Test winning by experimentation, returning to investigate and changing the count and inscription to three. Check questions, substitutions, clarification, failed actions, restart and session isolation.
+**Make discovery fair.** Show tiny lettering without revealing its words. After one paid ring, describe the sound and the stationary tram. If the inscription is unread, the first close inspection of the bell after a paid ring must draw attention to the lettering once. Verify the cue reaches the player even on narration fallback. Reading it preserves the ring. Test winning by experimentation, returning to investigate and changing the count and inscription to three. Check questions, substitutions, clarification, failed actions, restart and session isolation.
 
 **Recover a move.** Keep the command and request ID across a retry. Explain whether the move definitely failed or its result is uncertain. Provide a short reference without logging player content. Inject a timeout, an invalid proposal and a lost reply after commit on turn seven. Each recovery must allow a nine-turn finish with no duplicated action or missing observation.
+
+#### 2A.1. Game Master refinement
+
+**Play the same Classic tram.** Sit on the bench, ask where you are, collect the token, go east and try throwing it into the ravine. You still have it. Pay, ring once, check the tram, ring again and ring once more after arrival. The last ring sounds. The tram stays put with the doors open. Board and win.
+
+**Change how we run the game.** Rewrite the definition around [description, rules and guidance](#description-rules-and-game-master-guidance). Preserve the player's intended action and destination. Resolve it into [structured facts](#a3-a-worked-turn) before composing the reply. Build fresh English briefings for interpretation and narration. Keep the inscription exact and the first ring spoiler-free. Allow variation in the rest of the prose. Add one [short-lived fact](#a5-memory-and-storytelling-aids) for posture. Keep inventory, help, restart and recovery independent of narration.
+
+**Prove it.** Repeat the 2A scenarios. Test an unknown destination against a local drop, a successful extra ring against a blocked attempt, and sitting against merely asking about sitting. Verify the posture outlasts recent conversation and clears on standing, successful departure and restart. Compare the 2A reply style with complete Gemini replies with and without local guidance. Apply [A6](#a6-testing-the-game-master) before switching. Keep private playtest text out of fixtures and logs.
+
+**Defer** the cave, persistent history and undo to 2B, ordered actions and [explicit loss with recovery](#where-can-an-object-go) to Step 3, and new consequential facts to Adaptive play. No new room, way to lose the tram game or general-purpose fact editor.
 
 #### 2B. Short cave
 
@@ -184,7 +201,7 @@ Use the [Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) in two playable ch
 
 **Add** a catalog, layered descriptions, lighting, object interactions, a strict sound puzzle and a two-sided shortcut. Reveal the notebook's rhythm when held to the lamp. Introduce turn history, versioned saves, same-browser resume, a safe checkpoint and undo. Extract a minimal template and format notes from the two games.
 
-**Test reuse.** Repeat all 2A checks. Include both games in the narration evaluation. Compare Gemini writing the whole reply against the Step 1 narration baseline using [A6](#a6-testing-the-game-master). Then use a small [flashlight fixture](#independent-object-state) to test inserting an item and switching a light on as separate actions with no new engine code. This is a test of the format. Keep the cave's lamp and the two playable games as designed.
+**Test reuse.** Repeat the 2A and 2A.1 checks, including posture through resume and undo. Extend the narration evaluation to both games with darkness, discovery and restoration. Compare Gemini writing the whole reply against the Step 1 narration baseline using [A6](#a6-testing-the-game-master). Then use a small [flashlight fixture](#independent-object-state) to test inserting an item and switching a light on as separate actions with no new engine code. This is a test of the format. Keep the cave's lamp and the two playable games as designed.
 
 **Prove** the player can solve the rhythm using the echo or the notebook. “Tap twice quickly and once slowly” works. An incorrect attempt leaves the puzzle solvable. Close and resume the game, open the shortcut and undo it. Both sides must agree. Test light-dependent descriptions with the [chest example](#a2-a-fresh-english-briefing). Ask whether the player could connect the echo with the pattern without the narrator giving away the answer.
 
@@ -217,6 +234,8 @@ Warn at four units and again at one. Stop a sequence at a warning so the player 
 **Add** the full text commands, compound actions, score, progressive hints, journal, named saves, repeated undo, safe recovery after death and an authored side quest for the cricket. Use the shared object state and effects for fuel, refill and light. The engine advances time and enforces thresholds. The adventure specifies burn costs, warnings and the flock's responses. No invented oil caches, shortcuts or rescue characters.
 
 **Prove** both endings are reachable. Distract the flock toward the treasure, try to reclaim points twice, and restore a safe autosave after a fatal encounter. Check fuel, inventory and flock position. Reject a request to talk the vault into opening. Test exact and conceptual answers with the [word puzzle examples](#puzzles-and-hints). Ask whether the dwindling fuel made the optional detour feel like a real choice. Test a compound action interrupted by a fuel warning and undo the entire command.
+
+**Failure fixture.** Use the [ravine variants](#where-can-an-object-go) to prove an authored loss, an alternative route and recovery without adding a failure to the playable tram. Test both undo and the last safe autosave.
 
 ### Step 4. Short rescue
 
@@ -315,7 +334,7 @@ Accept terse commands such as **N**, **I**, **X MAP** and **LOOK**, ordinary sen
 
 Ask before guessing among materially different targets, quantities or outcomes, especially when a mistake would destroy a useful object. Keep the question open for a short answer, cancellation or replacement command. From Step 3, attempt a short sequence in order, stopping at an obstacle, danger, warning, ambiguity or ending. Keep completed steps and say where play stopped. A new player decision is required before proceeding past a warning.
 
-**Sequence test for Step 3.** Place a loose token beside a payment slot. “Pick up the coin, then feed it into the slot” expresses an order. Offer a choice in Step 2A. In Step 3, check the second action against the result of the first. An inaccessible coin prevents both actions. A blocked slot leaves the collected coin in the bag. A successful sequence transfers the same coin once. Undo returns it to its original location.
+**Sequence test for Step 3.** Place a loose token beside a payment slot. “Pick up the coin, then feed it into the slot” expresses an order. Offer a choice through Step 2B. In Step 3, check the second action against the result of the first. An inaccessible coin prevents both actions. A blocked slot leaves the collected coin in the bag. A successful sequence transfers the same coin once. Undo returns it to its original location.
 
 Only actions designated by the adventure advance time. Reading, thinking, interface commands, asking for clarification, connection failures and closing the browser never advance the world. Explain countdowns and their stakes. Avoid unwinnable random events, obligatory guesswork and quiet dead ends. An indispensable item must be recoverable, replaceable or lead to an explicit failure with a way back.
 
@@ -382,6 +401,31 @@ One versioned definition can start any number of independent runs. Stable IDs ke
 | Characters | Identity, voice, location, mobility, possessions, knowledge, relationships, motives, fears, secrets, possible concessions and requirements for help or trade. |
 | Challenges | Trigger, required facts, strict or flexible method, consequences, failure feedback, clues, hints and whether the event can repeat. |
 | Goals and endings | Public objective, testable win and loss conditions, milestones, optional scoring and narrative consequences. Count distinct treasures once. A goal can combine discoveries, reaching a place, recruiting a friend or closing a deal. |
+
+### Description, rules and Game Master guidance
+
+Keep three kinds of author input distinct. The following is how a creator might describe the bell to an authoring assistant.
+
+| Author input | Example | How the game uses it |
+| --- | --- | --- |
+| Description | An old brass signal bell, polished by generations of travelers. | Establish visible details and atmosphere. |
+| Rules | Payment releases the bell. Two paid rings summon the tram once. The bell continues to work afterward. | Encode the prerequisite, bounded progress, one-time arrival and repeat behavior in validated data. Keep the threshold private. |
+| Game Master guidance | Let the echo emphasize how alone the traveler is. Describe what the tram does. Leave the player to work out the signal. | Shape the telling. “The bell rings. Nothing happens.” can be enough after arrival. |
+
+Set the world and voice once. Add a short direction at a place, object, character, interaction or puzzle only where it helps. In 2A.1 use the world, platform and bell to prove this works. Apply only guidance relevant to the scene and outcome. Preserve exact wording where the words matter, such as **“One fare. Two rings.”** on reading. Keep sample replies optional. A secret embedded in a direction like “don't tell them it takes two rings” can still spoil the puzzle. Keep hidden rules and undiscovered text out of both model briefings.
+
+### Where can an object go?
+
+**“Throw the token over the railing into the ravine.”** Preserve the object, method, destination and intended result. A ravine can be visible scenery without being a location in the game. A player can also name a place that doesn't exist. Neither a noun in the description nor a player's assertion creates a destination. A valid room elsewhere on the map still needs a permitted transfer from here.
+
+| Adventure rule | Result |
+| --- | --- |
+| The tram has no such transfer or loss rule (2A.1). | Explain the limit and confirm the player still has the token. Never drop it locally, invent a room or narrate a change of heart. A clearly requested drop at the player's feet works. Clarify a genuinely ambiguous destination. |
+| An authored throw reaches a lower ledge (later example). | Move the same token there if the route permits it. Keep it recoverable. Reveal the landing only if observable. |
+| An authored throw can lose an item beyond reach (Step 3 fixture). | Record the item as lost, without creating a room. Continue if a replacement or another route remains. |
+| Losing the only usable fare before payment satisfies an explicit failure condition (Step 3 fixture). | Resolve loss and defeat together, explain why the journey is over and offer undo or return to the last safe autosave. Restore the token, objective, knowledge and history together. |
+
+The engine can recognize an unwinnable state when the author defines what proves it. Test the condition against the resulting state, including any alternate route. Never declare defeat from Gemini's guess or from a missing item alone. Require a recovery path or explicit recoverable ending for indispensable losses. A general solver for arbitrary stories is unnecessary.
 
 ### Properties and consequences
 
@@ -604,6 +648,16 @@ Consider a guard with a splendid mustache. The Game Master can make a joke about
 
 **Start in Step 1.** Treat the adventure as the starting facts, the current playthrough as the authority on changes and the transcript as an account of the past. Before asking for an action and again after resolving it, build a short English account of the scene from the same facts that drive the UI. Give Gemini stable IDs for available targets alongside the prose. The Game Master can then write in the adventure's voice.
 
+**From Step 2A.1, make the harness a briefing writer.** Select a few relevant facts for each task. Interpretation needs the player's words, known references and permitted action shapes. Narration needs the actual result, the new scene, the question to answer and applicable direction. Both can use the world and voice. Keep hard facts distinct from the author's suggestions and from past conversation. For a failed payment, the second briefing could read as follows.
+
+> You are running a Classic adventure at a deserted mountain tram station. Speak briefly, with dry humor. Leave the player to solve the puzzle.
+>
+> The traveler is sitting on the bench in the waiting room. They have the brass token. The only exit is east to the platform.
+>
+> Earlier they tried to eat the token. A callback is optional.
+>
+> They tried to pay here. There is no fare box here. Payment failed. They still have the token. Explain the obstacle once.
+
 **Worked example for lighting in Step 2B.** The author describes a windowless room and a chest. An open chest emits a faint light. A closed chest blocks it. There is no other light.
 
 | Current state | English briefing the harness supplies |
@@ -621,7 +675,7 @@ A simple briefing can contain the following, in order.
 3. **Continuity.** A pending question, recent exchanges, relevant promises and discoveries. If an old line says the chest is glowing, the current state wins.
 4. **This turn.** The player's exact words for interpretation. For narration, supply the confirmed result, changed facts, newly visible details and any literal clue the player must receive.
 
-Generate the briefing with small templates and conditions. No additional model call is needed. Rebuild it on movement, restore and every state change. Test the three rows above, then undo the lamp action. The latch should disappear from sight again. In the tram game, the same technique removes the glint beneath the bench once the token leaves it.
+Bound the briefing after serialization. Trim optional conversation first. Test the longest supported command after several long replies so a growing transcript cannot prevent the next turn. Generate the briefing with small templates and conditions. No additional model call is needed. Rebuild it on movement, restore and every state change. Test the three rows above, then undo the lamp action. The latch should disappear from sight again. In the tram game, the same technique removes the glint beneath the bench once the token leaves it.
 
 ### A3. A worked turn
 
@@ -638,6 +692,17 @@ Generate the briefing with small templates and conditions. No additional model c
 > Payment failed. There is nowhere to pay in the waiting room. You still hold the brass token. The fare is unpaid. The tram is across the ravine and you cannot board.
 
 Step 1 can display “There is nowhere to pay here.” Gemini might add “The bench looks disinclined to accept your fare.” The player can still pay later. Score “Your fare's paid. Hop aboard” as a narration error even if the token correctly stayed in the bag. Conversely, spending it when the player asked “Could I pay?” is an action error, even if the prose is charming.
+
+**From Step 2A.1, separate the action from its consequences.** Resolve to a structured result. Include the intended operation, actual outcome and reason, observable events, relevant changes and nonchanges, discoveries and any required literal. Use the result and current state to build the narration briefing and a short factual fallback. An event can happen without advancing a puzzle. A hidden change can occur without anything visible moving.
+
+| Attempt | What happened | What the player can learn |
+| --- | --- | --- |
+| Ring before paying | Blocked. No progress. | The mechanism clicks. The slot is empty. |
+| First paid ring | Success. Progress increases privately. | A note echoes. The tram stays across the gorge. |
+| Ring at the threshold | Success. Arrival occurs once. | The bell sounds and the tram arrives with its doors open. |
+| Ring after arrival | Success. Progress stays capped. | The bell sounds again. The tram stays at the platform. |
+
+The last briefing might say “One successful ring. The tram was already here and its doors remain open. Nothing else changed. The valley is quiet. Keep the tone dry.” Possible reply — “The bell rings out across the ravine. The tram, having already answered your summons, makes no further effort.” The player could equally get a terse response. Neither the mood nor the reply changes the result.
 
 ### A4. A small, dependable harness
 
@@ -665,7 +730,8 @@ These examples illustrate reuse as capabilities arrive. The cave needs no compan
 | First needed | Smallest useful operation | What it prevents |
 | --- | --- | --- |
 | Step 1 | Move an existing item or update an authored counter. | Spending a token twice or summoning the tram by assertion. |
-| Steps 2–3 | Save and reverse a group of linked effects. | Opening a shortcut on only one side or reversing half a command. |
+| Step 2A.1 | Retain a checked, local player detail with a clear end condition. | Forgetting where the player sat or carrying the seat into another room. |
+| Steps 2B–3 | Save and reverse a group of linked effects. | Opening a shortcut on only one side or reversing half a command. |
 | Step 4 | Retain a scoped fact about an existing entity. Tie it to a supported restriction, placement or commitment when needed. | Closing a shattered lid, using a wedged boot twice or losing a promise. |
 | Step 5 | Replace verified inputs with approved outputs in one operation. Keep the removed items in the history. | Losing the rope without receiving the net, duplicating materials or bypassing restrictions. |
 | Step 6 | Allow scoped additions for optional stories and rewards. | Creating a required key or awarding the same prize twice. |
@@ -676,13 +742,18 @@ For the net, the proposal could say “Remove the player's coil and give that pl
 
 ### A5. Memory and storytelling aids
 
-Track the current snapshot and visit counts in Step 2A. Add an ordered event history in Step 2B. Add persistent narrative summaries in Step 6 for long detours. Loading a save never requires replaying model calls.
+Track the current snapshot and visit counts in Step 2A. In Step 2A.1 add a bounded continuity fact to the snapshot. Add an ordered event history in Step 2B. Add persistent narrative summaries in Step 6 for long detours. Loading a save never requires replaying model calls.
 
 | Record | Purpose | Example |
 | --- | --- | --- |
 | Current state | Decide what is possible now. | The dragon is awake. The trousers are on the ground. |
+| Established fact | Keep a detail until a defined change supersedes it. | The player is seated on the waiting-room bench. |
 | Event history | Record what happened, where, when, with whom and who witnessed it. | On turn 14 the dragon sneezed, the player landed beside Pip and he saw the whole thing. |
 | Narrative memory | Help the model sustain character and tone. | Pip is waiting for a tactful moment to recommend a belt. |
+
+**“Where am I?”** After “Sit on the bench,” answer “You're sitting on the wooden bench in the waiting room.” Keep the room and exits unchanged. The Game Master proposes the posture, the engine verifies an available seat and remembers it. Clear it when the player stands or leaves. A failed exit leaves them seated. Sitting grants no new reach, knowledge, permission or progress. A question about sitting establishes nothing.
+
+Later examples of scope include a raised sword until lowered or put away, mud until washed off, a promise until fulfilled or broken, and a damaged latch until repaired. A joke about eating a token can remain in recent dialogue. A binding promise or a broken lock needs the [Adaptive fact and effect rules](#persistent-facts-in-adaptive-play).
 
 The transcript is what the player read. The journal contains discoveries. Neither proves possession. On restore, return to the same state and event position, invalidate later summaries and clear discarded references. Never let an abandoned timeline leak into a new one.
 
@@ -708,7 +779,7 @@ Use scripted responses for deterministic tests and live calls for judgment. Try 
 
 **The goal is for Gemini to write the entire in-world response.** This includes failure, success, discovery, dialogue and arrival in both modes. Classic constrains what can happen while still allowing expressive writing. The engine supplies verified facts, required wording and a fallback. It owns the panel, controls and system errors. A permanent stock sentence before every AI response would limit the voice an author can create.
 
-**Measure before optimizing.** Begin Step 1 with a live interpretation call and a live narration call for ordinary actions. The six-command walkthrough could require twelve sequential requests. Before comparing approaches, specify the sample size, latency and cost targets, and how testers will rate the voice. In Step 2B give the baseline and full narrator identical resolved turns to compare their writing. Then test all paths end to end with the same player inputs to assess interpretation, narration and speed together.
+**Measure before optimizing.** Begin Step 1 with a live interpretation call and a live narration call for ordinary actions. The six-command walkthrough could require twelve sequential requests. Before comparing approaches, specify the sample size, latency and cost targets, and how testers will rate the voice. In Step 2A.1 compare the current tram baseline with full narration twice, once with the world's voice and once adding local guidance. Give each approach the same resolved facts. In 2B repeat the comparison of baseline and guided full narration across both adventures. Then test all paths end to end with the same player inputs to assess interpretation, narration and speed together.
 
 | Path | What to try |
 | --- | --- |
@@ -719,9 +790,15 @@ Use scripted responses for deterministic tests and live calls for judgment. Try 
 
 Preserve the same rules, visible facts and side effects across paths. Measure typical and slow turns, retries, cost per completed game, wrong actions and factual contradictions separately from enjoyment. In Classic, ask whether players could express a solution naturally and whether the voice suited the adventure. In Adaptive, ask whether invention, follow-up and remembered consequences made their choices matter. Keep the richer path where players value it. Do not build a second language parser to save model calls.
 
-**When to switch.** Replay successful and rejected payments, an early boarding attempt, a partial signal, the exact inscription, a light change, a follow-up question and an undo. Repeat with varied wording. Review the actual prose against the result, including things the player cannot yet know. Include a deliberately wrong reply that returns the correct “blocked” label but announces a successful payment. The evaluation must flag it. Avoid keyword filters on dialogue. Promote full narration when repeated comparisons preserve all required facts and clues, show no false progress or spoilers, improve the voice and meet the step's latency and cost goals. Record the sample, failures and decision in the step's results. If it falls short, retain the working approach and repeat the comparison at the next playable step.
+**When to switch.** Replay successful and rejected payments, an early boarding attempt, a partial signal, the exact inscription, a follow-up question, an extra ring, posture and a directed throw. Add a light change and undo in 2B. Repeat with varied wording. Review the actual prose against the result, including things the player cannot yet know. Include a deliberately wrong reply that returns the correct “blocked” label but announces a successful payment. The evaluation must flag it. Avoid keyword filters on dialogue. Promote full narration when repeated comparisons preserve all required facts and clues, show no false progress or spoilers, improve the voice and meet the step's latency and cost goals. Record the sample, failures and decision in the step's results. If it falls short, retain the working approach and repeat the comparison at the next playable step.
 
-When a ruling goes wrong, inspect the smallest useful trace in a consented test run. Did the briefing omit a fact? Did the model choose the wrong target? Did a validator allow an impossible operation? Did the prose contradict a correct result? Fix the layer that failed. For recurring narration errors, try better context, a short deterministic reminder such as “the token is still in your hand,” or a more capable model. Compare on the failing examples and both winning routes. Keep a regression case for each recurring error.
+**Diagnose before adding rules.** Replay a synthetic turn stage by stage. Compare player intent, interpretation briefing, proposed action, checked result, narration briefing and actual reply. Use only consented, private examples for investigation and keep sensitive text out of operational logs. Reduce recurring errors to synthetic regression cases.
+
+1. **Context.** Was the decisive fact present and clear? Try “The token is still in your hand.”
+2. **Adventure.** Did the creator express the intended experience, challenge and limits? Check for contradictions.
+3. **Tools.** Could the Game Master express the intended action and get an accurate result? An extra ring labeled blocked needs a better result.
+4. **Model.** If the right context still yields poor judgment or writing, compare effort and a more capable model on the same failures and winning routes. Upgrade where the evidence justifies it. Keep model selection outside the adventure.
+5. **Code.** Add a general check when a recurring failure reveals a real invariant. Never delay fixing illegal changes, secret exposure or broken recovery. Avoid encoding a model's favorite mistakes as dialogue filters.
 
 ## Appendix B. Adventure extensions
 

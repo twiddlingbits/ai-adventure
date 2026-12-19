@@ -6,6 +6,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | --- | --- | --- | --- |
 | 01 | The Last Tram | Complete locally | [Plan](01-the-last-tram/PLAN.md) · [Results](01-the-last-tram/RESULTS.md) · [e3b5c22](https://github.com/twiddlingbits/ai-adventure/commit/e3b5c22b767cee3528e0442b90d454cc9875cec8) |
 | 02 | Short cave | 2A playable locally · 2B pending | [Plan](02-short-cave/PLAN.md) · [2A results](02-short-cave/RESULTS.md) |
+| 02A.1 | Give the Game Master a better briefing | Plan reviewed · before 2B | [Plan](02a1-game-master/PLAN.md) |
 | 03 | The Hollow That Answers | Proposed | |
 | 04 | Short rescue | Proposed | |
 | 05 | A Matter of Some Gravity | Proposed | |
