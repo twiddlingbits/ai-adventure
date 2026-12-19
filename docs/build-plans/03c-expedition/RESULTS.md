@@ -41,6 +41,19 @@ In C1 a concurrent probe included a timeout, and the sequential supply rerun sti
 
 The first two danger samples included two interpretation timeouts and one truncated reply. Two of those failures were on “east then east”. We now resolve one to three unambiguous direction words locally and still ask Gemini to narrate the result. Each move rechecks the public aliases in its own room because the same route ID can point opposite ways in different rooms. Questions, alternatives and mixed orders still use interpretation. The final sample used 19 model calls. A small clean rerun cannot rule out future latency or interpretation failures.
 
+## Playtest follow-up · 19 December 2026
+
+Implementation `ff111d0` revises the warning and direction behavior described above. [Decision 006](../../decisions/006-language.md) explains the change to interpretation.
+
+- The cave lets four and one units of oil pass as advisories. The first rustle interrupts, as does losing the light. The same order with a different author setting stops on the ledge. The Game Master sees the steps that ran and what remains untried. The fallback reports the final gauge after further movement.
+- The pool exit now gives just the destination. The room explains the round trip. A seen passage can be remembered in darkness without being safe to follow. A traveled path can be retraced. A shared destination alone cannot reveal an unseen shortcut.
+- The live engine handles shortcuts, validates proposals and checks effects. Language cases previously tested by overriding deliberately wrong model proposals are now tested through the offline interpreter and live evaluations. An incorrect yet legal interpretation remains possible. An earlier sample missed a count and skipped a pickup. Requiring the count and explaining blocked transfers fixed both in the follow-up sample.
+- A timed-out or truncated interpretation can retry once before any ruling within the original time and call limits. One probe timed out on both attempts. Narration failures still deliver the confirmed facts. An authored inspection clue sometimes needed that fallback.
+
+**Evidence.** Type checks and all 142 automated tests passed. The 41 offline order, danger and supply cases passed. Live first-attempt checks passed 14/14 language cases and 21/21 rhythm cases, including a vocal performance without a discovered solution. The 14 supply cases passed in the earlier warning test. Focused live checks confirmed the remembered east passage, retreat in darkness, pickup followed by travel, both warning settings and a two-ring victory. These are small samples and test different aspects of the turn.
+
+**Open playtest case.** In the roost, try two brief cries and one sustained cry across three turns. The vault must stay locked. Listen for the storyteller recognizing the pattern without claiming a puzzle response. One live run gave three similar warnings instead. The vault currently evaluates one complete rhythm per command. A puzzle that accumulates inputs would need explicit rules for when to start, reset and charge for attempts.
+
 ## Next playtest
 
 Did the player notice the cost before choosing the detour? Was the last warning clear enough to make the next move a decision? Did undo and the safe autosave return them to the moments they expected? Check these before settling the balance. Named saves, deeper undo, word puzzles and the separate ravine outcomes remain in 3D. No public release.
