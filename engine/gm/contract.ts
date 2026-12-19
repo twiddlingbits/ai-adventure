@@ -61,6 +61,7 @@ export interface Briefing {
     argument?: 'item' | 'count' | 'beats';
     available: boolean;
   }[];
+  exactAliases?: string[];
   visit: number;
   routes: { id: string; label: string; aliases: string[] }[];
   focus: string | null;
@@ -115,7 +116,7 @@ function isAction(a: Adventure, value: unknown): value is Action {
     (value.target === undefined ||
       (value.verb === 'move'
         ? a.rooms.some((room) => room.routes.some((exit) => exit.id === value.target))
-        : value.verb !== 'look' && value.verb !== 'stand' && known(value.target))) &&
+        : value.verb !== 'look' && value.verb !== 'stand' && value.verb !== 'wait' && known(value.target))) &&
     hasKeys(value, ['kind', 'verb', 'target', 'item', 'count', 'beats', 'method', 'destination', 'description']) &&
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&

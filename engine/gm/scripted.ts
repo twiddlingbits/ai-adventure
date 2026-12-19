@@ -5,6 +5,7 @@ import type { Action, Briefing, GameMaster, Proposal } from './contract.ts';
 // uses the same visible objects and action signatures, without these patterns.
 const commands: [RegExp, string][] = [
   [/^(look around|look|l)$/, 'look'],
+  [/^wait$/, 'wait'],
   [/^(examine|inspect|read|check|look (at|under|into|inside|down|up|through|along)|study|x)\b/, 'examine'],
   [/^(sit|settle|take a seat)\b/, 'sit'],
   [/^(stand|rise|get up)\b/, 'stand'],
@@ -121,14 +122,18 @@ function command(text: string, briefing: Briefing): Action | undefined {
   const exact = briefing.actions.find((a) => a.aliases.includes(text));
   const local =
     exact ??
-    briefing.actions.find((a) => a.aliases.some((alias) => shorthand === alias || text.startsWith(alias + ' ')));
+    briefing.actions.find(
+      (a) =>
+        !briefing.exactAliases?.includes(a.id) &&
+        a.aliases.some((alias) => shorthand === alias || text.startsWith(alias + ' ')),
+    );
   const verb =
     standard === 'drop'
       ? standard
       : (local?.id ?? standard ?? (route?.aliases.some((alias) => alias.toLowerCase() === text) ? 'move' : undefined));
   if (!verb) return;
   const action: Action = { kind: 'action', verb };
-  if (verb === 'look' || verb === 'stand') return action;
+  if (verb === 'look' || verb === 'stand' || verb === 'wait') return action;
   if (verb === 'move') return route ? { ...action, target: route.id } : action;
   const named = namedObjects(text, briefing);
   const reference = /\b(it|that|this)\b/.test(text) ? referred(briefing) : undefined;

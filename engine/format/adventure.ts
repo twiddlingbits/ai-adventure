@@ -1,4 +1,4 @@
-export const standard = ['look', 'examine', 'take', 'drop', 'move', 'sit', 'stand'] as const;
+export const standard = ['look', 'examine', 'take', 'drop', 'move', 'sit', 'stand', 'wait'] as const;
 
 interface Named {
   id: string;
@@ -45,6 +45,14 @@ export interface AdventureObject extends Named {
   portable?: boolean;
   touch?: string;
   switch?: boolean;
+  supply?: {
+    start: number;
+    capacity: number;
+    label: string;
+    rooms: string[];
+    warnings: { at: number; text: string }[];
+    empty: string;
+  };
   light?: Condition[];
   inventory?: Detail[];
   take?: Requirement[];
@@ -71,7 +79,9 @@ export interface Interaction extends Named {
   remote?: string;
   guidance?: string;
   requires: Requirement[];
+  cost?: 0 | 1;
   effect:
+    | { type: 'refill'; device: string; amount?: number; once?: boolean; success: string }
     | { type: 'store'; item: string; implicit: string[]; missing: string; rejected: string; success: string }
     | ({ type: 'advance'; counter: string; event: string; progress: string; complete: string } & (
         { repeat: 'stop' } | { repeat: 'continue'; after: string }
@@ -299,11 +309,41 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases room portable seat switch light touch inventory take initialDescription examination status possibility cue clue fact guidance',
+      'id name aliases room portable seat switch supply light touch inventory take initialDescription examination status possibility cue clue fact guidance',
     );
     check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
     guidance(obj, path);
     if (obj.switch !== undefined) check(typeof obj.switch === 'boolean', path + '.switch', 'expected boolean');
+    if (obj.supply !== undefined) {
+      const supply = obj.supply;
+      const here = path + '.supply';
+      fields(supply, here, 'start capacity label rooms warnings empty');
+      check(obj.switch !== undefined, here, 'expected a switch');
+      const { start, capacity } = supply;
+      check(Number.isSafeInteger(capacity) && capacity > 0, here + '.capacity', 'expected a positive capacity');
+      check(
+        Number.isSafeInteger(start) && start >= 0 && start <= capacity && (start || !obj.switch),
+        here + '.start',
+        'expected 0 to capacity, with empty devices switched off',
+      );
+      text(supply.label, here + '.label', 40);
+      text(supply.empty, here + '.empty');
+      const places = list(supply.rooms, here + '.rooms');
+      check(places.length && places.every((id) => rooms.has(id)), here + '.rooms', 'expected known rooms');
+      const seen = new Set<number>();
+      list(supply.warnings, here + '.warnings').forEach((warning, i) => {
+        const key = `${here}.warnings[${i}]`;
+        fields(warning, key, 'at text');
+        const { at } = warning;
+        check(
+          Number.isSafeInteger(at) && at > 0 && at < capacity && !seen.has(at),
+          key + '.at',
+          'expected a unique threshold above zero and below capacity',
+        );
+        seen.add(at);
+        text(warning.text, key + '.text');
+      });
+    }
     if (obj.light !== undefined) {
       conditions(obj.light, path + '.light');
       check(!obj.light.some((c) => 'near' in c), path + '.light', 'light must not depend on visibility');
@@ -327,7 +367,8 @@ export function validateAdventure(a: Adventure): void {
   }
   for (const action of actions.values()) {
     const path = 'interactions.' + action.id;
-    fields(action, path, 'id label target meaning aliases remote requires effect guidance');
+    fields(action, path, 'id label target meaning aliases remote requires effect guidance cost');
+    check(action.cost === undefined || action.cost === 0 || action.cost === 1, path + '.cost', 'expected 0 or 1');
     if (action.remote !== undefined) text(action.remote, path + '.remote');
     guidance(action, path);
     check(!standard.some((verb) => verb === action.id), path, 'reserved action ID');
@@ -338,6 +379,38 @@ export function validateAdventure(a: Adventure): void {
     const effect = action.effect;
     const here = path + '.effect';
     switch (effect?.type) {
+      case 'refill': {
+        fields(effect, here, 'type device amount once success');
+        const supply = objects.get(effect.device)?.supply;
+        check(supply && effect.device !== action.target, here + '.device', 'expected a different object with a supply');
+        const { amount, once } = effect;
+        if (amount !== undefined)
+          check(
+            Number.isSafeInteger(amount) && amount > 0 && amount <= supply.capacity,
+            here + '.amount',
+            'expected 1 to capacity',
+          );
+        if (once !== undefined) check(typeof once === 'boolean', here + '.once', 'expected boolean');
+        if (once) {
+          const source = objects.get(action.target)!;
+          check(
+            source.switch === false && !source.supply,
+            path + '.target',
+            'a single-use source needs an initially off switch and no supply of its own',
+          );
+          check(
+            !a.interactions.some(
+              (i) =>
+                i.target === source.id &&
+                (i.effect?.type === 'switch' || (i.effect?.type === 'refill' && !i.effect.once)),
+            ),
+            path + '.target',
+            'a single-use source cannot also have a toggle or reusable refill',
+          );
+        }
+        text(effect.success, here + '.success');
+        break;
+      }
       case 'store':
         fields(effect, here, 'type item implicit missing rejected success');
         list(effect.implicit, here + '.implicit').forEach((phrase) => text(phrase, here + '.implicit'));

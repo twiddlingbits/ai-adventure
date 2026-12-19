@@ -31,7 +31,7 @@ export function resolveProposal(adventure: Adventure, state: GameState, value: u
     request,
     request.kind === 'sequence' ? request.steps.map((s) => s.text).join(' and ') : '',
   );
-  turn.reply += turn.invitation;
+  turn.reply = report(turn, turn.reply);
   return turn;
 }
 export type { Adventure } from './format/adventure.ts';
@@ -100,9 +100,17 @@ function checkIntent(adventure: Adventure, before: Briefing, proposal: Action, w
 
 type Turn = Resolution & { invitation: string; steps?: NarrationInput['steps']; meaningful: boolean };
 
+// Warnings stay outside generated prose and precede any unplayed steps.
+function report(turn: Turn, line: string) {
+  const { warning, invitation } = turn;
+  if (warning) line = [line.replaceAll(warning, '').trim(), warning].filter(Boolean).join(' ');
+  return line + invitation;
+}
+
 function progressed(before: GameState, turn: Resolution) {
   return (
     turn.outcome === 'succeeded' ||
+    turn.state.supplies !== before.supplies ||
     turn.state.clues.length > before.clues.length ||
     turn.state.cues.length > before.cues.length
   );
@@ -191,14 +199,20 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
     meaningful ||= progressed(current, last);
     current = last.state;
     // Only the final room gets a full scene. Earlier travel remains an event.
-    if (action.verb === 'move' && last.outcome === 'succeeded' && !current.won && request.steps[i + 1]?.action) {
+    if (
+      action.verb === 'move' &&
+      last.outcome === 'succeeded' &&
+      !current.won &&
+      !last.interrupted &&
+      request.steps[i + 1]?.action
+    ) {
       last.reply = `You reach the ${scene(a, current).location.toLowerCase()}.`;
       last.observations = [last.reply];
     }
     steps.push({ action: action.verb, outcome: last.outcome, observations: last.observations, literal: last.literal });
     replies.push(last.reply);
     if (current.won) break;
-    if (last.outcome !== 'succeeded' && last.outcome !== 'observed') {
+    if (last.interrupted || (last.outcome !== 'succeeded' && last.outcome !== 'observed')) {
       const remaining = request.steps.slice(i + 1).map((step) => `“${step.text}”`);
       if (remaining.length) invitation = ` I haven't tried ${remaining.join(' or ')}.` + invitation;
       break;
@@ -296,11 +310,12 @@ export async function play(
     };
   }
   const turn = execute(adventure, state, proposal, command);
-  const { invitation, steps, meaningful } = turn;
+  const { steps, meaningful } = turn;
   const after = briefing(adventure, turn.state);
   const facts = narrationFacts(before, after);
   const action = proposal.kind === 'action' ? proposal.verb : proposal.kind;
   const changed = [...facts.changed];
+  if (turn.warning) changed.push(turn.warning);
   if (meaningful) changed.push(...turn.observations);
   if (turn.state.clues.length > state.clues.length && turn.literal) changed.push(turn.literal);
   if (steps)
@@ -313,7 +328,7 @@ export async function play(
   const event = { action, outcome: turn.outcome, changed, meaningful, ...(awaiting && { awaiting }) };
   const baseline = (gm.presentation ?? 'baseline') === 'baseline';
   if (!gm.narrate || (baseline && turn.direct) || turn.outcome === 'clarify' || turn.outcome === 'cancelled')
-    return { state: turn.state, reply: turn.reply + invitation, event };
+    return { state: turn.state, reply: report(turn, turn.reply), event };
 
   const reply = await narrate(gm, {
     request: turn.request,
@@ -334,5 +349,5 @@ export async function play(
       proposal.kind === 'quote' ||
       (proposal.kind === 'question' && turn.outcome === 'no_action'),
   });
-  return { state: turn.state, reply: reply + invitation, event };
+  return { state: turn.state, reply: report(turn, reply), event };
 }
