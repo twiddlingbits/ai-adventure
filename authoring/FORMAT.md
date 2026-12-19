@@ -68,12 +68,30 @@ Use `known` when a rule requires evidence. An object ID checks what the player l
 | --- | --- |
 | `switch` | Give the target an initial boolean `switch`. Supply the new `value` and a `success` observation. A protected switch can require a `sequence` of 1–32 `short` or `long` beats plus `wrong` and `unclear` feedback. Test a changed order and an extra beat separately. |
 | `discover` | Use `observation` for essential evidence with optional `guidance`, or `literal` for exact text. Choose one. Test discovery, repetition and rewind. |
-| `store` | Name a portable `item` and supply `missing`, `rejected` and `success` text. Always include `implicit`. List exact offline phrases that can leave the item unnamed, or use `[]` for none. Explain any default item in `meaning` for live play. Containers cannot be nested. |
+| `store` | Name a portable `item` or a list of up to three distinct portable item IDs. Supply `missing`, `rejected` and `success` text. Always include `implicit`. List exact offline phrases that can leave the item unnamed, or use `[]` for none. Explain any default item in `meaning` for live play. Containers cannot be nested. |
 | `remove` | Name an item accepted by a matching storage interaction. Supply a `success` observation. Without this operation the transfer is permanent. |
 | `advance` | Name a counter with a positive limit. Supply the `event` before its count, plus `progress` and `complete` observations. Set `repeat` to `stop`, or use `continue` with an `after` observation for later successes. |
 | `finish` | Provide an `ending` and optional positive integer `points`. To win on arrival instead, give the destination room a `finish` with `if` conditions and an `ending`. |
 | `refill` | Target the source, name the `device` it supplies and describe `success`. An optional `amount` caps how much is added. With `once: true` the source starts with `switch: false` and becomes spent on successful use. Use its switch to show an empty container. |
 | `divert` | Direct attention to the encounter's distraction room. Target a fixed local feature in the home room. Include the destination in each full phrase and describe where the threat went in `success`. |
+
+### Offering an item
+
+A transfer gives the item to the interaction's target. The target can be a dog, a machine or a basket. Use `inside` to check who has it afterwards. If you need a different outcome for each offering, give each its own interaction.
+
+```json
+{
+  "type": "store", "item": ["scraps", "ration"],
+  "implicit": ["feed dog", "feed the dog"],
+  "missing": "You have no food in hand.",
+  "rejected": "The dog turns up its nose.",
+  "success": "The dog eats one portion and waves you through."
+}
+```
+
+An explicit offer needs that item. If the player names no item, the engine can use the only matching item in hand. With both foods in hand, an unspecified offer prompts a choice. To prevent a second payment, require that neither food is already inside the dog.
+
+By default the player must hold the item. For a single item, `"source": "reachable"` permits one continuous motion, such as lifting a pebble and tossing it into a bucket. Supply both item and target in the action. The normal pickup checks still apply. An encounter, running supply cost or side quest tied to the pickup can require a separate take. For any other independent risk or decision, leave out `source` and explain the obstacle in `missing`. A refused transfer leaves the object where it was.
 
 ## Three small effects
 

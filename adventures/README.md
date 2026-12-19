@@ -4,7 +4,7 @@ Organize stories by their intended audience. Keep one folder and one definition 
 
 | Folder | Purpose | Where it can run |
 | --- | --- | --- |
-| [test/](test/) | Complete games built to exercise the engine, including [The Last Tram](test/the-last-tram/adventure.json) | Local play, automated tests and authorized private development |
+| [test/](test/) | Complete games built to exercise the engine, including [The Last Tram](test/the-last-tram/adventure.json) and [The Toll Bridge](test/toll-bridge/adventure.json) | Local play, automated tests and authorized private development |
 | [catalog/](catalog/) | Full games intended for players, starting with [The Hollow That Answers](catalog/the-hollow-that-answers/adventure.json) | Development while in progress. Public play only after explicit selection and release review |
 
 A directory listing never decides what players can open. The backend selects the allowed definitions for each environment. Keep test games out of public listings, direct starts and public release packages. The [current selection](../backend/private-stories.ts) is for the local and private test builds only.

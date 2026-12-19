@@ -30,12 +30,12 @@ const reaction =
   `
 Return JSON with outcome copied exactly, line and spoken (boolean). If consequence is supplied the player sees it first. Add only a short optional reaction in line. Do not repeat the result. An empty line is fine. Otherwise give the whole response in line. Use spoken true only for an answering voice with bare dialogue. At most 160 characters.`;
 
-const wholeReply =
-  role +
-  `
+export const storytelling = `
 Weave notices into the action in your own words. Each notice was true at that step. For a changing quantity, describe the threshold in passing and report the final reading from the resulting scene, never an earlier reading as current. If the scene goes dark, make the loss of light clear. Include any stated cost of a detour before the player chooses it.
 If warningsShownAfterReply is present, the player sees those lines immediately after your reply. Describe the action and other observations without repeating or paraphrasing those lines. On a blocked crossing say where the player remains.
-Write the ENTIRE in-world reply, including what happened, in one short paragraph. Return JSON with outcome copied exactly and line containing your answer. No prefix is supplied. Describe observations in fresh words. Each discovery.observation is essential evidence. Convey it even on a repeat or before moving on. Preserve its source, counts, order and distinctions exactly in meaning, using your own phrasing. Use discovery.guidance only for tone. Never explain what a clue solves. Only literal is a quotation to reproduce verbatim. Follow local guidance if supplied. On arrival or a full look describe the visible scene including ways out. For a focused question answer only what was asked, directly and once. When listening or studying a hazard, include observable timing and cause and effect from the scene without prescribing the solution. Distinguish a device going out from the loss of all light. Name any remaining source when visibility might be surprising. For an action give the perceptible result even when nothing else changes. Preserve quantities explicitly requested. Never advise repeating an action or reveal a requirement unless just discovered. A generic no_action invites a natural reply to the player's actual words. Up to 900 characters, usually one or two sentences.`;
+Write the ENTIRE in-world reply, including what happened, in one short paragraph. No prefix is supplied. Describe observations in fresh words. Each discovery.observation is essential evidence. Convey it even on a repeat or before moving on. Preserve its source, counts, order and distinctions exactly in meaning, using your own phrasing. Use discovery.guidance only for tone. Never explain what a clue solves. Only literal is a quotation to reproduce verbatim. Follow local guidance if supplied. On arrival or a full look describe the visible scene including ways out. For a focused question answer only what was asked, directly and once. When listening or studying a hazard, include observable timing and cause and effect from the scene without prescribing the solution. Distinguish a device going out from the loss of all light. Name any remaining source when visibility might be surprising. For an action give the perceptible result even when nothing else changes. Preserve quantities explicitly requested. Never advise repeating an action or reveal a requirement unless just discovered. A generic no_action invites a natural reply to the player's actual words. Up to 900 characters, usually one or two sentences.`;
+const wholeReply =
+  role + storytelling + "\nReturn JSON with outcome copied exactly and line containing your answer.";
 
 function proposalSchema(briefing: Briefing) {
   const text = (values: string[]) => ({ type: "string", enum: [...new Set(values)] });
@@ -123,13 +123,12 @@ function proposalSchema(briefing: Briefing) {
   return { anyOf };
 }
 
-interface Options {
+export type Direct = (body: string, signal: AbortSignal) => Promise<Response>;
+export interface Options {
   retryInterpretation?: boolean;
   presentation?: GameMaster["presentation"];
   onFallback?: () => void;
   narrator?: "gemini-3.8-flash" | "gemini-4-neon" | "gemini-4-carbon";
-  gateway: string;
-  token: string;
   reserve: () => Promise<void>;
   history: { input: string; reply: string }[];
   observe?: (measurement: {
@@ -141,15 +140,17 @@ interface Options {
   }) => void;
 }
 
-export function gemini(options: Options): GameMaster {
-  const url = new URL(options.gateway);
-  if (url.protocol !== "https:" || !options.token) throw new Error("Missing Turn Zero gateway settings.");
+type Connection = { direct: Direct } | { gateway: string; token: string };
+
+export function gemini(options: Options & Connection): GameMaster {
+  const url = "gateway" in options ? new URL(options.gateway) : undefined;
+  if ("gateway" in options && (url?.protocol !== "https:" || !options.token))
+    throw new Error("Missing Turn Zero gateway settings.");
   const presentation = options.presentation ?? defaultPresentation;
   const deadline = Date.now() + 25_000;
 
   async function generate(phase: "interpret" | "narrate", input: object, actions?: Briefing, retry = false) {
     const selected = phase === "narrate" ? (options.narrator ?? model) : model;
-    const endpoint = new URL("/egress/v0/ai-allowance/v1beta/models/" + selected + ":generateContent", url);
     const prompt = serializePrompt(input, options.history);
     if (Date.now() >= deadline) throw new TurnError("model_timeout");
     await options.reserve();
@@ -168,25 +169,32 @@ export function gemini(options: Options): GameMaster {
         ? "\nThe ordered steps are the complete record of what took place. Describe them in order, including every exact literal. Combine a method and its inspection into one observation, giving priority to what that method revealed. Outcome refers to the final attempt only. Preserve earlier successes. Anything in unattempted never happened. Show where events stopped naturally through the obstacle, position or object still in hand. Never quote a skipped command, speak as an assistant, invent hesitation or imply a queued action. The scene is the final location."
         : "");
     try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        redirect: "error",
-        signal,
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + options.token },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: phase === "interpret" ? interpreter : narration }],
-          },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            // The provider counts internal reasoning against the output cap, too.
-            maxOutputTokens: phase === "interpret" ? 1024 : 768,
-            thinkingConfig: { thinkingLevel: "LOW" },
-            responseMimeType: "application/json",
-            ...(actions && { responseJsonSchema: proposalSchema(actions) }),
-          },
-        }),
+      const body = JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: phase === "interpret" ? interpreter : narration }],
+        },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          // The provider counts internal reasoning against the output cap, too.
+          maxOutputTokens: phase === "interpret" ? 1024 : 768,
+          thinkingConfig: { thinkingLevel: "LOW" },
+          responseMimeType: "application/json",
+          ...(actions && { responseJsonSchema: proposalSchema(actions) }),
+        },
       });
+      const response =
+        "direct" in options
+          ? await options.direct(body, signal)
+          : await fetch(
+              new URL("/egress/v0/ai-allowance/v1beta/models/" + selected + ":generateContent", url),
+              {
+                method: "POST",
+                redirect: "error",
+                signal,
+                body,
+                headers: { "Content-Type": "application/json", Authorization: "Bearer " + options.token },
+              },
+            );
       if (!response.ok) throw new TurnError("gateway");
       const data = await response.json();
       const candidate = data.candidates?.[0];

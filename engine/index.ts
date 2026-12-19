@@ -1,10 +1,19 @@
-import { actionLabel, briefing, changedReadings, narrationFacts, rememberExits, resolve, scene } from './core/game.ts';
+import {
+  compatibleTarget,
+  matchesChoice,
+  briefing,
+  changedReadings,
+  narrationFacts,
+  rememberExits,
+  resolve,
+  scene,
+} from './core/game.ts';
 import type { GameState, Resolution } from './core/game.ts';
 import { afterMove, control, hint } from './core/controls.ts';
 import { questNote } from './core/quest.ts';
 import { standard, type Adventure } from './format/adventure.ts';
 import { validateProposal } from './gm/contract.ts';
-import type { Action, Briefing, GameMaster, Proposal, NarrationInput } from './gm/contract.ts';
+import type { Action, Briefing, GameMaster, Proposal, NarrationInput, Evidence } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
 import { continuingMove, direction } from './core/shortcuts.ts';
 
@@ -16,7 +25,14 @@ export function resolveProposal(adventure: Adventure, state: GameState, value: u
   const request = validateProposal(adventure, value);
   if (state.lost) return resolve(adventure, state, { kind: 'unsupported' });
   if (request.kind === 'hint')
-    return { ...hint(adventure, state), request, outcome: 'observed', observations: [], guidance: [], direct: true };
+    return {
+      ...hint(adventure, state),
+      request,
+      outcome: 'observed',
+      observations: [],
+      guidance: [],
+      direct: true,
+    };
   const turn = execute(adventure, state, request);
   turn.state = rememberExits(adventure, turn.state);
   turn.reply = report(turn, turn.reply);
@@ -27,6 +43,8 @@ export { standard as standardVerbs } from './format/adventure.ts';
 export type {
   Action,
   Briefing,
+  Conversation,
+  Evidence,
   GameMaster,
   InterpretationInput,
   NarrationInput,
@@ -65,8 +83,7 @@ function enteredDanger(before: GameState, after: GameState) {
   return before.room !== after.room && after.encounter?.stage === 'listening';
 }
 
-// Check against the original public vocabulary before resolving even the first
-// step. A destination the player has yet to see needs another instruction.
+// A fixed proposal uses the opening vocabulary. A conversation refreshes it.
 function offered(b: Briefing, action: Action) {
   const known = (id: string) => b.objects.some((o) => o.id === id);
   const { verb, target, item, destination } = action;
@@ -108,7 +125,8 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
   const before = briefing(a, state);
   if (
     request.steps.some(
-      ({ action, choice }) => (action && !offered(before, action)) || choice?.options.some((o) => !offered(before, o)),
+      ({ action, choice }) =>
+        (action && !offered(before, action)) || choice?.options.some((o) => !offered(before, o)),
     )
   )
     return uncertain(state, request);
@@ -192,6 +210,126 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
   };
 }
 
+function invalid(): never {
+  throw Object.assign(new Error('Invalid operation for this scene.'), { name: 'InvalidProposal' });
+}
+
+// A draft lives for exactly one instruction. Only play() can return the
+// resulting state to the caller. Reads never go through afterMove().
+async function converse(
+  a: Adventure,
+  start: GameState,
+  text: string,
+  ask: NonNullable<GameMaster['converse']>,
+): Promise<{ turn: Turn; line?: string } | { state: GameState; reply: string }> {
+  let state = start;
+  let current = briefing(a, start);
+  const turns: Turn[] = [];
+  const reads = new Set<string>();
+  let stop: Evidence['stop'];
+  let help: ReturnType<typeof hint> | undefined;
+  let overrun = false;
+  const remaining = () => ({ actions: stop ? 0 : 3 - turns.length, reads: 2 - reads.size });
+
+  function perform(value: unknown): Evidence {
+    if (stop) {
+      overrun = stop === 'limit';
+      invalid();
+    }
+    if (value && typeof value === 'object' && 'kind' in value && value.kind === 'inspect') {
+      const { subject, target } = value as Record<string, unknown>;
+      if (
+        Object.keys(value).some((k) => !['kind', 'subject', 'target'].includes(k)) ||
+        (subject !== 'scene' && subject !== 'inventory') ||
+        (target !== undefined && typeof target !== 'string')
+      )
+        invalid();
+      const items = current.objects.filter((o) => (subject === 'scene' || o.held) && (!target || o.id === target));
+      if (target !== undefined && (!target || !items.length)) invalid();
+      const key = JSON.stringify([turns.length, subject, target]);
+      if (reads.size >= 2 || reads.has(key)) invalid();
+      reads.add(key);
+      return { briefing: current, remaining: remaining(), read: { scope: subject, complete: !target, items } };
+    }
+    const request = validateProposal(a, value);
+    if (request.kind === 'hint' && !turns.length) {
+      help = hint(a, state);
+      stop = 'control';
+      return { briefing: current, remaining: remaining(), stop };
+    }
+    if (request.kind !== 'action' && request.kind !== 'clarify' && request.kind !== 'cancel') invalid();
+    if (request.kind === 'cancel' && (turns.length || !state.pending.length)) invalid();
+    const options = request.kind === 'clarify' ? request.options : request.kind === 'action' ? [request] : [];
+    if (options.some((action) => !offered(current, action) || !compatibleTarget(a, action))) invalid();
+    const turn = execute(a, state, request);
+    state = turn.state = rememberExits(a, turn.state);
+    turns.push(turn);
+    const before = current;
+    current = briefing(a, state);
+    const { outcome, observations, discovery, literal, notices, warnings } = turn;
+    if (outcome === 'clarify' || outcome === 'cancelled') stop = 'control';
+    else if (state.won || state.lost) stop = 'finished';
+    else if (turn.interrupted) stop = 'interrupted';
+    else if (outcome !== 'succeeded' && outcome !== 'observed') stop = 'blocked';
+    else if (turns.length === 3) stop = 'limit';
+    return {
+      briefing: current,
+      remaining: remaining(),
+      stop,
+      result: {
+        outcome,
+        observations,
+        discovery,
+        literal,
+        notices,
+        warnings,
+        facts: narrationFacts(before, current),
+      },
+    };
+  }
+
+  let line: string | undefined;
+  try {
+    line = await ask({ text, briefing: current }, perform);
+  } catch (error) {
+    // A transport failure cannot roll back an accepted ruling or rerun a tool.
+    if (!turns.length && !help) throw error;
+  }
+  if (help) return help;
+  if (!turns.length) {
+    if (typeof line !== 'string' || !line.trim() || line.length > 900 || /[\r\n]/.test(line)) invalid();
+    return { state: start, reply: line.trim() };
+  }
+  const last = turns.at(-1)!;
+  if (turns.length === 1) return { turn: last, line };
+  const firstNotice = turns.find((t) => t.notices?.length);
+  const replies = turns.map((t) => t.reply);
+  if (firstNotice) replies.push(...changedReadings(a, firstNotice.state, state));
+  if (overrun) replies.push('That was three actions. What do you do next?');
+  const steps = turns.map((t) => ({
+    action: t.request.kind === 'action' ? t.request.verb : t.request.kind,
+    outcome: t.outcome,
+    observations: t.observations,
+    discovery: t.discovery,
+    literal: t.literal,
+    notices: t.notices,
+  }));
+  return {
+    line,
+    turn: {
+      ...last,
+      steps,
+      meaningful: turns.some((t) => t.meaningful),
+      enteredDanger: turns.some((t) => t.enteredDanger),
+      observations: [],
+      discovery: undefined,
+      literal: undefined,
+      notices: undefined,
+      reply: replies.join(' '),
+    },
+  };
+}
+
 export async function play(
   adventure: Adventure,
   state: GameState,
@@ -206,6 +344,7 @@ export async function play(
     changed: string[];
     meaningful: boolean;
     awaiting?: string;
+    answeredChoice?: boolean;
     enteredDanger?: boolean;
   };
 }> {
@@ -218,24 +357,41 @@ export async function play(
   const selection = command.toLowerCase().replace(/[.!]+$/, '');
   const ordinal = ['first', 'second', 'third'].indexOf(selection);
   const selected = /^\d$/.test(selection) ? state.pending[Number(selection) - 1] : state.pending[ordinal];
-  const choices = state.pending.filter(
-    (option) => actionLabel(adventure, state, option).toLowerCase() === selection || option.verb === selection,
-  );
+  const choices = state.pending.filter((option) => matchesChoice(adventure, state, option, selection));
   const before = briefing(adventure, state);
   const choice = selected ?? (choices.length === 1 ? choices[0] : undefined);
+  if (choice && (!offered(before, choice) || !compatibleTarget(adventure, choice)))
+    return { state: { ...state, pending: [] }, reply: 'Those choices have changed. What do you want to do now?' };
   const back =
     ['retreat', 'back'].includes(selection) && !command.includes('?') && before.routes.find((r) => r.wayBack);
-  const local = choice ?? (back ? { kind: 'action', verb: 'move', target: back.id } : direction(command, before));
-  const proposal = validateProposal(adventure, local ?? (await gm.interpret({ text: command, briefing: before })));
-  if (proposal.kind === 'hint') return hint(adventure, state);
-  const turn = execute(adventure, state, proposal);
+  const local =
+    state.pending.length && selection === 'cancel'
+      ? { kind: 'cancel' }
+      : (choice ?? (back ? { kind: 'action', verb: 'move', target: back.id } : direction(command, before)));
+  let turn: Turn;
+  if (!local && gm.converse) {
+    const result = await converse(adventure, state, command, gm.converse);
+    if (!('turn' in result)) return result;
+    turn = result.turn;
+    // The model already supplied its prose. Use the same literal, fallback
+    // and warning checks as the proposed-action path, without another call.
+    gm = { ...gm, presentation: 'world', narrate: async () => ({ outcome: turn.outcome, line: result.line }) };
+  } else {
+    const request = validateProposal(
+      adventure,
+      local ?? (await gm.interpret({ text: command, briefing: before })),
+    );
+    if (request.kind === 'hint') return hint(adventure, state);
+    turn = execute(adventure, state, request);
+  }
+  const proposal = turn.request;
   turn.state = rememberExits(adventure, turn.state);
   if (turn.state.quest && (turn.state.quest !== state.quest || turn.state.won))
     turn.invitation += ' ' + questNote(adventure, turn.state);
   const { steps, meaningful } = turn;
   const after = briefing(adventure, turn.state);
   const facts = narrationFacts(before, after);
-  const action = proposal.kind === 'action' ? proposal.verb : proposal.kind;
+  const action = steps ? 'sequence' : proposal.kind === 'action' ? proposal.verb : proposal.kind;
   const changed = [...facts.changed];
   changed.push(...(turn.warnings ?? []));
   changed.push(...(turn.notices ?? []));
@@ -258,6 +414,20 @@ export async function play(
     outcome: turn.outcome,
     changed: [...new Set(changed)],
     meaningful,
+    ...(state.pending.length &&
+    proposal.kind === 'action' &&
+    state.pending.some(
+      (option) =>
+        option.verb === proposal.verb &&
+        option.target === proposal.target &&
+        option.item === proposal.item &&
+        option.count === proposal.count &&
+        option.method === proposal.method &&
+        option.destination === proposal.destination &&
+        JSON.stringify(option.beats) === JSON.stringify(proposal.beats),
+    )
+      ? { answeredChoice: true }
+      : {}),
     ...(awaiting && { awaiting }),
     ...(turn.enteredDanger && { enteredDanger: true }),
   };

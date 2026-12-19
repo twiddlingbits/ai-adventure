@@ -1,7 +1,7 @@
 ---
 title: How a move works
 order: 4
-description: Follow a move from the player's words through two Game Master calls, a rule check and the saved result.
+description: Follow the gate puzzle through a rule check, a newly visible exit, and a single saved turn.
 ---
 
 # How a move works
@@ -22,11 +22,11 @@ The player is on the dunes. The kite is still in the grass. The gate is shut.
 
 In **Classic**, your file determines which actions can change the world. The engine already knows how to take a portable object, examine it, drop it or follow an exit. You define special actions like opening the gate. If the player tries to climb the fence, the Game Master can acknowledge the idea. The player can reach the garden only by a route the file allows.
 
-The engine gives the Game Master a set of actions to choose from. In the current implementation Gemini returns a structured proposal. The code that coordinates the turn, called the harness, validates the proposal and runs the corresponding operation. Gemini cannot edit the saved game or call arbitrary code. You can add a new interaction using an existing effect without writing a tool.
+The engine gives the Game Master a set of actions to choose from. The harness coordinates the turn, checks what Gemini requests and runs the corresponding operation. Gemini cannot edit the saved game or run arbitrary code. You can add an interaction using an existing effect without writing a tool.
 
 ## Inside a live turn
 
-The detailed diagram follows one ordinary action. The two branches show the first attempt and a later repeat. The names in monospace are calls inside the game. The JSON boxes show selected fields.
+The default live version asks Gemini for a structured proposal and then asks it to narrate the result. The two branches below show the first attempt and a later repeat. The names in monospace are calls inside the game. The JSON boxes show selected fields. The [experimental tool version](#when-the-first-action-reveals-the-next) can also make a new choice after seeing an earlier result.
 
 ![The engine sends a briefing to Gemini for interpretation, checks the proposed action and either opens the gate or reports that it is already open. Gemini receives the outcome for narration. The backend records the turn.](turn-detail.svg)
 
@@ -83,7 +83,7 @@ The voice and recent exchanges help the Game Master tell the story. It might rep
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A simple direction can skip interpretation. A clarification can skip narration.
-- **A request can contain up to three actions** using choices already in view. Try “take kite and slide bolt”, then “south” once the exit appears. “Slide the bolt and go south” fails when the closed gate hides that route at the start of the turn. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
+- **A request can contain up to three actions.** The default interpreter chooses from what is already in view. Try “take kite and slide bolt”, then “south” once the exit appears. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
 - **Offline testing** uses a limited interpreter and factual replies. It exercises the rules without either Gemini call.
 
 ## How the file fits together
@@ -171,3 +171,42 @@ A lamp burning is an ordinary observation. An echo that answers with two short n
 ```
 
 For an inscription whose **words** matter, use `{"type":"discover","literal":"One fare. Two rings."}` as the effect. If examining an object is enough, put `"clue": "One fare. Two rings."` on the object instead. Don't put the answer in the object's name, aliases or public description. The engine can protect a secret only if the author keeps it out of the opening scene.
+
+## When the first action reveals the next
+
+Try **“Slide the bolt and go south.”** The default interpreter can open the gate and still miss the exit because it chose both actions while the gate was shut. The experimental local Game Master can ask the engine what happened before choosing the next action. The adventure file is identical in both versions.
+
+![The player enters a command. The harness prepares a briefing. Gemini can read facts, try a checked action or write the reply. Each tool returns facts to Gemini. The harness saves one turn and updates the screen.](tool-loop.svg)
+
+[Enlarge the tool loop](tool-loop.svg)
+
+A tool is a request the game knows how to check. For example, `inspect` can read the contents of the bag without changing anything. When a player examines an object to find a hidden inscription, Gemini uses `attempt_action` because that can teach the player something new. A separate `game_control` request handles hints and choices.
+
+Here is the gate example with selected fields from the exchange. The first call refers to the interaction you wrote.
+
+```json
+{"name":"attempt_action","args":{"verb":"open","target":"gate"}}
+```
+
+The engine checks the bolt, changes the switch and rebuilds the visible routes. The garden now has a way in.
+
+```json
+{
+  "outcome":"succeeded",
+  "observations":["The bolt slides back. The gate swings open to the south."],
+  "briefing":{"routes":[{"id":"south","label":"South to the garden"}]},
+  "remaining":{"actions":2,"reads":2}
+}
+```
+
+Because the player also asked to go south, Gemini can now request travel.
+
+```json
+{"name":"attempt_action","args":{"verb":"move","target":"south"}}
+```
+
+One live playtest produced this reply.
+
+> The rusty bolt gives way with a clatter as the gate swings open, and you step south into the sheltered garden, where the breeze carries the sharp scent of wild mint along the path leading back north to the dunes.
+
+The kite stays on the dunes. **Undo** once and the gate is shut again. Test “Slide the bolt” alone too. A player who only opened the gate should stay on the dunes. If the bolt is stuck, the first result stops the order. If the connection fails after the bolt slides, the game can still save that confirmed action and tell the player where it stopped.

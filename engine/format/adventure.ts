@@ -80,6 +80,20 @@ export interface Discovery {
   guidance?: string;
 }
 
+export interface Store {
+  type: 'store';
+  item: string | string[];
+  source?: 'reachable';
+  implicit: string[];
+  missing: string;
+  rejected: string;
+  success: string;
+}
+
+export function acceptedItems(effect: Store): string[] {
+  return Array.isArray(effect.item) ? effect.item : [effect.item];
+}
+
 export interface Interaction extends Named {
   label: string;
   target: string;
@@ -91,11 +105,16 @@ export interface Interaction extends Named {
   effect:
     | { type: 'divert'; success: string }
     | { type: 'refill'; device: string; amount?: number; once?: boolean; success: string }
-    | { type: 'store'; item: string; implicit: string[]; missing: string; rejected: string; success: string }
+    | Store
     | ({ type: 'advance'; counter: string; event: string; progress: string; complete: string } & (
         { repeat: 'stop' } | { repeat: 'continue'; after: string }
       ))
-    | { type: 'switch'; value: boolean; success: string; sequence?: { beats: Beat[]; wrong: string; unclear: string } }
+    | {
+        type: 'switch';
+        value: boolean;
+        success: string;
+        sequence?: { beats: Beat[]; wrong: string; unclear: string };
+      }
     | ({ type: 'discover' } & Discovery)
     | { type: 'discover'; literal: string }
     | { type: 'remove'; item: string; success: string }
@@ -241,10 +260,16 @@ export function validateAdventure(a: Adventure): void {
   for (const counter of counters.values()) {
     const path = 'counters.' + counter.id;
     fields(counter, path, 'id limit');
-    check(Number.isSafeInteger(counter.limit) && counter.limit > 0, path + '.limit', 'expected a positive integer');
+    check(
+      Number.isSafeInteger(counter.limit) && counter.limit > 0,
+      path + '.limit',
+      'expected a positive integer',
+    );
   }
   function stores(item: string, container: string) {
-    return a.interactions.some((i) => i.effect?.type === 'store' && i.target === container && i.effect.item === item);
+    return a.interactions.some(
+      (i) => i.effect?.type === 'store' && i.target === container && acceptedItems(i.effect).includes(item),
+    );
   }
   const placements: { item: string; container: string; path: string }[] = [];
   function condition(c: Condition, path: string) {
@@ -270,7 +295,8 @@ export function validateAdventure(a: Adventure): void {
     } else {
       fields(c, path, 'near' in c ? 'near not' : 'known not');
       if ('near' in c) check(objects.has(c.near), path + '.near', 'unknown object');
-      else check(discoveries.has(c.known), path + '.known', 'expected an object clue, fact or discover interaction');
+      else
+        check(discoveries.has(c.known), path + '.known', 'expected an object clue, fact or discover interaction');
     }
   }
   function conditions(entries: Condition[], path: string) {
@@ -297,7 +323,11 @@ export function validateAdventure(a: Adventure): void {
     const e = a.encounter;
     fields(e, 'encounter', 'home distraction noisy returnsOn arrival alert noise wait return loss');
     check(rooms.has(e.home) && e.home !== a.startRoom, 'encounter.home', 'expected a room beyond the start');
-    check(rooms.has(e.distraction) && e.distraction !== e.home, 'encounter.distraction', 'expected a different room');
+    check(
+      rooms.has(e.distraction) && e.distraction !== e.home,
+      'encounter.distraction',
+      'expected a different room',
+    );
     const recall = actions.get(e.returnsOn);
     const target = recall && objects.get(recall.target);
     check(
@@ -374,7 +404,8 @@ export function validateAdventure(a: Adventure): void {
     }
     text(room.name, path + '.name');
     text(room.description, path + '.description');
-    for (const key of ['approach', 'departed'] as const) if (room[key] !== undefined) text(room[key], path + '.' + key);
+    for (const key of ['approach', 'departed'] as const)
+      if (room[key] !== undefined) text(room[key], path + '.' + key);
     details(room.details, path + '.details');
     for (const exit of index(room.routes, path + '.routes').values()) {
       const here = path + '.routes.' + exit.id;
@@ -473,7 +504,11 @@ export function validateAdventure(a: Adventure): void {
       case 'refill': {
         fields(effect, here, 'type device amount once success');
         const supply = objects.get(effect.device)?.supply;
-        check(supply && effect.device !== action.target, here + '.device', 'expected a different object with a supply');
+        check(
+          supply && effect.device !== action.target,
+          here + '.device',
+          'expected a different object with a supply',
+        );
         const { amount, once } = effect;
         if (amount !== undefined)
           check(
@@ -503,18 +538,38 @@ export function validateAdventure(a: Adventure): void {
         break;
       }
       case 'store':
-        fields(effect, here, 'type item implicit missing rejected success');
-        list(effect.implicit, here + '.implicit').forEach((phrase) => text(phrase, here + '.implicit'));
-        check(objects.get(effect.item)?.portable, here + '.item', 'expected a portable item');
+        fields(effect, here, 'type item source implicit missing rejected success');
         check(
-          !a.interactions.some((i) => i.effect?.type === 'store' && i.effect.item === action.target),
+          effect.source === undefined || effect.source === 'reachable',
+          here + '.source',
+          'expected reachable',
+        );
+        list(effect.implicit, here + '.implicit').forEach((phrase) => text(phrase, here + '.implicit'));
+        const items = acceptedItems(effect);
+        check(
+          items.length > 0 &&
+            items.length <= 3 &&
+            items.length === new Set(items).size &&
+            items.every((item) => objects.get(item)?.portable),
+          here + '.item',
+          'expected one to three distinct portable items',
+        );
+        check(!effect.source || items.length === 1, here + '.source', 'direct handling requires one defined item');
+        check(
+          !a.interactions.some(
+            (i) => i.effect?.type === 'store' && acceptedItems(i.effect).includes(action.target),
+          ),
           path + '.target',
           'nested storage is not supported',
         );
         for (const key of ['missing', 'rejected', 'success'] as const) text(effect[key], here + '.' + key);
         break;
       case 'advance':
-        check(effect.repeat === 'stop' || effect.repeat === 'continue', here + '.repeat', 'expected stop or continue');
+        check(
+          effect.repeat === 'stop' || effect.repeat === 'continue',
+          here + '.repeat',
+          'expected stop or continue',
+        );
         fields(
           effect,
           here,

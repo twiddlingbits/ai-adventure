@@ -171,7 +171,7 @@ function command(text: string, briefing: Briefing): Action | undefined {
       action.description = text.slice(0, 80);
     if (other && offered) action.target = other.id;
     const tail = placement(text, action.item, briefing, !!reference);
-    if (tail && !/^(?:in|into|inside|through|to) (?:the )?/.test(tail)) action.description = tail.slice(0, 80);
+    if (tail && !/^(?:in|into|inside|through|to|at) (?:the )?/.test(tail)) action.description = tail.slice(0, 80);
     if (/\b(without|instead of|rather than|except|not)\b/.test(text)) action.description = text.slice(0, 80);
     if (!action.item && !briefing.implicitPhrases?.[verb]?.includes(text)) action.description = text.slice(0, 80);
     if (

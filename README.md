@@ -2,7 +2,7 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · [Step 3C](docs/build-plans/03c-expedition/PLAN.md) expands *The Hollow That Answers* into a five-place expedition. Watch your oil, listen carefully and decide how much to risk on an optional treasure. It's the first [catalog adventure](adventures/catalog/). *The Last Tram* remains a [private test game](adventures/test/the-last-tram/adventure.json). Each has its own illustrated theme. Both are playable locally. Neither has been publicly released.
+**Current status** · [Step 3C.1](docs/build-plans/03c1-callable-tools/RESULTS.md) adds a private preview where the Game Master can act, see what changed and continue the player's order. *The Hollow That Answers* is the first [catalog adventure](adventures/catalog/). *The Last Tram* and *The Toll Bridge* are [private test games](adventures/test/). All three are playable locally. No game has been publicly released.
 
 ## Find your way around
 
@@ -40,6 +40,12 @@ Local offline and live servers each own a separate PGlite database under the ign
 Run commands from the repository root. Use `npm run check` for type checks and `npm test` for a build and offline tests of the engine, API, storage and package. Neither command calls an AI service. The SQL tests exercise the migration, pool and transaction logic. In-memory doubles simulate lost replies and expired sessions. `npm run preview` serves static files only.
 
 ### Optional live Gemini testing
+
+**Private callable-tools preview.** With the local server settings below in the ignored `backend/.env`, run `npm run dev:tools` and open [the tool preview](http://127.0.0.1:5175/). Try The Kite Line with “slide the bolt and go south” and undo once. The Toll Bridge tests ambiguous offers, item handling and a strength requirement. The local server sends scene facts, recent dialogue and commands directly to Google Cloud. It keeps separate saves and a separate cookie. Never expose this server or its files to the network.
+
+Use a backend-only `GEMINI_API_KEY` restricted to the Vertex AI endpoint and its `GOOGLE_CLOUD_PROJECT`. Set `GOOGLE_CLOUD_LOCATION=global`, `GEMINI_MODEL=gemini-3.8-flash`, `VERTEX_AI_LLM_REQUEST_TYPE=shared` and `VERTEX_AI_LLM_SHARED_REQUEST_TYPE=priority`. Google can serve a request at standard priority. No key belongs in the browser, in a Vite variable or in Git.
+
+Run `npm run eval:tools -- cases paired` for matched trials or `npm run eval:tools -- games paired` for whole routes. Replace `paired` with `tools`, `compact` or `baseline` to select one path. A final ID pattern limits the trials, for example `npm run eval:tools -- cases paired "^gate-through$" --serial`. The comparison and local preview both spend real money. They share a persistent $5 experimental allowance under `.local-saves/`. This local safety limit reserves before each request and retains the full estimate for calls without usage receipts. It is independent of the provider's monthly cap. Keep synthetic results and local saves private. The preview does not switch providers on failure.
 
 With [local Turn Zero credentials](https://turnzero.ai/cloud/guides/run-your-application-on-your-machine/) provisioned in the ignored `deploy/.env`, run `npm run dev:live`. Open [the local Gemini game](http://127.0.0.1:5174/) on this machine. Anyone with access to this computer can play while it runs. Keep the server on loopback and avoid port forwarding. This mode sends player input, relevant scene facts and recent dialogue through Turn Zero to Gemini and spends account allowance. Its 80-call limit persists across process restarts and games. A typical move uses two calls. A timeout or cut-off during interpretation can use one extra call within the same 25-second budget. Local controls use none.
 

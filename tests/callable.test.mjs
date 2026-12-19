@@ -1,0 +1,322 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { callable } from "../backend/ai/callable.ts";
+import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { fresh, advance, rewind } from "../backend/run.ts";
+import { testAdventure as tram } from "../backend/test-adventure.ts";
+import starter from "../authoring/templates/starter.json" with { type: "json" };
+import { cases } from "../scripts/tool-cases.mjs";
+import { TurnError } from "../backend/failure.ts";
+import { bridge, twoFoods } from "../engine/tests/bridge.ts";
+import { vertex, rates } from "../scripts/vertex.mjs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const action = (verb, target, extra = {}, id) => ({
+  functionCall: { name: "attempt_action", args: { verb, target, ...extra }, id },
+});
+const read = (subject = "inventory", target) => ({
+  functionCall: { name: "inspect", args: { subject, target } },
+});
+const control = (kind, options) => ({ functionCall: { name: "game_control", args: { kind, options } } });
+const open = action("open", "gate");
+const south = action("move", "south");
+const take = action("take", "kite");
+const answer = "The bolt slides. Mint brushes your knees in the garden.";
+test("complete evidence, a read and a free remote refusal preserve identical state without exposing hidden objects", async () => {
+  const a = bridge();
+  const other = bridge();
+  other.objects.push({
+    id: "secret",
+    name: "Hidden bottle",
+    aliases: ["flask"],
+    room: "bank",
+    examination: "A potion.",
+  });
+  const response = "Your hands are empty.";
+  for (const prefix of [[], [read()], [action("drink", undefined, { description: "potion" })]]) {
+    const attempts = [];
+    for (const story of [a, other]) {
+      const state = initialState(story);
+      const f = fixture(...prefix, response);
+      const result = await f.run(story, state, "drink potion");
+      assert.deepEqual(result.state, state);
+      assert.equal(result.reply, response);
+      assert.doesNotMatch(JSON.stringify(f.requests), /Hidden bottle|secret|One dose/);
+      attempts.push(f.requests);
+    }
+    assert.deepEqual(...attempts);
+  }
+});
+
+test("an abbreviated pack is flagged and a focused read cannot stand for the whole inventory", async () => {
+  const a = bridge();
+  for (let n = 0; n < 24; n++)
+    a.objects.push({
+      id: "parcel" + n,
+      name: "Parcel " + n,
+      room: "approach",
+      portable: true,
+      examination: "Sealed.",
+      aliases: Array.from({ length: 4 }, (_, i) => "x".repeat(68) + i + n),
+    });
+  const state = initialState(a);
+  for (let n = 0; n < 24; n++) state.positions["parcel" + n] = { kind: "held" };
+  const f = fixture(read(), "You have twenty-four parcels.");
+  assert.deepEqual((await f.run(a, state, "What am I carrying?")).state, state);
+  const opening = JSON.parse(f.requests[0].contents[0].parts[0].text).briefing;
+  assert.equal(opening.inventoryComplete, false);
+  assert.equal(result(f.requests[1]).read.items.length, 24);
+  assert.equal(result(f.requests[1]).read.complete, true);
+});
+test("invalid targets cannot trigger a costly guard, and malformed replies cannot become narration", async () => {
+  const c = (await cases()).find((x) => x.id === "costly");
+  await assert.rejects(
+    fixture(action("drink", "troll")).run(c.adventure, c.state, c.text),
+    /Invalid operation/,
+  );
+  await assert.rejects(fixture({ text: { foo: 1 } }).run(), /invalid_reply/);
+  const later = fixture(take, { text: { foo: 1 } });
+  assert.match((await later.run()).reply, /take the kite/i);
+  assert.deepEqual(later.stats(), [2, 1]);
+});
+
+test("choice answers share undo with earlier steps, a replacement order gets its own undo", async () => {
+  const a = twoFoods();
+  a.objects.find((o) => o.id === "meat").aliases.push("cancel");
+  const start = fresh(a, "Traveler");
+  start.state = (await play(a, start.state, "take ration", scriptedGM)).state;
+  const items = ["meat", "ration"].map((item) => ({ verb: "feed", target: "dog", item }));
+  const f = fixture(action("take", "meat"), control("clarify", items));
+  const text = "Take meat and feed the dog";
+  const asked = advance(a, start, { text }, await f.run(a, start.state, text));
+  const implicit = await fixture(action("feed", "dog")).run(a, asked.state, "feed the dog");
+  assert.equal(implicit.state.pending.length, 2);
+  const stale = structuredClone(asked.state);
+  stale.positions.meat = { kind: "inside", container: "dog" };
+  const rejected = await play(a, stale, "1", scriptedGM);
+  assert.deepEqual(rejected.state.pending, []);
+  assert.deepEqual(rejected.state.positions, stale.positions);
+  assert.match(asked.history[0].reply, /dried meat.*healing ration/i);
+  for (const choice of ["ration", "2"]) {
+    const chosen = advance(a, asked, { text: choice }, await play(a, asked.state, choice, scriptedGM));
+    assert.equal(chosen.state.positions.ration.kind, "inside");
+    assert.deepEqual(rewind(a, chosen, { action: "undo" }).state, start.state);
+  }
+  const cancel = await fixture(control("cancel")).run(a, asked.state, "cancel");
+  assert.deepEqual(cancel.state.pending, []);
+  const replace = fixture(action("drop", "meat", { method: "drop", destination: "here" }), "Dropped.");
+  const swapped = advance(a, asked, { text: "drop meat" }, await replace.run(a, asked.state, "drop meat"));
+  assert.deepEqual(rewind(a, swapped, { action: "undo" }).state, asked.state);
+});
+
+test("a malformed assistant or fabricated success cannot move an item without a ruling", async () => {
+  const bad = fixture("You have the kite.");
+  assert.deepEqual((await bad.run()).state, initialState(starter));
+  const partial = fixture(take, open, { functionCall: { name: "edit_save", args: {} } });
+  const result = await partial.run();
+  assert.equal(result.state.room, "dunes");
+  assert.equal(result.state.switches.gate, true);
+  assert.match(result.reply, /take the kite/i);
+});
+
+test("local Vertex reserves before network, shares the cap after restart and cannot forward a credential", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "vertex-test-"));
+  const config = {
+    GOOGLE_CLOUD_PROJECT: "my-project",
+    GEMINI_API_KEY: "fake",
+    GOOGLE_CLOUD_LOCATION: "global",
+    GEMINI_MODEL: "gemini-3.8-flash",
+    VERTEX_AI_LLM_REQUEST_TYPE: "shared",
+    VERTEX_AI_LLM_SHARED_REQUEST_TYPE: "priority",
+  };
+  const fetch = t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(new URL(url).host, "aiplatform.googleapis.com");
+    assert.equal(init.redirect, "error");
+    assert.equal(init.headers["X-Vertex-AI-LLM-Shared-Request-Type"], "priority");
+    throw new Error("interrupted");
+  });
+  const payload = JSON.stringify({ generationConfig: { maxOutputTokens: 1024 } });
+  for (const expected of [/interrupted/, /gateway/]) {
+    const meter = vertex(config, dir, (rates.output * 1024 + rates.input * 2500) / 1e6);
+    try {
+      await assert.rejects(meter.transport()(payload), expected);
+    } finally {
+      meter.close();
+    }
+  }
+  assert.equal(fetch.mock.callCount(), 1);
+  await rm(dir, { force: true, recursive: true });
+});
+function fixture(...responses) {
+  const requests = [];
+  let reserved = 0,
+    fallbacks = 0;
+  const gm = callable({
+    reserve: async () => {
+      reserved++;
+    },
+    history: [],
+    onFallback: () => {
+      fallbacks++;
+    },
+    retryInterpretation: true,
+    direct: async (body) => {
+      requests.push(JSON.parse(body));
+      const next = responses.shift();
+      if (!next) throw Error("unexpected model call");
+      if (next instanceof Error) throw next;
+      const parts = typeof next === "string" ? [{ text: next }] : [next].flat();
+      return Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts } }] });
+    },
+  });
+  return {
+    gm,
+    requests,
+    stats: () => [reserved, fallbacks],
+    run: (a = starter, s = initialState(a), text = "Slide the bolt and go south") => play(a, s, text, gm),
+  };
+}
+const result = (request) => request.contents.at(-1).parts[0].functionResponse.response;
+test("a fresh scene reveals the gate's exit. Exact provider parts survive and one undo rewinds both actions", async () => {
+  const parts = [
+    { thought: true, text: "opaque", thoughtSignature: "A" },
+    { ...action("open", "gate", {}, "first"), thoughtSignature: "B" },
+  ];
+  const f = fixture(parts, south, answer);
+  const start = fresh(starter, "Traveler");
+  const turn = await f.run(starter, start.state);
+  assert.equal(turn.state.room, "garden");
+  assert.equal(turn.state.positions.kite.kind, "initial");
+  assert.equal(turn.reply, answer);
+  assert.equal(f.requests.length, 3);
+  const [a, b, c] = f.requests;
+  assert.doesNotMatch(JSON.stringify(a.tools), /south/);
+  assert.match(JSON.stringify(b.tools), /south/);
+  assert.doesNotMatch(JSON.stringify(c.tools), /gate|kite/);
+  assert.deepEqual(b.contents[1].parts, JSON.parse(JSON.stringify(parts)));
+  assert.equal(b.contents[2].parts[0].functionResponse.id, "first");
+  assert.equal(result(b).briefing.routes[0].id, "south");
+  assert.equal(result(c).briefing.routes[0].id, "north");
+  const updated = advance(starter, start, { text: "Slide the bolt and go south" }, turn);
+  assert.equal(updated.history.length, 1);
+  assert.deepEqual(rewind(starter, updated, { action: "undo" }).state, start.state);
+});
+test("reads have no effect on focus, evidence, costs or undo. Examination needs a ruling and exact inscription", async () => {
+  const s = (await play(tram, initialState(tram), "east", scriptedGM)).state;
+  const f = fixture(read("scene", "box"), "A brass slot.");
+  assert.deepEqual((await f.run(tram, s, "What can I see?")).state, s);
+  assert.doesNotMatch(JSON.stringify(f.requests), /One fare\. Two rings/);
+  assert.equal(result(f.requests[1]).read.complete, false);
+  const examine = fixture(action("examine", "box"), "A brass slot.");
+  const turn = await examine.run(tram, s, "examine box");
+  assert.match(turn.reply, /One fare\. Two rings/);
+  assert.deepEqual(turn.state.clues, ["box"]);
+  assert.deepEqual(examine.stats(), [2, 1]);
+});
+test("invalid or parallel calls fail before any mutation. A later failure keeps confirmed effects only", async () => {
+  for (const response of [
+    [open, south],
+    south,
+    read("scene", "absent"),
+    action("take", "kite", { other: true }),
+    control("clarify", [
+      { verb: "move", target: "south" },
+      { verb: "take", target: "kite" },
+    ]),
+  ]) {
+    const state = initialState(starter);
+    await assert.rejects(fixture(response).run(starter, state));
+    assert.deepEqual(state, initialState(starter));
+  }
+  for (const failure of [
+    new TurnError("model_timeout"),
+    [open, south],
+    action("take", "missing"),
+    { text: "x".repeat(901) },
+  ]) {
+    const f = fixture(take, failure);
+    const turn = await f.run();
+    assert.equal(turn.state.positions.kite.kind, "held");
+    assert.equal(turn.state.switches.gate, false);
+    assert.match(turn.reply, /take the kite/i);
+    assert.deepEqual(f.stats(), [2, 1]);
+  }
+});
+test("replaying an older receipt never rewinds the current model briefing", async () => {
+  const pickup = action("take", "kite", {}, "first");
+  const f = fixture(
+    pickup,
+    action("drop", "kite", { method: "drop", destination: "here" }, "second"),
+    pickup,
+    "Back in the grass.",
+  );
+  const turn = await f.run();
+  assert.equal(turn.state.positions.kite.kind, "floor");
+  const last = result(f.requests[3]);
+  assert.equal(last.duplicate, true);
+  assert.equal(last.briefing.carrying, "nothing");
+  assert.equal(last.originalReceipt.briefing.carrying, "Kite");
+  assert.equal(last.remaining.actions, 1);
+});
+test("same ID returns its receipt once, distinct calls repeat, changed arguments do not", async () => {
+  const { adventure, state, text } = (await cases()).find((c) => c.id === "paid-bell");
+  const ring = (id) => action("ring", "bell", { count: 1 }, id);
+  for (const [second, expected] of [
+    [ring("a"), 1],
+    [ring("b"), 2],
+    [ring(undefined), 2],
+    [action("move", "west", {}, "a"), 1],
+  ]) {
+    const f = fixture(ring("a"), second, "The bell sounds.");
+    const turn = await f.run(adventure, state, text);
+    assert.equal(turn.state.counters.calls, expected);
+    assert.equal(turn.state.room, "platform");
+  }
+});
+test("blocked attempts, darkness, loss and interrupting warnings stop writes, advisory allows travel", async () => {
+  const samples = await cases();
+  for (const id of ["interrupt", "advisory", "blocked", "defeat", "darkness"]) {
+    const c = samples.find((s) => s.id === id);
+    const first =
+      id === "blocked"
+        ? action("ring", "bell", { count: 1 })
+        : id === "defeat"
+          ? action("move", "east")
+          : id === "darkness"
+            ? await scriptedGM.interpret({
+                text: "turn off lamp",
+                briefing: (await import("../engine/index.ts")).briefing(c.adventure, c.state),
+              })
+            : action("take", "flask");
+    const f = fixture(
+      id === "darkness" ? action(first.verb, first.target) : first,
+      action("move", "east"),
+      "On the ledge.",
+    );
+    const turn = await f.run(c.adventure, c.state, c.text);
+    assert.ok(c.correct(turn), id);
+    if (id !== "advisory") assert.equal(f.requests[1].tools, undefined);
+    for (const warning of result(f.requests[1]).warningsShownAfterReply ?? [])
+      assert.equal(turn.reply.split(warning).length, 2);
+  }
+});
+test("hints, cancellation, repeated reads, stops and retry policy are bounded", async () => {
+  const state = initialState(tram);
+  const h = fixture(control("hint"));
+  assert.deepEqual(await h.run(tram, state, "nudge"), await play(tram, state, "hint", scriptedGM));
+  assert.deepEqual(h.stats(), [1, 0]);
+  await assert.rejects(fixture(read(), read()).run());
+  const retry = fixture(new TurnError("model_timeout"), open, "The gate opens.");
+  assert.equal((await retry.run()).state.switches.gate, true);
+  assert.deepEqual(retry.stats(), [3, 0]);
+  const refusal = fixture(new TurnError("provider_refusal"), open);
+  await assert.rejects(refusal.run(), /provider_refusal/);
+  assert.deepEqual(refusal.stats(), [1, 0]);
+  const f = fixture(read(), open, read(), take, south, "You arrive with the kite.");
+  assert.equal((await f.run()).state.won, true);
+  assert.deepEqual(f.stats(), [6, 0]);
+  assert.equal(f.requests.at(-1).tools, undefined);
+  assert.ok((await fixture(open, take, action("look"), south).run()).reply.includes("three actions"));
+});

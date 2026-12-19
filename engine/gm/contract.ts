@@ -38,7 +38,11 @@ export type Proposal =
   | Action
   | { kind: 'hint' }
   | { kind: 'quote' }
-  | { kind: 'question'; target?: string; topic?: 'inspect' | 'possibility' | 'general' | 'visibility' | 'location' }
+  | {
+      kind: 'question';
+      target?: string;
+      topic?: 'inspect' | 'possibility' | 'general' | 'visibility' | 'location';
+    }
   | { kind: 'clarify'; options: Action[] }
   | { kind: 'unsupported' }
   | { kind: 'cancel' };
@@ -68,7 +72,9 @@ export interface Briefing {
     target?: string;
     argument?: 'item' | 'count' | 'beats';
     available: boolean;
+    source?: 'reachable';
   }[];
+  freeRefusals?: Record<string, string>;
   exactAliases?: string[];
   implicitPhrases?: Record<string, string[]>;
   visit: number;
@@ -112,7 +118,26 @@ export interface NarrationInput {
   facts: { changed: string[]; unchanged: string[] };
 }
 
+// The caller sees only public projections. Each operation is checked against
+// the draft as it exists now, never against a saved copy of the opening scene.
+export type Evidence = {
+  briefing: Briefing;
+  remaining: { actions: number; reads: number };
+  stop?: 'blocked' | 'interrupted' | 'limit' | 'finished' | 'control';
+  result?: Pick<
+    NarrationInput,
+    'outcome' | 'observations' | 'discovery' | 'literal' | 'notices' | 'warnings' | 'facts'
+  >;
+  read?: { scope: string; complete: boolean; items: Briefing['objects'] };
+};
+
+export type Conversation = (
+  input: InterpretationInput,
+  perform: (operation: unknown) => Evidence,
+) => Promise<string>;
+
 export interface GameMaster {
+  converse?: Conversation;
   presentation?: 'baseline' | 'world' | 'guided';
   onFallback?(): void;
   interpret(input: InterpretationInput): Promise<unknown>;
@@ -235,5 +260,7 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
         if (hasKeys(value, ['kind'])) return { kind: value.kind };
     }
   }
-  throw Object.assign(new Error('The Game Master returned an invalid interpretation.'), { name: 'InvalidProposal' });
+  throw Object.assign(new Error('The Game Master returned an invalid interpretation.'), {
+    name: 'InvalidProposal',
+  });
 }

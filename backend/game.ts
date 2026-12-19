@@ -27,6 +27,7 @@ interface Settings {
   now?: () => number;
   origin: string;
   mode: "local" | "live";
+  cookieSuffix?: "_tools";
   invitation?: string;
   master: (reserve: () => Promise<void>, history: Turn[]) => GameMaster;
   maxCalls?: number;
@@ -184,6 +185,10 @@ async function submit(settings: Settings, key: string, command: Command) {
     const gm = settings.master(reserve, reservation.history);
     const turn = await play(adventure, reservation.state, command.text, {
       ...gm,
+      converse:
+        gm.converse &&
+        ((input, perform) =>
+          gm.converse!({ ...input, briefing: { ...input.briefing, playerName: player } }, perform)),
       interpret: (input) => gm.interpret({ ...input, briefing: { ...input.briefing, playerName: player } }),
       narrate:
         gm.narrate &&
@@ -245,7 +250,7 @@ async function submit(settings: Settings, key: string, command: Command) {
 
 export function gameHandler(settings: Settings) {
   const { adventures, now = Date.now } = settings;
-  const sessionCookie = "adventure_guest_" + settings.mode;
+  const sessionCookie = "adventure_guest_" + settings.mode + (settings.cookieSuffix ?? "");
   // Only the local development server binds to IPv4 loopback. Hosted origins use HTTPS.
   const loopback = /^http:\/\/127\.0\.0\.1:\d+$/.test(settings.origin);
   return async (request: Request): Promise<Response> => {

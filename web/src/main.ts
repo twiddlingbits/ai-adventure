@@ -529,7 +529,9 @@ function renderCatalog() {
   $<HTMLButtonElement>("#catalog-retry").hidden = true;
   $("#disclosure").textContent =
     catalog.mode === "live"
-      ? "Your name, moves, recent turns and relevant scene context are sent to Gemini through Turn Zero. Saves expire after 30 days of inactivity in this browser."
+      ? "Your name, moves, recent turns and relevant scene context are sent to Gemini " +
+        (import.meta.env.VITE_DIRECT_VERTEX ? "directly through Google Cloud." : "through Turn Zero.") +
+        " Saves expire after 30 days of inactivity in this browser."
       : "Local scripted service. Saves expire after 30 days of inactivity in this browser.";
   const list = $("#catalog-list");
   list.replaceChildren();

@@ -14,6 +14,8 @@ The most revealing moves are [paying too soon](#2-try-to-pay-in-the-wrong-room),
 
 ## Reading the calls
 
+This recording shows the original proposal and narration approach. For a move where Gemini gets to see the result of one action before it chooses the next, see [the gate and the newly opened route](ENGINE.md#when-the-first-action-reveals-the-next).
+
 We ran the local engine with Gemini 3.8 Flash through Turn Zero. All nine replies below came from the model. The game made eight calls to interpret moves and nine to narrate results. No fallback text was needed. Other runs can produce different wording.
 
 The code that coordinates a move is called the **harness**. It handles three tasks.

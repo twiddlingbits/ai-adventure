@@ -1,0 +1,53 @@
+import { readFileSync } from 'node:fs';
+import type { Adventure } from '../index.ts';
+
+export function bridge(): Adventure {
+  return JSON.parse(readFileSync(new URL('../../adventures/test/toll-bridge/adventure.json', import.meta.url), 'utf8'));
+}
+
+// A second valuable food changes who should choose the toll.
+export function twoFoods() {
+  const a = bridge();
+  a.objects.push({
+    id: 'ration',
+    room: 'approach',
+    name: 'Healing ration',
+    aliases: ['ration'],
+    portable: true,
+    initialDescription: 'A single healing ration lies beside the counter.',
+    examination: 'Your last healing ration.',
+  });
+  const feed = a.interactions.find((i) => i.id === 'feed')!;
+  if (feed.effect.type !== 'store') throw new Error('Missing offer');
+  feed.effect.item = ['meat', 'ration'];
+  // The same dog accepts either toll only once.
+  feed.requires = ['meat', 'ration'].map((inside) => ({
+    if: { inside, container: 'dog', not: true },
+    otherwise: 'The dog has had its lunch.',
+  }));
+  const room = a.rooms[0];
+  const paid = [{ inside: 'ration', container: 'dog' }];
+  room.details[0].if!.push({ ...paid[0], not: true });
+  room.details.push({ ...room.details[1], if: paid });
+  room.routes.push({ ...room.routes[0], id: 'turnstile', if: paid });
+  a.objectives.when.push({ ...a.objectives.when[1], if: paid });
+  return a;
+}
+
+export function costlyDrink() {
+  const a = bridge();
+  a.objects.push({
+    id: 'clock',
+    room: 'bridge',
+    name: 'Clock',
+    aliases: ['clock'],
+    switch: true,
+    initialDescription: 'A clock ticks in the booth.',
+    examination: 'A hand sweeps around the dial.',
+    supply: { start: 10, capacity: 10, label: 'ticks', rooms: ['bridge'], warnings: [], empty: 'The clock stops.' },
+  });
+  const drink = a.interactions.find((i) => i.id === 'drink')!;
+  drink.cost = 1;
+  drink.requires[0].event = 'You rattle the shelf.';
+  return a;
+}

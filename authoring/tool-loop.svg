@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="100%" role="img" aria-labelledby="title desc">
+  <title id="title">How Gemini follows a player’s instruction</title>
+  <desc id="desc">The player enters a command. The harness prepares the briefing. Gemini can request information or an action, receive fresh facts, and decide again. Once ready, Gemini writes one answer and the harness saves the turn and updates the screen.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#43617d"/></marker>
+    <style>text{font: 17px system-ui,sans-serif;text-anchor:middle;fill:#163f72}.node{fill:#e8f3ff;stroke:#b7cde4}.tag{fill:#f5faff;stroke:#b7cde4}.arrow{fill:none;stroke:#43617d;stroke-width:1.6;marker-end:url(#tip)}</style>
+  </defs>
+  <rect width="900" height="600" fill="white" rx="12"/>
+  <g class="arrow">
+    <path d="M155 369V406"/><path d="M155 474V510"/>
+    <path d="M90 540H23V52H449"/>
+    <path d="M490 86V106H303V139"/><path d="M584 86V139"/><path d="M690 86V106H777V139"/>
+    <path d="M303 176V208"/><path d="M584 176V208"/><path d="M777 176V208"/>
+    <path d="M303 274V392H400V415"/><path d="M584 274V305"/><path d="M584 373V415"/>
+    <path d="M500 481V498H225V510"/><path d="M777 274V306"/>
+  </g>
+  <g transform="translate(155,335)"><rect class="node" x="-111" y="-34" width="222" height="68" rx="14"/><text y="-5">Player enters</text><text y="17">a command</text></g>
+  <g transform="translate(155,440)"><rect class="node" x="-122" y="-34" width="244" height="68" rx="14"/><text y="-5">Harness prepares the</text><text y="17">Game Master’s briefing</text></g>
+  <g transform="translate(171,544)"><rect class="node" x="-81" y="-34" width="162" height="68" rx="14"/><text y="-5">Gemini</text><text y="17">Game Master</text></g>
+  <g transform="translate(589,52)"><rect class="node" x="-140" y="-34" width="280" height="68" rx="14" stroke-dasharray="4 3"/><text y="6">What does Gemini need?</text></g>
+  <g transform="translate(303,157)"><rect class="tag" x="-74" y="-19" width="148" height="38" rx="14"/><text y="6">Information</text></g>
+  <g transform="translate(584,157)"><rect class="tag" x="-91" y="-19" width="182" height="38" rx="14"/><text y="6">Perform an action</text></g>
+  <g transform="translate(777,157)"><rect class="tag" x="-90" y="-19" width="180" height="38" rx="14"/><text y="6">Ready to respond</text></g>
+  <g transform="translate(303,241)"><rect class="node" x="-97" y="-34" width="194" height="68" rx="14"/><text y="-5">Read-only tool</text><text y="17">inspect</text></g>
+  <g transform="translate(584,241)"><rect class="node" x="-94" y="-34" width="188" height="68" rx="14"/><text y="-5">Action tool</text><text y="17">attempt_action</text></g>
+  <g transform="translate(584,339)"><rect class="node" x="-99" y="-34" width="198" height="68" rx="14"/><text y="-5">Engine checks rules</text><text y="17">and updates draft</text></g>
+  <g transform="translate(500,448)"><rect class="node" x="-153" y="-34" width="306" height="68" rx="14"/><text y="-5">Engine returns relevant facts</text><text y="17">and fresh choices</text></g>
+  <g transform="translate(777,241)"><rect class="node" x="-93" y="-34" width="186" height="68" rx="14"/><text y="-5">Gemini writes</text><text y="17">the player’s reply</text></g>
+  <g transform="translate(777,340)"><rect class="node" x="-93" y="-34" width="186" height="68" rx="14"/><text y="-5">Harness saves turn</text><text y="17">and updates UI</text></g>
+</svg>

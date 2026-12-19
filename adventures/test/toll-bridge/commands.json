@@ -1,0 +1,4 @@
+{
+  "explicit": ["take meat", "feed the dog", "north", "take boulder", "examine potion", "take potion", "drink potion", "take boulder and throw it at the troll", "north"],
+  "direct": ["take meat and feed the dog", "north", "throw the boulder at the troll", "read label", "take bottle and drink it", "throw the boulder at the troll", "north"]
+}

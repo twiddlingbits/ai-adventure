@@ -10,6 +10,8 @@ import { memoryStore, SESSION_TTL_MS } from "../backend/storage/index.ts";
 import { localDatabase } from "../scripts/local-database.mjs";
 import { flashlight, chest } from "../engine/tests/lighting.ts";
 import { initialState, scriptedGM } from "../engine/index.ts";
+import { callable } from "../backend/ai/callable.ts";
+import starter from "../authoring/templates/starter.json" with { type: "json" };
 import routes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
 
 const tram = "the-last-tram",
@@ -68,6 +70,61 @@ function client(options = {}) {
   };
 }
 
+test("a callable draft commits once across a lost reply, and expires as a unit", async () => {
+  let time = 100;
+  let calls = 0;
+  let expire = false;
+  const settings = {
+    adventures: [starter],
+    store: memoryStore(),
+    mode: "live",
+    invitation: "test",
+    maxCalls: 15,
+    now: () => time,
+    master: (reserve, history) =>
+      callable({
+        reserve,
+        history,
+        direct: async (body) => {
+          calls++;
+          const wire = JSON.parse(body);
+          const index = (wire.contents.length - 1) / 2;
+          if (expire && index === 1) time += 36_000;
+          const part =
+            index === 2
+              ? { text: "Through the gate, into the garden." }
+              : {
+                  functionCall: {
+                    name: "attempt_action",
+                    args: index === 0 ? { verb: "open", target: "gate" } : { verb: "move", target: "south" },
+                  },
+                };
+          return Response.json({
+            candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }],
+          });
+        },
+      }),
+  };
+  const a = client(settings),
+    b = client(settings);
+  const launch = { action: "start", storyId: starter.id, invite: "test" };
+  const original = await a.send(launch);
+  await b.send(launch);
+  const command = a.request("open gate and go south");
+  const reached = await a.send(command);
+  assert.equal(reached.scene.location, "Garden");
+  assert.deepEqual(await a.send(command), reached);
+  assert.equal(calls, 3);
+  assert.equal(reached.transcript.length, 1);
+  await a.send({ ...command, requestId: crypto.randomUUID() }, 409);
+  assert.deepEqual((await b.send(launch)).scene, original.scene);
+  assert.deepEqual((await a.control("undo")).scene, original.scene);
+  expire = true;
+  await a.send(a.request("open gate and go south"), 409);
+  assert.equal(calls, 5);
+  assert.deepEqual((await a.send(launch)).scene, original.scene);
+});
+
 test("a story can change covers without changing the game or accepting external styles", async () => {
   const adventures = structuredClone(privateStories);
   const story = adventures.find((s) => s.id === cave);
@@ -98,7 +155,7 @@ test("guest isolation, per-story versions, rolling expiry and no hidden catalog 
   const settings = { now, store: memoryStore(now), adventures };
   const a = client(settings),
     b = client(settings);
-  assert.deepEqual((await a.send(catalog)).stories.map((s) => s.id).sort(), [cave, tram]);
+  assert.deepEqual((await a.send(catalog)).stories.map((s) => s.id).sort(), [cave, tram, "toll-bridge"]);
   await a.send({ action: "start", storyId: "../unlisted" }, 404);
   await a.send({ action: "start", storyId: cave, playerName: "x".repeat(33) }, 400);
   await a.start(cave, "Pip");

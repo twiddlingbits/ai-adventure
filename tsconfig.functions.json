@@ -9,5 +9,5 @@
     "noEmitOnError": true,
     "types": ["node"]
   },
-  "include": ["backend/functions/**/*.ts"]
+  "include": ["backend/functions/**/*.ts", "backend/ai/*.ts"]
 }

@@ -138,7 +138,9 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
   const { state, history, offset } = run;
   // "Pull the lever and tap" may ask for the rhythm, without numbered
   // choices. Only an answer to that action belongs to the original undo.
-  const answering = !run.awaiting || !result.event || result.event.action === run.awaiting;
+  const answering =
+    !result.event ||
+    (state.pending.length ? result.event.answeredChoice === true : result.event.action === run.awaiting);
   const before = (answering && run.clarification) || { state, history, offset };
   const revision = run.revision + 1;
   const entry: Entry = {
