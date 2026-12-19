@@ -9,7 +9,8 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 02A.1 | Give the Game Master a better briefing | Playable locally | [Plan](02a1-game-master/PLAN.md) · [Results](02a1-game-master/RESULTS.md) · `b0979d9` |
 | 02B | Two adventures and a way back | Playable locally | [Plan](02b-short-cave/PLAN.md) · [Results](02b-short-cave/RESULTS.md) · `a106501` |
 | 03 | The Hollow That Answers | In stages | [Requirements](../../GAME_REQUIREMENTS.md#step-3-the-hollow-that-answers) |
-| 03A | Hints and journal | In progress | [Plan](03a-hints-journal/PLAN.md) |
+| 03A | Hints, journal and themes | Playable locally | [Plan](03a-hints-journal/PLAN.md) · [Results](03a-hints-journal/RESULTS.md) · `d199700` |
+| 03B | Ordered actions | In progress | [Plan](03b-ordered-actions/PLAN.md) |
 | 04 | Short rescue | Proposed | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
