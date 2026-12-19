@@ -4,6 +4,8 @@
 
 **Describe the experience you want. Define the rules that must hold. Give the Game Master room to perform.** Imagine handing your story to a friend to run at the table. What must they get right every time? Where would you enjoy hearing their own take?
 
+Choose a cover that promises the right atmosphere. A lantern over dark water invites exploration. It cannot promise the player a lit lamp or tell them where to find one. Check the opening on a phone, then read it without the artwork. Can the player still tell what they have, what is within reach and how to begin?
+
 ## Write the adventure in three parts
 
 These are three questions to ask about a scene. A creator can answer in plain English. The authoring assistant should show the creator what it understood, turn the rules into adventure data and test the result. Flag an unsupported rule before promising it will work. Some examples below describe capabilities planned for later steps.
@@ -120,7 +122,9 @@ For a short introductory puzzle, **review the playtest after three consecutive a
 
 ### 5. Let players choose how much to learn
 
-Use ordinary feedback and discoverable details from the start. For the optional hint system planned in Step 3, reveal one level at a time. The [history of Infocom's InvisiClues](https://www.ifarchive.org/if-archive/books/IFTheoryBook.pdf#page=286) offers a useful precedent. A [study of hints in a spatial puzzle game](https://www.sift.net/sites/default/files/publications/wauck_iui2017hints.pdf#page=10) recommends trying on-demand help first and learning from when players request it. Test timing with our own players before adopting automatic offers.
+Use ordinary feedback and discoverable details from the start. In the optional hint system from Step 3A, reveal one level at a time. The [history of Infocom's InvisiClues](https://www.ifarchive.org/if-archive/books/IFTheoryBook.pdf#page=286) offers a useful precedent. A [study of hints in a spatial puzzle game](https://www.sift.net/sites/default/files/publications/wauck_iui2017hints.pdf#page=10) recommends trying on-demand help first and learning from when players request it. Test timing with our own players before adopting automatic offers.
+
+Check whether the player is struggling with the puzzle or with the interface. A player who has found the pattern and tried singing it may already know the answer. Ask for clearer input only if a detail is actually missing. If the right notes never reached the rule checker, correct the interpretation before revising the clue. Compare the answer in words, sounds and notation, then try the wrong order.
 
 Suppose the player has paid and rung once. Reveal these hints individually on request.
 

@@ -1,8 +1,9 @@
 {
   "formatVersion": 2,
   "id": "the-last-tram",
-  "contentVersion": 6,
+  "contentVersion": 7,
   "title": "The Last Tram",
+  "theme": "railway",
   "mode": "Classic",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
   "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
@@ -31,6 +32,113 @@
     ],
     "won": "Journey complete"
   },
+  "hints": [
+    {
+      "id": "arrival",
+      "topic": "signal",
+      "if": [
+        {
+          "complete": "calls"
+        }
+      ],
+      "nudge": "Your ride has arrived.",
+      "clue": "The tram doors are open at the platform.",
+      "solution": "Go to the platform if needed and board the tram."
+    },
+    {
+      "id": "last-ring",
+      "topic": "signal",
+      "room": "platform",
+      "if": [
+        {
+          "partial": "calls"
+        },
+        {
+          "known": "box"
+        }
+      ],
+      "nudge": "Compare the signal you gave with the one you read.",
+      "clue": "Your first ring counted. The fare is still paid.",
+      "solution": "Ring the bell once more.",
+      "attempt": "board"
+    },
+    {
+      "id": "read",
+      "topic": "signal",
+      "room": "platform",
+      "if": [
+        {
+          "inside": "token",
+          "container": "box"
+        },
+        {
+          "known": "box",
+          "not": true
+        }
+      ],
+      "attempt": "board",
+      "nudge": "Someone left instructions where travelers would be looking at their money.",
+      "clue": "Look closely at the lettering below the slot.",
+      "solution": "One fare. Two rings. You have paid. Finish the two rings, then board."
+    },
+    {
+      "id": "paid",
+      "topic": "signal",
+      "room": "platform",
+      "if": [
+        {
+          "inside": "token",
+          "container": "box"
+        }
+      ],
+      "attempt": "board",
+      "nudge": "The box has your fare. What else did the inscription ask for?",
+      "clue": "Repeat the sound the specified number of times.",
+      "solution": "Ring the bell twice."
+    },
+    {
+      "id": "fare",
+      "topic": "signal",
+      "room": "platform",
+      "if": [
+        {
+          "inside": "token",
+          "container": "box",
+          "not": true
+        }
+      ],
+      "attempt": "ring",
+      "nudge": "The slot and the bell are parts of the same mechanism.",
+      "clue": "Which round object bears the mark of the tram?",
+      "solution": "Put the brass token into the slot. If you need to find it, it started in the waiting room."
+    },
+    {
+      "id": "waiting",
+      "topic": "signal",
+      "room": "waiting-room",
+      "if": [
+        {
+          "held": "token"
+        }
+      ],
+      "nudge": "What does the out-of-hours notice say?",
+      "clue": "Carry the token out to the platform.",
+      "solution": "Go east and put the token in the slot."
+    },
+    {
+      "id": "start",
+      "topic": "signal",
+      "room": "waiting-room",
+      "if": [
+        {
+          "near": "token"
+        }
+      ],
+      "nudge": "Look for something that might buy you a ride.",
+      "clue": "Look for a glint of brass in the waiting room.",
+      "solution": "Take the token and go east to the platform."
+    }
+  ],
   "rooms": [
     {
       "id": "waiting-room",

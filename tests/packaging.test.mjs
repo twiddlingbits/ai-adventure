@@ -59,7 +59,7 @@ test("the private build selects only the two server-side definitions and exclude
     if (f.isFile())
       assert.doesNotMatch(
         await readFile(resolve(f.parentPath, f.name), "utf8"),
-        /One fare\. Two rings\.|the-last-tram|the-hollow-that-answers|answer the hollow|two short notes|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN/i,
+        /One fare\. Two rings\.|the-last-tram|the-hollow-that-answers|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN/i,
       );
   }
 });

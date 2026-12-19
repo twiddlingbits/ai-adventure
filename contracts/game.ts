@@ -11,11 +11,14 @@ export type GameRequest =
       playerName?: string;
     };
 
+export type AdventureTheme = "lantern" | "railway";
+
 export interface CatalogView {
   mode: "local" | "live";
   stories: {
     id: string;
     title: string;
+    theme?: AdventureTheme;
     premise: string;
     duration: string;
     mode: "Classic";
@@ -26,6 +29,7 @@ export interface CatalogView {
 
 export interface GameView {
   title: string;
+  theme?: AdventureTheme;
   storyId: string;
   playerName: string;
   canUndo: boolean;

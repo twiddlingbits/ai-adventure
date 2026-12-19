@@ -329,6 +329,10 @@ These requirements describe the complete text experience. Each capability enters
 
 ### Screen and conversation
 
+An adventure can choose a built-in visual theme. Let the game feel like opening a particular book. A cave story might have a brass lantern and blue mineral light. A mountain railway might have a vintage travel poster and a ticket. Carry that identity from the shelf into play, leaving most of the screen for the conversation. These decorations are separate from future illustrations of the current scene.
+
+Use a short optional theme name in adventure data. Supply art, typography and colors in the client. Never accept custom code, CSS, fonts or remote assets from a story. Provide a readable default when a theme is absent or unavailable. Keep help, input, keyboard navigation, focus, contrast and small-screen readability consistent. A theme change alone must preserve progress and have no effect on the Game Master's knowledge, game rules or narration.
+
 Make the screen feel like the start of an expedition. Keep the player’s words and the story easy to read. Use original decorative details without showing a location or giving a clue away. Distinguish the current mode from actions like **How to play** through labeling, shape and interaction cues that work without color. Keep the opening short enough to invite the first command.
 
 - Offer a choice of adventure by title, premise, mode and approximate duration. Show saved games with location and last played time. Ask for a name with a default. Introduce the role, starting scene and immediate goal.

@@ -74,6 +74,7 @@ export function view(adventure: Adventure, run: Run, receipt?: Receipt): Omit<Ga
   const active = run.history.filter((t) => t.revision <= revision);
   return {
     title: adventure.title,
+    theme: adventure.theme,
     storyId: adventure.id,
     runId: run.runId,
     playerName: run.playerName,

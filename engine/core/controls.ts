@@ -41,7 +41,7 @@ export function hint(a: Adventure, s: GameState, topic = '') {
   if (!confirm && shown.length) {
     state.hintOffer = record.id;
     reply =
-      `${reply} Reveal the solution for ${record.topic}? Type HINT SOLUTION to reveal it or HINT CANCEL to decline.`.trim();
+      `${reply} Ready for the solution? Type HINT SOLUTION to reveal it or HINT CANCEL to decline.`.trim();
   }
   return { state, reply };
 }

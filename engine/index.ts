@@ -107,8 +107,11 @@ export async function play(
   );
   // An offered vocal action can have spoken content. Only the outer verb
   // counts, so shouting “open the door” can never open the door.
+  if (proposal.kind === 'hint') {
+    if (!speech || /^tell me\s+[a-z]/i.test(command)) return hint(adventure, state);
+    proposal = { kind: 'quote' };
+  }
   if (speech && !call) proposal = { kind: 'quote' };
-  else if (proposal.kind === 'hint') return hint(adventure, state);
   else if (/^i(?:['’]m| am| have| already| was| sat| stood)\b/i.test(command)) proposal = { kind: 'unsupported' };
   else if (/^where am i\b/i.test(command)) proposal = { kind: 'question', topic: 'location' };
   else if (proposal.kind === 'action' && question && !['look', 'examine'].includes(proposal.verb)) {

@@ -302,6 +302,7 @@ export function gameHandler(settings: Settings) {
               return {
                 id: a.id,
                 title: a.title,
+                theme: a.theme,
                 mode: a.mode,
                 premise: a.premise,
                 duration: a.duration ?? "3–5 min",

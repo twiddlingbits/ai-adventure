@@ -1,8 +1,9 @@
 {
   "formatVersion": 2,
   "id": "the-hollow-that-answers",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "title": "The Hollow That Answers",
+  "theme": "lantern",
   "duration": "5–10 min",
   "mode": "Classic",
   "premise": "A surveyor has left you a task in a hollow mountain. Bring the sunstone back to daylight.",
@@ -23,6 +24,154 @@
     ],
     "won": "Sunstone recovered"
   },
+  "hints": [
+    {
+      "id": "lamp",
+      "topic": "explore",
+      "room": "hut",
+      "if": [
+        {
+          "near": "lamp"
+        },
+        {
+          "switched": "lamp",
+          "not": true
+        },
+        {
+          "switched": "slab",
+          "not": true
+        }
+      ],
+      "nudge": "What could bring a little of the hut’s daylight underground?",
+      "clue": "Look at the fitting on the side of the lamp. You have everything you need.",
+      "solution": "Take the brass lamp, light it with its built-in striker and head east."
+    },
+    {
+      "id": "page",
+      "topic": "explore",
+      "room": "hut",
+      "if": [
+        {
+          "near": "lamp"
+        },
+        {
+          "near": "notebook"
+        },
+        {
+          "known": "action:backlight",
+          "not": true
+        },
+        {
+          "known": "action:call",
+          "not": true
+        },
+        {
+          "switched": "slab",
+          "not": true
+        }
+      ],
+      "nudge": "Some of the surveyor’s marks are easier to see from the other side.",
+      "clue": "Try looking at the holes in the page with a light behind them.",
+      "solution": "Hold the notebook up to the lit lamp to see the pattern."
+    },
+    {
+      "id": "sound",
+      "topic": "explore",
+      "room": "ledge",
+      "if": [
+        {
+          "known": "action:call",
+          "not": true
+        },
+        {
+          "known": "action:backlight",
+          "not": true
+        },
+        {
+          "switched": "slab",
+          "not": true
+        }
+      ],
+      "nudge": "Listen to what happens to the drip after it lands.",
+      "clue": "The water is making a sound. What would the hollow do with a sound of yours?",
+      "solution": "Shout across the water and listen to the reply."
+    },
+    {
+      "id": "onward",
+      "topic": "explore",
+      "room": "ledge",
+      "if": [
+        {
+          "switched": "slab",
+          "not": true
+        }
+      ],
+      "nudge": "You can carry a pattern without putting it in your bag.",
+      "clue": "Remember the lengths in your journal when you reach the next chamber.",
+      "solution": "Carry the lit lamp east and sound the pattern from your journal."
+    },
+    {
+      "id": "find-pattern",
+      "topic": "rhythm",
+      "room": "vault",
+      "attempt": "perform",
+      "if": [
+        {
+          "switched": "slab",
+          "not": true
+        },
+        {
+          "near": "slab"
+        },
+        {
+          "known": "action:backlight",
+          "not": true
+        },
+        {
+          "known": "action:call",
+          "not": true
+        }
+      ],
+      "nudge": "Before you can answer the hollow, you might need to hear it speak.",
+      "clue": "Try making a sound of your own back at the ledge.",
+      "solution": "In the vault, sound two short beats followed by one long beat. You can tap, sing or shout them."
+    },
+    {
+      "id": "apply-pattern",
+      "topic": "rhythm",
+      "room": "vault",
+      "attempt": "perform",
+      "if": [
+        {
+          "switched": "slab",
+          "not": true
+        },
+        {
+          "near": "slab"
+        }
+      ],
+      "nudge": "You already found a pattern. What could the humming slab hear?",
+      "clue": "Answer with that pattern in sound. Give the duration of each beat, in order.",
+      "solution": "Tap twice quickly and once slowly to free the sunstone."
+    },
+    {
+      "id": "return",
+      "topic": "return",
+      "room": "vault",
+      "if": [
+        {
+          "held": "stone"
+        },
+        {
+          "switched": "lever",
+          "not": true
+        }
+      ],
+      "nudge": "Look for a quicker way home than the route you took in.",
+      "clue": "Follow the chain from the bars to the wall.",
+      "solution": "Pull the lever, then climb up the shaft."
+    }
+  ],
   "rooms": [
     {
       "id": "hut",

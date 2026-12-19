@@ -9,7 +9,7 @@ import { privateStories } from "../backend/private-stories.ts";
 import { memoryStore, SESSION_TTL_MS } from "../backend/storage/index.ts";
 import { localDatabase } from "../scripts/local-database.mjs";
 import { flashlight, chest } from "../engine/tests/lighting.ts";
-import { scriptedGM } from "../engine/index.ts";
+import { initialState, scriptedGM } from "../engine/index.ts";
 import routes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
 
 const tram = "the-last-tram",
@@ -67,6 +67,29 @@ function client(options = {}) {
     },
   };
 }
+
+test("a story can change covers without changing the game or accepting external styles", async () => {
+  const adventures = structuredClone(privateStories);
+  const story = adventures.find((s) => s.id === cave);
+  const start = initialState(story);
+  const player = client({ adventures });
+  const entry = async () => (await player.send(catalog)).stories.find((s) => s.id === cave);
+  assert.equal((await entry()).theme, "lantern");
+  assert.equal((await player.start(cave)).theme, "lantern");
+  const lamp = await player.move("take lamp");
+  story.theme = "railway";
+  assert.equal((await entry()).theme, "railway");
+  assert.deepEqual(await player.send({ action: "start", storyId: cave, theme: "lantern" }), {
+    ...lamp,
+    theme: "railway",
+  });
+  delete story.theme;
+  assert.equal((await player.start(cave)).theme, undefined);
+  assert.deepEqual(initialState(story), start);
+  for (const theme of ["unknown", "https://example.org/style.css", { color: "red" }]) {
+    assert.throws(() => initialState({ ...story, theme }), /theme/);
+  }
+});
 
 test("guest isolation, per-story versions, rolling expiry and no hidden catalog content", async () => {
   let time = 1;
@@ -286,4 +309,91 @@ test("long sessions roll forward and can still win or recover a distant undo poi
   assert.equal((await a.control("undo")).transcript.length, 0);
   for (const cmd of ["take token", "east", "pay", "ring twice"]) await a.move(cmd);
   assert.equal((await a.move("board")).scene.won, true);
+});
+
+test("hints and acquired knowledge survive resume and rewind with the command that earned them", async () => {
+  const calls = [];
+  const a = client({
+    master: (_reserve, history) => ({
+      async interpret(input) {
+        calls.push({ input, history });
+        return scriptedGM.interpret(input);
+      },
+    }),
+  });
+  const before = await a.start(cave);
+  const hint = (id) => privateStories.find((s) => s.id === cave).hints.find((h) => h.id === id);
+  const lines = (result) => result.transcript.at(-1).reply;
+  const unseen = hint("apply-pattern");
+  assert.ok(!JSON.stringify(before).includes(unseen.solution));
+  for (const command of ["take lamp", "light lamp", "east", "east"]) await a.move(command);
+  const nudge = a.request("hint?");
+  const first = await a.send(nudge);
+  assert.ok(lines(first).includes(hint("find-pattern").nudge));
+  assert.ok(!JSON.stringify(first).includes(hint("find-pattern").clue));
+  assert.deepEqual(await a.send(nudge), first);
+  await a.start(tram);
+  assert.ok(!lines(await a.move("journal")).includes(hint("find-pattern").nudge));
+  assert.deepEqual(await a.start(cave), first);
+  const next = await a.move("hint");
+  assert.match(lines(next), /HINT SOLUTION/i);
+  assert.ok(!JSON.stringify(next).includes(hint("find-pattern").solution));
+  await a.move("hint cancel");
+  const denied = await a.move("hint solution");
+  assert.ok(!JSON.stringify(denied).includes(hint("find-pattern").solution));
+  for (const text of ["journal", "exits", "goals"]) await a.move(text);
+  assert.equal(calls.length, 4);
+  assert.deepEqual((await a.control("undo")).scene.location, "Drip ledge");
+  assert.ok(!lines(await a.move("journal")).includes(hint("find-pattern").nudge));
+  await a.send(nudge, 409);
+  await a.move("shout");
+  assert.match(lines(await a.move("journal")), /two short notes/);
+  await a.move("east");
+  assert.ok(lines(await a.move("hint")).includes(unseen.nudge));
+  await a.move("hint");
+  const offered = await a.start(cave);
+  const accept = a.request("HINT SOLUTION");
+  const answer = await a.send(accept);
+  assert.ok(lines(answer).includes(unseen.solution));
+  assert.deepEqual(answer.scene, offered.scene);
+  assert.deepEqual(await a.send(accept), answer);
+  assert.ok(lines(await a.move("journal")).includes(unseen.solution));
+  assert.equal(calls.length, 6);
+  await a.control("undo");
+  await a.move("look");
+  assert.ok(!JSON.stringify(calls.at(-1)).includes(unseen.solution));
+  const restarted = await a.control("restart");
+  assert.equal(restarted.transcript.length, 0);
+  assert.doesNotMatch(lines(await a.move("journal")), /two short|twice quickly/i);
+});
+
+test("advice during a clarification preserves the choice and does not leak across its undo", async () => {
+  const a = client();
+  await a.start(tram);
+  for (const command of ["get token", "east"]) await a.move(command);
+  const original = await a.move("pay and board");
+  assert.match(original.transcript.at(-1).reply, /1\. pay/);
+  for (const command of ["hint", "hint", "hint cancel", "journal"]) await a.move(command);
+  const paid = await a.move("first");
+  assert.deepEqual(paid.scene.inventory, []);
+  const undone = await a.control("undo");
+  assert.deepEqual(undone.scene.inventory, ["Brass token"]);
+  assert.equal(undone.transcript.length, 2);
+  assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /mechanism|platform slot/i);
+});
+
+test("a lost reply cannot advance advice twice or count the same unsuccessful attempt again", async () => {
+  const a = client();
+  await a.start(cave);
+  for (const command of ["take lamp", "light lamp", "east", "east"]) await a.move(command);
+  const request = a.request("sing one long note");
+  const first = await a.send(request);
+  assert.deepEqual(await a.send(request), first);
+  const last = async (text) => (await a.move(text)).transcript.at(-1).reply;
+  assert.doesNotMatch(await last("sing one long note"), /hint/i);
+  assert.doesNotMatch(await last("tap a rhythm"), /hint/i);
+  assert.match(await last("sing one long note"), /hint/i);
+  assert.doesNotMatch(await last("sing one long note"), /hint/i);
+  const won = await a.move("tap short short long");
+  assert.match(won.transcript.at(-1).reply, /iron claws fold/i);
 });

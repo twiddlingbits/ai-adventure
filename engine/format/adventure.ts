@@ -98,6 +98,7 @@ export interface Adventure {
   id: string;
   contentVersion: number;
   title: string;
+  theme?: 'lantern' | 'railway';
   duration?: string;
   premise: string;
   voice: string;
@@ -166,7 +167,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title duration premise voice banter mode startRoom rooms objects counters interactions objectives hints',
+    'formatVersion id contentVersion title theme duration premise voice banter mode startRoom rooms objects counters interactions objectives hints',
   );
   check(a.formatVersion === 2, 'formatVersion', 'expected format 2');
   check(
@@ -177,6 +178,8 @@ export function validateAdventure(a: Adventure): void {
   id(a.id, 'id');
   check(a.mode === 'Classic', 'mode', 'expected Classic');
   for (const key of ['title', 'voice', 'premise'] as const) text(a[key], key);
+  if (a.theme !== undefined)
+    check(a.theme === 'lantern' || a.theme === 'railway', 'theme', 'expected lantern or railway');
   if (a.duration !== undefined) text(a.duration, 'duration', 40);
   if (a.banter !== undefined) {
     fields(a.banter, 'banter', 'voice prefix');

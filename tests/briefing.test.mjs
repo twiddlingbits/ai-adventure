@@ -321,3 +321,49 @@ test("full reply stands alone and an invalid narrative cannot repeat a transfer"
     assert.match(fallback.reply, /drops out of reach/);
   }
 });
+
+test("a request for help cannot put later tiers in Gemini's prompt or authorize a solution", async (t) => {
+  const offered = story.hints.find((h) => h.id === "read");
+  const { run, calls } = recording(t);
+  const ready = await setup(paid);
+  // Ordinary narration and interpretation see none of the hint table.
+  const quoted = await play(story, ready, "Tell me “give me a hint”", {
+    interpret: async () => ({ kind: "hint" }),
+  });
+  assert.deepEqual(quoted.state.advice, []);
+  await run(ready, "look", { kind: "action", verb: "look" });
+  for (const { wire } of calls) {
+    for (const tier of [offered.nudge, offered.clue, offered.solution]) assert.ok(!wire.includes(tier));
+  }
+  const gm = gemini({
+    gateway: "https://example.invalid",
+    token: "fake",
+    reserve: async () => {},
+    history: [],
+  });
+  const proposals = [{ kind: "hint" }, { kind: "hint" }, { kind: "hint" }, { kind: "hint", confirm: true }];
+  t.mock.method(globalThis, "fetch", async (_url, request) => {
+    const { generationConfig } = JSON.parse(request.body);
+    assert.ok(
+      generationConfig.responseJsonSchema.anyOf.some((schema) =>
+        schema.properties.kind.enum.includes("hint"),
+      ),
+    );
+    return Response.json({
+      candidates: [
+        { finishReason: "STOP", content: { parts: [{ text: JSON.stringify(proposals.shift()) }] } },
+      ],
+    });
+  });
+  let s = ready;
+  for (const expected of [offered.nudge, offered.clue, undefined]) {
+    const result = await play(story, s, "Tell me how to solve this puzzle", gm);
+    if (expected) assert.ok(result.reply.includes(expected));
+    assert.ok(!result.reply.includes(offered.solution));
+    assert.deepEqual(result.state.clues, []);
+    assert.deepEqual(result.state.counters, ready.counters);
+    s = result.state;
+  }
+  await assert.rejects(play(story, s, "Go on then", gm), /invalid interpretation/);
+  assert.equal(proposals.length, 0);
+});

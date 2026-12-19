@@ -8,6 +8,7 @@ To adapt it, change the setting, rename the objects and write a different ending
 
 - Use `formatVersion` 2 and a positive `contentVersion`. Bump the latter for a revised adventure so the host can offer a fresh start. IDs begin with a lowercase letter and can include lowercase letters, digits, hyphens and underscores. Use distinct IDs within each collection. Route IDs only need to be unique within a room.
 - Write a short `premise`, `voice`, initial objective and optional `duration`. Assume players may see the title, premise and duration before they begin. Save jokes and local sensory direction for optional `guidance` on a place, object or interaction. Guidance never unlocks anything.
+- Optionally choose a built-in cover and matching play screen with `"theme": "lantern"` or `"theme": "railway"`. Omit it for the default. Graphics and styles come from the client. A change to this field alone needs no new content version.
 - Start each room with a stable `description`. Add a `details` list. Every matching entry appears in order. A route names its destination with `to`. Its `label` and `aliases` should reveal only what a traveler can tell from this end. A conditional route uses `if`. For a two-way shortcut, check the same switch at both ends.
 - An object's `initialDescription` disappears when it moves. Write `examination` for details that stay true and use `status` for changing evidence. The first matching status accompanies an examination. It also accompanies a portable object or one with an initial description in a lit room view. For a carried object, the first matching `inventory` text appears in parentheses. A fixed seat uses `seat` set to true.
 - Put an exact inscription in `clue` on an object. Examining the object reveals it. An optional `fact` carries a related observation forward. A conditional `cue` draws attention once. For a clue earned another way, use a `discover` interaction. Keep hidden answers out of aliases, meanings, failure messages and guidance.
@@ -28,6 +29,25 @@ Use `known` when a rule requires evidence. An object ID checks what the player l
 | `remove` | Name an item accepted by a matching storage interaction. Supply a `success` observation. Without this operation the transfer is permanent. |
 | `advance` | Name a counter with a positive limit. Supply the `event` before its count, plus `progress` and `complete` observations. Set `repeat` to `stop`, or use `continue` with an `after` observation for later successes. |
 | `finish` | Provide an `ending`. To win on arrival instead, give the destination room a `finish` with `if` conditions and an `ending`. |
+
+## Hints the player controls
+
+In the optional `hints` list, group related advice under the same public `topic`. Use a separate ID for each situation. The first matching record per topic wins. Put a specific case before a general one. Set `room` to limit where help applies, `if` to test current facts and `attempt` to offer help after three blocked attempts at an interaction. The invitation gives no advice until a player requests it.
+
+```json
+{
+  "id": "after-reading",
+  "topic": "signal",
+  "room": "platform",
+  "if": [{ "known": "box" }, { "partial": "calls" }],
+  "attempt": "board",
+  "nudge": "Compare the instructions with what you have done so far.",
+  "clue": "The first ring counted. The fare is already paid.",
+  "solution": "Ring the bell once more."
+}
+```
+
+Ask for HINT, then HINT again. Check that the first answer invites a thought and the second gives useful evidence. HINT CANCEL declines the offer. Only HINT SOLUTION confirms it. When several topics fit, type HINT followed by a topic. JOURNAL separates what the player discovered from advice they asked to see. Revealing a solution must never set a switch, grant knowledge required by a rule or take a turn for the player.
 
 ## Testing a light source
 

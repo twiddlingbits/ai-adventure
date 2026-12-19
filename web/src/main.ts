@@ -77,12 +77,10 @@ function visualTheme(value: unknown): "lantern" | "railway" | "" {
 }
 function render() {
   if (!game) return;
-  document.body.dataset.theme = visualTheme(
-    (game as Game & { theme?: unknown }).theme,
-  );
+  document.body.dataset.theme = visualTheme(game.theme);
   const scene = game.scene;
   $("#location").textContent = scene.location;
-  $("#traveler-name").textContent = `TRAVELER / ${game.playerName}`;
+  $("#traveler-name").textContent = `PLAYING AS / ${game.playerName}`;
   $("#exits").textContent = scene.exits.join(" · ") || "None";
   $("#inventory").textContent = scene.inventory.join(", ") || "Empty";
   $("#objective").textContent = scene.objective;
@@ -508,9 +506,7 @@ function renderCatalog() {
   catalog.stories.forEach((story) => {
     const card = document.createElement("article");
     card.className = "book";
-    card.dataset.theme = visualTheme(
-      (story as typeof story & { theme?: unknown }).theme,
-    );
+    card.dataset.theme = visualTheme(story.theme);
     const art = document.createElement("div");
     art.className = "book-art";
     art.setAttribute("aria-hidden", "true");
