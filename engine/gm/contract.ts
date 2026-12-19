@@ -23,6 +23,7 @@ export interface Action {
 
 export type Proposal =
   | Action
+  | { kind: 'hint' }
   | { kind: 'quote' }
   | { kind: 'question'; target?: string; topic?: 'inspect' | 'possibility' | 'general' | 'visibility' | 'location' }
   | { kind: 'clarify'; options: Action[] }
@@ -165,6 +166,7 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
           return { kind: 'clarify', options: value.options };
         }
         break;
+      case 'hint':
       case 'quote':
       case 'unsupported':
       case 'cancel':

@@ -82,6 +82,17 @@ export interface Interaction extends Named {
     | { type: 'finish'; ending: string };
 }
 
+export interface Hint {
+  id: string;
+  topic: string;
+  room?: string;
+  if?: Condition[];
+  attempt?: string;
+  nudge: string;
+  clue: string;
+  solution: string;
+}
+
 export interface Adventure {
   formatVersion: 2;
   id: string;
@@ -97,6 +108,7 @@ export interface Adventure {
   objects: AdventureObject[];
   counters: { id: string; limit: number }[];
   interactions: Interaction[];
+  hints?: Hint[];
   objectives: { start: string; when: Detail[]; won: string };
 }
 
@@ -154,7 +166,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title duration premise voice banter mode startRoom rooms objects counters interactions objectives',
+    'formatVersion id contentVersion title duration premise voice banter mode startRoom rooms objects counters interactions objectives hints',
   );
   check(a.formatVersion === 2, 'formatVersion', 'expected format 2');
   check(
@@ -233,6 +245,24 @@ export function validateAdventure(a: Adventure): void {
       text(entry.text, here + '.text');
       if (entry.if !== undefined) conditions(entry.if, here + '.if');
     });
+  }
+  if (a.hints !== undefined) {
+    for (const hint of index(a.hints, 'hints').values()) {
+      const path = 'hints.' + hint.id;
+      fields(hint, path, 'id topic room if attempt nudge clue solution');
+      text(hint.topic, path + '.topic', 40);
+      check(
+        /^[\p{L}\p{N}][\p{L}\p{N}'’ -]*$/u.test(hint.topic) &&
+          hint.topic === hint.topic.trim() &&
+          !/^(solution|cancel|please)$/i.test(hint.topic),
+        path + '.topic',
+        'expected a usable hint topic',
+      );
+      if (hint.room !== undefined) check(rooms.has(hint.room), path + '.room', 'unknown room');
+      if (hint.attempt !== undefined) check(actions.has(hint.attempt), path + '.attempt', 'unknown interaction');
+      if (hint.if !== undefined) conditions(hint.if, path + '.if');
+      for (const key of ['nudge', 'clue', 'solution'] as const) text(hint[key], path + '.' + key);
+    }
   }
   fields(a.objectives, 'objectives', 'start when won');
   text(a.objectives.start, 'objectives.start');

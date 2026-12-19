@@ -1,5 +1,6 @@
 import { actionLabel, briefing, narrationFacts, resolve, scene } from './core/game.ts';
-import type { GameState } from './core/game.ts';
+import type { GameState, Resolution } from './core/game.ts';
+import { afterMove, control, hint } from './core/controls.ts';
 import type { Adventure } from './format/adventure.ts';
 import { validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal } from './gm/contract.ts';
@@ -10,8 +11,13 @@ export { briefing, initialState, scene } from './core/game.ts';
 export type { GameState, Resolution } from './core/game.ts';
 
 // Resolve a scripted proposal in isolation, without interpreting or narrating it.
-export function resolveProposal(adventure: Adventure, state: GameState, value: unknown) {
-  return resolve(adventure, state, validateProposal(adventure, value));
+export function resolveProposal(adventure: Adventure, state: GameState, value: unknown): Resolution {
+  const request = validateProposal(adventure, value);
+  if (request.kind === 'hint')
+    return { ...hint(adventure, state), request, outcome: 'observed', observations: [], guidance: [], direct: true };
+  const turn = resolve(adventure, state, request);
+  turn.reply += afterMove(adventure, state, turn);
+  return turn;
 }
 export type { Adventure } from './format/adventure.ts';
 export { standard as standardVerbs } from './format/adventure.ts';
@@ -77,24 +83,8 @@ export async function play(
 ): Promise<{ state: GameState; reply: string; event?: { action: string; outcome: string; changed: string[] } }> {
   const command = text.trim();
   if (state.won) return { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' };
-  switch (command.toUpperCase()) {
-    case 'HELP':
-      return {
-        state,
-        reply: `${adventure.title} · Classic mode follows the adventure’s rules. Try one action in your own words. For example, type LOOK, ask what you can see, or say which way you want to go. INVENTORY (or INV or I) shows what you carry. UNDO reverses your last action. RESTORE returns to a safe point. RESTART offers a new run.`,
-      };
-    case 'I':
-    case 'INV':
-    case 'INVENTORY': {
-      const inventory = scene(adventure, state).inventory;
-      return {
-        state,
-        reply: inventory.length ? `You are carrying ${inventory.join(', ')}.` : 'You are carrying nothing.',
-      };
-    }
-    case 'RESTART':
-      return { state, reply: 'Choose Play again to start a new run.' };
-  }
+  const info = control(adventure, state, command);
+  if (info) return info;
 
   const selection = command.toLowerCase().replace(/[.!]+$/, '');
   const ordinal = ['first', 'second', 'third'].indexOf(selection);
@@ -118,6 +108,7 @@ export async function play(
   // An offered vocal action can have spoken content. Only the outer verb
   // counts, so shouting “open the door” can never open the door.
   if (speech && !call) proposal = { kind: 'quote' };
+  else if (proposal.kind === 'hint') return hint(adventure, state);
   else if (/^i(?:['’]m| am| have| already| was| sat| stood)\b/i.test(command)) proposal = { kind: 'unsupported' };
   else if (/^where am i\b/i.test(command)) proposal = { kind: 'question', topic: 'location' };
   else if (proposal.kind === 'action' && question && !['look', 'examine'].includes(proposal.verb)) {
@@ -149,6 +140,7 @@ export async function play(
     };
   }
   const turn = resolve(adventure, state, proposal);
+  const invitation = afterMove(adventure, state, turn);
   const after = briefing(adventure, turn.state);
   const facts = narrationFacts(before, after);
   const action = proposal.kind === 'action' ? proposal.verb : proposal.kind;
@@ -163,7 +155,7 @@ export async function play(
   const event = { action, outcome: turn.outcome, changed };
   const baseline = (gm.presentation ?? 'baseline') === 'baseline';
   if (!gm.narrate || (baseline && turn.direct) || turn.outcome === 'clarify' || turn.outcome === 'cancelled')
-    return { state: turn.state, reply: turn.reply, event };
+    return { state: turn.state, reply: turn.reply + invitation, event };
 
   const reply = await narrate(gm, {
     request: turn.request,
@@ -183,5 +175,5 @@ export async function play(
       proposal.kind === 'quote' ||
       (proposal.kind === 'question' && turn.outcome === 'no_action'),
   });
-  return { state: turn.state, reply, event };
+  return { state: turn.state, reply: reply + invitation, event };
 }

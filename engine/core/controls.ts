@@ -1,0 +1,127 @@
+import type { Adventure, Hint } from '../format/adventure.ts';
+import { discoveries, holds, scene, type GameState, type Resolution } from './game.ts';
+
+function available(a: Adventure, s: GameState) {
+  const topics = new Map<string, Hint>();
+  for (const hint of a.hints ?? []) {
+    const key = hint.topic.toLowerCase();
+    if (topics.has(key) || (hint.room && hint.room !== s.room)) continue;
+    if (!hint.if || hint.if.every((c) => holds(a, s, c))) topics.set(key, hint);
+  }
+  return topics;
+}
+
+// Only the literal command path supplies a confirmation. The model can request
+// the next hint but cannot choose a topic, select a level or accept an offer.
+export function hint(a: Adventure, s: GameState, topic = '') {
+  const state = { ...s };
+  delete state.hintOffer;
+  if (topic === 'cancel') return { state, reply: 'All right. No more hints for now.' };
+  const topics = available(a, s);
+  const confirm = topic === 'solution';
+  const choices = [...topics.values()];
+  const record = confirm
+    ? choices.find((h) => h.id === s.hintOffer)
+    : (topics.get(topic) ?? (!topic && choices.length === 1 ? choices[0] : undefined));
+  const shown = state.advice.filter((entry) => entry.id === record?.id);
+  if (confirm && (!record || shown.length !== 2 || shown[0].level !== 'nudge' || shown[1].level !== 'clue'))
+    return { state, reply: 'No solution is on offer. Type HINT to ask for help.' };
+  if (!record) {
+    if (!topics.size) return { state, reply: 'There are no hints here. Try GOALS or look around.' };
+    const options = choices.map((h) => 'HINT ' + h.topic).join(' or ');
+    return { state, reply: `Which topic? Type ${options}.` };
+  }
+  if (shown.length === 3) return { state, reply: 'You can review all the hints for this topic in JOURNAL.' };
+  let reply = '';
+  if (confirm || shown.length < 2) {
+    const level = confirm ? 'solution' : shown.length ? 'clue' : 'nudge';
+    state.advice = [...state.advice, { id: record.id, level }];
+    reply = record[level];
+  }
+  if (!confirm && shown.length) {
+    state.hintOffer = record.id;
+    reply =
+      `${reply} Reveal the solution for ${record.topic}? Type HINT SOLUTION to reveal it or HINT CANCEL to decline.`.trim();
+  }
+  return { state, reply };
+}
+
+function journal(a: Adventure, s: GameState) {
+  const clues = discoveries(a, s);
+  const advice = s.advice.map(({ id, level }) => {
+    const h = a.hints!.find((hint) => hint.id === id)!;
+    return `${h.topic} (${level}) · ${h[level]}`;
+  });
+  if (!clues.length && !advice.length) return 'Your journal is empty. Examine things or ask for a HINT.';
+  return [clues.length && ['Discoveries', ...clues].join('\n'), advice.length && ['Hints', ...advice].join('\n')]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export function control(a: Adventure, state: GameState, command: string) {
+  const raw = command.toLowerCase();
+  if (raw === 'hint solution' || raw === 'hint cancel') return hint(a, state, raw.slice(5));
+  const words = raw.replace(/[.!?]+$/, '').trim();
+  const request = words.replace(/^please,? /, '').replace(/,? please$/, '');
+  if (
+    /^(?:a )?hint$|^(?:(?:can|could|may) i (?:have|get)|(?:(?:can|could) you )?(?:give|tell) me) a hint$/.test(request)
+  )
+    return hint(a, state);
+  if (words.startsWith('hint ')) {
+    const topic = words.slice(5).trim();
+    if (topic === 'solution' || topic === 'cancel')
+      return {
+        state,
+        reply: state.hintOffer
+          ? 'Reply with HINT SOLUTION or HINT CANCEL exactly.'
+          : 'No solution is on offer. Type HINT to ask for help.',
+      };
+    return hint(a, state, topic);
+  }
+  switch (words) {
+    case 'help':
+      return {
+        state,
+        reply: `${a.title} · Classic mode follows the adventure’s rules. Type one action in your own words, such as LOOK. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS shows your objective. HINT offers help in stages. JOURNAL recalls discoveries and hints. UNDO reverses your last action. RESTORE returns to a safe point. RESTART offers a new run.`,
+      };
+    case 'journal':
+      return { state, reply: journal(a, state) };
+    case 'goals':
+      return { state, reply: scene(a, state).objective };
+    case 'exits':
+      return { state, reply: scene(a, state).exits.join(' · ') || 'No exits are visible. Try looking around.' };
+    case 'i':
+    case 'inv':
+    case 'inventory': {
+      const inventory = scene(a, state).inventory;
+      return {
+        state,
+        reply: inventory.length ? `You are carrying ${inventory.join(', ')}.` : 'You are carrying nothing.',
+      };
+    }
+    case 'restart':
+      return { state, reply: 'Choose Play again to start a new run.' };
+  }
+}
+
+// A streak is about failed interactions, never the number of words or turns.
+// This invitation stays outside the facts and text sent to the narrator.
+export function afterMove(a: Adventure, before: GameState, turn: Resolution) {
+  const { state, request, outcome } = turn;
+  delete state.hintOffer;
+  if (outcome === 'succeeded' || state.clues.length > before.clues.length || state.cues.length > before.cues.length)
+    delete state.attempts;
+  if (request.kind !== 'action' || outcome !== 'blocked') return '';
+  const id = request.verb;
+  const action = a.interactions.find((i) => i.id === id);
+  if (!action || (request.target && request.target !== action.target)) return '';
+  if (action.effect.type === 'switch' && action.effect.sequence && !request.beats) return '';
+  const puzzle = [...available(a, state).values()].find((h) => h.attempt === id);
+  if (!puzzle || state.advice.some((entry) => entry.id === puzzle.id && entry.level === 'solution')) {
+    delete state.attempts;
+    return '';
+  }
+  const previous = before.attempts?.id === id ? before.attempts.count : 0;
+  state.attempts = { id, count: Math.min(previous + 1, 3) };
+  return previous === 2 ? ` Type HINT ${puzzle.topic} if you'd like help.` : '';
+}

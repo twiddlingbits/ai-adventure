@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { briefing, initialState, play, scene, scriptedGM, type Adventure, type GameState } from '../index.ts';
+import {
+  briefing,
+  initialState,
+  play,
+  scene,
+  scriptedGM,
+  type Adventure,
+  type GameMaster,
+  type GameState,
+} from '../index.ts';
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
@@ -136,4 +145,178 @@ test('known accepts only genuine discoveries, even with matching object and inte
   assert.equal(available(['log']), false);
   assert.equal(available(['action:log']), false);
   assert.equal(available(['log', 'action:log']), true);
+});
+
+const door = {
+  id: 'pass',
+  topic: 'Door',
+  room: 'lobby',
+  attempt: 'give',
+  nudge: 'Check your credentials.',
+  clue: 'There is a slot in the reader.',
+  solution: 'Give the badge to the reader.',
+};
+const charge = {
+  id: 'charge',
+  topic: 'Report',
+  room: 'archive',
+  attempt: 'accuse',
+  nudge: 'Verify the time.',
+  clue: 'Look for a circled entry.',
+  solution: 'Inspect the log.',
+};
+const mystery: Adventure = {
+  ...archive,
+  hints: [
+    door,
+    {
+      ...charge,
+      id: 'name',
+      if: [{ known: 'log' }],
+      nudge: 'Who owns the key?',
+      clue: 'Try the tape.',
+      solution: 'Listen.',
+    },
+    charge,
+    {
+      ...charge,
+      id: 'voice',
+      topic: 'Voice',
+      if: [{ known: 'action:listen', not: true }],
+      nudge: 'Look for a voice.',
+      clue: 'Sounds can survive.',
+      solution: 'Play the recording.',
+    },
+  ],
+};
+const offline: GameMaster = {
+  async interpret() {
+    throw new Error('Unexpected interpretation');
+  },
+  async narrate() {
+    throw new Error('Unexpected narration');
+  },
+};
+const ask = (s: GameState, text: string, gm = offline) => play(mystery, s, text, gm);
+const lobby = initialState(mystery);
+async function enter() {
+  let state = lobby;
+  for (const text of ['take badge', 'give badge', 'north']) state = (await ask(state, text, scriptedGM)).state;
+  return state;
+}
+
+test('only a current literal offer reveals a solution, including after resume and decline', async () => {
+  assert.match((await ask(lobby, 'JOURNAL')).reply, /empty/);
+  assert.match((await ask(lobby, 'EXITS')).reply, /No exits/);
+  assert.equal((await ask(lobby, 'GOALS')).reply, mystery.objectives.start);
+  assert.match((await ask(lobby, 'HELP')).reply, /LOOK.*HINT.*JOURNAL/);
+  for (const text of ['hINt?!', 'please hint', 'Hint, please.', 'Could I have a hint?', 'Give me a hint!']) {
+    const first = await ask(lobby, text);
+    assert.equal(first.reply, door.nudge);
+    assert.equal(first.event, undefined);
+    assert.doesNotMatch((await ask(first.state, 'HINT SOLUTION')).reply, /Give the badge/);
+  }
+  assert.doesNotMatch((await ask(lobby, 'HINT SOLUTION?')).reply, /HINT SOLUTION/);
+  const first = await ask(lobby, 'hint');
+  const second = await ask(first.state, 'hint');
+  assert.ok(second.reply.includes(door.clue));
+  assert.match(second.reply, /HINT SOLUTION.*HINT CANCEL/);
+  const offered: GameState = JSON.parse(JSON.stringify(second.state));
+  const indirect = {
+    ...offline,
+    async interpret() {
+      return { kind: 'hint' };
+    },
+  };
+  assert.equal((await ask(lobby, 'I’m stuck on a puzzle', indirect)).reply, door.nudge);
+  for (const text of [
+    'HINT SOLUTION?',
+    'hint solution please',
+    'yes',
+    'tell me “hint solution”',
+    'I say hint',
+    '“hint”',
+    'Go ahead',
+  ]) {
+    const turn = await ask(offered, text, indirect);
+    assert.deepEqual(turn.state.advice, offered.advice);
+    assert.doesNotMatch(turn.reply, /Give the badge/);
+  }
+  await assert.rejects(
+    ask(offered, 'yes', {
+      async interpret() {
+        return { kind: 'hint', confirm: true };
+      },
+    }),
+    /invalid interpretation/,
+  );
+  const declined = await ask(offered, 'HINT CANCEL');
+  const moved = await ask(offered, 'take badge', scriptedGM);
+  for (const stale of [declined.state, moved.state, { ...offered, room: 'archive' }]) {
+    assert.doesNotMatch((await ask(stale, 'HINT SOLUTION')).reply, /Give the badge/);
+  }
+  const confirmed = await ask(offered, 'hint solution');
+  assert.equal(confirmed.reply, door.solution);
+  assert.deepEqual(confirmed.state.positions, lobby.positions);
+  assert.deepEqual(confirmed.state.clues, []);
+  assert.deepEqual(briefing(mystery, confirmed.state), briefing(mystery, lobby));
+  assert.ok((await ask(confirmed.state, 'journal')).reply.includes(door.solution));
+  assert.doesNotMatch((await ask(offered, 'journal')).reply, /Give the badge/);
+  assert.doesNotMatch((await ask(confirmed.state, 'hint')).reply, /Give the badge/);
+});
+
+test('topic choices follow author order and journal records earned evidence in discovery order', async () => {
+  const inside = await enter();
+  const topics = await ask(inside, 'hint');
+  assert.match(topics.reply, /HINT Report.*HINT Voice/);
+  assert.doesNotMatch(topics.reply, /Door|Verify|key/);
+  assert.deepEqual(topics.state.advice, []);
+  assert.doesNotMatch((await ask(inside, 'hint door')).reply, /credentials/);
+  const first = await ask(inside, 'HINT report');
+  assert.equal(first.reply, charge.nudge);
+  const other = await ask(first.state, 'hint VOICE');
+  assert.match(other.reply, /Look for a voice/);
+  const listened = await ask(other.state, 'listen', scriptedGM);
+  assert.ok((await ask(listened.state, 'HINT')).reply.includes(charge.clue));
+  const read = await ask(listened.state, 'inspect log', scriptedGM);
+  const journal = await ask(read.state, 'journal');
+  assert.match(journal.reply, /Discoveries.*clerk says.*Key 17 entered.*Hints.*Verify.*Look for a voice/s);
+  assert.doesNotMatch(journal.reply, /circled|Play the recording/);
+  assert.match((await ask(read.state, 'hint')).reply, /Who owns the key/);
+  assert.doesNotMatch((await ask(listened.state, 'journal')).reply, /Key 17 entered/);
+  assert.match((await ask(await enter(), 'journal')).reply, /empty/);
+});
+
+test('information and declining the solution leave numbered actions intact', async () => {
+  const { state: pending } = await ask(lobby, 'take badge and inspect reader', scriptedGM);
+  assert.equal(pending.pending.length, 2);
+  let state = pending;
+  for (const text of ['hint', 'inventory', 'hint', 'goals', 'exits', 'journal', 'hint cancel']) {
+    state = (await ask(state, text)).state;
+    assert.deepEqual(state.pending, pending.pending);
+  }
+  for (const text of ['1', 'first']) {
+    const selected = await ask(state, text);
+    assert.equal(selected.state.positions.badge.kind, 'held');
+    assert.deepEqual(selected.state.pending, []);
+  }
+});
+
+test('invalid hint definitions identify the bad field', () => {
+  for (const invalid of [
+    { room: 'outside' },
+    { topic: 'Solution' },
+    { topic: 'cancel' },
+    { attempt: 'look' },
+    { if: [{ known: 'desk' }] },
+    { solution: '' },
+    { extra: true },
+  ]) {
+    assert.throws(
+      () => initialState({ ...archive, hints: [{ ...door, ...invalid }] } as Adventure),
+      new RegExp('hints.pass.' + Object.keys(invalid)[0]),
+    );
+  }
+  assert.throws(() => initialState({ ...archive, hints: [door, door] }), /duplicate ID/);
+  assert.throws(() => initialState({ ...archive, hints: [{ ...door, topic: 'x'.repeat(41) }] }), /at most 40/);
 });

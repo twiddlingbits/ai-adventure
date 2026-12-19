@@ -375,3 +375,69 @@ test('the louder drip is heard once on arrival and once when the light goes out'
   assert.doesNotMatch(dark.reply, /well of black water|passage/i);
   assert.match((await play(cave, dark.state, 'shout', scriptedGM)).reply, /two short notes/);
 });
+
+test('three wrong performances offer help once, outside narration, until the next success', async () => {
+  const game: Adventure = {
+    ...cave,
+    hints: [
+      {
+        id: 'test',
+        topic: 'music',
+        room: 'vault',
+        attempt: 'perform',
+        if: [{ switched: 'slab', not: true }],
+        nudge: 'Private nudge.',
+        clue: 'Private clue.',
+        solution: 'Private solution.',
+      },
+    ],
+  };
+  const seen: NarrationInput[] = [];
+  const gm: GameMaster = {
+    ...scriptedGM,
+    presentation: 'world',
+    async narrate(input) {
+      seen.push(input);
+      return { outcome: input.outcome, line: 'A dull thud.' };
+    },
+  };
+  const start = await run(vault, game);
+  const wrong = 'tap long short';
+  const before = await run([wrong, 'tap', 'Could I tap long short?', wrong, 'journal'], game, start);
+  assert.deepEqual(before.attempts, { id: 'perform', count: 2 });
+  const third = await play(game, Object.freeze(before), wrong, gm);
+  assert.match(third.reply, /A dull thud.*HINT music/);
+  assert.doesNotMatch(JSON.stringify(seen), /Private|music|HINT/);
+  assert.equal(before.attempts!.count, 2);
+  assert.deepEqual(third.state.advice, []);
+  const declined = await run(['HINT CANCEL'], game, restore(third.state));
+  assert.doesNotMatch((await play(game, declined, wrong, gm)).reply, /HINT/);
+  for (const text of ['pull lever', 'west']) assert.equal((await run([text], game, declined)).attempts, undefined);
+  const helped = await run(['hint', 'hint', 'hint solution', wrong, wrong], game, start);
+  assert.doesNotMatch((await play(game, helped, wrong, gm)).reply, /HINT/);
+  const free = await run(['tap short short long'], game, declined);
+  assert.equal(free.attempts, undefined);
+  assert.match((await play(game, free, 'hint', scriptedGM)).reply, /no hints/i);
+});
+
+test('another interaction, a new observation cue or a discovery breaks the failed attempt streak', async () => {
+  const hint = { topic: 'bell', attempt: 'ring', nudge: 'Nudge.', clue: 'Clue.', solution: 'Solution.' };
+  const game: Adventure = {
+    ...tram,
+    hints: [
+      { ...hint, id: 'first' },
+      { ...hint, id: 'second', topic: 'ride', attempt: 'board' },
+    ],
+  };
+  const ready = await run(['take token', 'east', 'ring', 'ring'], game);
+  assert.equal(ready.attempts?.count, 2);
+  const switched = await run(['board'], game, ready);
+  assert.deepEqual(switched.attempts, { id: 'board', count: 1 });
+  assert.equal((await run(['ring'], game, switched)).attempts?.count, 1);
+  const partial = await run(['pay', 'ring', 'board', 'board'], game, ready);
+  assert.equal(partial.attempts?.count, 2);
+  for (const text of ['inspect bell', 'read box']) {
+    const learned = await run([text], game, partial);
+    assert.equal(learned.attempts, undefined, text);
+  }
+});

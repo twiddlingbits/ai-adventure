@@ -22,6 +22,9 @@ export interface GameState {
   cues: string[];
   focus: string | null;
   pending: Action[];
+  advice: { id: string; level: 'nudge' | 'clue' | 'solution' }[];
+  hintOffer?: string;
+  attempts?: { id: string; count: number };
   seatedOn?: string;
 }
 
@@ -51,6 +54,7 @@ export function initialState(a: Adventure): GameState {
     cues: [],
     focus: null,
     pending: [],
+    advice: [],
   };
 }
 
@@ -89,7 +93,7 @@ function limit(a: Adventure, id: string) {
   return a.counters.find((c) => c.id === id)!.limit;
 }
 
-function holds(a: Adventure, s: GameState, c: Condition) {
+export function holds(a: Adventure, s: GameState, c: Condition) {
   let result: boolean;
   if ('inside' in c) {
     const p = s.positions[c.inside];
@@ -179,6 +183,15 @@ function blocked(a: Adventure, s: GameState, action: Interaction) {
     return { reason: 'That has already happened.' };
 }
 
+export function discoveries(a: Adventure, s: GameState) {
+  return s.clues.flatMap((key) => {
+    const object = a.objects.find((o) => o.id === key);
+    if (object) return [object.fact, object.clue].filter((text): text is string => !!text);
+    const effect = a.interactions.find((i) => discoveryKey(i.id) === key)?.effect;
+    return effect?.type === 'discover' ? [effect.clue] : [];
+  });
+}
+
 export function briefing(a: Adventure, s: GameState): Briefing {
   const objects = a.objects
     .filter((o) => reachable(a, s, o.id))
@@ -224,14 +237,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     visit: s.visits[s.room],
     routes: routes(a, s).map(({ id, label, aliases }) => ({ id, label, aliases: [...aliases] })),
     focus: objects.some((o) => o.id === s.focus) ? s.focus : null,
-    knownClues: [
-      ...a.objects
-        .filter((o) => s.clues.includes(o.id))
-        .flatMap((o) => [o.fact, o.clue].filter((value): value is string => Boolean(value))),
-      ...a.interactions.flatMap((i) =>
-        i.effect.type === 'discover' && s.clues.includes(discoveryKey(i.id)) ? [i.effect.clue] : [],
-      ),
-    ],
+    knownClues: discoveries(a, s),
     pending: s.pending.map((option) => ({ ...option })),
   };
 }
@@ -261,7 +267,7 @@ export function actionLabel(a: Adventure, s: GameState, action: Action): string 
   return target ? `${action.verb} the ${target.name.toLowerCase()}` : action.verb;
 }
 
-export function resolve(a: Adventure, previous: GameState, proposal: Proposal): Resolution {
+export function resolve(a: Adventure, previous: GameState, proposal: Exclude<Proposal, { kind: 'hint' }>): Resolution {
   const s: GameState = { ...previous, pending: [] };
   const room = a.rooms.find((r) => r.id === s.room)!;
   const target =
