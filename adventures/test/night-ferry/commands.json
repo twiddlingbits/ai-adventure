@@ -1,0 +1,38 @@
+{
+  "direct_pear": [
+    "take pear",
+    "give pear to ferryman",
+    "east",
+    "ring bell"
+  ],
+  "direct_bun": [
+    "take bun",
+    "give bun to ferryman",
+    "east",
+    "ring bell"
+  ],
+  "discovery_return": [
+    "take pear",
+    "give pear to ferryman",
+    "east",
+    "examine chart",
+    "down",
+    "east",
+    "ring bell"
+  ],
+  "blocked": [
+    "east"
+  ],
+  "ambiguous": [
+    "take pear",
+    "take bun",
+    "offer snack",
+    "1"
+  ],
+  "repeat_payment": [
+    "take pear",
+    "take bun",
+    "give pear to ferryman",
+    "give bun to ferryman"
+  ]
+}

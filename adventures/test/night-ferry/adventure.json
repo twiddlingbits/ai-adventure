@@ -1,0 +1,225 @@
+{
+  "formatVersion": 2,
+  "contentVersion": 1,
+  "id": "night-ferry",
+  "title": "The Night Ferry",
+  "mode": "Classic",
+  "duration": "3–5 min",
+  "premise": "Catch the night ferry before the river mist settles. Its ferryman has a modest appetite and a very formal timetable.",
+  "voice": "Warm, dry and concise. Treat the ferryman’s snack policy as a matter of maritime importance.",
+  "startRoom": "landing",
+  "objectives": {
+    "start": "Board the night ferry",
+    "when": [
+      {
+        "if": [
+          {
+            "stored": "pay"
+          }
+        ],
+        "text": "Board the ferry and ring the departure bell"
+      }
+    ],
+    "won": "Under way"
+  },
+  "rooms": [
+    {
+      "id": "landing",
+      "name": "Landing",
+      "description": "The night ferry waits east. A ferryman stands beside the gangway under a sign: ONE SNACK PER PASSENGER.",
+      "details": [
+        {
+          "if": [
+            {
+              "stored": "pay",
+              "not": true
+            }
+          ],
+          "text": "A chain bars the east gangway."
+        },
+        {
+          "if": [
+            {
+              "stored": "pay"
+            }
+          ],
+          "text": "The chain hangs loose beside the east gangway."
+        }
+      ],
+      "routes": [
+        {
+          "id": "east",
+          "to": "deck",
+          "label": "East onto the ferry",
+          "aliases": [
+            "east",
+            "e",
+            "gangway",
+            "ferry"
+          ],
+          "requires": [
+            {
+              "if": {
+                "stored": "pay"
+              },
+              "otherwise": "The chain bars the gangway."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "name": "Ferry deck",
+      "description": "The ferry rocks gently. A departure bell hangs beside a folded chart. The gangway leads west to the landing.",
+      "details": [],
+      "routes": [
+        {
+          "id": "west",
+          "to": "landing",
+          "label": "West to the landing",
+          "aliases": [
+            "west",
+            "w",
+            "gangway",
+            "landing"
+          ]
+        },
+        {
+          "id": "shortcut",
+          "to": "landing",
+          "label": "Down the service steps to the landing",
+          "aliases": [
+            "down",
+            "steps",
+            "service steps"
+          ],
+          "if": [
+            {
+              "known": "chart"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "ferryman",
+      "name": "Ferryman",
+      "room": "landing",
+      "aliases": [
+        "ferryman",
+        "captain",
+        "boatman"
+      ],
+      "examination": "His cap says FERRYMAN. His expression says LUNCH."
+    },
+    {
+      "id": "pear",
+      "name": "Pear",
+      "room": "landing",
+      "aliases": [
+        "pear",
+        "fruit"
+      ],
+      "portable": true,
+      "initialDescription": "A pear rests on the bench.",
+      "examination": "A perfectly respectable pear."
+    },
+    {
+      "id": "bun",
+      "name": "Bun",
+      "room": "landing",
+      "aliases": [
+        "bun",
+        "roll"
+      ],
+      "portable": true,
+      "initialDescription": "A bun sits on the bench, looking less respectable than its icing suggests.",
+      "examination": "A bun with an ambitious quantity of icing."
+    },
+    {
+      "id": "chart",
+      "name": "Folded chart",
+      "room": "deck",
+      "aliases": [
+        "chart",
+        "map"
+      ],
+      "examination": "The chart is folded to the size of a handkerchief.",
+      "clue": "A pencilled arrow marks service steps from the deck down to the landing."
+    },
+    {
+      "id": "bell",
+      "name": "Departure bell",
+      "room": "deck",
+      "aliases": [
+        "bell"
+      ],
+      "examination": "A brass bell marked DEPARTURE. Ring it when ready to leave."
+    }
+  ],
+  "counters": [],
+  "interactions": [
+    {
+      "id": "pay",
+      "target": "ferryman",
+      "label": "offer a snack",
+      "aliases": [
+        "offer",
+        "give",
+        "pay",
+        "offer snack",
+        "offer a snack",
+        "give snack",
+        "give a snack",
+        "pay ferryman"
+      ],
+      "meaning": "Offer the ferryman a pear or a bun as the single snack fare. If both are held and no item is specified, ask which.",
+      "requires": [
+        {
+          "if": {
+            "stored": "pay",
+            "not": true
+          },
+          "otherwise": "The ferryman has already accepted a snack."
+        }
+      ],
+      "effect": {
+        "type": "store",
+        "item": [
+          "pear",
+          "bun"
+        ],
+        "implicit": [
+          "offer snack",
+          "offer a snack",
+          "give snack",
+          "give a snack",
+          "pay ferryman"
+        ],
+        "missing": "You have no snack in hand.",
+        "rejected": "The ferryman considers it, then shakes his head.",
+        "success": "The ferryman accepts the snack with a solemn nod and unhooks the chain."
+      }
+    },
+    {
+      "id": "depart",
+      "target": "bell",
+      "label": "ring the departure bell",
+      "aliases": [
+        "ring",
+        "ring bell",
+        "ring the bell",
+        "ring departure bell"
+      ],
+      "meaning": "Ring the departure bell to begin the ferry trip.",
+      "requires": [],
+      "effect": {
+        "type": "finish",
+        "ending": "The bell rings. The ferryman casts off, and the night ferry noses into the mist. His first official act is to check for crumbs."
+      }
+    }
+  ]
+}
