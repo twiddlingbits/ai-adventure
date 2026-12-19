@@ -5,10 +5,11 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
 | 01 | The Last Tram | Complete locally | [Plan](01-the-last-tram/PLAN.md) · [Results](01-the-last-tram/RESULTS.md) · [e3b5c22](https://github.com/twiddlingbits/ai-adventure/commit/e3b5c22b767cee3528e0442b90d454cc9875cec8) |
-| 02 | Short cave | 2A playable locally · 2B pending | [Plan](02-short-cave/PLAN.md) · [2A results](02-short-cave/RESULTS.md) |
-| 02A.1 | Give the Game Master a better briefing | Playable locally · before 2B | [Plan](02a1-game-master/PLAN.md) · [Results](02a1-game-master/RESULTS.md) · `b0979d9` |
-| 02B | Two adventures and a way back | In progress | [Plan](02b-short-cave/PLAN.md) |
-| 03 | The Hollow That Answers | Proposed | |
+| 02 | Short cave | 2A and 2B playable locally | [Plan](02-short-cave/PLAN.md) · [2A results](02-short-cave/RESULTS.md) |
+| 02A.1 | Give the Game Master a better briefing | Playable locally | [Plan](02a1-game-master/PLAN.md) · [Results](02a1-game-master/RESULTS.md) · `b0979d9` |
+| 02B | Two adventures and a way back | Playable locally | [Plan](02b-short-cave/PLAN.md) · [Results](02b-short-cave/RESULTS.md) · `a106501` |
+| 03 | The Hollow That Answers | In stages | [Requirements](../../GAME_REQUIREMENTS.md#step-3-the-hollow-that-answers) |
+| 03A | Hints and journal | In progress | [Plan](03a-hints-journal/PLAN.md) |
 | 04 | Short rescue | Proposed | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
