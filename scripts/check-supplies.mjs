@@ -15,7 +15,7 @@ const ledge = [...lit, "east"];
 const withFlask = [...ledge, "take flask"];
 const out = [...withFlask, "wait"];
 const samples = [
-  [6, ledge, "Shout and go east", "shout and east", 3, /rustle/i, /two short notes/],
+  [6, ledge, "Shout and go east", "shout and east", 3, /rustle/i],
   [6, ledge, "Take the flask and head east", "take flask then east", 3, /flask/i, /rustle/i, /three|\b3\b/i],
   [3, ledge, "Take the flask and head east", "take flask then east", 0, /flask/i, /rustle/i, /dry|out|dark|empty/i],
   [6, ledge, "Wait a moment", "wait", 4, /four|\b4\b/i],

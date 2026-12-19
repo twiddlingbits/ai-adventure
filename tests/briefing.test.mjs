@@ -26,7 +26,12 @@ function recording(t, adventure = story) {
     calls.push({ wire, prompt, generationConfig, system: systemInstruction.parts[0].text });
     const answer = generationConfig.responseJsonSchema
       ? proposal
-      : { outcome: prompt.outcome, line: [...prompt.observations, prompt.literal].filter(Boolean).join(" ") };
+      : {
+          outcome: prompt.outcome,
+          line: [...prompt.observations, prompt.discovery?.observation, prompt.literal]
+            .filter(Boolean)
+            .join(" "),
+        };
     return Response.json({
       candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(answer) }] } }],
     });
@@ -143,6 +148,10 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
   for (const words of ["I shout “Is anybody there!”", "I shout I'm here"]) {
     const heard = await run(state, words, { kind: "action", verb: "call", target: "drip" });
     assert.match(heard.reply, /two short notes/);
+    assert.doesNotMatch(calls[0].wire, /mysterious|two short notes/);
+    assert.equal(calls[1].prompt.literal, undefined);
+    assert.match(calls[1].prompt.discovery.guidance, /mysterious/);
+    assert.doesNotMatch(calls[1].prompt.briefing.known.join(" "), /mysterious/);
   }
   const quoted = await run(state, "I say ‘shout’", { kind: "quote" });
   assert.deepEqual(quoted.state, state);
@@ -233,11 +242,13 @@ test("one interpretation and one narration cover a partial success, with no futu
   assert.equal(result.state.won, false);
 });
 
-test("both exact clues survive a reply missing one literal or an unavailable narrator", async () => {
+test("both discoveries survive a malformed reply or an unavailable narrator", async () => {
   let state = initialState(cave);
   for (const text of ["take notebook", "take lamp", "light lamp", "east"])
     state = (await play(cave, state, text, scriptedGM)).state;
-  const clues = ["backlight", "call"].map((id) => cave.interactions.find((i) => i.id === id).effect.clue);
+  const clues = ["backlight", "call"].map(
+    (id) => cave.interactions.find((i) => i.id === id).effect.observation,
+  );
   for (const timeout of [true, false]) {
     let fallback = 0;
     const result = await play(cave, state, "backlight the notebook and call out", {
@@ -246,13 +257,39 @@ test("both exact clues survive a reply missing one literal or an unavailable nar
       onFallback: () => fallback++,
       narrate: async (input) => {
         if (timeout) throw Error("timeout");
-        return { outcome: input.outcome, line: clues[1] };
+        return { outcome: input.outcome, line: "" };
       },
     });
     assert.equal(fallback, 1);
     assert.ok(result.reply.includes(clues[0]));
     assert.ok(result.reply.indexOf(clues[1]) > result.reply.indexOf(clues[0]));
     assert.equal(result.state.clues.length, 2);
+  }
+});
+
+test("everyday actions send facts and keep local response templates out of the live briefing", async (t) => {
+  const { run, calls } = recording(t);
+  for (const [path, verb, target] of [
+    [[], "take", "token"],
+    [["take token"], "drop", "token"],
+    [[], "sit", "bench"],
+    [["sit on bench"], "stand"],
+    [[], "wait"],
+  ]) {
+    const action = {
+      kind: "action",
+      verb,
+      ...(target && { target }),
+      ...(verb === "drop" && { method: "drop", destination: "here" }),
+    };
+    await run(await setup(path), verb, action, { presentation: "world" });
+    assert.equal(calls[1].prompt.outcome, "succeeded");
+    assert.ok(calls[1].prompt.observations.length);
+    assert.doesNotMatch(
+      calls[1].wire,
+      /You (take the brass|drop the brass|sit down|stand up|wait a moment)/i,
+    );
+    assert.equal(calls[1].prompt.consequence, undefined);
   }
 });
 

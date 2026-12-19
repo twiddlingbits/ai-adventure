@@ -150,7 +150,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   assert.doesNotMatch(inserted.scene.description, /latch/);
   await a.start(cave);
   let lifted;
-  for (const text of routes.echo.slice(0, -1)) lifted = await a.move(text);
+  for (const text of routes.echo.slice(0, -2)) lifted = await a.move(text);
   assert.match(lifted.scene.exits.join(" "), /up|shaft/i);
   await a.start(tram);
   await a.move("sit on bench");
@@ -215,13 +215,15 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   const closed = await b.control("undo");
   assert.doesNotMatch(closed.scene.exits.join(" "), /up|shaft/i);
   await b.move("pull release");
-  const win = await b.move("climb shaft");
-  assert.equal(win.scene.won, true);
-  const back = await b.control("restore");
+  const returned = await b.move("climb shaft");
+  assert.equal(returned.scene.location, "Survey hut");
+  assert.equal(returned.scene.won, false);
+  const back = await b.control("undo");
   assert.deepEqual(back.scene, lifted.scene);
   assert.deepEqual(back.transcript, lifted.transcript);
   assert.equal(back.canUndo, false);
-  assert.equal((await b.move("climb shaft")).scene.won, true);
+  assert.deepEqual((await b.move("climb shaft")).scene, returned.scene);
+  assert.equal((await b.move("sign register")).scene.won, true);
 });
 
 test("undo discards abandoned discoveries, model context and receipts without spending calls", async () => {
@@ -573,7 +575,7 @@ test("the same flask order continues or pauses by author choice, with one receip
   }
 });
 
-test("an exact clue and advisory survive travel, a danger warning and undo", async () => {
+test("a discovery and advisory survive travel, a danger warning and undo", async () => {
   const a = expedition(6);
   await a.start(cave);
   await a.move("take lamp and light it");

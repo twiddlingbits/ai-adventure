@@ -41,7 +41,7 @@ export function hint(a: Adventure, s: GameState, topic = '') {
   }
   if (!confirm && shown.length) {
     state.hintOffer = record.id;
-    reply = `${reply} Ready for the solution? Type HINT SOLUTION to reveal it or HINT CANCEL to decline.`.trim();
+    reply = `${reply} Type HINT SOLUTION to reveal the answer.`.trim();
   }
   return { state, reply };
 }
@@ -69,7 +69,9 @@ export function control(a: Adventure, state: GameState, command: string) {
     return {
       state,
       reply: state.hintOffer
-        ? 'Reply with HINT SOLUTION or HINT CANCEL exactly.'
+        ? raw.startsWith('hint cancel')
+          ? 'Type HINT CANCEL or keep playing.'
+          : 'Type HINT SOLUTION to reveal the answer.'
         : 'No solution is on offer. Type HINT to ask for help.',
     };
   const focus = chooseQuest(a, state, raw);

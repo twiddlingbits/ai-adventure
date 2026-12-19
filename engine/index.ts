@@ -151,13 +151,14 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
     ) {
       const arrival = `You reach the ${scene(a, current).location.toLowerCase()}.`;
       last.reply = [arrival, ...(last.notices ?? [])].join(' ');
-      last.observations = [arrival];
+      last.observations = [`Arrival at ${scene(a, current).location}.`];
     }
     if (last.notices?.length) firstNotice ??= current;
     steps.push({
       action: action.verb,
       outcome: last.outcome,
       observations: last.observations,
+      discovery: last.discovery,
       literal: last.literal,
       ...(last.notices && { notices: last.notices }),
     });
@@ -185,6 +186,7 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
     meaningful,
     invitation,
     observations: [],
+    discovery: undefined,
     literal: undefined,
     reply: replies.join(' '),
   };
@@ -238,11 +240,15 @@ export async function play(
   changed.push(...(turn.warnings ?? []));
   changed.push(...(turn.notices ?? []));
   if (meaningful) changed.push(...turn.observations);
-  if (turn.state.clues.length > state.clues.length && turn.literal) changed.push(turn.literal);
+  if (turn.state.clues.length > state.clues.length) {
+    const evidence = turn.discovery?.observation ?? turn.literal;
+    if (evidence) changed.push(evidence);
+  }
   if (steps)
     for (const step of steps) {
       changed.push(...(step.notices ?? []));
       if (step.outcome === 'succeeded') changed.push(...step.observations);
+      if (step.discovery) changed.push(step.discovery.observation);
       if (step.literal) changed.push(step.literal);
     }
   const last = steps?.at(-1);
@@ -272,6 +278,7 @@ export async function play(
     request: turn.request,
     steps,
     observations: turn.observations,
+    discovery: turn.discovery,
     literal: turn.literal,
     guidance: turn.guidance,
     direct: turn.direct,

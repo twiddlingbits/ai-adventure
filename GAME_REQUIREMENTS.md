@@ -226,13 +226,13 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 
 **Opening.** “A brass lamp with a built-in flint striker hangs outside the survey hut. The last surveyor has chalked two notes on the door. BRING BACK THE SUNSTONE. Below that, in considerably larger letters, DO NOT LET THE THINGS DOWN THERE HEAR YOU.”
 
-**Goal.** Bring the sunstone back to daylight. Recovering the silver cricket as well earns a better ending. The player knows from the start that the second treasure is optional.
+**Goal.** Return with the sunstone and sign the survey hut register to finish. Entering the hut alone leaves the expedition open for resupply and another trip. Recovering the silver cricket as well earns a better ending. The player knows from the start that the second treasure is optional.
 
 | Place | What matters here |
 | --- | --- |
 | Survey hut | Safe start and finish. Take the fueled lamp. By lamplight, a field notebook shows the vault's rhythm as two short marks and one long mark. A barred shaft suggests a shortcut back. |
 | Drip ledge | Light reveals claw marks, loose pebbles and a small emergency oil flask. An echo answers a shout with two short notes and a long one. |
-| The roost | Blind stonewings hang over the passage to the vault. A tossed pebble or another well-aimed noise can draw them toward the pool. A quiet player can wait for a drip to mask their steps. |
+| The roost | Blind stonewings hang over the passage to the vault. A tossed pebble or another well-aimed noise can draw them toward the pool. A quiet player can wait for a drip to mask their steps. Show the flock losing track of footfalls during each boom. Make the louder echo from the pool audible before a hint. Accept a whistle or a shout aimed down the tunnel. A shout from the ledge dies at the bend. |
 | Fossil pool | Optional detour. A silver cricket rests on a ledge. Wrap it in the notebook's loose cloth cover, or otherwise silence it, before carrying it past the roost. Luring the flock here makes collecting it riskier. |
 | Sunstone vault | Reproduce the rhythm by tapping, singing or ringing. The stone comes free, waking the flock. Pull a nearby release to open the shaft back to the hut, or brave the roost again. |
 
@@ -248,7 +248,7 @@ Remember the way back independently of recent dialogue. Show it alongside the ex
 
 **Fairness.** Display the rhythm in words as well as marks. Accept “two quick taps and one slow one.” Keep what the player has seen separate from what they can see and do now. After seeing the east passage, turning off the lamp leaves a remembered exit. “You remember the way east, but it's too dark to find your footing.” Arriving in the dark for the first time must not reveal unseen routes. A failed search in darkness cannot establish that a wall exists. Test after several unrelated turns, save, resume and undo.
 
-The sunstone glows enough to guide the return journey. In darkness before finding it, allow a player to relight or refuel by touch, retrace a known safe step, or undo. Never require a blind guess to continue.
+The sunstone glows enough to guide the return journey. Show this in inventory. When the lamp goes out, explain what still lights the room. A warning about low fuel must not promise darkness. In darkness before finding it, allow a player to relight or refuel by touch, retrace a known safe step, or undo. Never require a blind guess to continue.
 
 **Add** the full text commands, compound actions, score, progressive hints, journal, named saves, repeated undo, safe recovery after death and an authored side quest for the cricket. Use the shared object state and effects for fuel, refill and light. The engine advances time and enforces thresholds. The adventure specifies burn costs, warnings and the flock's responses. No invented oil caches, shortcuts or rescue characters.
 
@@ -377,7 +377,7 @@ Recognize a request for help such as **hint?** outside the fiction. In 3A, offer
 
 - **Exact word.** A lock reads “I sound like one, but I mean victory. Three letters.” Accept **WON** and reject **ONE**. Respect meaningful spelling, order and leading zeros. Preserve the author's inscriptions verbatim.
 - **Concept.** “I have a mouth but cannot speak. I run without legs. What am I?” Accept “Is it a river?” when answering, along with the author's approved alternatives. Distinguish an attempted answer from listing possibilities or asking about the riddle. Let players leave and return.
-- A wrong attempt should teach something without revealing the solution. **HINT** progresses from nudge to a specific clue to a solution with explicit confirmation. Ask which puzzle if unclear. Track hints shown and never perform the solution for the player. Use these examples as test cases.
+- A wrong attempt should teach something without revealing the solution. **HINT** progresses from nudge to a specific clue to a solution with explicit confirmation. Offer HINT SOLUTION without requiring a decline. Continuing play dismisses the offer. Ask which puzzle if unclear. Track hints shown and never perform the solution for the player. Use these examples as test cases.
 
 ### Side quests
 
@@ -444,6 +444,16 @@ Keep three kinds of author input distinct. The following is how a creator might 
 | Description | An old brass signal bell, polished by generations of travelers. | Establish visible details and atmosphere. |
 | Rules | Payment releases the bell. Two paid rings summon the tram once. The bell continues to work afterward. | Encode the prerequisite, bounded progress, one-time arrival and repeat behavior in validated data. Keep the threshold private. |
 | Game Master guidance | Let the echo emphasize how alone the traveler is. Describe what the tram does. Leave the player to work out the signal. | Shape the telling. “The bell rings. Nothing happens.” can be enough after arrival. |
+
+**Decide what must survive a retelling.** Give the Game Master facts by default. Distinguish three cases in the result of each action, including each step in an order.
+
+| What the author provides | Example | What to verify |
+| --- | --- | --- |
+| Ordinary observation | The lamp is burning. | Describe the light in context. The flame and inventory agree. |
+| Essential discovery | The echo returns as two short notes followed by one long note. The notebook shows the same order in marks. | Preserve the source, count, order and relative durations. Let the Game Master choose the words. |
+| Literal text | An inscription reads “One fare. Two rings.” | Include those exact words and punctuation when read. |
+
+Record the discovery once, independently of narration. Allow repeat observations. Keep the fact in the journal and available to the Game Master until undone. On narration failure give the confirmed information without repeating the action. Check essential meaning through evaluations, never through phrase matching in play. Keep the separate guarantee for interrupting warnings.
 
 Set the world and voice once. Add a short direction at a place, object, character, interaction or puzzle only where it helps. In 2A.1 use the world, platform and bell to prove this works. Apply only guidance relevant to the scene and outcome. Preserve exact wording where the words matter, such as **“One fare. Two rings.”** on reading. Keep sample replies optional. A secret embedded in a direction like “don't tell them it takes two rings” can still spoil the puzzle. Keep hidden rules and undiscovered text out of both model briefings.
 
@@ -633,6 +643,8 @@ An invalid upload creates no playable copy or save. Start a fresh game to play a
 - **Steps 2–6.** Build up [example evaluations](authoring/PRINCIPLES.md#7-run-evaluations-against-the-draft) in the repository as each mechanic arrives. Start with the tram routes. Exercise state transitions with scripted proposals. Separately try actual player wording with a live Game Master on approved examples. Label which checks ran. A scripted pass cannot prove that the model understood a sentence or that a puzzle was fun.
 - **By Step 7.** Package these checks as a reusable local runner for capable assistants. Also let a creator run the deterministic checks from the private import preview and copy a plain-language report to any assistant. No developer tools or integration required. Use versioned data-only cases with a starting point, ordered moves, expected outcomes, facts that must stay unchanged and information that must stay hidden. Bound time, steps and output. Never execute test code from an adventure.
 - **Step 8.** Let a connected assistant draft cases from the creator's goals, run them, propose revisions and replay failures alongside previously passing routes. Offer an optional MCP wrapper over the same runner if it simplifies that workflow. Scope it to the selected draft and disposable test runs. Do not expose live saves, credentials, hosting controls or publication. Live evaluations require consent to send the relevant material to the provider and an explicit cost and call limit.
+
+**Lessons to test in future authoring work.** Two independent authors built a forgery investigation and a radio rescue with the current format. Keep wrong-target and wrong-pronoun tests alongside winning routes. Try a paper date discoverable from either a watermark or a certificate. If the same evidence has several sources, evaluate a single named fact with one check for the ending. Try generating reversible storage and power controls from a short authoring template before adding an engine operation. For counters, test whether a double action should convey evidence from an intermediate stage. Keep these design trials separate from the supported file format.
 
 **Acceptance example.** Ask for a bell that needs three rings but leave the old two-ring inscription. A rule-only winning route can pass. A separate case follows the inscription and reports that the tram stayed put after the promised second ring. Show the first mismatch, expected and observed facts, a short reproduction and the affected draft version. After correction, rerun the clue route and the route that misses it. Report skipped tests, uncertainties and matters for human play separately. Keep the creator's intended outcome fixed unless they change it.
 

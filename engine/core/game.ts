@@ -5,6 +5,7 @@ import {
   type AdventureObject,
   type Condition,
   type Detail,
+  type Discovery,
   type Interaction,
   type Warning,
   type Route,
@@ -45,6 +46,7 @@ export interface Resolution {
   reason?: string;
   event?: { count: number; description: string };
   observations: string[];
+  discovery?: Discovery;
   literal?: string;
   guidance: string[];
   direct: boolean;
@@ -89,12 +91,13 @@ function location(a: Adventure, s: GameState, id: string) {
 }
 
 // Light follows its source. Its conditions never depend on visibility.
+function illuminates(a: Adventure, s: GameState, o: AdventureObject) {
+  return o.light && location(a, s, o.id) === s.room && o.light.every((c) => holds(a, s, c));
+}
+
 function lit(a: Adventure, s: GameState): boolean {
   const room = a.rooms.find((r) => r.id === s.room)!;
-  return (
-    !room.dark ||
-    a.objects.some((o) => o.light && location(a, s, o.id) === s.room && o.light.every((c) => holds(a, s, c)))
-  );
+  return !room.dark || a.objects.some((o) => illuminates(a, s, o));
 }
 
 function reachable(a: Adventure, s: GameState, id: string) {
@@ -345,7 +348,8 @@ export function discoveries(a: Adventure, s: GameState) {
     const object = a.objects.find((o) => o.id === key);
     if (object) return [object.fact, object.clue].filter((text): text is string => !!text);
     const effect = a.interactions.find((i) => discoveryKey(i.id) === key)?.effect;
-    return effect?.type === 'discover' ? [effect.clue] : [];
+    if (effect?.type !== 'discover') return [];
+    return ['literal' in effect ? effect.literal : effect.observation];
   });
 }
 
@@ -455,7 +459,7 @@ export function resolve(
     outcome: Resolution['outcome'],
     facts: string | string[],
     changes?: Partial<GameState>,
-    extra: Pick<Resolution, 'event' | 'literal' | 'reason'> & {
+    extra: Pick<Resolution, 'event' | 'literal' | 'discovery' | 'reason'> & {
       warnings?: Warning[];
       direct?: boolean;
       fallback?: string;
@@ -483,12 +487,24 @@ export function resolve(
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
+    const baseCount = observations.length;
+    // Losing a light source and losing visibility are different events.
+    const place = a.rooms.find((r) => r.id === state.room)!;
+    if (
+      light &&
+      place.dark &&
+      a.objects.some(
+        (o) => illuminates(a, previous, o) && location(a, state, o.id) === state.room && !illuminates(a, state, o),
+      )
+    ) {
+      const sources = a.objects.filter((o) => illuminates(a, state, o)).map((o) => o.name);
+      notices.push(`Light still comes from the ${sources.join(' and the ').toLowerCase()}.`);
+    }
     // Blocked movement can supply the same reason as an encounter notice.
     const information = notices.filter((notice) => !observations.includes(notice));
     const arrived = proposal.kind === 'action' && proposal.verb === 'move' && outcome === 'succeeded';
     if (!state.won && !state.lost && (arrived || wasLit !== light))
       observations.push(...project(a, state, false).observations);
-    const place = a.rooms.find((r) => r.id === state.room)!;
     const subject = action ? a.objects.find((o) => o.id === action.target) : nearby;
     const relevant =
       subject && (!target || subject.id === target.id) && reachable(a, state, subject.id) && state.room === s.room;
@@ -509,10 +525,24 @@ export function resolve(
       reason: outcome === 'blocked' ? observations[0] : undefined,
       direct: action?.effect.type === 'advance',
       ...metadata,
-      reply: [fallback ?? [...observations, extra.literal].filter(Boolean).join(' '), ...information]
+      reply: [
+        ...(fallback ? [fallback, ...observations.slice(baseCount)] : observations),
+        extra.discovery?.observation,
+        extra.literal,
+        ...information,
+      ]
         .filter(Boolean)
         .join(' '),
     };
+  }
+
+  function finishGame(finish: { ending: string; points?: number }, next: GameState) {
+    const bonus = a.quest && next.positions[a.quest.item].kind === 'held' ? a.quest : undefined;
+    return answer('succeeded', bonus?.ending ?? finish.ending, {
+      ...next,
+      won: true,
+      ...(finish.points && { score: finish.points + (bonus?.points ?? 0) }),
+    });
   }
 
   // No observable event to describe. The outcome and scene still constrain the
@@ -618,10 +648,10 @@ export function resolve(
     case 'wait':
       if (s.encounter?.place === s.room) {
         const e = a.encounter!;
-        if (noisy(a, s)) return answer('succeeded', 'You wait a moment.', undefined, { warnings: [e.noise] });
+        if (noisy(a, s)) return answer('succeeded', 'A moment passes.', undefined, { warnings: [e.noise] });
         return answer('succeeded', e.wait, { encounter: { ...s.encounter, covered: true } });
       }
-      return answer('succeeded', 'You wait a moment.');
+      return answer('succeeded', 'A moment passes.', undefined, { fallback: 'You wait a moment.' });
     case 'look':
       return answer('observed', project(a, s).observations);
     case 'examine':
@@ -631,12 +661,17 @@ export function resolve(
         return answer('blocked', [], undefined, { reason: 'No seat selected', fallback: 'You cannot sit there.' });
       if (!nearby.seat) return answer('blocked', `The ${nearby.name.toLowerCase()} is not a seat.`);
       if (s.seatedOn === nearby.id) return answer('observed', posture(a, s)!);
-      return answer('succeeded', `You sit down on the ${nearby.name.toLowerCase()}.`, { seatedOn: nearby.id });
+      return answer(
+        'succeeded',
+        `The player is now seated on the ${nearby.name.toLowerCase()}.`,
+        { seatedOn: nearby.id },
+        { fallback: `You sit down on the ${nearby.name.toLowerCase()}.` },
+      );
     }
     case 'stand':
       if (!s.seatedOn) return answer('observed', "You're already standing.");
       delete s.seatedOn;
-      return answer('succeeded', 'You stand up.');
+      return answer('succeeded', 'The player is now standing.', undefined, { fallback: 'You stand up.' });
     case 'move': {
       const route = routes(a, s).find((exit) => exit.id === proposal.target);
       if (!route)
@@ -673,14 +708,7 @@ export function resolve(
       const next = { ...s, room: route.to, visits, focus: null };
       next.paths = rememberTravel(a, s.room, route, next);
       const finish = a.rooms.find((r) => r.id === next.room)!.finish;
-      if (finish && finish.if.every((c) => holds(a, next, c))) {
-        const bonus = a.quest && next.positions[a.quest.item].kind === 'held' ? a.quest : undefined;
-        return answer('succeeded', bonus?.ending ?? finish.ending, {
-          ...next,
-          won: true,
-          ...(finish.points && { score: finish.points + (bonus?.points ?? 0) }),
-        });
-      }
+      if (finish && finish.if.every((c) => holds(a, next, c))) return finishGame(finish, next);
       return answer('succeeded', [], next);
     }
     case 'take': {
@@ -692,10 +720,15 @@ export function resolve(
       if (failed) return answer('blocked', failed.otherwise);
       if (!target.portable) return answer('blocked', `The ${target.name.toLowerCase()} stays where it is.`);
       if (p.kind === 'held') return answer('blocked', `You already have the ${target.name.toLowerCase()}.`);
-      return answer('succeeded', `You take the ${target.name.toLowerCase()}.`, {
-        positions: transfer(target.id, { kind: 'held' }),
-        focus: target.id,
-      });
+      return answer(
+        'succeeded',
+        `${target.name} added to inventory.`,
+        {
+          positions: transfer(target.id, { kind: 'held' }),
+          focus: target.id,
+        },
+        { fallback: `You take the ${target.name.toLowerCase()}.` },
+      );
     }
     case 'drop':
       if (!target || s.positions[target.id].kind !== 'held') return answer('blocked', 'You are not holding that.');
@@ -706,10 +739,15 @@ export function resolve(
           'blocked',
           retained(proposal.method === 'throw' ? "You can't throw it there." : "You can't send it there.", target.id),
         );
-      return answer('succeeded', `You drop the ${target.name.toLowerCase()} onto the floor.`, {
-        positions: transfer(target.id, { kind: 'floor', room: s.room }),
-        focus: target.id,
-      });
+      return answer(
+        'succeeded',
+        `${target.name} left on the floor here.`,
+        {
+          positions: transfer(target.id, { kind: 'floor', room: s.room }),
+          focus: target.id,
+        },
+        { fallback: `You drop the ${target.name.toLowerCase()} onto the floor.` },
+      );
   }
 
   if (!action) throw new Error('Unknown action.');
@@ -778,11 +816,15 @@ export function resolve(
       });
     case 'discover': {
       const key = discoveryKey(action.id);
+      const evidence =
+        'literal' in effect
+          ? { literal: effect.literal }
+          : { discovery: { observation: effect.observation, guidance: effect.guidance } };
       return answer(
         'observed',
         [],
         { focus, clues: s.clues.includes(key) ? s.clues : [...s.clues, key] },
-        { literal: effect.clue, attempted: true },
+        { ...evidence, attempted: true },
       );
     }
     case 'switch': {
@@ -804,6 +846,6 @@ export function resolve(
       return answer('succeeded', effect.success, { switches: { ...s.switches, [focus]: effect.value }, focus });
     }
     case 'finish':
-      return answer('succeeded', effect.ending, { won: true, focus });
+      return finishGame(effect, { ...s, focus });
   }
 }

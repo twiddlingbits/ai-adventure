@@ -1,18 +1,29 @@
 {
   "formatVersion": 2,
   "id": "the-hollow-that-answers",
-  "contentVersion": 6,
+  "contentVersion": 7,
   "title": "The Hollow That Answers",
   "theme": "lantern",
   "duration": "10–15 min",
   "mode": "Classic",
-  "premise": "Sixteen measures of oil. One very dark mountain. Bring the sunstone back to the survey hut.",
+  "premise": "Sixteen measures of oil. One very dark mountain. Bring the sunstone back to the survey hut. The silver cricket earns a bonus.",
   "voice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
   "startRoom": "hut",
   "counters": [],
   "objectives": {
     "start": "Bring the sunstone back to the survey hut",
     "when": [
+      {
+        "if": [
+          {
+            "held": "stone"
+          },
+          {
+            "near": "register"
+          }
+        ],
+        "text": "Sign the register to finish, or keep exploring"
+      },
       {
         "if": [
           {
@@ -175,9 +186,9 @@
       "id": "cross",
       "topic": "crossing",
       "room": "roost",
-      "nudge": "What can you hear between the silences?",
+      "nudge": "Listen to the wings as a drop falls.",
       "clue": "One sound here is louder than your footsteps. Another could draw attention elsewhere.",
-      "solution": "With no rattling load, WAIT for the drip and then move. Or whistle toward the pool to draw the flock away."
+      "solution": "With no rattling load, WAIT for the drip and then move. Or direct a sound down the south tunnel. The louder echo at the pool draws the flock away."
     },
     {
       "id": "quiet-pool",
@@ -219,7 +230,16 @@
       "id": "hut",
       "name": "Survey hut",
       "description": "Daylight slips through the survey hut's roof in more places than the surveyor intended.",
-      "details": [],
+      "details": [
+        {
+          "if": [
+            {
+              "held": "stone"
+            }
+          ],
+          "text": "The expedition is still open. Signing the register ends it. There is time to resupply or head back out."
+        }
+      ],
       "approach": "A path runs east into the mountain.",
       "routes": [
         {
@@ -250,15 +270,7 @@
           ]
         }
       ],
-      "finish": {
-        "if": [
-          {
-            "held": "stone"
-          }
-        ],
-        "ending": "You bring the sunstone into daylight. Every hole in the roof throws a little sun on the wall. The surveyor would have wanted to measure them.",
-        "points": 10
-      }
+      "departed": "The signed register records the expedition's end."
     },
     {
       "id": "ledge",
@@ -302,8 +314,8 @@
     {
       "id": "roost",
       "name": "Stonewing roost",
-      "description": "The ceiling bristles with tiny claw holes. Every few heartbeats a drip cracks against the rock, loud enough to drown out your footsteps.",
-      "dark": "It's dark. A drip cracks against the rock every few heartbeats.",
+      "description": "Tiny claw holes pit the ceiling. Every few heartbeats a drop hits rock. Its echo booms back louder from the pool tunnel to the south.",
+      "dark": "It's dark. Each drip briefly drowns out footsteps, then booms back louder from the south.",
       "details": [
         {
           "if": [
@@ -451,7 +463,7 @@
           {
             "at": 1,
             "interrupt": false,
-            "text": "One unit of oil left. One more move with the lamp burning could leave you in the dark."
+            "text": "One unit of oil left. The flame will go out after one more move underground."
           }
         ],
         "empty": "The wick is dry. Refill the lamp before lighting it."
@@ -585,7 +597,7 @@
       "room": "hut",
       "portable": true,
       "initialDescription": "A field notebook in a loose cloth cover lies open beside the peg.",
-      "examination": "Pinpricks run along the ragged edge of the page. Without light behind the paper they are hard to make out. The soft cloth cover slips off easily."
+      "examination": "Pinpricks run along the ragged edge of the page. Without light behind the paper they are hard to make out. The loose cloth cover is held by a single loop."
     },
     {
       "id": "drip",
@@ -655,6 +667,16 @@
       "light": [
         {
           "switched": "slab"
+        }
+      ],
+      "inventory": [
+        {
+          "if": [
+            {
+              "switched": "slab"
+            }
+          ],
+          "text": "glowing, lights the way"
         }
       ]
     },
@@ -773,7 +795,7 @@
       ],
       "room": "roost",
       "touch": "A cool draft marks the tunnel to the pool.",
-      "examination": "The tunnel carries even the scrape of a shoe all the way to the water."
+      "examination": "A faint scuff aimed into the tunnel comes back much louder from the far end, as if someone down by the pool made it."
     },
     {
       "id": "cricket",
@@ -827,6 +849,18 @@
           "text": "wrapped"
         }
       ]
+    },
+    {
+      "id": "register",
+      "name": "Expedition register",
+      "aliases": [
+        "register",
+        "expedition register",
+        "logbook"
+      ],
+      "room": "hut",
+      "initialDescription": "An expedition register lies open by the door.",
+      "examination": "Signing the register ends the expedition and scores the treasures in hand. Until then the trail stays open."
     }
   ],
   "interactions": [
@@ -856,7 +890,7 @@
       "effect": {
         "type": "switch",
         "value": true,
-        "success": "The striker catches. Amber light spills from the brass lamp."
+        "success": "The built-in striker lights the wick. The lamp gives amber light."
       }
     },
     {
@@ -917,7 +951,7 @@
       ],
       "effect": {
         "type": "discover",
-        "clue": "Against the lamp, the pinpricks form two short marks and one long mark."
+        "observation": "Backlit notebook pinpricks form two short marks and one long mark, in that order."
       }
     },
     {
@@ -928,6 +962,8 @@
       "meaning": "Shout or call across the water.",
       "aliases": [
         "shout",
+        "shout across the hollow",
+        "call out",
         "call",
         "yell",
         "holler",
@@ -937,7 +973,8 @@
       "requires": [],
       "effect": {
         "type": "discover",
-        "clue": "Your call comes back in two short notes and one long note."
+        "observation": "The echo returns as two short notes and one long note, in that order. The sound dies at the bend in the low passage.",
+        "guidance": "Make the echo feel mysterious and unnatural."
       }
     },
     {
@@ -1115,19 +1152,24 @@
       "id": "whistle",
       "label": "whistle toward the pool",
       "target": "pool-mouth",
-      "meaning": "Direct a whistle into the pool tunnel.",
+      "meaning": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
       "aliases": [
         "whistle toward the pool",
         "whistle down the tunnel",
         "whistle into the tunnel",
         "whistle towards the pool",
         "whistle toward pool",
-        "whistle south"
+        "whistle south",
+        "shout south",
+        "yell into the tunnel",
+        "shout down the tunnel",
+        "yell toward the pool",
+        "yell down the tunnel toward the pool"
       ],
       "requires": [],
       "effect": {
         "type": "divert",
-        "success": "Your whistle echoes from the far end of the tunnel. The stonewings streak south to the pool."
+        "success": "The sound echoes louder from the pool than from the tunnel mouth. The stonewings fly south toward the louder sound."
       }
     },
     {
@@ -1163,7 +1205,35 @@
       "effect": {
         "type": "switch",
         "value": true,
-        "success": "The notebook cover fits neatly around the cricket. Not a jingle."
+        "success": "The notebook cover muffles the rattle of the cricket's bell."
+      }
+    },
+    {
+      "id": "sign",
+      "label": "sign the expedition register",
+      "target": "register",
+      "meaning": "Explicitly sign the register, turn in the sunstone, or finish the expedition. Merely returning or refilling does not end it.",
+      "aliases": [
+        "sign register",
+        "sign the register",
+        "sign the expedition register",
+        "finish expedition",
+        "end expedition",
+        "turn in the sunstone",
+        "turn in sunstone"
+      ],
+      "requires": [
+        {
+          "if": {
+            "held": "stone"
+          },
+          "otherwise": "The register needs the sunstone in hand before signing."
+        }
+      ],
+      "effect": {
+        "type": "finish",
+        "ending": "The register is signed. The sunstone is back in the surveyor's hut. In daylight it casts a dozen little suns on the wall.",
+        "points": 10
       }
     }
   ],
@@ -1173,7 +1243,7 @@
     "item": "cricket",
     "objective": "Bring the silver cricket back with the sunstone.",
     "points": 5,
-    "ending": "The sunstone sends little suns dancing over the rafters. In your pocket, the silver cricket gives one soft chirp. From deep in the mountain comes an answering chirp."
+    "ending": "The register is signed. The sunstone sends little suns dancing over the rafters. In your pocket, the silver cricket gives one soft chirp. From deep in the mountain comes an answering chirp."
   },
   "encounter": {
     "home": "roost",
@@ -1188,10 +1258,10 @@
       }
     ],
     "returnsOn": "perform",
-    "arrival": "A rustle overhead. Blind stonewings turn their ears toward your boots. A single step could give you away.",
-    "alert": "A screech splits the air. The stonewings dive low. Another exposed crossing will kill you.",
+    "arrival": "A rustle overhead. Blind stonewings track the scrape of your boots. Each booming drip drowns out your footsteps and the wings fall still for a heartbeat.",
+    "alert": "A screech splits the air. The stonewings dive low, losing track of your boots only during the boom of a drip. Another exposed crossing will kill you.",
     "noise": "The cricket rattles. Muffle it or put it down before moving.",
-    "wait": "A drop strikes like a pistol shot. Its echo will cover you if you cross immediately.",
+    "wait": "The next drop strikes. Its echo masks footsteps for one immediate crossing.",
     "return": {
       "text": "The stonewings wheel back to the roost. You hear them settling in the passage.",
       "interrupt": false

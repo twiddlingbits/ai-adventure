@@ -1,3 +1,9 @@
+---
+title: Design and playtesting
+order: 3
+description: Practical ways to test clues, consequences, challenge and the Game Master's narration.
+---
+
 # Writing an adventure for a Game Master
 
 **Working guidance for adventure authors and their AI assistants.** Use this when outlining a puzzle, revising a room or reviewing a playtest. Ask what the creator wants players to enjoy figuring out. Preserve that challenge when improving the clues. Treat these suggestions as starting points for playtesting.
@@ -42,6 +48,12 @@ Put the general direction in the world description and voice. Add a local note o
 
 Tell the player what they stand to gain and what they might spend. Keep exit labels short. “South to the pool” belongs in the list. “A painted cricket points south. Getting to the pool and back will burn at least two measures of oil with the lamp lit” belongs in the scene. Putting a price beside an exit can suggest a special toll. Check that the player actually hears the risk before choosing. In live runs the storyteller sometimes mentioned the cricket and omitted the cost.
 
+**Show why an improvised plan might work.** In the roost, a drip briefly drowns out footsteps and the rustling wings fall still. The tunnel returns a louder echo from the pool. These observations support two different plans. A whistle or a yell aimed down the tunnel can draw them away. A shout outside dies at a bend. Let the player hear the difference. Test arrival without HINT, then try waiting, directing a different sound at the same place and making the same sound somewhere else. Check what a player can infer from the actual reply.
+
+**Leave room for unfinished business.** A place that offers supplies is a poor automatic finish line. At the survey hut, signing the register ends the expedition. Returning for oil leaves the player free to pursue the cricket. Test a return with only the main treasure, a refill and a second trip. Check both scores, including after undo.
+
+**Name the source when something seems impossible.** The wick goes dry, yet the carried sunstone lights the passage. Show its glow in the inventory and describe it when the flame dies. Replay the same step without the stone. Only that version should go dark.
+
 **Would this make the player reconsider the next step?** Choose [which warnings interrupt](FORMAT.md#light-battery-life-and-other-limited-supplies) accordingly. Four measures of oil left can be news. A rustle directly overhead can mean “choose your next step carefully.” Save exact wording for warnings that must reach the player. Give the Game Master facts for the rest.
 
 Start with five measures. Try “take the flask and go east.” Did the player reach the roost with three left? Make the four-unit warning interrupt and repeat. The player should still be on the ledge holding the flask, with four left. Listen for a natural account of where play stopped. Check the fallback, then undo each order.
@@ -60,7 +72,7 @@ A ravine in the view can be scenery. Throwing the fare over the railing needn't 
 - **Reachable landing.** If a ledge can receive the token, place it there once. Make retrieval possible. A landing the player can't see should stay a mystery.
 - **Permanent loss.** An adventure can let the token disappear. What other fare, route or ending is available? If the last chance to win really is gone, specify the exact failure condition, tell the player promptly and let them undo or recover a safe save.
 
-Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The [ravine examples](../GAME_REQUIREMENTS.md#where-can-an-object-go) distinguish the current tram from later test cases.
+Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The [ravine examples](https://github.com/twiddlingbits/ai-adventure/blob/main/GAME_REQUIREMENTS.md#where-can-an-object-go) distinguish the current tram from later test cases.
 
 ## Designing a satisfying discovery
 
@@ -115,6 +127,10 @@ For the tram, try these replies at different moments.
 - **First paid ring.** “The note fades. Across the gorge, the tram hasn’t moved.”
 - **Asked whether the tram is moving.** “No. It's still on the far side.”
 - **Looking more closely at the mechanism.** “The paint has worn away beneath the slot, exposing a line of lettering.”
+
+**Decide what the player must learn.** A burning lamp is an observation. An echo of two short notes followed by one long note is evidence. “One fare. Two rings.” is a quotation. Only the quotation needs those exact words. For the echo, give the rhythm and a direction like “Make the echo feel mysterious and unnatural.” A possible telling is “Your shout plunges into the darkness. Something answers. Two quick notes, followed by a long, mournful one.” Leave that example out of the adventure.
+
+**Try to solve it from the reply alone.** Shout twice, then shout and leave in one order. Can a fresh reader recover the same three notes in order each time, without being told where to use them? Try the notebook with and without backlighting. The marks should convey the same pattern visually only when revealed. Read the tram inscription and check its punctuation. Repeat with narration unavailable, then undo and check the journal. Score accuracy and variety separately.
 
 **Check the entire response.** A fair description of the fading note can be undone by an extra sentence like “A single chime won’t tempt it across.” Reserve exact wording for moments where the words themselves matter, such as the inscription. For the ring, require the sound and the stationary tram. Let the Game Master choose the words. Try the first ring without reading the clue, then ask whether the tram is moving. The first reply should give evidence and the second should answer once. Neither should recommend the next move.
 
@@ -183,7 +199,7 @@ Before revising a puzzle, write down what the creator wants the player to experi
 | Try a creative shortcut and a plausible mistake. | In Classic, respect the written constraints. In Adaptive, allow another valid method when the goal permits it. Test the consequences later, such as climbing the hill with a lid tied shut. |
 | Leave, restore or undo where supported, then try again. | Check ownership, memories, clues and the ending. A restored ally should know only what they witnessed on this path. |
 
-Use the [test environment for the current step](../GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft). Report which cases actually ran. A paper review is useful when the assistant cannot run the game. Label it as a review. Use offline checks for rules and recovery. With permission and a budget, try natural paraphrases, a typo and a follow-up through the live model. Read the replies together for tone, accidental hints, repetition and contradictions. Compare meaning, reserving exact matches for required wording.
+Use the [test environment for the current step](https://github.com/twiddlingbits/ai-adventure/blob/main/GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft). Report which cases actually ran. A paper review is useful when the assistant cannot run the game. Label it as a review. Use offline checks for rules and recovery. With permission and a budget, try natural paraphrases, a typo and a follow-up through the live model. Read the replies together for tone, accidental hints, repetition and contradictions. Compare meaning, reserving exact matches for required wording.
 
 **Design for an increasingly capable Game Master.** Before scripting a disappointing reply, ask whether the model saw the relevant facts, whether the guidance was clear and whether the tools could express the action. If those are sound, try the same scene with a stronger model under the agreed test budget. Enforce a real rule in the engine whenever consistency depends on it. Fix a double payment immediately. A stale joke usually calls for better direction. Judge the whole exchange for voice and accuracy, including a reply that says the fare was paid when the record shows it wasn't.
 

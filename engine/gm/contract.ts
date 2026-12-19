@@ -1,4 +1,4 @@
-import { standard, type Adventure, type Beat } from '../format/adventure.ts';
+import { standard, type Adventure, type Beat, type Discovery } from '../format/adventure.ts';
 
 export interface Scene {
   location: string;
@@ -88,9 +88,17 @@ export interface NarrationInput {
   notices?: string[];
   unattempted?: string[];
   request?: Proposal;
-  steps?: { action: string; outcome: string; observations: string[]; literal?: string; notices?: string[] }[];
+  steps?: {
+    action: string;
+    outcome: string;
+    observations: string[];
+    discovery?: Discovery;
+    literal?: string;
+    notices?: string[];
+  }[];
   // Only observable facts. An empty list is meaningful even when a fallback exists.
   observations: string[];
+  discovery?: Discovery;
   literal?: string;
   guidance?: string[];
   direct?: boolean;

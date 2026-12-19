@@ -256,7 +256,7 @@ test('one interpretation and one narration cover all steps, with checked counts 
   assert.equal(turn.state.won, true);
 });
 
-test('evidence and all required literals survive travel and a narrator omitting either clue', async () => {
+test('evidence survives travel and each step protects only explicitly literal clues', async () => {
   const lamp = await play(cave, initialState(cave), 'Take the lamp and light it', scriptedGM);
   assert.deepEqual(lamp.state.positions.lamp, held);
   assert.equal(lamp.state.switches.lamp, true);
@@ -265,8 +265,30 @@ test('evidence and all required literals survive travel and a narrator omitting 
   assert.match(east.reply, /two short marks.*narrow ledge/i);
   assert.match((await play(cave, east.state, 'journal', scriptedGM)).reply, /two short marks/);
   const ledge = await run(cave, [...lit, 'take notebook', 'east']);
+  const both = 'Two little marks and a longer one shine through. Two quick echoes and a long one die at the bend.';
+  const heard = await play(cave, ledge, 'hold notebook to the lamp and call out', {
+    ...scriptedGM,
+    presentation: 'world',
+    async narrate(input) {
+      assert.equal(input.discovery, undefined);
+      assert.deepEqual(
+        input.steps!.map((step) => step.literal),
+        [undefined, undefined],
+      );
+      assert.match(input.steps![0].discovery!.observation, /two short marks/);
+      assert.match(input.steps![1].discovery!.observation, /two short notes/);
+      return { outcome: input.outcome, line: both };
+    },
+  });
+  assert.equal(heard.reply, both);
+  const inscriptions = structuredClone(cave);
+  for (const interaction of inscriptions.interactions) {
+    const effect = interaction.effect;
+    if (effect.type === 'discover' && 'observation' in effect)
+      interaction.effect = { type: 'discover', literal: effect.observation };
+  }
   for (const omit of [0, 1]) {
-    const turn = await play(cave, ledge, 'hold notebook to the lamp and call out', {
+    const turn = await play(inscriptions, ledge, 'hold notebook to the lamp and call out', {
       ...scriptedGM,
       presentation: 'world',
       async narrate(input) {

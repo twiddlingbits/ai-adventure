@@ -56,7 +56,11 @@ test('both routes return the stone to daylight with a single independent discove
       presentation: 'world',
       async narrate(input) {
         seen.push(input);
-        return { outcome: input.outcome, line: 'Missing the literal.' };
+        const line =
+          route === 'echo'
+            ? 'Two clipped notes return, then a drawn-out third. The bend swallows the sound.'
+            : 'Light shines through two small dashes followed by a longer one.';
+        return { outcome: input.outcome, line: input.discovery ? line : 'No new evidence.' };
       },
     };
     let discovery = 0;
@@ -66,13 +70,16 @@ test('both routes return the stone to daylight with a single independent discove
       const turn = await play(cave, s, text, gm);
       if (turn.state.clues.length > s.clues.length) {
         discovery++;
+        const input = seen.at(-1)!;
+        const fact = input.discovery!.observation;
         assert.match(
-          turn.reply,
+          fact,
           route === 'echo' ? /two short notes and one long note/ : /two short marks and one long mark/,
         );
-        assert.equal(seen.at(-1)!.literal, turn.reply);
-        assert.ok(turn.event!.changed.includes(turn.reply));
-        assert.deepEqual(briefing(cave, turn.state).knownClues, [turn.reply]);
+        assert.equal(input.literal, undefined);
+        assert.match(turn.reply, route === 'echo' ? /clipped notes/ : /small dashes/);
+        assert.ok(turn.event!.changed.includes(fact));
+        assert.deepEqual(briefing(cave, turn.state).knownClues, [fact]);
         assert.deepEqual(briefing(cave, restore(s)).knownClues, []);
       } else if (!s.clues.length) assert.doesNotMatch(JSON.stringify(seen.at(-1)), noSpoiler);
       s = turn.state;
@@ -83,6 +90,87 @@ test('both routes return the stone to daylight with a single independent discove
     assert.equal(s.switches.lever, route === 'echo');
     assert.equal(s.won, true);
   }
+});
+
+test('discovery text must have an unambiguous purpose', () => {
+  for (const fields of [
+    {},
+    { observation: '  ' },
+    { literal: 'X', observation: 'Y' },
+    { clue: 'X' },
+    { observation: 'X', guidance: '' },
+  ]) {
+    const story = structuredClone(cave);
+    Object.assign(
+      story.interactions.find((i) => i.id === 'call')!,
+      { effect: { type: 'discover', ...fields } },
+    );
+    assert.throws(() => initialState(story), /call.effect/);
+  }
+});
+
+test('a glowing treasure allows a return for supplies and a second trip before signing', async () => {
+  const game = structuredClone(cave);
+  game.objects[0].supply!.start = 7;
+  const vaultWithStone = await run([...vault, 'tap short short long', 'take stone'], game);
+  assert.equal(vaultWithStone.supplies.lamp, 1);
+  const roost = await play(game, vaultWithStone, 'west', scriptedGM);
+  assert.equal(roost.state.supplies.lamp, 0);
+  assert.match(roost.reply, /light still comes from the sunstone/i);
+  assert.ok(!briefing(game, roost.state).dark);
+  const hut = await run(['wait', 'west', 'west'], game, roost.state);
+  assert.equal(hut.room, 'hut');
+  assert.ok(!hut.won);
+  assert.match(scene(game, hut).objective, /sign.*register/i);
+  const supplied = await run(['refill lamp', 'take notebook'], game, hut);
+  assert.equal(supplied.supplies.lamp, 16);
+  assert.ok(!supplied.won);
+  const second = await run(
+    ['east', 'east', 'wait', 'south', 'wrap cricket', 'take cricket', 'north', 'wait', 'west', 'west'],
+    game,
+    supplied,
+  );
+  assert.ok(!second.won);
+  assert.equal(second.score, undefined);
+  const scored = await run(['sign register'], game, second);
+  assert.equal(scored.score, 15);
+  assert.doesNotMatch(scene(game, scored).description, /still open/);
+  assert.equal((await run(['sign register'], game, hut)).score, 10);
+  assert.equal((await run(['sign register'], game)).won, false);
+});
+
+test('a surviving light source stays attached to an intermediate travel step', async () => {
+  const game = structuredClone(cave);
+  game.objects[0].supply!.start = 9;
+  const start = await run([...vault, 'tap short short long', 'take stone', 'west', 'wait'], game);
+  let seen: NarrationInput | undefined;
+  const result = await play(game, start, 'west and west', {
+    ...scriptedGM,
+    presentation: 'world',
+    async narrate(input) {
+      seen = input;
+      throw Error('timeout');
+    },
+  });
+  assert.equal(result.state.room, 'hut');
+  assert.match(seen!.steps![0].notices!.join(' '), /light still comes from the sunstone/i);
+  assert.match(result.reply, /light still comes from the sunstone.*survey hut/i);
+});
+
+test('a drip can be heard in darkness and a directed voice can divert the flock', async () => {
+  const game = structuredClone(cave);
+  game.objects[0].supply!.start = 2;
+  const dark = await run([...lit, 'east', 'east'], game);
+  assert.ok(briefing(game, dark).dark);
+  assert.match(scene(game, dark).description, /drowns out your footsteps/);
+  assert.doesNotMatch(scene(game, dark).description, /ears swing|ceiling/);
+  const ledge = await run([...lit, 'east']);
+  assert.equal((await run(['shout'], cave, ledge)).encounter!.place, 'roost');
+  const home = await run(['east'], cave, ledge);
+  for (const words of ['whistle south', 'yell down the tunnel toward the pool']) {
+    assert.equal((await run([words], cave, home)).encounter!.place, 'pool');
+  }
+  assert.equal((await run(['yell toward the ledge'], cave, home)).encounter!.place, 'roost');
 });
 
 test('daylight, ordinary examination and a lamp elsewhere never reveal the notebook clue', async () => {
@@ -160,10 +248,10 @@ test('only a performed sequence frees the stone and a first guess works without 
     'short short long',
     '. . –',
   ]) {
-    const won = await run([text, 'take sunstone', text, 'take sunstone', ...walkHome], cave, s);
+    const won = await run([text, 'take sunstone', text, 'take sunstone', ...walkHome, 'sign register'], cave, s);
     assert.equal(won.won, true, text);
     assert.deepEqual(won.clues, []);
-    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 7/16 fuel)', 'Sunstone']);
+    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 7/16 fuel)', 'Sunstone (glowing, lights the way)']);
   }
   const alternate = structuredClone(cave);
   const effect = alternate.interactions.find((i) => i.id === 'perform')!.effect;
@@ -268,7 +356,7 @@ test('light tracks the holder or floor, darkness hides unknown routes and permit
   assert.match(scene(cave, returned).description, /dark/i);
   assert.doesNotMatch(JSON.stringify(briefing(cave, returned)), /lever|shaft|claws|ANSWER THE HOLLOW/i);
   assert.match(scene(cave, await run(['west'], cave, returned)).description, /claw holes.*lamp is lit/i);
-  const glowing = await run(['tap short short long', 'take stone', ...walkHome], cave, returned);
+  const glowing = await run(['tap short short long', 'take stone', ...walkHome, 'sign register'], cave, returned);
   assert.equal(glowing.won, true);
 });
 
@@ -373,9 +461,9 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
     [(a) => (a.quest!.room = 'hut'), /quest.room/],
     [(a) => (a.quest!.item = 'lamp'), /quest.item/],
     [(a) => (a.quest!.points = -1), /quest.points/],
-    [(a) => (a.rooms[0].finish!.points = 1.5), /finish.points/],
+    [(a) => Object.assign(a.interactions.at(-1)!.effect, { points: 1.5 }), /effect.points/],
     [(a) => Object.assign(a.interactions[4], { effect: { type: 'remove', item: 'notebook' } }), /perform.effect.item/],
-    [(a) => Object.assign(a.rooms[0].finish!, { if: [{ held: 'ghost' }] }), /hut.finish.if/],
+    [(a) => (a.rooms[0].finish = { if: [{ held: 'ghost' }], ending: 'Done.' }), /hut.finish.if/],
   ];
   for (const [edit, expected] of invalid) {
     const story = structuredClone(cave);

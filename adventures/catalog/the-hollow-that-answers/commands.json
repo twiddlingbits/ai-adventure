@@ -10,7 +10,8 @@
     "Tap twice quickly and once slowly",
     "take sunstone",
     "pull release",
-    "climb shaft"
+    "climb shaft",
+    "sign register"
   ],
   "notebook": [
     "take lamp",
@@ -25,7 +26,8 @@
     "west",
     "wait",
     "west",
-    "west"
+    "west",
+    "sign register"
   ],
   "treasures": [
     "take lamp",
@@ -44,6 +46,7 @@
     "tap short short long",
     "take stone",
     "pull lever",
-    "climb shaft"
+    "climb shaft",
+    "sign register"
   ]
 }

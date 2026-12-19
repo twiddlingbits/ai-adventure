@@ -14,7 +14,7 @@ AI Adventure reimagines classic text adventures and tabletop role-playing for th
 | --- | --- |
 | [engine](engine/) | Reusable game rules and Game Master logic, independent of hosting |
 | [adventures](adventures/) | Private test games and website catalog stories |
-| [authoring](authoring/) | Guides, templates and tools for adventure creators |
+| [authoring](authoring/) | [Write an adventure](authoring/README.md), [file reference](authoring/FORMAT.md) and [playtesting](authoring/PRINCIPLES.md) |
 | [web](web/) | Browser application |
 | [backend](backend/) | HTTP handlers and hosted integrations |
 | [contracts](contracts/) | Player-facing request and response types for the web and future clients |
@@ -43,7 +43,11 @@ Run commands from the repository root. Use `npm run check` for type checks and `
 
 With [local Turn Zero credentials](https://turnzero.ai/cloud/guides/run-your-application-on-your-machine/) provisioned in the ignored `deploy/.env`, run `npm run dev:live`. Open [the local Gemini game](http://127.0.0.1:5174/) on this machine. Anyone with access to this computer can play while it runs. Keep the server on loopback and avoid port forwarding. This mode sends player input, relevant scene facts and recent dialogue through Turn Zero to Gemini and spends account allowance. Its 80-call limit persists across process restarts and games. A typical move uses two calls. A timeout or cut-off during interpretation can use one extra call within the same 25-second budget. Local controls use none.
 
+Build the HTML author guide and AI text exports with `npm run docs:build`. Use `npm run docs:preview` to serve `dist/authoring` on [loopback](http://127.0.0.1:5192/). This is separate from the game and deployment package.
+
 Run `node scripts/check-orders.mjs` to compare ordered commands to individual actions offline. With an authorized allowance, `node --env-file=deploy/.env scripts/check-orders.mjs singles` checks live single-action interpretation. Replace `singles` with `orders` to check multi-action play including narration.
+
+Run `node scripts/check-discoveries.mjs` for synthetic discovery, sound and ending checks. Add `--live` with the same authorized environment for Gemini and `--recheck` for the smaller follow-up. Check the actual prose for timing, source, rhythm, order, variety and spoilers. State checks and exact inscription checks cannot grade those qualities.
 
 For cave checks, run `node scripts/check-supplies.mjs` and `node scripts/check-orders.mjs local-expedition` offline. Use the same local environment file with `--live` after the supplies script or `expedition` after the orders script for metered tests. Use `node --env-file=deploy/.env scripts/playtest.mjs treasures` for a complete live side quest.
 

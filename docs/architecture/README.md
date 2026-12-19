@@ -30,6 +30,8 @@ Validate the proposed operations and arguments, then recheck each step against c
 
 **From Step 2A.1**, the engine resolves the player's intent into a structured result. Distinguish the action, observable events and lasting changes. Build the Game Master's English briefing from that result, the current scene and relevant author direction. Keep hidden rules private. A reply cannot change the world. See [decision 002](../decisions/002-action-results.md).
 
+Keep a discovery’s meaning separate from a required quotation. Carry each through the step that revealed it and remember the evidence independently of prose. Evaluate the meaning of a retelling. Check exact wording only for required quotations and separately delivered interrupting warnings.
+
 Verify the ruling, both briefings, the displayed reply and the saved state separately. A repeatable action can succeed after its one-time reward is exhausted. A failed transfer must preserve the item. A narration timeout must still deliver the confirmed facts once. Use [the Step 2A.1 checks](../build-plans/02a1-game-master/PLAN.md#4-tests-that-can-change-the-decision) before promoting full narration.
 
 ## One engine and one record of the world

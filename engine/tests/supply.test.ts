@@ -100,8 +100,8 @@ const depot: Adventure = {
       }),
       requires: [{ if: { held: 'pack' }, otherwise: 'Take the pack first.' }],
     },
-    action('readcode', 'radio', 'decode', { type: 'discover', clue: 'Parcel number 9.' }),
-    action('contact', 'radio', 'call', { type: 'discover', clue: 'The parcel is red.' }, 1),
+    action('readcode', 'radio', 'decode', { type: 'discover', literal: 'Parcel number 9.' }),
+    action('contact', 'radio', 'call', { type: 'discover', observation: 'The parcel is red.' }, 1),
     action(
       'signal',
       'radio',
@@ -201,7 +201,7 @@ test('a failed performance or repeated call spends charge, preserves undo eviden
       presentation: 'world',
       async narrate(input) {
         if (timeout) throw new Error('timeout');
-        return { outcome: input.outcome, line: input.steps![0].literal + ' ' + low };
+        return { outcome: input.outcome, line: input.steps![0].discovery!.observation + ' ' + low };
       },
     });
     assert.equal(turn.reply.split(low).length, 2);

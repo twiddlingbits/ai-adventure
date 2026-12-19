@@ -75,6 +75,11 @@ interface Requirement {
   otherwise: string;
   event?: string;
 }
+export interface Discovery {
+  observation: string;
+  guidance?: string;
+}
+
 export interface Interaction extends Named {
   label: string;
   target: string;
@@ -91,9 +96,10 @@ export interface Interaction extends Named {
         { repeat: 'stop' } | { repeat: 'continue'; after: string }
       ))
     | { type: 'switch'; value: boolean; success: string; sequence?: { beats: Beat[]; wrong: string; unclear: string } }
-    | { type: 'discover'; clue: string }
+    | ({ type: 'discover' } & Discovery)
+    | { type: 'discover'; literal: string }
     | { type: 'remove'; item: string; success: string }
-    | { type: 'finish'; ending: string };
+    | { type: 'finish'; ending: string; points?: number };
 }
 
 export interface Hint {
@@ -327,7 +333,8 @@ export function validateAdventure(a: Adventure): void {
     check(item?.portable && item.room === q.room, 'quest.item', 'expected a portable item in the side room');
     points(q.points, 'quest.points');
     check(
-      a.rooms.some((room) => room.finish?.points !== undefined),
+      a.rooms.some((room) => room.finish?.points !== undefined) ||
+        a.interactions.some(({ effect }) => effect?.type === 'finish' && effect.points !== undefined),
       'quest',
       'expected a scored return',
     );
@@ -539,8 +546,14 @@ export function validateAdventure(a: Adventure): void {
         break;
       }
       case 'discover':
-        fields(effect, here, 'type clue');
-        text(effect.clue, here + '.clue');
+        if ('literal' in effect) {
+          fields(effect, here, 'type literal');
+          text(effect.literal, here + '.literal');
+        } else {
+          fields(effect, here, 'type observation guidance');
+          text(effect.observation, here + '.observation');
+          guidance(effect, here);
+        }
         break;
       case 'remove':
         fields(effect, here, 'type item success');
@@ -548,7 +561,8 @@ export function validateAdventure(a: Adventure): void {
         text(effect.success, here + '.success');
         break;
       case 'finish':
-        fields(effect, here, 'type ending');
+        fields(effect, here, 'type ending points');
+        if (effect.points !== undefined) points(effect.points, here + '.points');
         text(effect.ending, here + '.ending');
         break;
       default:

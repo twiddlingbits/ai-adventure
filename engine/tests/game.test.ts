@@ -16,6 +16,15 @@ const route = [
   'Hop aboard.',
 ];
 
+test('offline counter verbs need a genuine target, a complete phrase or a count', async () => {
+  const story = structuredClone(adventure);
+  story.interactions.find((i) => i.id === 'ring')!.aliases = ['press'];
+  const ready = await progress(['take token', 'east', 'pay']);
+  for (const text of ['press the wrong button', 'press taxes', 'press it'])
+    assert.equal((await play(story, ready, text, scriptedGM)).state.counters.calls, 0, text);
+  assert.equal((await play(story, ready, 'press twice', scriptedGM)).state.counters.calls, 2);
+});
+
 test('an interpreter cannot replace a throw across a gap with a local drop', async () => {
   const ready = await progress(['take token', 'east']);
   const drop = {

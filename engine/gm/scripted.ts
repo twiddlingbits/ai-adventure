@@ -139,7 +139,7 @@ function command(text: string, briefing: Briefing): Action | undefined {
         a.aliases.some((alias) => shorthand === alias || text.startsWith(alias + ' ')),
     );
   const verb =
-    standard === 'drop' && !(exact && briefing.exactAliases?.includes(exact.id))
+    standard === 'drop' && !(exact && text.includes(' '))
       ? standard
       : (local?.id ?? standard ?? (route?.aliases.some((alias) => alias.toLowerCase() === text) ? 'move' : undefined));
   if (!verb) return;
@@ -190,6 +190,16 @@ function command(text: string, briefing: Briefing): Action | undefined {
       if (tool && !local.aliases.some((alias) => namedObjects(alias, briefing).some((o) => o.id === tool.id))) return;
     }
     const addressed = named.some((o) => o.id === local.target);
+    // A verb prefix alone cannot authorize a change to an unnamed object.
+    if (local.target && !exact && !named.length && local.argument !== 'beats') {
+      const known = local.aliases.some((alias) => {
+        if (!text.startsWith(alias + ' ')) return false;
+        const rest = text.slice(alias.length + 1);
+        if (reference && reference.id === local.target && /^(it|this|that)$/.test(rest)) return true;
+        return local.argument === 'count' && (rest === 'again' || requestedCount(rest, true) !== undefined);
+      });
+      if (!known && !(local.argument === 'count' && local.aliases.includes(shorthand))) return;
+    }
     if (/^(hold|raise|shine|pull|tug|yank)\b/.test(text)) {
       if (!addressed && !(reference && reference.id === local.target) && !(exact && text.includes(' '))) return;
     } else if (!exact && !addressed && named[0]) {
@@ -251,7 +261,12 @@ function interpret(text: string, briefing: Briefing): Proposal {
   for (const part of parts) {
     const action = single(part, { ...briefing, focus });
     options.push(action);
-    if (!alternatives && action?.verb !== 'move') focus = action?.target ?? null;
+    if (!alternatives && action?.verb !== 'move') {
+      // A tool can target a source while the player names only the recipient,
+      // as in “refill the lamp and relight it”.
+      const named = namedObjects(normalized(part), briefing);
+      focus = named.length === 1 ? named[0].id : (action?.target ?? null);
+    }
   }
   if (alternatives) {
     const choices = options.filter((a): a is Action => !!a);

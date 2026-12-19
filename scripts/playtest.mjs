@@ -28,6 +28,7 @@ const routes = {
     "Pull the release lever.",
     "Look up the shaft.",
     "Climb up.",
+    "Sign the register.",
   ],
   variety: [
     "Are you running this game?",
@@ -165,7 +166,7 @@ for (const text of routes[route]) {
     const n = history.length;
     if ([1, 2, 3, 13, 16].includes(n)) assert.notEqual(turn.event?.outcome, "clarify", text);
     if ([1, 13, 16].includes(n)) assert.equal(state.focus, n === 1 ? "shaft-mouth" : "shaft-foot", text);
-    if (n === 7) assert.ok(turn.reply.includes("Your call comes back in two short notes and one long note."));
+    if (n === 7) assert.ok(state.clues.includes("action:call"));
     if (n < 7) assert.deepEqual(state.clues, []);
     assert.equal(state.switches.lamp, n >= 5, text);
     assert.equal(state.switches.slab, n >= 12, text);
@@ -180,12 +181,13 @@ for (const text of routes[route]) {
       assert.deepEqual(state[key], reference[key], text + " · " + key);
     const echo = route === "echo";
     const clueTurn = routes[route].indexOf(echo ? "shout" : "hold notebook up to the lamp") + 1;
-    const clue = echo
-      ? "Your call comes back in two short notes and one long note."
-      : "Against the lamp, the pinpricks form two short marks and one long mark.";
+    const clue = echo ? "action:call" : "action:backlight";
     assert.equal(state.won, n === routes[route].length, text);
     if (n < clueTurn) assert.doesNotMatch(turn.reply, /two short|two quick|one long/i);
-    if (n === clueTurn) assert.ok(turn.reply.includes(clue), "Missing discovery");
+    if (n === clueTurn) {
+      assert.ok(state.clues.includes(clue), "Missing discovery");
+      console.log("Review the evidence for two short then one long, with no unsolicited solution.");
+    }
   }
   if (route === "variety" && history.length <= 4) {
     assert.deepEqual(state, initialState(story), "An unsuccessful move changed the scene.");

@@ -85,7 +85,7 @@ const archive: Adventure = {
       aliases: ['listen'],
       target: 'recorder',
       requires: [],
-      effect: { type: 'discover', clue: 'The clerk says she alone carries key 17.' },
+      effect: { type: 'discover', observation: 'The clerk says she alone carries key 17.' },
     },
     {
       id: 'accuse',
@@ -128,6 +128,24 @@ test('the archive needs a badge for entry and two independent discoveries to fil
     assert.equal((await move(both, 'accuse')).state.won, true);
     assert.equal((await move(one, 'accuse')).state.won, false);
   }
+});
+
+test('offline verbs do not silently act on an unrelated noun and explicit phrases can override a built-in verb', async () => {
+  const story = structuredClone(archive);
+  story.interactions.find((i) => i.id === 'listen')!.aliases = ['tilt'];
+  story.interactions.find((i) => i.id === 'accuse')!.aliases = ['file', 'send warning'];
+  let state = initialState(story);
+  for (const text of ['take badge', 'give badge to reader', 'north', 'inspect log', 'tilt head'])
+    state = (await play(story, state, text, scriptedGM)).state;
+  assert.deepEqual(state.clues, ['log']);
+  for (const text of ['tilt it', 'tilt this hat']) {
+    assert.deepEqual((await play(story, state, text, scriptedGM)).state.clues, ['log']);
+  }
+  state = (await play(story, state, 'tilt recorder', scriptedGM)).state;
+  assert.ok(state.clues.includes('action:listen'));
+  for (const text of ['file taxes', 'file it'])
+    assert.equal((await play(story, state, text, scriptedGM)).state.won, false);
+  assert.equal((await play(story, state, 'send warning', scriptedGM)).state.won, true);
 });
 
 test('known accepts only genuine discoveries, even with matching object and interaction IDs', () => {
@@ -220,7 +238,8 @@ test('only a current literal offer reveals a solution, including after resume an
   const first = await ask(lobby, 'hint');
   const second = await ask(first.state, 'hint');
   assert.ok(second.reply.includes(door.clue));
-  assert.match(second.reply, /HINT SOLUTION.*HINT CANCEL/);
+  assert.match(second.reply, /HINT SOLUTION/);
+  assert.doesNotMatch(second.reply, /CANCEL/);
   const offered: GameState = JSON.parse(JSON.stringify(second.state));
   const indirect = {
     ...offline,
@@ -250,6 +269,7 @@ test('only a current literal offer reveals a solution, including after resume an
     }),
     /invalid interpretation/,
   );
+  assert.doesNotMatch((await ask(offered, 'HINT CANCEL?')).reply, /HINT SOLUTION/);
   const declined = await ask(offered, 'HINT CANCEL');
   const moved = await ask(offered, 'take badge', scriptedGM);
   for (const stale of [declined.state, moved.state, { ...offered, room: 'archive' }]) {
