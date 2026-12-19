@@ -2,7 +2,7 @@
 // constant to separate writing quality from the model's interpretation.
 import { gemini } from "../backend/ai/gemini.ts";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
-import story from "../adventures/the-last-tram/adventure.json" with { type: "json" };
+import story from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 
 const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY_URL: gateway } = process.env;
 if (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai") {
@@ -42,7 +42,7 @@ for (const narrator of ["gemini-3.8-flash", "gemini-4-neon", "gemini-4-carbon"])
         }
       },
     });
-    if (turn.state.won || turn.state.rings || turn.state.fare.kind !== "initial") throw new Error("State drift");
+    if (turn.state.won || turn.state.counters.calls || turn.state.positions.token.kind !== "initial") throw new Error("State drift");
     console.log(JSON.stringify({ ...result, shown: turn.reply }));
     if (result.failure?.includes("gateway") || (result.served && result.served !== narrator)) break;
   }

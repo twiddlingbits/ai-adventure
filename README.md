@@ -2,7 +2,7 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · [Step 1](docs/build-plans/01-the-last-tram/RESULTS.md) is complete for local play. Explore a mountain station in *The Last Tram*, a short Classic adventure. The next milestone will verify hosted play and include two newcomer playtests.
+**Current status** · [Step 2A](docs/build-plans/02-short-cave/PLAN.md#2-checkpoint-2a--rebuild-the-tram-first) rebuilds *The Last Tram* on the shared Classic engine. It is a [test game](adventures/test/the-last-tram/adventure.json) for local play and private development. The [website catalog](adventures/catalog/) has no released games yet.
 
 ## Find your way around
 
@@ -13,7 +13,7 @@ AI Adventure reimagines classic text adventures and tabletop role-playing for th
 | Directory | Purpose |
 | --- | --- |
 | [engine](engine/) | Reusable game rules and Game Master logic, independent of hosting |
-| [adventures](adventures/) | Built-in stories and their playthroughs |
+| [adventures](adventures/) | Private test games and website catalog stories |
 | [authoring](authoring/) | Guides, templates and tools for adventure creators |
 | [web](web/) | Browser application |
 | [backend](backend/) | HTTP handlers and hosted integrations |
@@ -39,7 +39,7 @@ Run commands from the repository root. Use `npm run check` for type checks and `
 
 With [local Turn Zero credentials](https://turnzero.ai/cloud/guides/run-your-application-on-your-machine/) provisioned in the ignored `deploy/.env`, run `npm run dev:live`. Open [the local Gemini game](http://127.0.0.1:5174/) on this machine. Anyone with access to this computer can play while it runs. Keep the server on loopback and avoid port forwarding. This mode sends player input, relevant scene facts and recent dialogue through Turn Zero to Gemini and spends account allowance. Its 80-call limit resets when the process restarts.
 
-For a metered, synthetic playtest, run `node --env-file=deploy/.env scripts/playtest.mjs direct`. Other scenarios are `detour`, `agency`, `blocked` and `talk`. A final argument selects `full`, `hybrid` or `selective`. Use `node --env-file=deploy/.env scripts/compare-narrators.mjs` to compare the same five resolved turns across three models. Each run has a separate call limit. These are comparisons of model behavior and speed, with no guarantee of identical wording. Review the results for fairness, clues and repetition before drawing conclusions.
+For a metered, synthetic playtest, run `node --env-file=deploy/.env scripts/playtest.mjs direct`. Other scenarios are `detour`, `nine`, `clue`, `agency`, `blocked` and `talk`. The [command fixtures](adventures/test/the-last-tram/commands.json) keep the nine-turn route consistent across engine, retry and live checks. A final argument selects `full`, `hybrid` or `selective`. Use `node --env-file=deploy/.env scripts/compare-narrators.mjs` to compare the same five resolved turns across three models. Each run has a separate call limit. The playtest script permits one retry after an interpretation timeout. The browser waits for the player to retry. These are comparisons of model behavior and speed, with no guarantee of identical wording. Review the results for fairness, clues and repetition before drawing conclusions.
 
 `npm ci` also installs the [Turn Zero CLI](https://turnzero.ai/cloud/concepts/turnzero-command/) at the project's pinned version. After a build, use `npm exec -- turnzero hash --path deploy` to inspect the local package without uploading it. No global installation is needed. Review CLI updates alongside the lockfile.
 

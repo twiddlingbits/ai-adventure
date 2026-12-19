@@ -1,3 +1,4 @@
+import { testAdventure } from "../../test-adventure.ts";
 import { gameHandler, type Session } from "../../game.ts";
 import { gemini } from "../../ai/gemini.ts";
 import { postgresStore } from "../../storage/postgres.ts";
@@ -34,6 +35,7 @@ export default {
       return Response.json({ error: "Private testing is paused." }, { status: 503 });
     }
     handle ??= gameHandler({
+      adventure: testAdventure,
       store: postgresStore<Session>(APP_DATABASE_URL),
       mode: "live",
       origin: "https://" + APP_PUBLIC_HOST,

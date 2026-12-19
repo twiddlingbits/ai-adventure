@@ -6,13 +6,10 @@ import {
   type GameMaster,
   type GameState,
 } from "../engine/index.ts";
-import story from "../adventures/the-last-tram/adventure.json" with { type: "json" };
 import { TurnError } from "./failure.ts";
 import type { Store } from "./storage/index.ts";
 import type { GameRequest, GameView } from "../contracts/game.ts";
 
-const adventure = story as Adventure;
-const opening = scene(adventure, initialState(adventure));
 const uuid = () => crypto.randomUUID();
 const idPattern = /^[a-zA-Z0-9_-]{1,80}$/;
 
@@ -39,6 +36,7 @@ export interface Session {
 }
 
 interface Settings {
+  adventure: Adventure;
   store: Store<Session>;
   now?: () => number;
   origin: string;
@@ -61,7 +59,7 @@ class Failure extends Error {
 }
 
 const conflict = () => new Failure(409, "This game has changed. Refresh to see the latest turn.");
-const busy = () => new Failure(503, "The station is busy. Please retry this turn.");
+const busy = () => new Failure(503, "The game is busy. Please retry this turn.");
 const unavailable = () => new Failure(429, "The model call limit has been reached. Live play is paused.");
 
 function parseCommand(value: Record<string, unknown>): Command {
@@ -83,14 +81,16 @@ function parseCommand(value: Record<string, unknown>): Command {
   return { action, runId, revision, requestId, text };
 }
 
-function fresh(): Session {
+function fresh(adventure: Adventure): Session {
   return { runId: uuid(), state: initialState(adventure), transcript: [], receipts: [], calls: 0 };
 }
 
-function view(session: Session, revision = session.transcript.length) {
+function view(adventure: Adventure, session: Session, revision = session.transcript.length) {
+  const opening = scene(adventure, initialState(adventure));
   return {
     runId: session.runId,
     revision,
+    title: adventure.title,
     opening: opening.description,
     scene: revision ? session.receipts[revision - 1].scene : opening,
     transcript: session.transcript.slice(0, revision),
@@ -108,10 +108,13 @@ function same(a: Command, b: Command) {
 }
 
 async function submit(settings: Settings, key: string, command: Command) {
-  const { store, now = Date.now } = settings;
+  const { store, adventure, now = Date.now } = settings;
   const lease = uuid();
   const started = Date.now();
-  const reference = uuid().slice(0, 8);
+  // The browser sends a random UUID. Never log arbitrary caller-supplied text.
+  const reference = /^[a-f0-9]{8}-[a-f0-9-]{27}$/.test(command.requestId)
+    ? command.requestId.slice(0, 8)
+    : uuid().slice(0, 8);
   const diagnostic = (phase: string, category: string, recovered = false) =>
     console.info(JSON.stringify({ reference, phase, elapsedMs: Date.now() - started, category, recovered }));
   type Reserved = { ready: ReturnType<typeof view> } | { state: GameState; history: Turn[] };
@@ -119,7 +122,10 @@ async function submit(settings: Settings, key: string, command: Command) {
   // Hold a DB lock only for the reservation and commit, never during inference.
   const reservation = await store.update<Reserved>(key, (current) => {
     if (!current) throw new Failure(401, "Start a new session to continue.");
-    const send = (value: Session, revision?: number) => ({ value, result: { ready: view(value, revision) } });
+    const send = (value: Session, revision?: number) => ({
+      value,
+      result: { ready: view(adventure, value, revision) },
+    });
     if (current.restart && same(current.restart, command)) return send(current, 0);
     if (command.runId !== current.runId) throw conflict();
     if (command.action === "refresh") return send(current);
@@ -130,9 +136,10 @@ async function submit(settings: Settings, key: string, command: Command) {
       return send(current, index + 1);
     }
     if (current.transcript.length !== command.revision) throw conflict();
-    if (command.action === "restart") return send({ ...fresh(), restart: command, calls: current.calls });
+    if (command.action === "restart")
+      return send({ ...fresh(adventure), restart: command, calls: current.calls });
     if (current.pending && current.pending.expires > now()) throw busy();
-    if (view(current).scene.won) return send(current);
+    if (current.state.won) return send(current);
     if (current.transcript.length >= 80) throw new Failure(429, "Restart to begin a fresh playthrough.");
     return {
       value: { ...current, pending: { lease, expires: now() + 35_000 } },
@@ -144,12 +151,23 @@ async function submit(settings: Settings, key: string, command: Command) {
   const reserve = async () => {
     const cap = settings.maxCalls ?? 0;
     if (cap <= 0) throw unavailable();
-    await store.update(key, (session) => {
-      if (session?.pending?.lease !== lease || session.pending.expires <= now()) throw conflict();
-      if (session.calls >= 100) throw unavailable();
-      return { value: { ...session, calls: session.calls + 1 }, result: null };
-    });
-    if (!(await store.reserveCall(cap))) throw unavailable();
+    try {
+      await store.update(key, (session) => {
+        if (session?.pending?.lease !== lease || session.pending.expires <= now()) throw conflict();
+        if (session.calls >= 100) throw unavailable();
+        return { value: { ...session, calls: session.calls + 1 }, result: null };
+      });
+      if (!(await store.reserveCall(cap))) throw unavailable();
+    } catch (error) {
+      if (error instanceof Failure) throw error;
+      diagnostic("reservation", "storage");
+      throw new Failure(
+        503,
+        "The game store is unavailable. Nothing changed. Try again.",
+        reference,
+        "storage",
+      );
+    }
   };
 
   let phase: "interpretation" | "commit" = "interpretation";
@@ -166,7 +184,7 @@ async function submit(settings: Settings, key: string, command: Command) {
         transcript: [...current.transcript, { input: command.text, reply: turn.reply }],
         receipts: [...current.receipts, { command, scene: scene(adventure, turn.state) }],
       };
-      return { value: next, result: view(next) };
+      return { value: next, result: view(adventure, next) };
     });
   } catch (error) {
     // An uncertain commit may already have succeeded. Never replace its receipt.
@@ -177,12 +195,22 @@ async function submit(settings: Settings, key: string, command: Command) {
       }));
     } catch {
       diagnostic("cleanup", "storage");
-      throw new Failure(503, "We couldn't confirm your move. Retry to check the result.", reference, "uncertain_commit");
+      throw new Failure(
+        503,
+        "We couldn't confirm your move. Retry to check the result.",
+        reference,
+        "uncertain_commit",
+      );
     }
     if (error instanceof Failure) throw error;
-    const category = phase === "commit" ? "uncertain_commit" :
-      error instanceof TurnError ? error.category :
-      error instanceof Error && error.name === "InvalidProposal" ? "invalid_reply" : "gateway";
+    const category =
+      phase === "commit"
+        ? "uncertain_commit"
+        : error instanceof TurnError
+          ? error.category
+          : error instanceof Error && error.name === "InvalidProposal"
+            ? "invalid_reply"
+            : "gateway";
     diagnostic(phase, category);
     const messages: Record<string, string> = {
       model_timeout: "The Game Master took too long. Nothing changed. Try again.",
@@ -196,10 +224,12 @@ async function submit(settings: Settings, key: string, command: Command) {
 }
 
 export function gameHandler(settings: Settings) {
-  const sessionCookie = "tram_" + settings.mode;
+  const { adventure } = settings;
+  const sessionCookie = "adventure_" + settings.mode;
   // Only the local development server binds to IPv4 loopback. Hosted origins use HTTPS.
   const loopback = /^http:\/\/127\.0\.0\.1:\d+$/.test(settings.origin);
   return async (request: Request): Promise<Response> => {
+    const started = Date.now();
     const headers = new Headers({ "Cache-Control": "no-store" });
     try {
       if (request.method !== "POST") throw new Failure(405, "Use POST.");
@@ -238,13 +268,17 @@ export function gameHandler(settings: Settings) {
         const existing =
           cookie && (await settings.store.update(cookie, (current) => ({ value: current, result: current })));
         if (existing) {
-          result = view(existing);
+          result = view(adventure, existing);
         } else {
-          if (settings.mode === "live" && !loopback && (!settings.invitation || body.invite !== settings.invitation)) {
+          if (
+            settings.mode === "live" &&
+            !loopback &&
+            (!settings.invitation || body.invite !== settings.invitation)
+          ) {
             throw new Failure(401, "A private tester invitation is required.");
           }
           const key = uuid();
-          const session = fresh();
+          const session = fresh(adventure);
           await settings.store.update(key, () => ({ value: session, result: null }));
           headers.set(
             "Set-Cookie",
@@ -254,7 +288,7 @@ export function gameHandler(settings: Settings) {
               "; HttpOnly; SameSite=Strict; Path=/; Max-Age=5400" +
               (settings.origin.startsWith("https:") ? "; Secure" : ""),
           );
-          result = view(session);
+          result = view(adventure, session);
         }
       } else {
         if (!cookie) throw new Failure(401, "Session expired. Reload to start again.");
@@ -264,8 +298,23 @@ export function gameHandler(settings: Settings) {
     } catch (error) {
       if (!(error instanceof Failure) && !(error instanceof SyntaxError)) {
         const reference = uuid().slice(0, 8);
-        console.info(JSON.stringify({ reference, phase: "storage", elapsedMs: 0, category: "storage", recovered: false }));
-        return Response.json({ error: "We couldn't confirm your move. Retry to check the result.", reference, category: "storage" }, { status: 503, headers });
+        console.info(
+          JSON.stringify({
+            reference,
+            phase: "storage",
+            elapsedMs: Date.now() - started,
+            category: "storage",
+            recovered: false,
+          }),
+        );
+        return Response.json(
+          {
+            error: "We couldn't confirm your move. Retry to check the result.",
+            reference,
+            category: "storage",
+          },
+          { status: 503, headers },
+        );
       }
       const failure =
         error instanceof Failure
@@ -273,7 +322,13 @@ export function gameHandler(settings: Settings) {
           : error instanceof SyntaxError
             ? new Failure(400, "Invalid request.")
             : busy();
-      return Response.json({ error: failure.message, ...(failure.reference ? { reference: failure.reference, category: failure.category } : {}) }, { status: failure.status, headers });
+      return Response.json(
+        {
+          error: failure.message,
+          ...(failure.reference ? { reference: failure.reference, category: failure.category } : {}),
+        },
+        { status: failure.status, headers },
+      );
     }
   };
 }

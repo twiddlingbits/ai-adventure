@@ -10,6 +10,7 @@ export type GameRequest =
     };
 
 export interface GameView {
+  title: string;
   opening: string;
   runId: string;
   revision: number;

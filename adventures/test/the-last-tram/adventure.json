@@ -1,0 +1,363 @@
+{
+  "formatVersion": 1,
+  "id": "the-last-tram",
+  "contentVersion": 2,
+  "title": "The Last Tram",
+  "mode": "Classic",
+  "premise": "You're a traveler in a mountain tram station trying to get home.",
+  "voice": "Dry, observant and helpful. Keep replies short and lead with what just happened.",
+  "banter": {
+    "voice": "An unseen heckler across the ravine. A wry retort, never a helpful attendant.",
+    "prefix": "A distant voice calls back",
+    "fallback": "The valley answers with an unhelpful laugh."
+  },
+  "startRoom": "waiting-room",
+  "counters": [
+    {
+      "id": "calls",
+      "limit": 2
+    }
+  ],
+  "objectives": {
+    "start": "Call and board the last tram",
+    "when": [
+      {
+        "if": [
+          {
+            "complete": "calls"
+          }
+        ],
+        "text": "Board the tram"
+      }
+    ],
+    "won": "Journey complete"
+  },
+  "rooms": [
+    {
+      "id": "waiting-room",
+      "name": "Waiting room",
+      "description": "You're alone in the waiting room of a mountain tram station.",
+      "details": [
+        {
+          "if": [
+            {
+              "complete": "calls",
+              "not": true
+            }
+          ],
+          "text": "Outside, the last tram sits across a ravine."
+        },
+        {
+          "if": [
+            {
+              "complete": "calls"
+            }
+          ],
+          "text": "Outside, the last tram waits at the platform."
+        },
+        {
+          "text": "A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM."
+        }
+      ],
+      "departed": "The ravine is quiet again.",
+      "approach": "The platform door stands open to the east.",
+      "routes": [
+        {
+          "id": "east",
+          "to": "platform",
+          "label": "East to platform",
+          "aliases": [
+            "east",
+            "e",
+            "platform",
+            "outside"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "name": "Platform",
+      "description": "The platform hangs over a steep ravine.",
+      "details": [
+        {
+          "if": [
+            {
+              "complete": "calls",
+              "not": true
+            }
+          ],
+          "text": "The last tram sits across the gorge."
+        },
+        {
+          "if": [
+            {
+              "complete": "calls"
+            }
+          ],
+          "text": "The last tram waits at the platform with its doors open."
+        },
+        {
+          "text": "A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it."
+        },
+        {
+          "if": [
+            {
+              "inside": "token",
+              "container": "box"
+            },
+            {
+              "complete": "calls",
+              "not": true
+            }
+          ],
+          "text": "The signal box has accepted the fare and the bell is ready."
+        }
+      ],
+      "departed": "The last tram has left the station.",
+      "approach": "The waiting room is west.",
+      "routes": [
+        {
+          "id": "west",
+          "to": "waiting-room",
+          "label": "West to waiting room",
+          "aliases": [
+            "west",
+            "w",
+            "waiting room",
+            "inside",
+            "back"
+          ]
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "bench",
+      "name": "Bench",
+      "aliases": [
+        "seat"
+      ],
+      "room": "waiting-room",
+      "examination": "The slats are worn smooth by people waiting for a ride home."
+    },
+    {
+      "id": "notice",
+      "name": "Notice",
+      "aliases": [
+        "sign",
+        "noticeboard"
+      ],
+      "room": "waiting-room",
+      "examination": "OUT OF HOURS — SIGNAL FROM THE PLATFORM."
+    },
+    {
+      "id": "token",
+      "name": "Brass token",
+      "aliases": [
+        "token",
+        "coin",
+        "fare"
+      ],
+      "room": "waiting-room",
+      "examination": "The brass token bears a tiny tram emblem.",
+      "fact": "The brass token bears a tiny tram emblem.",
+      "portable": true,
+      "initialDescription": "A brass token glints beneath the bench.",
+      "possibility": [
+        {
+          "if": [
+            {
+              "near": "box"
+            }
+          ],
+          "text": "The slot and token look about the same size."
+        }
+      ]
+    },
+    {
+      "id": "box",
+      "name": "Signal box",
+      "aliases": [
+        "box",
+        "slot",
+        "brass slot",
+        "lettering",
+        "writing",
+        "inscription",
+        "words"
+      ],
+      "room": "platform",
+      "examination": "A tiny tram emblem is stamped above the round brass slot. Below it, an inscription reads:",
+      "fact": "A tiny tram emblem is stamped above the slot on the signal box.",
+      "clue": "One fare. Two rings.",
+      "possibility": [
+        {
+          "if": [
+            {
+              "near": "token"
+            }
+          ],
+          "text": "The slot and token look about the same size."
+        }
+      ]
+    },
+    {
+      "id": "bell",
+      "name": "Bell",
+      "aliases": [
+        "chime",
+        "mechanism"
+      ],
+      "room": "platform",
+      "examination": "The bell is fixed beside the signal box. Its handle is cold enough to make you reconsider gloves.",
+      "cue": {
+        "if": [
+          {
+            "partial": "calls"
+          },
+          {
+            "unread": "box"
+          }
+        ],
+        "text": "A glint catches your eye on the tiny lettering beneath the slot."
+      }
+    },
+    {
+      "id": "tram",
+      "name": "Last tram",
+      "aliases": [
+        "tram",
+        "car",
+        "cable car"
+      ],
+      "room": "platform",
+      "examination": "The tram is still across the gorge.",
+      "status": [
+        {
+          "if": [
+            {
+              "complete": "calls"
+            }
+          ],
+          "text": "The tram is at the platform, its doors open."
+        },
+        {
+          "if": [
+            {
+              "complete": "calls",
+              "not": true
+            }
+          ],
+          "text": "The tram is stationary on the far side of the gorge."
+        }
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "insert",
+      "label": "pay",
+      "target": "box",
+      "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
+      "aliases": [
+        "pay",
+        "insert",
+        "deposit",
+        "feed",
+        "slot",
+        "slide",
+        "put"
+      ],
+      "remote": "There is nowhere to pay here.",
+      "requires": [
+        {
+          "if": {
+            "inside": "token",
+            "container": "box",
+            "not": true
+          },
+          "otherwise": "The signal box already holds your fare."
+        }
+      ],
+      "effect": {
+        "type": "store",
+        "item": "token",
+        "implicit": ["pay", "pay now", "pay the fare", "pay my fare"],
+        "missing": "You have no fare to put in the slot.",
+        "rejected": "The signal box only has a round slot.",
+        "success": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
+      }
+    },
+    {
+      "id": "ring",
+      "label": "ring the bell",
+      "verbatim": true,
+      "target": "bell",
+      "meaning": "Sound the bell. Count only the strikes requested now.",
+      "aliases": [
+        "ring",
+        "ding",
+        "sound",
+        "give it a ding",
+        "give it two dings",
+        "another ding"
+      ],
+      "remote": "There is nothing you can ring there.",
+      "requires": [
+        {
+          "if": {
+            "inside": "token",
+            "container": "box"
+          },
+          "otherwise": "The bell gives a dry click. Beside it, the round brass slot is empty."
+        },
+        {
+          "if": {
+            "complete": "calls",
+            "not": true
+          },
+          "otherwise": "The tram is already here."
+        }
+      ],
+      "effect": {
+        "type": "advance",
+        "counter": "calls",
+        "progress": "The note fades. Across the gorge, the tram hasn't moved.",
+        "complete": "The tram glides up to the platform and opens its doors."
+      }
+    },
+    {
+      "id": "board",
+      "label": "board the tram",
+      "target": "tram",
+      "meaning": "Get aboard the tram.",
+      "aliases": [
+        "board",
+        "hop aboard",
+        "climb aboard",
+        "climb on",
+        "get on",
+        "get aboard",
+        "get in",
+        "step aboard",
+        "step onto",
+        "embark"
+      ],
+      "remote": "There is nothing you can board here.",
+      "requires": [
+        {
+          "if": {
+            "complete": "calls"
+          },
+          "otherwise": "The tram is still across the ravine. You need it at the platform before you can board."
+        }
+      ],
+      "effect": {
+        "type": "finish",
+        "ending": "You step aboard. The doors fold shut and the tram carries you out over the ravine toward home."
+      }
+    }
+  ]
+}

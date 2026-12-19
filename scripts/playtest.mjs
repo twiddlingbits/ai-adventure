@@ -1,17 +1,14 @@
 // Explicit opt-in. Synthetic play only, never replay player transcripts.
 import { gemini } from "../backend/ai/gemini.ts";
 import { initialState, play, scene, scriptedGM } from "../engine/index.ts";
-import story from "../adventures/the-last-tram/adventure.json" with { type: "json" };
+import story from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 
+import commands from "../adventures/test/the-last-tram/commands.json" with { type: "json" };
+const { nine, direct } = commands;
 const routes = {
-  direct: [
-    "Fish the coin out from under the bench.",
-    "Head out to the platform.",
-    "Inspect the box.",
-    "Pay with the brass token.",
-    "Ring the bell twice.",
-    "Hop aboard.",
-  ],
+  nine,
+  clue: [...nine.slice(0, 6), "inspect the bell", "What does that writing say?", ...nine.slice(7)],
+  direct,
   detour: [
     "go east",
     "ring the bell",
@@ -53,17 +50,20 @@ if (
   !process.env.TURNZERO_CLOUD_APP_TOKEN ||
   process.env.TURNZERO_CLOUD_GATEWAY_URL !== "https://turnzero.ai"
 ) {
-  throw new Error("Use a provisioned local environment and choose direct, detour, blocked, talk or agency.");
+  throw new Error(
+    "Use a provisioned local environment and choose direct, detour, nine, clue, blocked, talk or agency.",
+  );
 }
 const history = [];
 let state = initialState(story);
-let calls = 0;
+let calls = 0,
+  retries = 0;
 for (const text of routes[route]) {
   const gm = gemini({
     gateway: process.env.TURNZERO_CLOUD_GATEWAY_URL,
     token: process.env.TURNZERO_CLOUD_APP_TOKEN,
     reserve: async () => {
-      if (++calls > 2 * routes[route].length) throw new Error("Call limit");
+      if (++calls > 2 * routes[route].length + 1) throw new Error("Call limit");
     },
     history,
     observe: (measurement) => console.log(JSON.stringify(measurement)),
@@ -80,11 +80,33 @@ for (const text of routes[route]) {
           narrate: (input) => (input.conversational ? gm.narrate(input) : Promise.resolve(null)),
         };
   const before = performance.now();
-  const turn = await play(story, state, text, selected);
+  let turn;
+  try {
+    turn = await play(story, state, text, selected);
+  } catch (error) {
+    // The comparison harness can replay one failed interpretation from the
+    // unchanged position. Never retry a resolved action or a storage failure.
+    if (error.category !== "model_timeout" || retries++ > 0) throw error;
+    console.log("retry-timeout", history.length + 1);
+    turn = await play(story, state, text, selected);
+  }
   console.log("turn-ms", Math.round(performance.now() - before));
   state = turn.state;
   history.push({ input: text, reply: turn.reply });
   console.log(text, "→", turn.reply);
+  if (route === "nine" || route === "clue") {
+    const n = history.length;
+    const read = route === "clue" && n >= 8;
+    const expected = n < 6 ? 0 : n < routes[route].length - 1 ? 1 : 2;
+    if (
+      state.counters.calls !== expected ||
+      state.clues.includes("box") !== read ||
+      (n >= 2 && n <= 4) !== (state.positions.token.kind === "held") ||
+      (!read && turn.reply.includes("One fare. Two rings."))
+    ) {
+      throw new Error("Unexpected state or inscription at turn " + n);
+    }
+  }
   if (
     route === "agency" &&
     history.length >= 3 &&
@@ -93,10 +115,17 @@ for (const text of routes[route]) {
   ) {
     throw new Error("A question or quote spent the token.");
   }
-  if (route === "blocked" && history.length <= 4 && (state.fare.kind !== "held" || state.won || state.rings)) {
+  if (
+    route === "blocked" &&
+    history.length <= 4 &&
+    (state.positions.token.kind !== "held" || state.won || state.counters.calls)
+  ) {
     throw new Error("Failed action changed state.");
   }
-  if (route === "talk" && (state.won || state.room !== story.startRoom || state.fare.kind !== "initial")) {
+  if (
+    route === "talk" &&
+    (state.won || state.room !== story.startRoom || state.positions.token.kind !== "initial")
+  ) {
     throw new Error("Conversation changed the game.");
   }
 }

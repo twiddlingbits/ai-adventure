@@ -42,6 +42,8 @@ For the tram, try these replies at different moments.
 - **Asked whether the tram is moving.** “No. It's still on the far side.”
 - **Looking more closely at the mechanism.** “The paint has worn away beneath the slot, exposing a line of lettering.”
 
+**Check the entire response.** A fair description of the fading note can be undone by an extra sentence like “A single chime won’t tempt it across.” For a sensitive Classic interaction, the author can keep the response exact. Try the first ring without reading the clue, then ask whether the tram is moving. The first reply should give evidence and the second should answer once. Neither should recommend the next move.
+
 Each reply serves a different purpose. Let the player decide what to try. Give a curious player room to experiment. If they succeed without seeing the clue, honor the solution unless learning that information is itself an explicit requirement.
 
 ## 4. Distinguish thinking from being stuck
@@ -81,3 +83,20 @@ For each essential puzzle, return a short design note that answers these questio
 5. How could a stuck player get a little help, decline it or return later? What makes this fair at the creator's chosen difficulty?
 
 Play once following the clues, once missing the obvious one and once with a plausible wrong theory. Record what changed the player's mind, which attempts led nowhere, whether help came too early and whether the solution felt earned. If a player wins by luck, also test someone who stops at the same obstacle. **A win proves there is a path. It does not prove a player can find it.**
+
+## 7. Run evaluations against the draft
+
+Before revising a puzzle, write down what the creator wants the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
+
+| Try this | Check this |
+| --- | --- |
+| Follow the instructions exactly as a player would. | Does the promised result occur? If the inscription says two rings and the mechanism needs three, flag the disagreement even if guessing a third ring wins. |
+| Miss the clue. Stop after one paid ring. Inspect the mechanism, read the writing and return later. | There is a lead to investigate. The clue is accurate. Looking and travelling preserve the first ring. The extra glint appears just once. |
+| Branch from the same position. Try “Pay”, “Could I pay?”, “I say ‘pay’” and “Pay with a card”. | Only the first spends the token. Compare inventory, the actual reply and what the player has learned. |
+| Try a near miss for each broad action alias, such as “give it a rest” alongside “give it two dings”. | Only the intentional signal should advance the count. Require enough of a phrase to distinguish the two. |
+| Try a creative shortcut and a plausible mistake. | In Classic, respect the written constraints. In Adaptive, allow another valid method when the goal permits it. Test the consequences later, such as climbing the hill with a lid tied shut. |
+| Leave, restore or undo where supported, then try again. | Check ownership, memories, clues and the ending. A restored ally should know only what they witnessed on this path. |
+
+Use the [test environment for the current step](../GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft). Report which cases actually ran. A paper review is useful when the assistant cannot run the game. Label it as a review. Use offline checks for rules and recovery. With permission and a budget, try natural paraphrases, a typo and a follow-up through the live model. Read the replies together for tone, accidental hints, repetition and contradictions. Compare meaning, reserving exact matches for required wording.
+
+Give the creator the shortest failing example, what they intended, what happened and a suggested change. After a fix, rerun the example and earlier successes. Keep open questions visible. A fresh player without the answer can tell you whether the lettering caught their eye and whether finding it felt rewarding.

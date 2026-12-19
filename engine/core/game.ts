@@ -1,15 +1,22 @@
-import { validateAdventure } from '../format/adventure.ts';
-import type { Adventure, AdventureObject, Room } from '../format/adventure.ts';
+import {
+  validateAdventure,
+  type Adventure,
+  type AdventureObject,
+  type Condition,
+  type Detail,
+} from '../format/adventure.ts';
 import type { Action, Briefing, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
 
-type FarePosition = { kind: 'initial' | 'held' | 'spent' } | { kind: 'floor'; room: string };
+type Position = { kind: 'initial' | 'held' } | { kind: 'floor'; room: string } | { kind: 'inside'; container: string };
 
 export interface GameState {
   room: string;
-  fare: FarePosition;
-  rings: number;
+  positions: Record<string, Position>;
+  counters: Record<string, number>;
+  visits: Record<string, number>;
   won: boolean;
   clues: string[];
+  cues: string[];
   focus: string | null;
   pending: Action[];
 }
@@ -20,184 +27,280 @@ interface Turn {
   reply: string;
 }
 
-export function initialState(adventure: Adventure): GameState {
-  validateAdventure(adventure);
-  return { room: adventure.startRoom, fare: { kind: 'initial' }, rings: 0, won: false, clues: [], focus: null, pending: [] };
-}
-
-function roomOf(adventure: Adventure, state: GameState): Room {
-  return adventure.rooms.find(room => room.id === state.room)!;
-}
-
-function objectById(adventure: Adventure, id: string): AdventureObject {
-  return adventure.objects.find(object => object.id === id)!;
-}
-
-function hasArrived(adventure: Adventure, state: GameState): boolean {
-  return state.rings >= adventure.signal.threshold;
-}
-
-export function narrationFacts(adventure: Adventure, state: GameState): NarrationInput['facts'] {
-  const arrived = hasArrived(adventure, state) && !state.won;
+export function initialState(a: Adventure): GameState {
+  validateAdventure(a);
   return {
-    fareHeld: state.fare.kind === 'held',
-    farePaid: state.fare.kind === 'spent',
-    arrived,
-    canBoard: arrived && state.room === objectById(adventure, adventure.departure.object).room,
+    room: a.startRoom,
+    visits: { [a.startRoom]: 1 },
+    positions: Object.fromEntries(a.objects.map((o) => [o.id, { kind: 'initial' as const }])),
+    counters: Object.fromEntries(a.counters.map((c) => [c.id, 0])),
+    won: false,
+    clues: [],
+    cues: [],
+    focus: null,
+    pending: [],
   };
 }
 
-function isVisible(adventure: Adventure, state: GameState, object: AdventureObject): boolean {
-  if (object.id !== adventure.fare.item) return object.room === state.room;
-  switch (state.fare.kind) {
-    case 'held': return true;
-    case 'initial': return object.room === state.room;
-    case 'floor': return state.fare.room === state.room;
-    case 'spent': return false;
+function visible(a: Adventure, s: GameState, id: string) {
+  const p = s.positions[id];
+  switch (p.kind) {
+    case 'initial':
+      return a.objects.find((o) => o.id === id)!.room === s.room;
+    case 'floor':
+      return p.room === s.room;
+    case 'held':
+      return true;
+    case 'inside':
+      return false; // The only storage operation so far is irreversible.
   }
 }
 
-export function scene(adventure: Adventure, state: GameState): Scene {
-  const room = roomOf(adventure, state);
-  const item = objectById(adventure, adventure.fare.item);
-  const arrived = hasArrived(adventure, state);
-  let fareDetail: string | undefined;
-  if (isVisible(adventure, state, item)) {
-    if (state.fare.kind === 'initial') fareDetail = adventure.fare.initialDescription;
-    if (state.fare.kind === 'floor') fareDetail = `On the floor lies the ${item.name.toLowerCase()}.`;
+function limit(a: Adventure, id: string) {
+  return a.counters.find((c) => c.id === id)!.limit;
+}
+
+function holds(a: Adventure, s: GameState, c: Condition) {
+  let result: boolean;
+  if ('inside' in c) {
+    const p = s.positions[c.inside];
+    result = p.kind === 'inside' && p.container === c.container;
+  } else if ('complete' in c) result = s.counters[c.complete] === limit(a, c.complete);
+  else if ('partial' in c) result = s.counters[c.partial] > 0 && s.counters[c.partial] < limit(a, c.partial);
+  else if ('near' in c) result = visible(a, s, c.near);
+  else result = !s.clues.includes(c.unread);
+  return c.not ? !result : result;
+}
+
+function details(a: Adventure, s: GameState, entries: Detail[] = []) {
+  return entries.filter((d) => !d.if || d.if.every((c) => holds(a, s, c))).map((d) => d.text);
+}
+
+export function scene(a: Adventure, s: GameState): Scene {
+  const room = a.rooms.find((r) => r.id === s.room)!;
+  const inventory: string[] = [];
+  const scenery: string[] = [];
+  for (const o of a.objects) {
+    if (!visible(a, s, o.id)) continue;
+    switch (s.positions[o.id].kind) {
+      case 'held':
+        inventory.push(o.name);
+        break;
+      case 'initial':
+        if (o.initialDescription) scenery.push(o.initialDescription);
+        else if (o.portable) scenery.push(`You see a ${o.name.toLowerCase()}.`);
+        break;
+      case 'floor':
+        scenery.push(`On the floor lies the ${o.name.toLowerCase()}.`);
+        break;
+    }
   }
-  const paidDetail = state.fare.kind === 'spent' && !arrived && room.id === objectById(adventure, adventure.fare.slot).room
-    ? adventure.fare.paidDetail : undefined;
-  const view = state.won ? room.view?.departed : arrived ? room.view?.docked : room.view?.distant;
+  const view = s.won && room.departed ? [room.departed] : [...details(a, s, room.details), ...scenery, room.approach];
   return {
     location: room.name,
-    description: [room.description, view, room.details, fareDetail, paidDetail, room.approach]
-      .filter(Boolean).join(' '),
-    exits: room.routes.map(route => route.label),
-    inventory: state.fare.kind === 'held' ? [item.name] : [],
-    objective: state.won ? adventure.objectives.won : arrived ? adventure.objectives.arrived : adventure.objectives.start,
-    won: state.won,
+    description: [room.description, ...view].filter(Boolean).join(' '),
+    exits: room.routes.map((route) => route.label),
+    inventory,
+    objective: s.won ? a.objectives.won : (details(a, s, a.objectives.when)[0] ?? a.objectives.start),
+    won: s.won,
   };
 }
 
-export function briefing(adventure: Adventure, state: GameState): Briefing {
-  const objects = adventure.objects.filter(object => isVisible(adventure, state, object))
-    .map(({ id, name, aliases, actions }) => ({ id, name, aliases: [...aliases], actions: [...actions] }));
+export function briefing(a: Adventure, s: GameState): Briefing {
+  const objects = a.objects
+    .filter((o) => visible(a, s, o.id))
+    .map((o) => ({
+      id: o.id,
+      name: o.name,
+      aliases: [...o.aliases],
+      portable: !!o.portable,
+      status: details(a, s, o.status)[0],
+    }));
+  const actions: Briefing['actions'] = a.interactions.map((action) => {
+    const { id, aliases, label, target, meaning, effect, requires } = action;
+    // Only the public verb vocabulary is needed to reject a remote attempt.
+    const local = visible(a, s, target);
+    const available =
+      local &&
+      !s.won &&
+      requires.every((rule) => holds(a, s, rule.if)) &&
+      (effect.type !== 'store' || s.positions[effect.item].kind === 'held') &&
+      (effect.type !== 'advance' || s.counters[effect.counter] < limit(a, effect.counter));
+    return {
+      id,
+      aliases: [...aliases],
+      available,
+      label: local ? label : id,
+      meaning: local ? meaning : 'No target here.',
+      target: local ? target : undefined,
+      argument: effect.type === 'store' ? 'item' : effect.type === 'advance' ? 'count' : undefined,
+    };
+  });
   return {
-    premise: adventure.premise,
-    voice: adventure.voice,
-    mode: adventure.mode,
-    scene: scene(adventure, state),
+    premise: a.premise,
+    voice: a.voice,
+    mode: a.mode,
+    scene: scene(a, s),
     objects,
-    routes: roomOf(adventure, state).routes.map(({ id, label, aliases }) => ({ id, label, aliases: [...aliases] })),
-    focus: objects.some(object => object.id === state.focus) ? state.focus : null,
-    knownClues: state.clues.flatMap(id => {
-      const { clue, fact } = objectById(adventure, id);
-      return [fact, clue].filter((value): value is string => Boolean(value));
-    }),
-    pending: state.pending.map(option => ({ ...option })),
+    actions,
+    visit: s.visits[s.room],
+    routes: a.rooms
+      .find((r) => r.id === s.room)!
+      .routes.map(({ id, label, aliases }) => ({ id, label, aliases: [...aliases] })),
+    focus: objects.some((o) => o.id === s.focus) ? s.focus : null,
+    knownClues: a.objects
+      .filter((o) => s.clues.includes(o.id))
+      .flatMap((o) => [o.fact, o.clue].filter((value): value is string => Boolean(value))),
+    pending: s.pending.map((option) => ({ ...option })),
   };
 }
 
-export function actionLabel(adventure: Adventure, action: Action): string {
-  const target = action.target && objectById(adventure, action.target);
-  if (action.verb === 'insert') return 'pay';
-  if (action.verb === 'move') return adventure.rooms.flatMap(room => room.routes).find(route => route.id === action.target)?.label ?? 'move';
+export function narrationFacts(before: Briefing, after: Briefing): NarrationInput['facts'] {
+  const changed: string[] = [],
+    unchanged: string[] = [];
+  for (const key of ['location', 'inventory', 'objective', 'won'] as const) {
+    const from = JSON.stringify(before.scene[key]),
+      to = JSON.stringify(after.scene[key]);
+    if (from === to) unchanged.push(`${key}: ${to}`);
+    else changed.push(`${key}: ${from} → ${to}`);
+  }
+  for (const action of after.actions) {
+    if (!action.target) continue;
+    const list = before.actions.some((b) => b.id === action.id && b.available === action.available)
+      ? unchanged
+      : changed;
+    list.push(`${action.label}: ${action.available ? 'available' : 'unavailable'}`);
+  }
+  return { changed, unchanged };
+}
+
+export function actionLabel(a: Adventure, action: Action): string {
+  const label = a.interactions.find((i) => i.id === action.verb)?.label;
+  if (label) return label;
+  if (action.verb === 'move')
+    return a.rooms.flatMap((r) => r.routes).find((r) => r.id === action.target)?.label ?? 'move';
+  const target = a.objects.find((o) => o.id === action.target);
   return target ? `${action.verb} the ${target.name.toLowerCase()}` : action.verb;
 }
 
-export function checkTargets(adventure: Adventure, proposal: Proposal): void {
-  function check(id: string | undefined, route = false): void {
-    if (!id) return;
-    const exists = route ? adventure.rooms.some(room => room.routes.some(exit => exit.id === id)) : objectById(adventure, id);
-    if (!exists) throw new Error('The Game Master named an unknown target.');
-  }
-  if (proposal.kind === 'clarify') {
-    for (const option of proposal.options) checkTargets(adventure, option);
-  } else if (proposal.kind === 'action') {
-    check(proposal.target, proposal.verb === 'move');
-    check(proposal.item);
-  } else if (proposal.kind === 'question') {
-    check(proposal.target);
-  }
+function examine(a: Adventure, s: GameState, object: AdventureObject): Turn {
+  const cue = object.cue && !s.cues.includes(object.id) && details(a, s, [object.cue])[0];
+  const learned = (object.clue || object.fact) && !s.clues.includes(object.id);
+  return {
+    outcome: 'observed',
+    state: {
+      ...s,
+      focus: object.id,
+      cues: cue ? [...s.cues, object.id] : s.cues,
+      clues: learned ? [...s.clues, object.id] : s.clues,
+    },
+    reply: [details(a, s, object.status)[0] ?? object.examination, object.clue, cue].filter(Boolean).join(' '),
+  };
 }
 
-function examine(state: GameState, object: AdventureObject): Turn {
-  const clues = (object.clue || object.fact) && !state.clues.includes(object.id) ? [...state.clues, object.id] : state.clues;
-  return { outcome: 'observed', state: { ...state, focus: object.id, clues }, reply: [object.examination, object.clue].filter(Boolean).join(' ') };
-}
-
-export function resolve(adventure: Adventure, previous: GameState, proposal: Proposal): Turn {
-  checkTargets(adventure, proposal);
-  const state = { ...previous, pending: [] };
-  const room = roomOf(adventure, state);
-  const item = objectById(adventure, adventure.fare.item);
-  const slot = objectById(adventure, adventure.fare.slot);
-  const signal = objectById(adventure, adventure.signal.object);
-  const departure = objectById(adventure, adventure.departure.object);
-  const target = 'target' in proposal && proposal.target ? objectById(adventure, proposal.target) : undefined;
-  const visible = target && isVisible(adventure, state, target);
-  const answer = (outcome: Turn['outcome'], reply: string, changes?: Partial<GameState>): Turn =>
-    ({ outcome, state: changes ? { ...state, ...changes } : state, reply });
+export function resolve(a: Adventure, previous: GameState, proposal: Proposal): Turn {
+  const s: GameState = { ...previous, pending: [] };
+  const room = a.rooms.find((r) => r.id === s.room)!;
+  const target = 'target' in proposal ? a.objects.find((o) => o.id === proposal.target) : undefined;
+  const nearby = target && visible(a, s, target.id) ? target : undefined;
+  const answer = (outcome: Turn['outcome'], reply: string, changes?: Partial<GameState>): Turn => ({
+    outcome,
+    state: changes ? { ...s, ...changes } : s,
+    reply,
+  });
+  const transfer = (id: string, position: Position) => ({ ...s.positions, [id]: position });
 
   switch (proposal.kind) {
-    case 'clarify':
-      return answer('clarify', `Which do you want to try first? ${proposal.options.map((option, index) => `${index + 1}. ${actionLabel(adventure, option)}`).join(' · ')}`,
-        { pending: proposal.options.map(option => ({ ...option })) });
-    case 'cancel': return answer('cancelled', 'All right. What do you do?');
-    case 'unsupported': return answer('no_action', 'You can try looking around or tell me what you want to do here.');
-    case 'question':
-      if (target && !visible) return answer('blocked', 'You cannot see that from here.');
-      if (proposal.topic === 'inspect' && target?.actions.includes('examine')) return examine(state, target);
-      if (proposal.topic === 'possibility' && room.id === slot.room &&
-          (target?.id === slot.id || target?.id === item.id) && isVisible(adventure, state, item)) {
-        return answer('observed', adventure.fare.fit);
+    case 'clarify': {
+      const options = proposal.options;
+      if (
+        options.some(
+          (option) =>
+            option.target &&
+            !(option.verb === 'move' ? room.routes.some((r) => r.id === option.target) : visible(a, s, option.target)),
+        )
+      ) {
+        return answer('blocked', 'You cannot see that from here.');
       }
-      if (proposal.topic === 'inspect') return answer('observed', scene(adventure, state).description);
+      return answer(
+        'clarify',
+        `Which do you want to try first? ${options.map((opt, i) => `${i + 1}. ${actionLabel(a, opt)}`).join(' · ')}`,
+        { pending: options.map((option) => ({ ...option })) },
+      );
+    }
+    case 'cancel':
+      return answer('cancelled', 'All right. What do you do?');
+    case 'unsupported':
+      return answer('no_action', 'An imaginative suggestion. Nothing happens.');
+    case 'question': {
+      if (target && !nearby) return answer('blocked', 'You cannot see that from here.');
+      if (proposal.topic === 'inspect' && nearby) return examine(a, s, nearby);
+      const response =
+        details(a, s, nearby?.status)[0] ?? (proposal.topic === 'possibility' && details(a, s, nearby?.possibility)[0]);
+      if (response) return answer('observed', response);
+      if (proposal.topic === 'inspect') return answer('observed', scene(a, s).description);
+      if (nearby && proposal.topic === 'visibility')
+        return answer('observed', `You can see the ${nearby.name.toLowerCase()} here.`);
       return answer('no_action', 'You can look around or examine something nearby.');
+    }
+  }
+  switch (proposal.verb) {
+    case 'look':
+      return answer('observed', scene(a, s).description);
+    case 'examine':
+      return nearby ? examine(a, s, nearby) : answer('clarify', 'What do you want to examine here?');
+    case 'move': {
+      const route = room.routes.find((exit) => exit.id === proposal.target);
+      if (!route) return answer('blocked', 'There is no exit that way from here.');
+      const visits = { ...s.visits, [route.to]: (s.visits[route.to] ?? 0) + 1 };
+      const next = { ...s, room: route.to, visits, focus: null };
+      return { outcome: 'succeeded', state: next, reply: scene(a, next).description };
+    }
+    case 'take': {
+      if (!target) return answer('clarify', 'What do you want to take?');
+      const p = s.positions[target.id];
+      if (p.kind === 'inside' && visible(a, s, p.container)) return answer('blocked', 'That is out of reach.');
+      if (!nearby) return answer('blocked', 'You cannot reach that from here.');
+      if (!target.portable) return answer('blocked', `The ${target.name.toLowerCase()} stays where it is.`);
+      if (p.kind === 'held') return answer('blocked', `You already have the ${target.name.toLowerCase()}.`);
+      return answer('succeeded', `You take the ${target.name.toLowerCase()}.`, {
+        positions: transfer(target.id, { kind: 'held' }),
+        focus: target.id,
+      });
+    }
+    case 'drop':
+      if (!target || s.positions[target.id].kind !== 'held') return answer('blocked', 'You are not holding that.');
+      return answer('succeeded', `You drop the ${target.name.toLowerCase()} onto the floor.`, {
+        positions: transfer(target.id, { kind: 'floor', room: s.room }),
+        focus: target.id,
+      });
   }
 
-  switch (proposal.verb) {
-    case 'look': return answer('observed', scene(adventure, state).description);
-    case 'examine':
-      return visible && target.actions.includes('examine') ? examine(state, target) : answer('clarify', 'What do you want to examine here?');
-    case 'move': {
-      const route = room.routes.find(exit => exit.id === proposal.target);
-      if (!route) return answer('blocked', 'There is no exit that way from here.');
-      const next = { ...state, room: route.to, focus: null };
-      return { outcome: 'succeeded', state: next, reply: scene(adventure, next).description };
+  const action = a.interactions.find((i) => i.id === proposal.verb)!;
+  const { effect, target: focus } = action;
+  if (!visible(a, s, focus)) return answer('blocked', action.remote);
+  if (target && target.id !== focus) return answer('blocked', 'You cannot do that there.');
+  const failed = action.requires.find((rule) => !holds(a, s, rule.if));
+  if (failed) return answer('blocked', failed.otherwise, { focus });
+  switch (effect.type) {
+    case 'store':
+      if (proposal.item && proposal.item !== effect.item) return answer('blocked', effect.rejected);
+      if (s.positions[effect.item].kind !== 'held') return answer('blocked', effect.missing);
+      return answer('succeeded', effect.success, {
+        positions: transfer(effect.item, { kind: 'inside', container: focus }),
+        focus,
+      });
+    case 'advance': {
+      const old = s.counters[effect.counter];
+      const max = limit(a, effect.counter);
+      if (old === max) return answer('blocked', 'That has already happened.');
+      const value = old + Math.min(proposal.count ?? 1, max - old);
+      return answer('succeeded', value === max ? effect.complete : effect.progress, {
+        counters: { ...s.counters, [effect.counter]: value },
+        focus,
+      });
     }
-    case 'take':
-      if (!target) return answer('clarify', 'What do you want to take?');
-      if (target.id === item.id && state.fare.kind === 'spent' && room.id === slot.room) {
-        return answer('blocked', `The ${item.name.toLowerCase()} is inside the ${slot.name.toLowerCase()} and out of reach.`);
-      }
-      if (!visible) return answer('blocked', 'You cannot reach that from here.');
-      if (target.id !== item.id || !target.actions.includes('take')) return answer('blocked', `The ${target.name.toLowerCase()} stays where it is.`);
-      if (state.fare.kind === 'held') return answer('blocked', `You already have the ${item.name.toLowerCase()}.`);
-      return answer('succeeded', `You take the ${item.name.toLowerCase()}.`, { fare: { kind: 'held' }, focus: item.id });
-    case 'drop':
-      if (target?.id !== item.id || state.fare.kind !== 'held') return answer('blocked', 'You are not holding that.');
-      return answer('succeeded', `You drop the ${item.name.toLowerCase()} onto the floor.`, { fare: { kind: 'floor', room: room.id }, focus: item.id });
-    case 'insert':
-      if (room.id !== slot.room) return answer('blocked', 'There is nowhere to pay here.');
-      if (proposal.target && proposal.target !== slot.id) return answer('blocked', 'You cannot pay there.');
-      if (proposal.item && proposal.item !== item.id) return answer('blocked', `The ${slot.name.toLowerCase()} only has a round slot.`);
-      if (state.fare.kind === 'spent') return answer('blocked', `The ${slot.name.toLowerCase()} already holds your fare.`);
-      if (state.fare.kind !== 'held') return answer('blocked', 'You have no fare to put in the slot.');
-      return answer('succeeded', adventure.fare.accepted, { fare: { kind: 'spent' }, focus: slot.id });
-    case 'ring': {
-      if (room.id !== signal.room || proposal.target && proposal.target !== signal.id) return answer('blocked', 'There is nothing you can ring there.');
-      if (state.fare.kind !== 'spent') return answer('blocked', adventure.signal.unpaid, { focus: signal.id });
-      if (hasArrived(adventure, state)) return answer('blocked', `The ${departure.name.toLowerCase()} is already here.`, { focus: signal.id });
-      const rings = state.rings + Math.min(proposal.count ?? 1, adventure.signal.threshold - state.rings);
-      const count = rings - state.rings;
-      const heard = count === 1 ? '' : `You hear ${count} rings. `;
-      return answer('succeeded', heard + (rings === adventure.signal.threshold ? adventure.signal.arrived : adventure.signal.partial), { rings, focus: signal.id });
-    }
-    case 'board':
-      if (room.id !== departure.room || proposal.target && proposal.target !== departure.id) return answer('blocked', 'There is nothing you can board here.');
-      if (!hasArrived(adventure, state)) return answer('blocked', adventure.departure.early, { focus: departure.id });
-      return answer('succeeded', adventure.departure.ending, { won: true, focus: departure.id });
+    case 'finish':
+      return answer('succeeded', effect.ending, { won: true, focus });
   }
 }

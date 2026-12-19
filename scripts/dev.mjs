@@ -1,5 +1,6 @@
 import { createServer } from "vite";
 import { Readable } from "node:stream";
+import { testAdventure } from "../backend/test-adventure.ts";
 import { gameHandler } from "../backend/game.ts";
 import { localDatabase } from "./local-database.mjs";
 import { scriptedGM } from "../engine/index.ts";
@@ -40,6 +41,7 @@ const server = await createServer({
               ...(["GET", "HEAD"].includes(req.method) ? {} : { body: Readable.toWeb(req), duplex: "half" }),
             });
             const handler = gameHandler({
+              adventure: testAdventure,
               origin,
               store,
               mode: live ? "live" : "local",

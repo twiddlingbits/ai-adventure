@@ -1,4 +1,4 @@
-import type { Verb } from '../format/adventure.ts';
+import { standard, type Adventure } from '../format/adventure.ts';
 
 export interface Scene {
   location: string;
@@ -11,21 +11,35 @@ export interface Scene {
 
 export interface Action {
   kind: 'action';
-  verb: Verb;
+  verb: string;
   target?: string;
   item?: string;
   count?: number;
 }
 
-export type Proposal = Action | { kind: 'question'; target?: string; topic?: 'inspect' | 'possibility' | 'general' } |
-  { kind: 'clarify'; options: Action[] } | { kind: 'unsupported' } | { kind: 'cancel' };
+export type Proposal =
+  | Action
+  | { kind: 'question'; target?: string; topic?: 'inspect' | 'possibility' | 'general' | 'visibility' }
+  | { kind: 'clarify'; options: Action[] }
+  | { kind: 'unsupported' }
+  | { kind: 'cancel' };
 
 export interface Briefing {
   premise: string;
   voice: string;
   mode: 'Classic';
   scene: Scene;
-  objects: { id: string; name: string; aliases: string[]; actions: Verb[] }[];
+  objects: { id: string; name: string; aliases: string[]; portable: boolean; status?: string }[];
+  actions: {
+    id: string;
+    label: string;
+    meaning: string;
+    aliases: string[];
+    target?: string;
+    argument?: 'item' | 'count';
+    available: boolean;
+  }[];
+  visit: number;
   routes: { id: string; label: string; aliases: string[] }[];
   focus: string | null;
   knownClues: string[];
@@ -43,9 +57,9 @@ export interface NarrationInput {
   text: string;
   briefing: Briefing;
   consequence: string;
-  action: Verb | Exclude<Proposal['kind'], 'action'>;
+  action: string;
   outcome: 'succeeded' | 'blocked' | 'observed' | 'clarify' | 'cancelled' | 'no_action';
-  facts: { fareHeld: boolean; farePaid: boolean; arrived: boolean; canBoard: boolean };
+  facts: { changed: string[]; unchanged: string[] };
 }
 
 export interface GameMaster {
@@ -53,42 +67,58 @@ export interface GameMaster {
   narrate?(input: NarrationInput): Promise<unknown>;
 }
 
-const verbs = new Set<string>(['look', 'examine', 'take', 'drop', 'move', 'insert', 'ring', 'board']);
-
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function optionalId(value: unknown): boolean {
-  return value === undefined || typeof value === 'string' && value.length > 0 && value.length <= 80;
-}
-
 function hasKeys(value: Record<string, unknown>, allowed: string[]): boolean {
-  return Object.keys(value).every(key => allowed.includes(key));
+  return Object.keys(value).every((key) => allowed.includes(key));
 }
 
-function isAction(value: unknown): value is Action {
-  return record(value) && value.kind === 'action' && typeof value.verb === 'string' && verbs.has(value.verb) &&
-    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count']) && optionalId(value.target) &&
-    (value.item === undefined || value.verb === 'insert' && optionalId(value.item)) &&
-    (value.count === undefined || value.verb === 'ring' && typeof value.count === 'number' &&
-      Number.isSafeInteger(value.count) && value.count > 0);
+function isAction(a: Adventure, value: unknown): value is Action {
+  if (!record(value) || value.kind !== 'action') return false;
+  const custom = a.interactions.find((action) => action.id === value.verb);
+  const known = (id: unknown) => a.objects.some((object) => object.id === id);
+  return (
+    (custom !== undefined || standard.some((verb) => verb === value.verb)) &&
+    (value.target === undefined ||
+      (value.verb === 'move'
+        ? a.rooms.some((room) => room.routes.some((exit) => exit.id === value.target))
+        : value.verb !== 'look' && known(value.target))) &&
+    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count']) &&
+    (value.item === undefined || (custom?.effect.type === 'store' && known(value.item))) &&
+    (value.count === undefined ||
+      (custom?.effect.type === 'advance' &&
+        typeof value.count === 'number' &&
+        Number.isSafeInteger(value.count) &&
+        value.count > 0))
+  );
 }
 
-export function validateProposal(value: unknown): Proposal {
-  if (isAction(value)) return value;
+export function validateProposal(a: Adventure, value: unknown): Proposal {
+  if (isAction(a, value)) return value;
   if (record(value)) {
     switch (value.kind) {
       case 'question':
-        if (hasKeys(value, ['kind', 'target', 'topic']) && optionalId(value.target) &&
-            [undefined, 'inspect', 'possibility', 'general'].includes(value.topic as string | undefined)) {
+        if (
+          hasKeys(value, ['kind', 'target', 'topic']) &&
+          (value.target === undefined || a.objects.some((object) => object.id === value.target)) &&
+          [undefined, 'inspect', 'possibility', 'general', 'visibility'].includes(value.topic as string | undefined)
+        ) {
           return value as Proposal;
         }
         break;
       case 'clarify':
-        if (hasKeys(value, ['kind', 'options']) && Array.isArray(value.options) &&
-            value.options.length >= 2 && value.options.length <= 3 && value.options.every(isAction) &&
-            new Set(value.options.map(option => JSON.stringify([option.verb, option.target, option.item, option.count]))).size === value.options.length) {
+        if (
+          hasKeys(value, ['kind', 'options']) &&
+          Array.isArray(value.options) &&
+          value.options.length >= 2 &&
+          value.options.length <= 3 &&
+          value.options.every((option): option is Action => isAction(a, option)) &&
+          new Set(
+            value.options.map((option) => JSON.stringify([option.verb, option.target, option.item, option.count])),
+          ).size === value.options.length
+        ) {
           return { kind: 'clarify', options: value.options };
         }
         break;
@@ -97,5 +127,5 @@ export function validateProposal(value: unknown): Proposal {
         if (hasKeys(value, ['kind'])) return { kind: value.kind };
     }
   }
-  throw new Error('The Game Master returned an invalid interpretation.');
+  throw Object.assign(new Error('The Game Master returned an invalid interpretation.'), { name: 'InvalidProposal' });
 }

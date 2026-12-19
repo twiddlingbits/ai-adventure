@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import story from '../adventures/the-last-tram/adventure.json' with { type: 'json' };
+import commands from '../adventures/test/the-last-tram/commands.json' with { type: 'json' };
+import story from '../adventures/test/the-last-tram/adventure.json' with { type: 'json' };
 import { initialState, play, scene, scriptedGM } from '../engine/index.ts';
 
 const call = 'Call and board the last tram';
@@ -10,20 +11,13 @@ const token = 'Brass token';
 const inscription = /One fare\. Two rings\./;
 const glintUnderBench = /\bglints?\b.*\bbench\b/i;
 const lettering = /\b(?:lettering|letters|writing|inscription)\b/i;
-const stationary = /\b(?:still (?:across|on the far side|at the far side|there)|stationary|motionless|hasn['’]t (?:moved|budged)|has not moved|sits across|remains across|stays (?:put|across)|has stayed put)\b/i;
-const arrival = /\b(?:arriv\w*|glides up|pulls in|draws up|rolls in|docks?|doors (?:slide |swing )?open|stop[s]? at the platform)\b/i;
-const returnToPlatform = /\b(?:welcome back|back (?:at|on) the platform|return(?:ed)? to the platform|platform again)\b/i;
-const nineTurns = [
-  'examine token',
-  'get token',
-  'e',
-  'eat the token',
-  'okay, put the token in the slot',
-  'funny.  ring the bell',
-  'look arrond, is the tram moving?',
-  'ring the bell again',
-  'board the tram',
-];
+const stationary =
+  /\b(?:still (?:across|on the far side|at the far side|there)|stationary|motionless|hasn['’]t (?:moved|budged)|has not moved|sits across|remains across|stays (?:put|across)|has stayed put)\b/i;
+const arrival =
+  /\b(?:arriv\w*|glides up|pulls in|draws up|rolls in|docks?|doors (?:slide |swing )?open|stop[s]? at the platform)\b/i;
+const returnToPlatform =
+  /\b(?:welcome back|back (?:at|on) the platform|return(?:ed)? to the platform|platform again)\b/i;
+const { nine: nineTurns } = commands;
 
 async function trace(commands, startingState = initialState(story)) {
   let state = startingState;
@@ -52,14 +46,7 @@ test('the direct route preserves the opening, exact clue, arrival and ending', a
   assert.equal(opening.objective, call);
   assert.equal(opening.won, false);
 
-  const { turns, state } = await trace([
-    'Fish the coin out from under the bench.',
-    'Head out to the platform.',
-    'Inspect the box.',
-    'Pay with the brass token.',
-    'Ring the bell twice.',
-    'Hop aboard.',
-  ]);
+  const { turns, state } = await trace(commands.direct);
   const [pickup, platform, clue, paid, arrived, won] = turns;
   assert.deepEqual(pickup.view.inventory, [token]);
   assert.doesNotMatch(pickup.view.description, glintUnderBench);
@@ -86,11 +73,25 @@ test('the direct route preserves the opening, exact clue, arrival and ending', a
 });
 
 test('the detour preserves one token, rejects early attempts and keeps a paid ring across travel', async () => {
-  const { turns } = await trace([
-    'go east', 'ring the bell', 'board', 'west', 'take token', 'drop token', 'recover token', 'east',
-    'drop token', 'recover token', 'pay', 'ring once', 'west', 'east', 'ring again', 'board',
-  ]);
-  const [platform, unpaid, early, waiting, , waitingFloor, , , platformFloor, , paid, firstRing, away, returned, arrived, won] = turns;
+  const { turns } = await trace(commands.detour);
+  const [
+    platform,
+    unpaid,
+    early,
+    waiting,
+    ,
+    waitingFloor,
+    ,
+    ,
+    platformFloor,
+    ,
+    paid,
+    firstRing,
+    away,
+    returned,
+    arrived,
+    won,
+  ] = turns;
   assert.equal(platform.view.location, 'Platform');
   assert.match(unpaid.reply, /\bclick\w*\b.*\b(?:slot|empty)\b/i);
   assert.deepEqual(unpaid.view, platform.view);
@@ -123,12 +124,22 @@ test('the detour preserves one token, rejects early attempts and keeps a paid ri
 
 test('wrong payment, exploratory language and compound commands preserve the player’s choice', async () => {
   const { turns } = await trace([
-    'take token', 'pay now', 'east', 'pay with a credit card', 'Could I pay?', 'I say “pay”',
-    'Use it', 'pay and board', 'first', 'ring twice', 'board',
+    'take token',
+    'pay now',
+    'east',
+    'pay with a credit card',
+    'Could I pay?',
+    'I say “pay”',
+    'Use it',
+    'pay and board',
+    'first',
+    'ring twice',
+    'board',
   ]);
   const [pickup, remotePay, platform, card, question, quotation, ambiguous, compound, selected, arrived, won] = turns;
   assert.deepEqual(remotePay.view, pickup.view);
-  for (const refused of [card, question, quotation, ambiguous, compound]) assert.deepEqual(refused.view, platform.view, refused.command);
+  for (const refused of [card, question, quotation, ambiguous, compound])
+    assert.deepEqual(refused.view, platform.view, refused.command);
   assert.match(ambiguous.reply, /\?/);
   assert.match(compound.reply, /\?/);
   assert.deepEqual(selected.view.inventory, []);
@@ -154,7 +165,10 @@ test('all nine exact inputs win without reading the inscription', async () => {
   assert.match(firstRing.reply, /\b(?:note|echo\w*|rings?)\b/i);
   assert.match(firstRing.reply, stationary);
   assert.match(observation.reply, stationary);
-  assert.doesNotMatch(observation.reply, /\b(?:ring (?:again|twice)|another ring|two rings|signal box|waiting room)\b/i);
+  assert.doesNotMatch(
+    observation.reply,
+    /\b(?:ring (?:again|twice)|another ring|two rings|signal box|waiting room)\b/i,
+  );
   assert.deepEqual(observation.view, firstRing.view);
   assert.match(arrived.reply, arrival);
   assert.equal(arrived.view.objective, board);
@@ -168,7 +182,10 @@ test('all nine exact inputs win without reading the inscription', async () => {
 
 test('a paid bell inspection points to the unread clue once and reading it keeps the first ring', async () => {
   const { turns: before, state } = await trace(nineTurns.slice(0, 6));
-  const { turns } = await trace(['inspect the bell', 'What does that writing say?', 'ring the bell again', 'board the tram'], state);
+  const { turns } = await trace(
+    ['inspect the bell', 'What does that writing say?', 'ring the bell again', 'board the tram'],
+    state,
+  );
   const [cue, discovery, arrived, won] = turns;
   assertNoClue([...before, cue]);
   assert.match(cue.reply, lettering);
@@ -181,8 +198,18 @@ test('a paid bell inspection points to the unread clue once and reading it keeps
 
 test('the incidental lettering cue is not offered again on inspection after reading and returning', async () => {
   const { turns } = await trace([
-    'take token', 'east', 'pay', 'ring once', 'inspect the bell', 'inspect the bell',
-    'What does that writing say?', 'west', 'east', 'inspect the bell', 'ring again', 'board',
+    'take token',
+    'east',
+    'pay',
+    'ring once',
+    'inspect the bell',
+    'inspect the bell',
+    'What does that writing say?',
+    'west',
+    'east',
+    'inspect the bell',
+    'ring again',
+    'board',
   ]);
   const [, , , , firstCue, secondInspection, discovery, waited, returned, afterReturn, arrived, won] = turns;
   assert.match(firstCue.reply, lettering);

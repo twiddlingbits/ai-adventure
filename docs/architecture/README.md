@@ -13,7 +13,7 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 | Component | Owns | Boundary |
 | --- | --- | --- |
 | Engine | Game state, legal actions, Game Master briefings and adventure validation | Never import the browser, hosting code, a provider SDK or a specific built-in adventure into the engine. |
-| Adventures | Story definitions, clues, conditions and consequences | The caller loads the selected story. Changing the required bell count and its clue changes only adventure data. |
+| Adventures | Story definitions, clues, conditions and consequences | The caller loads the selected story. [Test games and catalog games](../../adventures/) have separate folders and explicit server-side selection. Changing the required bell count and its clue changes only adventure data. |
 | Backend | HTTP, access checks, persistence and calls to the AI provider | Pass the engine only the facts and services it needs. Keep HTTP and credentials here. |
 | Website | The prompt, transcript and player-visible state | Send intent and display confirmed results. Share only browser-safe contracts. Never bundle the full story or private state. |
 | Authoring | Creator guides, templates, validation and playtesting tools | Reuse the engine's format and behavior. Never depend on a player's hosted save. |

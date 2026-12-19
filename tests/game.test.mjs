@@ -1,6 +1,8 @@
+import commands from "../adventures/test/the-last-tram/commands.json" with { type: "json" };
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TurnError } from "../backend/failure.ts";
+import { testAdventure } from "../backend/test-adventure.ts";
 import { gameHandler } from "../backend/game.ts";
 import { memoryStore } from "../backend/storage/index.ts";
 import { scriptedGM } from "../engine/index.ts";
@@ -13,6 +15,7 @@ const ready = ["take token", "east", "pay"];
 
 function client(options = {}) {
   const handle = gameHandler({
+    adventure: testAdventure,
     mode: "live",
     origin,
     invitation: invite,
@@ -55,13 +58,18 @@ function client(options = {}) {
   return { send, command, run };
 }
 
-test("the migrated PostgreSQL store handles rollback, concurrent reservations and a full game", async t => {
+test("the migrated PostgreSQL store handles rollback, concurrent reservations and a full game", async (t) => {
   const database = await localDatabase();
   t.after(() => database.close());
   const { store } = database;
   await store.update("probe", () => ({ value: { count: 1 }, result: null }));
-  await assert.rejects(store.update("probe", () => { throw new Error("abort transaction"); }), /abort transaction/);
-  assert.deepEqual(await store.update("probe", value => ({ value: null, result: value })), { count: 1 });
+  await assert.rejects(
+    store.update("probe", () => {
+      throw new Error("abort transaction");
+    }),
+    /abort transaction/,
+  );
+  assert.deepEqual(await store.update("probe", (value) => ({ value: null, result: value })), { count: 1 });
   const charges = await Promise.all([store.reserveCall(1), store.reserveCall(1)]);
   assert.equal(charges.filter(Boolean).length, 1);
   const c = client({ store });
@@ -91,12 +99,21 @@ test("only the loopback development origin can start live play without an invita
     ["https://game.example", 401],
     ["http://127.0.0.1.example:5174", 401],
   ]) {
-    const handle = gameHandler({ mode: "live", origin: address, master: () => scriptedGM, store: memoryStore() });
-    const open = (source) => handle(new Request(address + "/api/game", {
-      method: "POST",
-      headers: { origin: source, "content-type": "application/json" },
-      body: JSON.stringify({ action: "start" }),
-    }));
+    const handle = gameHandler({
+      adventure: testAdventure,
+      mode: "live",
+      origin: address,
+      master: () => scriptedGM,
+      store: memoryStore(),
+    });
+    const open = (source) =>
+      handle(
+        new Request(address + "/api/game", {
+          method: "POST",
+          headers: { origin: source, "content-type": "application/json" },
+          body: JSON.stringify({ action: "start" }),
+        }),
+      );
     assert.equal((await open(address)).status, status);
     assert.equal((await open("https://other.example")).status, 403);
   }
@@ -185,7 +202,6 @@ test("a failed interpretation leaves no action and a lost commit acknowledgement
   assert.equal(attempts, 2);
 });
 
-
 test("turn seven failures preserve the request and recover exactly once", async () => {
   for (const failure of ["model_timeout", "invalid_reply", "lost_commit"]) {
     const store = memoryStore();
@@ -210,20 +226,18 @@ test("turn seven failures preserve the request and recover exactly once", async 
             if (!injected && failure !== "lost_commit") {
               injected = true;
               if (failure === "model_timeout") throw new TurnError("model_timeout");
-              const invalid = new Error("private invalid proposal");
-              invalid.name = "InvalidProposal";
-              throw invalid;
+              return { kind: "action", verb: "invented", won: true };
             }
           }
           return scriptedGM.interpret(input);
         },
       }),
     });
-    const before = await c.run(["examine token", "get token", "east", "eat token", "pay", "ring"]);
-    const seventh = c.command("look arrond, is the tram moving?");
+    const before = await c.run(commands.nine.slice(0, 6));
+    const seventh = c.command(commands.nine[6]);
     const error = await c.send(seventh, 503);
     assert.equal(error.category, failure === "lost_commit" ? "uncertain_commit" : failure);
-    assert.match(error.reference, /^[a-f0-9]{8}$/);
+    assert.equal(error.reference, seventh.requestId.slice(0, 8));
     assert.doesNotMatch(JSON.stringify(error), /private|token|arrond/);
     const recovered = await c.send(seventh);
     assert.equal(recovered.revision, 7);
@@ -233,10 +247,36 @@ test("turn seven failures preserve the request and recover exactly once", async 
     assert.equal(recovered.scene.objective, before.scene.objective);
     assert.deepEqual(await c.send(seventh), recovered);
     assert.equal(observations, failure === "lost_commit" ? 1 : 2);
-    const arrival = await c.send(c.command("ring"));
+    const arrival = await c.send(c.command(commands.nine[7]));
     assert.equal(arrival.scene.objective, "Board the tram");
-    const won = await c.send(c.command("board"));
+    const won = await c.send(c.command(commands.nine[8]));
     assert.equal(won.scene.won, true);
     assert.equal(won.transcript.length, 9);
   }
+});
+
+test("a reservation storage failure is distinct from model and commit errors", async () => {
+  const store = memoryStore();
+  const c = client({
+    store: {
+      ...store,
+      async reserveCall() {
+        throw new Error("private storage detail");
+      },
+    },
+    maxCalls: 3,
+    master: (reserve) => ({
+      async interpret(input) {
+        await reserve();
+        return scriptedGM.interpret(input);
+      },
+    }),
+  });
+  const before = await c.run([]);
+  const request = c.command("take token");
+  const error = await c.send(request, 503);
+  assert.equal(error.category, "storage");
+  assert.equal(error.reference, request.requestId.slice(0, 8));
+  assert.doesNotMatch(JSON.stringify(error), /private storage detail/);
+  assert.deepEqual(await c.send(start), before);
 });

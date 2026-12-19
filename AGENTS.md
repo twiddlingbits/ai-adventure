@@ -5,6 +5,7 @@ Read [the requirements](GAME_REQUIREMENTS.md), [architecture rules](docs/archite
 ## Keep the architecture and history intact
 
 - Keep `engine/` usable without the website, Turn Zero, a network connection or a live model. The backend supplies external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
+- Keep complete test games such as The Last Tram in `adventures/test/` and games intended for the website in `adventures/catalog/`. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
 - Keep player-facing code in `web/`, handlers in `backend/functions/` and hosting integrations elsewhere in `backend/`. Keep hidden rules and secrets out of the client bundle. Edit source files, never generated deployment output.
 - Keep `contracts/` limited to the public protocol. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
 - Maintain one implementation across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](docs/build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.

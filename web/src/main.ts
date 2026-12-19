@@ -36,6 +36,13 @@ function render() {
   historyIndex = game.transcript.length;
   draft = "";
   if (transcript.getAttribute("data-run") !== game.runId) {
+    document.title = game.title + " · AI Adventure";
+    const title = game.title.split(" ");
+    const last = document.createElement("em");
+    last.textContent = title.pop()!;
+    $("h1").replaceChildren(title.length ? title.join(" ") + " " : "", last);
+    for (const label of document.querySelectorAll("[data-story]"))
+      label.textContent = game.title.toUpperCase();
     transcript.setAttribute("data-run", game.runId);
     transcript.replaceChildren();
     const openingBlock = document.createElement("article");
@@ -75,7 +82,7 @@ function setBusy(value: boolean) {
 async function dispatch(request: Request) {
   if (busy) return;
   setBusy(true);
-  notice.textContent = request.action === "start" ? "Opening the station…" : "The story is unfolding…";
+  notice.textContent = request.action === "start" ? "Opening the adventure…" : "The story is unfolding…";
   try {
     const response = await fetch("/api/game", {
       method: "POST",
@@ -112,7 +119,11 @@ async function dispatch(request: Request) {
       if (response.status >= 500) {
         pending = request;
         retryArea.hidden = false;
-        retryArea.querySelector("p")!.textContent = data.category && ["model_timeout", "provider_refusal", "invalid_reply", "gateway"].includes(data.category) ? "Retry your move when you are ready." : "Retry the same move to check its result.";
+        retryArea.querySelector("p")!.textContent =
+          data.category &&
+          ["model_timeout", "provider_refusal", "invalid_reply", "gateway"].includes(data.category)
+            ? "Retry your move when you are ready."
+            : "Retry the same move to check its result.";
         notice.textContent = `${data.error || "We couldn't confirm your move. Retry to check the result."}${data.reference ? ` Reference: ${data.reference}.` : ""}`;
         return;
       }
@@ -133,9 +144,17 @@ async function dispatch(request: Request) {
     pending = request;
     retryArea.hidden = false;
     retryArea.querySelector("p")!.textContent = "Retry the same move to check its result.";
-    notice.textContent = "Connection interrupted. We couldn't confirm your move. Retry to check the result.";
+    const reference = request.action === "start" ? crypto.randomUUID() : request.requestId;
+    notice.textContent =
+      "Connection interrupted. We couldn't confirm your move. Retry to check the result. Reference: " +
+      reference.slice(0, 8) +
+      ".";
   } finally {
     setBusy(false);
+    if (pending && !retryArea.hidden) {
+      $<HTMLButtonElement>("#retry").focus({ preventScroll: true });
+      retryArea.scrollIntoView({ block: "nearest" });
+    }
     if (!pending && game) (game.scene.won ? playAgain : input).focus({ preventScroll: true });
   }
 }

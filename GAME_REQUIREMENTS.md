@@ -33,7 +33,7 @@ AI Adventure brings four pieces together.
 
 **Web first, with room for a mobile app.** The website must work well on phones from Step 1. A future native mobile app would live alongside the website in this repository and use the same backend, adventures, engine, rules and saves. Keep the turn API independent of browser controls. Clients send intent and display the same player-visible facts. Once account saves are available, a signed-in player should be able to start on the web and later resume in the app at the same turn, with the same inventory and discoveries. Guest saves stay private to their session unless the player links them. Native app development, mobile authentication and cross-client testing belong to a later, separately planned milestone.
 
-The two main sample adventures are a **Classic cave expedition** inspired by Colossal Cave Adventure and a **comic Adaptive dragon rescue**. Build toward them with a tiny playable introduction, *The Last Tram*. A creator should be able to load a story about raising money in Silicon Valley into that same engine without changing the website or writing game code.
+The two main sample adventures are a **Classic cave expedition** inspired by Colossal Cave Adventure and a **comic Adaptive dragon rescue**. Use *The Last Tram* as a playable **test game** for development and regression checks. Keep it out of the public catalog. A creator should be able to load a story about raising money in Silicon Valley into that same engine without changing the website or writing game code.
 
 ## What the Game Master can decide
 
@@ -64,6 +64,8 @@ The rest of this document includes puzzle solutions and endings.
 
 When asked to **create a build plan for Step N**, use the numbered step as the scope. Keep earlier games working, add that step's capabilities and use the later reference sections only for those capabilities. A step's limits take precedence over the full product description. Examples illustrate rulings. They do not add rooms, systems or extra games to a step.
 
+**Separate test games from catalog games.** Keep complete development games in [adventures/test/](adventures/test/) and grow games intended for release in [adventures/catalog/](adventures/catalog/). Select games explicitly on the server. Public builds must exclude test definitions, including from direct starts by ID. A draft in the catalog folder still needs approval for release. Private imports remain separate.
+
 **Every adventure becomes a regression test.** Each built-in game contributes a repeatable winning playthrough, important failed attempts and recovery cases to the offline suite. Run the full suite after every engine change. Replay player commands against the current adventure files and check the resulting state, visible clues and outcomes. Preserve exact puzzle text where required and allow the Game Master's wording to vary.
 
 When rewriting an adventure, run its existing scenarios before and after the change. Carry useful cases forward as a short game grows into a longer one. Document intentional changes to expected behavior in the step's results. For example, when Adaptive play arrives, rerun the Classic cave to verify that a persuasive speech still cannot open the vault.
@@ -83,13 +85,14 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | Step | What becomes playable |
 | --- | --- |
 | [1. The Last Tram](#step-1-the-last-tram) | A short Classic game with a real AI narrator, one puzzle and a victory. |
-| [2. Short cave](#step-2-short-cave) | Light, layered clues, exploration, recovery and a shortcut. |
+| [2A. Rebuild the tram](#2a-rebuild-the-tram) | The same Classic puzzle on the shared engine, clearer clues and safe retry. |
+| [2B. Short cave](#2b-short-cave) | Choose either game. Explore by lamplight, solve an echo puzzle, resume and undo. |
 | [3. Full cave](#step-3-the-hollow-that-answers) | Survival pressure, a dangerous flock and optional treasure. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
-| [7. Public text release](#step-7-public-text-release) | A new author's private adventure, guest play and optional cross-device saves. |
-| [8. Guided creation](#step-8-guided-creation) | A creator revises a playable story through conversation. |
+| [7. Public text release](#step-7-public-text-release) | A creator tests and imports a private adventure. Guests can opt into cross-device saves. |
+| [8. Guided creation](#step-8-guided-creation) | An assistant tests and revises a playable story through conversation. |
 | [9. Illustrated play](#step-9-illustrated-play) | The same games with optional images. |
 
 **After Step 9.** [Adventure extensions](#appendix-b-adventure-extensions) will let creators configure reusable mechanics and use AI to write new ones. Defer all extension work, including hooks, packaging, library design and sandbox experiments, until then. Steps 1–9 use ordinary adventure definitions. Private imports in those steps accept data only.
@@ -106,7 +109,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 
 **First screen.** Begin in the story with a default player identity. Show the scene, a focused English prompt and a persistent panel with **Exits** (east to platform), **Inventory** (empty) and **Objective** (call and board the last tram). No countdown. Append each input and its result to the transcript. Give a short response, describe a new location on arrival and refresh the panel from the same result. Support keyboard and phone use, visible progress during a request, help, inventory and restart.
 
-**Adventure definition.** Keep the premise, voice, mode, locations, objects, clues, conditions, effects and ending in a separate structured adventure file. Step 1 may use specialized checks for fares, signals and boarding. Changing the names or the required bell count in the adventure and its clue should not require changing engine code. Keep the current structured action and result exchange. An engine-supplied consequence with an optional Gemini reaction is enough here. Generalize in Step 2 and evaluate [full Game Master narration](#a6-testing-the-game-master) then.
+**Adventure definition.** Keep the premise, voice, mode, locations, objects, clues, conditions, effects and ending in a separate structured adventure file. Step 1 may use specialized checks for fares, signals and boarding. Changing the names or the required bell count in the adventure and its clue should not require changing engine code. Keep the current structured action and result exchange. An engine-supplied consequence with an optional Gemini reaction is enough here. Generalize in Step 2A and evaluate [full Game Master narration](#a6-testing-the-game-master) in Step 2B.
 
 | Situation | Required behavior |
 | --- | --- |
@@ -163,13 +166,25 @@ A dry echo or a short answer also works. Preserve the conversational reference w
 
 ### Step 2. Short cave
 
-**Play.** Choose the tram or the first version of *The Hollow That Answers*. Pick a player name. From the survey hut, take and light a lamp, cross the drip ledge, reproduce the echo in the vault, take the sunstone and return home. The shaft opens a shortcut from the vault to the hut. Use the hut, ledge and vault from Step 3 with a direct passage from ledge to vault. The lamp lasts indefinitely. Omit the oil flask, warnings, flock, pool and optional treasure.
+Use the [Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) in two playable checkpoints. Stop for comparison at the end of 2A. Carry each game's cases forward as [examples for authoring assistants](#how-an-authoring-assistant-tests-a-draft).
 
-**Add** a catalog, layered descriptions, lighting, object interactions, a strict sound puzzle and a two-sided shortcut. Reveal the notebook's rhythm when held to the lamp. Introduce turn history, versioned saves, same-browser resume, a safe checkpoint and undo. Extract a minimal template and format notes from the two games.
+#### 2A. Rebuild the tram
 
 **Rewrite The Last Tram.** Replace its Step 1 adventure file with one using the same format and engine operations as the cave. Express payment as a checked transfer, the bell as a counter enabled by payment, arrival as a threshold effect and boarding as a conditional win. Remove the old tram-specific resolver, state fields, model instructions and file reader as their shared replacements take over. Do not keep a Step 1 compatibility mode. Neither game should need a branch selected by its title, object IDs or puzzle names.
 
-**Test reuse.** Replay both tram routes, wrong-room payment, restart and the three-ring variation using the shared engine. Compare Gemini writing the whole reply against the Step 1 narration baseline using [A6](#a6-testing-the-game-master). Then use a small [flashlight fixture](#independent-object-state) to test inserting an item and switching a light on as separate actions with no new engine code. This is a test of the format. Keep the cave's lamp and the two playable games as designed.
+**Play and compare.** Replay the direct route, detour and [nine-turn playtest](docs/build-plans/02-short-cave/PLAN.md#the-nine-turn-playtest) offline and with Gemini. Keep the token visible in inventory only on turns 2–4 of that playtest. Answer the question about motion directly. Distinguish first visits from returns. Retain the confirmed consequence and optional reaction while gathering evidence for full narration. An author may require exact feedback for a sensitive interaction, such as the first bell note. Test the whole reply for unrequested hints. Answer a focused question once.
+
+**Make discovery fair.** Show tiny lettering without revealing its words. After one paid ring, describe the sound and the stationary tram. If the inscription is unread, inspecting the mechanism can draw attention to the lettering once. Reading it preserves the ring. Test winning by experimentation, returning to investigate and changing the count and inscription to three. Check questions, substitutions, clarification, failed actions, restart and session isolation.
+
+**Recover a move.** Keep the command and request ID across a retry. Explain whether the move definitely failed or its result is uncertain. Provide a short reference without logging player content. Inject a timeout, an invalid proposal and a lost reply after commit on turn seven. Each recovery must allow a nine-turn finish with no duplicated action or missing observation.
+
+#### 2B. Short cave
+
+**Play.** In private testing, choose the tram or the first version of *The Hollow That Answers*. Pick a player name. From the survey hut, take and light a lamp, cross the drip ledge, reproduce the echo in the vault, take the sunstone and return home. The shaft opens a shortcut from the vault to the hut. Use the hut, ledge and vault from Step 3 with a direct passage from ledge to vault. The lamp lasts indefinitely. Omit the oil flask, warnings, flock, pool and optional treasure.
+
+**Add** a catalog, layered descriptions, lighting, object interactions, a strict sound puzzle and a two-sided shortcut. Reveal the notebook's rhythm when held to the lamp. Introduce turn history, versioned saves, same-browser resume, a safe checkpoint and undo. Extract a minimal template and format notes from the two games.
+
+**Test reuse.** Repeat all 2A checks. Include both games in the narration evaluation. Compare Gemini writing the whole reply against the Step 1 narration baseline using [A6](#a6-testing-the-game-master). Then use a small [flashlight fixture](#independent-object-state) to test inserting an item and switching a light on as separate actions with no new engine code. This is a test of the format. Keep the cave's lamp and the two playable games as designed.
 
 **Prove** the player can solve the rhythm using the echo or the notebook. “Tap twice quickly and once slowly” works. An incorrect attempt leaves the puzzle solvable. Close and resume the game, open the shortcut and undo it. Both sides must agree. Test light-dependent descriptions with the [chest example](#a2-a-fresh-english-briefing). Ask whether the player could connect the echo with the pattern without the narrator giving away the answer.
 
@@ -258,15 +273,15 @@ Warn at four units and again at one. Stop a sequence at a warning so the player 
 
 **Play.** An independent creator uses an ordinary AI assistant, the guide and a template to produce a private Palo Alto investment adventure. Import it as a guest, meet Richard and save mid-pitch. Sign in, attach the guest game, then resume on a second device and win the investment.
 
-**Add** the [author and hosting requirements](#authors-and-hosted-play), including validation, private storage, account migration, optional sign-in, public abuse controls and documentation. Review the full text interface for keyboard, screen reader and mobile use.
+**Add** the [author and hosting requirements](#authors-and-hosted-play), including [local evaluation and private preview checks](#how-an-authoring-assistant-tests-a-draft), validation, private storage, account migration, optional sign-in, public abuse controls and documentation. Review the full text interface for keyboard, screen reader and mobile use.
 
-**Prove** the creator can correct a broken exit using the site's validation report and their assistant, without editing JSON or installing an integration. Test a rejected revision, a successful revision and resuming the original save. Check isolation between guests and accounts, deletion, sign-out, a service outage and an abuse limit. Use the [investment and mystery tests](#authoring-tests) to check new stories against the author’s intent. Replay all three bundled games before opening AI play to the public.
+**Prove** the creator can correct a broken exit using the site's validation report and their assistant, without editing JSON or installing an integration. Test a rejected revision, a successful revision and resuming the original save. Check isolation between guests and accounts, deletion, sign-out, a service outage and an abuse limit. Use the [investment and mystery tests](#authoring-tests) to check new stories against the author’s intent. Replay the two catalog games and the private tram regression suite. Verify that a public client cannot list or start the tram, even by ID.
 
 ### Step 8. Guided creation
 
 **Play.** Ask an assistant to add a puzzle and change a character's route in a working game. Play the revised story while an old save still opens its original version.
 
-**Add** guided scaffolding, automatic checks and playtesting where Step 7 exposed friction. Evaluate a dedicated authoring MCP server. Keep it optional. An assistant might create a draft, link rooms, revise an NPC, check references, simulate a walkthrough and export a validated file. Reuse the public format and validator, with no need for hosting controls or access to player saves.
+**Add** guided scaffolding, automatic checks and playtesting where Step 7 exposed friction. Let the assistant replay tests against its drafts and report the first difference from the intended experience. Evaluate an optional MCP interface to the same runner. An assistant might create a draft, link rooms, revise an NPC, check references, simulate a walkthrough and export a validated file. Reuse the public format and validator, with no need for hosting controls or access to player saves.
 
 **Prove** a nontechnical author can request revisions entirely through conversation. Ask them for a change in feel, such as “make the deadline more forgiving.” Have a fresh tester identify what changed during play. The assistant should preserve the creator's other constraints.
 
@@ -532,6 +547,16 @@ Provide Markdown guides for assistants and creators, a human-readable site gener
 
 An invalid upload creates no playable copy or save. Start a fresh game to play a revision. Restoring an earlier save loads its original version. A creator may share the adventure file, which contains potential spoilers. Each recipient imports an independent private copy with a fresh game. Neither party gets access to the other's saves or transcript. Public catalog entries require separate review.
 
+### How an authoring assistant tests a draft
+
+**Use the same engine as play.** Give the assistant a local, headless test runner first. Load an adventure and a separate set of cases into an isolated, disposable run. Use the same loader, briefing, action checks and turn resolution as the website. Start fresh or branch from a reached test position. Keep test expectations, hidden solutions and inspection tools out of the playing Game Master's context. No deployment, real saves, model key or network access is required for the default checks.
+
+- **Steps 2–6.** Build up [example evaluations](authoring/PRINCIPLES.md#7-run-evaluations-against-the-draft) in the repository as each mechanic arrives. Start with the tram routes. Exercise state transitions with scripted proposals. Separately try actual player wording with a live Game Master on approved examples. Label which checks ran. A scripted pass cannot prove that the model understood a sentence or that a puzzle was fun.
+- **By Step 7.** Package these checks as a reusable local runner for capable assistants. Also let a creator run the deterministic checks from the private import preview and copy a plain-language report to any assistant. No developer tools or integration required. Use versioned data-only cases with a starting point, ordered moves, expected outcomes, facts that must stay unchanged and information that must stay hidden. Bound time, steps and output. Never execute test code from an adventure.
+- **Step 8.** Let a connected assistant draft cases from the creator's goals, run them, propose revisions and replay failures alongside previously passing routes. Offer an optional MCP wrapper over the same runner if it simplifies that workflow. Scope it to the selected draft and disposable test runs. Do not expose live saves, credentials, hosting controls or publication. Live evaluations require consent to send the relevant material to the provider and an explicit cost and call limit.
+
+**Acceptance example.** Ask for a bell that needs three rings but leave the old two-ring inscription. A rule-only winning route can pass. A separate case follows the inscription and reports that the tram stayed put after the promised second ring. Show the first mismatch, expected and observed facts, a short reproduction and the affected draft version. After correction, rerun the clue route and the route that misses it. Report skipped tests, uncertainties and matters for human play separately. Keep the creator's intended outcome fixed unless they change it.
+
 ### Authoring tests
 
 **By Step 7, prove the zero-engine-change rule.** Give an independent creator the documented format and the same running site used for the built-in games. They must be able to connect a trigger, required evidence, optional Game Master judgment, permitted outcomes, failure feedback and an ending. Import, play, save, restore and finish both examples below with adventure files alone. No special prompt in application code, custom handler, engine edit or site deployment may be needed. Keep the examples out of the public catalog.
@@ -577,7 +602,7 @@ Consider a guard with a splendid mustache. The Game Master can make a joke about
 
 **Start in Step 1.** Treat the adventure as the starting facts, the current playthrough as the authority on changes and the transcript as an account of the past. Before asking for an action and again after resolving it, build a short English account of the scene from the same facts that drive the UI. Give Gemini stable IDs for available targets alongside the prose. The Game Master can then write in the adventure's voice.
 
-**Worked example for lighting in Step 2.** The author describes a windowless room and a chest. An open chest emits a faint light. A closed chest blocks it. There is no other light.
+**Worked example for lighting in Step 2B.** The author describes a windowless room and a chest. An open chest emits a faint light. A closed chest blocks it. There is no other light.
 
 | Current state | English briefing the harness supplies |
 | --- | --- |
@@ -622,7 +647,7 @@ Step 1 can display “There is nowhere to pay here.” Gemini might add “The b
 - **Handle retries.** Use a distinct run identity, a request ID and an expected revision. The revision increases independently of the game clock, even when undo rewinds time. Restart creates a new run identity. Keep outcomes across serverless requests. Commit state and result together after validating the revision. A duplicate returns its original result without reapplying it. The browser ignores superseded results. Race two submissions against the same revision and check only one takes effect. Avoid holding database locks during a model call.
 - **Recover cleanly.** Invalid or timed-out interpretation changes nothing. A valid in-world failure may consume time if the adventure says so. Bound tool loops and model output. Keep the panel and exact values grounded in state. If narration fails, omits a required literal or has a detectable conflict with the outcome, return the confirmed facts. Never replay the action for better prose.
 
-**Shared interactions from Step 2.** An action such as `useItem(item, target)` can express many interactions. The harness knows which checks to run from the operation and the interaction the author attached to the target. For the fare box, the transfer requires possession of the offered item and access to the box. The adventure says the box accepts the brass token once. A token already in the box means the fare is paid. On success, move it there and derive bell readiness. On rejection, explain the observable obstacle and leave the token where it was. Never substitute an available token when the player offered a credit card.
+**Shared interactions from Step 2A.** An action such as `useItem(item, target)` can express many interactions. The harness knows which checks to run from the operation and the interaction the author attached to the target. For the fare box, the transfer requires possession of the offered item and access to the box. The adventure says the box accepts the brass token once. A token already in the box means the fare is paid. On success, move it there and derive bell readiness. On rejection, explain the observable obstacle and leave the token where it was. Never substitute an available token when the player offered a credit card.
 
 | Author's interaction | Shared checks and effects |
 | --- | --- |
@@ -649,7 +674,7 @@ For the net, the proposal could say “Remove the player's coil and give that pl
 
 ### A5. Memory and storytelling aids
 
-Start in Step 2 with the current snapshot and an ordered event history. Add persistent narrative summaries in Step 6 for long detours. Loading a save never requires replaying model calls.
+Track the current snapshot and visit counts in Step 2A. Add an ordered event history in Step 2B. Add persistent narrative summaries in Step 6 for long detours. Loading a save never requires replaying model calls.
 
 | Record | Purpose | Example |
 | --- | --- | --- |
@@ -673,13 +698,15 @@ Keep the last few relevant exchanges and a compact summary for tone. Important c
 
 ### A6. Testing the Game Master
 
+Use these checks to evaluate the Game Master across games. For an individual draft, also [test the creator’s intended experience](#how-an-authoring-assistant-tests-a-draft).
+
 Start with **Gemini 3.8 Flash** (`gemini-3.8-flash`) at **low** thinking effort through Turn Zero's built-in AI gateway. See the [Step 1 playtest notes](docs/build-plans/01-the-last-tram/RESULTS.md) for early results. Verify access, the model actually served, how to set effort on that route, structured responses and cost. Keep configuration server-side and independent of adventure files. Consult [Turn Zero AI Generation](https://turnzero.ai/cloud/backend-packages/ai-generation/) and [Gemini thinking levels](https://aistudio.google.com/docs/thinking) when planning.
 
 Use scripted responses for deterministic tests and live calls for judgment. Try a direct command, three paraphrases, a question, a false claim, an unexpected but sound idea and a deliberately absurd attempt. Compare the resulting facts and player experience, allowing different wording. If low effort regularly misunderstands an intent, compare medium on the same cases before changing models or adding code.
 
 **The goal is for Gemini to write the entire in-world response.** This includes failure, success, discovery, dialogue and arrival in both modes. Classic constrains what can happen while still allowing expressive writing. The engine supplies verified facts, required wording and a fallback. It owns the panel, controls and system errors. A permanent stock sentence before every AI response would limit the voice an author can create.
 
-**Measure before optimizing.** Begin Step 1 with a live interpretation call and a live narration call for ordinary actions. The six-command walkthrough could require twelve sequential requests. Before comparing approaches, specify the sample size, latency and cost targets, and how testers will rate the voice. In Step 2 give the baseline and full narrator identical resolved turns to compare their writing. Then test all paths end to end with the same player inputs to assess interpretation, narration and speed together.
+**Measure before optimizing.** Begin Step 1 with a live interpretation call and a live narration call for ordinary actions. The six-command walkthrough could require twelve sequential requests. Before comparing approaches, specify the sample size, latency and cost targets, and how testers will rate the voice. In Step 2B give the baseline and full narrator identical resolved turns to compare their writing. Then test all paths end to end with the same player inputs to assess interpretation, narration and speed together.
 
 | Path | What to try |
 | --- | --- |

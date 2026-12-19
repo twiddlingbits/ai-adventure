@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#111916" />
-    <title>The Last Tram · AI Adventure</title>
+    <title>AI Adventure</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
@@ -23,10 +23,10 @@
         <section class="story-column" aria-label="Story transcript">
           <div class="title-block">
             <div class="eyebrow"><span>AN AI ADVENTURE</span><span>NO. 01 / CLASSIC</span></div>
-            <h1>The Last <em>Tram</em></h1>
+            <h1>AI <em>Adventure</em></h1>
             <p class="subtitle">A short journey in your own words.</p>
             <div class="title-rule">
-              <span>THE MOUNTAIN LINE</span><span>✳</span><span>LAST SERVICE</span>
+              <span>INTERACTIVE FICTION</span><span>✳</span><span>PRIVATE TEST</span>
             </div>
           </div>
           <div id="transcript" class="transcript" aria-live="polite" aria-relevant="additions"></div>
@@ -58,7 +58,7 @@
           <div class="panel-heading">
             <div>
               <span class="tiny">CURRENT LOCATION</span>
-              <h2 id="location">Waiting room</h2>
+              <h2 id="location">—</h2>
             </div>
             <span class="location-symbol" aria-hidden="true">✳</span>
           </div>
@@ -72,18 +72,18 @@
           </div>
           <div class="panel-section objective">
             <h3><span>03</span> OBJECTIVE</h3>
-            <div id="objective">Call and board the last tram</div>
+            <div id="objective">—</div>
           </div>
-          <div class="panel-bottom"><span>THE LAST TRAM</span><span id="service">CONNECTING</span></div>
+          <div class="panel-bottom"><span data-story></span><span id="service">CONNECTING</span></div>
         </aside>
       </main>
       <footer>
-        <span>AI ADVENTURE <b>✳</b> THE LAST TRAM</span><span>TAKE YOUR TIME. LOOK AROUND.</span>
+        <span>AI ADVENTURE <b>✳</b> <span data-story></span></span><span>TAKE YOUR TIME. LOOK AROUND.</span>
       </footer>
     </div>
     <dialog id="invite-dialog">
       <div class="dialog-head"><span>PRIVATE TEST</span></div>
-      <h2>Enter the station</h2>
+      <h2>Enter the adventure</h2>
       <p>
         This private test uses Gemini to interpret your words. Your commands and relevant scene context are
         sent to Gemini.
