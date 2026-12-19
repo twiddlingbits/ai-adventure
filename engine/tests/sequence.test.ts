@@ -42,19 +42,19 @@ test('a bare direction is a shortcut and a sequence goes through interpretation 
     },
   };
   const game = structuredClone(cave);
-  game.rooms[0].routes[0].id = 'passage';
-  game.rooms[1].routes[0].id = 'passage'; // West from the second room.
+  game.locations[0].routes[0].id = 'passage';
+  game.locations[1].routes[0].id = 'passage'; // West from the second room.
   const start = await run(game, lit);
   const reached = await play(game, start, 'East then east then east', gm);
   assert.equal(replies, 1);
-  assert.equal(reached.state.room, 'roost');
+  assert.equal(reached.state.location, 'roost');
   assert.equal(reached.state.supplies.lamp, 14);
   assert.match(reached.reply, /rustle/i);
   assert.doesNotMatch(reached.reply, /haven't tried/i);
-  assert.equal((await play(game, reached.state, 'w', gm)).state.room, 'ledge');
+  assert.equal((await play(game, reached.state, 'w', gm)).state.location, 'ledge');
   const stop = await play(tram, initialState(tram), 'east then east', gm);
   assert.equal(stop.event?.outcome, 'blocked');
-  assert.equal(stop.state.room, 'platform');
+  assert.equal(stop.state.location, 'platform');
   assert.equal(replies, 3);
   assert.equal(interpretations, 2);
   for (const text of ['east or west', 'east?', 'east then look', 'east then east then east then east', '“east”']) {
@@ -66,7 +66,7 @@ test('a bare direction is a shortcut and a sequence goes through interpretation 
       },
     });
     assert.ok(asked, text);
-    assert.equal(result.state.room, start.room);
+    assert.equal(result.state.location, start.location);
   }
 });
 const held = { kind: 'held' },
@@ -100,7 +100,7 @@ test('an unknown target after travel still reports the final supply reading', as
   a.encounter!.arrival = { text: 'A rustle overhead.', interrupt: false };
   const start = await run(a, [...lit, 'east']);
   const turn = await play(a, start, 'take flask and east and examine the bell', scriptedGM);
-  assert.equal(turn.state.room, 'roost');
+  assert.equal(turn.state.location, 'roost');
   assert.match(turn.reply, /Four units.*3\/16.*What would you like/);
 });
 
@@ -109,7 +109,7 @@ test('pickup and payment are checked one at a time against the latest state', as
   const text = 'Grab the coin and put it in the slot.';
   const success = await play(tram, start, text, scriptedGM);
   assert.deepEqual(success.state.positions.token, paid);
-  assert.deepEqual(start.positions.token, { kind: 'floor', room: 'platform' });
+  assert.deepEqual(start.positions.token, { kind: 'floor', location: 'platform' });
   assert.match(success.reply, /take the brass token.*slides into the slot/);
   assert.equal(success.event!.meaningful, true);
   const inaccessible = await run(tram, ['east']);
@@ -140,7 +140,7 @@ test('pickup and payment are checked one at a time against the latest state', as
   }
   assert.deepEqual((await run(tram, ['take token and drop it'])).positions.token, {
     kind: 'floor',
-    room: 'waiting-room',
+    location: 'waiting-room',
   });
 });
 
@@ -154,7 +154,7 @@ test('travel clears focus but the only carried item is unambiguous', async () =>
   assert.deepEqual((await play(two, many, 'put it in the slot', scriptedGM)).state.positions, many.positions);
   assert.deepEqual((await run(tram, ['take token, go east, then put it in the slot'])).positions.token, paid);
   const travel = await play(tram, initialState(tram), 'Go east and examine the bell', scriptedGM);
-  assert.equal(travel.state.room, 'platform');
+  assert.equal(travel.state.location, 'platform');
   assert.equal(travel.event!.outcome, 'clarify');
   assert.equal(travel.event!.meaningful, true);
   assert.equal(travel.event!.awaiting, undefined);
@@ -171,7 +171,7 @@ test('travel clears focus but the only carried item is unambiguous', async () =>
       ),
     ),
   );
-  assert.equal(hidden.state.room, 'waiting-room');
+  assert.equal(hidden.state.location, 'waiting-room');
 });
 
 test('partial progress survives failure, clarification and cancellation without queuing suffixes', async () => {
@@ -191,7 +191,7 @@ test('partial progress survives failure, clarification and cancellation without 
   assert.equal(stopped.event!.meaningful, true);
   const win = await play(tram, stopped.state, 'ring then board then go west', scriptedGM);
   assert.equal(win.state.won, true);
-  assert.equal(win.state.room, 'platform');
+  assert.equal(win.state.location, 'platform');
   assert.doesNotMatch(win.reply, /waiting room/i);
   const repeated = await play(tram, selected, 'ring and ring', scriptedGM);
   assert.equal(repeated.state.counters.calls, 2);
@@ -264,7 +264,7 @@ test('evidence survives travel and each step protects only explicitly literal cl
   assert.deepEqual(lamp.state.positions.lamp, held);
   assert.equal(lamp.state.switches.lamp, true);
   const east = await play(cave, lamp.state, 'read the notebook by lamplight and walk east', scriptedGM);
-  assert.equal(east.state.room, 'ledge');
+  assert.equal(east.state.location, 'ledge');
   assert.match(east.reply, /two short marks.*narrow ledge/i);
   assert.match((await play(cave, east.state, 'journal', scriptedGM)).reply, /two short marks/);
   const ledge = await run(cave, [...lit, 'take notebook', 'east']);

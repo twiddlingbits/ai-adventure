@@ -7,7 +7,7 @@ const chest = {
   id: 'chest',
   name: 'Customs chest',
   aliases: ['chest'],
-  room: 'shed',
+  startingLocation: 'shed',
   switch: false,
   container: { reveal: 'open', access: 'open' } as const,
   initialDescription: 'A chest stands beside the door.',
@@ -42,15 +42,15 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 2,
+    formatVersion: 3,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
     premise: 'Find the missing jewel.',
     voice: 'Plain and observant.',
     mode: 'Classic',
-    startRoom: 'shed',
-    rooms: [
+    startingLocation: 'shed',
+    locations: [
       {
         id: 'shed',
         name: 'Shed',
@@ -134,7 +134,7 @@ test('a renamed chest and two distinct contents share the same projection and or
   assert.deepEqual(scene(a, round.state).inventory, ['Oval ruby', 'Round ruby']);
   assert.match(scene(a, round.state).description, /travel trunk is empty/);
   const away = await play(a, round.state, 'west', scriptedGM);
-  assert.equal(away.state.room, 'quay');
+  assert.equal(away.state.location, 'quay');
   assert.deepEqual(scene(a, away.state).inventory, ['Oval ruby', 'Round ruby']);
 });
 
@@ -142,7 +142,7 @@ test('visible glass contents can be examined while take and direct transfer both
   const a = shed();
   a.objects[0].container = { reveal: 'always', access: 'open' };
   a.objects.push({
-    id: 'plinth', name: 'Plinth', room: 'shed', aliases: [], examination: 'A stone stand.',
+    id: 'plinth', name: 'Plinth', startingLocation: 'shed', aliases: [], examination: 'A stone stand.',
   });
   const offer: Interaction = {
     id: 'display', label: 'display the ruby', aliases: ['display'], target: 'plinth',
@@ -182,8 +182,8 @@ test('visible glass contents can be examined while take and direct transfer both
 test('explicit unlocking leaves the lid shut and a failed attempt leaves the alarm armed', async () => {
   const a = shed();
   a.objects.push(
-    { id: 'key', name: 'Key', room: 'shed', aliases: [], portable: true, examination: 'A small key.' },
-    { id: 'lock', name: 'Lock', room: 'shed', aliases: [], switch: true, examination: 'An iron lock.' },
+    { id: 'key', name: 'Key', startingLocation: 'shed', aliases: [], portable: true, examination: 'A small key.' },
+    { id: 'lock', name: 'Lock', startingLocation: 'shed', aliases: [], switch: true, examination: 'An iron lock.' },
   );
   const open = a.interactions[0];
   open.requires = [{ if: { switched: 'lock', not: true }, otherwise: 'The chest is locked.' }];
@@ -223,7 +223,7 @@ test('explicit unlocking leaves the lid shut and a failed attempt leaves the ala
 
 test('a first-use advisory only fires on that interaction’s first successful switch change', () => {
   const a = shed();
-  a.objects.push({ id: 'sign', name: 'Sign', room: 'shed', aliases: [], switch: true, examination: 'A signal sign.' });
+  a.objects.push({ id: 'sign', name: 'Sign', startingLocation: 'shed', aliases: [], switch: true, examination: 'A signal sign.' });
   a.interactions.push(
     {
       ...opening,
@@ -261,7 +261,7 @@ test('a first-use advisory only fires on that interaction’s first successful s
 
 test('darkness hides open contents without reporting emptiness', () => {
   const full = shed();
-  full.rooms[0].dark = 'The shed is dark.';
+  full.locations[0].dark = 'The shed is dark.';
   full.objects[0].touch = 'You can feel the chest beside the door.';
   const empty = structuredClone(full);
   empty.objects.pop();
@@ -276,7 +276,7 @@ test('darkness hides open contents without reporting emptiness', () => {
 
 test('one opening that also lights a room describes the contents once', () => {
   const a = shed();
-  a.rooms[0].dark = 'The shed is dark.';
+  a.locations[0].dark = 'The shed is dark.';
   a.objects[0].touch = 'You can feel the chest beside the door.';
   a.objects[0].light = [{ switched: 'chest' }];
   const opened = resolveProposal(a, initialState(a), action('open'));
@@ -288,9 +288,9 @@ test('one opening that also lights a room describes the contents once', () => {
 
 test('adventure validation requires a single placement and a fixed, switchable container', () => {
   const cases: [string, (a: Adventure) => void, RegExp][] = [
-    ['two placements', (a) => { a.objects[1].room = 'shed'; }, /one initial placement/],
-    ['missing container', (a) => { a.objects[1].inside = 'unknown'; }, /fixed room container/],
-    ['inside itself', (a) => { delete a.objects[0].room; a.objects[0].inside = 'chest'; }, /fixed room container/],
+    ['two placements', (a) => { a.objects[1].startingLocation = 'shed'; }, /one initial placement/],
+    ['missing container', (a) => { a.objects[1].inside = 'unknown'; }, /fixed location container/],
+    ['inside itself', (a) => { delete a.objects[0].startingLocation; a.objects[0].inside = 'chest'; }, /fixed location container/],
     ['portable container', (a) => { a.objects[0].portable = true; }, /fixed container with a switch/],
     ['no lid switch', (a) => { delete a.objects[0].switch; }, /fixed container with a switch/],
     ['invalid reveal', (a) => { Object.assign(a.objects[0].container!, { reveal: 'sometimes' }); }, /open or always/],
@@ -315,7 +315,7 @@ test('inside conditions can refer to a declared initial placement without a stor
 
 test('an explicit removal from an opted-in container still checks the item’s ordinary pickup guard', () => {
   const a = shed();
-  a.objects.push({ id: 'mitt', name: 'Mitt', room: 'shed', aliases: [], portable: true, examination: 'A mitt.' });
+  a.objects.push({ id: 'mitt', name: 'Mitt', startingLocation: 'shed', aliases: [], portable: true, examination: 'A mitt.' });
   a.objects[1].take = [{ if: { held: 'mitt' }, otherwise: 'Put on the protective mitt first.' }];
   a.interactions.push({
     id: 'lift', label: 'lift the stone from the chest', aliases: ['lift'], target: chest.id,
@@ -335,7 +335,7 @@ test('an explicit removal from an opted-in container still checks the item’s o
 
 test('storage cannot use an initially contained item as another container', () => {
   const a = shed();
-  a.objects.push({ id: 'tag', name: 'Tag', room: 'shed', aliases: [], portable: true, examination: 'A tag.' });
+  a.objects.push({ id: 'tag', name: 'Tag', startingLocation: 'shed', aliases: [], portable: true, examination: 'A tag.' });
   a.interactions.push({
     id: 'nest', label: 'nest the tag', aliases: ['nest'], target: gem.id,
     meaning: 'Put the tag inside the jewel.', requires: [],
@@ -349,8 +349,8 @@ test('storage cannot use an initially contained item as another container', () =
 test('multi-item storage cannot advertise a choice that can be concealed', () => {
   const a = shed();
   a.objects.push(
-    { id: 'key', name: 'Key', room: 'shed', aliases: [], portable: true, examination: 'A marked key.' },
-    { id: 'tray', name: 'Tray', room: 'shed', aliases: [], examination: 'A wooden tray.' },
+    { id: 'key', name: 'Key', startingLocation: 'shed', aliases: [], portable: true, examination: 'A marked key.' },
+    { id: 'tray', name: 'Tray', startingLocation: 'shed', aliases: [], examination: 'A wooden tray.' },
   );
   const deposit: Interaction = {
     id: 'deposit', label: 'deposit a key or ruby', aliases: ['deposit'], target: 'tray',
@@ -364,7 +364,7 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
   assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
 
   delete a.objects[1].inside;
-  a.objects[1].room = 'shed';
+  a.objects[1].startingLocation = 'shed';
   assert.doesNotThrow(() => initialState(a));
   a.interactions.push({
     ...deposit,
@@ -380,10 +380,10 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
 
 test('a side prize can start out of sight in a fixed container in the side room', async () => {
   const a = shed();
-  a.startRoom = 'quay';
-  a.rooms[1].finish = { if: [], points: 5, ending: 'Survey complete.' };
+  a.startingLocation = 'quay';
+  a.locations[1].finish = { if: [], points: 5, ending: 'Survey complete.' };
   a.quest = {
-    room: 'shed', item: gem.id, points: 3, title: 'Extra cargo',
+    location: 'shed', item: gem.id, points: 3, title: 'Extra cargo',
     objective: 'Recover the cargo', ending: 'Cargo recovered.',
   };
   const start = initialState(a);
@@ -397,6 +397,6 @@ test('a side prize can start out of sight in a fixed container in the side room'
   a.objects[0].container!.access = 'never';
   assert.throws(() => initialState(a), /retrievable/);
   a.objects[0].container!.access = 'open';
-  a.objects[0].room = 'quay';
+  a.objects[0].startingLocation = 'quay';
   assert.throws(() => initialState(a), /quest.item/);
 });

@@ -38,7 +38,7 @@ for (const [route, text, expected, wrong] of cases) {
     state = turn.state;
     history.push({ input, reply: turn.reply });
   }
-  if (state.room !== "vault" || state.switches.slab) throw Error("Invalid starting position");
+  if (state.location !== "vault" || state.switches.slab) throw Error("Invalid starting position");
   const result = { route, text, expected };
   const gm = liveMaster({
     history,
@@ -63,7 +63,7 @@ for (const [route, text, expected, wrong] of cases) {
       (alternative || JSON.stringify(result.beats) === JSON.stringify(transcribed)) &&
       turn.state.switches.slab === expected &&
       !turn.state.won &&
-      turn.state.room === state.room &&
+      turn.state.location === state.location &&
       turn.state.positions.stone.kind === "initial";
     result.reply = turn.reply;
   } catch (error) {

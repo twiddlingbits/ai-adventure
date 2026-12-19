@@ -16,9 +16,9 @@ export function trackQuest(a: Adventure, before: GameState, after: GameState) {
   const q = a.quest;
   if (!q) return;
   const held = after.positions[q.item].kind === 'held';
-  if ((after.room === q.room && before.room !== q.room) || (held && before.positions[q.item].kind !== 'held'))
+  if ((after.location === q.location && before.location !== q.location) || (held && before.positions[q.item].kind !== 'held'))
     after.quest = 'active';
-  else if (before.room === q.room && after.room !== q.room && !held && before.quest === 'active')
+  else if (before.location === q.location && after.location !== q.location && !held && before.quest === 'active')
     after.quest = 'paused';
 }
 

@@ -20,24 +20,24 @@ const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 2,
+  formatVersion: 3,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
   premise: 'Find a lost package in the sorting tunnels.',
   voice: 'Concise.',
-  startRoom: 'dock',
+  startingLocation: 'dock',
   counters: [],
   objectives: { start: 'Read the shipping code', when: [], won: 'Delivered' },
-  rooms: ['dock', 'aisle', 'bay'].map((id, i, rooms) => ({
+  locations: ['dock', 'aisle', 'bay'].map((id, i, locations) => ({
     id,
     name: id,
     description: 'The ' + id + ' has a yellow stripe.',
     dark: i ? 'The ' + id + ' is pitch dark.' : undefined,
     details: [],
     routes: [
-      ...(i > 0 ? [{ id: 'west', label: 'West', aliases: ['west'], to: rooms[i - 1] }] : []),
-      ...(i < 2 ? [{ id: 'east', label: 'East', aliases: ['east'], to: rooms[i + 1] }] : []),
+      ...(i > 0 ? [{ id: 'west', label: 'West', aliases: ['west'], to: locations[i - 1] }] : []),
+      ...(i < 2 ? [{ id: 'east', label: 'East', aliases: ['east'], to: locations[i + 1] }] : []),
     ],
   })),
   objects: [
@@ -45,7 +45,7 @@ const depot: Adventure = {
       id: 'scanner',
       name: 'UV scanner',
       aliases: ['scanner'],
-      room: 'dock',
+      startingLocation: 'dock',
       portable: true,
       switch: false,
       light: [{ switched: 'scanner' }],
@@ -56,7 +56,7 @@ const depot: Adventure = {
         start: 8,
         capacity: 8,
         label: 'charge',
-        rooms: ['aisle', 'bay'],
+        locations: ['aisle', 'bay'],
         warnings: [
           { at: 3, text: low, interrupt: true },
           { at: 1, text: 'One pulse left.', interrupt: true },
@@ -64,12 +64,12 @@ const depot: Adventure = {
         empty: flat,
       },
     },
-    { id: 'socket', name: 'Socket', aliases: [], room: 'dock', examination: 'A charging point.' },
+    { id: 'socket', name: 'Socket', aliases: [], startingLocation: 'dock', examination: 'A charging point.' },
     {
       id: 'pack',
       name: 'Pack',
       aliases: [],
-      room: 'aisle',
+      startingLocation: 'aisle',
       portable: true,
       switch: false,
       examination: 'A disposable cell.',
@@ -79,7 +79,7 @@ const depot: Adventure = {
     {
       id: 'radio',
       name: 'Radio',
-      room: 'aisle',
+      startingLocation: 'aisle',
       aliases: [],
       switch: false,
       examination: 'A red button.',
@@ -120,7 +120,7 @@ const depot: Adventure = {
     {
       id: 'receiver',
       topic: 'Signal',
-      room: 'aisle',
+      location: 'aisle',
       attempt: 'signal',
       nudge: 'Try the radio.',
       clue: 'Tap the button.',
@@ -222,7 +222,7 @@ test('travel on the final unit succeeds and projects only the dark arrival', asy
       throw new Error('offline');
     },
   });
-  assert.equal(arrival.state.room, 'bay');
+  assert.equal(arrival.state.location, 'bay');
   assert.equal(charge(arrival.state), 0);
   assert.equal(arrival.state.switches.scanner, false);
   assert.match(arrival.reply, /bay is pitch dark.*needs recharging/);
@@ -230,7 +230,7 @@ test('travel on the final unit succeeds and projects only the dark arrival', asy
   assert.doesNotMatch(JSON.stringify(seen), /yellow stripe/);
   assert.deepEqual(seen!.briefing.scene.inventory, ['UV scanner (off, 0/8 charge)']);
   assert.equal((await step(arrival.state, 'start scanner')).reply, flat);
-  assert.equal((await run(['west', 'west'], arrival.state)).room, 'dock');
+  assert.equal((await run(['west', 'west'], arrival.state)).location, 'dock');
 });
 
 test('a spent pack cannot refill twice, and refill is capped before an active step consumes power', async () => {
@@ -301,9 +301,9 @@ test('definition errors identify bad supplies, warning amounts, sources and cost
     ],
     [
       (a) => {
-        a.objects[0].supply!.rooms = ['outside'];
+        a.objects[0].supply!.locations = ['outside'];
       },
-      /scanner.supply.rooms/,
+      /scanner.supply.locations/,
     ],
     [
       (a) => {

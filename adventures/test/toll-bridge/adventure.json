@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -7,7 +7,7 @@
   "duration": "3–5 min",
   "premise": "Get to the river fair before the last pie is judged. The bridge collects tolls in kind.",
   "voice": "Tell a brisk riverside tall tale. Treat the absurd rules of the local toll collectors with perfect respect.",
-  "startRoom": "approach",
+  "startingLocation": "approach",
   "objectives": {
     "start": "Get past the first toll collector",
     "when": [
@@ -16,7 +16,7 @@
     ],
     "won": "In time for pie"
   },
-  "rooms": [
+  "locations": [
     {
       "id": "approach",
       "name": "Tollhouse",
@@ -53,26 +53,26 @@
   ],
   "objects": [
     {
-      "id": "dog", "name": "Dog", "room": "approach", "aliases": ["dog", "hound"],
+      "id": "dog", "name": "Dog", "startingLocation": "approach", "aliases": ["dog", "hound"],
       "examination": "There are teeth marks on the toll receipts."
     },
     {
-      "id": "meat", "name": "Dried meat", "room": "approach", "aliases": ["meat", "scraps"], "portable": true,
+      "id": "meat", "name": "Dried meat", "startingLocation": "approach", "aliases": ["meat", "scraps"], "portable": true,
       "initialDescription": "A strip of dried meat lies on the lunch counter.",
       "examination": "A peppery strip of beef."
     },
     {
-      "id": "troll", "name": "Troll", "room": "bridge", "aliases": ["troll"],
+      "id": "troll", "name": "Troll", "startingLocation": "bridge", "aliases": ["troll"],
       "examination": "The troll wears a life jacket and a smug expression."
     },
     {
-      "id": "boulder", "name": "Boulder", "room": "bridge", "aliases": ["boulder", "rock", "stone"], "portable": true,
+      "id": "boulder", "name": "Boulder", "startingLocation": "bridge", "aliases": ["boulder", "rock", "stone"], "portable": true,
       "initialDescription": "A round boulder rests in a sling of old netting.",
       "examination": "A ball of river granite, polished smooth by the current.",
       "take": [{ "if": { "switched": "potion" }, "otherwise": "The boulder will not budge. You lack the strength to move it." }]
     },
     {
-      "id": "potion", "name": "Red bottle", "room": "bridge", "aliases": ["bottle", "potion", "label"], "portable": true, "switch": false,
+      "id": "potion", "name": "Red bottle", "startingLocation": "bridge", "aliases": ["bottle", "potion", "label"], "portable": true, "switch": false,
       "initialDescription": "A red bottle with a grease-stained label sits on the booth shelf.",
       "examination": "A greasy label is pasted onto the bottle.",
       "clue": "Strength potion. One dose. Lift a ton before lunch!",

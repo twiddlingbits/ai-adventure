@@ -32,7 +32,7 @@ export interface Detail {
 // Plain text keeps the default for the kind of warning.
 export type Warning = string | { text: string; interrupt?: boolean };
 
-export interface Room {
+export interface Location {
   id: string;
   name: string;
   description: string;
@@ -47,7 +47,7 @@ export interface Room {
 
 export interface AdventureObject extends Named {
   name: string;
-  room?: string;
+  startingLocation?: string;
   inside?: string;
   container?: { reveal: 'open' | 'always'; access: 'open' | 'never' };
   portable?: boolean;
@@ -57,7 +57,7 @@ export interface AdventureObject extends Named {
     start: number;
     capacity: number;
     label: string;
-    rooms: string[];
+    locations: string[];
     warnings: { at: number; text: string; interrupt?: boolean }[];
     empty: Warning;
   };
@@ -89,7 +89,7 @@ export interface Store {
   type: 'store';
   item: string | string[];
   source?: 'reachable';
-  landing?: { room: string } | { lost: true; defeat?: { if: Condition[]; text: string } };
+  landing?: { location: string } | { lost: true; defeat?: { if: Condition[]; text: string } };
   implicit: string[];
   missing: string;
   rejected: string;
@@ -132,7 +132,7 @@ export interface Interaction extends Named {
 export interface Hint {
   id: string;
   topic: string;
-  room?: string;
+  location?: string;
   if?: Condition[];
   attempt?: string;
   nudge: string;
@@ -141,7 +141,7 @@ export interface Hint {
 }
 
 export interface Adventure {
-  formatVersion: 2;
+  formatVersion: 3;
   id: string;
   contentVersion: number;
   title: string;
@@ -152,12 +152,12 @@ export interface Adventure {
   gameMasterName?: string;
   banter?: { voice: string; prefix: string };
   mode: 'Classic';
-  startRoom: string;
-  rooms: Room[];
+  startingLocation: string;
+  locations: Location[];
   objects: AdventureObject[];
   counters: { id: string; limit: number }[];
   interactions: Interaction[];
-  quest?: { title: string; room: string; item: string; objective: string; points: number; ending: string };
+  quest?: { title: string; location: string; item: string; objective: string; points: number; ending: string };
   encounter?: {
     home: string;
     distraction: string;
@@ -241,12 +241,13 @@ function aliases(entry: Named, path: string) {
 }
 
 export function validateAdventure(a: Adventure): void {
+  record(a, 'story');
+  check(a.formatVersion === 3, 'formatVersion', 'expected format 3 with locations and startingLocation');
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startRoom rooms objects counters interactions objectives hints encounter quest',
+    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation locations objects counters interactions objectives hints encounter quest',
   );
-  check(a.formatVersion === 2, 'formatVersion', 'expected format 2');
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
     'contentVersion',
@@ -267,7 +268,7 @@ export function validateAdventure(a: Adventure): void {
     fields(a.banter, 'banter', 'voice prefix');
     for (const key of ['voice', 'prefix'] as const) text(a.banter[key], 'banter.' + key);
   }
-  const rooms = index(a.rooms, 'rooms');
+  const locations = index(a.locations, 'locations');
   const objects = index(a.objects, 'objects');
   const counters = index(a.counters, 'counters');
   const actions = index(a.interactions, 'interactions');
@@ -277,7 +278,7 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases room inside container portable seat switch supply light touch inventory take initialDescription examination status possibility cue clue fact guidance',
+      'id name aliases startingLocation inside container portable seat switch supply light touch inventory take initialDescription examination status possibility cue clue fact guidance',
     );
     check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
     if (obj.switch !== undefined)
@@ -286,16 +287,16 @@ export function validateAdventure(a: Adventure): void {
     check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
     check(!obj.seat || !obj.portable, path + '.seat', 'expected a fixed seat');
     check(
-      (obj.room !== undefined) !== (obj.inside !== undefined),
+      (obj.startingLocation !== undefined) !== (obj.inside !== undefined),
       path,
-      'expected one initial placement using room or inside',
+      'expected one initial placement using startingLocation or inside',
     );
   }
   const discoveries = new Set([
     ...a.objects.filter((o) => o.clue || o.fact).map((o) => o.id),
     ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.id)),
   ]);
-  check(rooms.has(a.startRoom), 'startRoom', 'unknown room');
+  check(locations.has(a.startingLocation), 'startingLocation', 'unknown location');
   for (const counter of counters.values()) {
     const path = 'counters.' + counter.id;
     fields(counter, path, 'id limit');
@@ -374,11 +375,11 @@ export function validateAdventure(a: Adventure): void {
   if (a.encounter !== undefined) {
     const e = a.encounter;
     fields(e, 'encounter', 'home distraction noisy returnsOn arrival alert noise wait return loss');
-    check(rooms.has(e.home) && e.home !== a.startRoom, 'encounter.home', 'expected a room beyond the start');
+    check(locations.has(e.home) && e.home !== a.startingLocation, 'encounter.home', 'expected a location beyond the start');
     check(
-      rooms.has(e.distraction) && e.distraction !== e.home,
+      locations.has(e.distraction) && e.distraction !== e.home,
       'encounter.distraction',
-      'expected a different room',
+      'expected a different location',
     );
     conditions(e.noisy, 'encounter.noisy');
     check(
@@ -399,7 +400,7 @@ export function validateAdventure(a: Adventure): void {
   if (a.hints !== undefined) {
     for (const hint of index(a.hints, 'hints').values()) {
       const path = 'hints.' + hint.id;
-      fields(hint, path, 'id topic room if attempt nudge clue solution');
+      fields(hint, path, 'id topic location if attempt nudge clue solution');
       text(hint.topic, path + '.topic', 40);
       check(
         /^[\p{L}\p{N}][\p{L}\p{N}'’ -]*$/u.test(hint.topic) &&
@@ -408,7 +409,7 @@ export function validateAdventure(a: Adventure): void {
         path + '.topic',
         'expected a usable hint topic',
       );
-      if (hint.room !== undefined) check(rooms.has(hint.room), path + '.room', 'unknown room');
+      if (hint.location !== undefined) check(locations.has(hint.location), path + '.location', 'unknown location');
       if (hint.attempt !== undefined) check(actions.has(hint.attempt), path + '.attempt', 'unknown interaction');
       if (hint.if !== undefined) conditions(hint.if, path + '.if');
       for (const key of ['nudge', 'clue', 'solution'] as const) text(hint[key], path + '.' + key);
@@ -418,28 +419,28 @@ export function validateAdventure(a: Adventure): void {
   text(a.objectives.start, 'objectives.start');
   text(a.objectives.won, 'objectives.won');
   details(a.objectives.when, 'objectives.when');
-  for (const room of rooms.values()) {
-    const path = 'rooms.' + room.id;
-    fields(room, path, 'id name description dark finish details approach departed routes guidance');
-    guidance(room, path);
-    if (room.dark !== undefined) text(room.dark, path + '.dark');
-    if (room.finish !== undefined) {
-      fields(room.finish, path + '.finish', 'if ending points');
-      if (room.finish.points !== undefined) points(room.finish.points, path + '.finish.points');
-      conditions(room.finish.if, path + '.finish.if');
-      text(room.finish.ending, path + '.finish.ending');
+  for (const location of locations.values()) {
+    const path = 'locations.' + location.id;
+    fields(location, path, 'id name description dark finish details approach departed routes guidance');
+    guidance(location, path);
+    if (location.dark !== undefined) text(location.dark, path + '.dark');
+    if (location.finish !== undefined) {
+      fields(location.finish, path + '.finish', 'if ending points');
+      if (location.finish.points !== undefined) points(location.finish.points, path + '.finish.points');
+      conditions(location.finish.if, path + '.finish.if');
+      text(location.finish.ending, path + '.finish.ending');
     }
-    text(room.name, path + '.name');
-    text(room.description, path + '.description');
+    text(location.name, path + '.name');
+    text(location.description, path + '.description');
     for (const key of ['approach', 'departed'] as const)
-      if (room[key] !== undefined) text(room[key], path + '.' + key);
-    details(room.details, path + '.details');
-    for (const exit of index(room.routes, path + '.routes').values()) {
+      if (location[key] !== undefined) text(location[key], path + '.' + key);
+    details(location.details, path + '.details');
+    for (const exit of index(location.routes, path + '.routes').values()) {
       const here = path + '.routes.' + exit.id;
       fields(exit, here, 'id to label aliases if requires');
       if (exit.requires !== undefined) requirements(exit.requires, here + '.requires', false);
       if (exit.if !== undefined) conditions(exit.if, here + '.if');
-      check(rooms.has(exit.to), here + '.to', 'unknown destination');
+      check(locations.has(exit.to), here + '.to', 'unknown destination');
       aliases(exit, here);
       text(exit.label, here + '.label');
     }
@@ -450,7 +451,7 @@ export function validateAdventure(a: Adventure): void {
     if (obj.supply !== undefined) {
       const supply = obj.supply;
       const here = path + '.supply';
-      fields(supply, here, 'start capacity label rooms warnings empty');
+      fields(supply, here, 'start capacity label locations warnings empty');
       check(obj.switch !== undefined, here, 'expected a switch');
       const { start, capacity } = supply;
       check(Number.isSafeInteger(capacity) && capacity > 0, here + '.capacity', 'expected a positive capacity');
@@ -461,8 +462,8 @@ export function validateAdventure(a: Adventure): void {
       );
       text(supply.label, here + '.label', 40);
       validateWarning(supply.empty, here + '.empty');
-      const places = list(supply.rooms, here + '.rooms');
-      check(places.length && places.every((id) => rooms.has(id)), here + '.rooms', 'expected known rooms');
+      const places = list(supply.locations, here + '.locations');
+      check(places.length && places.every((id) => locations.has(id)), here + '.locations', 'expected known locations');
       const seen = new Set<number>();
       list(supply.warnings, here + '.warnings').forEach((warning, i) => {
         const key = `${here}.warnings[${i}]`;
@@ -484,21 +485,21 @@ export function validateAdventure(a: Adventure): void {
       check(obj.portable, path + '.take', 'expected a portable item');
       requirements(obj.take, path + '.take');
     }
-    if (obj.room !== undefined)
-      check(rooms.has(obj.room), path + '.room', 'unknown initial placement');
+    if (obj.startingLocation !== undefined)
+      check(locations.has(obj.startingLocation), path + '.startingLocation', 'unknown initial placement');
     if (obj.inside !== undefined) {
       const parent = objects.get(obj.inside);
       check(
-        parent?.container && parent.room !== undefined && parent.inside === undefined,
+        parent?.container && parent.startingLocation !== undefined && parent.inside === undefined,
         path + '.inside',
-        'expected a fixed room container',
+        'expected a fixed location container',
       );
     }
     if (obj.container !== undefined) {
       const here = path + '.container';
       fields(obj.container, here, 'reveal access');
       check(
-        obj.room !== undefined && !obj.portable && typeof obj.switch === 'boolean',
+        obj.startingLocation !== undefined && !obj.portable && typeof obj.switch === 'boolean',
         here,
         'expected a fixed container with a switch',
       );
@@ -546,7 +547,7 @@ export function validateAdventure(a: Adventure): void {
         fields(effect, here, 'type success');
         const target = objects.get(action.target)!;
         check(
-          a.encounter && target.room === a.encounter.home && !target.portable,
+          a.encounter && target.startingLocation === a.encounter.home && !target.portable,
           path + '.target',
           'expected a fixed target at the encounter home',
         );
@@ -594,12 +595,12 @@ export function validateAdventure(a: Adventure): void {
         if (effect.landing !== undefined) {
           const landing = effect.landing;
           const path = here + '.landing';
-          fields(landing, path, 'room lost defeat');
-          if ('room' in landing) {
-            fields(landing, path, 'room');
-            check(rooms.has(landing.room), path + '.room', 'unknown room');
+          fields(landing, path, 'location lost defeat');
+          if ('location' in landing) {
+            fields(landing, path, 'location');
+            check(locations.has(landing.location), path + '.location', 'unknown location');
           } else {
-            check(landing.lost === true, path, 'expected a room or lost: true');
+            check(landing.lost === true, path, 'expected a location or lost: true');
             if (landing.defeat !== undefined) {
               fields(landing.defeat, path + '.defeat', 'if text');
               conditions(landing.defeat.if, path + '.defeat.if');
@@ -734,7 +735,7 @@ export function validateAdventure(a: Adventure): void {
     check(
       target &&
         !target.portable &&
-        target.room !== e.home &&
+        target.startingLocation !== e.home &&
         !['discover', 'finish', 'divert'].includes(recall.effect.type),
       'encounter.returnsOn',
       'expected a physical interaction on a fixed object outside the encounter home',
@@ -742,16 +743,16 @@ export function validateAdventure(a: Adventure): void {
   }
   if (a.quest !== undefined) {
     const q = a.quest;
-    fields(q, 'quest', 'title room item objective points ending');
+    fields(q, 'quest', 'title location item objective points ending');
     for (const key of ['title', 'objective', 'ending'] as const) text(q[key], 'quest.' + key);
-    check(rooms.has(q.room) && q.room !== a.startRoom, 'quest.room', 'expected a room beyond the start');
+    check(locations.has(q.location) && q.location !== a.startingLocation, 'quest.location', 'expected a location beyond the start');
     const item = objects.get(q.item);
     const parent = item?.inside ? objects.get(item.inside) : undefined;
-    check(item?.portable && (item.room ?? parent?.room) === q.room, 'quest.item', 'expected a portable item in the side room');
+    check(item?.portable && (item.startingLocation ?? parent?.startingLocation) === q.location, 'quest.item', 'expected a portable item in the side location');
     check(parent?.container?.access !== 'never', 'quest.item', 'the prize must be retrievable from its container');
     points(q.points, 'quest.points');
     check(
-      a.rooms.some((room) => room.finish?.points !== undefined) ||
+      a.locations.some((location) => location.finish?.points !== undefined) ||
         a.interactions.some(({ effect }) => effect?.type === 'finish' && effect.points !== undefined),
       'quest',
       'expected a scored return',

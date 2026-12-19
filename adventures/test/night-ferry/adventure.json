@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -7,7 +7,7 @@
   "duration": "3–5 min",
   "premise": "Catch the night ferry before the river mist settles. Its ferryman has a modest appetite and a very formal timetable.",
   "voice": "Warm, dry and concise. Treat the ferryman’s snack policy as a matter of maritime importance.",
-  "startRoom": "landing",
+  "startingLocation": "landing",
   "objectives": {
     "start": "Board the night ferry",
     "when": [
@@ -22,7 +22,7 @@
     ],
     "won": "Under way"
   },
-  "rooms": [
+  "locations": [
     {
       "id": "landing",
       "name": "Landing",
@@ -107,7 +107,7 @@
     {
       "id": "ferryman",
       "name": "Ferryman",
-      "room": "landing",
+      "startingLocation": "landing",
       "aliases": [
         "ferryman",
         "captain",
@@ -118,7 +118,7 @@
     {
       "id": "pear",
       "name": "Pear",
-      "room": "landing",
+      "startingLocation": "landing",
       "aliases": [
         "pear",
         "fruit"
@@ -130,7 +130,7 @@
     {
       "id": "bun",
       "name": "Bun",
-      "room": "landing",
+      "startingLocation": "landing",
       "aliases": [
         "bun",
         "roll"
@@ -142,7 +142,7 @@
     {
       "id": "chart",
       "name": "Folded chart",
-      "room": "deck",
+      "startingLocation": "deck",
       "aliases": [
         "chart",
         "map"
@@ -153,7 +153,7 @@
     {
       "id": "bell",
       "name": "Departure bell",
-      "room": "deck",
+      "startingLocation": "deck",
       "aliases": [
         "bell"
       ],

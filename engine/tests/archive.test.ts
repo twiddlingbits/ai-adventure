@@ -13,17 +13,17 @@ import {
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 2,
+  formatVersion: 3,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
   title: 'The Midnight Shift',
   premise: 'The clerk denies entering the archive after midnight. Test her alibi.',
   voice: 'Brief and procedural.',
-  startRoom: 'lobby',
+  startingLocation: 'lobby',
   counters: [],
   objectives: { start: 'Check the clerk’s alibi', when: [], won: 'Charge filed' },
-  rooms: [
+  locations: [
     {
       id: 'lobby',
       name: 'Lobby',
@@ -48,18 +48,18 @@ const archive: Adventure = {
     },
   ],
   objects: [
-    { id: 'badge', name: 'Badge', aliases: [], room: 'lobby', portable: true, examination: 'A visitor pass.' },
-    { id: 'reader', name: 'Reader', aliases: [], room: 'lobby', examination: 'A badge slot.' },
+    { id: 'badge', name: 'Badge', aliases: [], startingLocation: 'lobby', portable: true, examination: 'A visitor pass.' },
+    { id: 'reader', name: 'Reader', aliases: [], startingLocation: 'lobby', examination: 'A badge slot.' },
     {
       id: 'log',
       name: 'Log',
       aliases: [],
-      room: 'archive',
+      startingLocation: 'archive',
       examination: 'A hand has circled one entry.',
       clue: 'Key 17 entered at 00:15.',
     },
-    { id: 'recorder', name: 'Recorder', aliases: [], room: 'archive', examination: 'The tape is rewound.' },
-    { id: 'desk', name: 'Desk', aliases: [], room: 'archive', examination: 'A stack of blank forms.' },
+    { id: 'recorder', name: 'Recorder', aliases: [], startingLocation: 'archive', examination: 'The tape is rewound.' },
+    { id: 'desk', name: 'Desk', aliases: [], startingLocation: 'archive', examination: 'A stack of blank forms.' },
   ],
   interactions: [
     {
@@ -106,13 +106,13 @@ const move = (s: GameState, text: string) => play(archive, s, text, scriptedGM);
 test('the archive needs a badge for entry and two independent discoveries to file a charge', async () => {
   const start = initialState(archive);
   assert.deepEqual(scene(archive, start).exits, []);
-  assert.equal((await move(start, 'give badge')).state.room, 'lobby');
+  assert.equal((await move(start, 'give badge')).state.location, 'lobby');
   const held = (await move(start, 'take badge')).state;
-  assert.equal((await move(held, 'north')).state.room, 'lobby');
+  assert.equal((await move(held, 'north')).state.location, 'lobby');
   const paid = (await move(held, 'give badge to reader')).state;
   assert.deepEqual(paid.positions.badge, { kind: 'inside', container: 'reader' });
   const inside = (await move(paid, 'north')).state;
-  assert.equal(inside.room, 'archive');
+  assert.equal(inside.location, 'archive');
   assert.doesNotMatch(JSON.stringify(briefing(archive, inside)), /00:15|key 17|action:listen/i);
   assert.equal((await move(inside, 'accuse')).state.won, false);
   for (const [first, second] of [
@@ -157,7 +157,7 @@ test('known accepts only genuine discoveries, even with matching object and inte
   const story = structuredClone(archive);
   story.interactions[1].id = 'log';
   story.interactions[2].requires[1].if = { known: 'action:log' };
-  const s = { ...initialState(story), room: 'archive', visits: { archive: 1 } };
+  const s = { ...initialState(story), location: 'archive', visits: { archive: 1 } };
   const available = (clues: string[]) =>
     briefing(story, { ...s, clues }).actions.find((a) => a.id === 'accuse')!.available;
   assert.equal(available(['log']), false);
@@ -168,7 +168,7 @@ test('known accepts only genuine discoveries, even with matching object and inte
 const door = {
   id: 'pass',
   topic: 'Door',
-  room: 'lobby',
+  location: 'lobby',
   attempt: 'give',
   nudge: 'Check your credentials.',
   clue: 'There is a slot in the reader.',
@@ -177,7 +177,7 @@ const door = {
 const charge = {
   id: 'charge',
   topic: 'Report',
-  room: 'archive',
+  location: 'archive',
   attempt: 'accuse',
   nudge: 'Verify the time.',
   clue: 'Look for a circled entry.',
@@ -272,7 +272,7 @@ test('only a current literal offer reveals a solution, including after resume an
   assert.doesNotMatch((await ask(offered, 'HINT CANCEL?')).reply, /HINT SOLUTION/);
   const declined = await ask(offered, 'HINT CANCEL');
   const moved = await ask(offered, 'take badge', scriptedGM);
-  for (const stale of [declined.state, moved.state, { ...offered, room: 'archive' }]) {
+  for (const stale of [declined.state, moved.state, { ...offered, location: 'archive' }]) {
     assert.doesNotMatch((await ask(stale, 'HINT SOLUTION')).reply, /Give the badge/);
   }
   const confirmed = await ask(offered, 'hint solution');
@@ -324,7 +324,7 @@ test('information and declining the solution leave numbered actions intact', asy
 
 test('invalid hint definitions identify the bad field', () => {
   for (const invalid of [
-    { room: 'outside' },
+    { location: 'outside' },
     { topic: 'Solution' },
     { topic: 'cancel' },
     { attempt: 'look' },

@@ -73,7 +73,7 @@ for (const [start, path, text, offline, expected, ...checks] of samples) {
     assert.equal(report.fuel, expected);
     if (expected === s.supplies.lamp && s.positions.flask.kind === "held")
       assert.equal(turn.state.switches.flask, s.switches.flask);
-    for (const key of ["positions", "room", "switches", "clues", "supplies"])
+    for (const key of ["positions", "location", "switches", "clues", "supplies"])
       assert.deepEqual(turn.state[key], oracle.state[key], key);
     report.stateOK = true;
     for (const check of checks) assert.match(turn.reply, check);

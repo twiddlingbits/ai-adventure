@@ -215,7 +215,7 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
     input: command.text,
     reply: result.reply,
     ...(pause && { pause }),
-    location: state.room,
+    location: state.location,
     event: result.event,
   };
   const pending = result.state.pending.length > 0;

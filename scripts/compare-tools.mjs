@@ -49,7 +49,7 @@ async function trial(sample, path, repeat) {
         reply: result.reply,
         outcome: result.event?.outcome,
         ...(sample.coversTopic && { coversTopic: sample.coversTopic(result.reply) }),
-        room: state.room,
+        location: state.location,
         won: state.won,
         changed: result.event?.changed,
         correct: sample.correct ? sample.correct(result, index) : undefined,

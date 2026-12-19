@@ -17,7 +17,7 @@ async function walk(commands: string[], a = ferry) {
 test('either fare wins and a detour never ends the crossing prematurely', async () => {
   for (const path of [paths.direct_pear, paths.direct_bun, paths.discovery_return]) {
     const deck = await walk(path.slice(0,-1));
-    assert.equal(deck.room, 'deck');
+    assert.equal(deck.location, 'deck');
     assert.equal(deck.won, false);
     assert.equal((await play(ferry, deck, 'ring bell', scriptedGM)).state.won, true);
   }
@@ -46,12 +46,12 @@ test('a visible blocked exit stops an order, a secret route stays out of the bri
   assert.doesNotMatch(JSON.stringify(briefing(ferry, deck)), /service steps|shortcut/);
   const read = await play(ferry, deck, 'examine chart', scriptedGM);
   assert.deepEqual(briefing(ferry,read.state).routes.map(r=>r.id), ['west','shortcut']);
-  assert.equal((await play(ferry, read.state, 'down', scriptedGM)).state.room, 'landing');
+  assert.equal((await play(ferry, read.state, 'down', scriptedGM)).state.location, 'landing');
 });
 
 test('both faces share the same current obstruction even when relocked in the dark', async () => {
   const a = structuredClone(ferry);
-  a.rooms[1].routes[0].requires = a.rooms[0].routes[0].requires;
+  a.locations[1].routes[0].requires = a.locations[0].routes[0].requires;
   const paid = await walk(paths.direct_pear.slice(0,2), a);
   const deck = structuredClone((await play(a, paid, 'east', scriptedGM)).state);
   for (const [state, direction] of [[paid, 'east'], [deck, 'west']] as const) {
@@ -59,17 +59,17 @@ test('both faces share the same current obstruction even when relocked in the da
     state.positions.pear = { kind: 'held' };
     assert.match((await play(a,state,direction,scriptedGM)).reply, /chain/);
   }
-  a.rooms[1].dark = 'The deck is dark.';
+  a.locations[1].dark = 'The deck is dark.';
   deck.paths = { deck: { west: 'traveled' } };
   const dark = await play(a, deck, 'west', scriptedGM);
-  assert.equal(dark.state.room, 'deck');
+  assert.equal(dark.state.location, 'deck');
   assert.doesNotMatch(JSON.stringify(briefing(a,deck)) + dark.reply, /chain/);
 });
 
 test('a recipe reads the actual bowl contents, including a newly accepted ingredient', async () => {
   const a: Adventure = JSON.parse(JSON.stringify(ferry).replaceAll('ferryman','bowl')
     .replaceAll('pear','lemon').replaceAll('bun','lime').replaceAll('pay','mix'));
-  a.objects.push({ id: 'orange', name: 'Orange', aliases: [], examination: 'Juicy.', portable: true, room: 'landing' });
+  a.objects.push({ id: 'orange', name: 'Orange', aliases: [], examination: 'Juicy.', portable: true, startingLocation: 'landing' });
   const effect = a.interactions[0].effect;
   if (effect.type !== 'store') throw Error('Expected storage');
   effect.item = ['lemon','lime','orange'];
@@ -87,11 +87,11 @@ test('a recipe reads the actual bowl contents, including a newly accepted ingred
 test('route requirements reject event costs, non-storage and redirected storage', () => {
   for (const stored of ['absent','depart']) {
     const a = structuredClone(ferry);
-    a.rooms[0].routes[0].requires![0].if = { stored };
+    a.locations[0].routes[0].requires![0].if = { stored };
     assert.throws(()=>initialState(a), /routes.east.requires\[0\].if.stored/);
   }
   const a = structuredClone(ferry);
-  Object.assign(a.rooms[0].routes[0].requires![0],{event:'A bell rings.'});
+  Object.assign(a.locations[0].routes[0].requires![0],{event:'A bell rings.'});
   assert.throws(()=>initialState(a), /event/);
   const redirected = structuredClone(ferry);
   Object.assign(redirected.interactions[0].effect,{landing:{lost:true}});

@@ -34,7 +34,7 @@ test("complete evidence, a read and a free remote refusal preserve identical sta
     id: "sealed-bottle-99",
     name: "Hidden bottle",
     aliases: ["flask"],
-    room: "bank",
+    startingLocation: "bank",
     examination: "A potion.",
   });
   const response = "Your hands are empty.";
@@ -59,7 +59,7 @@ test("an abbreviated pack is flagged and a focused read cannot stand for the who
     a.objects.push({
       id: "parcel" + n,
       name: "Parcel " + n,
-      room: "approach",
+      startingLocation: "approach",
       portable: true,
       examination: "Sealed.",
       aliases: Array.from({ length: 4 }, (_, i) => "x".repeat(68) + i + n),
@@ -202,7 +202,7 @@ test("a malformed assistant or fabricated success cannot move an item without a 
   assert.deepEqual((await bad.run()).state, initialState(starter));
   const partial = fixture(take, open, { functionCall: { name: "edit_save", args: {} } });
   const result = await partial.run();
-  assert.equal(result.state.room, "dunes");
+  assert.equal(result.state.location, "dunes");
   assert.equal(result.state.switches.gate, true);
   assert.match(result.reply, /take the kite/i);
 });
@@ -437,7 +437,7 @@ test("a fresh scene reveals the gate's exit. Exact provider parts survive and on
   const f = fixture(parts, south, answer);
   const start = fresh(starter, "Traveler");
   const turn = await f.run(starter, start.state);
-  assert.equal(turn.state.room, "garden");
+  assert.equal(turn.state.location, "garden");
   assert.equal(turn.state.positions.kite.kind, "initial");
   assert.equal(turn.reply, answer);
   assert.equal(f.requests.length, 3);
@@ -522,7 +522,7 @@ test("same ID returns its receipt once, distinct calls repeat, changed arguments
     const f = fixture(ring("a"), second, "The bell sounds.");
     const turn = await f.run(adventure, state, text);
     assert.equal(turn.state.counters.calls, expected);
-    assert.equal(turn.state.room, "platform");
+    assert.equal(turn.state.location, "platform");
   }
 });
 test("blocked attempts, darkness, loss and interrupting warnings stop writes, advisory allows travel", async () => {
@@ -586,16 +586,16 @@ test("hints, cancellation, repeated reads, stops and retry policy are bounded", 
 test("the same three calls work with another destination, object and directions", async () => {
   const a = customs();
   const opened = await fixture(lift, action("move", "west"), "At the quay.").run(a, initialState(a), "Open and go west");
-  assert.equal(opened.state.room, "quay");
+  assert.equal(opened.state.location, "quay");
   const query = await fixture("The way east is open.").run(a, opened.state, "Could I fetch the ruby?");
   assert.deepEqual(query.state, opened.state);
   const east = action("move", "east");
   const trip = "Go east, get the ruby and return here.";
   const turn = await fixture(east, ruby, action("move", "west"), "You bring it back.").run(a, opened.state, trip);
-  assert.equal(turn.state.room, "quay");
+  assert.equal(turn.state.location, "quay");
   assert.ok(turn.state.won);
   const partial = await fixture(east, ruby, new TurnError("model_timeout")).run(a, opened.state, trip);
-  assert.equal(partial.state.room, "shed");
+  assert.equal(partial.state.location, "shed");
   assert.equal(partial.state.positions.ruby.kind, "held");
   assert.ok(!partial.state.won);
 });

@@ -82,7 +82,7 @@ function progressed(before: GameState, turn: Resolution) {
 }
 
 function enteredDanger(before: GameState, after: GameState) {
-  return before.room !== after.room && after.encounter?.stage === 'listening';
+  return before.location !== after.location && after.encounter?.stage === 'listening';
 }
 
 // A fixed proposal uses the opening vocabulary. A conversation refreshes it.
@@ -156,7 +156,7 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
     return {
       ...turn,
       ...(request.kind === 'action' && request.verb === 'drop' && turn.outcome === 'succeeded' && {
-        drops: [{ item: a.objects.find((o) => o.id === request.target)!.name, location: a.rooms.find((r) => r.id === state.room)!.name }],
+        drops: [{ item: a.objects.find((o) => o.id === request.target)!.name, location: a.locations.find((r) => r.id === state.location)!.name }],
       }),
       meaningful: progressed(state, turn),
       invitation: afterMove(a, state, turn),
@@ -185,12 +185,12 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
       break;
     }
     const move =
-      action.verb === 'move' && current.room !== state.room
+      action.verb === 'move' && current.location !== state.location
         ? continuingMove(action, before, briefing(a, current))
         : action;
     last = execute(a, current, move, text);
     current = last.state;
-    // Only the final room gets a full scene. Earlier travel remains an event.
+    // Only the final location gets a full scene. Earlier travel remains an event.
     if (
       action.verb === 'move' &&
       last.outcome === 'succeeded' &&
@@ -210,7 +210,7 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
   combined.request = request;
   if (remaining.length) combined.unattempted = remaining.map((step) => step.text);
   if (last !== turns.at(-1) && remaining[0]?.choice) combined.reply = [combined.reply, last.reply].filter(Boolean).join(' ');
-  if (remaining[0]?.action?.verb === 'move' && current.room === state.room &&
+  if (remaining[0]?.action?.verb === 'move' && current.location === state.location &&
       !current.won && !current.lost && last.outcome !== 'clarify')
     combined.reply += ` You're still at the ${scene(a, current).location.toLowerCase()}.`;
   return combined;

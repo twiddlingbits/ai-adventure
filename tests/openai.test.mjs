@@ -115,7 +115,7 @@ test("a numbered choice uses one Responses JSON narration request without tools"
   const line = "You step into the wind on the platform.";
   const { gm, requests, counts } = fixture(text(JSON.stringify({ outcome: "succeeded", line })));
   const turn = await play(tram, state, "1", gm);
-  assert.equal(turn.state.room, "platform");
+  assert.equal(turn.state.location, "platform");
   assert.equal(turn.reply, line);
   assert.deepEqual(counts(), [1, 0]);
   const [request] = requests;

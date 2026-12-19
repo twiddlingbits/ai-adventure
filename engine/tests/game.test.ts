@@ -477,7 +477,7 @@ test('invalid definitions explain which field needs correction before play', () 
     [(a) => Object.assign(a.interactions[1].effect, { after: '' }), /ring.effect.after/],
     [(a) => Object.assign(a.interactions[1].effect, { event: '' }), /ring.effect.event/],
     [(a) => Object.assign(a.objects[0], { portable: true }), /bench.seat/],
-    [(a) => Object.assign(a.rooms[1], { guidance: 'x'.repeat(221) }), /platform.guidance/],
+    [(a) => Object.assign(a.locations[1], { guidance: 'x'.repeat(221) }), /platform.guidance/],
     [(a) => Object.assign(a.objects[1], { examination: 'x'.repeat(501) }), /notice.examination/],
     [
       (a) => {
@@ -487,13 +487,13 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.objects[0].room = 'missing';
+        a.objects[0].startingLocation = 'missing';
       },
-      /objects.bench.room/,
+      /objects.bench.startingLocation/,
     ],
     [
       (a) => {
-        a.rooms[0].routes[0].to = 'missing';
+        a.locations[0].routes[0].to = 'missing';
       },
       /routes.east.to/,
     ],
@@ -535,7 +535,7 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.rooms[1].details[0].if = [{ near: 'unknown' }];
+        a.locations[1].details[0].if = [{ near: 'unknown' }];
       },
       /platform.details/,
     ],
@@ -658,12 +658,12 @@ test('guided narration receives only the relevant observations, literal and loca
   const [remote, seated, , platform, paid, first, answer, cue, read] = seen;
   assert.deepEqual(remote.guidance, []);
   assert.match(seated.briefing.posture!, /sitting.*bench/);
-  assert.deepEqual(platform.guidance, [adventure.rooms[1].guidance]);
+  assert.deepEqual(platform.guidance, [adventure.locations[1].guidance]);
   assert.equal(platform.briefing.posture, undefined);
   assert.deepEqual(paid.guidance, platform.guidance);
   assert.equal(first.direct, true);
   assert.deepEqual(first.guidance, [
-    adventure.rooms[1].guidance,
+    adventure.locations[1].guidance,
     adventure.objects[4].guidance,
     adventure.interactions[1].guidance,
   ]);
@@ -806,7 +806,7 @@ test('an alternate placement cannot become payment or a local drop, including af
     assert.deepEqual(turn.state.positions, ready.positions, text);
   }
   const local = await play(adventure, ready, 'I put down the token', scriptedGM);
-  assert.deepEqual(local.state.positions.token, { kind: 'floor', room: 'platform' });
+  assert.deepEqual(local.state.positions.token, { kind: 'floor', location: 'platform' });
   const picked = await play(adventure, local.state, 'I pick up the coin', scriptedGM);
   assert.equal(picked.state.positions.token.kind, 'held');
   for (const words of ['pay with a card', 'drop the coin beneath the railing', 'put the coin near the slot']) {

@@ -87,7 +87,7 @@ test("bare compass shortcuts show the resolved scene without contacting the prov
   for (const command of ["east", "e"]) {
     const turn = await play(testAdventure, initialState(testAdventure), command, gm);
     assert.deepEqual(turn, await play(testAdventure, initialState(testAdventure), command, scriptedGM));
-    assert.equal(turn.state.room, "platform");
+    assert.equal(turn.state.location, "platform");
     assert.match(turn.reply, /lettering/i);
   }
 });
@@ -120,7 +120,7 @@ test("a numbered selection makes one narration request using only the resolved s
     });
   }, { reserve: async () => { reserved++; }, observe: (info) => observations.push(info) });
   const turn = await play(testAdventure, pendingChoice(), "1", gm);
-  assert.equal(turn.state.room, "platform");
+  assert.equal(turn.state.location, "platform");
   assert.equal(turn.reply, "You step into the wind on the platform.");
   assert.equal(reserved, 1);
   assert.equal(requests.length, 1);
@@ -150,7 +150,7 @@ test("a timed-out shortcut narration falls back without reopening the turn", asy
     throw new DOMException("private", "TimeoutError");
   }, { retryInterpretation: true, onFallback: () => fallbacks++ });
   const turn = await play(testAdventure, pendingChoice(), "1", gm);
-  assert.equal(turn.state.room, "platform");
+  assert.equal(turn.state.location, "platform");
   assert.match(turn.reply, /lettering/i);
   assert.doesNotMatch(turn.reply, /private/);
   assert.equal(calls, 1);

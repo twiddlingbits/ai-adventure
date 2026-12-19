@@ -33,17 +33,17 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 2,
+    formatVersion: 3,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
     premise: 'Steal the crown.',
     voice: 'Concise.',
-    startRoom: 'entry',
+    startingLocation: 'entry',
     counters: [],
     objectives: { start: 'Reach the crown', when: [], won: 'Crown stolen' },
     encounter: structuredClone(guards),
-    rooms: [
+    locations: [
       { id: 'entry', routes: [route('east', 'gallery')] },
       { id: 'gallery', routes: [route('west', 'entry'), route('east', 'office'), route('north', 'dock')] },
       { id: 'dock', routes: [route('south', 'gallery')] },
@@ -61,7 +61,7 @@ function museum(charge = 30): Adventure {
         name: 'Torch',
         aliases: [],
         portable: true,
-        room: 'entry',
+        startingLocation: 'entry',
         examination: 'A small torch.',
         switch: true,
         light: [{ switched: 'torch' }],
@@ -69,24 +69,24 @@ function museum(charge = 30): Adventure {
           start: charge,
           capacity: 30,
           label: 'charge',
-          rooms: ['gallery', 'dock', 'office'],
+          locations: ['gallery', 'dock', 'office'],
           warnings: [{ at: 1, text: low, interrupt: true }],
           empty: { text: empty, interrupt: true },
         },
       },
-      { id: 'coins', name: 'Coins', aliases: ['coin'], portable: true, room: 'entry', examination: 'A handful.' },
-      { id: 'case', name: 'Case', aliases: [], portable: true, room: 'entry', examination: 'Padded.' },
-      { id: 'alarm', name: 'Dock alarm', aliases: ['alarm'], room: 'gallery', examination: 'Triggered by sound.' },
+      { id: 'coins', name: 'Coins', aliases: ['coin'], portable: true, startingLocation: 'entry', examination: 'A handful.' },
+      { id: 'case', name: 'Case', aliases: [], portable: true, startingLocation: 'entry', examination: 'Padded.' },
+      { id: 'alarm', name: 'Dock alarm', aliases: ['alarm'], startingLocation: 'gallery', examination: 'Triggered by sound.' },
       {
         id: 'clock',
         name: 'Clock',
         aliases: [],
         portable: true,
         switch: false,
-        room: 'dock',
+        startingLocation: 'dock',
         examination: 'A ticking clock.',
       },
-      { id: 'crown', name: 'Crown', aliases: [], switch: false, room: 'office', examination: 'Pure gold.' },
+      { id: 'crown', name: 'Crown', aliases: [], switch: false, startingLocation: 'office', examination: 'Pure gold.' },
     ],
     interactions: [
       interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'divert', success: sent }, [
@@ -126,7 +126,7 @@ test('entry and a risky crossing interrupt orders, preserve both warnings and ch
   });
   assert.equal(entry.event?.enteredDanger, true);
   assert.deepEqual(skipped, ['wait']);
-  assert.equal(entry.state.room, 'gallery');
+  assert.equal(entry.state.location, 'gallery');
   assert.equal(entry.state.supplies.torch, 1);
   assert.equal(entry.state.encounter?.covered, undefined);
   assert.deepEqual(start, initialState(a));
@@ -139,7 +139,7 @@ test('entry and a risky crossing interrupt orders, preserve both warnings and ch
       throw new Error('offline');
     },
   });
-  assert.equal(blocked.state.room, 'gallery');
+  assert.equal(blocked.state.location, 'gallery');
   assert.equal(blocked.state.supplies.torch, 0);
   assert.equal(blocked.event?.enteredDanger, undefined);
   assert.equal(blocked.state.encounter?.stage, 'alert');
@@ -151,7 +151,7 @@ test('entry and a risky crossing interrupt orders, preserve both warnings and ch
   const unknown = await step(a, blocked.state, 'go east');
   assert.equal(unknown.event?.meaningful, false);
   assert.equal(unknown.state.lost, undefined);
-  assert.equal((await step(a, unknown.state, 'west')).state.room, 'entry');
+  assert.equal((await step(a, unknown.state, 'west')).state.location, 'entry');
 });
 
 test('free observations preserve cover, physical steps spend it, retreat resets the warning', async () => {
@@ -167,10 +167,10 @@ test('free observations preserve cover, physical steps spend it, retreat resets 
   for (const text of ['look', 'examine alarm', 'what is the alarm?', 'inventory', 'journal', 'help'])
     s = (await step(a, s, text)).state;
   assert.equal(s.supplies.torch, wait.state.supplies.torch);
-  assert.equal((await step(a, s, 'east')).state.room, 'office');
+  assert.equal((await step(a, s, 'east')).state.location, 'office');
   const spent = await step(a, paused.state, 'wait and drop coins and east');
   once(spent.reply, guards.alert);
-  assert.equal(spent.state.room, 'gallery');
+  assert.equal(spent.state.location, 'gallery');
   assert.equal(spent.state.lost, undefined);
   assert.equal(spent.state.encounter?.covered, false);
   assert.equal(s.encounter?.covered, true);
@@ -179,7 +179,7 @@ test('free observations preserve cover, physical steps spend it, retreat resets 
   assert.equal((await step(a, retreated.state, 'east')).event?.enteredDanger, true);
   const lost = await step(a, spent.state, 'east and wait');
   assert.equal(lost.state.lost, true);
-  assert.equal(lost.state.room, 'gallery');
+  assert.equal(lost.state.location, 'gallery');
   assert.equal(lost.reply, guards.loss);
   assert.equal(scene(a, lost.state).lost, true);
   assert.deepEqual(scene(a, lost.state).exits, []);
@@ -224,7 +224,7 @@ test('the guards can be signalled two ways, never by ordinary transfers, a wrong
     assert.equal(clear.reply, sent);
     assert.equal(clear.state.encounter?.place, 'dock');
     assert.equal(clear.state.positions.coins.kind, 'held');
-    assert.equal((await step(a, clear.state, 'east')).state.room, 'office');
+    assert.equal((await step(a, clear.state, 'east')).state.location, 'office');
   }
   const info = JSON.stringify(briefing(a, here));
   for (const hidden of ['returnsOn', 'listening', guards.alert, guards.loss, guards.wait])
@@ -236,14 +236,14 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
   const dock = await run(a, 'take torch', 'take case', 'east', 'whistle at the alarm', 'north');
   assert.equal(dock.encounter?.stage, 'listening');
   const took = await step(a, dock, 'take clock and south');
-  assert.equal(took.state.room, 'dock');
+  assert.equal(took.state.location, 'dock');
   once(took.reply, guards.alert);
   once(took.reply, guards.noise);
-  assert.equal(took.state.room, 'dock');
+  assert.equal(took.state.location, 'dock');
   const wait = await step(a, took.state, 'wait');
   once(wait.reply, guards.noise);
   const retreat = await step(a, wait.state, 'south');
-  assert.equal(retreat.state.room, 'dock');
+  assert.equal(retreat.state.location, 'dock');
   assert.equal(retreat.state.lost, undefined);
   once(retreat.reply, guards.noise);
   for (const text of ['pack clock without the case', 'pack clock in paper', 'pack clock by smashing it']) {
@@ -263,7 +263,7 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
   assert.equal((await step(a, retreat.state, 'pack clock in the case')).state.switches.clock, true);
   assert.equal((await step(a, retreat.state, 'pack it in the case')).state.switches.clock, true);
   const packed = await step(a, retreat.state, 'pack clock and south');
-  assert.equal(packed.state.room, 'gallery');
+  assert.equal(packed.state.location, 'gallery');
   assert.equal(packed.state.switches.clock, true);
   const office = await step(a, packed.state, 'east');
   const recall = await step(a, office.state, 'lift crown and west');
@@ -272,7 +272,7 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
   const back = await step(a, recall.state, 'west');
   assert.equal(back.event?.enteredDanger, true);
   assert.equal(back.state.encounter?.from, 'office');
-  assert.equal((await step(a, back.state, 'wait and west')).state.room, 'entry');
+  assert.equal((await step(a, back.state, 'wait and west')).state.location, 'entry');
 });
 
 test('darkness permits dropping a noisy load. Previously explored routes still involve risk without a running device', async () => {
@@ -281,8 +281,8 @@ test('darkness permits dropping a noisy load. Previously explored routes still i
   assert.equal(dark.supplies.torch, 0);
   assert.equal(dark.encounter?.stage, 'alert');
   const safe = await step(a, dark, 'drop clock and south');
-  assert.equal(safe.state.room, 'gallery');
-  assert.deepEqual(safe.state.positions.clock, { kind: 'floor', room: 'dock' });
+  assert.equal(safe.state.location, 'gallery');
+  assert.deepEqual(safe.state.positions.clock, { kind: 'floor', location: 'dock' });
   const b = museum(3);
   const returned = await run(b, 'take torch', 'east', 'wait', 'east');
   assert.equal(returned.supplies.torch, 0);
@@ -302,7 +302,7 @@ test('an advisory arrival can continue, and the next alarm still protects the pl
   const start = await run(a, 'take torch');
   const turn = await step(a, start, 'east then east then east');
   assert.equal(turn.event?.enteredDanger, true);
-  assert.equal(turn.state.room, 'gallery');
+  assert.equal(turn.state.location, 'gallery');
   assert.equal(turn.state.encounter?.stage, 'alert');
   assert.equal(turn.state.lost, undefined);
   assert.equal(turn.state.supplies.torch, 28);

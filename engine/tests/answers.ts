@@ -11,7 +11,7 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
   const a = structuredClone(starter) as Adventure;
   const gate = a.objects.find((object) => object.id === 'gate')!;
   gate.aliases = ['gate', 'plaque'];
-  a.rooms[0].details[0].text = 'A plaque on the gate awaits an answer.';
+  a.locations[0].details[0].text = 'A plaque on the gate awaits an answer.';
   gate.examination = 'A plaque is set into the gate.';
   gate.clue = riddle;
   const old = a.interactions[0];
@@ -28,8 +28,8 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
       answer: { mode, accepted, wrong, unclear },
     },
   };
-  a.rooms[0].routes.push({ id: 'east', to: 'shelter', aliases: ['east'], label: 'East to the shelter' });
-  a.rooms.push({
+  a.locations[0].routes.push({ id: 'east', to: 'shelter', aliases: ['east'], label: 'East to the shelter' });
+  a.locations.push({
     id: 'shelter',
     name: 'Shelter',
     description: 'The wind drops around the bend.',
@@ -39,7 +39,7 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
   a.hints = [{
     id: 'plaque',
     topic: 'plaque',
-    room: 'dunes',
+    location: 'dunes',
     attempt: 'answer',
     if: [{ switched: 'gate', not: true }],
     nudge: 'Read the whole inscription.',

@@ -14,9 +14,9 @@ The [Gemini adapter](../backend/ai/callable.ts) handles Gemini messages and matc
 
 ## Step 2A.1
 
-Start a fresh run when switching from format 1 to format 2. The loader accepts only the new definition. Old sessions can contain unresolved choices without destination checks, and the rule for a completed counter has changed.
+The loader accepts format 3 only. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`. Earlier saves and drafts are incompatible. Start a fresh run.
 
-Each game supplies a premise and voice. Add short optional guidance to a room, object or interaction. Keep secrets out of guidance and aliases. Examining an object can reveal its exact inscription. A `discover` effect can instead earn an observation with optional direction or an exact quotation. See the [format guide](../authoring/FORMAT.md). Use a fixed object with `seat: true` to support sitting. A seated character stays in the same room with the same reach.
+Each game supplies a premise and voice. Add short optional guidance to a location, object or interaction. Keep secrets out of guidance and aliases. Examining an object can reveal its exact inscription. A `discover` effect can instead earn an observation with optional direction or an exact quotation. See the [format guide](../authoring/FORMAT.md). Use a fixed object with `seat: true` to support sitting. A seated character stays in the same location with the same reach.
 
 An `advance` effect names an observable event such as “The bell rings”. The engine adds the requested count. Use `repeat: "stop"` to disable the action at completion. With `repeat: "continue"`, supply an `after` observation that describes what stays true on later attempts. A failed prerequisite can specify a separate event (a click) and a reason (an empty slot).
 

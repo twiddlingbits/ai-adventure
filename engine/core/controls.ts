@@ -6,7 +6,7 @@ function available(a: Adventure, s: GameState) {
   const topics = new Map<string, Hint>();
   for (const hint of a.hints ?? []) {
     const key = hint.topic.toLowerCase();
-    if (topics.has(key) || (hint.room && hint.room !== s.room)) continue;
+    if (topics.has(key) || (hint.location && hint.location !== s.location)) continue;
     if (!hint.if || hint.if.every((c) => holds(a, s, c))) topics.set(key, hint);
   }
   return topics;

@@ -17,10 +17,10 @@ import { questView, trackQuest, type QuestFocus } from './quest.ts';
 import { normalizeAnswer, suppliedAnswer } from './answers.ts';
 
 type Position =
-  { kind: 'initial' | 'held' | 'lost' } | { kind: 'floor'; room: string } | { kind: 'inside'; container: string };
+  { kind: 'initial' | 'held' | 'lost' } | { kind: 'floor'; location: string } | { kind: 'inside'; container: string };
 
 export interface GameState {
-  room: string;
+  location: string;
   positions: Record<string, Position>;
   counters: Record<string, number>;
   switches: Record<string, boolean>;
@@ -64,8 +64,8 @@ export interface Resolution {
 export function initialState(a: Adventure): GameState {
   validateAdventure(a);
   const state: GameState = {
-    room: a.startRoom,
-    visits: { [a.startRoom]: 1 },
+    location: a.startingLocation,
+    visits: { [a.startingLocation]: 1 },
     positions: Object.fromEntries(a.objects.map((o) => [
       o.id,
       o.inside ? { kind: 'inside' as const, container: o.inside } : { kind: 'initial' as const },
@@ -84,15 +84,15 @@ export function initialState(a: Adventure): GameState {
   return rememberExits(a, state);
 }
 
-function location(a: Adventure, s: GameState, id: string) {
+function objectLocation(a: Adventure, s: GameState, id: string) {
   const p = s.positions[id];
   switch (p.kind) {
     case 'initial':
-      return a.objects.find((o) => o.id === id)!.room;
+      return a.objects.find((o) => o.id === id)!.startingLocation;
     case 'floor':
-      return p.room;
+      return p.location;
     case 'held':
-      return s.room;
+      return s.location;
     case 'inside':
     case 'lost':
       return undefined;
@@ -101,12 +101,12 @@ function location(a: Adventure, s: GameState, id: string) {
 
 // Light follows its source. Its conditions never depend on visibility.
 function illuminates(a: Adventure, s: GameState, o: AdventureObject) {
-  return o.light && location(a, s, o.id) === s.room && o.light.every((c) => holds(a, s, c));
+  return o.light && objectLocation(a, s, o.id) === s.location && o.light.every((c) => holds(a, s, c));
 }
 
 function lit(a: Adventure, s: GameState): boolean {
-  const room = a.rooms.find((r) => r.id === s.room)!;
-  return !room.dark || a.objects.some((o) => illuminates(a, s, o));
+  const location = a.locations.find((r) => r.id === s.location)!;
+  return !location.dark || a.objects.some((o) => illuminates(a, s, o));
 }
 
 function containerOf(a: Adventure, s: GameState, id: string) {
@@ -117,20 +117,20 @@ function containerOf(a: Adventure, s: GameState, id: string) {
 
 function canSeeContents(a: Adventure, s: GameState, container: AdventureObject) {
   return container.container !== undefined &&
-    location(a, s, container.id) === s.room && lit(a, s) &&
+    objectLocation(a, s, container.id) === s.location && lit(a, s) &&
     (container.container.reveal === 'always' || s.switches[container.id]);
 }
 
 function canReachContents(a: Adventure, s: GameState, container: AdventureObject) {
   return container.container?.access === 'open' && !!s.switches[container.id] &&
-    location(a, s, container.id) === s.room && lit(a, s);
+    objectLocation(a, s, container.id) === s.location && lit(a, s);
 }
 
 function reachable(a: Adventure, s: GameState, id: string) {
   const container = containerOf(a, s, id);
   if (container) return canReachContents(a, s, container);
   return (
-    location(a, s, id) === s.room &&
+    objectLocation(a, s, id) === s.location &&
     (lit(a, s) || s.positions[id].kind === 'held' || !!a.objects.find((o) => o.id === id)?.touch)
   );
 }
@@ -165,31 +165,31 @@ function contentsDescription(a: Adventure, s: GameState, container: AdventureObj
 
 // Only displayed exits and passages actually traveled become player knowledge.
 export function rememberExits(a: Adventure, state: GameState): GameState {
-  const room = a.rooms.find((r) => r.id === state.room)!;
-  if (!room.dark || !lit(a, state)) return state;
-  const known = { ...state.paths?.[state.room] };
+  const location = a.locations.find((r) => r.id === state.location)!;
+  if (!location.dark || !lit(a, state)) return state;
+  const known = { ...state.paths?.[state.location] };
   for (const route of routes(a, state)) known[route.id] ??= 'seen';
-  return { ...state, paths: { ...state.paths, [state.room]: known } };
+  return { ...state, paths: { ...state.paths, [state.location]: known } };
 }
 
 function rememberTravel(a: Adventure, from: string, route: Route, state: GameState) {
   const paths = { ...state.paths };
   paths[from] = { ...paths[from], [route.id]: 'traveled' };
-  const room = a.rooms.find((r) => r.id === route.to)!;
+  const location = a.locations.find((r) => r.id === route.to)!;
   const back = returnRoute(
     route,
-    room.routes.filter((r) => r.to === from),
+    location.routes.filter((r) => r.to === from),
   );
   if (back && (!back.if || back.if.every((c) => holds(a, state, c))))
-    paths[room.id] = { ...paths[room.id], [back.id]: 'traveled' };
+    paths[location.id] = { ...paths[location.id], [back.id]: 'traveled' };
   return paths;
 }
 
 function routes(a: Adventure, s: GameState) {
-  const room = a.rooms.find((r) => r.id === s.room)!;
+  const location = a.locations.find((r) => r.id === s.location)!;
   const visible = lit(a, s);
-  return room.routes.filter(
-    (r) => (!r.if || r.if.every((c) => holds(a, s, c))) && (visible || s.paths?.[s.room]?.[r.id]),
+  return location.routes.filter(
+    (r) => (!r.if || r.if.every((c) => holds(a, s, c))) && (visible || s.paths?.[s.location]?.[r.id]),
   );
 }
 
@@ -198,7 +198,7 @@ function routeObstacle(a: Adventure, s: GameState, route: Route) {
 }
 
 function needsLight(a: Adventure, s: GameState, route: Route) {
-  return s.paths?.[s.room]?.[route.id] !== 'traveled' && (!lit(a, s) || !lit(a, { ...s, room: route.to }));
+  return s.paths?.[s.location]?.[route.id] !== 'traveled' && (!lit(a, s) || !lit(a, { ...s, location: route.to }));
 }
 
 function limit(a: Adventure, id: string) {
@@ -259,9 +259,9 @@ function status(a: Adventure, s: GameState, o: AdventureObject) {
 function drain(a: Adventure, previous: GameState, state: GameState) {
   const warnings: Warning[] = [];
   for (const { id, supply } of a.objects) {
-    if (!supply || !previous.switches[id] || !supply.rooms.includes(state.room)) continue;
-    const room = location(a, state, id);
-    if (!room || !supply.rooms.includes(room)) continue;
+    if (!supply || !previous.switches[id] || !supply.locations.includes(state.location)) continue;
+    const location = objectLocation(a, state, id);
+    if (!location || !supply.locations.includes(location)) continue;
     const here = reachable(a, state, id);
     const amount = state.supplies[id] - 1;
     state.supplies = { ...state.supplies, [id]: amount };
@@ -280,12 +280,12 @@ function noisy(a: Adventure, s: GameState) {
   return a.encounter?.noisy.every((condition) => holds(a, s, condition));
 }
 
-// Only the signals in the occupied room are observable. Free observations
+// Only the signals in the occupied location are observable. Free observations
 // and the current scene repeat the signal without advancing the encounter.
 function signals(a: Adventure, s: GameState) {
   const e = a.encounter,
     active = s.encounter;
-  if (!e || active?.place !== s.room || s.lost) return [];
+  if (!e || active?.place !== s.location || s.lost) return [];
   const signal = active.covered ? e.wait : active.stage === 'alert' ? e.alert : e.arrival;
   return noisy(a, s) ? [signal, e.noise] : [signal];
 }
@@ -298,12 +298,12 @@ function afterStep(a: Adventure, previous: GameState, s: GameState, success?: st
     s.encounter = { place: e.home, stage: 'quiet' };
     return [e.return];
   }
-  if (s.room !== active.place) {
+  if (s.location !== active.place) {
     if (active.stage !== 'quiet') s.encounter = { place: active.place, stage: 'quiet' };
     return [];
   }
-  if (previous.room !== s.room) {
-    s.encounter = { place: s.room, stage: 'listening', from: previous.room };
+  if (previous.location !== s.location) {
+    s.encounter = { place: s.location, stage: 'listening', from: previous.location };
     return signals(a, s);
   }
   const coverSpent = active.covered && success !== 'wait';
@@ -323,7 +323,7 @@ export function scene(a: Adventure, s: GameState): Scene {
 // Give the narrator separate observations, including faint clues. The player's
 // plain-text scene and the fallback use the very same list in the same order.
 function project(a: Adventure, s: GameState, includeSignals = true) {
-  const room = a.rooms.find((r) => r.id === s.room)!;
+  const location = a.locations.find((r) => r.id === s.location)!;
   const inventory: string[] = [];
   const scenery: string[] = [];
   const light = lit(a, s);
@@ -358,15 +358,15 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   }
   const view = !light
     ? scenery
-    : s.won && room.departed
-      ? [room.departed]
-      : [...details(a, s, room.details), ...scenery, room.approach];
-  const observations = [light ? room.description : room.dark, ...view].filter((fact): fact is string => !!fact);
+    : s.won && location.departed
+      ? [location.departed]
+      : [...details(a, s, location.details), ...scenery, location.approach];
+  const observations = [light ? location.description : location.dark, ...view].filter((fact): fact is string => !!fact);
   const back = routes(a, s).find((route) => route.to === s.encounter?.from);
   if (back) observations.push(`The way you came in · ${back.label}.`);
   if (includeSignals) observations.push(...signals(a, s).map(wording));
   const scene: Scene = {
-    location: room.name,
+    location: location.name,
     description: s.lost ? s.lossText ?? a.encounter!.loss : observations.join(' '),
     exits: s.lost
       ? []
@@ -414,13 +414,13 @@ function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
 function needsSeparateTake(a: Adventure, s: GameState, item: string) {
   return (
     a.quest?.item === item ||
-    s.encounter?.place === s.room ||
+    s.encounter?.place === s.location ||
     a.objects.some(
       (o) =>
         o.supply &&
         s.switches[o.id] &&
-        o.supply.rooms.includes(s.room) &&
-        o.supply.rooms.includes(location(a, s, o.id) ?? ''),
+        o.supply.locations.includes(s.location) &&
+        o.supply.locations.includes(objectLocation(a, s, o.id) ?? ''),
     )
   );
 }
@@ -433,7 +433,7 @@ function blocked(a: Adventure, s: GameState, action: Interaction) {
   const failed = action.requires.find((rule) => !holds(a, s, rule.if));
   if (failed) return { reason: failed.otherwise, event: failed.event };
   const { effect } = action;
-  if (effect.type === 'divert' && s.room !== s.encounter?.place)
+  if (effect.type === 'divert' && s.location !== s.encounter?.place)
     return { reason: 'There is nothing here to distract.' };
   if (effect.type === 'switch' && effect.value && s.supplies[action.target] === 0)
     return { reason: wording(a.objects.find((o) => o.id === action.target)!.supply!.empty) };
@@ -563,7 +563,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     ...(Object.keys(freeRefusals).length && { freeRefusals }),
     ...(exactAliases.length && { exactAliases }),
     ...(Object.keys(implicitPhrases).length && { implicitPhrases }),
-    visit: s.visits[s.room],
+    visit: s.visits[s.location],
     routes: routes(a, s).map((route) => {
       const { id, label, aliases, to } = route;
       const blocked = lit(a, s) && routeObstacle(a, s, route);
@@ -642,7 +642,7 @@ export function resolve(
   playerText = '',
 ): Resolution {
   const s: GameState = { ...previous, pending: [] };
-  const room = a.rooms.find((r) => r.id === s.room)!;
+  const location = a.locations.find((r) => r.id === s.location)!;
   const target =
     'target' in proposal && !(proposal.kind === 'action' && proposal.verb === 'move')
       ? a.objects.find((o) => o.id === proposal.target)
@@ -696,12 +696,12 @@ export function resolve(
     }
     const baseCount = observations.length;
     // Losing a light source and losing visibility are different events.
-    const place = a.rooms.find((r) => r.id === state.room)!;
+    const place = a.locations.find((r) => r.id === state.location)!;
     if (
       light &&
       place.dark &&
       a.objects.some(
-        (o) => illuminates(a, previous, o) && location(a, state, o.id) === state.room && !illuminates(a, state, o),
+        (o) => illuminates(a, previous, o) && objectLocation(a, state, o.id) === state.location && !illuminates(a, state, o),
       )
     ) {
       const sources = a.objects.filter((o) => illuminates(a, state, o)).map((o) => o.name);
@@ -721,7 +721,7 @@ export function resolve(
       if (contents) observations.push(contents);
     }
     const relevant =
-      subject && (!target || subject.id === target.id) && addressable(a, state, subject.id) && state.room === s.room;
+      subject && (!target || subject.id === target.id) && addressable(a, state, subject.id) && state.location === s.location;
     const guidance = !light
       ? []
       : [place.guidance, relevant && subject.guidance, relevant && action?.guidance].filter(
@@ -837,7 +837,7 @@ export function resolve(
       if (proposal.topic === 'location') {
         const seat = a.objects.find((o) => o.id === s.seatedOn);
         const where = seat ? `sitting on the ${seat.name.toLowerCase()} in` : 'in';
-        return answer('observed', `You're ${where} the ${room.name.toLowerCase()}.`, undefined, { direct: true });
+        return answer('observed', `You're ${where} the ${location.name.toLowerCase()}.`, undefined, { direct: true });
       }
       if (target && !seen) return answer('blocked', 'You cannot see that from here.');
       if (proposal.topic === 'inspect' && seen) return examine(seen);
@@ -871,7 +871,7 @@ export function resolve(
     });
   switch (proposal.verb) {
     case 'wait':
-      if (s.encounter?.place === s.room) {
+      if (s.encounter?.place === s.location) {
         const e = a.encounter!;
         if (noisy(a, s)) return answer('succeeded', 'A moment passes.', undefined, { warnings: [e.noise] });
         return answer('succeeded', e.wait, { encounter: { ...s.encounter, covered: true } });
@@ -913,7 +913,7 @@ export function resolve(
       if (obstacle) return answer('blocked', lit(a, s) ? obstacle : 'The way is blocked.');
       if (needsLight(a, s, route)) return answer('blocked', "It's too dark to explore that way without a light.");
       const active = s.encounter;
-      if (active?.place === s.room) {
+      if (active?.place === s.location) {
         const e = a.encounter!;
         const retreat = active.from === route.to;
         const loud = noisy(a, s);
@@ -932,9 +932,9 @@ export function resolve(
       }
       const visits = { ...s.visits, [route.to]: (s.visits[route.to] ?? 0) + 1 };
       delete s.seatedOn;
-      const next = { ...s, room: route.to, visits, focus: null };
-      next.paths = rememberTravel(a, s.room, route, next);
-      const finish = a.rooms.find((r) => r.id === next.room)!.finish;
+      const next = { ...s, location: route.to, visits, focus: null };
+      next.paths = rememberTravel(a, s.location, route, next);
+      const finish = a.locations.find((r) => r.id === next.location)!.finish;
       if (finish && finish.if.every((c) => holds(a, next, c))) return finishGame(finish, next);
       return answer('succeeded', [], next);
     }
@@ -968,7 +968,7 @@ export function resolve(
         'succeeded',
         `${target.name} left on the floor here.`,
         {
-          positions: transfer(target.id, { kind: 'floor', room: s.room }),
+          positions: transfer(target.id, { kind: 'floor', location: s.location }),
           focus: target.id,
         },
         { fallback: `You drop the ${target.name.toLowerCase()} onto the floor.` },
@@ -1047,8 +1047,8 @@ export function resolve(
       if (!landing) return answer('succeeded', effect.success, {
         positions: transfer(item, { kind: 'inside', container: focus }), focus,
       });
-      if ('room' in landing) return answer('succeeded', effect.success, {
-        positions: transfer(item, { kind: 'floor', room: landing.room }), focus,
+      if ('location' in landing) return answer('succeeded', effect.success, {
+        positions: transfer(item, { kind: 'floor', location: landing.location }), focus,
       });
       const positions = transfer(item, { kind: 'lost' });
       return answer('succeeded', effect.success, { positions, focus });

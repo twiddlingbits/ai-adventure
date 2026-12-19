@@ -26,14 +26,14 @@ The JSON boxes show excerpts from your adventure file and the exchange between o
 
 **Adventure file**
 
-You decide where the token starts and whether the player can take it. Here, `room` puts it in the waiting room and `portable` allows a pickup. The engine shows `initialDescription` while the token is still in its original place.
+You decide where the token starts and whether the player can take it. Here, `startingLocation` puts it in the waiting room and `portable` allows a pickup. The engine shows `initialDescription` while the token is still in its original place.
 
 ```json
 {
   "objects": [
     {
       "id": "token",
-      "room": "waiting-room",
+      "startingLocation": "waiting-room",
       "portable": true,
       "initialDescription": "A brass token glints beneath the bench."
     }
@@ -154,7 +154,7 @@ The engine recognizes `east` as a direction and finds one matching exit. It chec
 
 ```json
 {
-  "rooms": [
+  "locations": [
     {
       "id": "waiting-room",
       "routes": [

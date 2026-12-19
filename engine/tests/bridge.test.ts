@@ -22,7 +22,7 @@ test('both bridge routes charge one toll, spend one dose, clear the bridge and r
   for (const commands of Object.values(routes)) {
     const end = await run(a, commands);
     assert.equal(end.won, true);
-    assert.equal(end.room, 'bank');
+    assert.equal(end.location, 'bank');
     assert.deepEqual(end.clues, ['potion']);
     assert.equal(end.switches.potion, true);
     assert.deepEqual(end.positions.meat, { kind: 'inside', container: 'dog' });
@@ -53,7 +53,7 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
   const strong = await run(a, ready);
   const thrown = resolveProposal(a, strong, toss);
   assert.equal(thrown.outcome, 'succeeded');
-  assert.equal(thrown.state.room, 'bridge');
+  assert.equal(thrown.state.location, 'bridge');
   assert.deepEqual((await play(a, strong, roll, scriptedGM)).state, thrown.state);
   assert.deepEqual(thrown.state.positions.boulder, { kind: 'lost' });
   assert.deepEqual(strong.positions.boulder, { kind: 'initial' });
@@ -70,7 +70,7 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
   }
   const far = {
     ...strong,
-    positions: { ...strong.positions, boulder: { kind: 'floor' as const, room: 'approach' } },
+    positions: { ...strong.positions, boulder: { kind: 'floor' as const, location: 'approach' } },
   };
   assert.deepEqual(resolveProposal(a, far, toss).state, far);
   const loose = await run(a, [...ready, 'take boulder', 'drop boulder']);
@@ -147,7 +147,7 @@ test('two possible tolls need a choice, never a substitution', async () => {
   assert.equal(paid.positions.ration.kind, 'inside');
   assert.equal(paid.positions.meat.kind, 'held');
   assert.deepEqual((await play(a, paid, 'feed dog', scriptedGM)).state, paid);
-  assert.equal((await play(a, paid, 'north', scriptedGM)).state.room, 'bridge');
+  assert.equal((await play(a, paid, 'north', scriptedGM)).state.location, 'bridge');
 });
 
 test('transfer policy rejects invalid sources and unsafe item lists at load time', () => {

@@ -10,7 +10,7 @@ export function twoFoods() {
   const a = bridge();
   a.objects.push({
     id: 'ration',
-    room: 'approach',
+    startingLocation: 'approach',
     name: 'Healing ration',
     aliases: ['ration'],
     portable: true,
@@ -24,10 +24,10 @@ export function twoFoods() {
   const paid = { stored: feed.id };
   const unpaid = { ...paid, not: true };
   feed.requires = [{ if: unpaid, otherwise: 'The dog has had its lunch.' }];
-  const room = a.rooms[0];
-  room.details[0].if = [unpaid];
-  room.details[1].if = [paid];
-  room.routes[0].if = [paid];
+  const location = a.locations[0];
+  location.details[0].if = [unpaid];
+  location.details[1].if = [paid];
+  location.routes[0].if = [paid];
   a.objectives.when[1].if = [paid];
   return a;
 }
@@ -36,13 +36,13 @@ export function costlyDrink() {
   const a = bridge();
   a.objects.push({
     id: 'clock',
-    room: 'bridge',
+    startingLocation: 'bridge',
     name: 'Clock',
     aliases: ['clock'],
     switch: true,
     initialDescription: 'A clock ticks in the booth.',
     examination: 'A hand sweeps around the dial.',
-    supply: { start: 10, capacity: 10, label: 'ticks', rooms: ['bridge'], warnings: [], empty: 'The clock stops.' },
+    supply: { start: 10, capacity: 10, label: 'ticks', locations: ['bridge'], warnings: [], empty: 'The clock stops.' },
   });
   const drink = a.interactions.find((i) => i.id === 'drink')!;
   drink.cost = 1;

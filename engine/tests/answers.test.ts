@@ -45,7 +45,7 @@ test('a concept accepts an authored alternative and stays solvable after leaving
   }
   const read = await play(a, initial, 'read the gate', scriptedGM);
   const away = await play(a, read.state, 'east', scriptedGM);
-  assert.equal(away.state.room, 'shelter');
+  assert.equal(away.state.location, 'shelter');
   assert.equal(briefing(a, away.state).actions.length, 0);
   assert.equal((await play(a, away.state, 'Is it a river?', scriptedGM)).state.switches.gate, false);
   const returned = await play(a, away.state, 'west', scriptedGM);

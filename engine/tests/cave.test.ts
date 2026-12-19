@@ -39,11 +39,11 @@ test('the way back survives a long conversation and a wrong guess could never re
     };
     for (const command of ['go back the way I came', 'retreat', 'back', 'retrace my steps']) {
       const safe = await play(cave, danger, command, ['retreat', 'back'].includes(command) ? gm : scriptedGM);
-      assert.equal(safe.state.room, expected);
+      assert.equal(safe.state.location, expected);
       assert.ok(!safe.state.lost);
     }
-    assert.equal((await run(['go back?'], cave, danger)).room, 'roost');
-    assert.equal((await run(['go back?!'], cave, danger)).room, 'roost');
+    assert.equal((await run(['go back?'], cave, danger)).location, 'roost');
+    assert.equal((await run(['go back?!'], cave, danger)).location, 'roost');
   }
 });
 
@@ -86,7 +86,7 @@ test('both routes return the stone to daylight with a single independent discove
     }
     assert.equal(discovery, 1);
     assert.deepEqual(s.positions.stone, { kind: 'held' });
-    assert.equal(s.room, 'hut');
+    assert.equal(s.location, 'hut');
     assert.equal(s.switches.lever, route === 'echo');
     assert.equal(s.won, true);
   }
@@ -119,7 +119,7 @@ test('a glowing treasure allows a return for supplies and a second trip before s
   assert.match(roost.reply, /light still comes from the sunstone/i);
   assert.ok(!briefing(game, roost.state).dark);
   const hut = await run(['wait', 'west', 'west'], game, roost.state);
-  assert.equal(hut.room, 'hut');
+  assert.equal(hut.location, 'hut');
   assert.ok(!hut.won);
   assert.match(scene(game, hut).objective, /sign.*register/i);
   const supplied = await run(['refill lamp', 'take notebook'], game, hut);
@@ -152,7 +152,7 @@ test('a surviving light source stays attached to an intermediate travel step', a
       throw Error('timeout');
     },
   });
-  assert.equal(result.state.room, 'hut');
+  assert.equal(result.state.location, 'hut');
   assert.match(seen!.steps![0].notices!.join(' '), /light still comes from the sunstone/i);
   assert.match(result.reply, /light still comes from the sunstone.*survey hut/i);
 });
@@ -310,13 +310,13 @@ test('a look gives the current grip and inspection adds permanent details before
 test('knowing a destination does not reveal a second route in darkness', async () => {
   const story = structuredClone(cave);
   story.objects.find((o) => o.id === 'lamp')!.supply!.start = 1;
-  story.rooms
+  story.locations
     .find((r) => r.id === 'ledge')!
     .routes.push({ id: 'north', label: 'North by a hidden bridge', aliases: ['north', 'n'], to: 'hut' });
   const dark = await run([...lit, 'east'], story);
   assert.deepEqual(scene(story, dark).exits, ['West to the hut']);
-  assert.equal((await run(['n'], story, dark)).room, 'ledge');
-  assert.equal((await run(['w'], story, dark)).room, 'hut');
+  assert.equal((await run(['n'], story, dark)).location, 'ledge');
+  assert.equal((await run(['w'], story, dark)).location, 'hut');
 });
 
 test('a dark roost explains lost visibility without confirming or denying unseen passages', async () => {
@@ -334,25 +334,25 @@ test('a dark roost explains lost visibility without confirming or denying unseen
     else assert.match(turn.reply, /remember.*east/i);
     assert.deepEqual(turn.state, dark);
   }
-  assert.equal((await run(['w'], cave, dark)).room, 'ledge');
-  assert.equal((await run(['light lamp', 'wait', 'e'], cave, dark)).room, 'vault');
+  assert.equal((await run(['w'], cave, dark)).location, 'ledge');
+  assert.equal((await run(['light lamp', 'wait', 'e'], cave, dark)).location, 'vault');
 });
 
 test('light tracks the holder or floor, darkness hides unknown routes and permits retracing and touch', async () => {
-  assert.equal((await run([...lit, 'drop lamp', 'east'])).room, 'hut');
+  assert.equal((await run([...lit, 'drop lamp', 'east'])).location, 'hut');
   const dark = await run([...lit, 'east', 'extinguish lamp', 'drop lamp']);
   const b = briefing(cave, dark);
   assert.ok(b.scene.exits.includes('West to the hut'));
   assert.match(b.scene.exits.join(' '), /East.*remembered/);
   assert.match(b.scene.description, /dark.*at your feet/);
   assert.doesNotMatch(JSON.stringify(b), /vault|slab|lever|two short/i);
-  assert.equal((await run(['go east'], cave, dark)).room, 'ledge');
+  assert.equal((await run(['go east'], cave, dark)).location, 'ledge');
   const echo = await play(cave, dark, 'call out', scriptedGM);
   assert.match(echo.reply, /two short notes/);
   const recovered = await run(['get lamp', 'relight it', ...crossing], cave, dark);
-  assert.equal(recovered.room, 'vault');
+  assert.equal(recovered.location, 'vault');
   const returned = await run(['west', 'drop lamp', 'east'], cave, recovered);
-  assert.equal(returned.room, 'vault');
+  assert.equal(returned.location, 'vault');
   assert.match(scene(cave, returned).description, /dark/i);
   assert.doesNotMatch(JSON.stringify(briefing(cave, returned)), /lever|shaft|claws|ANSWER THE HOLLOW/i);
   assert.match(scene(cave, await run(['west'], cave, returned)).description, /claw holes.*lamp is lit/i);
@@ -369,13 +369,13 @@ test('route labels are local and one reversible switch opens both ends without a
   const opened = restore(await run(['pull lever'], cave, before));
   for (const s of [opened, restore(before)]) {
     const hut = await run(walkHome, cave, s);
-    assert.equal(hut.room, 'hut');
+    assert.equal(hut.location, 'hut');
     assert.equal(scene(cave, s).exits.includes('Up the shaft'), s === opened);
     assert.equal(scene(cave, hut).exits.includes('Down the shaft'), s === opened);
     const down = await run(['down'], cave, hut);
-    assert.equal(down.room, s === opened ? 'vault' : 'hut');
+    assert.equal(down.location, s === opened ? 'vault' : 'hut');
     assert.equal(down.won, false);
-    if (s === opened) assert.equal((await run(['down and down'], cave, hut)).room, 'vault');
+    if (s === opened) assert.equal((await run(['down and down'], cave, hut)).location, 'vault');
   }
 });
 
@@ -439,9 +439,9 @@ test('the authoring starter validates, opens the gate and allows a second trip f
   const starter: Adventure = data('authoring/templates/starter.json');
   const closed = initialState(starter);
   assert.deepEqual(scene(starter, closed).exits, []);
-  assert.equal((await run(['south'], starter)).room, 'dunes');
+  assert.equal((await run(['south'], starter)).location, 'dunes');
   const empty = await run(['slide bolt', 'south'], starter);
-  assert.equal(empty.room, 'garden');
+  assert.equal(empty.location, 'garden');
   assert.equal(empty.won, false);
   assert.equal((await run(['north', 'take kite', 'south'], starter, empty)).won, true);
   assert.equal((await run(['take the kite', 'slide the bolt', 'go south'], starter)).won, true);
@@ -455,15 +455,15 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
     ],
     [(a) => (a.objects[0].light = [{ near: 'lamp' }]), /lamp.light.*visibility/],
     [(a) => (a.objects[0].light = [{ switched: 'stone' }]), /lamp.light.*switch/],
-    [(a) => (a.rooms[0].routes[0].if = [{ held: 'lever' }]), /routes.east.if.*portable/],
+    [(a) => (a.locations[0].routes[0].if = [{ held: 'lever' }]), /routes.east.if.*portable/],
     [(a) => Object.assign(a.interactions[4].effect, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
     [(a) => Object.assign(a.interactions[4], { target: 'chalk' }), /perform.target/],
-    [(a) => (a.quest!.room = 'hut'), /quest.room/],
+    [(a) => (a.quest!.location = 'hut'), /quest.location/],
     [(a) => (a.quest!.item = 'lamp'), /quest.item/],
     [(a) => (a.quest!.points = -1), /quest.points/],
     [(a) => Object.assign(a.interactions.at(-1)!.effect, { points: 1.5 }), /effect.points/],
     [(a) => Object.assign(a.interactions[4], { effect: { type: 'remove', item: 'notebook' } }), /perform.effect.item/],
-    [(a) => (a.rooms[0].finish = { if: [{ held: 'ghost' }], ending: 'Done.' }), /hut.finish.if/],
+    [(a) => (a.locations[0].finish = { if: [{ held: 'ghost' }], ending: 'Done.' }), /hut.finish.if/],
   ];
   for (const [edit, expected] of invalid) {
     const story = structuredClone(cave);
@@ -503,7 +503,7 @@ test('looking into either end of the shaft shows the same bars and access as the
       assert.equal(turn.event?.action, 'examine', text);
       assert.equal(turn.event?.outcome, 'observed', text);
       assert.ok(turn.reply.includes(status));
-      assert.equal(turn.state.room, state.room);
+      assert.equal(turn.state.location, state.location);
       assert.deepEqual(turn.state.switches, state.switches);
       if (open) assert.match(turn.reply, new RegExp('climb ' + direction + '.*' + other, 'i'));
       else assert.doesNotMatch(turn.reply, /hut|vault|ladder/i);
@@ -533,7 +533,7 @@ test('three wrong performances offer help once, outside narration, until the nex
       {
         id: 'test',
         topic: 'music',
-        room: 'vault',
+        location: 'vault',
         attempt: 'perform',
         if: [{ switched: 'slab', not: true }],
         nudge: 'Private nudge.',

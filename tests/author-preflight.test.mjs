@@ -34,7 +34,7 @@ const traceLines = (stdout) => stdout.split(/\r?\n/).filter((line) => line.start
 
 test("local preflight diagnoses initial and mid-walk live opening overflow without requiring it for offline play", () => {
   const atStart = structuredClone(starter);
-  atStart.rooms[0].details = sizedDetails();
+  atStart.locations[0].details = sizedDetails();
   assert.equal(runDraft(atStart).status, 0);
   const initial = runDraft(atStart, "--check-live");
   assert.equal(initial.status, 1);
@@ -44,11 +44,11 @@ test("local preflight diagnoses initial and mid-walk live opening overflow witho
   assert.doesNotMatch(initial.stderr, new RegExp(privateMarker));
 
   const later = structuredClone(starter);
-  later.rooms[1].details = sizedDetails();
+  later.locations[1].details = sizedDetails();
   const reached = runDraft(later, "--trace", "--check-live", "slide bolt", "south", "look");
   assert.equal(reached.status, 1);
   assert.match(reached.stderr, /Live opening in "Garden" before step 3 needs (\d+) characters.*limit 9000/);
-  assert.match(reached.stderr, /Shorten the room description or reduce the details/);
+  assert.match(reached.stderr, /Shorten the location description or reduce the details/);
   assert.doesNotMatch(reached.stderr, new RegExp(privateMarker));
   assert.deepEqual(traceLines(reached.stdout).filter((line) => line.liveOpening).map(({ liveOpening }) => liveOpening.location),
     ["Dunes", "Dunes"]);
@@ -92,7 +92,7 @@ test("a large pack is abbreviated identically in preflight and the injected live
   const story = structuredClone(starter);
   for (let i = 0; i < 24; i++)
     story.objects.push({
-      id: "parcel-" + i, room: "dunes", name: "Parcel " + i, portable: true, examination: "Sealed.",
+      id: "parcel-" + i, startingLocation: "dunes", name: "Parcel " + i, portable: true, examination: "Sealed.",
       aliases: Array.from({ length: 4 }, (_, n) => "parcel-" + n + "-" + "x".repeat(60)),
     });
   const state = initialState(story);

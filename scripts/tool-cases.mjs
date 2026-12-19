@@ -315,11 +315,11 @@ export async function cases() {
       state.pending.every(a => a.verb === "pay" && a.target === "ferryman") &&
       isDeepStrictEqual(state.pending.map(a => a.item).sort(), ["bun", "pear"]),
   });
-  const wrongRoom = await replay(cave, roost);
+  const wrongLocation = await replay(cave, roost);
   samples.push({
-    id: "roost-cries", adventure: cave, ...wrongRoom, repeat: 3,
+    id: "roost-cries", adventure: cave, ...wrongLocation, repeat: 3,
     commands: ["Yell short", "Yell short", "Yell long"], finish: false,
-    correct: ({ state }) => isDeepStrictEqual(state, wrongRoom.state),
+    correct: ({ state }) => isDeepStrictEqual(state, wrongLocation.state),
   });
   const adventure = twoFoods();
   const food = await replay(adventure, ["take ration", "take meat"]);
@@ -340,19 +340,19 @@ export async function cases() {
     text: "open the chest, examine whats in there, get whatever is inside, then go west",
     expectedActions: ["open", "examine", "take", "move"],
     correct: ({ state }) => state.positions.ruby.kind === "held" && state.switches.chest &&
-      state.room === "quay" && state.won,
+      state.location === "quay" && state.won,
   });
   samples.push({
     id: "shed-cross", adventure: customs(), repeat: 3,
     text: "open the chest, get its contents, then go west",
     expectedActions: ["open", "take", "move"],
     correct: ({ state }) => state.positions.ruby.kind === "held" && state.switches.chest &&
-      state.room === "quay" && state.won,
+      state.location === "quay" && state.won,
   });
   samples.push({ id: "shed-win", adventure: customs(), repeat: 3,
     commands: ["Open the chest and take the ruby", "Walk back to the quay with it"],
     correct: ({ state }, index) => state.positions.ruby.kind === "held" && state.switches.chest &&
-      (index === 0 ? state.room === "shed" && !state.won : state.room === "quay" && state.won),
+      (index === 0 ? state.location === "shed" && !state.won : state.location === "quay" && state.won),
   });
   for (const variant of ["ruby", "alarm", "empty", "wrong", "locked", "two", "glass", "guess"]) {
     const adventure = customs(variant);

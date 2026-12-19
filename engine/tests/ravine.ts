@@ -6,15 +6,15 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
   const a = structuredClone(tram) as Adventure;
   const ledge = variant === 'ledge';
   a.objects.push({
-    id: 'ravine', name: 'Ravine', room: 'platform', aliases: ['ravine', 'chasm'],
+    id: 'ravine', name: 'Ravine', startingLocation: 'platform', aliases: ['ravine', 'chasm'],
     examination: 'The far bank is well beyond throwing distance.',
   });
   if (ledge) {
-    a.rooms.push({
+    a.locations.push({
       id: 'ledge', name: 'Lower ledge', description: 'You are just below the platform.', details: [],
       routes: [{ id: 'up', label: 'Up to the platform', aliases: ['up'], to: 'platform' }],
     });
-    a.rooms.find((r) => r.id === 'platform')!.routes.push({
+    a.locations.find((r) => r.id === 'platform')!.routes.push({
       id: 'down', label: 'Down to the ledge', aliases: ['down'], to: 'ledge',
     });
   }
@@ -33,7 +33,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     effect: {
       type: 'store', item: 'token', implicit: [], missing: 'You need the token.', rejected: 'Keep that.',
       success: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
-      landing: ledge ? { room: 'ledge' } : {
+      landing: ledge ? { location: 'ledge' } : {
         lost: true,
         ...(variant === 'fatal' && { defeat: {
           if: [{ lost: 'token' }], text: 'That was your only fare. The last tram leaves without you.',

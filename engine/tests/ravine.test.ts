@@ -8,9 +8,9 @@ const transfer = { kind: 'action', verb: 'toss', target: 'ravine', item: 'token'
 test('a landing requires both ends and evaluates defeat after the final cost', async () => {
   const story = ravine('fatal');
   story.objects.push({
-    id: 'clock', name: 'Clock', room: 'platform', aliases: ['clock'], switch: true,
+    id: 'clock', name: 'Clock', startingLocation: 'platform', aliases: ['clock'], switch: true,
     examination: 'A ticking clock.',
-    supply: { start: 2, capacity: 2, label: 'ticks', rooms: ['platform'], warnings: [], empty: 'Time is up.' },
+    supply: { start: 2, capacity: 2, label: 'ticks', locations: ['platform'], warnings: [], empty: 'Time is up.' },
   });
   const effect = story.interactions.at(-1)!.effect;
   assert.ok(effect.type === 'store' && effect.landing && 'lost' in effect.landing && effect.landing.defeat);
@@ -33,8 +33,8 @@ test('a landing must name an existing room or explicit loss with a valid defeat 
   const story = ravine('ledge');
   const effect = story.interactions.at(-1)!.effect;
   assert.equal(effect.type, 'store');
-  effect.landing = { room: 'missing' };
-  assert.throws(() => initialState(story), /unknown room/);
+  effect.landing = { location: 'missing' };
+  assert.throws(() => initialState(story), /unknown location/);
   effect.landing = { lost: true, defeat: { if: [], text: 'Game over.' } };
   assert.throws(() => initialState(story), /defeat condition/);
 });

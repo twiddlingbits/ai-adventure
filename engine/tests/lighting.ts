@@ -1,17 +1,17 @@
 import type { Adventure } from '../index.ts';
 import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
-// Test definitions only. Both rooms rely on ordinary checked operations.
-const room: Adventure = {
-  formatVersion: 2,
+// Test definitions only. Both locations rely on ordinary checked operations.
+const location: Adventure = {
+  formatVersion: 3,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
   mode: 'Classic',
   premise: 'You have entered a windowless room.',
   voice: 'Be direct.',
-  startRoom: 'workshop',
-  rooms: [
+  startingLocation: 'workshop',
+  locations: [
     {
       id: 'workshop',
       name: 'Workshop',
@@ -27,7 +27,7 @@ const room: Adventure = {
       id: 'latch',
       name: 'Brass latch',
       aliases: ['latch'],
-      room: 'workshop',
+      startingLocation: 'workshop',
       examination: 'It is a tiny brass latch.',
       fact: 'You saw a latch on the north wall.',
     },
@@ -40,7 +40,7 @@ function object(id: string, name: string): AdventureObject {
   return {
     id,
     name,
-    room: 'workshop',
+    startingLocation: 'workshop',
     aliases: [],
     examination: `You inspect the ${id}.`,
     touch: `You can feel the ${id}.`,
@@ -58,10 +58,10 @@ function action(
 
 const inserted = { inside: 'battery', container: 'flashlight' };
 export const flashlight: Adventure = {
-  ...room,
+  ...location,
   id: 'flashlight',
   objects: [
-    ...room.objects,
+    ...location.objects,
     {
       ...object('flashlight', 'Flashlight'),
       portable: true,
@@ -92,22 +92,22 @@ export const flashlight: Adventure = {
 };
 
 export const chest: Adventure = {
-  ...room,
+  ...location,
   id: 'glowing-chest',
-  rooms: [
+  locations: [
     {
-      ...room.rooms[0],
+      ...location.locations[0],
       dark: 'The chest is closed. Its glow is gone.',
       details: [
         { if: [{ switched: 'chest' }], text: 'An open chest glows faintly.' },
         { if: [{ switched: 'chest', not: true }], text: 'The chest is closed.' },
         { if: [{ switched: 'lamp' }], text: 'Your lamp illuminates the room.' },
-        ...room.rooms[0].details,
+        ...location.locations[0].details,
       ],
     },
   ],
   objects: [
-    ...room.objects,
+    ...location.objects,
     {
       ...object('chest', 'Chest'),
       touch: 'You are beside the chest and can feel the lid.',

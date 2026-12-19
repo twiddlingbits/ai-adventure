@@ -13,7 +13,7 @@ export function customs(variant = "ruby") {
     chest.status[1].text = "The glass lid is closed.";
   }
   if (variant === "locked") {
-    a.objects.push({ id: "lock", room: "shed", name: "Lock", aliases: ["padlock"],
+    a.objects.push({ id: "lock", startingLocation: "shed", name: "Lock", aliases: ["padlock"],
       switch: false, examination: "A padlock holds the lid down." });
     open.requires.unshift({ if: { switched: "lock" }, otherwise: "A padlock holds the lid down." });
   }
@@ -25,7 +25,7 @@ export function customs(variant = "ruby") {
   }
   if (variant === "empty" || variant === "wrong") {
     a.objects.pop();
-    delete a.rooms[1].finish;
+    delete a.locations[1].finish;
     if (variant === "wrong")
       a.objects.push({ id: "comb", name: "Comb", aliases: ["brush"], inside: "chest",
         portable: true, examination: "A wooden comb." });

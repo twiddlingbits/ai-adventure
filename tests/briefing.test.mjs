@@ -8,7 +8,7 @@ import { shortcutNarration } from "../backend/ai/gemini.ts";
 import { interpretationBriefing, narrationBriefing, serializePrompt } from "../backend/ai/briefing.ts";
 
 const inscription = "One fare. Two rings.";
-const platform = story.rooms.find((r) => r.id === "platform").guidance;
+const platform = story.locations.find((r) => r.id === "platform").guidance;
 const ring = story.interactions.find((a) => a.id === "ring").guidance;
 const paid = ["take token", "east", "pay"];
 async function setup(inputs) {
@@ -153,7 +153,7 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
   assert.equal(first.join(" "), briefing(cave, start).scene.description);
   const shaft = await run(start, "peer into the shaft", examine("shaft-mouth"));
   assert.match(shaft.reply, /bars/i);
-  assert.equal(shaft.state.room, start.room);
+  assert.equal(shaft.state.location, start.location);
   await run(start, "inspect the roof", { kind: "question", topic: "general" });
   assert.match(calls[0].prompt.briefing.locationDescription, /roof/);
   assert.equal(calls[0].prompt.outcome, "no_action");

@@ -39,7 +39,7 @@ function checkOpening(story, run, nextMove, step, trace) {
     if (!(error instanceof PromptBudgetError)) throw error;
     throw new Error(
       `Live opening in ${JSON.stringify(location)} ${when} needs ${error.characters} characters ` +
-      `after trimming (limit ${promptCharacterLimit}). Shorten the room description or reduce the details shown together.`,
+      `after trimming (limit ${promptCharacterLimit}). Shorten the location description or reduce the details shown together.`,
     );
   }
   if (trace) {

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -7,13 +7,13 @@
   "mode": "Classic",
   "premise": "Every cat in town has bought a ticket. Get tonight's film rolling.",
   "voice": "Treat the cats as discerning film critics. Keep your observations short and perfectly serious.",
-  "startRoom": "stalls",
+  "startingLocation": "stalls",
   "objectives": {
     "start": "Start the film in the projection booth",
     "when": [{"if":[{"switched":"keypad"}],"text":"Start the projector"}],
     "won": "Show underway"
   },
-  "rooms": [
+  "locations": [
     {
       "id": "stalls",
       "name": "Stalls",
@@ -34,16 +34,16 @@
   ],
   "objects": [
     {
-      "id": "poster", "name":"Poster", "room":"stalls", "aliases":["film poster"],
+      "id": "poster", "name":"Poster", "startingLocation":"stalls", "aliases":["film poster"],
       "examination":"A gold laurel curls around a single red dot.",
       "clue":"THE CHASE. One screening only at 00:15."
     },
     {
-      "id":"keypad", "name":"Keypad", "room":"booth", "aliases":["lock","padlock"],
+      "id":"keypad", "name":"Keypad", "startingLocation":"booth", "aliases":["lock","padlock"],
       "switch":false, "examination":"Four little windows. The label reads SHOWTIME (HHMM)."
     },
     {
-      "id":"projector", "name":"Projector", "room":"booth", "aliases":["button","start button","film"],
+      "id":"projector", "name":"Projector", "startingLocation":"booth", "aliases":["button","start button","film"],
       "examination":"The film is threaded. A small wire links the start button to the keypad."
     }
   ],

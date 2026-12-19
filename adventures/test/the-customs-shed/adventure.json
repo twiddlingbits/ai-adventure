@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -7,14 +7,14 @@
   "premise": "A missing jewel was last seen in the customs shed. Bring it back to the quay.",
   "gameMasterName": "Kit",
   "voice": "Warm, brisk and observant. Enjoy the absurd side of customs paperwork, but let a good joke stand alone. Keep ordinary actions simple.",
-  "startRoom": "shed",
+  "startingLocation": "shed",
   "objectives": {"start": "Bring the missing jewel to the quay", "when": [], "won": "Jewel recovered"},
-  "rooms": [
+  "locations": [
     {"id": "shed", "name": "Customs shed", "description": "A squat chest sits in the customs shed. The quay is west.", "details": [], "routes": [{"id": "west", "to": "quay", "label": "West to the quay", "aliases": ["west", "w", "quay"]}]},
     {"id": "quay", "name": "Quay", "description": "Ropes creak against the quay. The shed is east.", "details": [], "routes": [{"id": "east", "to": "shed", "label": "East to the shed", "aliases": ["east", "e", "shed"]}], "finish": {"if": [{"held": "ruby"}], "ending": "You return to the quay with the missing jewel. Sunlight catches its red facets."}}
   ],
   "objects": [
-    {"id": "chest", "name": "Chest", "aliases": ["lid"], "room": "shed", "switch": false, "container": {"reveal": "open", "access": "open"}, "examination": "The chest has a hinged lid.", "status": [{"if": [{"switched": "chest"}], "text": "The lid is open."}, {"text": "The lid is closed."}]},
+    {"id": "chest", "name": "Chest", "aliases": ["lid"], "startingLocation": "shed", "switch": false, "container": {"reveal": "open", "access": "open"}, "examination": "The chest has a hinged lid.", "status": [{"if": [{"switched": "chest"}], "text": "The lid is open."}, {"text": "The lid is closed."}]},
     {"id": "ruby", "name": "Ruby", "aliases": ["jewel", "gem"], "inside": "chest", "portable": true, "examination": "The red jewel is cut with many small facets."}
   ],
   "counters": [],

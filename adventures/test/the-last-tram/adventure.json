@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -11,7 +11,7 @@
     "voice": "An unseen heckler across the ravine. A wry retort, never a helpful attendant.",
     "prefix": "A distant voice calls back"
   },
-  "startRoom": "waiting-room",
+  "startingLocation": "waiting-room",
   "counters": [
     {
       "id": "calls",
@@ -48,7 +48,7 @@
     {
       "id": "last-ring",
       "topic": "signal",
-      "room": "platform",
+      "location": "platform",
       "if": [
         {
           "partial": "calls"
@@ -65,7 +65,7 @@
     {
       "id": "read",
       "topic": "signal",
-      "room": "platform",
+      "location": "platform",
       "if": [
         {
           "inside": "token",
@@ -84,7 +84,7 @@
     {
       "id": "paid",
       "topic": "signal",
-      "room": "platform",
+      "location": "platform",
       "if": [
         {
           "inside": "token",
@@ -99,7 +99,7 @@
     {
       "id": "fare",
       "topic": "signal",
-      "room": "platform",
+      "location": "platform",
       "if": [
         {
           "inside": "token",
@@ -115,7 +115,7 @@
     {
       "id": "waiting",
       "topic": "signal",
-      "room": "waiting-room",
+      "location": "waiting-room",
       "if": [
         {
           "held": "token"
@@ -128,7 +128,7 @@
     {
       "id": "start",
       "topic": "signal",
-      "room": "waiting-room",
+      "location": "waiting-room",
       "if": [
         {
           "near": "token"
@@ -139,7 +139,7 @@
       "solution": "Take the token and go east to the platform."
     }
   ],
-  "rooms": [
+  "locations": [
     {
       "id": "waiting-room",
       "name": "Waiting room",
@@ -247,7 +247,7 @@
       "aliases": [
         "seat"
       ],
-      "room": "waiting-room",
+      "startingLocation": "waiting-room",
       "examination": "The slats are worn smooth by people waiting for a ride home.",
       "seat": true,
       "guidance": "The wood has been polished smooth by generations of waiting passengers."
@@ -259,7 +259,7 @@
         "sign",
         "noticeboard"
       ],
-      "room": "waiting-room",
+      "startingLocation": "waiting-room",
       "examination": "OUT OF HOURS — SIGNAL FROM THE PLATFORM."
     },
     {
@@ -270,7 +270,7 @@
         "coin",
         "fare"
       ],
-      "room": "waiting-room",
+      "startingLocation": "waiting-room",
       "examination": "The brass token bears a tiny tram emblem.",
       "fact": "The brass token bears a tiny tram emblem.",
       "portable": true,
@@ -298,7 +298,7 @@
         "inscription",
         "words"
       ],
-      "room": "platform",
+      "startingLocation": "platform",
       "examination": "A tiny tram emblem is stamped above the round brass slot. Below it, an inscription reads:",
       "fact": "A tiny tram emblem is stamped above the slot on the signal box.",
       "clue": "One fare. Two rings.",
@@ -320,7 +320,7 @@
         "chime",
         "mechanism"
       ],
-      "room": "platform",
+      "startingLocation": "platform",
       "examination": "A bell hangs beside the signal box. Its brass handle is worn smooth.",
       "cue": {
         "if": [
@@ -344,7 +344,7 @@
         "car",
         "cable car"
       ],
-      "room": "platform",
+      "startingLocation": "platform",
       "examination": "The last tram hangs from a single cable.",
       "status": [
         {

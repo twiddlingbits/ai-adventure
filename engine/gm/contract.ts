@@ -164,7 +164,7 @@ function isAction(a: Adventure, value: unknown): value is Action {
     (custom !== undefined || standard.some((verb) => verb === value.verb)) &&
     (value.target === undefined ||
       (value.verb === 'move'
-        ? a.rooms.some((room) => room.routes.some((exit) => exit.id === value.target))
+        ? a.locations.some((location) => location.routes.some((exit) => exit.id === value.target))
         : value.verb !== 'look' && value.verb !== 'stand' && value.verb !== 'wait' && known(value.target))) &&
     hasKeys(value, ['kind', 'verb', 'target', 'item', 'count', 'beats', 'answer', 'method', 'destination', 'description']) &&
     (value.method === undefined ||

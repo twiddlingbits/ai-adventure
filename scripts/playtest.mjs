@@ -127,7 +127,7 @@ for (const text of routes[route]) {
     // Compare physical outcomes with the same run through the offline adapter.
     // Model wording and conversational focus can legitimately vary.
     reference = (await play(story, reference, text, scriptedGM)).state;
-    for (const key of ["room", "switches", "supplies", "positions", "encounter", "quest", "won", "lost", "clues"])
+    for (const key of ["location", "switches", "supplies", "positions", "encounter", "quest", "won", "lost", "clues"])
       assert.deepEqual(state[key], reference[key], text + " · " + key);
     const echo = route === "echo";
     const clueTurn = routes[route].indexOf(echo ? "shout" : "hold notebook up to the lamp") + 1;
@@ -191,7 +191,7 @@ for (const text of routes[route]) {
   }
   if (
     route === "talk" &&
-    (state.won || state.room !== story.startRoom || state.positions.token.kind !== "initial")
+    (state.won || state.location !== story.startingLocation || state.positions.token.kind !== "initial")
   ) {
     throw new Error("Conversation changed the game.");
   }

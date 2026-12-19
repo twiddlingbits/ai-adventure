@@ -16,21 +16,21 @@ function malformed(
   assert.throws(() => initialState(draft), diagnostic);
 }
 
-test('a string switch is diagnosed at its declaration before room conditions', async () => {
+test('a string switch is diagnosed at its declaration before location conditions', async () => {
   malformed(starter, (draft) => {
     Object.assign(draft.objects.find((object) => object.id === 'gate')!, { switch: 'false' });
   }, /objects\.gate\.switch: expected a boolean such as false/);
   const corrected = structuredClone(starter) as Adventure;
   const opened = await play(corrected, initialState(corrected), 'open gate', scriptedGM);
   const through = await play(corrected, opened.state, 'south', scriptedGM);
-  assert.equal(through.state.room, 'garden');
+  assert.equal(through.state.location, 'garden');
 });
 
 test('an empty or mixed condition names the list entry and explains the list syntax', () => {
   for (const invalid of [{}, { not: true }, { switched: 'gate', held: 'kite' }]) {
     malformed(starter, (draft) => {
-      Object.assign(draft.rooms[0].details[0], { if: [invalid] });
-    }, /rooms\.dunes\.details\[0\]\.if\[0\]: expected one test.*optional not.*separate list entries/);
+      Object.assign(draft.locations[0].details[0], { if: [invalid] });
+    }, /locations\.dunes\.details\[0\]\.if\[0\]: expected one test.*optional not.*separate list entries/);
   }
 });
 
@@ -55,8 +55,8 @@ test('missing and malformed effects are diagnosed before encounter and score ref
     [(draft) => { Object.assign(perform(draft), { effect: { type: 7 } }); }, /interactions\.perform\.effect\.type: expected/],
     [(draft) => { Object.assign(perform(draft), { effect: { type: "swich" } }); }, /interactions\.perform\.effect\.type: unsupported effect/],
     [(draft) => { Reflect.deleteProperty(perform(draft), 'target'); }, /interactions\.perform\.target: required object ID/],
-    [(draft) => { Reflect.deleteProperty(draft.objects.find(({ id }) => id === 'cricket')!, 'room'); },
-      /objects\.cricket: expected one initial placement.*room.*inside/],
+    [(draft) => { Reflect.deleteProperty(draft.objects.find(({ id }) => id === 'cricket')!, 'startingLocation'); },
+      /objects\.cricket: expected one initial placement.*startingLocation.*inside/],
   ];
   for (const [edit, diagnostic] of cases) malformed(cave, edit, diagnostic);
   malformed(cave, (draft) => {
@@ -81,4 +81,9 @@ test('a missing discovery effect is reported before a hint referencing it', () =
   for (const id of ['call', 'backlight'])
     malformed(cave, (draft) => { Reflect.deleteProperty(draft.interactions.find((i) => i.id === id)!, 'effect'); },
       new RegExp('interactions[.]' + id + '[.]effect: required effect object'));
+});
+
+test('format 3 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 2, startRoom: 'dunes' }); }, /formatVersion: expected format 3/);
+  malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
 });

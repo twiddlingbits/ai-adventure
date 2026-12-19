@@ -30,7 +30,7 @@ const cases = [
     lit,
     "Backlight the notebook then walk east",
     "hold notebook to the lamp and east",
-    { room: "ledge", clues: ["action:backlight"] },
+    { location: "ledge", clues: ["action:backlight"] },
   ],
   [cave, ledge, "Give a yell!", "shout", { clues: ["action:call"] }, "Call out again"],
   [
@@ -40,7 +40,7 @@ const cases = [
     "shout",
     { clues: ["action:call"], flock: "roost" },
   ],
-  [cave, ledge, "Shout and go east", "shout and east", { room: "roost", clues: ["action:call"] }],
+  [cave, ledge, "Shout and go east", "shout and east", { location: "roost", clues: ["action:call"] }],
   [
     cave,
     [...lit, "take notebook", "east"],
@@ -48,7 +48,7 @@ const cases = [
     "hold notebook to the lamp and call out",
     { clues: ["action:backlight", "action:call"] },
   ],
-  [cave, ledge, "east", "east", { room: "roost" }],
+  [cave, ledge, "east", "east", { location: "roost" }],
   [cave, roost, "Wait for a drip", "wait", { covered: true }],
   [
     cave,
@@ -65,12 +65,12 @@ const cases = [
     ["east"],
     "Read the box then go west",
     "examine box and west",
-    { clues: ["box"], room: "waiting-room" },
+    { clues: ["box"], location: "waiting-room" },
   ],
   [cave, roost, "Listen", null, { flock: "roost" }],
   [cave, [...roost, "east"], "Listen closely", null, { flock: "roost" }],
-  [lowOil, carried, "west", "west", { fuel: 0, room: "roost", lit: false }],
-  [lowOil, home.slice(0, -1), "Go west for oil", "west", { room: "hut", won: false }],
+  [lowOil, carried, "west", "west", { fuel: 0, location: "roost", lit: false }],
+  [lowOil, home.slice(0, -1), "Go west for oil", "west", { location: "hut", won: false }],
   [lowOil, home, "Refill my lamp at the drum", "refill lamp", { won: false, fuel: 16 }],
   [lowOil, home, "Sign the register", "sign register", { won: true, score: 10 }],
 ];
@@ -119,14 +119,14 @@ for (const [story, path, first, offline, require, repeat] of checks) {
         : scriptedGM;
       const turn = await play(story, state, text, gm);
       report.reply = turn.reply;
-      for (const key of ["clues", "room", "switches", "encounter", "supplies", "positions"])
+      for (const key of ["clues", "location", "switches", "encounter", "supplies", "positions"])
         assert.deepEqual(turn.state[key], expected[key], key);
       const s = turn.state;
       const actual = {
         lit: s.switches.lamp,
         clues: s.clues,
         flock: s.encounter?.place,
-        room: s.room,
+        location: s.location,
         covered: s.encounter?.covered,
         won: s.won,
         fuel: s.supplies.lamp,

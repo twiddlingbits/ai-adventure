@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -8,7 +8,7 @@
   "mode": "Classic",
   "premise": "Sixteen measures of oil. One very dark mountain. Bring the sunstone back to the survey hut. The silver cricket earns a bonus.",
   "voice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
-  "startRoom": "hut",
+  "startingLocation": "hut",
   "counters": [],
   "objectives": {
     "start": "Bring the sunstone back to the survey hut",
@@ -39,7 +39,7 @@
     {
       "id": "lamp",
       "topic": "explore",
-      "room": "hut",
+      "location": "hut",
       "if": [
         {
           "near": "lamp"
@@ -60,7 +60,7 @@
     {
       "id": "page",
       "topic": "explore",
-      "room": "hut",
+      "location": "hut",
       "if": [
         {
           "near": "lamp"
@@ -88,7 +88,7 @@
     {
       "id": "sound",
       "topic": "explore",
-      "room": "ledge",
+      "location": "ledge",
       "if": [
         {
           "known": "action:call",
@@ -110,7 +110,7 @@
     {
       "id": "onward",
       "topic": "explore",
-      "room": "ledge",
+      "location": "ledge",
       "if": [
         {
           "switched": "slab",
@@ -124,7 +124,7 @@
     {
       "id": "find-pattern",
       "topic": "rhythm",
-      "room": "vault",
+      "location": "vault",
       "attempt": "perform",
       "if": [
         {
@@ -150,7 +150,7 @@
     {
       "id": "apply-pattern",
       "topic": "rhythm",
-      "room": "vault",
+      "location": "vault",
       "attempt": "perform",
       "if": [
         {
@@ -168,7 +168,7 @@
     {
       "id": "return",
       "topic": "return",
-      "room": "vault",
+      "location": "vault",
       "if": [
         {
           "held": "stone"
@@ -185,7 +185,7 @@
     {
       "id": "cross",
       "topic": "crossing",
-      "room": "roost",
+      "location": "roost",
       "nudge": "Listen to the wings as a drop falls.",
       "clue": "One sound here is louder than your footsteps. Another could draw attention elsewhere.",
       "solution": "With no rattling load, WAIT for the drip and then move. Or direct a sound down the south tunnel. The louder echo at the pool draws the flock away."
@@ -193,7 +193,7 @@
     {
       "id": "quiet-pool",
       "topic": "cricket",
-      "room": "pool",
+      "location": "pool",
       "if": [
         {
           "near": "cricket"
@@ -210,7 +210,7 @@
     {
       "id": "quiet-roost",
       "topic": "cricket",
-      "room": "roost",
+      "location": "roost",
       "if": [
         {
           "near": "cricket"
@@ -225,7 +225,7 @@
       "solution": "With the field notebook in hand, wrap the cricket in its cover. Without it, drop the cricket to retreat."
     }
   ],
-  "rooms": [
+  "locations": [
     {
       "id": "hut",
       "name": "Survey hut",
@@ -433,7 +433,7 @@
     {
       "id": "lamp",
       "name": "Brass lamp",
-      "room": "hut",
+      "startingLocation": "hut",
       "portable": true,
       "aliases": [
         "lamp",
@@ -448,7 +448,7 @@
         "start": 16,
         "capacity": 16,
         "label": "fuel",
-        "rooms": [
+        "locations": [
           "ledge",
           "roost",
           "pool",
@@ -515,7 +515,7 @@
     {
       "id": "reservoir",
       "name": "Oil drum",
-      "room": "hut",
+      "startingLocation": "hut",
       "aliases": [
         "drum",
         "reservoir",
@@ -528,7 +528,7 @@
     {
       "id": "flask",
       "name": "Oil flask",
-      "room": "ledge",
+      "startingLocation": "ledge",
       "portable": true,
       "switch": false,
       "aliases": [
@@ -594,7 +594,7 @@
         "paper",
         "notes"
       ],
-      "room": "hut",
+      "startingLocation": "hut",
       "portable": true,
       "initialDescription": "A field notebook in a loose cloth cover lies open beside the peg.",
       "examination": "Pinpricks run along the ragged edge of the page. Without light behind the paper they are hard to make out. The loose cloth cover is held by a single loop."
@@ -607,7 +607,7 @@
         "sound",
         "echo"
       ],
-      "room": "ledge",
+      "startingLocation": "ledge",
       "examination": "A drop strikes the water. Its echo comes back louder than the splash.",
       "touch": "A drip lands far below and comes back a little louder."
     },
@@ -620,7 +620,7 @@
         "hollow",
         "inscription"
       ],
-      "room": "vault",
+      "startingLocation": "vault",
       "switch": false,
       "examination": "The slab hums at the slightest touch. The rim reads ANSWER THE HOLLOW.",
       "touch": "The slab hums under your feet."
@@ -633,7 +633,7 @@
         "gem",
         "sun stone"
       ],
-      "room": "vault",
+      "startingLocation": "vault",
       "portable": true,
       "initialDescription": "The sunstone rests in a hollow in the slab.",
       "examination": "Fine seams run through the amber stone.",
@@ -688,7 +688,7 @@
         "release",
         "handle"
       ],
-      "room": "vault",
+      "startingLocation": "vault",
       "switch": false,
       "examination": "An iron handle is connected by a chain to the bars of the shaft."
     },
@@ -702,7 +702,7 @@
         "message",
         "lettering"
       ],
-      "room": "hut",
+      "startingLocation": "hut",
       "initialDescription": "Chalk on the door reads BRING BACK THE SUNSTONE. A smaller hand adds: BONUS FOR THE SILVER CRICKET. IF YOU DARE.",
       "examination": "The surveyor pressed so hard that the letters left grooves in the wood. BRING BACK THE SUNSTONE. Below, in finer strokes: BONUS FOR THE SILVER CRICKET. IF YOU DARE."
     },
@@ -714,7 +714,7 @@
         "iron bars",
         "opening"
       ],
-      "room": "hut",
+      "startingLocation": "hut",
       "initialDescription": "A shaft drops away beside the stove.",
       "examination": "The stone lip of the shaft is worn smooth.",
       "status": [
@@ -745,7 +745,7 @@
         "iron bars",
         "opening"
       ],
-      "room": "vault",
+      "startingLocation": "vault",
       "initialDescription": "A release lever juts from the wall at the foot of a narrow shaft. The shaft ends here.",
       "examination": "Square footholds are cut into the wall of the shaft.",
       "status": [
@@ -778,7 +778,7 @@
         "rocks",
         "stones"
       ],
-      "room": "ledge",
+      "startingLocation": "ledge",
       "portable": true,
       "initialDescription": "Loose pebbles crunch underfoot.",
       "examination": "A handful would last you a while. One rolls away, clattering like a pair of boots."
@@ -793,14 +793,14 @@
         "south",
         "fossil pool"
       ],
-      "room": "roost",
+      "startingLocation": "roost",
       "touch": "A cool draft marks the tunnel to the pool.",
       "examination": "A faint scuff aimed into the tunnel comes back much louder from the far end, as if someone down by the pool made it."
     },
     {
       "id": "cricket",
       "name": "Silver cricket",
-      "room": "pool",
+      "startingLocation": "pool",
       "portable": true,
       "switch": false,
       "aliases": [
@@ -858,7 +858,7 @@
         "expedition register",
         "logbook"
       ],
-      "room": "hut",
+      "startingLocation": "hut",
       "initialDescription": "An expedition register lies open by the door.",
       "examination": "Signing the register ends the expedition and scores the treasures in hand. Until then the trail stays open."
     }
@@ -1239,7 +1239,7 @@
   ],
   "quest": {
     "title": "The silver cricket",
-    "room": "pool",
+    "location": "pool",
     "item": "cricket",
     "objective": "Bring the silver cricket back with the sunstone.",
     "points": 5,

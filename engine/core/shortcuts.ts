@@ -2,7 +2,7 @@ import type { Route } from '../format/adventure.ts';
 import type { Action, Briefing } from '../gm/contract.ts';
 
 // Only a whole direction with a single public meaning is a shortcut. Resolve
-// the alias again after travel, since route IDs are local to each room.
+// the alias again after travel, since route IDs are local to each location.
 export function direction(text: string, briefing: Briefing): Action | undefined {
   const word = text.toLowerCase();
   if (!/^(?:north|south|east|west|up|down|[nsewud])$/.test(word)) return;
@@ -20,7 +20,7 @@ function bearingsOf(route: Pick<Route, 'aliases'>) {
 }
 
 // Room-local IDs and labels like “shaft” may point in opposite directions.
-// Only a unique shared bearing can carry a planned move into the next room.
+// Only a unique shared bearing can carry a planned move into the next location.
 export function continuingMove(action: Action, before: Briefing, now: Briefing): Action {
   const original = before.routes.find((r) => r.id === action.target);
   const from = original && bearingsOf(original);

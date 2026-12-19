@@ -48,8 +48,8 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
     gate,
   );
   assert.deepEqual(example.interactions[0], open);
-  assert.deepEqual(example.rooms[0].routes[0], south);
-  assert.deepEqual(example.rooms[1].finish, garden.finish);
+  assert.deepEqual(example.locations[0].routes[0], south);
+  assert.deepEqual(example.locations[1].finish, garden.finish);
   assert.ok(snippets("authoring/FORMAT.md").length >= 6);
 });
 
