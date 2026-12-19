@@ -93,7 +93,7 @@ function museum(charge = 30): Adventure {
         { if: { held: 'coins' }, otherwise: 'You need some coins.' },
       ]),
       interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'divert', success: sent }),
-      interaction('pack', 'clock', 'pack clock', { type: 'switch', value: true, success: 'The ticking is muffled.' }, [
+      interaction('pack', 'clock', 'pack', { type: 'switch', value: true, success: 'The ticking is muffled.' }, [
         { if: { held: 'case' }, otherwise: 'You need the case.' },
       ]),
       interaction('lift', 'crown', 'lift crown', { type: 'switch', value: true, success: 'You lift the crown.' }),
@@ -255,6 +255,7 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
     }
   }
   assert.equal((await step(a, retreat.state, 'pack clock in the case')).state.switches.clock, true);
+  assert.equal((await step(a, retreat.state, 'pack it in the case')).state.switches.clock, true);
   const packed = await step(a, retreat.state, 'pack clock and south');
   assert.equal(packed.state.room, 'gallery');
   assert.equal(packed.state.switches.clock, true);

@@ -163,7 +163,10 @@ function command(text: string, briefing: Briefing): Action | undefined {
     const addressed = named.some((o) => o.id === local.target);
     if (/^(hold|raise|shine|pull|tug|yank)\b/.test(text)) {
       if (!addressed && !(reference && reference.id === local.target) && !(exact && text.includes(' '))) return;
-    } else if (!exact && !addressed && named[0]) action.target = named[0].id;
+    } else if (!exact && !addressed && named[0]) {
+      // In “pack it in the case” the named tool is not the subject.
+      action.target = reference && /\b(it|this|that) (in|with|using)\b/.test(text) ? reference.id : named[0].id;
+    }
     if (local.argument === 'count') {
       const countedAlias = shorthand !== text && local.aliases.includes(shorthand);
       const count = requestedCount(countedAlias ? text.slice(0, text.lastIndexOf(' ')) : text, true);
