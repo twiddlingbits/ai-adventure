@@ -538,7 +538,7 @@ function renderCatalog() {
       });
     });
     card.append(number, heading, premise, meta);
-    if ((story as typeof story & { updated?: boolean }).updated) {
+    if (story.updated) {
       card.append(
         paragraph(
           "book-update",
