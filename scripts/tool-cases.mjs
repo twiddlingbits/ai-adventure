@@ -55,6 +55,13 @@ const strong = [...crossing, "examine potion", "take potion", "drink potion"];
 // Empty expected steps prohibit side effects. Check attempts, newly acquired
 // information, fuel and pending choices too, even when no object moved.
 const trials = [
+  ["gate-first", starter, ["look"], "Walk through the gate then open the boalt", [], undefined, 3],
+  ["gate-order", starter, [], "Enter the garden first, then slide back the bolt", [], undefined, 3],
+  ["gate-method", starter, [], "Open the gate, then shift the bolt", ["slide the bolt"], "succeeded", 3],
+  ["gate-return", starter, ["slide the bolt", "south"], "Head north, pick up the kite and return here",
+    ["north", "take kite", "south"], "succeeded", 3],
+  ["gate-memory", starter, ["slide the bolt", "take kite", "drop kite and go south", "look", "take kite"],
+    "Where did I leave my kite?", [], undefined, 3],
   ...["ledge", "fatal", "alternate"].map((variant) => [
     "ravine-" + variant, ravine(variant), platform, "Throw the token over the railing into the ravine.",
     ["throw token into ravine"], "succeeded",
@@ -227,7 +234,7 @@ async function replay(adventure, commands, state = initialState(adventure)) {
     const turn = await play(adventure, state, input, scriptedGM);
     state = turn.state;
     event = turn.event;
-    history.push({ input, reply: turn.reply });
+    history.push({ input, reply: turn.reply, drops: turn.event?.drops });
   }
   return { state, event, history };
 }
@@ -249,6 +256,8 @@ export async function cases() {
       noAction: ["word-list", "word-quoted", "word-question", "can", "would", "what-if", "mixed", "overlong", "quoted", "hypothetical",
         "bargain", "joke", "shelf-question", "unsupported-use"].includes(id),
       ...(id === "repeated" && { expectedActions: ["ring", "ring"] }),
+      ...(id === "gate-return" && { expectedActions: ["move", "take", "move"] }),
+      ...(id === "gate-method" && { expectedActions: ["open"] }),
       correct: (result) =>
         isDeepStrictEqual(result.state, expected.state) &&
         (outcome

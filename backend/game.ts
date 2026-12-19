@@ -1,3 +1,4 @@
+import type { Diagnose } from "./ai/diagnostic.ts";
 import { play, scene, type Adventure, type GameMaster, type GameState } from "../engine/index.ts";
 import { TurnError } from "./failure.ts";
 import { SESSION_TTL_MS, type Store } from "./storage/index.ts";
@@ -30,7 +31,7 @@ interface Settings {
   mode: "local" | "live";
   cookieSuffix?: "_tools";
   invitation?: string;
-  master: (reserve: () => Promise<void>, history: Turn[]) => GameMaster;
+  master: (reserve: () => Promise<void>, history: Turn[], diagnose: Diagnose) => GameMaster;
   maxCalls?: number;
 }
 
@@ -122,8 +123,11 @@ async function submit(settings: Settings, key: string, command: Command) {
   const reference = /^[a-f0-9]{8}-[a-f0-9-]{27}$/.test(command.requestId)
     ? command.requestId.slice(0, 8)
     : uuid().slice(0, 8);
+  const attemptId = uuid();
+  const log = (details: object) =>
+    console.info(JSON.stringify({ reference, attemptId, elapsedMs: Date.now() - started, ...details }));
   const diagnostic = (phase: string, category: string, recovered = false) =>
-    console.info(JSON.stringify({ reference, phase, elapsedMs: Date.now() - started, category, recovered }));
+    log({ phase, category, recovered });
 
   type Ready = ReturnType<typeof view>;
   type Reserved =
@@ -162,7 +166,9 @@ async function submit(settings: Settings, key: string, command: Command) {
     if (run.pending && run.pending.expires > now()) throw busy();
     if (run.state.won || run.state.lost) return send(run);
     run.pending = { lease, expires: now() + 35_000 };
-    const history = run.history.slice(-3).map(({ input, reply }) => ({ input, reply }));
+    const history = run.history.slice(-3).map(({ input, reply, event }) => ({
+      input, reply, ...(event?.drops && { drops: event.drops }),
+    }));
     return { value: guest, result: { state: run.state, history, player: run.playerName, adventure } };
   });
   if ("ready" in reservation) return reservation.ready;
@@ -200,7 +206,7 @@ async function submit(settings: Settings, key: string, command: Command) {
 
   let phase: "interpretation" | "commit" = "interpretation";
   try {
-    const gm = settings.master(reserve, reservation.history);
+    const gm = settings.master(reserve, reservation.history, log);
     const turn = await play(adventure, reservation.state, command.text, {
       ...gm,
       converse:

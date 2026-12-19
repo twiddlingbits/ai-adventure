@@ -44,8 +44,9 @@ export default {
       origin: "https://" + APP_PUBLIC_HOST,
       invitation: TRAM_INVITE,
       maxCalls: cap,
-      master: (reserve, history) =>
+      master: (reserve, history, diagnose) =>
         callable({
+          diagnose,
           history,
           reserve,
           retryInterpretation: true,

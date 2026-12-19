@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { callable } from "../backend/ai/callable.ts";
-import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { initialState, play, scriptedGM, resolveProposal } from "../engine/index.ts";
 import { fresh, advance, rewind } from "../backend/run.ts";
 import { testAdventure as tram } from "../backend/test-adventure.ts";
 import starter from "../authoring/templates/starter.json" with { type: "json" };
@@ -262,6 +262,52 @@ function fixture(...responses) {
   };
 }
 const result = (request) => request.contents.at(-1).parts[0].functionResponse.response;
+test("a visible obstacle without a route blocks the first step, including a forced follow-up", async () => {
+  for (const first of [action("move", "gate"), action("move")]) {
+    for (const second of [open, "The rusty bolt holds the gate shut."]) {
+      const f = fixture(first, second);
+      const state = initialState(starter);
+      const turn = await f.run(starter, state, "Walk through the gate then open the boalt");
+      assert.deepEqual(turn.state, initialState(starter));
+      assert.equal(turn.event.outcome, "blocked");
+      assert.equal(turn.event.meaningful, false);
+      assert.match(turn.reply, /bolt/i);
+      assert.equal(f.requests.length, 2);
+      assert.equal(f.requests[1].tools, undefined);
+      const receipt = result(f.requests[1]);
+      assert.equal(receipt.stop, "blocked");
+      assert.equal(receipt.remaining.actions, 0);
+      assert.match(receipt.briefing.here, /rusty bolt/);
+    }
+  }
+  await assert.rejects(fixture(action("move", "gate", { extra: "secret" })).run());
+});
+
+test("an unreached choice cannot duplicate a blocked result", () => {
+  const turn = resolveProposal(starter, initialState(starter), { kind: "sequence", steps: [
+    { text: "go", action: { kind: "action", verb: "move" } },
+    { text: "take it", choice: { kind: "clarify", options: [
+      { kind: "action", verb: "take", target: "kite" }, { kind: "action", verb: "open", target: "gate" },
+    ] } },
+  ] });
+  assert.equal(turn.reply, "There is no visible exit that way.");
+  assert.deepEqual(turn.state.pending, []);
+});
+
+test("after moving, a three-part request can fetch a previously absent item and return here", async () => {
+  const c = (await cases()).find((s) => s.id === "gate-return");
+  const f = fixture(action("move", "north"), take, south, "You're back with the kite.");
+  const turn = await f.run(c.adventure, c.state, c.text);
+  assert.ok(c.correct(turn));
+  const targets = (r) => r.tools[0].functionDeclarations[0].parameters.properties.target.enum;
+  assert.ok(!targets(f.requests[0]).includes("kite"));
+  assert.ok(targets(f.requests[1]).includes("kite"));
+  assert.equal(result(f.requests[2]).briefing.carrying, "Kite");
+  assert.equal(result(f.requests[3]).stop, "finished");
+  const start = { ...fresh(c.adventure, "Traveler"), state: c.state };
+  const run = advance(c.adventure, start, { text: c.text }, turn);
+  assert.deepEqual(rewind(c.adventure, run, { action: "undo" }).state, c.state);
+});
 test("a slow first response can finish, and retries and follow-ups share the 25s deadline", async (t) => {
   let now = 0;
   const limits = [];

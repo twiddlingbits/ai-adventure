@@ -57,9 +57,10 @@ const server = await createServer({
               mode: meter ? "live" : "local",
               cookieSuffix: meter ? "_tools" : undefined,
               maxCalls: meter ? 400 : 80,
-              master: (reserve, history) =>
+              master: (reserve, history, diagnose) =>
                 meter
                   ? callable({
+                      diagnose,
                       direct: meter.transport(({ elapsedMs, status, tier, timedOut }) => {
                         if (timedOut || elapsedMs >= 7000)
                           console.info(JSON.stringify({ phase: "vertex", elapsedMs, status, tier, timedOut }));

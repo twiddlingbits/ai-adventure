@@ -8,6 +8,7 @@ import { gameHandler } from "../backend/game.ts";
 import { memoryStore } from "../backend/storage/index.ts";
 import { scriptedGM } from "../engine/index.ts";
 import { localDatabase } from "../scripts/local-database.mjs";
+import starter from "../authoring/templates/starter.json" with { type: "json" };
 
 const origin = "https://game.example";
 const invite = crypto.randomUUID();
@@ -60,6 +61,67 @@ function client(options = {}) {
   }
   return { send, command, run };
 }
+
+test("one public reference, distinct private attempts and bounded tool diagnostics across retries", async (t) => {
+  const records = [];
+  t.mock.method(console, "info", (line) => records.push(JSON.parse(line)));
+  const marker = "never-log-this";
+  const inputs = [new TurnError("model_timeout"), { verb: "move", target: marker },
+    { verb: "move", target: [marker] }, { verb: "take", [marker]: marker }, { verb: "take", target: "kite" }];
+  const game = client({
+    adventures: [starter], maxCalls: 8,
+    master: (reserve, history, diagnose) => callable({ reserve, history, diagnose, retryInterpretation: true,
+      direct: async () => {
+        const args = inputs.shift();
+        if (args instanceof Error) throw args;
+        return modelReply(args ? { functionCall: { name: "attempt_action", args }, thoughtSignature: marker } : { text: "" });
+      } }),
+  });
+  const before = await game.run([]);
+  const request = game.command(marker);
+  for (let i = 0; i < 3; i++) {
+    const failure = await game.send(request, 503);
+    assert.equal(failure.reference, request.requestId.slice(0, 8));
+    assert.equal(failure.category, "invalid_reply");
+    assert.deepEqual(await game.send(start), before);
+  }
+  const result = await game.send(request);
+  assert.deepEqual(await game.send(request), result);
+  assert.equal(result.transcript.length, 1);
+  const errors = records.filter((r) => r.stage === "arguments");
+  assert.equal(new Set(errors.map((r) => r.attemptId)).size, 3);
+  assert.deepEqual(errors.map((r) => [r.modelRequest, r.field, r.reason]), [
+    [2, "args.target", "not_offered"], [1, "args.target", "wrong_type"], [1, "args.other", "unknown_field"],
+  ]);
+  assert.ok(errors.every((r) => r.toolPosition === 1 && r.acceptedActions === 0 && r.elapsedMs >= 0));
+  assert.ok(records.some((r) => r.recovery === "retry" && r.attemptId === errors[0].attemptId));
+  assert.ok(records.some((r) => r.stage === "prose" && r.recovery === "fallback" && r.acceptedActions === 1));
+  for (const secret of [marker, request.requestId, request.runId])
+    assert.ok(!JSON.stringify(records).includes(secret));
+});
+
+test("a bolted crossing commits its refusal once even if the model insists on opening next", async (t) => {
+  const records = [];
+  t.mock.method(console, "info", (line) => records.push(JSON.parse(line)));
+  let calls = 0;
+  const game = client({
+    adventures: [starter], maxCalls: 3,
+    master: (reserve, history, diagnose) => callable({ reserve, history, diagnose,
+      direct: async () => modelReply({ functionCall: { name: "attempt_action",
+        args: { verb: ++calls === 1 ? "move" : "open", target: "gate" } } }) }),
+  });
+  const before = await game.run([]);
+  const request = game.command("Walk through the gate then open the boalt");
+  const result = await game.send(request);
+  assert.deepEqual(result.scene, before.scene);
+  assert.equal(result.canUndo, false);
+  assert.match(result.transcript[0].reply, /rusty bolt/);
+  assert.deepEqual(await game.send(request), result);
+  assert.equal(calls, 2);
+  assert.ok(records.some((r) => r.stage === "ruling" && r.expected === "route" &&
+    r.received === "visible_object" && r.field === "args.target"));
+  assert.ok(records.some((r) => r.reason === "after_stop" && r.recovery === "fallback"));
+});
 
 test("a cut-off callable response retries in the same request and commits one move", async () => {
   const requests = [];

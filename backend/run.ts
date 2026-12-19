@@ -3,7 +3,7 @@ import type { GameRequest, GameView } from "../contracts/game.ts";
 
 type Move = Extract<GameRequest, { runId: string }>;
 export type Command = Move & { text: string };
-export type Turn = { input: string; reply: string };
+export type Turn = { input: string; reply: string; drops?: NonNullable<Event>["drops"] };
 type Result = Awaited<ReturnType<typeof play>>;
 type Event = Result["event"];
 type Entry = Turn & {

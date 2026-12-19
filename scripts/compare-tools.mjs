@@ -33,6 +33,7 @@ async function trial(sample, path, repeat) {
       onFallback: () => {
         row.fallback = true;
       },
+      diagnose: (detail) => (row.diagnostics ??= []).push(detail),
       trace: (name) => actions.push(name),
       reserve: async () => {
         if (++row.calls > 6) throw Error("call budget");
@@ -43,7 +44,7 @@ async function trial(sample, path, repeat) {
     try {
       const result = await play(adventure, state, text, gm);
       state = result.state;
-      history.push({ input: text, reply: result.reply });
+      history.push({ input: text, reply: result.reply, drops: result.event?.drops });
       Object.assign(row, {
         reply: result.reply,
         outcome: result.event?.outcome,
