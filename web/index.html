@@ -170,10 +170,22 @@
             aria-relevant="additions"
           ></div>
           <section id="outcome" class="outcome" aria-live="polite" hidden>
-            <p class="outcome-kicker" id="outcome-kicker"></p>
+            <div class="outcome-ornament">
+              <span aria-hidden="true">✦</span>
+              <span id="outcome-label"></span>
+              <span aria-hidden="true">✦</span>
+            </div>
             <h2 id="outcome-title" tabindex="-1"></h2>
             <p id="outcome-score" class="outcome-score" hidden></p>
-            <p id="outcome-recovery"></p>
+            <div class="ending-actions">
+              <button id="ending-catalog" class="home-button" type="button">
+                BACK TO HOME
+              </button>
+              <button id="back-to-game" class="text-button" type="button"
+                aria-expanded="false" aria-controls="journey-controls">
+                UNDO OR PLAY AGAIN <span aria-hidden="true">▾</span>
+              </button>
+            </div>
           </section>
           <div id="notice" class="notice" role="status"></div>
           <form id="command-form" class="command-form">
@@ -205,15 +217,12 @@
             <button id="retry" type="button">RETRY LAST MOVE ↗</button>
             <button id="edit-move" type="button" hidden>EDIT MOVE</button>
           </div>
-          <div class="journey-controls">
+          <div class="journey-controls" id="journey-controls">
             <button id="undo" type="button">↶ UNDO</button
             ><button id="restore" type="button">
               ↺ RETURN TO LAST SAFE AUTOSAVE</button
             ><button id="restart-button" type="button">START AGAIN</button>
           </div>
-          <button id="play-again" class="play-again" type="button" hidden>
-            PLAY AGAIN <span>↗</span>
-          </button>
         </section>
         <aside class="side-panel" aria-label="Current journey">
           <div class="panel-top">

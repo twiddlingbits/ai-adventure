@@ -77,6 +77,8 @@ Use `known` when a rule requires evidence. An object ID checks what the player l
 
 ### Offering an item
 
+In the callable preview, an order can include the pickup the player would naturally make. For example, the player says “give the apple to the mule.” The Game Master can take the apple from the table and offer it, using the normal checks and costs for both actions. If the pickup fails, the offer stops. If the mule refuses after pickup, the apple stays in hand. Test both outcomes. The offline scripted interpreter needs the two actions spelled out.
+
 A transfer gives the item to the interaction's target. The target can be a dog, a machine or a basket. Use `inside` to check who has it afterwards. If you need a different outcome for each offering, give each its own interaction.
 
 ```json

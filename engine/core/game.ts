@@ -855,7 +855,9 @@ export function resolve(
   // An implied lift must name both ends. Check the offer before a pickup
   // failure can reveal facts about an item the player never mentioned.
   if (effect.type === 'store' && effect.source && reachable(a, s, focus)) {
-    if (!proposal.item || !proposal.target) return answer('clarify', 'Which item and target do you mean?');
+    if (!proposal.item && !proposal.target) return answer('clarify', 'Which item and target do you mean?');
+    if (!proposal.item) return answer('clarify', 'Which item do you mean?');
+    if (!proposal.target) return answer('clarify', 'Which target do you mean?');
     if (
       proposal.description ||
       proposal.target !== focus ||

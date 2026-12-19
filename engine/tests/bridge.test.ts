@@ -46,10 +46,15 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
   assert.doesNotMatch(JSON.stringify(briefing(a, weak)) + direct.reply, /strength potion|one dose|lift a ton/i);
   assert.deepEqual(direct.state, weak);
   assert.deepEqual(explicit.state, weak);
+  const roll = 'roll the boulder at the troll';
+  assert.equal((await play(a, weak, roll, scriptedGM)).reply, direct.reply);
+  assert.equal(resolveProposal(a, weak, { ...toss, item: undefined }).reply, 'Which item do you mean?');
+  assert.equal(resolveProposal(a, weak, { ...toss, target: undefined }).reply, 'Which target do you mean?');
   const strong = await run(a, ready);
   const thrown = resolveProposal(a, strong, toss);
   assert.equal(thrown.outcome, 'succeeded');
   assert.equal(thrown.state.room, 'bridge');
+  assert.deepEqual((await play(a, strong, roll, scriptedGM)).state, thrown.state);
   assert.deepEqual(thrown.state.positions.boulder, { kind: 'inside', container: 'troll' });
   assert.deepEqual(strong.positions.boulder, { kind: 'initial' });
   assert.deepEqual(resolveProposal(a, thrown.state, toss).state, thrown.state);
@@ -63,7 +68,10 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
     const result = resolveProposal(a, strong, { ...toss, ...change });
     assert.deepEqual(result.state, strong);
   }
-  const far = { ...strong, positions: { ...strong.positions, boulder: { kind: 'floor' as const, room: 'approach' } } };
+  const far = {
+    ...strong,
+    positions: { ...strong.positions, boulder: { kind: 'floor' as const, room: 'approach' } },
+  };
   assert.deepEqual(resolveProposal(a, far, toss).state, far);
   const loose = await run(a, [...ready, 'take boulder', 'drop boulder']);
   assert.equal(resolveProposal(a, loose, toss).outcome, 'succeeded');
@@ -170,5 +178,8 @@ test('renamed objects, interactions and conditions retain the rules', async () =
   const action = { kind: 'action', verb: 'load', item: 'crate', target: 'cart' };
   assert.equal(resolveProposal(a, start, action).outcome, 'blocked');
   const strong = await run(a, [...arrive, 'take tonic', 'use tonic']);
-  assert.deepEqual(resolveProposal(a, strong, action).state.positions.crate, { kind: 'inside', container: 'cart' });
+  assert.deepEqual(resolveProposal(a, strong, action).state.positions.crate, {
+    kind: 'inside',
+    container: 'cart',
+  });
 });

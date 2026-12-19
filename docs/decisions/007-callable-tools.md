@@ -8,6 +8,8 @@ The current Game Master proposes an entire order from the starting scene. The en
 
 ## Decision
 
+[008](008-implied-pickup.md) supersedes the separate permission requirement for an implied pickup below.
+
 Use a bounded native tool conversation for live free-form play. Gemini interprets the whole request and chooses one meaningful action at a time. After each result it may continue the player's order, ask for clarification or write the reply. Code validates and executes operations and enforces stops. A single action can have several arguments or effects. Two short cries and one long cry form one performance. Taking a boulder and throwing it are two actions. The model's ability to make that distinction is an evaluation target.
 
 Start with a general typed action tool. Generate its public vocabulary from the current scene and validated adventure data. Names and meanings help identify likely verbs and targets. A blocked action can still be attempted. Refresh after each result. Return visible evidence, changes, permitted next choices and a stop signal. Keep private conditions, unearned knowledge and arbitrary writes out of the interface. A game defines interactions using shared mechanics. It cannot install a model tool or provider permission.

@@ -52,8 +52,12 @@ async function trial(sample, path, repeat) {
         won: state.won,
         changed: result.event?.changed,
         correct: sample.correct ? sample.correct(result) : undefined,
+        ...(sample.noAction &&
+          path !== "baseline" && {
+            appropriateTools: actions.every((call) => call === "inspect"),
+          }),
       });
-      if (row.correct === false) passed = false;
+      if (row.correct === false || row.appropriateTools === false) passed = false;
     } catch (error) {
       row.error = error.category ?? error.name;
       row.correct = false;

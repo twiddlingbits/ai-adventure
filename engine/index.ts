@@ -260,8 +260,24 @@ async function converse(
     if (request.kind !== 'action' && request.kind !== 'clarify' && request.kind !== 'cancel') invalid();
     if (request.kind === 'cancel' && (turns.length || !state.pending.length)) invalid();
     const options = request.kind === 'clarify' ? request.options : request.kind === 'action' ? [request] : [];
-    if (options.some((action) => !offered(current, action) || !compatibleTarget(a, action))) invalid();
-    const turn = execute(a, state, request);
+    if (options.some((action) => !offered(current, action))) invalid();
+    if (request.kind === 'clarify' && options.some((action) => !compatibleTarget(a, action))) invalid();
+    // Separate enums allow a visible object to be paired with the wrong verb.
+    // Stop without running that verb's guards, charging time or revealing its real target.
+    const turn: Turn =
+      request.kind === 'action' && !compatibleTarget(a, request)
+        ? {
+            state,
+            request: { kind: 'unsupported' },
+            outcome: 'no_action',
+            observations: ['That action does not apply to the chosen target. Nothing changed in this step.'],
+            guidance: [],
+            direct: false,
+            meaningful: false,
+            invitation: '',
+            reply: "You can't do that with it.",
+          }
+        : execute(a, state, request);
     state = turn.state = rememberExits(a, turn.state);
     turns.push(turn);
     const before = current;
@@ -464,5 +480,8 @@ export async function play(
       proposal.kind === 'quote' ||
       (proposal.kind === 'question' && turn.outcome === 'no_action'),
   });
+  // A declined use on its own is conversational. Keep any pending choice
+  // tied to its original undo point, just like a direct answer without a call.
+  if (!steps && proposal.kind === 'unsupported' && gm.converse) return { state, reply: report(turn, reply) };
   return { state: turn.state, reply: report(turn, reply), event };
 }

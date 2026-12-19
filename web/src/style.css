@@ -79,7 +79,7 @@ a:focus-visible {
 .prompt-hint,
 .notice,
 .retry-area,
-.play-again,
+.home-button,
 .dialog-head,
 footer {
   font-family: "DM Mono", monospace;
@@ -184,7 +184,7 @@ footer {
   border-color: #d1bd83;
 }
 .input-wrap button:hover,
-.play-again:hover,
+.home-button:hover,
 .dialog-action:hover {
   background: #ebd89f;
 }
@@ -198,7 +198,7 @@ footer {
   font-size: 16px;
 }
 .input-wrap button,
-.play-again,
+.home-button,
 .dialog-action,
 .retry-area button {
   align-self: stretch;
@@ -209,8 +209,7 @@ footer {
   letter-spacing: 0.12em;
   padding: 0 25px;
 }
-.input-wrap button span,
-.play-again span {
+.input-wrap button span {
   font-size: 16px;
   margin-left: 14px;
 }
@@ -303,7 +302,7 @@ kbd {
   line-height: 1.6;
 }
 .retry-area button,
-.play-again,
+.home-button,
 .dialog-action {
   padding: 16px 20px;
 }
@@ -316,10 +315,6 @@ kbd {
 }
 #edit-move:hover {
   background: #25362a;
-}
-.play-again {
-  margin-top: 16px;
-  scroll-margin-bottom: 24px;
 }
 .side-panel {
   padding: 24px;
@@ -475,8 +470,7 @@ dialog p {
   .transcript,
   .command-form,
   .notice,
-  .retry-area,
-  .play-again {
+  .retry-area {
     width: 100%;
   }
   .title-block {
@@ -542,8 +536,7 @@ dialog p {
     order: 3;
   }
   .command-form,
-  .retry-area,
-  .play-again {
+  .retry-area {
     order: 4;
   }
   .opening-text {
@@ -990,7 +983,7 @@ body {
   color: #b2c1ad;
 }
 .input-wrap button,
-.play-again,
+.home-button,
 .dialog-action,
 .retry-area button {
   background: #e8c487;
@@ -1535,42 +1528,90 @@ body[data-theme="railway"] .panel-top::before {
   display: inline !important;
 }
 .outcome {
-  margin: 30px 0 8px;
-  padding: 22px 26px;
-  border: 1px solid #d7bc82;
-  border-left: 4px solid #e9c688;
-  border-radius: 4px;
-  background: #253629;
-  color: #f9eedb;
+  --ending-ink: #efc98d;
+  margin-top: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
-.outcome-kicker,
+body[data-theme="lantern"] .outcome {
+  --ending-ink: #9be3d0;
+}
+body[data-theme="railway"] .outcome {
+  --ending-ink: #ffc190;
+}
+.outcome-ornament {
+  display: flex;
+  align-items: center;
+  color: var(--ending-ink);
+  gap: 12px;
+  font: 700 12px/1.4 "DM Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.outcome-ornament::before,
+.outcome-ornament::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(to right, transparent, currentColor);
+}
+.outcome-ornament::after {
+  transform: scaleX(-1);
+}
 .outcome-score {
-  color: #f0cf90;
-  font:
-    11px/1.5 "DM Mono",
-    monospace;
+  color: var(--ending-ink);
+  margin: 8px 0 0;
+  font: 12px/1.5 "DM Mono", monospace;
   letter-spacing: 0.1em;
 }
 .outcome h2 {
-  color: #fff2dc;
-  font:
-    400 clamp(28px, 4vw, 40px)/1.15 Georgia,
-    serif;
-  margin: 8px 0;
+  font: italic 400 clamp(28px, 4vw, 38px)/1.2 Georgia, serif;
+  text-wrap: balance;
+  margin: 12px 0 0;
+  outline: none;
 }
-.outcome p:last-child {
-  font:
-    16px/1.5 Georgia,
-    serif;
-  margin-bottom: 0;
+.ending-actions,
+.outcome:not([hidden]) ~ .journey-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
 }
-body[data-theme="lantern"] .outcome {
-  background: #183c49;
-  border-color: #9be3d0;
+.ending-actions button {
+  width: auto;
+  min-height: 46px;
+  margin: 0;
+  padding: 12px 18px;
+  font-size: 11px;
 }
-body[data-theme="railway"] .outcome {
-  background: #694037;
-  border-color: #f1be91;
+.ending-actions .text-button {
+  color: var(--ending-ink);
+  border: 1px solid currentColor;
+}
+#back-to-game span {
+  display: inline-block;
+  color: inherit;
+  margin-left: 4px;
+}
+#back-to-game[aria-expanded="true"] span {
+  transform: rotate(180deg);
+}
+.ending-actions .text-button:hover {
+  background: color-mix(in srgb, var(--ending-ink) 10%, transparent);
+}
+@media (max-width: 520px) {
+  .ending-actions button {
+    width: 100%;
+  }
+  .outcome:not([hidden]) ~ .journey-controls {
+    gap: 4px;
+  }
+}
+.outcome:not([hidden]) ~ .journey-controls button {
+  padding: 10px;
+  min-height: 44px;
 }
 @media (max-width: 900px) {
   .side-panel,

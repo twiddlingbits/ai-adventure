@@ -14,7 +14,8 @@ const transcript = $("#transcript"),
   retryArea = $<HTMLElement>("#retry-area"),
   editMove = $<HTMLButtonElement>("#edit-move"),
   send = $<HTMLButtonElement>("#send"),
-  playAgain = $<HTMLButtonElement>("#play-again");
+  backToGame = $<HTMLButtonElement>("#back-to-game"),
+  journeyControls = $<HTMLElement>("#journey-controls");
 const inviteDialog = $<HTMLDialogElement>("#invite-dialog"),
   inviteCode = $<HTMLInputElement>("#invite-code");
 const help = $<HTMLDialogElement>("#help-dialog"),
@@ -151,33 +152,30 @@ function render() {
   const outcome = $<HTMLElement>("#outcome");
   outcome.hidden = !ended;
   form.hidden = ended;
-  playAgain.hidden = !ended;
+  journeyControls.hidden = ended;
+  backToGame.setAttribute("aria-expanded", "false");
+  $("#restart-button").textContent = ended ? "PLAY AGAIN" : "START AGAIN";
+  $("#restore").textContent = ended ? "↺ RESTORE AUTOSAVE" : "↺ RETURN TO LAST SAFE AUTOSAVE";
   if (ended) {
-    $("#outcome-kicker").textContent = scene.won
-      ? "✳ JOURNEY COMPLETE"
-      : "✳ JOURNEY ENDED";
-    $("#outcome-title").textContent = scene.won
-      ? "A tale to tell."
-      : "The journey ends here.";
+    $("#outcome-label").textContent = scene.won ? "Victory" : "Defeat";
+    $("#outcome-title").textContent = scene.won ? scene.objective : "Journey ended";
     const score = $<HTMLElement>("#outcome-score");
     score.hidden = !scene.won || scene.score === undefined;
     score.textContent =
       scene.won && scene.score !== undefined ? `SCORE / ${scene.score}` : "";
-    $("#outcome-recovery").textContent = scene.lost
-      ? "Your journey has ended. Choose an available recovery option below or start again."
-      : "Your story is here to revisit. Choose an available recovery option below or start a new journey.";
   }
   if (!game.revision) window.scrollTo(0, 0);
   else
-    requestAnimationFrame(() =>
-      (ended ? outcome : form).scrollIntoView({ block: "end" }),
-    );
+    requestAnimationFrame(() => {
+      if (ended) (transcript.lastElementChild ?? outcome).scrollIntoView({ block: "start" });
+      else form.scrollIntoView({ block: "end" });
+    });
 }
 function setBusy(value: boolean) {
   busy = value;
   input.disabled = value || !!pending;
   send.disabled = value || !!pending;
-  playAgain.disabled = value || !!pending;
+  backToGame.disabled = value || !!pending;
   $("#retry").toggleAttribute("disabled", value);
   catalogView.setAttribute("aria-busy", String(value));
   catalogView
@@ -187,7 +185,7 @@ function setBusy(value: boolean) {
     });
   $<HTMLInputElement>("#player-name").disabled = value || !!pending;
   $<HTMLButtonElement>("#catalog-retry").disabled = value;
-  for (const id of ["#undo", "#restore", "#restart-button", "#back-catalog"])
+  for (const id of ["#undo", "#restore", "#restart-button", "#back-catalog", "#ending-catalog"])
     $<HTMLButtonElement>(id).disabled =
       value ||
       !!pending ||
@@ -301,7 +299,7 @@ async function dispatch(request: Request) {
         ? "Last change undone."
         : request.action === "restore"
           ? "Checkpoint restored."
-          : request.action === "start" && data.transcript.length
+          : request.action === "start" && data.transcript.length && !data.scene.won && !data.scene.lost
             ? "Journey resumed."
             : request.action === "restart"
               ? "A new journey begins."
@@ -469,8 +467,10 @@ $("#invite-form").addEventListener("submit", (event) => {
   void dispatch({ action: "catalog", invite });
 });
 $("#help").addEventListener("click", () => help.showModal());
-playAgain.addEventListener("click", () => {
-  if (game) openRestart();
+backToGame.addEventListener("click", () => {
+  journeyControls.hidden = !journeyControls.hidden;
+  backToGame.setAttribute("aria-expanded", String(!journeyControls.hidden));
+  if (!journeyControls.hidden) journeyControls.scrollIntoView({ block: "nearest" });
 });
 $("#confirm-restart").addEventListener("click", () => {
   const target = replacement;
@@ -609,9 +609,11 @@ function renderCatalog() {
 $("#player-name").addEventListener("input", () =>
   $<HTMLInputElement>("#player-name").setCustomValidity(""),
 );
-$("#back-catalog").addEventListener("click", () => {
+function showCatalog() {
   if (!busy && !pending) void dispatch({ action: "catalog" });
-});
+}
+$("#back-catalog").addEventListener("click", showCatalog);
+$("#ending-catalog").addEventListener("click", showCatalog);
 $("#catalog-retry").addEventListener("click", () => {
   if (pending) {
     $<HTMLButtonElement>("#catalog-retry").hidden = true;

@@ -11,5 +11,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [005 · Treat adventures as untrusted data](005-adventure-boundary.md) | Accepted |
 | [006 · Let the Game Master interpret language](006-language.md) | Accepted. Transport choice settled by 007. |
 | [007 · Let the Game Master choose the next action through callable tools](007-callable-tools.md) | Accepted direction for 3C.1. Default activation pending evaluation. |
+| [008 · Let an order to use an item include picking it up](008-implied-pickup.md) | Accepted for callable play. Revises 007 on pickup authorization. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

@@ -70,12 +70,90 @@ test("an abbreviated pack is flagged and a focused read cannot stand for the who
   assert.equal(result(f.requests[1]).read.items.length, 24);
   assert.equal(result(f.requests[1]).read.complete, true);
 });
-test("invalid targets cannot trigger a costly guard, and malformed replies cannot become narration", async () => {
+test("a visible but incompatible target stops before costly guards, hidden IDs still fail", async () => {
   const c = (await cases()).find((x) => x.id === "costly");
+  const wrong = fixture(action("drink", "troll"), "That won't work.");
+  const refusal = await wrong.run(c.adventure, c.state, "Sip the troll");
+  assert.deepEqual(refusal.state, c.state);
+  assert.equal(refusal.event, undefined);
+  assert.equal(refusal.reply, "That won't work.");
+  assert.equal(result(wrong.requests[1]).stop, "blocked");
+  assert.equal(result(wrong.requests[1]).remaining.actions, 0);
+  assert.equal(wrong.requests[1].tools, undefined);
+  await assert.rejects(fixture(action("drink", "dog")).run(c.adventure, c.state), /Invalid operation/);
   await assert.rejects(
-    fixture(action("drink", "troll")).run(c.adventure, c.state, c.text),
+    fixture(
+      control("clarify", [
+        { verb: "drink", target: "troll" },
+        { verb: "take", target: "boulder" },
+      ]),
+    ).run(c.adventure, c.state),
     /Invalid operation/,
   );
+});
+test("an unsupported use keeps the item, even after a pickup or a failed narration", async () => {
+  const c = (await cases()).find((x) => x.id === "unsupported-use");
+  const wrong = action("drink", "meat", { description: "chew" });
+  for (const f of [
+    fixture("The ration remains untouched."),
+    fixture(wrong, "The ration remains untouched."),
+    fixture(wrong, new TurnError("model_timeout")),
+    fixture(wrong, action("feed", "dog", { item: "meat" })),
+  ]) {
+    const turn = await f.run(c.adventure, c.state, c.text);
+    assert.ok(c.correct(turn));
+    assert.ok(turn.reply.trim());
+    if (f.requests.length > 1) {
+      const receipt = result(f.requests[1]);
+      assert.equal(receipt.outcome, "no_action");
+      assert.deepEqual(receipt.facts.changed, []);
+      assert.doesNotMatch(JSON.stringify(receipt.observations), /potion|bottle/i);
+    }
+  }
+  const chain = fixture(action("take", "meat"), wrong, "You have the ration, still in one piece.");
+  const after = await chain.run(c.adventure, initialState(c.adventure), "Take the ration and chew it");
+  assert.deepEqual(after.state, c.state);
+  assert.equal(after.event.meaningful, true);
+  assert.equal(result(chain.requests[2]).stop, "blocked");
+});
+test("an implied pickup uses ordinary costs, stops and one undo for the whole request", async () => {
+  const samples = await cases();
+  for (const id of ["shelf", "costly", "feed-counter"]) {
+    const c = samples.find((x) => x.id === id);
+    const eat = id === "feed-counter";
+    const pickup = action("take", eat ? "meat" : "potion");
+    const use = eat ? action("feed", "dog", { item: "meat" }) : action("drink", "potion");
+    const f = fixture(pickup, use, "Done.");
+    const start = { ...fresh(c.adventure, "Traveler"), state: c.state };
+    const turn = await f.run(c.adventure, start.state, c.text);
+    assert.ok(c.correct(turn), id);
+    assert.ok(
+      result(f.requests[1]).briefing.objects.some((o) => o.id === pickup.functionCall.args.target && o.held),
+    );
+    if (id === "costly") assert.equal(turn.state.supplies.clock, c.state.supplies.clock - 2);
+    const saved = advance(c.adventure, start, { text: c.text }, turn);
+    assert.deepEqual(rewind(c.adventure, saved, { action: "undo" }).state, c.state);
+  }
+  const c = samples.find((x) => x.id === "shelf");
+  const guarded = structuredClone(c.adventure);
+  guarded.objects.find((o) => o.id === "potion").take = [
+    { if: { held: "boulder" }, otherwise: "The shelf is out of reach." },
+  ];
+  const attempt = fixture(action("take", "potion"), action("drink", "potion"));
+  const blocked = await attempt.run(guarded, c.state, c.text);
+  assert.equal(result(attempt.requests[1]).stop, "blocked");
+  assert.deepEqual(blocked.state, c.state);
+});
+
+test("a conversational paragraph break needs no tool or retry, and cannot change state", async () => {
+  const c = (await cases()).find((x) => x.id === "bargain");
+  const gm = fixture("The sentry snorts.\r\n\n  He stays put.");
+  const result = await gm.run(c.adventure, c.state, c.text);
+  assert.equal(result.reply, "The sentry snorts. He stays put.");
+  assert.deepEqual(result.state, c.state);
+  assert.deepEqual(gm.stats(), [1, 0]);
+});
+test("malformed replies cannot become narration", async () => {
   await assert.rejects(fixture({ text: { foo: 1 } }).run(), /invalid_reply/);
   const later = fixture(take, { text: { foo: 1 } });
   assert.match((await later.run()).reply, /take the kite/i);
@@ -99,6 +177,11 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   assert.deepEqual(rejected.state.pending, []);
   assert.deepEqual(rejected.state.positions, stale.positions);
   assert.match(asked.history[0].reply, /dried meat.*healing ration/i);
+  const no = fixture(action("drink", "meat"), "The ration is still in your hand.");
+  const declined = advance(a, asked, { text: "chew" }, await no.run(a, asked.state, "chew"));
+  const second = advance(a, declined, { text: "2" }, await play(a, declined.state, "2", scriptedGM));
+  assert.equal(second.state.positions.ration.kind, "inside");
+  assert.deepEqual(rewind(a, second, { action: "undo" }).state, start.state);
   for (const choice of ["ration", "2"]) {
     const chosen = advance(a, asked, { text: choice }, await play(a, asked.state, choice, scriptedGM));
     assert.equal(chosen.state.positions.ration.kind, "inside");
@@ -106,7 +189,7 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   }
   const cancel = await fixture(control("cancel")).run(a, asked.state, "cancel");
   assert.deepEqual(cancel.state.pending, []);
-  const replace = fixture(action("drop", "meat", { method: "drop", destination: "here" }), "Dropped.");
+  const replace = fixture(action("drop", "meat", { dropMethod: "drop", destination: "here" }), "Dropped.");
   const swapped = advance(a, asked, { text: "drop meat" }, await replace.run(a, asked.state, "drop meat"));
   assert.deepEqual(rewind(a, swapped, { action: "undo" }).state, asked.state);
 });
@@ -270,7 +353,7 @@ test("replaying an older receipt never rewinds the current model briefing", asyn
   const pickup = action("take", "kite", {}, "first");
   const f = fixture(
     pickup,
-    action("drop", "kite", { method: "drop", destination: "here" }, "second"),
+    action("drop", "kite", { dropMethod: "drop", destination: "here" }, "second"),
     pickup,
     "Back in the grass.",
   );
