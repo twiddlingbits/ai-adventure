@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#eb7956"/>
+      <stop offset=".29" stop-color="#ffb16f"/>
+      <stop offset=".6" stop-color="#ffde93"/>
+      <stop offset="1" stop-color="#fff0c5"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#f64433"/>
+      <stop offset="1" stop-color="#ff8050"/>
+    </linearGradient>
+    <linearGradient id="heights" x2=".15" y2="1">
+      <stop stop-color="#40547b"/>
+      <stop offset=".57" stop-color="#657491"/>
+      <stop offset="1" stop-color="#b79c98"/>
+    </linearGradient>
+    <linearGradient id="valley" x2=".18" y2="1">
+      <stop stop-color="#697886"/>
+      <stop offset="1" stop-color="#ffcd8f"/>
+    </linearGradient>
+    <linearGradient id="forest" x2=".1" y2="1">
+      <stop stop-color="#21455a"/>
+      <stop offset="1" stop-color="#3e7880"/>
+    </linearGradient>
+    <linearGradient id="cliff" x2=".4" y2="1">
+      <stop stop-color="#1b5062"/>
+      <stop offset="1" stop-color="#0d263c"/>
+    </linearGradient>
+    <linearGradient id="car" x2=".3" y2="1">
+      <stop stop-color="#ff6433"/>
+      <stop offset=".5" stop-color="#ff381c"/>
+      <stop offset="1" stop-color="#c51c19"/>
+    </linearGradient>
+    <linearGradient id="side" x2=".35" y2="1">
+      <stop stop-color="#ff3a1f"/>
+      <stop offset=".45" stop-color="#db201d"/>
+      <stop offset="1" stop-color="#81192a"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".08" y2="1">
+      <stop stop-color="#ffb34a"/>
+      <stop offset=".42" stop-color="#ffe28a"/>
+      <stop offset="1" stop-color="#fff9c8"/>
+    </linearGradient>
+    <linearGradient id="amber" x2="0" y2="1">
+      <stop stop-color="#cf5931"/>
+      <stop offset=".45" stop-color="#ffad43"/>
+      <stop offset="1" stop-color="#ffda7d"/>
+    </linearGradient>
+    <path id="fir" d="M0 0 5 19 2 18 10 32 5 31 13 47 7 44 15 58 10 57 20 73 10 70 23 88 9 84 12 89 2 87 2 100H-2V87L-15 91-11 85-23 88-12 71-20 73-9 56-15 59-7 44-12 46-5 31-9 34-2 18-5 20Z"/>
+    <g id="grove">
+      <use href="#fir" transform="translate(0 27) scale(.77)"/>
+      <use href="#fir" transform="translate(15 16) scale(.94)"/>
+      <use href="#fir" transform="translate(38 31) scale(.74)"/>
+      <use href="#fir" transform="translate(50 46) scale(.59)"/>
+      <use href="#fir" transform="translate(58 3) scale(1.04)"/>
+      <use href="#fir" transform="translate(78 19) scale(.85)"/>
+      <use href="#fir" transform="translate(95 36) scale(.67)"/>
+    </g>
+    <pattern id="woods" width="51" height="48" patternUnits="userSpaceOnUse">
+      <use href="#grove" fill="#112e45" transform="scale(.47)"/>
+    </pattern>
+    <g id="roller" stroke="#112338" stroke-width="2.6">
+      <circle r="6.5" fill="#58626b"/>
+      <circle r="3" fill="#ffc376"/>
+    </g>
+    <filter id="print" x="0" y="0" width="100%" height="100%">
+      <feTurbulence baseFrequency=".67" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="grain" width="150" height="120" patternUnits="userSpaceOnUse">
+      <path fill="#fff" filter="url(#print)" d="M0 0H150V120H0Z"/>
+    </pattern>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0H1200V360H0Z"/>
+  <circle fill="url(#sun)" cx="699" cy="91" r="68"/>
+  <path fill="#ffe6a4" d="M0 70Q26 48 65 53 96 21 151 40L183 41Q215 55 261 54L338 72 82 68 176 77 0 78ZM431 88Q465 86 486 72L513 71Q540 53 581 60L610 70 654 77 557 75 591 81 705 88 612 93 504 90ZM723 52 797 42 842 39Q872 18 925 22L953 31 1012 39 906 40 856 47ZM982 71 1047 61 1090 62Q1148 34 1200 43V74Z"/>
+  <path fill="#fff3c1" d="M0 102 143 92 248 97 56 100ZM374 119 481 103 467 109 518 112 648 109 535 119ZM694 99 793 88 840 89 875 83 954 91ZM495 140 642 132 686 137 825 133 749 146 580 143Z"/>
+  <path fill="#f59861" d="M19 61 104 60 130 53 187 57 235 63ZM489 80 519 68 552 65 530 72 562 77ZM790 46 828 41 871 30 925 35 850 40Z"/>
+
+  <!-- Distant summits and the last bands of evening light -->
+  <path fill="#e78b63" d="M0 135 87 87 162 163 259 95 387 183 491 132 526 139 602 94 644 143 668 118 698 146 718 127 742 147 798 100 808 108 843 81 915 133 1044 77 1069 89 1188 16 1200 38V246H0Z"/>
+  <path fill="#ffe4a2" d="M464 146 491 132 526 139 602 94 558 148 580 136 551 160 536 151 499 159ZM608 104 645 143 668 118 660 148 678 144 689 153 656 163ZM724 155 798 100 786 122 808 108 843 81 820 114 812 113 784 146 796 121 757 151ZM1073 89 1188 16 1162 53 1152 48 1133 83Z"/>
+  <path fill="url(#valley)" d="M365 203 465 126 499 185 534 168 580 152 627 121 665 166 688 173 716 207 772 152 789 158 836 122 871 145 934 114 983 210 1200 64V360H365Z"/>
+  <path fill="#ffcb8c" d="M530 176 590 146 627 121 613 147 594 151 589 164 573 162ZM634 137 665 166 688 173 716 207 681 187 674 191 651 173ZM721 215 772 152 789 158 836 122 806 168 809 155 774 190 789 162 767 173Z"/>
+  <path fill="#e8b38f" d="M563 213 611 190 648 209 667 205 709 230 747 205 766 207 823 176 856 203 790 260 661 260Z"/>
+
+  <!-- The great sunlit wall -->
+  <path fill="url(#heights)" d="M0 84 46 53 93 97 126 67 186 125 219 88 236 105 260 91 276 95 322 51 336 56 383 11 400 39 416 48 435 80 460 69 466 86 488 100 516 137 539 143 598 204 619 202 690 258 739 297 0 328Z"/>
+  <path fill="#fff2bd" d="M0 84 46 53 93 97 126 67 186 125 168 121 122 83 108 117 80 117 36 79 32 94 15 86 0 98ZM146 163 219 88 236 105 260 91 276 95 322 51 336 56 383 11 400 39 416 48 435 80 460 69 466 86 488 100 516 137 539 143 598 204 546 176 514 164 469 124 454 122 448 103 442 110 424 104 407 77 395 88 380 56 368 83 364 69 341 92 335 75 316 96 306 91 286 116 274 110 258 133 230 122 221 108 202 131 196 124Z"/>
+  <path fill="#ffb879" d="M383 11 400 39 416 48 435 80 460 69 442 96 464 86 488 100 514 137 539 143 596 202 566 182 513 160 481 130 464 127 449 107 418 96 411 73 394 60 390 35 379 54ZM219 88 236 105 260 91 243 115 264 108 277 100 253 135 221 112 220 128 202 131ZM322 51 336 56 354 40 336 76 304 86 321 66ZM45 53 93 97 66 84 78 101 52 85Z"/>
+  <path fill="#de765c" d="M384 28 395 59 406 65 421 96 447 109 458 131 475 131 524 176 519 163 549 181 601 203 569 194 518 186 502 167 472 159 456 142 430 132 423 112 407 104 400 79ZM448 90 461 81 478 106 458 99 472 122 457 107ZM261 120 276 96 287 108 278 137ZM124 68 159 102 139 94 147 112 131 102Z"/>
+  <path fill="#354767" d="M143 228 277 117 265 144 298 117 291 139 326 98 344 90 383 11 363 76 373 65 357 113 349 96 328 150 339 108 302 152 315 122 264 190 193 229ZM376 88 405 117 394 105 401 137 428 155 414 157 438 179 393 148 389 123 364 156ZM434 139 453 150 467 174 503 193 481 186 470 190Z"/>
+  <path fill="#b9b4ad" d="M143 193 211 135 205 154 235 127 217 162 225 157 173 202 198 169ZM278 171 325 113 314 146 293 158 276 187 240 210ZM359 109 348 140 359 132 325 182 371 137 377 123 364 130ZM399 146 431 172 428 181 468 207 411 182ZM495 167 586 215 608 214 674 262 603 228 574 229Z"/>
+  <path fill="#f6cb91" d="M443 191 521 213 500 211 537 226 587 233 571 236 645 259 550 242 509 229 487 226ZM344 142 322 191 331 159ZM342 206 394 179 382 193 424 200 391 198Z"/>
+
+  <!-- Snow and crags above the far station -->
+  <path fill="#475878" d="M703 315 813 222 832 225 951 117 983 103 1010 77 1020 84 1058 45 1073 51 1093 18 1105 32 1114 34 1137 77 1154 56 1181 90 1200 67V360Z"/>
+  <path fill="#ffeab0" d="M877 192 951 117 983 103 1010 77 1020 84 1058 45 1073 51 1093 18 1105 32 1114 34 1137 77 1154 56 1181 90 1166 86 1155 74 1134 105 1099 51 1093 68 1072 80 1074 63 1037 105 1048 79 1033 90 1007 93 990 126 971 118Z"/>
+  <path fill="#faad73" d="M906 181 978 121 1010 77 1000 110 1026 82 1058 45 1050 71 1073 51 1093 18 1077 67 1053 85 1038 116 1051 85 1022 112 1004 114 997 136 1031 115 1004 145 978 148 964 168ZM1142 91 1154 56 1161 70Z"/>
+  <path fill="#233f61" d="M1094 30 1115 64 1129 109 1157 135 1122 120 1143 163 1112 147 1126 190 1093 141 1103 126 1083 106 1091 73 1096 101 1109 102ZM990 217 1049 132 1051 99 1071 76 1059 113 1069 109 1045 187Z"/>
+  <path fill="#8c91a4" d="M1152 88 1198 145 1193 158 1168 115 1170 135ZM1087 68 1071 112 1085 146 1069 129 1050 159 1058 131 1051 140 1060 116ZM1139 141 1168 167 1169 138 1194 181 1179 185 1170 165 1165 183Z"/>
+
+  <!-- The river winds away into the haze -->
+  <path fill="#96a19b" d="M0 233 235 213 357 180 405 205 432 208 519 254 569 254 628 271 660 269 769 310 891 269 972 248 1200 157V360H0Z"/>
+  <path fill="#fbd59a" d="M735 269Q708 275 712 278C716 282 779 285 767 290S684 302 701 310C724 320 812 317 804 337L755 360H667C685 348 788 337 763 331S669 317 686 306 775 291 755 288 679 279 735 269Z"/>
+  <path fill="url(#forest)" d="M0 145 74 101 143 135 238 217 327 201 348 214 384 213 438 247 467 249 530 277 574 280 644 308 716 326 739 360H0Z"/>
+  <path fill="#51858a" d="M1200 136 1111 175 1048 228 979 242 903 290 855 293 764 317 843 335 796 360H1200Z"/>
+  <path fill="#1b5064" d="M1200 130 1170 153 1154 154 1143 179 1090 193 1061 235 1038 235 976 271 936 275 839 315 795 360H1200Z"/>
+  <path fill="#175068" d="M0 132 70 115 135 159 188 174 241 228 284 222 327 246 380 251 497 295 552 315 626 323 685 360H0Z"/>
+  <path fill="#719291" d="M277 219 336 217 368 232 416 247 447 264 400 251 307 232ZM504 280 529 283 598 301 540 291ZM935 278 1031 237 1022 252 995 258ZM1029 239 1079 206 1055 237 1045 238Z"/>
+  <path fill="url(#woods)" opacity=".63" d="M0 154 137 159 240 228 327 234 392 257 485 280 613 329 680 360H0ZM881 324 1048 247 1139 184 1200 149V360H833Z"/>
+  <g fill="#153d53">
+    <use href="#grove" transform="translate(1021 227) rotate(-8) scale(.48)"/>
+    <use href="#grove" transform="translate(1084 176) scale(.68)"/>
+    <use href="#grove" transform="translate(1050 206) scale(.54)"/>
+    <use href="#grove" transform="translate(385 252) scale(.5)"/>
+    <use href="#grove" transform="translate(434 273) scale(.4)"/>
+    <use href="#grove" transform="translate(475 292) scale(.37)"/>
+  </g>
+  <path fill="url(#cliff)" d="M0 171 92 197 144 197 253 234 297 250 375 255 427 288 521 323 560 319 639 360H0ZM1200 173 1151 224 1074 253 1039 282 954 303 926 326 878 337 831 360H1200Z"/>
+  <path fill="#367888" d="M1030 287 997 343 1002 321 966 360H946L967 319 940 332 986 298ZM556 332 606 360H586L544 336 490 329 439 292 520 326ZM211 227 285 242 300 266 337 268 386 309 306 269 274 261Z"/>
+  <path fill="#d47d51" d="M917 334 942 312 990 302 949 316 913 349 889 360 905 338 874 350ZM1017 289 1049 266 1093 257 1058 267 1021 312 1034 280ZM401 280 450 303 485 334 416 298 437 323ZM264 242 323 255 340 271 279 251Z"/>
+
+  <!-- Haul rope and track cables -->
+  <g transform="translate(0 21)">
+  <g fill="none" stroke="#102438">
+    <path stroke-width="4.4" d="M-10 327Q452 209 906 58L1220 -46"/>
+    <path stroke-width="2.3" d="M-10 339Q452 224 906 68L1220 -40"/>
+    <path stroke-width="1.7" d="M-10 301Q452 198 906 42L1220 -64"/>
+  </g>
+  <g transform="translate(901 60) rotate(-18)">
+    <path fill="#112338" d="M-58-7H-18L-11-1H12L21-7H59V-3L46 7H-44L-58-3Z"/>
+    <path fill="#637081" d="M-54-6H-20L-14-2H-49ZM21-6H55L46-2H17Z"/>
+    <use href="#roller" x="-46" y="-7"/><use href="#roller" x="-29" y="-7"/>
+    <use href="#roller" x="29" y="-7"/><use href="#roller" x="46" y="-7"/>
+    <path fill="none" stroke="#122437" stroke-width="5" d="M-39 5-14 21H12L39 5M-11 4V17M10 5V18"/>
+    <path stroke="#e78f50" stroke-width="2" d="M-38 5-14 20"/>
+  </g>
+  </g>
+  <g transform="translate(0 12)">
+  <path fill="#13243a" d="M901 84 914 81 915 97 965 131 948 134 909 103 881 132 862 134 902 96Z"/>
+  <path fill="#64717c" d="M903 84H908V96L875 128H870L904 92ZM916 99 954 128 947 128Z"/>
+  <path fill="none" stroke="#15263b" stroke-width="4" d="M872 86 884 94 929 126M868 125 932 111"/>
+  <circle fill="#122337" cx="909" cy="93" r="7"/><circle fill="#ffce78" cx="909" cy="93" r="3.5"/>
+
+  <!-- Enamel cabin, in three-quarter view from the valley -->
+  <path fill="#102337" d="M799 142 893 144 1013 115 1007 238Q1006 245 999 248L893 287 814 277 800 257Z"/>
+  <path fill="#25394a" d="M811 261 887 266 989 236 978 250 893 281 820 271Z"/>
+  <path fill="none" stroke="#0b1f33" stroke-width="3" d="M829 266 905 277 990 246M850 264 922 271 967 256M877 276 953 249M946 259 963 262M927 263 940 269"/>
+  <path fill="url(#side)" stroke="#301e2c" stroke-width="3" d="M880 141 1010 115 1003 235Q1002 240 998 241L885 273Z"/>
+  <path fill="url(#car)" stroke="#51202b" stroke-width="3" d="M801 139 883 140Q891 141 891 148L890 263Q890 274 881 273L811 265Q801 264 801 254L795 148Q795 139 801 139Z"/>
+  <path fill="#ffc071" d="M798 146 803 149 809 252 816 264 806 260Z"/>
+  <path fill="#fff1b7" d="M800 206 892 210 1006 182 1005 194 891 224 801 219Z"/>
+  <path fill="#ffa158" d="M891 211 1006 182 1005 194 891 224Z"/>
+  <path fill="none" stroke="#fff2af" stroke-width="2.6" d="M801 225 891 230 1005 200"/>
+  <path fill="#8b1823" d="M809 244 888 254 1003 220 1002 235 891 268 813 260Z"/>
+  <path fill="none" stroke="#ff7542" stroke-width="2.2" d="M806 252 888 261 999 228"/>
+  <path fill="#17273b" d="M809 256 891 266 1004 232 1002 240 888 276 814 268Z"/>
+  <path stroke="#f4a655" stroke-width="2" fill="none" d="M810 258 889 269 1004 235"/>
+
+  <!-- Front panorama windows and reflected low sun -->
+  <g fill="url(#glass)" stroke="#14263c" stroke-width="5">
+    <path d="M810 151 835 152Q841 152 841 158L842 196Q842 201 838 201L812 200Q806 200 806 193L804 158Q804 151 810 151Z"/>
+    <path d="M855 152 877 152Q883 152 883 158V197Q883 203 878 203L854 202Q849 202 849 197L848 158Q848 152 855 152Z"/>
+  </g>
+  <path fill="#fffbe1" d="M808 157 822 155 807 183ZM808 190 827 155H833L810 197H808ZM851 156 868 155 852 182ZM851 191 872 155H876L852 198Z"/>
+  <path fill="#a14b29" d="M808 189 820 190 824 198 809 197ZM870 190 880 188V201H866ZM829 171 835 169 836 198H830Z"/>
+  <path fill="#3b2b32" d="M811 191 819 191 822 198 811 198ZM829 190 836 188 839 189 839 199H829ZM869 193 881 191 882 201 867 200Z"/>
+  <path stroke="#fdd782" stroke-width="2" d="M806 204 884 208M809 143 885 145"/>
+
+  <!-- Amber side lights, door seals and handrail -->
+  <g fill="url(#amber)" stroke="#192338" stroke-width="4.7" stroke-linejoin="round">
+    <path d="M898 151 924 145 923 194 898 201Z"/>
+    <path d="M932 143 952 139 950 187 931 192Z"/>
+    <path d="M959 137 978 133 975 181 957 185Z"/>
+    <path d="M984 132 1003 128 1000 175 982 179Z"/>
+  </g>
+  <path fill="#ffe697" d="M900 154 914 151 900 183ZM934 147 946 144 933 171ZM962 140 974 138 960 166ZM987 134 999 132 985 159Z"/>
+  <path fill="#71302d" d="M900 189 910 186 915 194 900 198ZM932 179 940 177 945 186 932 190ZM959 177 966 173 973 179 959 183ZM985 168 998 164 997 173 984 176Z"/>
+  <path fill="none" stroke="#551e29" stroke-width="2.4" d="M929 139 927 252 952 245 955 134M954 244 977 237 982 129"/>
+  <path fill="none" stroke="#ffcf77" stroke-width="2" d="M947 208 946 222M959 205 958 219M929 252 972 239"/>
+  <path fill="#1b2533" d="M903 228 919 223 919 237 903 242ZM985 205 998 202 997 214 984 218Z"/>
+  <path fill="none" stroke="#bd553b" stroke-width="1.5" d="M903 232 920 227M903 236 920 231M986 209 998 206M985 213 997 210"/>
+
+  <!-- Streamlined roof and brass headlamp -->
+  <path fill="#112437" d="M787 139 796 125 906 104 994 102 1019 116 1015 124 890 150 790 146Z"/>
+  <path fill="#3b5061" d="M791 138 798 128 907 106 991 105 1011 115 887 140Z"/>
+  <path fill="#fbb16a" d="M792 137 798 127 907 105 991 104 889 117 848 127 887 140Z"/>
+  <path fill="#cf6042" d="M798 134 843 125 886 138Z"/>
+  <path fill="none" stroke="#0f2438" stroke-width="3" d="M812 124V118L902 100 919 104M843 118V110L902 99"/>
+  <path fill="#223649" d="M848 121 938 102 970 108 880 127Z"/>
+  <path fill="none" stroke="#fce08a" stroke-width="2.3" d="M790 141 887 144 1016 118"/>
+  <path fill="#f5b659" d="M809 231 844 236 881 236 868 242 846 243 819 238Z"/>
+  <ellipse cx="846" cy="237" rx="13" ry="12" fill="#691e28"/>
+  <circle cx="845" cy="235" r="10.5" fill="#132238"/>
+  <circle cx="845" cy="235" r="8" fill="#f49336"/>
+  <circle cx="844" cy="234" r="6" fill="#fff8bd"/>
+  <path fill="#fff" d="M842 230 844 232 844 236 839 234Z"/>
+
+  </g>
+  <g fill="#0b2234">
+    <use href="#grove" transform="translate(-10 69) scale(2.15)"/>
+    <use href="#grove" transform="translate(210 174) scale(1.22)"/>
+    <use href="#grove" transform="translate(300 220) scale(1.14)"/>
+    <use href="#grove" transform="translate(380 267) scale(.95)"/>
+    <use href="#grove" transform="translate(436 319) scale(.5)"/>
+    <use href="#grove" transform="translate(947 301) scale(.86)"/>
+    <use href="#grove" transform="translate(1008 243) scale(1.32)"/>
+    <use href="#grove" transform="translate(1100 150) scale(1.9)"/>
+    <use href="#fir" transform="translate(1190 100) scale(2.3)"/>
+    <path d="M0 225 114 221 296 301 387 320 531 360H0ZM935 360 1113 293 1200 218V360Z"/>
+  </g>
+  <g fill="#061b2b">
+    <use href="#fir" transform="translate(29 153) scale(2.5)"/>
+    <use href="#fir" transform="translate(92 202) scale(1.92)"/>
+    <use href="#grove" transform="translate(115 239) scale(1.56)"/>
+    <use href="#grove" transform="translate(274 281) scale(.95)"/>
+    <use href="#grove" transform="translate(1088 222) scale(1.65)"/>
+    <path d="M0 312 153 297 380 360H0ZM988 360 1200 300V360Z"/>
+  </g>
+  <path fill="url(#grain)" opacity=".135" d="M0 0H1200V360H0Z"/>
+</svg>
