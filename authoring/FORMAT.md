@@ -262,7 +262,7 @@ Use the [expedition](https://github.com/twiddlingbits/ai-adventure/blob/main/adv
 When the player enters the occupied room, the threat starts listening. Try these routes from a fresh save.
 
 - Wait for cover, look around and move on. Free observations preserve cover. Another time-consuming action uses it up.
-- Try to pass without cover. The first attempt raises an alert. Another unsafe attempt while alert loses the game.
+- While the threat is listening, trying to pass without cover raises an alert. Picking up a noisy item can also raise the alert immediately. An unsafe onward crossing while alert loses the game, even on the first try.
 - Go back the way you came. A quiet retreat works. When the `noisy` conditions hold, even retreat is blocked. Give the player a way to silence the noise.
 
 ```json

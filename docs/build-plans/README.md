@@ -15,7 +15,8 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03C.1 | A tool-using Game Master | Only live path. Private testing | [Plan](03c1-callable-tools/PLAN.md) · [Results](03c1-callable-tools/RESULTS.md) |
 | 03D | Recovery and puzzles | Implemented locally | [Plan](03d-recovery-and-puzzles/PLAN.md) · [Results](03d-recovery-and-puzzles/RESULTS.md) |
 | 03E | Engine and adventure format simplification | Complete locally, Classic authoring trial passed | [Plan](03e-engine-and-adventure-format/PLAN.md) · [Results](03e-engine-and-adventure-format/RESULTS.md) · [Provider trials](03e-engine-and-adventure-format/PROVIDERS.md) · [Independent reviews](03e-engine-and-adventure-format/REVIEW.md) |
-| 04 | Short rescue | Proposed | |
+| 03E.1 | Classic readiness | Planned, before Adaptive | [Plan](03e1-classic-readiness/PLAN.md) |
+| 04 | Short rescue | Proposed after 3E.1 | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
 | 07 | Public text release | Proposed | |
