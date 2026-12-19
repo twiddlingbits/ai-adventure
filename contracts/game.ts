@@ -1,19 +1,39 @@
 // Public, serializable fields only. Clients never receive the authoritative game state.
 export type GameRequest =
-  | { action: "start"; invite?: string }
+  | { action: "catalog"; invite?: string }
+  | { action: "start"; storyId?: string; playerName?: string; invite?: string }
   | {
-      action: "submit" | "restart" | "refresh";
+      action: "submit" | "restart" | "refresh" | "undo" | "restore";
       runId: string;
       revision: number;
       requestId: string;
       text?: string;
+      playerName?: string;
     };
+
+export interface CatalogView {
+  mode: "local" | "live";
+  stories: {
+    id: string;
+    title: string;
+    premise: string;
+    duration: string;
+    mode: "Classic";
+    saved?: { location: string; playerName: string; runId: string; revision: number; won: boolean };
+  }[];
+}
 
 export interface GameView {
   title: string;
+  storyId: string;
+  playerName: string;
+  canUndo: boolean;
+  canRestore: boolean;
   opening: string;
   runId: string;
   revision: number;
+  // Count of active turns before the retained transcript window.
+  offset: number;
   scene: {
     location: string;
     description: string;
