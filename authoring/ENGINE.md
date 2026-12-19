@@ -105,7 +105,7 @@ One JSON document contains the starting world and the rules. Each run has its ow
 {
   "premise": "A kite has landed on the dunes. Get it back to the garden before the wind picks up.",
   "voice": "Warm and brisk. Let the wind do most of the talking.",
-  "startRoom": "dunes"
+  "startingLocation": "dunes"
 }
 ```
 
@@ -117,13 +117,13 @@ The gate is a fixed object in the dunes. It begins shut. The name can change wit
 
 ```json
 {
-  "id": "gate", "name": "Gate", "room": "dunes",
+  "id": "gate", "name": "Gate", "startingLocation": "dunes",
   "aliases": ["bolt"], "switch": false,
   "examination": "The bolt slides sideways."
 }
 ```
 
-Keep “a gate rattles” in the room description. Put “the bolt holds it shut” in a conditional detail. Otherwise the player may stand in front of an open gate and read that it is still bolted.
+Keep “a gate rattles” in the location description. Put “the bolt holds it shut” in a conditional detail. Otherwise the player may stand in front of an open gate and read that it is still bolted.
 
 ### 3. Connect an action to a consequence
 
@@ -145,7 +145,7 @@ The words in `meaning` help the Game Master recognize the intention. The actual 
 
 ### 4. Let the world react
 
-This route belongs in the dunes room's `routes` list. It reads the switch that the action just changed.
+This route belongs in the dunes location's `routes` list. It reads the switch that the action just changed.
 
 ```json
 {

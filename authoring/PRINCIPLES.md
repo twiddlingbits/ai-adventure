@@ -84,7 +84,7 @@ A ravine in the view can be scenery. Throwing the fare over the railing needn't 
 - **Reachable landing.** If a ledge can receive the token, place it there once. Make retrieval possible. A landing the player can't see should stay a mystery.
 - **Permanent loss.** An adventure can let the token disappear. What other fare, route or ending is available? If the last chance to win really is gone, specify the exact failure condition, tell the player promptly and let them undo or recover a safe save.
 
-Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The Classic tram treats the ravine as scenery. An author can mark a thrown item as lost and specify when that loss ends the game. The engine does not infer that an item is essential. A named landing room must exist on the map.
+Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The Classic tram treats the ravine as scenery. An author can mark a thrown item as lost and specify when that loss ends the game. The engine does not infer that an item is essential. A named landing location must exist on the map.
 
 ## Designing a satisfying discovery
 
@@ -104,7 +104,7 @@ When iron claws release a stone, the new scene may no longer describe the claws 
 
 #### Let players inspect what draws their eye
 
-A barred shaft is an invitation to look down. Give each end a local description and derive both the visible bars and the available route from the same state. Try looking from above and below before opening it, afterward and after undo. Background details like holes in a roof can stay in the room description. A focused question about them deserves a reply grounded in what is visible. The Game Master should ask for a subject only when one is missing or genuinely unclear.
+A barred shaft is an invitation to look down. Give each end a local description and derive both the visible bars and the available route from the same state. Try looking from above and below before opening it, afterward and after undo. Background details like holes in a roof can stay in the location description. A focused question about them deserves a reply grounded in what is visible. The Game Master should ask for a subject only when one is missing or genuinely unclear.
 
 #### Decide what deserves a closer look
 
@@ -220,7 +220,7 @@ Before revising a puzzle, write down what you want the player to experience. Tur
 | Try a pattern as one instruction and across turns in the wrong place. | The Game Master can acknowledge two brief cries followed by a long one without implying a distant puzzle responded. For puzzles that should accumulate input, specify when listening starts, resets and ends. The current rhythm puzzle expects one complete performance per command. |
 | Compare “ring and ring” with “play two short notes and one long note.” | Two separate rings can have different consequences. A rhythm is a single answer. Check what the Game Master understood before changing the puzzle. |
 | Try a near miss for each broad action alias, such as “give it a rest” alongside “give it two dings”. | Only the intentional signal should advance the count. Require enough of a phrase to distinguish the two. |
-| Send an object someplace the adventure cannot represent. Compare dropping a key at your feet with throwing it across a river. | Never quietly substitute the nearest legal action. If the throw cannot be made, keep the key in the bag. Check both the next room description and inventory. Avoid narrating that the player changed their mind. |
+| Send an object someplace the adventure cannot represent. Compare dropping a key at your feet with throwing it across a river. | Never quietly substitute the nearest legal action. If the throw cannot be made, keep the key in the bag. Check both the next location description and inventory. Avoid narrating that the player changed their mind. |
 | Try an obvious alternative use of a quest item. If the dog needs the only ration, can the player eat it? | Decide whether to support consumption and how the player could recover. If Classic rules only support feeding the dog, a request to eat the ration should get an in-world refusal. Check that the ration is still held, the dog remains hungry and the player can still offer it. |
 | Give the player two valuable foods and ask them to feed a dog. Try a numbered answer, the food's name, and cancelling. | An ambiguous request should leave both foods in the pack until the player chooses. Check that either choice transfers exactly one serving. |
 | Compare “Could I pay and ring the bell?” with “Please pay and ring the bell.” | Only the second request should spend the token. Check the inventory and bell state even if the reply sounds convincing. |
