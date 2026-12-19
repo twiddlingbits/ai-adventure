@@ -179,6 +179,28 @@ function fixture(...responses) {
   };
 }
 const result = (request) => request.contents.at(-1).parts[0].functionResponse.response;
+test("a slow first response can finish, and retries and follow-ups share the 25s deadline", async (t) => {
+  let now = 0;
+  const limits = [];
+  t.mock.method(Date, "now", () => now);
+  const delays = [14_725, 1_749, 17_000, 8_000];
+  t.mock.method(AbortSignal, "timeout", (ms) => {
+    const elapsed = delays.shift();
+    limits.push(ms);
+    assert.ok(elapsed <= ms);
+    now += elapsed;
+    return new AbortController().signal;
+  });
+  const slow = fixture(open, "The gate opens.");
+  const turn = await slow.run(starter, initialState(starter), "open gate");
+  assert.equal(turn.reply, "The gate opens.");
+  assert.deepEqual(slow.stats(), [2, 0]);
+  assert.deepEqual(limits, [17_000, 10_275]);
+  const stalled = fixture(new TurnError("model_timeout"), new TurnError("model_timeout"));
+  await assert.rejects(stalled.run(), /model_timeout/);
+  assert.deepEqual(stalled.stats(), [2, 0]);
+  assert.deepEqual(limits.slice(2), [17_000, 8_000]);
+});
 test("a fresh scene reveals the gate's exit. Exact provider parts survive and one undo rewinds both actions", async () => {
   const parts = [
     { thought: true, text: "opaque", thoughtSignature: "A" },

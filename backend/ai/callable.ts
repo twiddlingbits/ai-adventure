@@ -191,7 +191,9 @@ export function callable(settings: Settings): GameMaster {
         const start = Date.now();
         const remaining = deadline - start;
         if (remaining <= 0) throw new TurnError("model_timeout");
-        const signal = AbortSignal.timeout(Math.min(12_000, remaining));
+        // Valid first responses can arrive after 14 s. Preserve roughly 8 s
+        // for a follow-up or the one eligible retry within the same deadline.
+        const signal = AbortSignal.timeout(Math.min(17_000, remaining));
         let turn: Content;
         try {
           const response = await settings.direct(body, signal);

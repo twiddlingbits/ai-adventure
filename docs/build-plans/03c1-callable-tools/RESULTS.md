@@ -63,3 +63,11 @@ Type checks, the build and 174 offline tests passed. Independent review prompted
 Use `npm run check`, `npm test` and `npm run docs:build` offline. With an authorized private backend configuration, `npm run eval:tools -- cases paired` and `npm run eval:tools -- games paired` incur real charges. They share the preview's local meter and write private results under `.local-saves/`. Repeats use the latest instructions and may differ. Keep raw turns out of Git.
 
 Before switching the default, repeat the full comparison after the follow-up fixes and test ambiguous authorization, repeated actions with costs, and interrupted sequences with fresh players. No public release is part of this result.
+
+## Follow-up on slow opening turns
+
+Two live turns exhausted both 12-second attempts before a ruling. In isolation, a valid first tool call arrived after 14.7 seconds and the follow-up finished 1.75 seconds later. Both standard and Priority requests stalled in a small comparison. The source of the delay remains uncertain.
+
+The callable preview now allows up to 17 seconds per request inside the same 25-second turn deadline. This leaves about eight seconds after a slow first attempt. A retry is still eligible only before the first accepted call. The local server logs timing, status and serving tier for slow responses when available. It omits player text and credentials.
+
+All 175 offline tests passed, including a simulated slow response and two timeouts sharing one deadline. A separate HTTP session completed the two opening turns in 3.4 and 4.0 seconds. Replaying each request returned the same revision. Those timings are a smoke check, not a new latency benchmark.

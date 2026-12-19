@@ -53,6 +53,7 @@ export function vertex(env, directory = ".local-saves", limit = 5) {
       const hold = micros(bytes + 2048, max);
       if (!charge.run(hold, hold, Math.floor(limit * 1e6)).changes) throw new TurnError("gateway");
       const entry = { micros: hold, bytes, reserved: true };
+      const start = performance.now();
       try {
         const response = await fetch(url, {
           method: "POST",
@@ -92,7 +93,7 @@ export function vertex(env, directory = ".local-saves", limit = 5) {
         }
         return response;
       } finally {
-        record(entry);
+        record({ ...entry, elapsedMs: Math.round(performance.now() - start), timedOut: signal?.aborted });
       }
     };
   }

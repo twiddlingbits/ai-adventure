@@ -68,7 +68,15 @@ const server = await createServer({
               maxCalls: meter ? 400 : 80,
               master: (reserve, history) =>
                 meter
-                  ? callable({ direct: meter.transport(), reserve, history, retryInterpretation: true })
+                  ? callable({
+                      direct: meter.transport(({ elapsedMs, status, tier, timedOut }) => {
+                        if (timedOut || elapsedMs >= 7000)
+                          console.info(JSON.stringify({ phase: "vertex", elapsedMs, status, tier, timedOut }));
+                      }),
+                      reserve,
+                      history,
+                      retryInterpretation: true,
+                    })
                   : live
                     ? gemini({ gateway, token, reserve, history, retryInterpretation: true })
                     : scriptedGM,
