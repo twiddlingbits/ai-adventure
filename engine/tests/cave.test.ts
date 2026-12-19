@@ -76,6 +76,30 @@ test('daylight, ordinary examination and a lamp elsewhere never reveal the noteb
   assert.doesNotMatch(JSON.stringify(briefing(cave, read.state)), /vault|release lever|perform/i);
 });
 
+test('offline broad verbs need a target while complete phrases and calls work in context', async () => {
+  const hut = await run(lit);
+  for (const text of ['hold my breath', 'raise a fist', 'hold', 'shine my shoes']) {
+    const turn = await play(cave, hut, text, scriptedGM);
+    assert.deepEqual(turn.state.clues, [], text);
+    assert.doesNotMatch(turn.reply, noSpoiler);
+  }
+  const focused = await run(['examine notebook'], cave, hut);
+  for (const text of ['raise the page to the lamp', 'hold it up to the lamp', 'read by lamplight'])
+    assert.deepEqual((await run([text], cave, focused)).clues, ['action:backlight'], text);
+  const ledge = await run(['east'], cave, hut);
+  assert.deepEqual((await run(['shout across the hollow'], cave, ledge)).clues, ['action:call']);
+  const below = await run(['east'], cave, ledge);
+  for (const text of ['pull my coat tighter', 'tug my sleeve', 'yank it'])
+    assert.equal((await run([text], cave, below)).switches.lever, false, text);
+  assert.equal((await run(['examine handle', 'pull it'], cave, below)).switches.lever, true);
+  const dark = await run(['extinguish lamp'], cave, below);
+  for (const state of [below, dark]) {
+    const turn = await play(cave, state, 'strike a light', scriptedGM);
+    assert.equal(turn.event?.action, 'light');
+    assert.equal(turn.state.switches.lamp, true);
+  }
+});
+
 test('only a performed sequence frees the stone and a first guess works without either clue', async () => {
   const s = await run(vault);
   const attempt = { kind: 'action', verb: 'perform', target: 'slab' };
@@ -274,6 +298,10 @@ test('the authoring starter validates, opens the gate and allows a second trip f
 
 test('the loader identifies invalid light dependencies, route conditions, sequences, and effects', () => {
   const invalid: [(a: Adventure) => unknown, RegExp][] = [
+    [
+      (a) => (a.objects[0].light = [{ inside: 'lamp', container: 'lever' }]),
+      /lamp.light.*missing matching storage operation for lamp in lever/,
+    ],
     [(a) => (a.objects[0].light = [{ near: 'lamp' }]), /lamp.light.*visibility/],
     [(a) => (a.objects[0].light = [{ switched: 'stone' }]), /lamp.light.*switch/],
     [(a) => (a.rooms[0].routes[0].if = [{ held: 'lever' }]), /routes.east.if.*portable/],

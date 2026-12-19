@@ -184,6 +184,10 @@ export function validateAdventure(a: Adventure): void {
     fields(counter, path, 'id limit');
     check(Number.isSafeInteger(counter.limit) && counter.limit > 0, path + '.limit', 'expected a positive integer');
   }
+  function stores(item: string, container: string) {
+    return a.interactions.some((i) => i.effect?.type === 'store' && i.target === container && i.effect.item === item);
+  }
+  const placements: { item: string; container: string; path: string }[] = [];
   function condition(c: Condition, path: string) {
     fields(c, path, 'inside container complete partial near known switched held not');
     check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
@@ -194,6 +198,7 @@ export function validateAdventure(a: Adventure): void {
         path,
         'expected a portable item and a distinct container',
       );
+      placements.push({ item: c.inside, container: c.container, path });
     } else if ('switched' in c) {
       fields(c, path, 'switched not');
       check(typeof objects.get(c.switched)?.switch === 'boolean', path, 'unknown switch');
@@ -349,13 +354,7 @@ export function validateAdventure(a: Adventure): void {
         break;
       case 'remove':
         fields(effect, here, 'type item success');
-        check(
-          a.interactions.some(
-            (i) => i.effect?.type === 'store' && i.target === action.target && i.effect.item === effect.item,
-          ),
-          here + '.item',
-          'missing matching storage operation',
-        );
+        check(stores(effect.item, action.target), here + '.item', 'missing matching storage operation');
         text(effect.success, here + '.success');
         break;
       case 'finish':
@@ -366,4 +365,7 @@ export function validateAdventure(a: Adventure): void {
         check(false, here, 'unsupported operation');
     }
   }
+  // Diagnose invalid store operations before reporting the conditions that depend on them.
+  for (const { item, container, path } of placements)
+    check(stores(item, container), path, `missing matching storage operation for ${item} in ${container}`);
 }

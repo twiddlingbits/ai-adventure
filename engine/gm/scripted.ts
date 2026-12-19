@@ -105,9 +105,10 @@ function command(text: string, briefing: Briefing): Action | undefined {
   const shorthand = text.replace(/\b(?:two|three|four|five|\d+) (\w+)s\b/, 'a $1');
   const route = briefing.routes.find((r) => r.aliases.some((alias) => mentions(text, alias)));
   const standard = commands.find(([pattern]) => pattern.test(text))?.[1];
-  const local = briefing.actions.find((a) =>
-    a.aliases.some((alias) => shorthand === alias || text.startsWith(alias + ' ')),
-  );
+  const exact = briefing.actions.find((a) => a.aliases.includes(text));
+  const local =
+    exact ??
+    briefing.actions.find((a) => a.aliases.some((alias) => shorthand === alias || text.startsWith(alias + ' ')));
   const verb =
     standard === 'drop'
       ? standard
@@ -142,9 +143,11 @@ function command(text: string, briefing: Briefing): Action | undefined {
     else if (/\b(with|using|by|into|inside|in)\b/.test(text)) action.description = text.slice(0, 80);
     if (other && offered) action.target = other.id;
   } else {
-    // An exact authored command can name the scenery affected by a separate control.
-    if (!local.aliases.includes(text) && named[0] && !named.some((o) => o.id === local.target))
-      action.target = named[0].id;
+    // Broad verbs need an object or a complete authored phrase.
+    const addressed = named.some((o) => o.id === local.target);
+    if (/^(hold|raise|shine|pull|tug|yank)\b/.test(text)) {
+      if (!addressed && !(reference && reference.id === local.target) && !(exact && text.includes(' '))) return;
+    } else if (!exact && !addressed && named[0]) action.target = named[0].id;
     if (local.argument === 'count') {
       const countedAlias = shorthand !== text && local.aliases.includes(shorthand);
       const count = requestedCount(countedAlias ? text.slice(0, text.lastIndexOf(' ')) : text, true);
@@ -181,7 +184,12 @@ function interpret(text: string, briefing: Briefing): Proposal {
   const performance = briefing.actions.find(
     (a) => a.argument === 'beats' && a.aliases.some((alias) => mentions(words, alias)),
   );
-  if (performance && !/^(look|examine|read|inspect|solve|tell)\b/.test(words)) {
+  // A complete command like "strike a light" takes priority over a shared performance verb.
+  if (
+    performance &&
+    !briefing.actions.some((a) => a.argument !== 'beats' && a.aliases.includes(words)) &&
+    !/^(look|examine|read|inspect|solve|tell)\b/.test(words)
+  ) {
     const beats = durations(words);
     return { kind: 'action', verb: performance.id, target: performance.target, ...(beats.length && { beats }) };
   }
