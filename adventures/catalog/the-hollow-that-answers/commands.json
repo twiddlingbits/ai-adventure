@@ -1,0 +1,24 @@
+{
+  "echo": [
+    "take lamp",
+    "light lamp",
+    "east",
+    "shout",
+    "east",
+    "Tap twice quickly and once slowly",
+    "take sunstone",
+    "pull release",
+    "climb shaft"
+  ],
+  "notebook": [
+    "take lamp",
+    "light lamp",
+    "hold notebook up to the lamp",
+    "east",
+    "east",
+    "sing two short notes and one long note",
+    "take sunstone",
+    "west",
+    "west"
+  ]
+}

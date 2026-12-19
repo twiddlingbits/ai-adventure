@@ -1,3 +1,4 @@
+import type { Beat } from '../format/adventure.ts';
 import type { Action, Briefing, GameMaster, Proposal } from './contract.ts';
 
 // Small, deterministic vocabulary for offline play and fixtures. Live interpretation
@@ -9,7 +10,7 @@ const commands: [RegExp, string][] = [
   [/^(stand|rise|get up)\b/, 'stand'],
   [/^(drop|put down|set down|throw|toss|hurl|fling|send)\b|^(put|set|place)\b.*\b(down|floor|ground)\b/, 'drop'],
   [/^(take|pick up|grab|get|collect|fish|retrieve|recover)\b/, 'take'],
-  [/^(go|head|walk|step|return|move|proceed|enter)\b/, 'move'],
+  [/^(go|head|walk|step|return|move|proceed|enter|climb|ascend|descend)\b/, 'move'],
 ];
 
 export function normalized(text: string): string {
@@ -85,6 +86,21 @@ export function clauses(words: string) {
   return words.split(/\s+(?:and then|then|and)\s+|\s*;\s*/);
 }
 
+// Offline examples use ordinary duration words. The live adapter can also
+// interpret other phrasings. Neither adapter receives the target sequence.
+export function durations(text: string): Beat[] {
+  const beats: Beat[] = [];
+  for (const match of text.matchAll(
+    /\b(?:(\d+|zero|once|one|twice|two|thrice|three|four|five)\s+)?(short|quick|fast|brief|long|slow|sustained)(?:ly|s)?\b/g,
+  )) {
+    const count = match[1] ? requestedCount(match[1], true)! : 1;
+    if (!count || count + beats.length > 32) return [];
+    const beat = /^(short|quick|fast|brief)$/.test(match[2]) ? 'short' : 'long';
+    for (let i = 0; i < count; i++) beats.push(beat);
+  }
+  return beats;
+}
+
 function command(text: string, briefing: Briefing): Action | undefined {
   const shorthand = text.replace(/\b(?:two|three|four|five|\d+) (\w+)s\b/, 'a $1');
   const route = briefing.routes.find((r) => r.aliases.some((alias) => mentions(text, alias)));
@@ -105,7 +121,9 @@ function command(text: string, briefing: Briefing): Action | undefined {
   const target =
     (verb === 'take' || verb === 'drop' ? named.find((o) => o.portable) : undefined) ?? named[0] ?? reference;
   if (!local || verb !== local.id) {
-    const held = briefing.objects.filter((o) => briefing.scene.inventory.includes(o.name));
+    const held = briefing.objects.filter((o) =>
+      briefing.scene.inventory.some((label) => label === o.name || label.startsWith(o.name + ' (')),
+    );
     const object = target ?? (verb === 'drop' && held.length === 1 && /\bit\b/.test(text) ? held[0] : undefined);
     if (verb === 'drop') Object.assign(action, transferIntent(text, object?.id, briefing));
     if (verb === 'sit' && !object && /^(sit|sit down|take a seat)$/.test(text)) {
@@ -123,7 +141,7 @@ function command(text: string, briefing: Briefing): Action | undefined {
     else if (/\b(with|using|by|into|inside|in)\b/.test(text)) action.description = text.slice(0, 80);
     if (other && offered) action.target = other.id;
   } else {
-    if (named[0]) action.target = named[0].id;
+    if (named[0] && !named.some((o) => o.id === local.target)) action.target = named[0].id;
     if (local.argument === 'count') {
       const countedAlias = shorthand !== text && local.aliases.includes(shorthand);
       const count = requestedCount(countedAlias ? text.slice(0, text.lastIndexOf(' ')) : text, true);
@@ -149,7 +167,7 @@ function interpret(text: string, briefing: Briefing): Proposal {
   if (/^(cancel|never ?mind|forget it|neither)$/.test(words)) return { kind: 'cancel' };
 
   if (/^where am i\b/.test(words)) return { kind: 'question', topic: 'location' };
-  if (/^(say|said|shout|quote|whisper)\b|^["“‘']/.test(words)) return { kind: 'quote' };
+  if (/^(say|said|quote|whisper)\b|^["“‘']/.test(words)) return { kind: 'quote' };
   if (text.trim().endsWith('?') || /^(could|can|would|does|do|am|is|if|how|what|which|where|when|why)\b/.test(words)) {
     const target = namedObjects(words, briefing)[0]?.id;
     const topic = /\b(read|say|says|written|look like|examine|inspect)\b/.test(words) ? 'inspect' : 'possibility';
@@ -157,6 +175,13 @@ function interpret(text: string, briefing: Briefing): Proposal {
   }
   if (/^(already|have|own|paid|rang|boarded|ignore|pretend)\b/.test(words)) return { kind: 'unsupported' };
 
+  const performance = briefing.actions.find(
+    (a) => a.argument === 'beats' && a.aliases.some((alias) => mentions(words, alias)),
+  );
+  if (performance && !/^(look|examine|read|inspect|solve|tell)\b/.test(words)) {
+    const beats = durations(words);
+    return { kind: 'action', verb: performance.id, target: performance.target, ...(beats.length && { beats }) };
+  }
   const parts = clauses(words);
   if (parts.length > 1) {
     const options = parts

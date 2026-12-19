@@ -4,7 +4,9 @@ interface Named {
   id: string;
   aliases: string[];
 }
+export type Beat = 'short' | 'long';
 export interface Route extends Named {
+  if?: Condition[];
   to: string;
   label: string;
 }
@@ -15,6 +17,8 @@ export type Condition = (
   | { complete: string }
   | { partial: string }
   | { near: string }
+  | { switched: string }
+  | { held: string }
   | { unread: string }
 ) & { not?: boolean };
 export interface Detail {
@@ -26,6 +30,8 @@ export interface Room {
   id: string;
   name: string;
   description: string;
+  dark?: string;
+  finish?: { if: Condition[]; ending: string };
   guidance?: string;
   details: Detail[];
   approach?: string;
@@ -37,6 +43,11 @@ export interface AdventureObject extends Named {
   name: string;
   room: string;
   portable?: boolean;
+  touch?: string;
+  switch?: boolean;
+  light?: Condition[];
+  inventory?: Detail[];
+  take?: Requirement[];
   seat?: boolean;
   guidance?: string;
   initialDescription?: string;
@@ -48,18 +59,27 @@ export interface AdventureObject extends Named {
   fact?: string;
 }
 
+interface Requirement {
+  if: Condition;
+  otherwise: string;
+  event?: string;
+}
 export interface Interaction extends Named {
   label: string;
   target: string;
   meaning: string;
   remote: string;
   guidance?: string;
-  requires: { if: Condition; otherwise: string; event?: string }[];
+  localOnly?: boolean;
+  requires: Requirement[];
   effect:
     | { type: 'store'; item: string; implicit: string[]; missing: string; rejected: string; success: string }
     | ({ type: 'advance'; counter: string; event: string; progress: string; complete: string } & (
         { repeat: 'stop' } | { repeat: 'continue'; after: string }
       ))
+    | { type: 'switch'; value: boolean; success: string; sequence?: { beats: Beat[]; wrong: string; unclear: string } }
+    | { type: 'discover'; clue: string }
+    | { type: 'remove'; item: string; success: string }
     | { type: 'finish'; ending: string };
 }
 
@@ -68,6 +88,7 @@ export interface Adventure {
   id: string;
   contentVersion: number;
   title: string;
+  duration?: string;
   premise: string;
   voice: string;
   banter?: { voice: string; prefix: string };
@@ -129,7 +150,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title premise voice banter mode startRoom rooms objects counters interactions objectives',
+    'formatVersion id contentVersion title duration premise voice banter mode startRoom rooms objects counters interactions objectives',
   );
   check(a.formatVersion === 2, 'formatVersion', 'expected format 2');
   check(
@@ -140,6 +161,7 @@ export function validateAdventure(a: Adventure): void {
   id(a.id, 'id');
   check(a.mode === 'Classic', 'mode', 'expected Classic');
   for (const key of ['title', 'voice', 'premise'] as const) text(a[key], key);
+  if (a.duration !== undefined) text(a.duration, 'duration', 40);
   if (a.banter !== undefined) {
     fields(a.banter, 'banter', 'voice prefix');
     for (const key of ['voice', 'prefix'] as const) text(a.banter[key], 'banter.' + key);
@@ -155,15 +177,21 @@ export function validateAdventure(a: Adventure): void {
     check(Number.isSafeInteger(counter.limit) && counter.limit > 0, path + '.limit', 'expected a positive integer');
   }
   function condition(c: Condition, path: string) {
-    fields(c, path, 'inside container complete partial near unread not');
+    fields(c, path, 'inside container complete partial near unread switched held not');
     check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
     if ('inside' in c) {
       fields(c, path, 'inside container not');
       check(
-        objects.get(c.inside)?.portable && objects.get(c.container) && !objects.get(c.container)?.portable,
+        objects.get(c.inside)?.portable && objects.has(c.container) && c.container !== c.inside,
         path,
-        'expected a portable item and a fixed container',
+        'expected a portable item and a distinct container',
       );
+    } else if ('switched' in c) {
+      fields(c, path, 'switched not');
+      check(typeof objects.get(c.switched)?.switch === 'boolean', path, 'unknown switch');
+    } else if ('held' in c) {
+      fields(c, path, 'held not');
+      check(objects.get(c.held)?.portable, path, 'expected a portable item');
     } else if ('partial' in c || 'complete' in c) {
       fields(c, path, 'partial' in c ? 'partial not' : 'complete not');
       check(counters.has('partial' in c ? c.partial : c.complete), path, 'unknown counter');
@@ -172,12 +200,24 @@ export function validateAdventure(a: Adventure): void {
       check('near' in c ? objects.has(c.near) : objects.get(c.unread)?.clue, path, 'unknown object or clue');
     }
   }
+  function conditions(entries: Condition[], path: string) {
+    list(entries, path).forEach((c, i) => condition(c, `${path}[${i}]`));
+  }
+  function requirements(entries: Requirement[], path: string) {
+    list(entries, path).forEach((rule, i) => {
+      const here = `${path}[${i}]`;
+      fields(rule, here, 'if otherwise event');
+      if (rule.event !== undefined) text(rule.event, here + '.event');
+      condition(rule.if, here + '.if');
+      text(rule.otherwise, here + '.otherwise');
+    });
+  }
   function details(entries: Detail[], path: string) {
     list(entries, path).forEach((entry, i) => {
       const here = `${path}[${i}]`;
       fields(entry, here, 'if text');
       text(entry.text, here + '.text');
-      if (entry.if !== undefined) list(entry.if, here + '.if').forEach((c) => condition(c, here + '.if'));
+      if (entry.if !== undefined) conditions(entry.if, here + '.if');
     });
   }
   fields(a.objectives, 'objectives', 'start when won');
@@ -186,15 +226,22 @@ export function validateAdventure(a: Adventure): void {
   details(a.objectives.when, 'objectives.when');
   for (const room of rooms.values()) {
     const path = 'rooms.' + room.id;
-    fields(room, path, 'id name description details approach departed routes guidance');
+    fields(room, path, 'id name description dark finish details approach departed routes guidance');
     guidance(room, path);
+    if (room.dark !== undefined) text(room.dark, path + '.dark');
+    if (room.finish !== undefined) {
+      fields(room.finish, path + '.finish', 'if ending');
+      conditions(room.finish.if, path + '.finish.if');
+      text(room.finish.ending, path + '.finish.ending');
+    }
     text(room.name, path + '.name');
     text(room.description, path + '.description');
     for (const key of ['approach', 'departed'] as const) if (room[key] !== undefined) text(room[key], path + '.' + key);
     details(room.details, path + '.details');
     for (const exit of index(room.routes, path + '.routes').values()) {
       const here = path + '.routes.' + exit.id;
-      fields(exit, here, 'id to label aliases');
+      fields(exit, here, 'id to label aliases if');
+      if (exit.if !== undefined) conditions(exit.if, here + '.if');
       check(rooms.has(exit.to), here + '.to', 'unknown destination');
       aliases(exit, here);
       text(exit.label, here + '.label');
@@ -205,10 +252,19 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases room portable seat initialDescription examination status possibility cue clue fact guidance',
+      'id name aliases room portable seat switch light touch inventory take initialDescription examination status possibility cue clue fact guidance',
     );
     check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
     guidance(obj, path);
+    if (obj.switch !== undefined) check(typeof obj.switch === 'boolean', path + '.switch', 'expected boolean');
+    if (obj.light !== undefined) {
+      conditions(obj.light, path + '.light');
+      check(!obj.light.some((c) => 'near' in c), path + '.light', 'light must not depend on visibility');
+    }
+    if (obj.take !== undefined) {
+      check(obj.portable, path + '.take', 'expected a portable item');
+      requirements(obj.take, path + '.take');
+    }
     check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
     check(!obj.seat || !obj.portable, path + '.seat', 'expected a fixed seat');
     check(rooms.has(obj.room), path + '.room', 'unknown initial placement');
@@ -216,27 +272,23 @@ export function validateAdventure(a: Adventure): void {
     aliases(obj, path);
     text(obj.name, path + '.name');
     text(obj.examination, path + '.examination');
-    for (const key of ['initialDescription', 'clue', 'fact'] as const)
+    for (const key of ['initialDescription', 'clue', 'fact', 'touch'] as const)
       if (obj[key] !== undefined) text(obj[key], path + '.' + key);
-    for (const key of ['status', 'possibility'] as const)
+    for (const key of ['status', 'possibility', 'inventory'] as const)
       if (obj[key] !== undefined) details(obj[key], path + '.' + key);
     if (obj.cue !== undefined) details([obj.cue], path + '.cue');
   }
   for (const action of actions.values()) {
     const path = 'interactions.' + action.id;
-    fields(action, path, 'id label target meaning aliases remote requires effect guidance');
+    fields(action, path, 'id label target meaning aliases remote requires effect guidance localOnly');
+    if (action.localOnly !== undefined)
+      check(typeof action.localOnly === 'boolean', path + '.localOnly', 'expected boolean');
     guidance(action, path);
     check(!standard.some((verb) => verb === action.id), path, 'reserved action ID');
     check(objects.has(action.target), path + '.target', 'unknown object');
     aliases(action, path);
     for (const key of ['label', 'meaning', 'remote'] as const) text(action[key], path + '.' + key);
-    list(action.requires, path + '.requires').forEach((rule, i) => {
-      const here = `${path}.requires[${i}]`;
-      fields(rule, here, 'if otherwise event');
-      if (rule.event !== undefined) text(rule.event, here + '.event');
-      condition(rule.if, here + '.if');
-      text(rule.otherwise, here + '.otherwise');
-    });
+    requirements(action.requires, path + '.requires');
     const effect = action.effect;
     const here = path + '.effect';
     switch (effect?.type) {
@@ -244,7 +296,11 @@ export function validateAdventure(a: Adventure): void {
         fields(effect, here, 'type item implicit missing rejected success');
         list(effect.implicit, here + '.implicit').forEach((phrase) => text(phrase, here + '.implicit'));
         check(objects.get(effect.item)?.portable, here + '.item', 'expected a portable item');
-        check(!objects.get(action.target)?.portable, path + '.target', 'expected a fixed receptacle');
+        check(
+          !a.interactions.some((i) => i.effect?.type === 'store' && i.effect.item === action.target),
+          path + '.target',
+          'nested storage is not supported',
+        );
         for (const key of ['missing', 'rejected', 'success'] as const) text(effect[key], here + '.' + key);
         break;
       case 'advance':
@@ -259,6 +315,40 @@ export function validateAdventure(a: Adventure): void {
         check(counters.has(effect.counter), here + '.counter', 'unknown counter');
         text(effect.progress, here + '.progress');
         text(effect.complete, here + '.complete');
+        break;
+      case 'switch': {
+        fields(effect, here, 'type value success sequence');
+        check(objects.get(action.target)?.switch !== undefined, path + '.target', 'expected a switch');
+        check(typeof effect.value === 'boolean', here + '.value', 'expected boolean');
+        text(effect.success, here + '.success');
+        const sequence = effect.sequence;
+        if (sequence !== undefined) {
+          fields(sequence, here + '.sequence', 'beats wrong unclear');
+          const beats = list(sequence.beats, here + '.sequence.beats');
+          check(
+            beats.length > 0 && beats.length <= 32 && beats.every((b) => b === 'short' || b === 'long'),
+            here + '.sequence.beats',
+            'expected 1–32 short or long beats',
+          );
+          text(sequence.wrong, here + '.sequence.wrong');
+          text(sequence.unclear, here + '.sequence.unclear');
+        }
+        break;
+      }
+      case 'discover':
+        fields(effect, here, 'type clue');
+        text(effect.clue, here + '.clue');
+        break;
+      case 'remove':
+        fields(effect, here, 'type item success');
+        check(
+          a.interactions.some(
+            (i) => i.effect?.type === 'store' && i.target === action.target && i.effect.item === effect.item,
+          ),
+          here + '.item',
+          'missing matching storage operation',
+        );
+        text(effect.success, here + '.success');
         break;
       case 'finish':
         fields(effect, here, 'type ending');

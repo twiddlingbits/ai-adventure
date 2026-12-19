@@ -4,7 +4,15 @@ import type { Adventure } from './format/adventure.ts';
 import { validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
-import { clarifyUse, clauses, normalized, placement, requestedCount, transferIntent } from './gm/scripted.ts';
+import {
+  clarifyUse,
+  clauses,
+  durations,
+  normalized,
+  placement,
+  requestedCount,
+  transferIntent,
+} from './gm/scripted.ts';
 
 export { briefing, initialState, scene } from './core/game.ts';
 export type { GameState, Resolution } from './core/game.ts';
@@ -38,6 +46,13 @@ function checkIntent(adventure: Adventure, before: Briefing, proposal: Action, w
   const interaction = adventure.interactions.find((i) => i.id === verb);
   if (!interaction) return proposal;
   const { effect, target } = interaction;
+  if (effect.type === 'switch' && effect.sequence) {
+    const beats = durations(words);
+    // A bare reference to a prior pattern or a claim is not a performance.
+    if (excluded || /^(?:solve|tell|guess|know|already|tapped|sang|rang|did|would|could|can|should)\b/.test(words))
+      return { ...proposal, beats: undefined };
+    return { ...proposal, beats: beats.length ? beats : proposal.beats };
+  }
   if (effect.type === 'advance') {
     const count = requestedCount(words, proposal.count === undefined);
     if (count === undefined) return proposal;
@@ -64,15 +79,14 @@ export async function play(
   state: GameState,
   text: string,
   gm: GameMaster,
-): Promise<{ state: GameState; reply: string }> {
+): Promise<{ state: GameState; reply: string; event?: { action: string; outcome: string; changed: string[] } }> {
   const command = text.trim();
   if (state.won) return { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' };
   switch (command.toUpperCase()) {
     case 'HELP':
       return {
         state,
-        reply:
-          'Classic mode follows the adventure’s rules. Try one action in your own words. For example, type LOOK, ask what you can see, or say which way you want to go. INVENTORY (or INV or I) shows what you carry. RESTART offers a new run.',
+        reply: `${adventure.title} · Classic mode follows the adventure’s rules. Try one action in your own words. For example, type LOOK, ask what you can see, or say which way you want to go. INVENTORY (or INV or I) shows what you carry. UNDO reverses your last action. RESTORE returns to a safe point. RESTART offers a new run.`,
       };
     case 'I':
     case 'INV':
@@ -102,7 +116,11 @@ export async function play(
   // Preserve observation requests, including "What does the inscription say?"
   const speech = /^(?:i\s+)?(?:say|said|shout|yell|whisper|quote|tell)\b|^["“‘']/i.test(command);
   const question = /\?$|^(?:if|what if|suppose|could i|would i|can i|should i|is it possible)\b/i.test(command);
-  if (speech) proposal = { kind: 'quote' };
+  const proposedVerb = proposal.kind === 'action' ? proposal.verb : undefined;
+  const call = before.actions.some(
+    (a) => a.id === proposedVerb && a.target && a.aliases.includes(normalized(command).split(' ')[0]),
+  );
+  if (speech && (!call || /["“‘']/.test(command))) proposal = { kind: 'quote' };
   else if (/^i(?:['’]m| am| have| already| was| sat| stood)\b/i.test(command)) proposal = { kind: 'unsupported' };
   else if (/^where am i\b/i.test(command)) proposal = { kind: 'question', topic: 'location' };
   else if (proposal.kind === 'action' && question && !['look', 'examine'].includes(proposal.verb)) {
@@ -134,11 +152,21 @@ export async function play(
     };
   }
   const turn = resolve(adventure, state, proposal);
+  const after = briefing(adventure, turn.state);
+  const facts = narrationFacts(before, after);
+  const action = proposal.kind === 'action' ? proposal.verb : proposal.kind;
+  const changed = [...facts.changed];
+  if (
+    turn.outcome === 'succeeded' ||
+    (turn.outcome === 'observed' &&
+      (turn.state.clues.length > state.clues.length || turn.state.cues.length > state.cues.length))
+  )
+    changed.push(...turn.observations);
+  const event = { action, outcome: turn.outcome, changed };
   const baseline = (gm.presentation ?? 'baseline') === 'baseline';
   if (!gm.narrate || (baseline && turn.direct) || turn.outcome === 'clarify' || turn.outcome === 'cancelled')
-    return { state: turn.state, reply: turn.reply };
+    return { state: turn.state, reply: turn.reply, event };
 
-  const after = briefing(adventure, turn.state);
   const reply = await narrate(gm, {
     request: turn.request,
     observations: turn.observations,
@@ -149,13 +177,13 @@ export async function play(
     text: command,
     briefing: after,
     consequence: turn.reply,
-    action: proposal.kind === 'action' ? proposal.verb : proposal.kind,
+    action,
     outcome: turn.outcome,
-    facts: narrationFacts(before, after),
+    facts,
     conversational:
       proposal.kind === 'unsupported' ||
       proposal.kind === 'quote' ||
       (proposal.kind === 'question' && turn.outcome === 'no_action'),
   });
-  return { state: turn.state, reply };
+  return { state: turn.state, reply, event };
 }

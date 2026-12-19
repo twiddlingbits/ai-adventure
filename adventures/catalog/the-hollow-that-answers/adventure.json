@@ -1,0 +1,536 @@
+{
+  "formatVersion": 2,
+  "id": "the-hollow-that-answers",
+  "contentVersion": 1,
+  "title": "The Hollow That Answers",
+  "duration": "5–10 min",
+  "mode": "Classic",
+  "premise": "A surveyor has left you a task in a hollow mountain. Bring the sunstone back to daylight.",
+  "voice": "Brief and quietly curious. Notice the sounds of water and stone. Give the explorer the evidence, then leave room for a thought.",
+  "startRoom": "hut",
+  "counters": [],
+  "objectives": {
+    "start": "Bring the sunstone back to the survey hut",
+    "when": [
+      {
+        "if": [
+          {
+            "held": "stone"
+          }
+        ],
+        "text": "Return to the survey hut"
+      }
+    ],
+    "won": "Sunstone recovered"
+  },
+  "rooms": [
+    {
+      "id": "hut",
+      "name": "Survey hut",
+      "description": "Daylight slips through the survey hut's roof in more places than the surveyor intended.",
+      "details": [
+        {
+          "text": "Chalk on the door reads BRING BACK THE SUNSTONE."
+        },
+        {
+          "if": [
+            {
+              "switched": "lever",
+              "not": true
+            }
+          ],
+          "text": "Iron bars seal a shaft beside the stove."
+        },
+        {
+          "if": [
+            {
+              "switched": "lever"
+            }
+          ],
+          "text": "The bars have lifted. A ladder descends the open shaft."
+        }
+      ],
+      "approach": "A path runs east into the mountain.",
+      "routes": [
+        {
+          "id": "east",
+          "to": "ledge",
+          "label": "East into the rock",
+          "aliases": [
+            "east",
+            "e",
+            "path"
+          ]
+        },
+        {
+          "id": "down",
+          "to": "vault",
+          "label": "Down the shaft",
+          "aliases": [
+            "down",
+            "d",
+            "shaft",
+            "descend",
+            "climb down the shaft"
+          ],
+          "if": [
+            {
+              "switched": "lever"
+            }
+          ]
+        }
+      ],
+      "finish": {
+        "if": [
+          {
+            "held": "stone"
+          }
+        ],
+        "ending": "You bring the sunstone into daylight. Every hole in the roof throws a little sun on the wall. The surveyor would have wanted to measure them."
+      }
+    },
+    {
+      "id": "ledge",
+      "name": "Drip ledge",
+      "description": "A narrow ledge skirts a well of black water. A drip lands far below and comes back a little louder.",
+      "dark": "It's dark. Water drips somewhere below you. Each drop comes back louder.",
+      "guidance": "Let the distance register in the delay between a sound and its return.",
+      "details": [],
+      "approach": "A low passage continues east. The hut lies west.",
+      "routes": [
+        {
+          "id": "west",
+          "to": "hut",
+          "label": "West to the hut",
+          "aliases": [
+            "west",
+            "w",
+            "hut",
+            "back"
+          ]
+        },
+        {
+          "id": "east",
+          "to": "vault",
+          "label": "East through the low passage",
+          "aliases": [
+            "east",
+            "e",
+            "passage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vault",
+      "name": "Sunstone vault",
+      "description": "A stone slab hums under your feet. Its rim is cut with the words ANSWER THE HOLLOW.",
+      "dark": "It's dark. A low hum travels through the floor.",
+      "guidance": "Give the slab a deep, physical resonance. Keep the space otherwise still.",
+      "details": [
+        {
+          "if": [
+            {
+              "switched": "lever",
+              "not": true
+            }
+          ],
+          "text": "A release lever juts from the wall beside a barred shaft."
+        },
+        {
+          "if": [
+            {
+              "switched": "lever"
+            }
+          ],
+          "text": "The shaft is open. A ladder leads up into the hut."
+        }
+      ],
+      "approach": "The passage returns west to the ledge.",
+      "routes": [
+        {
+          "id": "west",
+          "to": "ledge",
+          "label": "West to the ledge",
+          "aliases": [
+            "west",
+            "w",
+            "back",
+            "ledge"
+          ]
+        },
+        {
+          "id": "up",
+          "to": "hut",
+          "label": "Up the shaft",
+          "aliases": [
+            "up",
+            "u",
+            "shaft",
+            "climb",
+            "climb shaft",
+            "climb the shaft",
+            "ascend"
+          ],
+          "if": [
+            {
+              "switched": "lever"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "lamp",
+      "name": "Brass lamp",
+      "room": "hut",
+      "portable": true,
+      "aliases": [
+        "lamp",
+        "lantern",
+        "light"
+      ],
+      "initialDescription": "A brass lamp hangs from a peg.",
+      "examination": "There is a striker on the side.",
+      "touch": "Your fingers find the striker of the brass lamp.",
+      "switch": false,
+      "light": [
+        {
+          "switched": "lamp"
+        }
+      ],
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "lamp"
+            }
+          ],
+          "text": "The brass lamp is lit. A small flame burns behind the glass."
+        },
+        {
+          "if": [
+            {
+              "switched": "lamp",
+              "not": true
+            }
+          ],
+          "text": "The brass lamp is unlit. Its striker is easy to find by touch."
+        }
+      ],
+      "inventory": [
+        {
+          "if": [
+            {
+              "switched": "lamp"
+            }
+          ],
+          "text": "lit"
+        },
+        {
+          "if": [
+            {
+              "switched": "lamp",
+              "not": true
+            }
+          ],
+          "text": "unlit"
+        }
+      ]
+    },
+    {
+      "id": "notebook",
+      "name": "Field notebook",
+      "aliases": [
+        "notebook",
+        "book",
+        "page",
+        "paper",
+        "notes"
+      ],
+      "room": "hut",
+      "portable": true,
+      "initialDescription": "A field notebook lies open beside the peg.",
+      "examination": "Pinpricks run along the ragged edge of the page. A wavering point of daylight shines through one of them."
+    },
+    {
+      "id": "drip",
+      "name": "Drip",
+      "aliases": [
+        "water",
+        "sound",
+        "echo"
+      ],
+      "room": "ledge",
+      "examination": "A splash travels through the hollow and finds you again.",
+      "touch": "The sound of water returns across the hollow."
+    },
+    {
+      "id": "slab",
+      "name": "Stone slab",
+      "aliases": [
+        "slab",
+        "rim",
+        "hollow",
+        "inscription"
+      ],
+      "room": "vault",
+      "switch": false,
+      "examination": "The slab hums at the slightest touch. The rim reads ANSWER THE HOLLOW.",
+      "touch": "The slab hums under your feet."
+    },
+    {
+      "id": "stone",
+      "name": "Sunstone",
+      "aliases": [
+        "stone",
+        "gem",
+        "sun stone"
+      ],
+      "room": "vault",
+      "portable": true,
+      "initialDescription": "The sunstone rests in a hollow in the slab.",
+      "examination": "Fine seams run through the amber stone.",
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "slab",
+              "not": true
+            }
+          ],
+          "text": "Iron claws grip the sunstone."
+        },
+        {
+          "if": [
+            {
+              "switched": "slab"
+            }
+          ],
+          "text": "Warm light pours from the loose sunstone."
+        }
+      ],
+      "take": [
+        {
+          "if": {
+            "switched": "slab"
+          },
+          "otherwise": "Iron claws hold the sunstone fast."
+        }
+      ],
+      "light": [
+        {
+          "switched": "slab"
+        }
+      ]
+    },
+    {
+      "id": "lever",
+      "name": "Release lever",
+      "aliases": [
+        "lever",
+        "release",
+        "handle"
+      ],
+      "room": "vault",
+      "switch": false,
+      "examination": "An iron handle is connected by a chain to the bars of the shaft."
+    }
+  ],
+  "interactions": [
+    {
+      "id": "light",
+      "label": "light the lamp",
+      "target": "lamp",
+      "meaning": "Ignite the lamp, by touch if necessary.",
+      "aliases": [
+        "light",
+        "relight",
+        "ignite",
+        "turn on",
+        "switch on",
+        "strike a light",
+        "turn the lamp on"
+      ],
+      "localOnly": true,
+      "remote": "You can't do that from here.",
+      "requires": [
+        {
+          "if": {
+            "switched": "lamp",
+            "not": true
+          },
+          "otherwise": "The lamp is already lit."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "The striker catches. Amber light spills from the brass lamp."
+      }
+    },
+    {
+      "id": "extinguish",
+      "label": "put out the lamp",
+      "target": "lamp",
+      "meaning": "Extinguish the lamp.",
+      "aliases": [
+        "extinguish",
+        "snuff",
+        "blow out",
+        "put out",
+        "turn off",
+        "switch off",
+        "turn the lamp off"
+      ],
+      "localOnly": true,
+      "remote": "You can't do that from here.",
+      "requires": [
+        {
+          "if": {
+            "switched": "lamp"
+          },
+          "otherwise": "The lamp is already out."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": false,
+        "success": "The lamp goes out."
+      }
+    },
+    {
+      "id": "backlight",
+      "label": "hold the page to the light",
+      "target": "notebook",
+      "meaning": "Study the page against the lamp. Ordinary reading or looking uses examine.",
+      "aliases": [
+        "hold",
+        "raise",
+        "backlight",
+        "shine",
+        "read by lamplight",
+        "read notebook by lamplight",
+        "read the notebook by lamplight"
+      ],
+      "localOnly": true,
+      "remote": "You can't do that from here.",
+      "requires": [
+        {
+          "if": {
+            "near": "lamp"
+          },
+          "otherwise": "There is no lamp here."
+        },
+        {
+          "if": {
+            "switched": "lamp"
+          },
+          "otherwise": "The lamp is out. The page shows only scattered pinpricks."
+        }
+      ],
+      "effect": {
+        "type": "discover",
+        "clue": "Against the lamp, the pinpricks form two short marks and one long mark."
+      }
+    },
+    {
+      "id": "call",
+      "label": "call out",
+      "target": "drip",
+      "meaning": "Shout or call across the water.",
+      "aliases": [
+        "shout",
+        "call",
+        "yell",
+        "holler",
+        "sing",
+        "cry out"
+      ],
+      "localOnly": true,
+      "remote": "You can't do that from here.",
+      "requires": [],
+      "effect": {
+        "type": "discover",
+        "clue": "Your call comes back in two short notes and one long note."
+      }
+    },
+    {
+      "id": "perform",
+      "label": "sound a rhythm",
+      "target": "slab",
+      "meaning": "Perform an explicit rhythm by tapping, singing or ringing. Give the durations in order.",
+      "aliases": [
+        "tap",
+        "taps",
+        "knock",
+        "drum",
+        "sing",
+        "hum",
+        "ring",
+        "strike",
+        "play",
+        "sound",
+        "clap"
+      ],
+      "localOnly": true,
+      "remote": "You can't do that from here.",
+      "requires": [
+        {
+          "if": {
+            "switched": "slab",
+            "not": true
+          },
+          "otherwise": "The claws are already open."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "The slab answers in tune. The claws fold away and the sunstone shines free.",
+        "sequence": {
+          "beats": [
+            "short",
+            "short",
+            "long"
+          ],
+          "wrong": "The slab gives a hollow thud. A faint reply drifts in from the ledge.",
+          "unclear": "What rhythm do you sound? Describe the beats in order."
+        }
+      }
+    },
+    {
+      "id": "pull",
+      "label": "pull the release",
+      "target": "lever",
+      "meaning": "Pull the release lever by the shaft.",
+      "aliases": [
+        "pull",
+        "open shaft",
+        "open the shaft",
+        "use lever",
+        "use the lever",
+        "tug",
+        "yank"
+      ],
+      "localOnly": true,
+      "remote": "You can't do that from here.",
+      "requires": [
+        {
+          "if": {
+            "switched": "lever",
+            "not": true
+          },
+          "otherwise": "The shaft is already open."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut."
+      }
+    }
+  ]
+}

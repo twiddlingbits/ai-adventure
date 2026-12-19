@@ -1,4 +1,4 @@
-import { standard, type Adventure } from '../format/adventure.ts';
+import { standard, type Adventure, type Beat } from '../format/adventure.ts';
 
 export interface Scene {
   location: string;
@@ -15,6 +15,7 @@ export interface Action {
   target?: string;
   item?: string;
   count?: number;
+  beats?: Beat[];
   method?: 'drop' | 'throw' | 'send';
   destination?: string; // 'here', 'unknown' or an object ID
   description?: string; // Unmatched player wording, never a reference.
@@ -29,6 +30,7 @@ export type Proposal =
   | { kind: 'cancel' };
 
 export interface Briefing {
+  playerName?: string;
   premise: string;
   voice: string;
   mode: 'Classic';
@@ -41,7 +43,7 @@ export interface Briefing {
     meaning: string;
     aliases: string[];
     target?: string;
-    argument?: 'item' | 'count';
+    argument?: 'item' | 'count' | 'beats';
     available: boolean;
   }[];
   visit: number;
@@ -98,7 +100,7 @@ function isAction(a: Adventure, value: unknown): value is Action {
       (value.verb === 'move'
         ? a.rooms.some((room) => room.routes.some((exit) => exit.id === value.target))
         : value.verb !== 'look' && value.verb !== 'stand' && known(value.target))) &&
-    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count', 'method', 'destination', 'description']) &&
+    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count', 'beats', 'method', 'destination', 'description']) &&
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&
     (value.destination === undefined ||
@@ -109,6 +111,13 @@ function isAction(a: Adventure, value: unknown): value is Action {
         value.description.trim().length > 0 &&
         value.description.length <= 80)) &&
     (value.item === undefined || (custom?.effect.type === 'store' && known(value.item))) &&
+    (value.beats === undefined ||
+      (custom?.effect.type === 'switch' &&
+        custom.effect.sequence !== undefined &&
+        Array.isArray(value.beats) &&
+        value.beats.length > 0 &&
+        value.beats.length <= 32 &&
+        value.beats.every((beat) => beat === 'short' || beat === 'long'))) &&
     (value.count === undefined ||
       (custom?.effect.type === 'advance' &&
         typeof value.count === 'number' &&
@@ -146,6 +155,7 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
                 option.target,
                 option.item,
                 option.count,
+                option.beats,
                 option.method,
                 option.destination,
               ]),
