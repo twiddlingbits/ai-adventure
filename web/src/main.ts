@@ -154,6 +154,7 @@ function render() {
   $<HTMLButtonElement>("#restore").disabled =
     !game.canRestore || busy || !!pending;
   const ended = scene.won || !!scene.lost;
+  $<HTMLButtonElement>("#save").hidden = ended;
   const outcome = $<HTMLElement>("#outcome");
   outcome.hidden = !ended;
   form.hidden = ended;
@@ -648,8 +649,8 @@ $("#save-form").addEventListener("submit", (event) => {
   if (!game || busy || pending) return;
   const field = $<HTMLInputElement>("#save-name");
   const name = field.value.trim();
-  if (!name || /[\x00-\x1f\x7f]/.test(name)) {
-    field.setCustomValidity("Enter a name without control characters."); field.reportValidity(); return;
+  if (!name || name.length > 32 || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(name)) {
+    field.setCustomValidity("Enter a printable name of 1 to 32 characters."); field.reportValidity(); return;
   }
   const existing = (game.saves ?? []).find((save) => save.name.toLowerCase() === name.toLowerCase());
   if (existing && overwriteName !== existing.name) {
@@ -675,13 +676,12 @@ function openSaves() {
     button.addEventListener("click", () => {
       restoreTarget = target;
       $("#restore-choice-description").textContent = label;
-      savesDialog.close();
       restoreChoiceDialog.showModal();
     });
     list.append(button);
   };
   if (game.canRestore) add(`Last safe autosave · ${game.safePoint.location} · turn ${game.safePoint.turn}`, { action: "restore" });
-  add("Starting point", { action: "restoreStart" });
+  if (game.canRestore) add("Starting point", { action: "restoreStart" });
   for (const save of game.saves ?? []) add(`${save.name} · ${save.location} · turn ${save.turn}`, { action: "restore", saveName: save.name });
   savesDialog.showModal();
 }
@@ -690,6 +690,7 @@ $("#restore-choice-confirm").addEventListener("click", () => {
   if (!restoreTarget || !game || busy || pending) return;
   const target = restoreTarget;
   restoreChoiceDialog.close();
+  savesDialog.close();
   void dispatch({ ...request(target.action), ...(target.saveName ? { saveName: target.saveName } : {}) });
 });
 $("#restore").addEventListener("click", () => {

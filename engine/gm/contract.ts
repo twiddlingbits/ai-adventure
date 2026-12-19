@@ -23,6 +23,7 @@ export interface Action {
   item?: string;
   count?: number;
   beats?: Beat[];
+  answer?: string; // Verbatim words the player supplied as their answer.
   method?: 'drop' | 'throw' | 'send';
   destination?: string; // 'here', 'unknown' or an object ID
   description?: string; // Unmatched player wording, never a reference.
@@ -70,7 +71,7 @@ export interface Briefing {
     meaning: string;
     aliases: string[];
     target?: string;
-    argument?: 'item' | 'count' | 'beats';
+    argument?: 'item' | 'count' | 'beats' | 'answer';
     available: boolean;
     source?: 'reachable';
   }[];
@@ -162,7 +163,7 @@ function isAction(a: Adventure, value: unknown): value is Action {
       (value.verb === 'move'
         ? a.rooms.some((room) => room.routes.some((exit) => exit.id === value.target))
         : value.verb !== 'look' && value.verb !== 'stand' && value.verb !== 'wait' && known(value.target))) &&
-    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count', 'beats', 'method', 'destination', 'description']) &&
+    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count', 'beats', 'answer', 'method', 'destination', 'description']) &&
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&
     (value.destination === undefined ||
@@ -173,6 +174,13 @@ function isAction(a: Adventure, value: unknown): value is Action {
         value.description.trim().length > 0 &&
         value.description.length <= 80)) &&
     (value.item === undefined || (custom?.effect.type === 'store' && known(value.item))) &&
+    (value.answer === undefined ||
+      (custom?.effect.type === 'switch' &&
+        custom.effect.answer !== undefined &&
+        typeof value.answer === 'string' &&
+        value.answer.trim() === value.answer &&
+        value.answer.length > 0 &&
+        value.answer.length <= 80)) &&
     (value.beats === undefined ||
       (custom?.effect.type === 'switch' &&
         custom.effect.sequence !== undefined &&
@@ -235,7 +243,7 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
           Array.isArray(value.options) &&
           value.options.length >= 2 &&
           value.options.length <= 3 &&
-          value.options.every((option): option is Action => isAction(a, option)) &&
+          value.options.every((option): option is Action => isAction(a, option) && option.answer === undefined) &&
           new Set(
             value.options.map((option) =>
               JSON.stringify([

@@ -21,7 +21,7 @@ export { briefing, initialState, scene } from './core/game.ts';
 export type { GameState, Resolution } from './core/game.ts';
 
 // Resolve a scripted proposal in isolation, without interpreting or narrating it.
-export function resolveProposal(adventure: Adventure, state: GameState, value: unknown): Resolution {
+export function resolveProposal(adventure: Adventure, state: GameState, value: unknown, text = ''): Resolution {
   const request = validateProposal(adventure, value);
   if (state.lost) return resolve(adventure, state, { kind: 'unsupported' });
   if (request.kind === 'hint')
@@ -33,7 +33,7 @@ export function resolveProposal(adventure: Adventure, state: GameState, value: u
       guidance: [],
       direct: true,
     };
-  const turn = execute(adventure, state, request);
+  const turn = execute(adventure, state, request, text);
   turn.state = rememberExits(adventure, turn.state);
   turn.reply = report(turn, turn.reply);
   return turn;
@@ -112,9 +112,9 @@ function uncertain(state: GameState, request: Proposal): Turn {
   };
 }
 
-function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { kind: 'hint' }>): Turn {
+function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { kind: 'hint' }>, text: string): Turn {
   if (request.kind !== 'sequence') {
-    const turn = resolve(a, state, request);
+    const turn = resolve(a, state, request, text);
     return {
       ...turn,
       meaningful: progressed(state, turn),
@@ -154,7 +154,7 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
       action.verb === 'move' && current.room !== state.room
         ? continuingMove(action, before, briefing(a, current))
         : action;
-    last = resolve(a, current, move);
+    last = resolve(a, current, move, text);
     invitation = afterMove(a, current, last);
     meaningful ||= progressed(current, last);
     danger ||= enteredDanger(current, last.state);
@@ -277,7 +277,7 @@ async function converse(
             invitation: '',
             reply: "You can't do that with it.",
           }
-        : execute(a, state, request);
+        : execute(a, state, request, text);
     state = turn.state = rememberExits(a, turn.state);
     turns.push(turn);
     const before = current;
@@ -366,7 +366,7 @@ export async function play(
   };
 }> {
   const command = text.trim();
-  if (state.lost) return { state, reply: adventure.encounter!.loss };
+  if (state.lost) return { state, reply: state.lossText ?? adventure.encounter!.loss };
   if (state.won) return { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' };
   const info = control(adventure, state, command);
   if (info) return info;
@@ -401,7 +401,7 @@ export async function play(
       local ?? (await gm.interpret!({ text: command, briefing: before })),
     );
     if (request.kind === 'hint') return hint(adventure, state);
-    turn = execute(adventure, state, request);
+    turn = execute(adventure, state, request, command);
   }
   const proposal = turn.request;
   turn.state = rememberExits(adventure, turn.state);

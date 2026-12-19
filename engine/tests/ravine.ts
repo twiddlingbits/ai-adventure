@@ -1,0 +1,45 @@
+import tram from '../../adventures/test/the-last-tram/adventure.json' with { type: 'json' };
+import type { Adventure } from '../index.ts';
+
+// Keep destructive experiments out of the playable adventure.
+export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
+  const a = structuredClone(tram) as Adventure;
+  const ledge = variant === 'ledge';
+  a.objects.push({
+    id: 'ravine', name: 'Ravine', room: 'platform', aliases: ['ravine', 'chasm'],
+    examination: 'The far bank is well beyond throwing distance.',
+  });
+  if (ledge) {
+    a.rooms.push({
+      id: 'ledge', name: 'Lower ledge', description: 'You are just below the platform.', details: [],
+      routes: [{ id: 'up', label: 'Up to the platform', aliases: ['up'], to: 'platform' }],
+    });
+    a.rooms.find((r) => r.id === 'platform')!.routes.push({
+      id: 'down', label: 'Down to the ledge', aliases: ['down'], to: 'ledge',
+    });
+  }
+  if (variant === 'alternate') a.objectives.when.unshift({
+    if: [{ lost: 'token' }], text: 'Walk home along the footpath from the platform',
+  });
+  if (variant === 'alternate') a.interactions.push({
+    id: 'walk', target: 'ravine', aliases: ['walk home'], meaning: 'Walk home.', label: 'walk home',
+    requires: [], effect: { type: 'finish', ending: 'You take the footpath home.' },
+  });
+  a.interactions.push({
+    id: 'toss', target: 'ravine',
+    aliases: ['throw token into ravine', 'throw the token into the ravine', 'throw the token over the railing into the ravine'],
+    label: 'throw into the ravine',
+    meaning: 'Throw a held object into the ravine.', requires: [],
+    effect: {
+      type: 'store', item: 'token', implicit: [], missing: 'You need the token.', rejected: 'Keep that.',
+      success: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
+      landing: ledge ? { room: 'ledge' } : {
+        lost: true,
+        ...(variant === 'fatal' && { defeat: {
+          if: [{ lost: 'token' }], text: 'That was your only fare. The last tram leaves without you.',
+        } }),
+      },
+    },
+  });
+  return a;
+}

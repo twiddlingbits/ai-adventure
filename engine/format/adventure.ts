@@ -19,6 +19,7 @@ export type Condition = (
   | { near: string }
   | { switched: string }
   | { held: string }
+  | { lost: string }
   | { known: string }
 ) & { not?: boolean };
 export interface Detail {
@@ -84,6 +85,7 @@ export interface Store {
   type: 'store';
   item: string | string[];
   source?: 'reachable';
+  landing?: { room: string } | { lost: true; defeat?: { if: Condition[]; text: string } };
   implicit: string[];
   missing: string;
   rejected: string;
@@ -114,6 +116,7 @@ export interface Interaction extends Named {
         value: boolean;
         success: string;
         sequence?: { beats: Beat[]; wrong: string; unclear: string };
+        answer?: { mode: 'exact' | 'concept'; accepted: string[]; wrong: string; unclear: string };
       }
     | ({ type: 'discover' } & Discovery)
     | { type: 'discover'; literal: string }
@@ -268,12 +271,12 @@ export function validateAdventure(a: Adventure): void {
   }
   function stores(item: string, container: string) {
     return a.interactions.some(
-      (i) => i.effect?.type === 'store' && i.target === container && acceptedItems(i.effect).includes(item),
+      (i) => i.effect?.type === 'store' && !i.effect.landing && i.target === container && acceptedItems(i.effect).includes(item),
     );
   }
   const placements: { item: string; container: string; path: string }[] = [];
   function condition(c: Condition, path: string) {
-    fields(c, path, 'inside container complete partial near known switched held not');
+    fields(c, path, 'inside container complete partial near known switched held lost not');
     check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
     if ('inside' in c) {
       fields(c, path, 'inside container not');
@@ -286,6 +289,9 @@ export function validateAdventure(a: Adventure): void {
     } else if ('switched' in c) {
       fields(c, path, 'switched not');
       check(typeof objects.get(c.switched)?.switch === 'boolean', path, 'unknown switch');
+    } else if ('lost' in c) {
+      fields(c, path, 'lost not');
+      check(objects.get(c.lost)?.portable, path, 'expected a portable item');
     } else if ('held' in c) {
       fields(c, path, 'held not');
       check(objects.get(c.held)?.portable, path, 'expected a portable item');
@@ -538,7 +544,24 @@ export function validateAdventure(a: Adventure): void {
         break;
       }
       case 'store':
-        fields(effect, here, 'type item source implicit missing rejected success');
+        fields(effect, here, 'type item source implicit missing rejected success landing');
+        if (effect.landing !== undefined) {
+          const landing = effect.landing;
+          const path = here + '.landing';
+          fields(landing, path, 'room lost defeat');
+          if ('room' in landing) {
+            fields(landing, path, 'room');
+            check(rooms.has(landing.room), path + '.room', 'unknown room');
+          } else {
+            check(landing.lost === true, path, 'expected a room or lost: true');
+            if (landing.defeat !== undefined) {
+              fields(landing.defeat, path + '.defeat', 'if text');
+              conditions(landing.defeat.if, path + '.defeat.if');
+              check(landing.defeat.if.length > 0, path, 'expected a defeat condition');
+              text(landing.defeat.text, path + '.defeat.text');
+            }
+          }
+        }
         check(
           effect.source === undefined || effect.source === 'reachable',
           here + '.source',
@@ -582,11 +605,27 @@ export function validateAdventure(a: Adventure): void {
         text(effect.complete, here + '.complete');
         break;
       case 'switch': {
-        fields(effect, here, 'type value success sequence');
+        fields(effect, here, 'type value success sequence answer');
         check(objects.get(action.target)?.switch !== undefined, path + '.target', 'expected a switch');
         check(typeof effect.value === 'boolean', here + '.value', 'expected boolean');
         text(effect.success, here + '.success');
         const sequence = effect.sequence;
+        const answer = effect.answer;
+        if (answer !== undefined) {
+          const path = here + '.answer';
+          fields(answer, path, 'mode accepted wrong unclear');
+          check(sequence === undefined, path, 'cannot combine a word answer and a beat sequence');
+          check(answer.mode === 'exact' || answer.mode === 'concept', path + '.mode', 'expected exact or concept');
+          const accepted = list(answer.accepted, path + '.accepted');
+          check(
+            accepted.length >= 1 && accepted.length <= (answer.mode === 'exact' ? 1 : 16),
+            path + '.accepted',
+            'expected one exact answer or 1–16 concept phrases',
+          );
+          for (const [i, entry] of accepted.entries()) text(entry, path + '.accepted.' + i, 80);
+          text(answer.wrong, path + '.wrong');
+          text(answer.unclear, path + '.unclear');
+        }
         if (sequence !== undefined) {
           fields(sequence, here + '.sequence', 'beats wrong unclear');
           const beats = list(sequence.beats, here + '.sequence.beats');

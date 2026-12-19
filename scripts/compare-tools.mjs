@@ -62,6 +62,10 @@ async function trial(sample, path, repeat) {
     }
     row.ms = Date.now() - start;
     appendFileSync(file, JSON.stringify(row) + "\n");
+    if (row.error === "model_timeout" && usage.filter((u) => u.timedOut).length >= 2 && queue.length) {
+      console.warn("Two timeouts in one turn. Stopping before", queue.length, "queued trials. Recheck connectivity before resuming.");
+      queue.length = 0;
+    }
     if (row.error || state.won || state.lost) break;
   }
   if (sample.commands && !state.won) passed = false;

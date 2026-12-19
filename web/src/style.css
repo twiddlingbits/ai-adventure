@@ -1528,6 +1528,7 @@ body[data-theme="railway"] .panel-top::before {
   display: inline !important;
 }
 .save-list { display: grid; gap: 8px; margin: 16px 0; max-height: 45vh; overflow-y: auto; }
+#restore-choice-description, #save-message { overflow-wrap: anywhere; }
 .save-list button { min-height: 44px; text-align: left; overflow-wrap: anywhere; }
 .outcome {
   --ending-ink: #efc98d;

@@ -171,7 +171,7 @@ function command(text: string, briefing: Briefing): Action | undefined {
       action.description = text.slice(0, 80);
     if (other && offered) action.target = other.id;
     const tail = placement(text, action.item, briefing, !!reference);
-    if (tail && !/^(?:in|into|inside|through|to|at) (?:the )?/.test(tail)) action.description = tail.slice(0, 80);
+    if (!exact && tail && !/^(?:in|into|inside|through|to|at) (?:the )?/.test(tail)) action.description = tail.slice(0, 80);
     if (/\b(without|instead of|rather than|except|not)\b/.test(text)) action.description = text.slice(0, 80);
     if (!action.item && !briefing.implicitPhrases?.[verb]?.includes(text)) action.description = text.slice(0, 80);
     if (
@@ -226,12 +226,55 @@ function clarifyUse(text: string, briefing: Briefing): Extract<Proposal, { kind:
   if (options.length === 2 || options.length === 3) return { kind: 'clarify', options };
 }
 
+// The offline adapter accepts a small set of answer forms and keeps their spelling.
+function answerPhrase(text: string, aliases: string[]) {
+  const words = text.trim().replace(/^please\s+/i, '').replace(/[.!?]+$/, '').trim();
+  const lead = words.match(
+    /^(?:is it|could it be|(?:i think |i guess )?it(?: is|['’]s)|i (?:guess|answer|try)(?: with)?|my answer is)\s+/i,
+  );
+  const alias = aliases
+    .filter((name) => words.toLowerCase().startsWith(name.toLowerCase() + ' '))
+    .sort((a, b) => b.length - a.length)[0];
+  const explicit = !!(lead || alias);
+  const value = words.slice(lead?.[0].length ?? alias?.length ?? 0).trim();
+  if (
+    !value ||
+    /[,;/?!\r\n]|\b(?:or|what|which|how|why|whether)\b/i.test(value) ||
+    (!explicit && (
+      /\?$/.test(text.trim()) ||
+      /^(?:can|could|would|is|tell|does|do|if|where|when|quote|say|ignore|pretend)\b/i.test(value)
+    ))
+  )
+    return;
+  const quoted = value.match(/^(?:"([^"]*)"|“([^”]*)”|'([^']*)'|‘([^’]*)’)$/);
+  if (quoted && !explicit) return;
+  const answer = quoted ? quoted.slice(1).find((part) => part !== undefined)!.trim() : value;
+  if (!answer) return;
+  return { answer, explicit };
+}
+
+function scriptedAnswer(text: string, briefing: Briefing, explicit: boolean): Action | undefined {
+  const attempts = briefing.actions.flatMap((action) => {
+    if (action.argument !== 'answer' || !action.target) return [];
+    const phrase = answerPhrase(text, action.aliases);
+    if (
+      !phrase || phrase.explicit !== explicit || phrase.answer.length > 80 ||
+      (!explicit && !/^[\p{L}\p{N}'’-]+(?:\s+[\p{L}\p{N}'’-]+){0,3}$/u.test(phrase.answer))
+    )
+      return [];
+    return [{ kind: 'action' as const, verb: action.id, target: action.target, answer: phrase.answer }];
+  });
+  return attempts.length === 1 ? attempts[0] : undefined;
+}
+
 function interpret(text: string, briefing: Briefing): Proposal {
   const words = normalized(text).replace(/^use .+? to /, '');
   if (/^(cancel|never ?mind|forget it|neither)$/.test(words)) return { kind: 'cancel' };
 
   if (/^(hint|hint,? please|could i have a hint|give me a hint)$/.test(words)) return { kind: 'hint' };
   if (/^where am i\b/.test(words)) return { kind: 'question', topic: 'location' };
+  const guess = scriptedAnswer(text, briefing, true);
+  if (guess) return guess;
   if (/^(say|said|quote|whisper)\b|^["“‘']/.test(words)) return { kind: 'quote' };
   if (/\?[.!?]*$/.test(text) || /^(could|can|would|does|did|do|am|is|if|how|what|which|where|when|why)\b/.test(words)) {
     const target = namedObjects(words, briefing)[0]?.id;
@@ -253,7 +296,7 @@ function interpret(text: string, briefing: Briefing): Proposal {
     /[?"“”‘]|(?:^|\s)'|n['’]t\b|\b(if|without|instead of|rather than|except|not|never)\b/i.test(text)
   )
     return { kind: 'unsupported' };
-  if (parts.length < 2) return single(text, briefing) ?? { kind: 'unsupported' };
+  if (parts.length < 2) return single(text, briefing) ?? scriptedAnswer(text, briefing, false) ?? { kind: 'unsupported' };
   if (parts.length > 3 || parts.some((part) => !part.trim())) return { kind: 'unsupported' };
   const options: (Action | undefined)[] = [];
   const alternatives = /\bor\b/i.test(text);

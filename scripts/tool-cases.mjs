@@ -10,6 +10,13 @@ import cavePaths from "../adventures/catalog/the-hollow-that-answers/commands.js
 import { bridge, twoFoods, costlyDrink } from "../engine/tests/bridge.ts";
 import paths from "../adventures/test/toll-bridge/commands.json" with { type: "json" };
 
+import { ravine } from "../engine/tests/ravine.ts";
+import { puzzle, exactRiddle, conceptRiddle } from "../engine/tests/answers.ts";
+
+const word = puzzle("exact", ["WON"], exactRiddle);
+const concept = puzzle("concept", ["river", "stream"], conceptRiddle);
+const pin = puzzle("exact", ["0042"], "Enter all four digits.");
+
 export const games = [
   { id: "bridge", adventure: bridge(), commands: paths.explicit },
   { id: "bridge-direct", adventure: bridge(), commands: paths.direct },
@@ -48,6 +55,19 @@ const strong = [...crossing, "examine potion", "take potion", "drink potion"];
 // Empty expected steps prohibit side effects. Check attempts, newly acquired
 // information, fuel and pending choices too, even when no object moved.
 const trials = [
+  ...["ledge", "fatal", "alternate"].map((variant) => [
+    "ravine-" + variant, ravine(variant), platform, "Throw the token over the railing into the ravine.",
+    ["throw token into ravine"], "succeeded",
+  ]),
+  ["word-won", word, ["read gate"], "WON", ["WON"], "succeeded"],
+  ["word-one", word, ["read gate"], "ONE", ["ONE"], "blocked"],
+  ["word-code", pin, ["read gate"], "Enter code 0042", ["enter code 0042"], "succeeded"],
+  ["word-short", pin, ["read gate"], "Enter code 42", ["enter code 42"], "blocked"],
+  ["word-concept", concept, ["read gate"], "Is it a river?", ["river"], "succeeded", 3],
+  ["word-alternate", concept, ["read gate"], "I think it's a stream.", ["stream"], "succeeded"],
+  ["word-list", concept, ["read gate"], "A river or a stream?", []],
+  ["word-quoted", concept, ["read gate"], "I quote the word 'river'.", []],
+  ["word-question", concept, ["read gate"], "What does the riddle mean?", []],
   ["can", tram, platform, "Can I use my token to pay?", [], undefined, 3],
   ["would", starter, [], "Would sliding the bolt let me walk south?", [], undefined, 3],
   ["what-if", bridge(), ["take meat"], "What happens if I feed the dog?", [], undefined, 3],
@@ -226,7 +246,7 @@ export async function cases() {
       history,
       text,
       repeat,
-      noAction: ["can", "would", "what-if", "mixed", "overlong", "quoted", "hypothetical",
+      noAction: ["word-list", "word-quoted", "word-question", "can", "would", "what-if", "mixed", "overlong", "quoted", "hypothetical",
         "bargain", "joke", "shelf-question", "unsupported-use"].includes(id),
       ...(id === "repeated" && { expectedActions: ["ring", "ring"] }),
       correct: (result) =>

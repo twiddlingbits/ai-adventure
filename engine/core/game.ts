@@ -14,9 +14,10 @@ import {
 import type { Action, Briefing, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
 import { returnRoute } from './shortcuts.ts';
 import { questView, trackQuest, type QuestFocus } from './quest.ts';
+import { normalizeAnswer, suppliedAnswer } from './answers.ts';
 
 type Position =
-  { kind: 'initial' | 'held' } | { kind: 'floor'; room: string } | { kind: 'inside'; container: string };
+  { kind: 'initial' | 'held' | 'lost' } | { kind: 'floor'; room: string } | { kind: 'inside'; container: string };
 
 export interface GameState {
   room: string;
@@ -28,6 +29,7 @@ export interface GameState {
   paths?: Record<string, Record<string, 'seen' | 'traveled'>>;
   won: boolean;
   lost?: boolean;
+  lossText?: string;
   quest?: QuestFocus;
   score?: number;
   encounter?: { place: string; stage: 'quiet' | 'listening' | 'alert'; from?: string; covered?: boolean };
@@ -88,6 +90,7 @@ function location(a: Adventure, s: GameState, id: string) {
     case 'held':
       return s.room;
     case 'inside':
+    case 'lost':
       return undefined;
   }
 }
@@ -156,6 +159,7 @@ export function holds(a: Adventure, s: GameState, c: Condition) {
   else if ('partial' in c) result = s.counters[c.partial] > 0 && s.counters[c.partial] < limit(a, c.partial);
   else if ('switched' in c) result = s.switches[c.switched];
   else if ('held' in c) result = s.positions[c.held].kind === 'held';
+  else if ('lost' in c) result = s.positions[c.lost].kind === 'lost';
   else if ('near' in c) result = reachable(a, s, c.near);
   else result = s.clues.includes(c.known);
   return c.not ? !result : result;
@@ -295,7 +299,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   if (includeSignals) observations.push(...signals(a, s).map(wording));
   const scene: Scene = {
     location: room.name,
-    description: s.lost ? a.encounter!.loss : observations.join(' '),
+    description: s.lost ? s.lossText ?? a.encounter!.loss : observations.join(' '),
     exits: s.lost
       ? []
       : routes(a, s).map((route) =>
@@ -349,7 +353,7 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
 // Availability and attempted actions use the same prerequisites, including after completion.
 function blocked(a: Adventure, s: GameState, action: Interaction) {
   if (s.won) return { reason: 'Your journey is complete.' };
-  if (s.lost) return { reason: a.encounter!.loss };
+  if (s.lost) return { reason: s.lossText ?? a.encounter!.loss };
   if (!reachable(a, s, action.target)) return { reason: action.remote ?? "You can't do that from here." };
   const failed = action.requires.find((rule) => !holds(a, s, rule.if));
   if (failed) return { reason: failed.otherwise, event: failed.event };
@@ -420,6 +424,13 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       const { id, aliases, label, target, meaning, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, target);
+      let argument: Briefing['actions'][number]['argument'];
+      if (effect.type === 'store') argument = 'item';
+      else if (effect.type === 'advance') argument = 'count';
+      else if (effect.type === 'switch') {
+        if (effect.answer) argument = 'answer';
+        else if (effect.sequence) argument = 'beats';
+      }
       if (effect.type === 'refill' || effect.type === 'divert') exactAliases.push(id);
       if (effect.type === 'store') implicitPhrases[id] = [...effect.implicit];
       // A remote action cannot run its effect. Don't skip failure tracking,
@@ -447,14 +458,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         label: local ? label : id,
         meaning: local ? meaning : 'No target here.',
         target: local ? target : undefined,
-        argument:
-          effect.type === 'store'
-            ? 'item'
-            : effect.type === 'advance'
-              ? 'count'
-              : effect.type === 'switch' && effect.sequence
-                ? 'beats'
-                : undefined,
+        argument,
       };
     });
   return {
@@ -539,6 +543,7 @@ export function resolve(
   a: Adventure,
   previous: GameState,
   proposal: Exclude<Proposal, { kind: 'hint' | 'sequence' }>,
+  playerText = '',
 ): Resolution {
   const s: GameState = { ...previous, pending: [] };
   const room = a.rooms.find((r) => r.id === s.room)!;
@@ -582,6 +587,16 @@ export function resolve(
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
+    // A landing may end play only after all costs of this action are known.
+    if (outcome === 'succeeded' && !state.lost && action?.effect.type === 'store') {
+      const landing = action.effect.landing;
+      const defeat = landing && 'lost' in landing && landing.defeat;
+      if (defeat && defeat.if.every((condition) => holds(a, state, condition))) {
+        state.lost = true;
+        state.lossText = defeat.text;
+        observations.push(defeat.text);
+      }
+    }
     const baseCount = observations.length;
     // Losing a light source and losing visibility are different events.
     const place = a.rooms.find((r) => r.id === state.room)!;
@@ -671,7 +686,7 @@ export function resolve(
       : [reason];
 
   if (s.won) return answer('blocked', 'Your journey is complete.');
-  if (s.lost) return answer('blocked', a.encounter!.loss);
+  if (s.lost) return answer('blocked', s.lossText ?? a.encounter!.loss);
   switch (proposal.kind) {
     case 'clarify': {
       const options = proposal.options;
@@ -852,22 +867,29 @@ export function resolve(
 
   if (!action) throw new Error('Unknown action.');
   const { effect, target: focus } = action;
-  // An implied lift must name both ends. Check the offer before a pickup
+  // An implied lift or transfer beyond reach must name both ends. Check the offer before a pickup
   // failure can reveal facts about an item the player never mentioned.
-  if (effect.type === 'store' && effect.source && reachable(a, s, focus)) {
+  if (effect.type === 'store' && (effect.source || effect.landing) && reachable(a, s, focus)) {
     if (!proposal.item && !proposal.target) return answer('clarify', 'Which item and target do you mean?');
     if (!proposal.item) return answer('clarify', 'Which item do you mean?');
     if (!proposal.target) return answer('clarify', 'Which target do you mean?');
     if (
       proposal.description ||
       proposal.target !== focus ||
-      proposal.item !== acceptedItems(effect)[0] ||
+      !acceptedItems(effect).includes(proposal.item) ||
       (proposal.destination && proposal.destination !== focus)
     )
       return answer('blocked', retained(effect.rejected, proposal.item));
   }
   if (!compatibleTarget(a, proposal))
     return answer('blocked', [], undefined, { reason: 'Wrong target', fallback: 'You cannot do that there.' });
+  if (
+    effect.type === 'switch' &&
+    effect.answer &&
+    reachable(a, s, focus) &&
+    (!proposal.answer || !suppliedAnswer(playerText, proposal.answer))
+  )
+    return answer('clarify', effect.answer.unclear);
   const failed = blocked(a, s, action);
   if (failed) {
     const observations =
@@ -909,10 +931,15 @@ export function resolve(
         return resolve(a, previous, { kind: 'clarify', options: held.map((item) => ({ ...proposal, item })) });
       const item = proposal.item ?? held[0];
       if (!effect.source && !held.includes(item)) return answer('blocked', effect.missing);
-      return answer('succeeded', effect.success, {
-        positions: transfer(item, { kind: 'inside', container: focus }),
-        focus,
+      const landing = effect.landing;
+      if (!landing) return answer('succeeded', effect.success, {
+        positions: transfer(item, { kind: 'inside', container: focus }), focus,
       });
+      if ('room' in landing) return answer('succeeded', effect.success, {
+        positions: transfer(item, { kind: 'floor', room: landing.room }), focus,
+      });
+      const positions = transfer(item, { kind: 'lost' });
+      return answer('succeeded', effect.success, { positions, focus });
     }
     case 'advance': {
       const old = s.counters[effect.counter];
@@ -956,18 +983,23 @@ export function resolve(
       );
     }
     case 'switch': {
-      const { sequence } = effect;
+      const { sequence, answer: puzzle } = effect;
       if (sequence) {
         const beats = proposal.beats;
         if (!beats) return answer('clarify', sequence.unclear);
         if (beats.length !== sequence.beats.length || beats.some((beat, i) => beat !== sequence.beats[i]))
           return answer('blocked', sequence.wrong, undefined, { attempted: true });
       }
+      if (puzzle) {
+        const guess = normalizeAnswer(proposal.answer!, puzzle.mode);
+        if (!puzzle.accepted.some((entry) => normalizeAnswer(entry, puzzle.mode) === guess))
+          return answer('blocked', puzzle.wrong, undefined, { attempted: true });
+      }
       if (s.switches[focus] === effect.value) {
         const subject = a.objects.find((o) => o.id === focus)!;
         const current = status(a, s, subject);
         return answer('observed', current ? [current] : [], undefined, {
-          attempted: !!sequence,
+          attempted: !!(sequence || puzzle),
           fallback: current ?? 'It is already set that way.',
         });
       }

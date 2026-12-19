@@ -9,6 +9,7 @@ import { privateStories } from "../backend/private-stories.ts";
 import { memoryStore, SESSION_TTL_MS } from "../backend/storage/index.ts";
 import { localDatabase } from "../scripts/local-database.mjs";
 import { bridge } from "../engine/tests/bridge.ts";
+import { ravine } from "../engine/tests/ravine.ts";
 import { flashlight, chest } from "../engine/tests/lighting.ts";
 import { initialState, scriptedGM } from "../engine/index.ts";
 import { callable } from "../backend/ai/callable.ts";
@@ -176,6 +177,40 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
   assert.deepEqual(undone.transcript, before.transcript);
   await game.send(command, 409);
   assert.equal(calls, 2);
+});
+
+test("only authored transfers can lose a fare, defeat the player or leave a viable alternative", async () => {
+  for (const variant of ["ledge", "alternate", "fatal"]) {
+    const story = ravine(variant);
+    const a = client({ adventures: [story] });
+    await a.start(story.id);
+    await a.move("take token");
+    await a.move("east");
+    const before = await a.move("read box");
+    const request = a.request("Throw the token over the railing into the ravine.");
+    const after = await a.send(request);
+    assert.deepEqual(after.scene.inventory, [], after.transcript.at(-1).reply);
+    assert.equal(!!after.scene.lost, variant === "fatal");
+    assert.deepEqual(await a.send(request), after);
+    if (variant === "ledge") {
+      assert.match((await a.move("down")).scene.description, /brass token/i);
+      await a.move("take token");
+      await a.move("up");
+      assert.ok((await a.move("pay then ring twice and board")).scene.won);
+      continue;
+    }
+    if (variant === "alternate") {
+      assert.match(after.scene.objective, /footpath/);
+      assert.ok((await a.move("walk home")).scene.won);
+      continue;
+    }
+    assert.match(after.scene.description, /only fare/);
+    assert.deepEqual((await a.control("undo")).scene, before.scene);
+    await a.move("throw the token into the ravine");
+    const restored = await a.control("restore");
+    assert.deepEqual(restored.transcript, before.transcript);
+    assert.deepEqual(restored.scene, before.scene);
+  }
 });
 
 test("a story can change covers without changing the game or accepting external styles", async () => {

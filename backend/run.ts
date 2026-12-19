@@ -204,6 +204,9 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
   const previous = before === current ? current : { ...frame, checkpoint: run.checkpoint };
   const push = result.event?.meaningful && (!run.undo || numberOfTurns(run.undo) !== numberOfTurns(before));
   const revision = run.revision + 1;
+  const lostItem = Object.entries(result.state.positions).some(
+    ([id, position]) => position.kind === "lost" && state.positions[id].kind !== "lost",
+  );
   const entry: Entry = {
     revision,
     input: command.text,
@@ -227,7 +230,7 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
       undo: push ? previous : run.undo,
       earlier: push && run.undo ? [...(run.earlier ?? []), run.undo].slice(-19) : run.earlier,
       checkpoint:
-        (result.state.won || result.event?.enteredDanger) &&
+        (result.state.won || lostItem || result.event?.enteredDanger) &&
         (!before.state.encounter || before.state.encounter.stage === "quiet")
           ? frame
           : run.checkpoint,
