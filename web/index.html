@@ -9,23 +9,121 @@
   </head>
   <body>
     <div class="page">
-      <header class="masthead"><a class="brand" href="#story"><span class="brand-mark">A<span>I</span></span><span>AI ADVENTURE<small>AN INTERACTIVE STORY</small></span></a><div class="header-right"><span class="mode"><i></i> CLASSIC MODE</span><button id="help" class="text-button" type="button">HOW TO PLAY <span>↗</span></button></div></header>
+      <header class="masthead">
+        <a class="brand" href="#story"
+          ><span class="brand-mark">A<span>I</span></span
+          ><span>AI ADVENTURE<small>AN INTERACTIVE STORY</small></span></a
+        >
+        <div class="header-right">
+          <span class="mode"><i></i> CLASSIC MODE</span
+          ><button id="help" class="text-button" type="button">HOW TO PLAY <span>↗</span></button>
+        </div>
+      </header>
       <main id="story" class="layout">
         <section class="story-column" aria-label="Story transcript">
-          <div class="title-block"><div class="eyebrow"><span>AN AI ADVENTURE</span><span>NO. 01 / CLASSIC</span></div><h1>The Last <em>Tram</em></h1><p class="subtitle">A short journey in your own words.</p><div class="title-rule"><span>THE MOUNTAIN LINE</span><span>✳</span><span>LAST SERVICE</span></div></div>
+          <div class="title-block">
+            <div class="eyebrow"><span>AN AI ADVENTURE</span><span>NO. 01 / CLASSIC</span></div>
+            <h1>The Last <em>Tram</em></h1>
+            <p class="subtitle">A short journey in your own words.</p>
+            <div class="title-rule">
+              <span>THE MOUNTAIN LINE</span><span>✳</span><span>LAST SERVICE</span>
+            </div>
+          </div>
           <div id="transcript" class="transcript" aria-live="polite" aria-relevant="additions"></div>
           <div id="notice" class="notice" role="status"></div>
-          <form id="command-form" class="command-form"><label for="command">YOUR MOVE <span> / TYPE WHAT YOU WANT TO DO</span></label><div class="input-wrap"><span aria-hidden="true">›</span><input id="command" name="command" autocomplete="off" placeholder="What do you do?" maxlength="1000" /><button id="send" type="submit" aria-label="Send command">SEND <span>↗</span></button></div><p class="prompt-hint">Use your own words. The story will follow. <kbd>ENTER</kbd> TO SEND</p></form>
-          <div id="retry-area" class="retry-area" hidden><p>Your last move may still be in progress. Retry it safely before continuing.</p><button id="retry" type="button">RETRY LAST MOVE ↗</button></div>
+          <form id="command-form" class="command-form">
+            <label for="command">YOUR MOVE <span> / TYPE WHAT YOU WANT TO DO</span></label>
+            <div class="input-wrap">
+              <span aria-hidden="true">›</span
+              ><input
+                id="command"
+                name="command"
+                autocomplete="off"
+                placeholder="What do you do?"
+                maxlength="500"
+              /><button id="send" type="submit" aria-label="Send command">SEND <span>↗</span></button>
+            </div>
+            <p class="prompt-hint">
+              <span><kbd>↑</kbd> Previous command</span><span><kbd>ENTER</kbd> to send</span>
+            </p>
+          </form>
+          <div id="retry-area" class="retry-area" hidden>
+            <p>Your last move may still be in progress. Retry it safely before continuing.</p>
+            <button id="retry" type="button">RETRY LAST MOVE ↗</button>
+          </div>
           <button id="play-again" class="play-again" type="button" hidden>PLAY AGAIN <span>↗</span></button>
         </section>
-        <aside class="side-panel" aria-label="Current journey"><div class="panel-top"><span>JOURNEY NOTES</span><span>01 — 01</span></div><div class="panel-heading"><div><span class="tiny">CURRENT LOCATION</span><h2 id="location">Waiting room</h2></div><span class="location-symbol" aria-hidden="true">✳</span></div><div class="panel-section"><h3><span>01</span> EXITS</h3><div id="exits">—</div></div><div class="panel-section"><h3><span>02</span> INVENTORY</h3><div id="inventory">Empty</div></div><div class="panel-section objective"><h3><span>03</span> OBJECTIVE</h3><div id="objective">Call and board the last tram</div></div><div class="panel-bottom"><span>THE LAST TRAM</span><span id="service">CONNECTING</span></div></aside>
+        <aside class="side-panel" aria-label="Current journey">
+          <div class="panel-top"><span>JOURNEY NOTES</span><span id="turn-count">TURN 00</span></div>
+          <div class="panel-heading">
+            <div>
+              <span class="tiny">CURRENT LOCATION</span>
+              <h2 id="location">Waiting room</h2>
+            </div>
+            <span class="location-symbol" aria-hidden="true">✳</span>
+          </div>
+          <div class="panel-section">
+            <h3><span>01</span> EXITS</h3>
+            <div id="exits">—</div>
+          </div>
+          <div class="panel-section">
+            <h3><span>02</span> INVENTORY</h3>
+            <div id="inventory">Empty</div>
+          </div>
+          <div class="panel-section objective">
+            <h3><span>03</span> OBJECTIVE</h3>
+            <div id="objective">Call and board the last tram</div>
+          </div>
+          <div class="panel-bottom"><span>THE LAST TRAM</span><span id="service">CONNECTING</span></div>
+        </aside>
       </main>
-      <footer><span>AI ADVENTURE <b>✳</b> THE LAST TRAM</span><span>TAKE YOUR TIME. LOOK AROUND.</span></footer>
+      <footer>
+        <span>AI ADVENTURE <b>✳</b> THE LAST TRAM</span><span>TAKE YOUR TIME. LOOK AROUND.</span>
+      </footer>
     </div>
-    <dialog id="invite-dialog"><div class="dialog-head"><span>PRIVATE TEST</span></div><h2>Enter the station</h2><p>This private test uses Gemini to interpret your words. Your commands and relevant scene context are sent to Gemini.</p><form id="invite-form"><label for="invite-code">INVITATION CODE</label><input id="invite-code" type="password" autocomplete="off" required /><button class="dialog-action" type="submit">CONTINUE ↗</button></form></dialog>
-    <dialog id="help-dialog"><div class="dialog-head"><span>FIELD GUIDE / 01</span><button class="close" type="button" aria-label="Close help">×</button></div><h2>How to play</h2><p>In Classic mode, the world follows its own rules. Explore, notice details and tell the narrator what you want to do in your own words.</p><p>Try looking around, examining an object, moving in a direction or asking a question. You can also type <strong>HELP</strong>, <strong>INVENTORY</strong> or <strong>RESTART</strong>.</p><p>There is no timer. Your journey notes show what you can see and carry.</p><button class="dialog-action close" type="button">BACK TO THE STORY ↗</button></dialog>
-    <dialog id="restart-dialog"><div class="dialog-head"><span>NEW JOURNEY</span><button class="close" type="button" aria-label="Cancel restart">×</button></div><h2>Start again?</h2><p>Your current journey and transcript will be replaced with a fresh start.</p><div class="dialog-actions"><button class="close secondary" type="button">KEEP PLAYING</button><button id="confirm-restart" class="dialog-action" type="button">START AGAIN ↗</button></div></dialog>
+    <dialog id="invite-dialog">
+      <div class="dialog-head"><span>PRIVATE TEST</span></div>
+      <h2>Enter the station</h2>
+      <p>
+        This private test uses Gemini to interpret your words. Your commands and relevant scene context are
+        sent to Gemini.
+      </p>
+      <form id="invite-form">
+        <label for="invite-code">INVITATION CODE</label
+        ><input id="invite-code" type="password" autocomplete="off" required /><button
+          class="dialog-action"
+          type="submit"
+        >
+          CONTINUE ↗
+        </button>
+      </form>
+    </dialog>
+    <dialog id="help-dialog">
+      <div class="dialog-head">
+        <span>FIELD GUIDE / 01</span><button class="close" type="button" aria-label="Close help">×</button>
+      </div>
+      <h2>How to play</h2>
+      <p>
+        In Classic mode, the world follows its own rules. Explore, notice details and tell the narrator what
+        you want to do in your own words.
+      </p>
+      <p>
+        Try looking around, examining an object, moving in a direction or asking a question. You can also type
+        <strong>HELP</strong>, <strong>INVENTORY</strong> or <strong>RESTART</strong>.
+      </p>
+      <p>There is no timer. Your journey notes show what you can see and carry.</p>
+      <button class="dialog-action close" type="button">BACK TO THE STORY ↗</button>
+    </dialog>
+    <dialog id="restart-dialog">
+      <div class="dialog-head">
+        <span>NEW JOURNEY</span><button class="close" type="button" aria-label="Cancel restart">×</button>
+      </div>
+      <h2>Start again?</h2>
+      <p>Your current journey and transcript will be replaced with a fresh start.</p>
+      <div class="dialog-actions">
+        <button class="close secondary" type="button">KEEP PLAYING</button
+        ><button id="confirm-restart" class="dialog-action" type="button">START AGAIN ↗</button>
+      </div>
+    </dialog>
   </body>
 </html>
-

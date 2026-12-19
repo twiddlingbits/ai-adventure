@@ -2,6 +2,11 @@
   "title": "The Last Tram",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
   "voice": "Dry, observant and helpful. Keep replies short and lead with what just happened.",
+  "banter": {
+    "voice": "An unseen heckler across the ravine. A wry retort, never a helpful attendant.",
+    "prefix": "A distant voice calls back",
+    "fallback": "The valley answers with an unhelpful laugh."
+  },
   "mode": "Classic",
   "startRoom": "waiting-room",
   "rooms": [
@@ -109,6 +114,5 @@
     "start": "Call and board the last tram",
     "arrived": "Board the tram",
     "won": "Journey complete"
-  },
-  "accents": ["The mountain air is cold and still.", "The valley gives every small sound room to travel."]
+  }
 }

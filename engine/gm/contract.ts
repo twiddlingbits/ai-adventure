@@ -38,10 +38,14 @@ export interface InterpretationInput {
 }
 
 export interface NarrationInput {
+  banter?: { voice: string; prefix: string; fallback: string };
+  conversational?: boolean;
   text: string;
   briefing: Briefing;
   consequence: string;
-  accents: string[];
+  action: Verb | Exclude<Proposal['kind'], 'action'>;
+  outcome: 'succeeded' | 'blocked' | 'observed' | 'clarify' | 'cancelled' | 'no_action';
+  facts: { fareHeld: boolean; farePaid: boolean; arrived: boolean; canBoard: boolean };
 }
 
 export interface GameMaster {

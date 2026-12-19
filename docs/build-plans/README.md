@@ -4,7 +4,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
-| 01 | The Last Tram | Plan reviewed, implementation pending | [Plan](01-the-last-tram/PLAN.md) |
+| 01 | The Last Tram | Local playtesting | [Plan](01-the-last-tram/PLAN.md) · [Results so far](01-the-last-tram/RESULTS.md) |
 | 02 | Short cave | Proposed | |
 | 03 | The Hollow That Answers | Proposed | |
 | 04 | Short rescue | Proposed | |

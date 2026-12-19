@@ -1,10 +1,14 @@
 # Architecture rules
 
-Use these rules when planning, reviewing or changing the system. They describe the intended dependencies as the game grows. The starter currently builds the browser and the health handler.
+Use these rules when planning, reviewing or changing the system.
+
+![A turn from the browser through the backend, engine, adventure definition, storage and Game Master](turn.svg)
+
+The backend supplies the adventure, current state and Game Master to the engine. The engine checks the proposed action and computes the outcome. The backend commits the state and reply together and returns a player-visible view. The arrows show how information flows during play. They do not imply that the engine imports the backend or the adventure file.
 
 ## The engine runs on its own
 
-The engine must be able to play an adventure without the website, Turn Zero, a database or a live model. A local test supplies a story, scripted model responses and in-memory state. The hosted backend supplies real services through the same small interfaces.
+The engine must be able to play an adventure without the website, Turn Zero, a database or a live model. An engine test supplies a story, scripted model responses and in-memory state. The local website and hosted backend share a PostgreSQL adapter. Locally the pool connects to a disposable PGlite socket. Hosted verification must still cover network, TLS, pooling and multiple workers.
 
 | Component | Owns | Boundary |
 | --- | --- | --- |
@@ -30,3 +34,9 @@ Run builds from the repository root. [Turn Zero's function routing](https://turn
 Keep `deploy/manifest.json` under version control. Keep generated output out of Git. Verify that packaged imports resolve and the [packaging checks](../../tests/packaging.test.mjs) list exactly the intended routes. Never copy the entire source tree into a release.
 
 Keep component tests near their code. Put cross-component and packaging tests in `tests/`. Add shared build utilities under `scripts/` when the package commands need them.
+
+## Future mobile client
+
+Add `mobile/` alongside `web/` only when native development starts. Both consume the player-facing [turn contract](../../contracts/game.ts) and the same backend. Keep requests and results plain JSON. A client in another language can implement the same protocol. Keep markup, cookies and device-specific behavior out of saved game state and engine code.
+
+The current HTTP endpoint enforces browser origin and session checks. Add a separately authenticated mobile transport when needed, with the same ownership and retry rules. Preserve browser protections. Plan API compatibility for older installed versions then. After linked saves exist, test a web-to-mobile handoff and stale submissions from both clients.

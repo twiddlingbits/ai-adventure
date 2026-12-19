@@ -4,15 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:live": "node --env-file=deploy/.env scripts/dev.mjs --live",
     "check": "tsc --noEmit && tsc -p tsconfig.functions.json --noEmit",
-    "build": "tsc --noEmit && tsc -p tsconfig.functions.json && vite build",
+    "build": "tsc --noEmit && node scripts/package.mjs && vite build",
     "preview": "vite preview",
-    "test": "npm run build && node --test tests/packaging.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs engine/tests/*.test.ts backend/storage/*.test.ts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "@electric-sql/pglite-socket": "0.2.11",
+    "@types/pg": "8.23.1",
     "turnzero": "0.60.53",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
   }
 }

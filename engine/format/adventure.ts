@@ -32,6 +32,7 @@ export interface Adventure {
   title: string;
   premise: string;
   voice: string;
+  banter?: { voice: string; prefix: string; fallback: string };
   mode: 'Classic';
   startRoom: string;
   rooms: Room[];
@@ -40,7 +41,6 @@ export interface Adventure {
   signal: { object: string; threshold: number; unpaid: string; partial: string; arrived: string };
   departure: { object: string; early: string; ending: string };
   objectives: { start: string; arrived: string; won: string };
-  accents: string[];
 }
 
 export function validateAdventure(adventure: Adventure): void {

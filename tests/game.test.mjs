@@ -1,0 +1,185 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { gameHandler } from "../backend/game.ts";
+import { memoryStore } from "../backend/storage/index.ts";
+import { scriptedGM } from "../engine/index.ts";
+import { localDatabase } from "../scripts/local-database.mjs";
+
+const origin = "https://game.example";
+const invite = crypto.randomUUID();
+const start = { action: "start", invite };
+const ready = ["take token", "east", "pay"];
+
+function client(options = {}) {
+  const handle = gameHandler({
+    mode: "live",
+    origin,
+    invitation: invite,
+    master: () => scriptedGM,
+    store: memoryStore(),
+    ...options,
+  });
+  let cookie = "";
+  let game;
+  const command = (text, action = "submit") => ({
+    action,
+    text,
+    requestId: crypto.randomUUID(),
+    runId: game.runId,
+    revision: game.revision,
+  });
+  async function send(body, expected = 200, source = origin) {
+    const response = await handle(
+      new Request(origin + "/api/game", {
+        method: "POST",
+        headers: { origin: source, "content-type": "application/json", cookie },
+        body: JSON.stringify(body),
+      }),
+    );
+    assert.equal(response.status, expected, body.text ?? body.action);
+    if (response.headers.has("set-cookie")) {
+      const header = response.headers.get("set-cookie");
+      assert.match(header, /HttpOnly; SameSite=Strict; .*Secure/);
+      cookie = header.split(";")[0];
+    }
+    const result = await response.json();
+    if (expected === 200) game = result;
+    return result;
+  }
+  async function run(words) {
+    await send(start);
+    for (const text of words) await send(command(text));
+    return game;
+  }
+  return { send, command, run };
+}
+
+test("the migrated PostgreSQL store handles rollback, concurrent reservations and a full game", async t => {
+  const database = await localDatabase();
+  t.after(() => database.close());
+  const { store } = database;
+  await store.update("probe", () => ({ value: { count: 1 }, result: null }));
+  await assert.rejects(store.update("probe", () => { throw new Error("abort transaction"); }), /abort transaction/);
+  assert.deepEqual(await store.update("probe", value => ({ value: null, result: value })), { count: 1 });
+  const charges = await Promise.all([store.reserveCall(1), store.reserveCall(1)]);
+  assert.equal(charges.filter(Boolean).length, 1);
+  const c = client({ store });
+  const initial = await c.run(ready);
+  assert.equal(JSON.stringify(initial).includes("One fare. Two rings."), false);
+  const ring = c.command("ring");
+  const once = await c.send(ring);
+  assert.deepEqual(await c.send(ring), once);
+  await c.send({ ...ring, text: "board" }, 409);
+  const arrived = await c.send(c.command("ring"));
+  assert.equal(arrived.scene.objective, "Board the tram");
+  const board = c.command("board");
+  assert.deepEqual(await c.send(ring), once);
+  const won = await c.send(board);
+  assert.equal(won.scene.won, true);
+  const restart = c.command("", "restart");
+  const reset = await c.send(restart);
+  assert.notEqual(reset.runId, won.runId);
+  assert.deepEqual(reset.transcript, []);
+  assert.deepEqual(await c.send(restart), reset);
+  await c.send(ring, 409);
+});
+
+test("only the loopback development origin can start live play without an invitation", async () => {
+  for (const [address, status] of [
+    ["http://127.0.0.1:5174", 200],
+    ["https://game.example", 401],
+    ["http://127.0.0.1.example:5174", 401],
+  ]) {
+    const handle = gameHandler({ mode: "live", origin: address, master: () => scriptedGM, store: memoryStore() });
+    const open = (source) => handle(new Request(address + "/api/game", {
+      method: "POST",
+      headers: { origin: source, "content-type": "application/json" },
+      body: JSON.stringify({ action: "start" }),
+    }));
+    assert.equal((await open(address)).status, status);
+    assert.equal((await open("https://other.example")).status, 403);
+  }
+});
+
+test("different sessions cannot play one another's games and only admitted calls consume budget", async () => {
+  const store = memoryStore();
+  let paid = 0;
+  const options = {
+    store,
+    maxCalls: 1,
+    master: (reserve) => ({
+      async interpret(input) {
+        await reserve();
+        paid++;
+        return scriptedGM.interpret(input);
+      },
+    }),
+  };
+  const a = client(options),
+    b = client(options);
+  await a.send(start, 403, "https://other.example");
+  await a.send({ action: "start" }, 401);
+  await a.run([]);
+  const take = a.command("take token");
+  await b.send(take, 401);
+  await b.run([]);
+  await b.send(take, 409);
+  assert.equal(paid, 0);
+  assert.equal((await a.send(take)).scene.inventory.length, 1);
+  await b.send(b.command("look"), 429);
+  assert.equal(paid, 1);
+  assert.deepEqual((await b.send(start)).scene.inventory, []);
+});
+
+test("a pending request blocks a second move and cannot overwrite a restart", async () => {
+  const gate = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const c = client({
+    master: () => ({
+      async interpret(input) {
+        started.resolve();
+        await gate.promise;
+        return scriptedGM.interpret(input);
+      },
+    }),
+  });
+  await c.run([]);
+  const early = c.send(c.command("take token"), 409);
+  await started.promise;
+  await c.send(c.command("east"), 503);
+  const replacement = await c.send(c.command("", "restart"));
+  gate.resolve();
+  await early;
+  assert.deepEqual(await c.send(start), replacement);
+});
+
+test("a failed interpretation leaves no action and a lost commit acknowledgement keeps the receipt", async () => {
+  const store = memoryStore();
+  let lost = false,
+    attempts = 0;
+  const c = client({
+    store: {
+      ...store,
+      async update(key, change) {
+        const result = await store.update(key, change);
+        if (!lost && result?.revision === 1) {
+          lost = true;
+          throw new Error("lost acknowledgement");
+        }
+        return result;
+      },
+    },
+    master: () => ({
+      async interpret(input) {
+        return ++attempts === 1 ? {} : scriptedGM.interpret(input);
+      },
+    }),
+  });
+  const initial = await c.run([]);
+  const request = c.command("take token");
+  await c.send(request, 503);
+  assert.deepEqual(await c.send(start), initial);
+  await c.send(request, 503);
+  assert.equal((await c.send(request)).scene.inventory.length, 1);
+  assert.equal(attempts, 2);
+});

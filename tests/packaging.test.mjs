@@ -20,15 +20,15 @@ test("only intended API handlers are packaged as Turn Zero functions", async () 
   const functions = fileURLToPath(new URL("functions/", deploy));
   const files = await readdir(functions, { recursive: true, withFileTypes: true });
   const routes = files
-    .filter(entry => !entry.isDirectory())
-    .map(entry => relative(functions, resolve(entry.parentPath, entry.name)).split(sep).join("/"))
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => relative(functions, resolve(entry.parentPath, entry.name)).split(sep).join("/"))
     .sort();
-  assert.deepEqual(routes, ["api/health.js"]);
+  assert.deepEqual(routes, ["api/game.js", "api/health.js"]);
 });
 
 test("the compiled health endpoint supports GET and HEAD", async () => {
   const { default: health } = await import(new URL("functions/api/health.js", deploy));
-  const request = method => health.fetch(new Request("https://example.test/api/health", { method }));
+  const request = (method) => health.fetch(new Request("https://example.test/api/health", { method }));
   const get = await request("GET");
   assert.equal(get.status, 200);
   assert.deepEqual(await get.json(), { status: "ok" });
@@ -36,4 +36,10 @@ test("the compiled health endpoint supports GET and HEAD", async () => {
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
   assert.equal((await request("POST")).status, 405);
+});
+
+test("the compiled game handler is dormant outside configured development", async () => {
+  const { default: game } = await import(new URL("functions/api/game.js", deploy));
+  const response = await game.fetch(new Request("https://example.test/api/game", { method: "POST" }));
+  assert.equal(response.status, 503);
 });

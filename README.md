@@ -2,7 +2,7 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · The TypeScript starter serves a landing page and a health endpoint. The first playable adventure, *The Last Tram*, is [planned](docs/build-plans/01-the-last-tram/PLAN.md). Gameplay is still to come.
+**Current status** · Play *The Last Tram* locally. The [Step 1 plan](docs/build-plans/01-the-last-tram/PLAN.md) covers a brief Classic adventure set at a mountain station. Hosted play and independent newcomer testing are still pending.
 
 ## Find your way around
 
@@ -17,10 +17,10 @@ AI Adventure reimagines classic text adventures and tabletop role-playing for th
 | [authoring](authoring/) | Guides, templates and tools for adventure creators |
 | [web](web/) | Browser application |
 | [backend](backend/) | HTTP handlers and hosted integrations |
+| [contracts](contracts/) | Player-facing request and response types for the web and future clients |
+| [scripts](scripts/) | Local play, opt-in Gemini evaluations and packaging |
 | [tests](tests/) | Checks that span components and the deployment package |
 | [deploy](deploy/) | Turn Zero manifest and locally generated release files |
-
-The first three directories document their future responsibilities. They contain no game implementation yet.
 
 ## Local development
 
@@ -31,7 +31,15 @@ npm ci
 npm run dev
 ```
 
-Run commands from the repository root. Use `npm run check` for type checks, `npm run build` to build the site and handlers, and `npm test` to build and verify the package. The tests exercise the compiled health handler locally. Both `npm run dev` and `npm run preview` serve only the frontend.
+Open [the local game](http://127.0.0.1:5173/) on the same machine. Try `look` or `examine the notice`. The offline Game Master recognizes a limited set of phrases. Use `help`, `inventory` and `restart` for controls. Both local modes apply the SQL migrations to a temporary PGlite database and use the same PostgreSQL adapter as the hosted handler. Each process has its own database. Restarting the server after backend or adventure changes clears its games.
+
+Run commands from the repository root. Use `npm run check` for type checks and `npm test` for a build and offline tests of the engine, API, storage and package. Neither command calls an AI service. The SQL tests exercise the migration, pool and transaction logic. In-memory doubles simulate lost replies and expired sessions. `npm run preview` serves static files only.
+
+### Optional live Gemini testing
+
+With [local Turn Zero credentials](https://turnzero.ai/cloud/guides/run-your-application-on-your-machine/) provisioned in the ignored `deploy/.env`, run `npm run dev:live`. Open [the local Gemini game](http://127.0.0.1:5174/) on this machine. Anyone with access to this computer can play while it runs. Keep the server on loopback and avoid port forwarding. This mode sends player input, relevant scene facts and recent dialogue through Turn Zero to Gemini and spends account allowance. Its 80-call limit resets when the process restarts.
+
+For a metered, synthetic playtest, run `node --env-file=deploy/.env scripts/playtest.mjs direct`. Other scenarios are `detour`, `agency`, `blocked` and `talk`. A final argument selects `full`, `hybrid` or `selective`. Use `node --env-file=deploy/.env scripts/compare-narrators.mjs` to compare the same five resolved turns across three models. Each run has a separate call limit. These are comparisons of model behavior and speed, with no guarantee of identical wording. Review the results for fairness, clues and repetition before drawing conclusions.
 
 `npm ci` also installs the [Turn Zero CLI](https://turnzero.ai/cloud/concepts/turnzero-command/) at the project's pinned version. After a build, use `npm exec -- turnzero hash --path deploy` to inspect the local package without uploading it. No global installation is needed. Review CLI updates alongside the lockfile.
 
@@ -39,7 +47,7 @@ Run commands from the repository root. Use `npm run check` for type checks, `npm
 
 Turn Zero Cloud hosts the [live site](https://ai-adventure-t9qt7u.ai.host/) and its backend. The [health endpoint](https://ai-adventure-t9qt7u.ai.host/api/health) returns JSON from the [TypeScript handler](backend/functions/api/health.ts).
 
-For a [release](https://turnzero.ai/cloud/getting-started/deploy-an-application/), start with a clean checkout, run `npm ci` and `npm run build`, then check and deploy the contents of `deploy/` through Turn Zero. Submit the full manifest again if it changes. Keep secrets out of Git and the client bundle.
+The tracked manifest still describes the public starter. The game route stays disabled outside a configured development environment. Before [hosting](https://turnzero.ai/cloud/getting-started/deploy-an-application/), follow the [private test plan](docs/build-plans/01-the-last-tram/PLAN.md#5-hosted-testing-and-timeout-protection). A separate development setup needs PostgreSQL, the migration, a secret `TRAM_INVITE` of at least 24 random characters and a positive `TRAM_CALL_LIMIT` of at most 120. The database counter persists across runs. Leave live calls disabled until access checks and storage are verified. Never publish credentials or local settings.
 
 ## Optional Codex integration
 

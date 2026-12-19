@@ -6,6 +6,7 @@ Read [the requirements](GAME_REQUIREMENTS.md), [architecture rules](docs/archite
 
 - Keep `engine/` usable without the website, Turn Zero, a network connection or a live model. The backend supplies external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
 - Keep player-facing code in `web/`, handlers in `backend/functions/` and hosting integrations elsewhere in `backend/`. Keep hidden rules and secrets out of the client bundle. Edit source files, never generated deployment output.
+- Keep `contracts/` limited to the public protocol. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
 - Maintain one implementation across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](docs/build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.
 - When a decision changes a lasting boundary, read the relevant [decision records](docs/decisions/), document the reason in a new numbered record and update the architecture guide and checks together. Link any superseded decision. Avoid records for routine edits.
 - Run `npm run check` and `npm test` after source or build changes. Starting with Step 1, verify the engine independently with local substitutes for external services. Keep that test in the regular test command.

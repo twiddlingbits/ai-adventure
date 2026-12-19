@@ -2,7 +2,7 @@ import { Pool } from "pg";
 import { SESSION_TTL_MS } from "./index.ts";
 import type { Store } from "./index.ts";
 
-export function postgresStore<T>(url: string): Store<T> {
+export function postgresStore<T>(url: string): Store<T> & { close(): Promise<void> } {
   const pool = new Pool({
     connectionString: url,
     max: 1,
@@ -13,6 +13,7 @@ export function postgresStore<T>(url: string): Store<T> {
   pool.on("error", () => {});
 
   return {
+    close: () => pool.end(),
     async update(key, change) {
       // A separate statement avoids retaining locks on other sessions while
       // processing this one. Skip sessions another worker is changing.

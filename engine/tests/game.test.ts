@@ -8,10 +8,71 @@ const adventure: Adventure = JSON.parse(readFileSync(new URL('../../adventures/t
 const route = ['Fish the coin out from under the bench.', 'Head out to the platform.', 'Inspect the box.',
   'Pay with the brass token.', 'Ring the bell twice.', 'Hop aboard.'];
 
+test('an overeager interpreter cannot spend the token for a question, condition or quotation', async () => {
+  const ready = await progress(route.slice(0, 3));
+  const overeager = { interpret: async () => ({ kind: 'action', verb: 'insert', target: adventure.fare.slot }) };
+  for (const words of ['Could I pay?', 'If I paid, what would happen?', 'I say ‘pay’']) {
+    const turn = await play(adventure, ready, words, overeager);
+    assert.deepEqual(turn.state.fare, ready.fare);
+  }
+  assert.equal((await play(adventure, ready, 'Pay now', overeager)).state.fare.kind, 'spent');
+});
+
+test('a different payment method or ambiguous use cannot silently spend the carried fare', async () => {
+  const ready = await progress(['take token', 'east']);
+  const overeager = { interpret: async () => ({ kind: 'action', verb: 'insert', target: adventure.fare.slot, item: adventure.fare.item }) };
+  for (const text of ['Pay with a credit card', 'Pay my fare by check', 'Pay using a watch']) {
+    const turn = await play(adventure, ready, text, overeager);
+    assert.deepEqual(turn.state.fare, ready.fare);
+  }
+  const clarify = await play(adventure, ready, 'Use it', overeager);
+  assert.deepEqual(clarify.state.fare, ready.fare);
+  assert.equal(clarify.state.pending.length, 2);
+  assert.equal((await play(adventure, clarify.state, 'pay', overeager)).state.fare.kind, 'spent');
+  assert.equal((await play(adventure, ready, 'Pay with my coin', overeager)).state.fare.kind, 'spent');
+});
+
 async function progress(commands: string[], game = adventure, state = initialState(game)) {
   for (const command of commands) state = (await play(game, state, command, scriptedGM)).state;
   return state;
 }
+
+test('putting the token down on the platform never pays the fare', async () => {
+  const ready = await progress(['take token', 'east']);
+  for (const text of ['put token on the floor', 'put the coin down', 'place it on the ground']) {
+    const dropped = await play(adventure, ready, text, scriptedGM);
+    assert.equal(dropped.state.fare.kind, 'floor', text);
+    assert.equal((await play(adventure, dropped.state, 'take token', scriptedGM)).state.fare.kind, 'held');
+  }
+});
+
+test('dialogue may use game vocabulary without changing anything', async () => {
+  const line = 'You can pay in compliments when the tram runs on applause!';
+  const turn = await play(adventure, initialState(adventure), 'I shout across the ravine', {
+    ...scriptedGM, async narrate({ outcome }) { return { outcome, spoken: true, line }; },
+  });
+  assert.equal(turn.reply, 'A distant voice calls back, “' + line + '”');
+  assert.deepEqual(turn.state, initialState(adventure));
+});
+
+test('the narrator sees a rejected payment and cannot replace its result with a success', async () => {
+  const ready = await progress(['take token']);
+  const seen: NarrationInput[] = [];
+  const attempt = (answer: unknown) => play(adventure, ready, 'pay now', {
+    ...scriptedGM, async narrate(input) { seen.push(input); return answer; },
+  });
+  const failed = await attempt({ outcome: 'succeeded', line: 'Your fare’s paid. Hop aboard.' });
+  assert.equal(seen[0].action, 'insert');
+  assert.equal(seen[0].outcome, 'blocked');
+  assert.deepEqual(seen[0].facts, { fareHeld: true, farePaid: false, arrived: false, canBoard: false });
+  assert.equal(failed.reply, 'There is nowhere to pay here.');
+  assert.equal(failed.state.fare.kind, 'held');
+  for (const reply of [null, 'Hop aboard!', { outcome: 'blocked', line: 42 }, { outcome: 'blocked', line: 'a'.repeat(181) }]) {
+    assert.equal((await attempt(reply)).reply, failed.reply);
+  }
+  const reaction = await attempt({ outcome: 'blocked', line: 'The bench declines your fare.' });
+  assert.equal(reaction.reply, failed.reply + ' The bench declines your fare.');
+});
 
 test('the local scripted route wins and the opening is reproduced on a fresh run', async () => {
   const initial = initialState(adventure);
@@ -24,7 +85,7 @@ test('the local scripted route wins and the opening is reproduced on a fresh run
   const gm: GameMaster = {
     ...scriptedGM,
     async interpret(input) { inputs.push(input); return scriptedGM.interpret(input); },
-    async narrate(input) { outcomes.push(input); return input.consequence; },
+    async narrate(input) { outcomes.push(input); return { outcome: input.outcome, line: '' }; },
   };
   let state = initial;
   let result;
@@ -42,6 +103,10 @@ test('the local scripted route wins and the opening is reproduced on a fresh run
   assert.doesNotMatch(JSON.stringify(inputs[2].briefing), /One fare\. Two rings\./);
   assert.match(outcomes[2].consequence, /One fare\. Two rings\./);
   assert.deepEqual(outcomes[3].briefing.scene.inventory, []);
+  assert.deepEqual(outcomes.map(turn => turn.outcome), ['succeeded', 'succeeded', 'observed', 'succeeded', 'succeeded', 'succeeded']);
+  assert.deepEqual(outcomes[3].facts, { fareHeld: false, farePaid: true, arrived: false, canBoard: false });
+  assert.equal(outcomes[4].facts.canBoard, true);
+  assert.equal(outcomes[5].facts.canBoard, false);
   assert.equal(outcomes[4].briefing.scene.objective, 'Board the tram');
   assert.deepEqual(await play(adventure, state, 'Go west', gm), { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' });
   assert.equal(inputs.length, 6);
@@ -140,13 +205,13 @@ test('narration keeps the confirmed result when it fails or contradicts the chan
   assert.equal(calls, 1);
   assert.equal(fallback.reply, adventure.fare.accepted);
   assert.deepEqual(fallback.state.fare, { kind: 'spent' });
-  const ring = async (line: string, state: GameState) => play(adventure, state, 'ring', {
-    ...scriptedGM, async narrate({ consequence }) { return `${consequence} ${line}`; },
+  const ring = async (line: string, state: GameState, outcome: string) => play(adventure, state, 'ring', {
+    ...scriptedGM, async narrate() { return { outcome, line }; },
   });
-  const contradiction = await ring('Across the ravine the tram has arrived early.', fallback.state);
+  const contradiction = await ring('Across the ravine the tram has arrived early.', fallback.state, 'blocked');
   assert.equal(contradiction.reply, adventure.signal.partial);
   assert.equal(contradiction.state.rings, 1);
-  const creative = await ring('The wind combs the mist across the ravine.', contradiction.state);
+  const creative = await ring('The wind combs the mist across the ravine.', contradiction.state, 'succeeded');
   assert.match(creative.reply, /wind combs/);
   assert.equal(creative.state.rings, 2);
 });

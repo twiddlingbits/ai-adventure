@@ -29,6 +29,8 @@ AI Adventure brings four pieces together.
 - **The AI Game Master** reads the adventure, understands the player's English, plays the cast and describes the outcome. A Classic adventure stays close to the author's solutions. An Adaptive one gives the Game Master room to accept new approaches and develop side stories.
 - **The reusable game engine** keeps the records. It tells the Game Master what is true right now, checks proposed actions, moves objects and characters, and remembers what happened. The player can leave, return or recover from a disastrous turn without relying on the model to remember the details.
 
+**Web first, with room for a mobile app.** The website must work well on phones from Step 1. A future native mobile app would live alongside the website in this repository and use the same backend, adventures, engine, rules and saves. Keep the turn API independent of browser controls. Clients send intent and display the same player-visible facts. Once account saves are available, a signed-in player should be able to start on the web and later resume in the app at the same turn, with the same inventory and discoveries. Guest saves stay private to their session unless the player links them. Native app development, mobile authentication and cross-client testing belong to a later, separately planned milestone.
+
 The two main sample adventures are a **Classic cave expedition** inspired by Colossal Cave Adventure and a **comic Adaptive dragon rescue**. Build toward them with a tiny playable introduction, *The Last Tram*. A creator should be able to load a story about raising money in Silicon Valley into that same engine without changing the website or writing game code.
 
 ## What the Game Master can decide

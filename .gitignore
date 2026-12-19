@@ -9,3 +9,5 @@ dist/
 .tzteam/
 deploy/functions/
 deploy/lib/
+deploy/package.json
+deploy/migrations/

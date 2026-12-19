@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="846" viewBox="0 0 1200 846" role="img" aria-labelledby="title description">
+  <title id="title">AI Adventure — how a turn works</title>
+  <desc id="description">The browser sends a command through the game API. The backend reserves the turn and supplies the engine with the current state and story. The Game Master interprets the intent. The engine checks the rules and computes the next state. The Game Master narrates the outcome. The backend saves once and returns the visible result.</desc>
+  <defs>
+    <style>
+      text{font-family:'Segoe UI',Arial,sans-serif;fill:#f7f2df}
+      .title{font: bold 38px Georgia,serif}
+      .tag{font: bold 14px Consolas,monospace;letter-spacing:1.4px;fill:#e9cb81}
+      .name{font-size:22px;font-weight:600}
+      .body{font-size:17px;fill:#dae3db}
+      .file{font:15px Consolas,monospace;fill:#9ac9b5}
+      .node{fill:#1c322c;stroke:#4c7364;stroke-width:1.5}
+      .engine{fill:#182d27;stroke:#ddbf78;stroke-width:2}
+      .flow{fill:none;stroke:#e9cb81;stroke-width:2;marker-end:url(#arrow)}
+      .back{fill:none;stroke:#98ceba;stroke-width:2;marker-end:url(#return)}
+      .line{stroke:#456358;stroke-width:1}
+      .example{font:italic 19px Georgia,serif;fill:#f0db9d}
+      .quiet{font-size:15px;fill:#bbcfc6}
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#e9cb81"/></marker>
+    <marker id="return" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#98ceba"/></marker>
+  </defs>
+  <rect width="1200" height="846" rx="14" fill="#101d19"/>
+  <text class="tag" x="40" y="41">AI ADVENTURE   /   THE LAST TRAM</text>
+  <text class="title" x="40" y="90">What happens when you ring the bell?</text>
+  <text class="example" x="1160" y="86" text-anchor="end">“Give it two dings.”</text>
+  <path class="line" d="M40 115H1160"/>
+
+  <rect class="node" x="40" y="145" width="300" height="202" rx="12"/>
+  <text class="tag" x="61" y="177">PLAYER</text>
+  <text class="name" x="61" y="213">Web browser</text>
+  <text class="file" x="61" y="240">web/src/main.ts</text>
+  <text class="body" x="61" y="278">Send the player's words.</text>
+  <text class="body" x="61" y="303">Show the reply, exits, inventory</text>
+  <text class="body" x="61" y="326">and current objective.</text>
+
+  <rect class="node" x="425" y="145" width="350" height="202" rx="12"/>
+  <text class="tag" x="448" y="177">POST /api/game</text>
+  <text class="name" x="448" y="213">Backend</text>
+  <text class="file" x="448" y="240">backend/game.ts</text>
+  <text class="body" x="448" y="278">Check the session and revision.</text>
+  <text class="body" x="448" y="303">Reserve one turn. Save its result</text>
+  <text class="body" x="448" y="326">once, even after a retry.</text>
+
+  <rect class="node" x="860" y="145" width="300" height="202" rx="12"/>
+  <text class="tag" x="882" y="177">PER PLAYTHROUGH</text>
+  <text class="name" x="882" y="213">Game state and history</text>
+  <text class="file" x="882" y="240">backend/storage/</text>
+  <text class="body" x="882" y="278">Local PostgreSQL via PGlite</text>
+  <text class="body" x="882" y="303">PostgreSQL for hosted play</text>
+  <text class="quiet" x="882" y="327">Hosted verification pending</text>
+
+  <path class="flow" d="M340 218H423"/>
+  <path class="flow" d="M858 218H777"/>
+  <path class="back" d="M425 272H342"/>
+  <path class="back" d="M775 272H858"/>
+  <path class="flow" d="M540 347V426"/>
+  <path class="back" d="M660 428V349"/>
+  <text class="quiet" x="525" y="393" text-anchor="end">Command + state</text>
+  <text class="quiet" x="675" y="393">Next state + reply</text>
+
+  <rect class="node" x="40" y="460" width="300" height="235" rx="12"/>
+  <text class="tag" x="61" y="493">AUTHOR</text>
+  <text class="name" x="61" y="530">Adventure definition</text>
+  <text class="file" x="61" y="557">adventures/the-last-tram/</text>
+  <text class="file" x="61" y="577">adventure.json</text>
+  <text class="body" x="61" y="617">Rooms, clues, voice and rules</text>
+  <text class="example" x="61" y="660">“One fare. Two rings.”</text>
+  <path class="flow" d="M340 571H398"/>
+
+  <rect class="engine" x="400" y="428" width="400" height="298" rx="12"/>
+  <text class="tag" x="424" y="462">DETERMINISTIC HARNESS</text>
+  <text class="name" x="424" y="498">Game engine</text>
+  <text class="file" x="424" y="524">engine/index.ts · engine/core/game.ts</text>
+  <path class="line" d="M424 545H776"/>
+  <text class="body" x="424" y="577">1. Describe what the player can see.</text>
+  <text class="body" x="424" y="608">2. Ask what the player meant.</text>
+  <text class="body" x="424" y="639">3. Check the fare and count the rings.</text>
+  <text class="body" x="424" y="670">4. Narrate the verified result or fall</text>
+  <text class="body" x="444" y="694">back to the engine's factual reply.</text>
+
+  <rect class="node" x="860" y="460" width="300" height="235" rx="12"/>
+  <text class="tag" x="882" y="493">INTERPRET + NARRATE</text>
+  <text class="name" x="882" y="530">Game Master</text>
+  <text class="file" x="882" y="557">engine/gm/contract.ts</text>
+  <text class="body" x="882" y="595">Scripted responses offline</text>
+  <text class="body" x="882" y="621">Gemini via Turn Zero live</text>
+  <text class="file" x="882" y="660">backend/ai/gemini.ts</text>
+  <path class="flow" d="M800 557H858"/>
+  <path class="back" d="M860 613H802"/>
+  <path class="line" d="M40 761H1160"/>
+  <text class="tag" x="40" y="806">AFTER PAYMENT</text>
+  <text class="body" x="220" y="806">The tram arrives. The objective becomes “Board the tram.” A retry cannot summon it twice.</text>
+</svg>

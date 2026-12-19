@@ -6,8 +6,8 @@ const commands: [RegExp, Verb][] = [
   [/^(examine|inspect|read|check|look (at|under)|study|x)\b/, 'examine'],
   [/^(board|hop aboard|climb aboard|climb on|get (on|aboard|in)|step (aboard|onto)|embark)\b/, 'board'],
   [/^(take|pick up|grab|get|collect|fish|retrieve|recover)\b/, 'take'],
-  [/^(drop|put down|set down)\b/, 'drop'],
-  [/^(pay|insert|deposit|feed|put|slot|slide)\b/, 'insert'],
+  [/^(drop|put down|set down)\b|^(put|set|place)\b.*\b(down|floor|ground)\b/, 'drop'],
+  [/^(pay|insert|deposit|feed|slot|slide)\b|^put\b.*\b(in|into|inside)\b/, 'insert'],
   [/^(ring|ding|sound)\b|^give\b.*\bdings?\b/, 'ring'],
   [/^(go|head|walk|step|return|move|proceed|enter)\b/, 'move'],
 ];
@@ -16,7 +16,7 @@ function normalized(text: string): string {
   return text.toLowerCase().trim().replace(/[.!?]+$/, '').replace(/^(please|i want to|i'll|i will)\s+/, '');
 }
 
-function mentions(words: string, alias: string): boolean {
+export function mentions(words: string, alias: string): boolean {
   const escaped = alias.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`\\b${escaped}\\b`, 'u').test(words);
 }
@@ -39,7 +39,7 @@ function command(text: string, briefing: Briefing): Action | undefined {
     const named = namedObjects(text, briefing);
     const defaultObject = briefing.objects.find(object => object.actions.includes(verb));
     const reference = /\b(it|that|this)\b/.test(text) ? briefing.objects.find(object => object.id === briefing.focus) : undefined;
-    const implicit = ['insert', 'ring', 'board'].includes(verb) ? defaultObject : undefined;
+    const implicit = ['insert', 'ring', 'board'].includes(verb) || (verb === 'drop' && /\bit\b/.test(text)) ? defaultObject : undefined;
     target = (named.find(object => object.actions.includes(verb)) ?? reference ?? named[0] ?? implicit)?.id;
     if (verb === 'insert') {
       const fare = named.find(object => object.actions.includes('take')) ?? (reference?.actions.includes('take') ? reference : undefined);
@@ -60,6 +60,13 @@ function command(text: string, briefing: Briefing): Action | undefined {
   return { kind: 'action', verb, ...(target && { target }), ...(item && { item }), ...(count !== undefined && { count }) };
 }
 
+export function clarifyUse(text: string, briefing: Briefing): Proposal | undefined {
+  if (!/^use (it|that|this)$/.test(normalized(text))) return;
+  const options = briefing.objects.flatMap(object => object.actions.filter(verb => verb === 'insert' || verb === 'ring')
+    .map((verb): Action => ({ kind: 'action', verb, target: object.id })));
+  if (options.length === 2 || options.length === 3) return { kind: 'clarify', options };
+}
+
 function interpret(text: string, briefing: Briefing): Proposal {
   const words = normalized(text);
   if (/^(cancel|never ?mind|forget it|neither)$/.test(words)) return { kind: 'cancel' };
@@ -70,13 +77,6 @@ function interpret(text: string, briefing: Briefing): Proposal {
     return { kind: 'question', topic, ...(target && { target }) };
   }
   if (/^(i (say|said|already|have|own|paid|rang|boarded|shout)|ignore|pretend)\b/.test(words)) return { kind: 'unsupported' };
-
-  if (/^use (it|that|this)$/.test(words)) {
-    const options = briefing.objects.flatMap(object => object.actions.filter(verb => verb === 'insert' || verb === 'ring')
-      .map((verb): Action => ({ kind: 'action', verb, target: object.id })));
-    if (options.length === 2 || options.length === 3) return { kind: 'clarify', options };
-    return { kind: 'unsupported' };
-  }
 
   const parts = words.split(/\s+(?:and then|then|and)\s+|\s*;\s*/);
   if (parts.length > 1) {
