@@ -1,0 +1,198 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { testAdventure as story } from "../backend/test-adventure.ts";
+import { briefing, initialState, play, scriptedGM } from "../engine/index.ts";
+import { gemini } from "../backend/ai/gemini.ts";
+import { interpretationBriefing, narrationBriefing, serializePrompt } from "../backend/ai/briefing.ts";
+
+const inscription = "One fare. Two rings.";
+const platform = story.rooms.find((r) => r.id === "platform").guidance;
+const ring = story.interactions.find((a) => a.id === "ring").guidance;
+const paid = ["take token", "east", "pay"];
+async function setup(inputs) {
+  let state = initialState(story);
+  for (const text of inputs) state = (await play(story, state, text, scriptedGM)).state;
+  return state;
+}
+
+function recording(t) {
+  const calls = [];
+  let proposal;
+  t.mock.method(globalThis, "fetch", async (_url, request) => {
+    const { contents, generationConfig, systemInstruction } = JSON.parse(request.body);
+    const wire = contents[0].parts[0].text;
+    const prompt = JSON.parse(wire);
+    calls.push({ wire, prompt, generationConfig, system: systemInstruction.parts[0].text });
+    const answer = generationConfig.responseJsonSchema
+      ? proposal
+      : { outcome: prompt.outcome, line: [...prompt.observations, prompt.literal].filter(Boolean).join(" ") };
+    return Response.json({
+      candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(answer) }] } }],
+    });
+  });
+  const run = async (state, text, action, options = {}) => {
+    calls.length = 0;
+    proposal = action;
+    const gm = gemini({
+      gateway: "https://example.invalid",
+      token: "fake",
+      reserve: async () => {},
+      history: [],
+      presentation: "guided",
+      ...options,
+    });
+    const turn = await play(story, state, text, gm);
+    assert.equal(calls.length, 2);
+    return turn;
+  };
+  return { calls, run };
+}
+const sound = { kind: "action", verb: "ring", target: "bell" };
+const examine = (target) => ({ kind: "action", verb: "examine", target });
+
+test("world direction persists while place and interaction guidance follow the actual scene", async (t) => {
+  const { run, calls } = recording(t);
+  assert.ok(platform && ring);
+  const state = await setup(paid);
+  for (const presentation of ["guided", "world"]) {
+    const turn = await run(state, "ring", sound, { presentation });
+    const [before, after] = calls;
+    for (const { wire, prompt } of calls) {
+      assert.equal(prompt.briefing.voice, story.voice);
+      assert.doesNotMatch(wire, /One fare\. Two rings\.|"requires"|"effect"|"counter"|"limit"/);
+    }
+    assert.equal(before.wire.includes(ring), false);
+    assert.equal(after.wire.includes(platform), presentation === "guided");
+    assert.equal(after.wire.includes(ring), presentation === "guided");
+    assert.equal(after.prompt.briefing.actions, undefined);
+    assert.equal(after.prompt.consequence, undefined);
+    assert.match(turn.reply, /once/);
+    assert.equal(turn.state.counters.calls, 1);
+  }
+  await run(state, "look", { kind: "action", verb: "look" });
+  assert.ok(calls[1].wire.includes(platform));
+  assert.ok(!calls[1].wire.includes(ring));
+  await run(state, "west", { kind: "action", verb: "move", target: "west" });
+  assert.equal(calls[1].prompt.briefing.voice, story.voice);
+  assert.ok(!calls[1].wire.includes(platform) && !calls[1].wire.includes(ring));
+});
+
+test("hidden clue, one-time visible cue and exact discovery survive full narration and fallback", async (t) => {
+  const { run, calls } = recording(t);
+  const first = await setup([...paid, "ring"]);
+  const cue = story.objects.find((o) => o.id === "bell").cue.text;
+  const noticed = await run(first, "inspect the bell", examine("bell"));
+  assert.ok(noticed.reply.includes(cue));
+  assert.ok(!calls.some((c) => c.wire.includes(inscription)));
+  assert.deepEqual(noticed.state.cues, ["bell"]);
+  const back = await play(story, noticed.state, "west", scriptedGM);
+  const returned = await play(story, back.state, "east", scriptedGM);
+  const again = await run(returned.state, "inspect the bell", examine("bell"));
+  assert.ok(!again.reply.includes(cue));
+  const read = await run(again.state, "read the box", examine("box"));
+  assert.ok(!calls[0].wire.includes(inscription));
+  assert.equal(calls[1].prompt.literal, inscription);
+  assert.equal(read.reply.split(inscription).length, 2);
+  let failed = 0;
+  const broken = {
+    ...scriptedGM,
+    presentation: "guided",
+    onFallback: () => failed++,
+    narrate: async () => {
+      throw Error("timeout");
+    },
+  };
+  const recovered = await play(story, first, "inspect the bell", broken);
+  assert.ok(recovered.reply.includes(cue));
+  assert.deepEqual(recovered.state, noticed.state);
+  for (const response of [
+    { outcome: "observed", line: "Some faded lettering." },
+    { outcome: "blocked", line: inscription },
+    { outcome: "observed", line: "x".repeat(901) + inscription },
+  ]) {
+    const turn = await play(story, again.state, "read the box", { ...broken, narrate: async () => response });
+    assert.ok(turn.reply.includes(inscription));
+    assert.deepEqual(turn.state, read.state);
+  }
+  assert.equal(failed, 4);
+});
+
+test("three long exchanges cannot crowd out the next command, posture or required literal", async (t) => {
+  const { run, calls } = recording(t);
+  const history = Array.from({ length: 3 }, () => ({ input: '"'.repeat(500), reply: "\\".repeat(900) }));
+  const text = "where am I " + "\\".repeat(488) + "?";
+  assert.equal(text.length, 500);
+  const seated = await setup(["sit on bench"]);
+  const turn = await run(seated, text, { kind: "question", topic: "location" }, { history });
+  for (const { prompt, wire } of calls) {
+    assert.equal(prompt.text, text);
+    assert.ok(prompt.recent.length < 3 && wire.length <= 9000);
+    assert.match(prompt.briefing.here, /sitting|seated/i);
+  }
+  assert.equal(history.length, 3);
+  await run(turn.state, "look", { kind: "action", verb: "look" }, { history });
+  await run(await setup(paid), "read the box", examine("box"), { history });
+  assert.equal(calls[1].prompt.literal, inscription);
+  assert.throws(() => serializePrompt({ text: "x".repeat(9001) }, []), /budget/);
+});
+
+// Content preflight for the bundled test adventure. Exercise both projections
+// before live play, including an escaped command and a full set of discoveries.
+test("each location fits even after every discovery and a long command", async () => {
+  const text = "\u0001".repeat(500);
+  const routes = [
+    [],
+    ["sit on bench"],
+    ["take token", "east"],
+    paid,
+    [...paid, "ring"],
+    [...paid, "ring twice"],
+  ];
+  for (const route of routes) {
+    const state = await setup(route);
+    state.clues = story.objects.filter((o) => o.fact || o.clue).map((o) => o.id);
+    const input = briefing(story, state);
+    input.pending = input.actions.map((a) => ({ kind: "action", verb: a.id, target: a.target }));
+    serializePrompt({ text, briefing: interpretationBriefing(input) }, []);
+    for (const command of ["look", "examine the box", "ring", "pay", "where am I?"]) {
+      let seen;
+      await play(story, { ...state, pending: [] }, command, {
+        ...scriptedGM,
+        presentation: "guided",
+        async narrate(input) {
+          seen = input;
+          return null;
+        },
+      });
+      if (!seen) continue;
+      for (const style of ["baseline", "guided", "world"]) {
+        serializePrompt(narrationBriefing({ ...seen, text }, style), []);
+      }
+    }
+  }
+});
+
+test("full reply stands alone and an invalid narrative cannot repeat a transfer", async () => {
+  const ready = await setup(["take token", "east"]);
+  for (const presentation of ["guided", "world"]) {
+    const line = "Your coin vanishes into the slot. The mechanism clicks free.";
+    const turn = await play(story, ready, "pay", {
+      ...scriptedGM,
+      presentation,
+      narrate: async () => ({ outcome: "succeeded", line }),
+    });
+    assert.equal(turn.reply, line);
+    let attempts = 0;
+    const fallback = await play(story, ready, "pay", {
+      ...scriptedGM,
+      presentation,
+      narrate: async () => {
+        attempts++;
+        return { outcome: "blocked", line };
+      },
+    });
+    assert.equal(attempts, 1);
+    assert.deepEqual(fallback.state, turn.state);
+    assert.match(fallback.reply, /drops out of reach/);
+  }
+});

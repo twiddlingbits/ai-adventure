@@ -2,12 +2,17 @@ import { actionLabel, briefing, narrationFacts, resolve, scene } from './core/ga
 import type { GameState } from './core/game.ts';
 import type { Adventure } from './format/adventure.ts';
 import { validateProposal } from './gm/contract.ts';
-import type { GameMaster } from './gm/contract.ts';
+import type { Action, Briefing, GameMaster, Proposal } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
-import { clarifyUse, mentions, normalized } from './gm/scripted.ts';
+import { clarifyUse, clauses, normalized, placement, requestedCount, transferIntent } from './gm/scripted.ts';
 
-export { initialState, scene } from './core/game.ts';
-export type { GameState } from './core/game.ts';
+export { briefing, initialState, scene } from './core/game.ts';
+export type { GameState, Resolution } from './core/game.ts';
+
+// Resolve a scripted proposal in isolation, without interpreting or narrating it.
+export function resolveProposal(adventure: Adventure, state: GameState, value: unknown) {
+  return resolve(adventure, state, validateProposal(adventure, value));
+}
 export type { Adventure } from './format/adventure.ts';
 export { standard as standardVerbs } from './format/adventure.ts';
 export type {
@@ -20,6 +25,39 @@ export type {
   Scene,
 } from './gm/contract.ts';
 export { scriptedGM } from './gm/scripted.ts';
+
+// Apply these checks before saving choices as well as before executing a move.
+function checkIntent(adventure: Adventure, before: Briefing, proposal: Action, words: string): Action {
+  const { verb, item } = proposal;
+  const excluded = /\b(instead of|rather than|except|not|without)\b/.test(words);
+  if (verb === 'drop') {
+    if (excluded) return { ...proposal, description: words.slice(0, 80) };
+    const intent = transferIntent(words, proposal.target, before);
+    return intent.destination !== 'here' ? { ...proposal, ...intent } : { ...intent, ...proposal };
+  }
+  const interaction = adventure.interactions.find((i) => i.id === verb);
+  if (!interaction) return proposal;
+  const { effect, target } = interaction;
+  if (effect.type === 'advance') {
+    const count = requestedCount(words, proposal.count === undefined);
+    if (count === undefined) return proposal;
+    return Number.isSafeInteger(count) && count > 0
+      ? { ...proposal, count }
+      : { ...proposal, description: words.slice(0, 80) };
+  }
+  if (effect.type !== 'store' || effect.implicit.includes(words)) return proposal;
+
+  const offered = item ?? effect.item;
+  const method = words.match(/\b(?:with|using|by)\s+(.+)$/)?.[1] ?? words;
+  const tail = placement(method, offered, before, before.focus === offered);
+  const receptacle = before.objects.find((o) => o.id === target);
+  const destination = tail?.match(/^(?:in|into|inside|through|to) (?:the )?(.+)$/)?.[1];
+  const explicit =
+    receptacle && [receptacle.name, ...receptacle.aliases].some((name) => name.toLowerCase() === destination);
+  const alternate = excluded || /\b(throw|toss|hurl|fling|send|drop|down)\b/.test(words);
+  if (!alternate && (explicit || (tail === '' && !/^(put|place|set)\b/.test(words)))) return proposal;
+  return { ...proposal, description: (tail || method).slice(0, 80) };
+}
 
 export async function play(
   adventure: Adventure,
@@ -57,17 +95,22 @@ export async function play(
   );
   const before = briefing(adventure, state);
   const choice = selected ?? (choices.length === 1 ? choices[0] : undefined);
-  const interpreted =
-    choice ?? clarifyUse(command, before) ?? (await gm.interpret({ text: command, briefing: before }));
-  let proposal = validateProposal(adventure, interpreted);
+  const local = choice ?? clarifyUse(command, before);
+  const interpreted = local ?? (await gm.interpret({ text: command, briefing: before }));
+  let proposal: Proposal = validateProposal(adventure, interpreted);
   // A legal move is still the wrong move when the player only asked about it.
   // Preserve observation requests, including "What does the inscription say?"
-  const speech = /^(?:i\s+)?(?:say|shout|yell|whisper|quote|tell)\b|^["“‘']/i.test(command);
+  const speech = /^(?:i\s+)?(?:say|said|shout|yell|whisper|quote|tell)\b|^["“‘']/i.test(command);
   const question = /\?$|^(?:if|what if|suppose|could i|would i|can i|should i|is it possible)\b/i.test(command);
-  if (proposal.kind === 'action' && (speech || (question && !['look', 'examine'].includes(proposal.verb)))) {
-    proposal = speech
-      ? { kind: 'unsupported' }
-      : { kind: 'question', topic: 'possibility', target: proposal.verb === 'move' ? undefined : proposal.target };
+  if (speech) proposal = { kind: 'quote' };
+  else if (/^i(?:['’]m| am| have| already| was| sat| stood)\b/i.test(command)) proposal = { kind: 'unsupported' };
+  else if (/^where am i\b/i.test(command)) proposal = { kind: 'question', topic: 'location' };
+  else if (proposal.kind === 'action' && question && !['look', 'examine'].includes(proposal.verb)) {
+    proposal = {
+      kind: 'question',
+      topic: 'possibility',
+      target: proposal.verb === 'move' ? undefined : proposal.target,
+    };
   }
   // Showing that writing exists and reading it are different requests.
   if (
@@ -77,60 +120,31 @@ export async function play(
   ) {
     proposal = { kind: 'question', topic: 'visibility', target: proposal.target };
   }
-  // Only an authored shorthand or a confirmed choice may spend an unnamed item.
-  // For explicit offers, match the named item and destination against the scene.
-  if (!choice && proposal.kind === 'action') {
-    const { verb, item } = proposal;
-    // Dropping an item here is not a substitute for sending it elsewhere.
-    const directed = /\b(?:throw|toss|hurl|fling|over|into|across|off|through|away|beyond)\b/i;
-    const local = /\b(?:here|at my feet|on(?:to)? the (?:floor|ground))\s*[.!]?$/i;
-    if (verb === 'drop' && directed.test(command) && !local.test(command)) {
-      const id = proposal.target;
-      const held = before.objects.find((o) => o.id === id && state.positions[o.id].kind === 'held');
-      if (held) return { state, reply: `You can't send it there. You still have the ${held.name.toLowerCase()}.` };
-    }
-    const interaction = adventure.interactions.find((i) => i.id === verb);
-    // Preserve an explicit repetition when the model identifies the right
-    // action but omits its optional count. Never infer a puzzle threshold.
-    if (interaction?.effect.type === 'advance' && proposal.count === undefined) {
-      const repeat = normalized(command).match(/\b(once|twice|thrice)$/)?.[1];
-      if (repeat) proposal = { ...proposal, count: ['once', 'twice', 'thrice'].indexOf(repeat) + 1 };
-    }
-    if (interaction?.effect.type === 'store') {
-      const effect = interaction.effect;
-      const words = normalized(command);
-      const destination = words.match(/\b(?:into|inside|in|onto)\s+(.+)$/)?.[1];
-      const method = words.match(/\b(?:with|using|by)\s+(.+)$/)?.[1] ?? words;
-      const names = (id: string, phrase: string) =>
-        before.objects.some((o) => o.id === id && [o.name, ...o.aliases].some((alias) => mentions(phrase, alias)));
-      const offered = item ?? effect.item;
-      const grounded = names(offered, method) || (before.focus === offered && /\b(it|this|that)\b/.test(method));
-      if (
-        !effect.implicit.includes(words) &&
-        (!grounded ||
-          /\b(instead of|rather than|except|not)\b/.test(words) ||
-          (destination && !names(interaction.target, destination)))
-      )
-        proposal = { kind: 'unsupported' };
-    }
+  if (!local && proposal.kind === 'action') {
+    proposal = checkIntent(adventure, before, proposal, normalized(command));
+  } else if (!local && proposal.kind === 'clarify') {
+    const words = normalized(command);
+    const parts = clauses(words);
+    const { options } = proposal;
+    proposal = {
+      kind: 'clarify',
+      options: options.map((option, i) =>
+        checkIntent(adventure, before, option, parts.length === options.length ? normalized(parts[i]) : words),
+      ),
+    };
   }
   const turn = resolve(adventure, state, proposal);
-  // A focused status answer already stands alone. A second description adds latency
-  // and can contradict the observation.
-  const verbatim =
-    proposal.kind === 'action' && adventure.interactions.some((a) => a.id === proposal.verb && a.verbatim);
-  if (
-    !gm.narrate ||
-    verbatim ||
-    (proposal.kind === 'question' &&
-      turn.outcome === 'observed' &&
-      proposal.topic !== 'inspect' &&
-      before.objects.some((o) => o.id === proposal.target && o.status))
-  )
+  const baseline = (gm.presentation ?? 'baseline') === 'baseline';
+  if (!gm.narrate || (baseline && turn.direct) || turn.outcome === 'clarify' || turn.outcome === 'cancelled')
     return { state: turn.state, reply: turn.reply };
 
   const after = briefing(adventure, turn.state);
   const reply = await narrate(gm, {
+    request: turn.request,
+    observations: turn.observations,
+    literal: turn.literal,
+    guidance: turn.guidance,
+    direct: turn.direct,
     banter: adventure.banter,
     text: command,
     briefing: after,
@@ -140,7 +154,8 @@ export async function play(
     facts: narrationFacts(before, after),
     conversational:
       proposal.kind === 'unsupported' ||
-      (proposal.kind === 'question' && !proposal.target && proposal.topic !== 'inspect'),
+      proposal.kind === 'quote' ||
+      (proposal.kind === 'question' && turn.outcome === 'no_action'),
   });
   return { state: turn.state, reply };
 }

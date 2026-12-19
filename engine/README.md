@@ -5,3 +5,13 @@ The TypeScript engine takes an adventure definition, current state, player input
 Import `initialState`, `scene` and `play` from `index.ts`. The scripted Game Master covers the local demo's common commands and paraphrases. Run `node --test engine/tests/*.test.ts` from the repository root with Node 24 to exercise both routes and the modified adventure fixture.
 
 The [architecture rules](../docs/architecture/) keep the engine usable in local tests and future authoring tools. Extension work is deferred until [after Step 9](../GAME_REQUIREMENTS.md#appendix-b-adventure-extensions).
+
+## Step 2A.1
+
+Start a fresh run when switching from format 1 to format 2. The loader accepts only the new definition. Old sessions can contain unresolved choices without destination checks, and the rule for a completed counter has changed.
+
+Each game supplies a premise and voice. Add short optional guidance to a room, object or interaction. Keep secrets out of guidance and aliases. Only an examination can expose a protected clue. Use a fixed object with `seat: true` to support sitting. A seated character stays in the same room with the same reach.
+
+An `advance` effect names an observable event such as “The bell rings”. The engine adds the requested count. Use `repeat: "stop"` to disable the action at completion. With `repeat: "continue"`, supply an `after` observation that describes what stays true on later attempts. A failed prerequisite can specify a separate event (a click) and a reason (an empty slot).
+
+Use `resolveProposal(adventure, state, proposal)` to test a ruling independently of the model. It returns the proposed state, observations, event where applicable, required literal, relevant guidance and fallback reply. Keep that state private. For a local drop, name the held target with `method: "drop"` and `destination: "here"`. An unrecognized destination uses `"unknown"` and an optional short description. Descriptions never grant an effect.

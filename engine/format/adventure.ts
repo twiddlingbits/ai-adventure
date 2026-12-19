@@ -1,4 +1,4 @@
-export const standard = ['look', 'examine', 'take', 'drop', 'move'] as const;
+export const standard = ['look', 'examine', 'take', 'drop', 'move', 'sit', 'stand'] as const;
 
 interface Named {
   id: string;
@@ -26,6 +26,7 @@ export interface Room {
   id: string;
   name: string;
   description: string;
+  guidance?: string;
   details: Detail[];
   approach?: string;
   departed?: string;
@@ -36,6 +37,8 @@ export interface AdventureObject extends Named {
   name: string;
   room: string;
   portable?: boolean;
+  seat?: boolean;
+  guidance?: string;
   initialDescription?: string;
   examination: string;
   status?: Detail[];
@@ -50,22 +53,24 @@ export interface Interaction extends Named {
   target: string;
   meaning: string;
   remote: string;
-  verbatim?: boolean;
-  requires: { if: Condition; otherwise: string }[];
+  guidance?: string;
+  requires: { if: Condition; otherwise: string; event?: string }[];
   effect:
     | { type: 'store'; item: string; implicit: string[]; missing: string; rejected: string; success: string }
-    | { type: 'advance'; counter: string; progress: string; complete: string }
+    | ({ type: 'advance'; counter: string; event: string; progress: string; complete: string } & (
+        { repeat: 'stop' } | { repeat: 'continue'; after: string }
+      ))
     | { type: 'finish'; ending: string };
 }
 
 export interface Adventure {
-  formatVersion: 1;
+  formatVersion: 2;
   id: string;
   contentVersion: number;
   title: string;
   premise: string;
   voice: string;
-  banter?: { voice: string; prefix: string; fallback: string };
+  banter?: { voice: string; prefix: string };
   mode: 'Classic';
   startRoom: string;
   rooms: Room[];
@@ -84,8 +89,13 @@ function fields(value: unknown, path: string, names: string) {
   for (const key of Object.keys(value)) check(names.split(' ').includes(key), path + '.' + key, 'unknown field');
 }
 
-function text(value: unknown, path: string) {
+function text(value: unknown, path: string, limit = 500) {
   check(typeof value === 'string' && value.trim(), path, 'expected non-empty text');
+  check(value.length <= limit, path, `expected at most ${limit} characters`);
+}
+
+function guidance(entry: { guidance?: string }, path: string) {
+  if (entry.guidance !== undefined) text(entry.guidance, path + '.guidance', 220);
 }
 
 function list<T>(value: T[], path: string): T[] {
@@ -112,7 +122,7 @@ function index<T extends { id: string }>(values: T[], path: string) {
 }
 
 function aliases(entry: Named, path: string) {
-  list(entry.aliases, path + '.aliases').forEach((alias) => text(alias, path + '.aliases'));
+  list(entry.aliases, path + '.aliases').forEach((alias) => text(alias, path + '.aliases', 80));
 }
 
 export function validateAdventure(a: Adventure): void {
@@ -121,7 +131,7 @@ export function validateAdventure(a: Adventure): void {
     'story',
     'formatVersion id contentVersion title premise voice banter mode startRoom rooms objects counters interactions objectives',
   );
-  check(a.formatVersion === 1, 'formatVersion', 'unsupported format');
+  check(a.formatVersion === 2, 'formatVersion', 'expected format 2');
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
     'contentVersion',
@@ -131,8 +141,8 @@ export function validateAdventure(a: Adventure): void {
   check(a.mode === 'Classic', 'mode', 'expected Classic');
   for (const key of ['title', 'voice', 'premise'] as const) text(a[key], key);
   if (a.banter !== undefined) {
-    fields(a.banter, 'banter', 'voice prefix fallback');
-    for (const key of ['voice', 'prefix', 'fallback'] as const) text(a.banter[key], 'banter.' + key);
+    fields(a.banter, 'banter', 'voice prefix');
+    for (const key of ['voice', 'prefix'] as const) text(a.banter[key], 'banter.' + key);
   }
   const rooms = index(a.rooms, 'rooms');
   const objects = index(a.objects, 'objects');
@@ -176,7 +186,8 @@ export function validateAdventure(a: Adventure): void {
   details(a.objectives.when, 'objectives.when');
   for (const room of rooms.values()) {
     const path = 'rooms.' + room.id;
-    fields(room, path, 'id name description details approach departed routes');
+    fields(room, path, 'id name description details approach departed routes guidance');
+    guidance(room, path);
     text(room.name, path + '.name');
     text(room.description, path + '.description');
     for (const key of ['approach', 'departed'] as const) if (room[key] !== undefined) text(room[key], path + '.' + key);
@@ -191,7 +202,15 @@ export function validateAdventure(a: Adventure): void {
   }
   for (const obj of objects.values()) {
     const path = 'objects.' + obj.id;
-    fields(obj, path, 'id name aliases room portable initialDescription examination status possibility cue clue fact');
+    fields(
+      obj,
+      path,
+      'id name aliases room portable seat initialDescription examination status possibility cue clue fact guidance',
+    );
+    check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
+    guidance(obj, path);
+    check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
+    check(!obj.seat || !obj.portable, path + '.seat', 'expected a fixed seat');
     check(rooms.has(obj.room), path + '.room', 'unknown initial placement');
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
     aliases(obj, path);
@@ -205,19 +224,16 @@ export function validateAdventure(a: Adventure): void {
   }
   for (const action of actions.values()) {
     const path = 'interactions.' + action.id;
-    fields(action, path, 'id label target meaning aliases remote requires effect verbatim');
-    check(
-      action.verbatim === undefined || typeof action.verbatim === 'boolean',
-      path + '.verbatim',
-      'expected boolean',
-    );
+    fields(action, path, 'id label target meaning aliases remote requires effect guidance');
+    guidance(action, path);
     check(!standard.some((verb) => verb === action.id), path, 'reserved action ID');
     check(objects.has(action.target), path + '.target', 'unknown object');
     aliases(action, path);
     for (const key of ['label', 'meaning', 'remote'] as const) text(action[key], path + '.' + key);
     list(action.requires, path + '.requires').forEach((rule, i) => {
       const here = `${path}.requires[${i}]`;
-      fields(rule, here, 'if otherwise');
+      fields(rule, here, 'if otherwise event');
+      if (rule.event !== undefined) text(rule.event, here + '.event');
       condition(rule.if, here + '.if');
       text(rule.otherwise, here + '.otherwise');
     });
@@ -232,7 +248,14 @@ export function validateAdventure(a: Adventure): void {
         for (const key of ['missing', 'rejected', 'success'] as const) text(effect[key], here + '.' + key);
         break;
       case 'advance':
-        fields(effect, here, 'type counter progress complete');
+        check(effect.repeat === 'stop' || effect.repeat === 'continue', here + '.repeat', 'expected stop or continue');
+        fields(
+          effect,
+          here,
+          'type counter event progress complete repeat' + (effect.repeat === 'continue' ? ' after' : ''),
+        );
+        text(effect.event, here + '.event');
+        if (effect.repeat === 'continue') text(effect.after, here + '.after');
         check(counters.has(effect.counter), here + '.counter', 'unknown counter');
         text(effect.progress, here + '.progress');
         text(effect.complete, here + '.complete');

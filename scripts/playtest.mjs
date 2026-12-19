@@ -1,5 +1,5 @@
 // Explicit opt-in. Synthetic play only, never replay player transcripts.
-import { gemini } from "../backend/ai/gemini.ts";
+import { defaultPresentation, gemini } from "../backend/ai/gemini.ts";
 import { initialState, play, scene, scriptedGM } from "../engine/index.ts";
 import story from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 
@@ -7,6 +7,19 @@ import commands from "../adventures/test/the-last-tram/commands.json" with { typ
 const { nine, direct } = commands;
 const routes = {
   nine,
+  continuity: [
+    "I settle on the bench.",
+    "Where am I?",
+    "Take the token.",
+    "East.",
+    "Toss it into the ravine.",
+    "Pay.",
+    "Ring.",
+    "Is the tram moving?",
+    "Ring again.",
+    "Give it one more ding.",
+    "Board.",
+  ],
   clue: [...nine.slice(0, 6), "inspect the bell", "What does that writing say?", ...nine.slice(7)],
   direct,
   detour: [
@@ -42,8 +55,10 @@ const routes = {
   ],
 };
 const route = process.argv[2];
-const path = process.argv[3] ?? "full";
-if (!["full", "hybrid", "selective"].includes(path)) throw new Error("Choose full, hybrid or selective.");
+const path = process.argv[3] ?? defaultPresentation;
+const presentations = ["baseline", "world", "guided"];
+if (![...presentations, "hybrid", "selective"].includes(path))
+  throw new Error("Choose baseline, world, guided, hybrid or selective.");
 if (
   !Object.hasOwn(routes, route) ||
   process.env.APP_ENVIRONMENT !== "local" ||
@@ -51,7 +66,7 @@ if (
   process.env.TURNZERO_CLOUD_GATEWAY_URL !== "https://turnzero.ai"
 ) {
   throw new Error(
-    "Use a provisioned local environment and choose direct, detour, nine, clue, blocked, talk or agency.",
+    "Use a provisioned local environment and choose direct, detour, nine, clue, continuity, blocked, talk or agency.",
   );
 }
 const history = [];
@@ -66,19 +81,20 @@ for (const text of routes[route]) {
       if (++calls > 2 * routes[route].length + 1) throw new Error("Call limit");
     },
     history,
+    presentation: presentations.includes(path) ? path : "baseline",
+    onFallback: () => console.log("fallback", history.length + 1),
     observe: (measurement) => console.log(JSON.stringify(measurement)),
   });
-  const selected =
-    path === "full"
-      ? gm
-      : {
-          interpret: (input) =>
-            path === "selective" &&
-            /^(east|west|go east|take token|drop the token|ring once|read the box)$/i.test(input.text)
-              ? scriptedGM.interpret(input)
-              : gm.interpret(input),
-          narrate: (input) => (input.conversational ? gm.narrate(input) : Promise.resolve(null)),
-        };
+  const selected = presentations.includes(path)
+    ? gm
+    : {
+        interpret: (input) =>
+          path === "selective" &&
+          /^(east|west|go east|take token|drop the token|ring once|read the box)$/i.test(input.text)
+            ? scriptedGM.interpret(input)
+            : gm.interpret(input),
+        narrate: (input) => (input.conversational ? gm.narrate(input) : Promise.resolve(null)),
+      };
   const before = performance.now();
   let turn;
   try {
@@ -94,6 +110,16 @@ for (const text of routes[route]) {
   state = turn.state;
   history.push({ input: text, reply: turn.reply });
   console.log(text, "→", turn.reply);
+  if (route === "continuity") {
+    const n = history.length;
+    if (
+      state.seatedOn !== (n <= 3 ? "bench" : undefined) ||
+      state.positions.token.kind !== (n < 3 ? "initial" : n < 6 ? "held" : "inside") ||
+      state.counters.calls !== (n < 7 ? 0 : n < 9 ? 1 : 2) ||
+      state.clues.includes("box")
+    )
+      throw Error("Unexpected continuity state at turn " + n);
+  }
   if (route === "nine" || route === "clue") {
     const n = history.length;
     const read = route === "clue" && n >= 8;

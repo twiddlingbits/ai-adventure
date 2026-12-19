@@ -6,7 +6,13 @@ import { initialState, play, scriptedGM } from "../engine/index.ts";
 import { TurnError } from "../backend/failure.ts";
 
 function master() {
-  return gemini({ gateway: "https://example.invalid", token: "fake", history: [], reserve: async () => {} });
+  return gemini({
+    presentation: "baseline",
+    gateway: "https://example.invalid",
+    token: "fake",
+    history: [],
+    reserve: async () => {},
+  });
 }
 
 test("gateway failures have safe categories and a failed reaction never repeats a transfer", async (t) => {

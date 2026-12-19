@@ -1,15 +1,14 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "the-last-tram",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "title": "The Last Tram",
   "mode": "Classic",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
-  "voice": "Dry, observant and helpful. Keep replies short and lead with what just happened.",
+  "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
   "banter": {
     "voice": "An unseen heckler across the ravine. A wry retort, never a helpful attendant.",
-    "prefix": "A distant voice calls back",
-    "fallback": "The valley answers with an unhelpful laugh."
+    "prefix": "A distant voice calls back"
   },
   "startRoom": "waiting-room",
   "counters": [
@@ -129,7 +128,8 @@
             "back"
           ]
         }
-      ]
+      ],
+      "guidance": "Keep the drop below the rail and the distance across the gorge tangible. Let small sounds carry."
     }
   ],
   "objects": [
@@ -140,7 +140,9 @@
         "seat"
       ],
       "room": "waiting-room",
-      "examination": "The slats are worn smooth by people waiting for a ride home."
+      "examination": "The slats are worn smooth by people waiting for a ride home.",
+      "seat": true,
+      "guidance": "The wood has been polished smooth by generations of waiting passengers."
     },
     {
       "id": "notice",
@@ -211,7 +213,7 @@
         "mechanism"
       ],
       "room": "platform",
-      "examination": "The bell is fixed beside the signal box. Its handle is cold enough to make you reconsider gloves.",
+      "examination": "A bell hangs beside the signal box. Its brass handle is worn smooth.",
       "cue": {
         "if": [
           {
@@ -222,7 +224,8 @@
           }
         ],
         "text": "A glint catches your eye on the tiny lettering beneath the slot."
-      }
+      },
+      "guidance": "Bring out the chill of the brass handle."
     },
     {
       "id": "tram",
@@ -268,7 +271,8 @@
         "feed",
         "slot",
         "slide",
-        "put"
+        "put",
+        "slip"
       ],
       "remote": "There is nowhere to pay here.",
       "requires": [
@@ -293,7 +297,6 @@
     {
       "id": "ring",
       "label": "ring the bell",
-      "verbatim": true,
       "target": "bell",
       "meaning": "Sound the bell. Count only the strikes requested now.",
       "aliases": [
@@ -301,8 +304,8 @@
         "ding",
         "sound",
         "give it a ding",
-        "give it two dings",
-        "another ding"
+        "another ding",
+        "give it one more ding"
       ],
       "remote": "There is nothing you can ring there.",
       "requires": [
@@ -311,22 +314,20 @@
             "inside": "token",
             "container": "box"
           },
-          "otherwise": "The bell gives a dry click. Beside it, the round brass slot is empty."
-        },
-        {
-          "if": {
-            "complete": "calls",
-            "not": true
-          },
-          "otherwise": "The bell rings. Its echo fades across the ravine. The tram doors stay open."
+          "event": "The bell gives a dry click.",
+          "otherwise": "Beside it, the round brass slot is empty."
         }
       ],
       "effect": {
         "type": "advance",
         "counter": "calls",
-        "progress": "The note fades. Across the gorge, the tram hasn't moved.",
-        "complete": "The tram glides up to the platform and opens its doors."
-      }
+        "progress": "Across the gorge, the tram hasn't moved.",
+        "complete": "The tram glides up to the platform and opens its doors.",
+        "event": "The bell rings",
+        "repeat": "continue",
+        "after": "The tram stays at the platform. Its doors stay open."
+      },
+      "guidance": "Let the valley go quiet after the sound. Leave the traveler to draw conclusions."
     },
     {
       "id": "board",

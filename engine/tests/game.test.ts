@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { initialState, play, scene, scriptedGM } from '../index.ts';
+import { briefing, initialState, play, resolveProposal, scene, scriptedGM } from '../index.ts';
 import type { Adventure, GameMaster, GameState, InterpretationInput, NarrationInput } from '../index.ts';
 
 const adventure: Adventure = JSON.parse(
@@ -162,7 +162,7 @@ test('the narrator sees a rejected payment and cannot replace its result with a 
   assert.equal(seen[0].outcome, 'blocked');
   assert.deepEqual(seen[0].facts.changed, []);
   assert.ok(seen[0].facts.unchanged.includes('inventory: ["Brass token"]'));
-  assert.equal(failed.reply, 'There is nowhere to pay here.');
+  assert.equal(failed.reply, 'There is nowhere to pay here. You still have the brass token.');
   assert.equal(failed.state.positions.token.kind, 'held');
   for (const reply of [
     null,
@@ -225,7 +225,7 @@ test('the local scripted route wins and the opening is reproduced on a fresh run
   );
   assert.ok(outcomes[3].facts.changed.includes('inventory: ["Brass token"] → []'));
   assert.ok(inputs[5].briefing.actions.find((a) => a.id === 'board')?.available);
-  assert.ok(outcomes[4].facts.changed.includes('board the tram: unavailable'));
+  assert.ok(outcomes[4].facts.changed.includes('won: false → true'));
   assert.equal(inputs[5].briefing.scene.objective, 'Board the tram');
   assert.deepEqual(await play(adventure, state, 'Go west', gm), {
     state,
@@ -375,17 +375,16 @@ test('narration keeps the confirmed result when it fails or contradicts the chan
     'The brass token slides into the slot and drops out of reach. The bell mechanism clicks free.',
   );
   assert.deepEqual(fallback.state.positions.token, { kind: 'inside', container: 'box' });
-  const free = structuredClone(adventure);
-  free.interactions.find((a) => a.id === 'ring')!.verbatim = false;
   const ring = async (line: string, state: GameState, outcome: string) =>
-    play(free, state, 'ring', {
+    play(adventure, state, 'ring', {
       ...scriptedGM,
+      presentation: 'world',
       async narrate() {
         return { outcome, line };
       },
     });
   const contradiction = await ring('Across the ravine the tram has arrived early.', fallback.state, 'blocked');
-  assert.equal(contradiction.reply, "The note fades. Across the gorge, the tram hasn't moved.");
+  assert.equal(contradiction.reply, "The bell rings once. Across the gorge, the tram hasn't moved.");
   assert.equal(contradiction.state.counters.calls, 1);
   const creative = await ring('The wind combs the mist across the ravine.', contradiction.state, 'succeeded');
   assert.match(creative.reply, /wind combs/);
@@ -402,6 +401,7 @@ test('renaming items, actions and counters and changing the clue and limit needs
       .replaceAll('Two rings.', 'Three rings.'),
   );
   fixture.counters[0].limit = 3;
+  fixture.voice = 'Dreamy and lyrical.';
   const ready = await progress(['take disc', 'east'], fixture);
   assert.deepEqual(scene(fixture, ready).inventory, ['Pewter disc']);
   const one = await progress(['pay with the disc', 'strike once'], fixture, ready);
@@ -421,6 +421,11 @@ test('renaming items, actions and counters and changing the clue and limit needs
     await progress(['read box', 'pay', 'strike three times'], fixture, ready),
   ]) {
     assert.equal(state.counters.strikes, 3);
+    assert.equal(briefing(fixture, state).voice, 'Dreamy and lyrical.');
+    const extra = resolveProposal(fixture, state, { kind: 'action', verb: 'strike', count: 2 });
+    assert.equal(extra.event?.count, 2);
+    assert.equal(extra.state.counters.strikes, 3);
+    assert.doesNotMatch(extra.reply, /glides/);
     assert.equal((await progress(['hop aboard'], fixture, state)).won, true);
   }
 });
@@ -457,6 +462,14 @@ test('the model sees current status, visits and discovered clues, never hidden c
 
 test('invalid definitions explain which field needs correction before play', () => {
   const cases: [(a: Adventure) => void, RegExp][] = [
+    [(a) => Object.assign(a, { formatVersion: 1 }), /formatVersion/],
+    [(a) => Object.assign(a.interactions[1], { verbatim: true }), /ring.verbatim/],
+    [(a) => Object.assign(a.interactions[1].effect, { repeat: 'always' }), /ring.effect.repeat/],
+    [(a) => Object.assign(a.interactions[1].effect, { after: '' }), /ring.effect.after/],
+    [(a) => Object.assign(a.interactions[1].effect, { event: '' }), /ring.effect.event/],
+    [(a) => Object.assign(a.objects[0], { portable: true }), /bench.seat/],
+    [(a) => Object.assign(a.rooms[1], { guidance: 'x'.repeat(221) }), /platform.guidance/],
+    [(a) => Object.assign(a.objects[1], { examination: 'x'.repeat(501) }), /notice.examination/],
     [
       (a) => {
         a.contentVersion = 0;
@@ -539,7 +552,7 @@ test('seeing an inscription differs from reading it and unrelated speech cannot 
   assert.equal((await progress(['give it two dings'], adventure, noSignal)).counters.calls, 2);
 });
 
-test('an author can keep puzzle feedback exact without filtering model prose', async () => {
+test('baseline gives direct answers to counter attempts and focused questions', async () => {
   const ready = await progress(['take token', 'east', 'pay']);
   let reactions = 0;
   const gm = {
@@ -550,8 +563,307 @@ test('an author can keep puzzle feedback exact without filtering model prose', a
     },
   };
   const first = await play(adventure, ready, 'ring', gm);
-  assert.equal(first.reply, "The note fades. Across the gorge, the tram hasn't moved.");
+  assert.equal(first.reply, "The bell rings once. Across the gorge, the tram hasn't moved.");
   const question = await play(adventure, first.state, 'look arrond, is the tram moving?', gm);
   assert.equal(question.reply, 'The tram is stationary on the far side of the gorge.');
   assert.equal(reactions, 0);
+});
+
+test('observable strikes outlast progress, availability and completion follow the same rules', async () => {
+  const ready = await progress(['take token', 'east']);
+  const paid = await progress(['pay'], adventure, ready);
+  const ring = (state: GameState, count: number, game = adventure) =>
+    resolveProposal(game, state, { kind: 'action', verb: 'ring', target: 'bell', count });
+  const available = (state: GameState, game = adventure) =>
+    briefing(game, state).actions.find((action) => action.id === 'ring')!.available;
+
+  const unpaid = ring(ready, 2);
+  assert.equal(available(ready), false);
+  assert.equal(unpaid.outcome, 'blocked');
+  assert.match(unpaid.reason!, /empty/);
+  assert.equal(unpaid.event?.count, 0);
+  assert.match(unpaid.event!.description, /click/);
+  assert.equal(unpaid.state.counters.calls, 0);
+
+  const first = ring(paid, 1);
+  assert.equal(available(paid), true);
+  assert.equal(first.outcome, 'succeeded');
+  assert.deepEqual(first.event, { count: 1, description: 'The bell rings once.' });
+  assert.match(first.observations[1], /hasn't moved/);
+  assert.equal(first.state.counters.calls, 1);
+  assert.equal(available(first.state), true);
+  const arrived = ring(first.state, 2);
+  assert.equal(arrived.event?.count, 2);
+  assert.match(arrived.reply, /rings twice.*glides up.*opens its doors/);
+  assert.equal(arrived.state.counters.calls, 2);
+  assert.equal(available(arrived.state), true);
+  const extra = ring(arrived.state, 1);
+  assert.equal(extra.outcome, 'succeeded');
+  assert.equal(extra.event?.count, 1);
+  assert.doesNotMatch(extra.reply, /glides up/);
+  assert.match(extra.observations[1], /doors stay open/);
+  assert.deepEqual(extra.state, arrived.state);
+  assert.equal(available(extra.state), true);
+
+  const oneShot = structuredClone(adventure);
+  const effect = oneShot.interactions[1].effect;
+  assert.ok(effect.type === 'advance' && effect.repeat === 'continue');
+  const { after, ...beforeCompletion } = effect;
+  oneShot.interactions[1].effect = { ...beforeCompletion, repeat: 'stop' };
+  initialState(oneShot);
+  assert.equal(available(first.state, oneShot), true);
+  const last = ring(first.state, 1, oneShot);
+  assert.equal(available(last.state, oneShot), false);
+  const again = ring(last.state, 1, oneShot);
+  assert.equal(again.outcome, 'blocked');
+  assert.equal(again.event, undefined);
+  assert.deepEqual(again.state, last.state);
+});
+
+test('guided narration receives only the relevant observations, literal and local direction', async () => {
+  const seen: NarrationInput[] = [];
+  const gm: GameMaster = {
+    ...scriptedGM,
+    presentation: 'guided',
+    async narrate(input) {
+      seen.push(input);
+      throw new Error('Force fallback');
+    },
+  };
+  let state = initialState(adventure);
+  for (const text of [
+    'ring',
+    'sit on bench',
+    'take token',
+    'east',
+    'pay',
+    'ring',
+    'Is the tram moving?',
+    'inspect bell',
+    'read box',
+  ]) {
+    const turn = await play(adventure, state, text, gm);
+    assert.equal(turn.reply, seen.at(-1)!.consequence);
+    state = turn.state;
+  }
+  const [remote, seated, , platform, paid, first, answer, cue, read] = seen;
+  assert.deepEqual(remote.guidance, []);
+  assert.match(seated.briefing.posture!, /sitting.*bench/);
+  assert.deepEqual(platform.guidance, [adventure.rooms[1].guidance]);
+  assert.equal(platform.briefing.posture, undefined);
+  assert.deepEqual(paid.guidance, platform.guidance);
+  assert.equal(first.direct, true);
+  assert.deepEqual(first.guidance, [
+    adventure.rooms[1].guidance,
+    adventure.objects[4].guidance,
+    adventure.interactions[1].guidance,
+  ]);
+  assert.match(first.observations!.join(' '), /bell rings once.*hasn't moved/);
+  assert.equal(answer.direct, true);
+  assert.match(answer.observations![0], /stationary/);
+  assert.match(cue.observations![1], /glint/);
+  assert.match(cue.consequence, /glint/);
+  assert.deepEqual(state.cues, ['bell']);
+  assert.doesNotMatch(JSON.stringify(seen.slice(0, -1)), /One fare|two (rings|dings)|"limit"|"effect"|"requires"/i);
+  assert.equal(read.literal, 'One fare. Two rings.');
+  assert.match(read.consequence, /One fare\. Two rings\./);
+});
+
+test('a local seat survives beyond conversation, pickup and failed travel, and the full route wins', async () => {
+  const initial = initialState(adventure);
+  const seated = await progress(['I settle on the bench.']);
+  assert.deepEqual(seated, { ...initial, seatedOn: 'bench' });
+  assert.deepEqual(await progress(['sit'], adventure, seated), seated);
+  const delayed = await progress(['look', 'inspect sign', 'look', 'examine token', 'go west'], adventure, seated);
+  const where = await play(adventure, delayed, 'Where am I?', scriptedGM);
+  assert.match(where.reply, /sitting.*bench.*waiting room/);
+  assert.deepEqual(scene(adventure, delayed), scene(adventure, initial));
+  const held = await progress(['take the token'], adventure, delayed);
+  assert.equal(held.seatedOn, 'bench');
+  const away = await progress(['east'], adventure, held);
+  assert.equal(away.seatedOn, undefined);
+  assert.equal((await progress(['west'], adventure, away)).seatedOn, undefined);
+  const thrown = await play(adventure, away, 'Toss it into the ravine.', scriptedGM);
+  assert.match(thrown.reply, /can't throw.*still have the brass token/);
+  assert.deepEqual(thrown.state, away);
+  const end = await progress(
+    ['pay', 'ring', 'Is the tram moving?', 'ring again', 'Give it one more ding.', 'board'],
+    adventure,
+    thrown.state,
+  );
+  assert.equal(end.won, true);
+  assert.equal(end.counters.calls, 2);
+  assert.equal((await progress(['stand up'], adventure, seated)).seatedOn, undefined);
+  assert.equal(initialState(adventure).seatedOn, undefined);
+});
+
+test('only reachable authored seats work and a question or claim never seats the player', async () => {
+  const fixture: Adventure = JSON.parse(
+    JSON.stringify(adventure).replaceAll('bench', 'stool').replaceAll('Bench', 'Stool'),
+  );
+  const start = initialState(fixture);
+  const sit = { kind: 'action', verb: 'sit', target: 'stool' };
+  const overkeen = {
+    async interpret() {
+      return sit;
+    },
+  };
+  for (const text of ['Could I sit on the stool?', 'I am already seated', 'I sat on the stool', 'I say “sit”']) {
+    const turn = await play(fixture, start, text, overkeen);
+    assert.equal(turn.state.seatedOn, undefined, text);
+  }
+  const seated = await progress(['sit on stool'], fixture);
+  assert.equal(seated.seatedOn, 'stool');
+  assert.match((await play(fixture, seated, 'where am I?', scriptedGM)).reply, /sitting.*stool/);
+  assert.equal(resolveProposal(fixture, start, { ...sit, target: 'notice' }).outcome, 'blocked');
+  assert.equal(resolveProposal(fixture, await progress(['east'], fixture), sit).outcome, 'blocked');
+});
+
+test('ten independent intent probes and a compound request preserve the intended payment', async () => {
+  const ready = await progress(['take token', 'east']);
+  const spend = [
+    'Pay',
+    'Insert the token',
+    'Slip my coin into the slot',
+    'Feed the box my fare',
+    'I use the edge of my sleeve to slide the token into the slot',
+  ];
+  const keep = [
+    'Could I pay?',
+    'I already paid',
+    'I pay with the moon',
+    'Fling my coin over the railing',
+    'Send the token to Moon Harbor',
+  ];
+  for (const text of [...spend, ...keep]) {
+    const { state } = await play(adventure, ready, text, scriptedGM);
+    assert.equal(state.positions.token.kind, spend.includes(text) ? 'inside' : 'held', text);
+    assert.deepEqual(state.clues, []);
+    assert.equal(state.counters.calls, 0);
+  }
+  const floor = await progress(['drop token here'], adventure, ready);
+  const compound = await play(adventure, floor, 'Pick up the coin and then pay', scriptedGM);
+  assert.match(compound.reply, /1\. take.*2\. pay/);
+  assert.deepEqual(compound.state.positions, floor.positions);
+  assert.equal((await progress(['first'], adventure, compound.state)).positions.token.kind, 'held');
+});
+
+test('method, destination and unmatched context cannot authorize an unrequested transfer', async () => {
+  const ready = await progress(['take token', 'east']);
+  const drop = { kind: 'action', verb: 'drop', target: 'token', method: 'drop', destination: 'here' };
+  for (const override of [
+    { method: 'throw' },
+    { method: 'send' },
+    { destination: 'bench' },
+    { destination: 'box' },
+    { destination: 'unknown' },
+    { description: 'Moon Harbor' },
+  ]) {
+    const result = resolveProposal(adventure, ready, { ...drop, ...override });
+    assert.equal(result.outcome, 'blocked');
+    assert.deepEqual(result.state, ready);
+  }
+  for (const override of [
+    { method: 'invent' },
+    { destination: 'invented' },
+    { description: 'x'.repeat(81) },
+    { description: 3 },
+    { description: '' },
+  ])
+    assert.throws(() => resolveProposal(adventure, ready, { ...drop, ...override }), /invalid interpretation/);
+  const inaccurate = {
+    async interpret() {
+      return drop;
+    },
+  };
+  for (const text of [
+    'Send the token to Moon Harbor',
+    'drop token down the gorge',
+    'fling the token over the railing',
+    'drop the coin on the bench',
+  ]) {
+    const turn = await play(adventure, ready, text, inaccurate);
+    assert.match(turn.reply, /still have the brass token/);
+    assert.deepEqual(turn.state, ready);
+    assert.equal((await progress(['pay'], adventure, turn.state)).positions.token.kind, 'inside');
+  }
+  const uncertain = await play(adventure, ready, 'drop the coin there', inaccurate);
+  assert.match(uncertain.reply, /Where.*\?/);
+  assert.deepEqual(uncertain.state, ready);
+});
+
+test('an alternate placement cannot become payment or a local drop, including after clarification', async () => {
+  const ready = await progress(['I pick up the token', 'east']);
+  assert.equal(ready.positions.token.kind, 'held');
+  const insert = { kind: 'action', verb: 'insert', target: 'box', item: 'token' };
+  const drop = { kind: 'action', verb: 'drop', target: 'token', method: 'drop', destination: 'here' };
+  const inaccurate = (action: unknown) => ({
+    async interpret() {
+      return action;
+    },
+  });
+  for (const text of [
+    'put the token under the bench',
+    'put the coin beside the signal box',
+    'drop the token beneath the railing',
+    'put the coin next to the slot',
+    'pay my fare without the token',
+  ]) {
+    for (const gm of [scriptedGM, inaccurate(insert), inaccurate(drop)]) {
+      const turn = await play(adventure, ready, text, gm);
+      assert.deepEqual(turn.state.positions, ready.positions, text);
+    }
+  }
+  for (const gm of [scriptedGM, inaccurate(drop)]) {
+    const local = await play(adventure, ready, 'I put down the token', gm);
+    assert.deepEqual(local.state.positions.token, { kind: 'floor', room: 'platform' });
+    const picked = await play(adventure, local.state, 'I pick up the coin', scriptedGM);
+    assert.equal(picked.state.positions.token.kind, 'held');
+  }
+  const wrong = await play(adventure, ready, 'I put down the token', inaccurate(insert));
+  assert.equal(wrong.state.positions.token.kind, 'held');
+  for (const [words, option] of [
+    ['pay with a card', insert],
+    ['drop the coin beneath the railing', drop],
+    ['put the coin near the slot', insert],
+  ] as const) {
+    const gm = inaccurate({ kind: 'clarify', options: [option, { kind: 'action', verb: 'ring', target: 'bell' }] });
+    for (const interpreter of [gm, scriptedGM]) {
+      const compound = await play(adventure, ready, words + ' and ring', interpreter);
+      assert.equal(compound.state.pending.length, 2, words);
+      const selected = await play(adventure, compound.state, 'first', scriptedGM);
+      assert.equal(selected.state.positions.token.kind, 'held', words);
+    }
+  }
+  const repeated = await play(
+    adventure,
+    ready,
+    'drop my coin beneath the railing and drop my coin beside the box',
+    inaccurate({ kind: 'clarify', options: [drop, { ...drop, destination: 'box' }] }),
+  );
+  assert.deepEqual(repeated.state.pending, []);
+  assert.equal((await progress(['first'], adventure, repeated.state)).positions.token.kind, 'held');
+});
+
+test('numbers describing other objects cannot override the requested strike count', async () => {
+  const paid = await progress(['get token', 'east', 'pay']);
+  for (const [words, count] of [
+    ['Ring the bell once with 2 hands', 1],
+    ['Ring twice with one hand', 2],
+  ] as const) {
+    const correct = {
+      async interpret() {
+        return { kind: 'action', verb: 'ring', target: 'bell', count };
+      },
+    };
+    for (const gm of [scriptedGM, correct]) {
+      assert.equal((await play(adventure, paid, words, gm)).state.counters.calls, count, words);
+    }
+  }
+  const correct = {
+    async interpret() {
+      return { kind: 'action', verb: 'ring', target: 'bell', count: 2 };
+    },
+  };
+  assert.equal((await play(adventure, paid, 'Give a pair of dings with one hand', correct)).state.counters.calls, 2);
 });

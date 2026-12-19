@@ -26,6 +26,7 @@ interface Receipt {
 }
 
 export interface Session {
+  definition: string;
   runId: string;
   state: GameState;
   transcript: Turn[];
@@ -81,8 +82,25 @@ function parseCommand(value: Record<string, unknown>): Command {
   return { action, runId, revision, requestId, text };
 }
 
+function definition(adventure: Adventure) {
+  return JSON.stringify([adventure.id, adventure.formatVersion, adventure.contentVersion]);
+}
+
+function checkVersion(session: Session, adventure: Adventure) {
+  if (session.definition !== definition(adventure)) {
+    throw new Failure(410, "This test adventure has changed. Reload to start a fresh run.");
+  }
+}
+
 function fresh(adventure: Adventure): Session {
-  return { runId: uuid(), state: initialState(adventure), transcript: [], receipts: [], calls: 0 };
+  return {
+    definition: definition(adventure),
+    runId: uuid(),
+    state: initialState(adventure),
+    transcript: [],
+    receipts: [],
+    calls: 0,
+  };
 }
 
 function view(adventure: Adventure, session: Session, revision = session.transcript.length) {
@@ -122,6 +140,7 @@ async function submit(settings: Settings, key: string, command: Command) {
   // Hold a DB lock only for the reservation and commit, never during inference.
   const reservation = await store.update<Reserved>(key, (current) => {
     if (!current) throw new Failure(401, "Start a new session to continue.");
+    checkVersion(current, adventure);
     const send = (value: Session, revision?: number) => ({
       value,
       result: { ready: view(adventure, value, revision) },
@@ -173,7 +192,13 @@ async function submit(settings: Settings, key: string, command: Command) {
   let phase: "interpretation" | "commit" = "interpretation";
   try {
     const gm = settings.master(reserve, reservation.history);
-    const turn = await play(adventure, reservation.state, command.text, gm);
+    const turn = await play(adventure, reservation.state, command.text, {
+      ...gm,
+      onFallback: () => {
+        diagnostic("narration", "fallback");
+        gm.onFallback?.();
+      },
+    });
     phase = "commit";
     return await store.update(key, (current) => {
       if (current?.pending?.lease !== lease || current.pending.expires <= now()) throw conflict();
@@ -272,6 +297,7 @@ export function gameHandler(settings: Settings) {
         const existing =
           cookie && (await settings.store.update(cookie, (current) => ({ value: current, result: current })));
         if (existing) {
+          checkVersion(existing, adventure);
           result = view(adventure, existing);
         } else {
           if (
@@ -326,6 +352,14 @@ export function gameHandler(settings: Settings) {
           : error instanceof SyntaxError
             ? new Failure(400, "Invalid request.")
             : busy();
+      if (failure.status === 410) {
+        headers.set(
+          "Set-Cookie",
+          sessionCookie +
+            "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" +
+            (settings.origin.startsWith("https:") ? "; Secure" : ""),
+        );
+      }
       return Response.json(
         {
           error: failure.message,

@@ -15,11 +15,15 @@ export interface Action {
   target?: string;
   item?: string;
   count?: number;
+  method?: 'drop' | 'throw' | 'send';
+  destination?: string; // 'here', 'unknown' or an object ID
+  description?: string; // Unmatched player wording, never a reference.
 }
 
 export type Proposal =
   | Action
-  | { kind: 'question'; target?: string; topic?: 'inspect' | 'possibility' | 'general' | 'visibility' }
+  | { kind: 'quote' }
+  | { kind: 'question'; target?: string; topic?: 'inspect' | 'possibility' | 'general' | 'visibility' | 'location' }
   | { kind: 'clarify'; options: Action[] }
   | { kind: 'unsupported' }
   | { kind: 'cancel' };
@@ -29,7 +33,8 @@ export interface Briefing {
   voice: string;
   mode: 'Classic';
   scene: Scene;
-  objects: { id: string; name: string; aliases: string[]; portable: boolean; status?: string }[];
+  posture?: string;
+  objects: { id: string; name: string; aliases: string[]; portable: boolean; seat?: boolean; status?: string }[];
   actions: {
     id: string;
     label: string;
@@ -52,7 +57,12 @@ export interface InterpretationInput {
 }
 
 export interface NarrationInput {
-  banter?: { voice: string; prefix: string; fallback: string };
+  request?: Proposal;
+  observations?: string[];
+  literal?: string;
+  guidance?: string[];
+  direct?: boolean;
+  banter?: { voice: string; prefix: string };
   conversational?: boolean;
   text: string;
   briefing: Briefing;
@@ -63,6 +73,8 @@ export interface NarrationInput {
 }
 
 export interface GameMaster {
+  presentation?: 'baseline' | 'world' | 'guided';
+  onFallback?(): void;
   interpret(input: InterpretationInput): Promise<unknown>;
   narrate?(input: NarrationInput): Promise<unknown>;
 }
@@ -84,8 +96,17 @@ function isAction(a: Adventure, value: unknown): value is Action {
     (value.target === undefined ||
       (value.verb === 'move'
         ? a.rooms.some((room) => room.routes.some((exit) => exit.id === value.target))
-        : value.verb !== 'look' && known(value.target))) &&
-    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count']) &&
+        : value.verb !== 'look' && value.verb !== 'stand' && known(value.target))) &&
+    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count', 'method', 'destination', 'description']) &&
+    (value.method === undefined ||
+      (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&
+    (value.destination === undefined ||
+      ((value.verb === 'drop' || custom?.effect.type === 'store') &&
+        (value.destination === 'here' || value.destination === 'unknown' || known(value.destination)))) &&
+    (value.description === undefined ||
+      (typeof value.description === 'string' &&
+        value.description.trim().length > 0 &&
+        value.description.length <= 80)) &&
     (value.item === undefined || (custom?.effect.type === 'store' && known(value.item))) &&
     (value.count === undefined ||
       (custom?.effect.type === 'advance' &&
@@ -103,7 +124,9 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
         if (
           hasKeys(value, ['kind', 'target', 'topic']) &&
           (value.target === undefined || a.objects.some((object) => object.id === value.target)) &&
-          [undefined, 'inspect', 'possibility', 'general', 'visibility'].includes(value.topic as string | undefined)
+          [undefined, 'inspect', 'possibility', 'general', 'visibility', 'location'].includes(
+            value.topic as string | undefined,
+          )
         ) {
           return value as Proposal;
         }
@@ -116,12 +139,22 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
           value.options.length <= 3 &&
           value.options.every((option): option is Action => isAction(a, option)) &&
           new Set(
-            value.options.map((option) => JSON.stringify([option.verb, option.target, option.item, option.count])),
+            value.options.map((option) =>
+              JSON.stringify([
+                option.verb,
+                option.target,
+                option.item,
+                option.count,
+                option.method,
+                option.destination,
+              ]),
+            ),
           ).size === value.options.length
         ) {
           return { kind: 'clarify', options: value.options };
         }
         break;
+      case 'quote':
       case 'unsupported':
       case 'cancel':
         if (hasKeys(value, ['kind'])) return { kind: value.kind };

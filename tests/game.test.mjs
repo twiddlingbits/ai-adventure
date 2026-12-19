@@ -58,6 +58,42 @@ function client(options = {}) {
   return { send, command, run };
 }
 
+test("outdated test definitions require a fresh run before any new move", async () => {
+  const adventure = structuredClone(testAdventure);
+  const game = client({ adventure });
+  await game.run(["take token"]);
+  adventure.contentVersion++;
+  const result = await game.send(game.command("east"), 410);
+  assert.match(result.error, /fresh run/);
+  const restarted = await game.send(start);
+  assert.equal(restarted.revision, 0);
+  assert.deepEqual(restarted.scene.inventory, []);
+});
+
+test("a retried seated turn and a failed narration produce one saved observable result", async () => {
+  let attempts = 0;
+  const game = client({
+    master: () => ({
+      ...scriptedGM,
+      presentation: "guided",
+      async narrate() {
+        attempts++;
+        throw new Error("timeout");
+      },
+    }),
+  });
+  await game.run([]);
+  const request = game.command("sit on bench");
+  const first = await game.send(request);
+  assert.deepEqual(await game.send(request), first);
+  assert.equal(attempts, 1);
+  assert.match(first.transcript[0].reply, /sit down/i);
+  assert.match((await game.send(game.command("where am I?"))).transcript[1].reply, /bench.*waiting room/i);
+  const reset = await game.send(game.command("", "restart"));
+  assert.equal(reset.revision, 0);
+  assert.doesNotMatch((await game.send(game.command("where am I?"))).transcript[0].reply, /sitting/i);
+});
+
 test("the migrated PostgreSQL store handles rollback, concurrent reservations and a full game", async (t) => {
   const database = await localDatabase();
   t.after(() => database.close());

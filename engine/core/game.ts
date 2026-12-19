@@ -4,6 +4,7 @@ import {
   type AdventureObject,
   type Condition,
   type Detail,
+  type Interaction,
 } from '../format/adventure.ts';
 import type { Action, Briefing, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
 
@@ -19,11 +20,19 @@ export interface GameState {
   cues: string[];
   focus: string | null;
   pending: Action[];
+  seatedOn?: string;
 }
 
-interface Turn {
-  outcome: NarrationInput['outcome'];
+export interface Resolution {
   state: GameState;
+  request: Proposal;
+  outcome: NarrationInput['outcome'];
+  reason?: string;
+  event?: { count: number; description: string };
+  observations: string[];
+  literal?: string;
+  guidance: string[];
+  direct: boolean;
   reply: string;
 }
 
@@ -106,6 +115,23 @@ export function scene(a: Adventure, s: GameState): Scene {
   };
 }
 
+function posture(a: Adventure, s: GameState) {
+  const seat = a.objects.find((o) => o.id === s.seatedOn);
+  return seat && `You're sitting on the ${seat.name.toLowerCase()}.`;
+}
+
+// Availability and attempted actions use the same prerequisites, including after completion.
+function blocked(a: Adventure, s: GameState, action: Interaction) {
+  if (s.won) return { reason: 'Your journey is complete.' };
+  if (!visible(a, s, action.target)) return { reason: action.remote };
+  const failed = action.requires.find((rule) => !holds(a, s, rule.if));
+  if (failed) return { reason: failed.otherwise, event: failed.event };
+  const { effect } = action;
+  if (effect.type === 'store' && s.positions[effect.item].kind !== 'held') return { reason: effect.missing };
+  if (effect.type === 'advance' && effect.repeat === 'stop' && s.counters[effect.counter] === limit(a, effect.counter))
+    return { reason: 'That has already happened.' };
+}
+
 export function briefing(a: Adventure, s: GameState): Briefing {
   const objects = a.objects
     .filter((o) => visible(a, s, o.id))
@@ -114,22 +140,17 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       name: o.name,
       aliases: [...o.aliases],
       portable: !!o.portable,
+      seat: o.seat,
       status: details(a, s, o.status)[0],
     }));
   const actions: Briefing['actions'] = a.interactions.map((action) => {
-    const { id, aliases, label, target, meaning, effect, requires } = action;
+    const { id, aliases, label, target, meaning, effect } = action;
     // Only the public verb vocabulary is needed to reject a remote attempt.
     const local = visible(a, s, target);
-    const available =
-      local &&
-      !s.won &&
-      requires.every((rule) => holds(a, s, rule.if)) &&
-      (effect.type !== 'store' || s.positions[effect.item].kind === 'held') &&
-      (effect.type !== 'advance' || s.counters[effect.counter] < limit(a, effect.counter));
     return {
       id,
       aliases: [...aliases],
-      available,
+      available: !blocked(a, s, action),
       label: local ? label : id,
       meaning: local ? meaning : 'No target here.',
       target: local ? target : undefined,
@@ -141,6 +162,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     voice: a.voice,
     mode: a.mode,
     scene: scene(a, s),
+    posture: posture(a, s),
     objects,
     actions,
     visit: s.visits[s.room],
@@ -164,13 +186,9 @@ export function narrationFacts(before: Briefing, after: Briefing): NarrationInpu
     if (from === to) unchanged.push(`${key}: ${to}`);
     else changed.push(`${key}: ${from} → ${to}`);
   }
-  for (const action of after.actions) {
-    if (!action.target) continue;
-    const list = before.actions.some((b) => b.id === action.id && b.available === action.available)
-      ? unchanged
-      : changed;
-    list.push(`${action.label}: ${action.available ? 'available' : 'unavailable'}`);
-  }
+  if (before.posture !== after.posture)
+    changed.push(`posture: ${before.posture ?? 'standing'} → ${after.posture ?? 'standing'}`);
+  else if (after.posture) unchanged.push(after.posture);
   return { changed, unchanged };
 }
 
@@ -183,33 +201,68 @@ export function actionLabel(a: Adventure, action: Action): string {
   return target ? `${action.verb} the ${target.name.toLowerCase()}` : action.verb;
 }
 
-function examine(a: Adventure, s: GameState, object: AdventureObject): Turn {
-  const cue = object.cue && !s.cues.includes(object.id) && details(a, s, [object.cue])[0];
-  const learned = (object.clue || object.fact) && !s.clues.includes(object.id);
-  return {
-    outcome: 'observed',
-    state: {
-      ...s,
-      focus: object.id,
-      cues: cue ? [...s.cues, object.id] : s.cues,
-      clues: learned ? [...s.clues, object.id] : s.clues,
-    },
-    reply: [details(a, s, object.status)[0] ?? object.examination, object.clue, cue].filter(Boolean).join(' '),
-  };
-}
-
-export function resolve(a: Adventure, previous: GameState, proposal: Proposal): Turn {
+export function resolve(a: Adventure, previous: GameState, proposal: Proposal): Resolution {
   const s: GameState = { ...previous, pending: [] };
   const room = a.rooms.find((r) => r.id === s.room)!;
-  const target = 'target' in proposal ? a.objects.find((o) => o.id === proposal.target) : undefined;
+  const target =
+    'target' in proposal && !(proposal.kind === 'action' && proposal.verb === 'move')
+      ? a.objects.find((o) => o.id === proposal.target)
+      : undefined;
   const nearby = target && visible(a, s, target.id) ? target : undefined;
-  const answer = (outcome: Turn['outcome'], reply: string, changes?: Partial<GameState>): Turn => ({
-    outcome,
-    state: changes ? { ...s, ...changes } : s,
-    reply,
-  });
-  const transfer = (id: string, position: Position) => ({ ...s.positions, [id]: position });
+  const action = proposal.kind === 'action' ? a.interactions.find((i) => i.id === proposal.verb) : undefined;
 
+  function answer(
+    outcome: Resolution['outcome'],
+    facts: string | string[],
+    changes?: Partial<GameState>,
+    extra: Pick<Resolution, 'event' | 'literal' | 'reason'> & { direct?: boolean } = {},
+  ): Resolution {
+    const state = changes ? { ...s, ...changes } : s;
+    const observations = typeof facts === 'string' ? [facts] : facts;
+    const place = a.rooms.find((r) => r.id === state.room)!;
+    const subject = action ? a.objects.find((o) => o.id === action.target) : nearby;
+    const relevant =
+      subject && (!target || subject.id === target.id) && visible(a, state, subject.id) && state.room === s.room;
+    const guidance = [place.guidance, relevant && subject.guidance, relevant && action?.guidance].filter(
+      (note): note is string => Boolean(note),
+    );
+    return {
+      state,
+      request: proposal,
+      outcome,
+      observations,
+      guidance,
+      reason: outcome === 'blocked' ? observations[0] : undefined,
+      direct: action?.effect.type === 'advance',
+      ...extra,
+      reply: [...observations, extra.literal].filter(Boolean).join(' '),
+    };
+  }
+
+  function examine(object: AdventureObject) {
+    const cue = object.cue && !s.cues.includes(object.id) && details(a, s, [object.cue])[0];
+    const learned = (object.clue || object.fact) && !s.clues.includes(object.id);
+    const observations = [details(a, s, object.status)[0] ?? object.examination];
+    if (cue) observations.push(cue);
+    return answer(
+      'observed',
+      observations,
+      {
+        focus: object.id,
+        cues: cue ? [...s.cues, object.id] : s.cues,
+        clues: learned ? [...s.clues, object.id] : s.clues,
+      },
+      { literal: object.clue },
+    );
+  }
+
+  const transfer = (id: string, position: Position) => ({ ...s.positions, [id]: position });
+  const retained = (reason: string, id: string) =>
+    s.positions[id].kind === 'held'
+      ? [reason, `You still have the ${a.objects.find((o) => o.id === id)!.name.toLowerCase()}.`]
+      : [reason];
+
+  if (s.won) return answer('blocked', 'Your journey is complete.');
   switch (proposal.kind) {
     case 'clarify': {
       const options = proposal.options;
@@ -222,39 +275,62 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
       ) {
         return answer('blocked', 'You cannot see that from here.');
       }
+      const labels = options.map((option) => actionLabel(a, option));
+      if (new Set(labels).size !== labels.length)
+        return answer('clarify', 'Which action do you want to try? Please describe just one.');
       return answer(
         'clarify',
-        `Which do you want to try first? ${options.map((opt, i) => `${i + 1}. ${actionLabel(a, opt)}`).join(' · ')}`,
+        `Which do you want to try first? ${labels.map((label, i) => `${i + 1}. ${label}`).join(' · ')}`,
         { pending: options.map((option) => ({ ...option })) },
       );
     }
     case 'cancel':
       return answer('cancelled', 'All right. What do you do?');
+    case 'quote':
     case 'unsupported':
       return answer('no_action', 'An imaginative suggestion. Nothing happens.');
     case 'question': {
+      if (proposal.topic === 'location') {
+        const seat = a.objects.find((o) => o.id === s.seatedOn);
+        const where = seat ? `sitting on the ${seat.name.toLowerCase()} in` : 'in';
+        return answer('observed', `You're ${where} the ${room.name.toLowerCase()}.`, undefined, { direct: true });
+      }
       if (target && !nearby) return answer('blocked', 'You cannot see that from here.');
-      if (proposal.topic === 'inspect' && nearby) return examine(a, s, nearby);
+      if (proposal.topic === 'inspect' && nearby) return examine(nearby);
       const response =
         details(a, s, nearby?.status)[0] ?? (proposal.topic === 'possibility' && details(a, s, nearby?.possibility)[0]);
-      if (response) return answer('observed', response);
+      if (response) return answer('observed', response, undefined, { direct: true });
+      if (proposal.topic === 'possibility' && nearby?.seat)
+        return answer('observed', `You can sit on the ${nearby.name.toLowerCase()}.`, undefined, { direct: true });
       if (proposal.topic === 'inspect') return answer('observed', scene(a, s).description);
       if (nearby && proposal.topic === 'visibility')
         return answer('observed', `You can see the ${nearby.name.toLowerCase()} here.`);
       return answer('no_action', 'You can look around or examine something nearby.');
     }
   }
+  if (proposal.description && proposal.verb !== 'drop' && action?.effect.type !== 'store')
+    return answer('blocked', 'You cannot do that here.');
   switch (proposal.verb) {
     case 'look':
       return answer('observed', scene(a, s).description);
     case 'examine':
-      return nearby ? examine(a, s, nearby) : answer('clarify', 'What do you want to examine here?');
+      return nearby ? examine(nearby) : answer('clarify', 'What do you want to examine here?');
+    case 'sit': {
+      if (!nearby?.seat) return answer('blocked', 'You cannot sit there.');
+      if (s.seatedOn === nearby.id) return answer('observed', posture(a, s)!);
+      return answer('succeeded', `You sit down on the ${nearby.name.toLowerCase()}.`, { seatedOn: nearby.id });
+    }
+    case 'stand':
+      if (!s.seatedOn) return answer('observed', "You're already standing.");
+      delete s.seatedOn;
+      return answer('succeeded', 'You stand up.');
     case 'move': {
       const route = room.routes.find((exit) => exit.id === proposal.target);
       if (!route) return answer('blocked', 'There is no exit that way from here.');
       const visits = { ...s.visits, [route.to]: (s.visits[route.to] ?? 0) + 1 };
+      delete s.seatedOn;
       const next = { ...s, room: route.to, visits, focus: null };
-      return { outcome: 'succeeded', state: next, reply: scene(a, next).description };
+      return answer('succeeded', scene(a, next).description, next);
     }
     case 'take': {
       if (!target) return answer('clarify', 'What do you want to take?');
@@ -270,22 +346,43 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
     }
     case 'drop':
       if (!target || s.positions[target.id].kind !== 'held') return answer('blocked', 'You are not holding that.');
+      if (
+        proposal.method === 'drop' &&
+        proposal.destination === 'unknown' &&
+        /^there$/i.test(proposal.description ?? '')
+      )
+        return answer('clarify', 'Where do you want to put it?');
+      if (proposal.method !== 'drop' || proposal.description || proposal.destination !== 'here')
+        return answer(
+          'blocked',
+          retained(proposal.method === 'throw' ? "You can't throw it there." : "You can't send it there.", target.id),
+        );
       return answer('succeeded', `You drop the ${target.name.toLowerCase()} onto the floor.`, {
         positions: transfer(target.id, { kind: 'floor', room: s.room }),
         focus: target.id,
       });
   }
 
-  const action = a.interactions.find((i) => i.id === proposal.verb)!;
+  if (!action) throw new Error('Unknown action.');
   const { effect, target: focus } = action;
-  if (!visible(a, s, focus)) return answer('blocked', action.remote);
+  const failed = blocked(a, s, action);
+  if (failed) {
+    const observations = effect.type === 'store' ? retained(failed.reason, effect.item) : [failed.reason];
+    if (failed.event) observations.unshift(failed.event);
+    return answer('blocked', observations, undefined, {
+      reason: failed.reason,
+      event: failed.event ? { count: 0, description: failed.event } : undefined,
+    });
+  }
   if (target && target.id !== focus) return answer('blocked', 'You cannot do that there.');
-  const failed = action.requires.find((rule) => !holds(a, s, rule.if));
-  if (failed) return answer('blocked', failed.otherwise, { focus });
   switch (effect.type) {
     case 'store':
-      if (proposal.item && proposal.item !== effect.item) return answer('blocked', effect.rejected);
-      if (s.positions[effect.item].kind !== 'held') return answer('blocked', effect.missing);
+      if (
+        proposal.description ||
+        (proposal.item && proposal.item !== effect.item) ||
+        (proposal.destination && proposal.destination !== focus)
+      )
+        return answer('blocked', retained(effect.rejected, effect.item));
       return answer('succeeded', effect.success, {
         positions: transfer(effect.item, { kind: 'inside', container: focus }),
         focus,
@@ -293,12 +390,21 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
     case 'advance': {
       const old = s.counters[effect.counter];
       const max = limit(a, effect.counter);
-      if (old === max) return answer('blocked', 'That has already happened.');
-      const value = old + Math.min(proposal.count ?? 1, max - old);
-      return answer('succeeded', value === max ? effect.complete : effect.progress, {
-        counters: { ...s.counters, [effect.counter]: value },
-        focus,
-      });
+      const count = proposal.count ?? 1;
+      const value = old + Math.min(count, max - old);
+      // All requested events occur. Only newly reaching the limit fires completion.
+      const description = `${effect.event} ${count === 1 ? 'once' : count === 2 ? 'twice' : count + ' times'}.`;
+      const result =
+        old === max && effect.repeat === 'continue' ? effect.after : value === max ? effect.complete : effect.progress;
+      return answer(
+        'succeeded',
+        [description, result],
+        {
+          counters: { ...s.counters, [effect.counter]: value },
+          focus,
+        },
+        { event: { count, description } },
+      );
     }
     case 'finish':
       return answer('succeeded', effect.ending, { won: true, focus });

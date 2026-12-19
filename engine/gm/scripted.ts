@@ -5,8 +5,10 @@ import type { Action, Briefing, GameMaster, Proposal } from './contract.ts';
 const commands: [RegExp, string][] = [
   [/^(look around|look|l)$/, 'look'],
   [/^(examine|inspect|read|check|look (at|under)|study|x)\b/, 'examine'],
+  [/^(sit|settle|take a seat)\b/, 'sit'],
+  [/^(stand|rise|get up)\b/, 'stand'],
+  [/^(drop|put down|set down|throw|toss|hurl|fling|send)\b|^(put|set|place)\b.*\b(down|floor|ground)\b/, 'drop'],
   [/^(take|pick up|grab|get|collect|fish|retrieve|recover)\b/, 'take'],
-  [/^(drop|put down|set down)\b|^(put|set|place)\b.*\b(down|floor|ground)\b/, 'drop'],
   [/^(go|head|walk|step|return|move|proceed|enter)\b/, 'move'],
 ];
 
@@ -17,29 +19,86 @@ export function normalized(text: string): string {
     .replace(/^(?:okay|ok|funny)[,.!]\s*/, '')
     .replace(/^(?:try to)\s+/, '')
     .replace(/[.!?]+$/, '')
-    .replace(/^(please|i want to|i'll|i will)\s+/, '');
+    .replace(/^please\s+/, '')
+    .replace(/^(i want to|i'll|i will|i)\s+/, '');
 }
 
-export function mentions(words: string, alias: string): boolean {
+function reference(alias: string) {
   const escaped = alias.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`\\b${escaped}\\b`, 'u').test(words);
+  return new RegExp(`\\b${escaped}\\b`, 'u');
+}
+
+function mentions(words: string, alias: string) {
+  return reference(alias).test(words);
 }
 
 function namedObjects(words: string, briefing: Briefing) {
   return briefing.objects.filter((object) => [object.name, ...object.aliases].some((alias) => mentions(words, alias)));
 }
 
+// The destination follows the offered item. Keep an unknown tail instead of
+// treating every unrecognised preposition as permission to transfer.
+export function placement(text: string, item: string | undefined, briefing: Briefing, pronoun: boolean) {
+  const object = briefing.objects.find((o) => o.id === item);
+  if (!object) return;
+  const aliases = [object.name, ...object.aliases];
+  if (pronoun) aliases.push('it', 'this', 'that');
+  for (const alias of aliases) {
+    const match = reference(alias).exec(text);
+    if (match)
+      return text
+        .slice(match.index + match[0].length)
+        .trim()
+        .replace(/(?:^|\s+)please$/, '');
+  }
+}
+
+export function transferIntent(
+  text: string,
+  item: string | undefined,
+  briefing: Briefing,
+): Pick<Action, 'method' | 'destination' | 'description'> {
+  const phrase = placement(text, item, briefing, true);
+  const local = /^(here|at my feet|on(?:to)? (?:the )?(?:floor|ground))$/;
+  const thrown = /\b(throw|toss|hurl|fling)\b/.test(text);
+  const method = /\bsend\b/.test(text) ? 'send' : thrown && !local.test(phrase ?? '') ? 'throw' : 'drop';
+  if (method === 'drop' && (phrase === '' || phrase === 'down' || local.test(phrase ?? '')))
+    return { method, destination: 'here' };
+  const destination = phrase && namedObjects(phrase, briefing)[0];
+  return destination
+    ? { method, destination: destination.id }
+    : { method, destination: 'unknown', description: (phrase || text).slice(0, 80) };
+}
+
+// Numbers describing other things (hands, tools, etc.) are not repetitions.
+export function requestedCount(text: string, shorthand = false) {
+  const adverb = text.match(/\b(once|twice|thrice)\b/)?.[1];
+  if (adverb) return ['once', 'twice', 'thrice'].indexOf(adverb) + 1;
+  const phrase = text.match(/(?:^|\s)(-?\d+(?:\.\d+)?|zero|one|two|three|four|five)(\s+times?\b|$)/);
+  const amount = phrase && (phrase[2] || shorthand) ? phrase[1] : undefined;
+  if (!amount) return;
+  const value = ['zero', 'one', 'two', 'three', 'four', 'five'].indexOf(amount);
+  return value < 0 ? Number(amount) : value;
+}
+
+export function clauses(words: string) {
+  return words.split(/\s+(?:and then|then|and)\s+|\s*;\s*/);
+}
+
 function command(text: string, briefing: Briefing): Action | undefined {
+  const shorthand = text.replace(/\b(?:two|three|four|five|\d+) (\w+)s\b/, 'a $1');
   const route = briefing.routes.find((r) => r.aliases.some((alias) => mentions(text, alias)));
   const standard = commands.find(([pattern]) => pattern.test(text))?.[1];
-  const local = briefing.actions.find((a) => a.aliases.some((alias) => text === alias || text.startsWith(alias + ' ')));
+  const local = briefing.actions.find((a) =>
+    a.aliases.some((alias) => shorthand === alias || text.startsWith(alias + ' ')),
+  );
   const verb =
     standard === 'drop'
       ? standard
       : (local?.id ?? standard ?? (route?.aliases.some((alias) => alias.toLowerCase() === text) ? 'move' : undefined));
   if (!verb) return;
   const action: Action = { kind: 'action', verb };
-  if (verb === 'look') return action;
+  if (verb === 'look' || verb === 'stand') return action;
   if (verb === 'move') return route ? { ...action, target: route.id } : action;
   const named = namedObjects(text, briefing);
   const reference = /\b(it|that|this)\b/.test(text) ? briefing.objects.find((o) => o.id === briefing.focus) : undefined;
@@ -48,6 +107,11 @@ function command(text: string, briefing: Briefing): Action | undefined {
   if (!local || verb !== local.id) {
     const held = briefing.objects.filter((o) => briefing.scene.inventory.includes(o.name));
     const object = target ?? (verb === 'drop' && held.length === 1 && /\bit\b/.test(text) ? held[0] : undefined);
+    if (verb === 'drop') Object.assign(action, transferIntent(text, object?.id, briefing));
+    if (verb === 'sit' && !object && /^(sit|sit down|take a seat)$/.test(text)) {
+      const seats = briefing.objects.filter((o) => o.seat);
+      if (seats.length === 1) return { ...action, target: seats[0].id };
+    }
     return object ? { ...action, target: object.id } : action;
   }
   if (local.target) action.target = local.target;
@@ -56,15 +120,13 @@ function command(text: string, briefing: Briefing): Action | undefined {
     const other = named.find((o) => o.id !== local.target && o.id !== offered?.id);
     if (offered) action.item = offered.id;
     else if (other) action.item = other.id;
-    else if (/\b(with|using|by|into|inside|in)\b/.test(text)) return;
+    else if (/\b(with|using|by|into|inside|in)\b/.test(text)) action.description = text.slice(0, 80);
     if (other && offered) action.target = other.id;
   } else {
     if (named[0]) action.target = named[0].id;
     if (local.argument === 'count') {
-      const numeral = text.match(/(?:^|\s)(-?\d+(?:\.\d+)?)(?:\s|$)/)?.[1];
-      const counts = [['zero'], ['once', 'one'], ['twice', 'two'], ['thrice', 'three'], ['four'], ['five']];
-      const index = counts.findIndex((aliases) => aliases.some((alias) => mentions(text, alias)));
-      const count = numeral ? Number(numeral) : index < 0 ? undefined : index;
+      const countedAlias = shorthand !== text && local.aliases.includes(shorthand);
+      const count = requestedCount(countedAlias ? text.slice(0, text.lastIndexOf(' ')) : text, true);
       if (count !== undefined) {
         if (!Number.isSafeInteger(count) || count < 1) return;
         action.count = count;
@@ -83,18 +145,19 @@ export function clarifyUse(text: string, briefing: Briefing): Proposal | undefin
 }
 
 function interpret(text: string, briefing: Briefing): Proposal {
-  const words = normalized(text);
+  const words = normalized(text).replace(/^use .+? to /, '');
   if (/^(cancel|never ?mind|forget it|neither)$/.test(words)) return { kind: 'cancel' };
 
+  if (/^where am i\b/.test(words)) return { kind: 'question', topic: 'location' };
+  if (/^(say|said|shout|quote|whisper)\b|^["“‘']/.test(words)) return { kind: 'quote' };
   if (text.trim().endsWith('?') || /^(could|can|would|does|do|am|is|if|how|what|which|where|when|why)\b/.test(words)) {
     const target = namedObjects(words, briefing)[0]?.id;
     const topic = /\b(read|say|says|written|look like|examine|inspect)\b/.test(words) ? 'inspect' : 'possibility';
     return { kind: 'question', topic, ...(target && { target }) };
   }
-  if (/^(i (say|said|already|have|own|paid|rang|boarded|shout)|ignore|pretend)\b/.test(words))
-    return { kind: 'unsupported' };
+  if (/^(already|have|own|paid|rang|boarded|ignore|pretend)\b/.test(words)) return { kind: 'unsupported' };
 
-  const parts = words.split(/\s+(?:and then|then|and)\s+|\s*;\s*/);
+  const parts = clauses(words);
   if (parts.length > 1) {
     const options = parts
       .map((part) => command(part, briefing))
