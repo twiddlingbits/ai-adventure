@@ -8,6 +8,7 @@ function present(b: Briefing) {
   const { location, inventory, description, exits, objective } = b.scene;
   return {
     mode: b.mode,
+    playerName: b.playerName,
     world: b.premise,
     voice: b.voice,
     visit: b.visit,

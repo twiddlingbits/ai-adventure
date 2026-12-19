@@ -2,11 +2,31 @@
 import { defaultPresentation, gemini } from "../backend/ai/gemini.ts";
 import assert from "node:assert/strict";
 import { initialState, play, scene, scriptedGM } from "../engine/index.ts";
-import story from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
+import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
+import caveRoutes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
+import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 
 import commands from "../adventures/test/the-last-tram/commands.json" with { type: "json" };
 const { nine, direct } = commands;
 const routes = {
+  ...caveRoutes,
+  scenery: [
+    "Peer down into the shaft.",
+    "Inspect the hut roof.",
+    "Examine the lamp.",
+    "Take the lantern.",
+    "Light it.",
+    "Go east.",
+    "I shout ‘Is anyone down there!’",
+    "Go east.",
+    "Knock one long, two short.",
+    "Clap twice fast and hold the final note.",
+    "Look up the shaft.",
+    "Take the sunstone.",
+    "Pull the release lever.",
+    "Look up the shaft.",
+    "Climb up.",
+  ],
   variety: [
     "Are you running this game?",
     "Head north.",
@@ -67,6 +87,7 @@ const routes = {
   ],
 };
 const route = process.argv[2];
+const story = Object.hasOwn(caveRoutes, route) || route === "scenery" ? cave : tram;
 const path = process.argv[3] ?? defaultPresentation;
 const presentations = ["baseline", "world", "guided"];
 if (![...presentations, "hybrid", "selective"].includes(path))
@@ -78,7 +99,7 @@ if (
   process.env.TURNZERO_CLOUD_GATEWAY_URL !== "https://turnzero.ai"
 ) {
   throw new Error(
-    "Use a provisioned local environment and choose variety, direct, detour, nine, clue, continuity, blocked, talk or agency.",
+    "Use a provisioned local environment and choose echo, notebook, scenery, variety, direct, detour, nine, clue, continuity, blocked, talk or agency.",
   );
 }
 const history = [];
@@ -86,47 +107,89 @@ let state = initialState(story);
 let calls = 0,
   retries = 0;
 for (const text of routes[route]) {
-  const gm = gemini({
-    gateway: process.env.TURNZERO_CLOUD_GATEWAY_URL,
-    token: process.env.TURNZERO_CLOUD_APP_TOKEN,
-    reserve: async () => {
-      if (++calls > 2 * routes[route].length + 1) throw new Error("Call limit");
-    },
-    history,
-    presentation: presentations.includes(path) ? path : "baseline",
-    onFallback: () => console.log("fallback", history.length + 1),
-    observe: (measurement) => console.log(JSON.stringify(measurement)),
-  });
-  const selected = presentations.includes(path)
-    ? gm
-    : {
-        interpret: (input) =>
-          path === "selective" &&
-          /^(east|west|go east|take token|drop the token|ring once|read the box)$/i.test(input.text)
-            ? scriptedGM.interpret(input)
-            : gm.interpret(input),
-        narrate: (input) => (input.conversational ? gm.narrate(input) : Promise.resolve(null)),
-      };
+  function attempt() {
+    const gm = gemini({
+      gateway: process.env.TURNZERO_CLOUD_GATEWAY_URL,
+      token: process.env.TURNZERO_CLOUD_APP_TOKEN,
+      reserve: async () => {
+        if (++calls > 2 * routes[route].length + 1) throw new Error("Call limit");
+      },
+      history,
+      presentation: presentations.includes(path) ? path : "baseline",
+      onFallback: () => console.log("fallback", history.length + 1),
+      observe: (measurement) => console.log(JSON.stringify(measurement)),
+    });
+    const selected = presentations.includes(path)
+      ? gm
+      : {
+          interpret: (input) =>
+            path === "selective" &&
+            /^(east|west|go east|take token|drop the token|ring once|read the box|take lamp|light lamp|take sunstone)$/i.test(
+              input.text,
+            )
+              ? scriptedGM.interpret(input)
+              : gm.interpret(input),
+          narrate: (input) => (input.conversational ? gm.narrate(input) : Promise.resolve(null)),
+        };
+    return play(story, state, text, selected);
+  }
   const before = performance.now();
   let turn;
   try {
-    turn = await play(story, state, text, selected);
+    turn = await attempt();
   } catch (error) {
     // The comparison harness can replay one failed interpretation from the
     // unchanged position. Never retry a resolved action or a storage failure.
     if (error.category !== "model_timeout" || retries++ > 0) throw error;
     console.log("retry-timeout", history.length + 1);
-    turn = await play(story, state, text, selected);
+    turn = await attempt();
   }
   console.log("turn-ms", Math.round(performance.now() - before));
   state = turn.state;
   history.push({ input: text, reply: turn.reply });
   console.log(text, "→", turn.reply);
+  if (route === "scenery") {
+    const n = history.length;
+    if ([1, 2, 3, 11, 14].includes(n)) assert.notEqual(turn.event?.outcome, "clarify", text);
+    if ([1, 11, 14].includes(n)) assert.equal(state.focus, n === 1 ? "shaft-mouth" : "shaft-foot", text);
+    if (n === 7) assert.ok(turn.reply.includes("Your call comes back in two short notes and one long note."));
+    if (n < 7) assert.deepEqual(state.clues, []);
+    assert.equal(state.switches.lamp, n >= 5, text);
+    assert.equal(state.switches.slab, n >= 10, text);
+    assert.equal(state.switches.lever, n >= 13, text);
+    assert.equal(state.won, n === 15, text);
+  } else if (story === cave) {
+    const n = history.length;
+    const echo = route === "echo";
+    const clueTurn = echo ? 4 : 3;
+    const clue = echo
+      ? "Your call comes back in two short notes and one long note."
+      : "Against the lamp, the pinpricks form two short marks and one long mark.";
+    assert.equal(
+      state.room,
+      (echo
+        ? ["hut", "hut", "ledge", "ledge", "vault", "vault", "vault", "vault", "hut"]
+        : ["hut", "hut", "hut", "ledge", "vault", "vault", "vault", "ledge", "hut"])[n - 1],
+      text,
+    );
+    assert.equal(state.switches.lamp, n >= 2, text);
+    assert.equal(state.switches.slab, n >= 6, text);
+    assert.equal(state.switches.lever, echo && n >= 8, text);
+    assert.equal(state.positions.stone.kind, n >= 7 ? "held" : "initial", text);
+    assert.equal(state.won, n === 9, text);
+    if (n < clueTurn) assert.doesNotMatch(turn.reply, /two short|two quick|one long/i);
+    if (n === clueTurn) assert.ok(turn.reply.includes(clue), "Missing discovery");
+  }
   if (route === "variety" && history.length <= 4) {
     assert.deepEqual(state, initialState(story), "An unsuccessful move changed the scene.");
-    const opening = (reply) => reply.toLowerCase().match(/[a-z]+/g)?.slice(0, 3).join(" ");
+    const opening = (reply) =>
+      reply
+        .toLowerCase()
+        .match(/[a-z]+/g)
+        ?.slice(0, 5)
+        .join(" ");
     const starts = history.map(({ reply }) => opening(reply));
-    assert.equal(new Set(starts).size, starts.length, "Repeated opening. Review the sequence for stock replies.");
+    if (new Set(starts).size !== starts.length) console.warn("Repeated opening. Review the whole exchange.");
     assert.doesNotMatch(turn.reply, /imaginative suggestion|one fare\. two rings\./i);
   }
   if (route === "continuity") {

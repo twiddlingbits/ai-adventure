@@ -108,6 +108,12 @@ function details(a: Adventure, s: GameState, entries: Detail[] = []) {
 }
 
 export function scene(a: Adventure, s: GameState): Scene {
+  return project(a, s).scene;
+}
+
+// Give the narrator separate observations, including faint clues. The player's
+// plain-text scene and the fallback use the very same list in the same order.
+function project(a: Adventure, s: GameState) {
   const room = a.rooms.find((r) => r.id === s.room)!;
   const inventory: string[] = [];
   const scenery: string[] = [];
@@ -142,14 +148,16 @@ export function scene(a: Adventure, s: GameState): Scene {
     : s.won && room.departed
       ? [room.departed]
       : [...details(a, s, room.details), ...scenery, room.approach];
-  return {
+  const observations = [light ? room.description : room.dark, ...view].filter((fact): fact is string => !!fact);
+  const scene: Scene = {
     location: room.name,
-    description: [light ? room.description : room.dark, ...view].filter(Boolean).join(' '),
+    description: observations.join(' '),
     exits: routes(a, s).map((route) => route.label),
     inventory,
     objective: s.won ? a.objectives.won : (details(a, s, a.objectives.when)[0] ?? a.objectives.start),
     won: s.won,
   };
+  return { scene, observations };
 }
 
 function posture(a: Adventure, s: GameState) {
@@ -273,7 +281,7 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
     const { fallback, ...metadata } = extra;
     const observations = typeof facts === 'string' ? [facts] : facts;
     if (state.room === previous.room && lit(a, previous) !== lit(a, state))
-      observations.push(scene(a, state).description);
+      observations.push(...project(a, state).observations);
     const place = a.rooms.find((r) => r.id === state.room)!;
     const subject = action ? a.objects.find((o) => o.id === action.target) : nearby;
     const relevant =
@@ -384,7 +392,7 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
       if (response) return answer('observed', response, undefined, { direct: true });
       if (proposal.topic === 'possibility' && nearby?.seat)
         return answer('observed', `You can sit on the ${nearby.name.toLowerCase()}.`, undefined, { direct: true });
-      if (proposal.topic === 'inspect') return answer('observed', scene(a, s).description);
+      if (proposal.topic === 'inspect') return answer('observed', project(a, s).observations);
       if (nearby && proposal.topic === 'visibility')
         return answer('observed', `You can see the ${nearby.name.toLowerCase()} here.`);
       return noAction('You can look around or examine something nearby.');
@@ -394,7 +402,7 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
     return answer('blocked', [], undefined, { reason: 'Unsupported method', fallback: 'You cannot do that here.' });
   switch (proposal.verb) {
     case 'look':
-      return answer('observed', scene(a, s).description);
+      return answer('observed', project(a, s).observations);
     case 'examine':
       return nearby ? examine(nearby) : answer('clarify', 'What do you want to examine here?');
     case 'sit': {
@@ -420,7 +428,7 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
       const finish = a.rooms.find((r) => r.id === next.room)!.finish;
       if (finish && finish.if.every((c) => holds(a, next, c)))
         return answer('succeeded', finish.ending, { ...next, won: true });
-      return answer('succeeded', scene(a, next).description, next);
+      return answer('succeeded', project(a, next).observations, next);
     }
     case 'take': {
       if (!target) return answer('clarify', 'What do you want to take?');

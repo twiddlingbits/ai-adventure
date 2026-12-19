@@ -49,6 +49,10 @@ Cost estimates use reported input and output including thinking, the [Gemini Fla
 
 **Final verification after review fixes.** Reran the ten live intent probes and all five world-voice routes. The probes passed and all five games finished. The 53 turns had a 4.82 s median, no narration fallbacks and one interpretation timeout on a clue inspection. The test driver retried that move from the unchanged state. Its 24.30 s duration includes the retry. The browser asks the player to retry. The timeout remains a real risk.
 
+## Follow-up after owner play
+
+In `fe2e5db` we separated generic offline wording from observable facts, removed an unsolicited instruction on early boarding and let a successful boarding preserve the player's verb. All five live tram routes finished. Two consecutive-failure runs produced different openings but still replaced a leap with a step. Strengthening the general verb instruction improved the next complete non-fallback run. An automated opening check also flagged two different refusals starting with “You can't”. Repeated phrasing is a review signal. Read the replies in context. The follow-up stayed on the same model. Several isolated interpretation batches encountered client timeouts. The subsequent comparison and remaining cave work are tracked in [Step 2B](../02b-short-cave/PLAN.md).
+
 ## Limits and next comparison
 
 The private testing group remains unchanged. No deployment, recurring resource, new tester or public catalog entry. Physical-device, screen-reader, unaided newcomer and hosted checks remain unverified. Ask the owner to compare the new tram before starting the cave. Measure the authoring work the engine saves or creates as the second story is built. The [creator comparison](../../../GAME_REQUIREMENTS.md#authoring-tests) remains a separate product test.

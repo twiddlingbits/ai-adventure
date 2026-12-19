@@ -1,8 +1,10 @@
 // Explicit, metered, synthetic evaluations. Never pass a player's transcript.
 // Use "intent" to isolate interpretation, "writing" for matched, fixed rulings.
 import assert from "node:assert/strict";
+import { advance, fresh, rewind } from "../backend/run.ts";
+import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 import { gemini } from "../backend/ai/gemini.ts";
-import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { play, scriptedGM } from "../engine/index.ts";
 import story from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 
 const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY_URL: gateway } = process.env;
@@ -29,7 +31,8 @@ function master(history, result) {
     history,
     presentation: writing ? treatment : "baseline",
     reserve: async () => {
-      if (++calls > (writing ? 20 : 10)) throw Error("Evaluation limit reached");
+      if (++calls > (writing ? 2 * samples.length : intent.length + 2))
+        throw Error("Evaluation limit reached");
     },
     onFallback: () => {
       result.fallback = true;
@@ -38,15 +41,22 @@ function master(history, result) {
   });
 }
 
-async function setup(commands) {
-  let state = initialState(story);
-  const history = [];
-  for (const input of commands) {
-    const turn = await play(story, state, input, scriptedGM);
-    state = turn.state;
-    history.push({ input, reply: turn.reply });
+async function setup(commands, adventure = story) {
+  let run = fresh(adventure, "Traveler");
+  for (const text of commands) {
+    const command = { text, runId: run.runId, requestId: crypto.randomUUID(), revision: run.revision };
+    run =
+      text === "UNDO"
+        ? rewind(adventure, run, { ...command, action: "undo" })
+        : advance(
+            adventure,
+            run,
+            { ...command, action: "submit" },
+            await play(adventure, run.state, text, scriptedGM),
+          );
+    assert.ok(run);
   }
-  return { state, history };
+  return { state: run.state, history: run.history.map(({ input, reply }) => ({ input, reply })) };
 }
 
 const ready = ["take token", "east"];
@@ -67,6 +77,7 @@ const intent = [
 ];
 
 const action = (verb, target) => ({ kind: "action", verb, target });
+const ledge = ["take lamp", "light lamp", "east"];
 const samples = [
   ["payment", ready, action("insert", "box"), "Pay", "Slip the coin into the slot"],
   ["remote", ["take token"], action("insert"), "Pay", "I'd like to pay here"],
@@ -89,18 +100,32 @@ const samples = [
     "Throw the coin into the ravine",
     "Fling my coin over the railing",
   ],
+  ["leap", arrived, action("board", "tram"), "Leap aboard", "I hop inside"],
+  ["dark", ledge, action("extinguish", "lamp"), "Turn off the lamp", "Douse my light", cave],
+  ["echo", ledge, action("call", "drip"), "Shout", "Call out loudly", cave],
+  ["restored", [...ledge, "shout", "UNDO"], action("look"), "Look", "What is around me?", cave],
   ["talk", [], { kind: "unsupported" }, "Do they take credit cards?", "Will you accept a cheque?"],
 ];
 
 async function checkIntent() {
   const { state, history } = await setup(ready);
+  let retries = 0;
   for (const [text, expected] of intent) {
     const spend = expected === "insert";
     const result = { text, expected };
-    const gm = master(history, result);
     const turn = await play(story, state, text, {
       presentation: "guided",
-      interpret: async (input) => (result.proposal = await gm.interpret(input)),
+      async interpret(input) {
+        try {
+          result.proposal = await master(history, result).interpret(input);
+        } catch (error) {
+          if (error.category !== "model_timeout" || retries >= 2) throw error;
+          result.retry = error.category;
+          retries++;
+          result.proposal = await master(history, result).interpret(input);
+        }
+        return result.proposal;
+      },
       // Capture the checked request and result without another paid call.
       async narrate({ request, outcome, observations }) {
         Object.assign(result, { request, outcome, observations });
@@ -140,8 +165,13 @@ async function checkIntent() {
 }
 
 async function compareWriting() {
-  for (const [name, route, proposal, ...inputs] of samples) {
-    const { state, history } = await setup(route);
+  for (const [name, route, proposal, first, second, adventure = story] of samples) {
+    const inputs = [first, second];
+    const { state, history } = await setup(route, adventure);
+    if (name === "restored") {
+      assert.deepEqual(state.clues, []);
+      assert.equal(history.length, 3);
+    }
     if (name === "talk")
       history.push({
         input: "I shout across the ravine that I've forgotten my fare.",
@@ -151,8 +181,8 @@ async function compareWriting() {
       const result = { name, variant, text, trial, treatment, narrator, fallback: false };
       const gm = master(history, result);
       const interpret = async () => proposal;
-      const expected = await play(story, state, text, { interpret });
-      const actual = await play(story, state, text, { ...gm, interpret });
+      const expected = await play(adventure, state, text, { interpret });
+      const actual = await play(adventure, state, text, { ...gm, interpret });
       assert.deepEqual(actual.state, expected.state);
       console.log(JSON.stringify({ ...result, facts: expected.reply, reply: actual.reply }));
     }

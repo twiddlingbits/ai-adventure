@@ -175,7 +175,7 @@ A dry echo or a short answer also works. Preserve the conversational reference w
 
 ### Step 2. Short cave
 
-Follow the [original Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) for 2A and 2B. Between them, complete the [Step 2A.1 plan](docs/build-plans/02a1-game-master/PLAN.md) added after the tram playtest. This is a new playable checkpoint, distinct from the original plan's internal task numbers. Carry each game's cases forward as [examples for authoring assistants](#how-an-authoring-assistant-tests-a-draft).
+Follow the [original Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) and its [2B execution plan](docs/build-plans/02b-short-cave/PLAN.md). Between 2A and 2B, complete the [Step 2A.1 plan](docs/build-plans/02a1-game-master/PLAN.md) added after the tram playtest. This is a new playable checkpoint, distinct from the original plan's internal task numbers. Carry each game's cases forward as [examples for authoring assistants](#how-an-authoring-assistant-tests-a-draft).
 
 #### 2A. Rebuild the tram
 
@@ -199,9 +199,11 @@ Follow the [original Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) for 2A
 
 #### 2B. Short cave
 
-**Play.** In private testing, choose the tram or the first version of *The Hollow That Answers*. Pick a player name. From the survey hut, take and light a lamp, cross the drip ledge, reproduce the echo in the vault, take the sunstone and return home. The shaft opens a shortcut from the vault to the hut. Use the hut, ledge and vault from Step 3 with a direct passage from ledge to vault. The lamp lasts indefinitely. Omit the oil flask, warnings, flock, pool and optional treasure.
+**Play.** In private testing, choose the tram or the first version of *The Hollow That Answers*. Pick a player name. From the survey hut, take and light a lamp, cross the drip ledge, reproduce the echo in the vault, take the sunstone and return home. The shaft opens a shortcut from the vault to the hut. Use the hut, ledge and vault from Step 3 with a direct passage from ledge to vault. Show the lamp's built-in striker at first sight. Show its current state in the inventory. Let the player inspect both ends of the shaft before and after opening it. The lamp lasts indefinitely. Omit the oil flask, warnings, flock, pool and optional treasure.
 
 **Add** a catalog, layered descriptions, lighting, object interactions, a strict sound puzzle and a two-sided shortcut. Reveal the notebook's rhythm when held to the lamp. Introduce turn history, versioned saves, same-browser resume, a safe checkpoint and undo. Extract a minimal template and format notes from the two games.
+
+**Save and return.** Keep separate guest runs per selected adventure. Before replacing one, show which story will change and ask for confirmation. The most recent action or new discovery is undoable, including its clarification. Ordinary questions, controls, unsuccessful attempts and plain looks leave that undo point available. Keep the opening as a safe point and refresh it immediately before victory. Rewind facts and recent dialogue together, reject late results and keep the server revision increasing. A retry may recover its original result only on the same branch. Long runs must remain playable as older entries leave the visible transcript.
 
 **Test reuse.** Repeat the 2A and 2A.1 checks, including posture through resume and undo. Extend the narration evaluation to both games with darkness, discovery and restoration. Compare Gemini writing the whole reply against the Step 1 narration baseline using [A6](#a6-testing-the-game-master). Then use a small [flashlight fixture](#independent-object-state) to test inserting an item and switching a light on as separate actions with no new engine code. This is a test of the format. Keep the cave's lamp and the two playable games as designed.
 
@@ -211,7 +213,7 @@ Follow the [original Step 2 plan](docs/build-plans/02-short-cave/PLAN.md) for 2A
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. Warnings are literal. The choice is whether to risk the last of your light for one more treasure.
 
-**Opening.** “A brass lamp hangs outside the survey hut. The last surveyor has chalked two notes on the door. BRING BACK THE SUNSTONE. Below that, in considerably larger letters, DO NOT LET THE THINGS DOWN THERE HEAR YOU.”
+**Opening.** “A brass lamp with a built-in flint striker hangs outside the survey hut. The last surveyor has chalked two notes on the door. BRING BACK THE SUNSTONE. Below that, in considerably larger letters, DO NOT LET THE THINGS DOWN THERE HEAR YOU.”
 
 **Goal.** Bring the sunstone back to daylight. Recovering the silver cricket as well earns a better ending. The player knows from the start that the second treasure is optional.
 

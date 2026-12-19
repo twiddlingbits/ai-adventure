@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { testAdventure as story } from "../backend/test-adventure.ts";
+import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 import { briefing, initialState, play, scriptedGM } from "../engine/index.ts";
 import { gemini } from "../backend/ai/gemini.ts";
 import { interpretationBriefing, narrationBriefing, serializePrompt } from "../backend/ai/briefing.ts";
@@ -15,7 +16,7 @@ async function setup(inputs) {
   return state;
 }
 
-function recording(t) {
+function recording(t, adventure = story) {
   const calls = [];
   let proposal;
   t.mock.method(globalThis, "fetch", async (_url, request) => {
@@ -41,7 +42,7 @@ function recording(t) {
       presentation: "guided",
       ...options,
     });
-    const turn = await play(story, state, text, gm);
+    const turn = await play(adventure, state, text, gm);
     assert.equal(calls.length, 2);
     return turn;
   };
@@ -49,6 +50,89 @@ function recording(t) {
 }
 const sound = { kind: "action", verb: "ring", target: "bell" };
 const examine = (target) => ({ kind: "action", verb: "examine", target });
+
+test("cave scenery, sound and visibility reach the Game Master as distinct facts", async (t) => {
+  const { run, calls } = recording(t, cave);
+  const start = initialState(cave);
+  await run(start, "look", { kind: "action", verb: "look" });
+  const first = calls[1].prompt.observations;
+  assert.ok(first.some((fact) => /built-in flint striker/.test(fact)));
+  assert.equal(first.join(" "), briefing(cave, start).scene.description);
+  const shaft = await run(start, "peer into the shaft", examine("shaft-mouth"));
+  assert.match(shaft.reply, /bars/i);
+  assert.equal(shaft.state.room, start.room);
+  await run(start, "inspect the roof", { kind: "question", topic: "general" });
+  assert.match(calls[1].prompt.briefing.here, /roof/);
+  assert.equal(calls[1].prompt.outcome, "no_action");
+  let state = start;
+  for (const command of ["take notebook", "take lamp", "light lamp", "east"]) {
+    state = (await play(cave, state, command, scriptedGM)).state;
+  }
+  await run(state, "look", { kind: "action", verb: "look" });
+  assert.deepEqual(
+    calls[1].prompt.observations.filter((f) => f.includes("louder")),
+    ["A drip lands far below and comes back a little louder."],
+  );
+  for (const words of ["I shout “Is anybody there!”", "I shout I'm here"]) {
+    const heard = await run(state, words, { kind: "action", verb: "call", target: "drip" });
+    assert.match(heard.reply, /two short notes/);
+  }
+  const quoted = await run(state, "I say ‘shout’", { kind: "action", verb: "call", target: "drip" });
+  assert.deepEqual(quoted.state, state);
+  const dark = await play(cave, state, "extinguish lamp", scriptedGM);
+  await run(dark.state, "hold the notebook to the lamp", {
+    kind: "action",
+    verb: "backlight",
+    target: "notebook",
+  });
+  assert.deepEqual(calls[1].prompt.observations, ["The lamp is out."]);
+  assert.doesNotMatch(calls[1].wire, /pinpricks|two short/);
+});
+
+test("only a performed sequence requires a transcription and the schema never supplies the solution", async (t) => {
+  const { run, calls } = recording(t, cave);
+  let state = initialState(cave);
+  for (const command of ["take lamp", "light lamp", "east", "east"]) {
+    state = (await play(cave, state, command, scriptedGM)).state;
+  }
+  const action = { kind: "action", verb: "perform", target: "slab" };
+  const turn = await run(state, "Knock twice briefly, then hold a note", {
+    ...action,
+    beats: ["short", "short", "long"],
+  });
+  const variants = calls[0].generationConfig.responseJsonSchema.anyOf;
+  const allowed = variants.filter((s) => s.properties.verb?.enum.includes("perform"));
+  const alternatives = variants.find((s) => s.properties.options).properties.options.items.anyOf;
+  assert.ok(alternatives.some((s) => s.properties.verb.enum.includes("pull")));
+  assert.ok(
+    alternatives.some((s) => s.properties.verb.enum.includes("perform") && s.required.includes("beats")),
+  );
+  assert.equal(allowed.length, 1);
+  assert.ok(allowed[0].required.includes("beats"));
+  assert.doesNotMatch(JSON.stringify(calls[0]), /two short|short.{1,8}short|sequence.{1,10}beats/i);
+  assert.equal(turn.state.switches.slab, true);
+  const gm = gemini({
+    gateway: "https://example.invalid",
+    token: "fake",
+    history: [],
+    reserve: async () => {},
+  });
+  const empty = { ...action, beats: [] };
+  let response = empty;
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(response) }] } }],
+    }),
+  );
+  const vague = await play(cave, state, "play a rhythm", gm);
+  assert.equal(vague.event.outcome, "clarify");
+  assert.equal(vague.state.switches.slab, false);
+  response = { kind: "clarify", options: [{ kind: "action", verb: "pull", target: "lever" }, empty] };
+  const choice = await play(cave, state, "Pull the lever and play a rhythm", gm);
+  assert.deepEqual(choice.state.pending[1], action);
+  assert.equal(choice.state.switches.lever, false);
+  assert.equal(choice.state.switches.slab, false);
+});
 
 test("unresolved requests get the scene and recent exchanges without a scripted reply", async (t) => {
   const { run, calls } = recording(t);
@@ -68,7 +152,10 @@ test("unresolved requests get the scene and recent exchanges without a scripted 
       assert.equal(prompt.text, text);
       assert.equal(prompt.consequence, undefined);
       assert.match(system, /vary openings/i);
-      assert.doesNotMatch(wire, /imaginative suggestion|Nothing happens|look around or examine|There is no reply/i);
+      assert.doesNotMatch(
+        wire,
+        /imaginative suggestion|Nothing happens|look around or examine|There is no reply/i,
+      );
       assert.deepEqual(turn.state, state);
       // The recording provider echoes an empty observation list. Recovery is local.
       assert.ok(turn.reply);

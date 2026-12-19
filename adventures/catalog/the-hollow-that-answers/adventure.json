@@ -157,8 +157,8 @@
         "lantern",
         "light"
       ],
-      "initialDescription": "A brass lamp hangs from a peg.",
-      "examination": "A brass striker is fitted to the side.",
+      "initialDescription": "A brass lamp with a built-in flint striker hangs from a peg.",
+      "examination": "A little thumb wheel strikes sparks directly onto the wick.",
       "touch": "Your fingers find the striker of the brass lamp.",
       "switch": false,
       "light": [
@@ -463,7 +463,7 @@
           "if": {
             "switched": "lamp"
           },
-          "otherwise": "The lamp is out. The page shows only scattered pinpricks."
+          "otherwise": "The lamp is out."
         }
       ],
       "effect": {

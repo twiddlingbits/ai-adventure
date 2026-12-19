@@ -24,6 +24,10 @@ Put the general direction in the world description and voice. Add a local note o
 
 **Leave room for the player's verbs.** “You're aboard and the doors close” works for a traveler who leaps aboard or tiptoes in. “You step aboard” silently changes both performances. For a blocked crossing, give the observable obstacle. “The bridge is raised” lets the storyteller explain why this attempt fails without telling the player how to lower it. Try three unrelated impossible moves in a row and then a flamboyant legal move. Listen for recycled openings, invented reasons and lost expression.
 
+**Check what the player actually sees.** The early cave told the interpreter that claws gripped the stone. Players could arrive, sing and hear the claws retract without ever seeing them. Put an obstacle in the visible scene. Use examination for permanent close details and a condition for what changes. Try a look and an inspection before and after release. Check the same four views again after undo. Give a significant sound or contrast its own detail so the model can preserve it while varying the prose.
+
+**Try a second story on paper.** “Mae lets me through when I hand over my badge. I can't use it twice.” A checked transfer to Mae and a condition on the doorway can express that rule. Try returning empty-handed. If Mae is supposed to change her mind after an argument, that is a different mechanic. Say so to the creator before promising it works.
+
 ## Decide what the next turn must remember
 
 - A joke about eating the fare can come back when the player pays. Don't make a heckler answer every question just because a voice is available. Try a quiet exchange immediately after a joke.
@@ -47,6 +51,14 @@ Compare a local drop, a throw over the railing and a throw toward an invented pl
 Finish this sentence for the author. **“The moment I hope the player has is when they realize ___.”** Then identify what the player must notice to have that moment.
 
 In a brief introduction, discovering that the bell is part of a signal may be enough. In a demanding mystery, piecing together three conflicting alibis may take an evening. Both can be fair. If difficulty comes from finding a tiny inscription, make searching an enjoyable, established part of play. If the challenge is interpreting the inscription, make the writing easy to find.
+
+#### Show how ordinary equipment works
+
+If finding fire is a puzzle, make it clear the lamp needs a flame. If it is routine, show a built-in striker when the player first sees the lamp. A word or two can prevent a fruitless search for matches. Save the thumb wheel and wick for closer inspection. Show “Brass lamp (lit)” in the inventory from the same fact that controls visibility. Check the opening scene, inspection, inventory and darkness after the lamp goes out. Ask a first-time player what they expect to need.
+
+#### Let players inspect what draws their eye
+
+A barred shaft is an invitation to look down. Give each end a local description and derive both the visible bars and the available route from the same state. Try looking from above and below before opening it, afterward and after undo. Background details like holes in a roof can stay in the room description. A focused question about them deserves a reply grounded in what is visible. The Game Master should ask for a subject only when one is missing or genuinely unclear.
 
 #### Decide what deserves a closer look
 
@@ -127,6 +139,8 @@ For each essential puzzle, return a short design note that answers these questio
 Play once following the clues, once missing the obvious one and once with a plausible wrong theory. Record what changed the player's mind, which attempts led nowhere, whether help came too early and whether the solution felt earned. If a player wins by luck, also test someone who stops at the same obstacle. **A win proves there is a path. It does not prove a player can find it.**
 
 ### 7. Run evaluations against the draft
+
+For a puzzle with an ordered answer, try a valid performance in several phrasings, a wrong order, an extra beat, a question and a bluff. Check what the interpreter actually handed to the engine. A closed door after the wrong rhythm tells you very little if every attempt was missing its beats. Run once without finding a clue first, then after discovery to catch the model filling in missing details from memory.
 
 Before revising a puzzle, write down what the creator wants the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
 

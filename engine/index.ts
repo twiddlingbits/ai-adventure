@@ -115,7 +115,9 @@ export async function play(
   const call = before.actions.some(
     (a) => a.id === proposedVerb && a.target && a.aliases.includes(normalized(command).split(' ')[0]),
   );
-  if (speech && (!call || /["“‘']/.test(command))) proposal = { kind: 'quote' };
+  // An offered vocal action can have spoken content. Only the outer verb
+  // counts, so shouting “open the door” can never open the door.
+  if (speech && !call) proposal = { kind: 'quote' };
   else if (/^i(?:['’]m| am| have| already| was| sat| stood)\b/i.test(command)) proposal = { kind: 'unsupported' };
   else if (/^where am i\b/i.test(command)) proposal = { kind: 'question', topic: 'location' };
   else if (proposal.kind === 'action' && question && !['look', 'examine'].includes(proposal.verb)) {

@@ -5,9 +5,9 @@ Organize stories by their intended audience. Keep one folder and one definition 
 | Folder | Purpose | Where it can run |
 | --- | --- | --- |
 | [test/](test/) | Complete games built to exercise the engine, including [The Last Tram](test/the-last-tram/adventure.json) | Local play, automated tests and authorized private development |
-| [catalog/](catalog/) | Full games intended for players, including the future cave and dragon adventures | Development while in progress. Public play only after explicit selection and release review |
+| [catalog/](catalog/) | Full games intended for players, starting with [The Hollow That Answers](catalog/the-hollow-that-answers/adventure.json) | Development while in progress. Public play only after explicit selection and release review |
 
-A directory listing never decides what players can open. The backend selects the allowed definitions for each environment. Keep test games out of public listings, direct starts and public release packages. The [current selection](../backend/test-adventure.ts) is for the local and private test builds only.
+A directory listing never decides what players can open. The backend selects the allowed definitions for each environment. Keep test games out of public listings, direct starts and public release packages. The [current selection](../backend/private-stories.ts) is for the local and private test builds only.
 
 Keep the story's definition, walkthrough and example inputs together. Only the selected definition belongs in a runtime package. Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 
