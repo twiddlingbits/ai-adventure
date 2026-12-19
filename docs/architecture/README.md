@@ -20,6 +20,12 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
+## The Game Master interprets player language
+
+Handle exact shortcuts such as `i`, `inv`, a bare direction and a numbered choice locally. Send free-form instructions to the Game Master intact. It decides whether the player is asking a question, describing a method or requesting several actions. Keep the [offline interpreter](../../engine/gm/scripted.ts) separate. Never use it to correct a live proposal.
+
+Validate the proposed operations and arguments, then recheck each step against current state. Use the same operations for structured proposals and any future native tool calls. Test language judgments with [live examples](../../scripts/check-orders.mjs) and test state transitions independently with proposed actions. See [decision 006](../decisions/006-language.md).
+
 ## The result comes before the story
 
 **From Step 2A.1**, the engine resolves the player's intent into a structured result. Distinguish the action, observable events and lasting changes. Build the Game Master's English briefing from that result, the current scene and relevant author direction. Keep hidden rules private. A reply cannot change the world. See [decision 002](../decisions/002-action-results.md).

@@ -8,6 +8,7 @@ function present(b: Briefing) {
   const { location, inventory, description, exits, objective } = b.scene;
   return {
     mode: b.mode,
+    ...(b.dark && { dark: true }),
     playerName: b.playerName,
     world: b.premise,
     voice: b.voice,
@@ -44,6 +45,8 @@ export function narrationBriefing(input: NarrationInput, style: GameMaster["pres
     // Send the confirmed observations, never the private reasoning behind them.
     observations,
     steps: input.steps,
+    notices: input.notices,
+    unattempted: input.unattempted,
     warningsShownAfterReply: input.warnings?.length ? input.warnings : undefined,
     changed: input.facts.changed,
     unchanged: input.facts.unchanged,

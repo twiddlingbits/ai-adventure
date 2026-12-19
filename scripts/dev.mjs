@@ -49,7 +49,7 @@ const server = await createServer({
               mode: live ? "live" : "local",
               maxCalls: 80,
               master: (reserve, history) =>
-                live ? gemini({ gateway, token, reserve, history }) : scriptedGM,
+                live ? gemini({ gateway, token, reserve, history, retryInterpretation: true }) : scriptedGM,
             });
             const result = req.url === "/api/game" ? await handler(request) : await health.fetch(request);
             res.writeHead(result.status, Object.fromEntries(result.headers));

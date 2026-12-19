@@ -6,8 +6,11 @@ import {
   type Condition,
   type Detail,
   type Interaction,
+  type Warning,
+  type Route,
 } from '../format/adventure.ts';
 import type { Action, Briefing, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
+import { returnRoute } from './shortcuts.ts';
 import { questView, trackQuest, type QuestFocus } from './quest.ts';
 
 type Position = { kind: 'initial' | 'held' } | { kind: 'floor'; room: string } | { kind: 'inside'; container: string };
@@ -19,6 +22,7 @@ export interface GameState {
   switches: Record<string, boolean>;
   supplies: Record<string, number>;
   visits: Record<string, number>;
+  paths?: Record<string, Record<string, 'seen' | 'traveled'>>;
   won: boolean;
   lost?: boolean;
   quest?: QuestFocus;
@@ -46,12 +50,13 @@ export interface Resolution {
   direct: boolean;
   reply: string;
   warnings?: string[];
+  notices?: string[];
   interrupted?: boolean;
 }
 
 export function initialState(a: Adventure): GameState {
   validateAdventure(a);
-  return {
+  const state: GameState = {
     room: a.startRoom,
     visits: { [a.startRoom]: 1 },
     positions: Object.fromEntries(a.objects.map((o) => [o.id, { kind: 'initial' as const }])),
@@ -66,6 +71,7 @@ export function initialState(a: Adventure): GameState {
     pending: [],
     advice: [],
   };
+  return rememberExits(a, state);
 }
 
 function location(a: Adventure, s: GameState, id: string) {
@@ -98,9 +104,38 @@ function reachable(a: Adventure, s: GameState, id: string) {
   );
 }
 
+// Only displayed exits and passages actually traveled become player knowledge.
+export function rememberExits(a: Adventure, state: GameState): GameState {
+  const room = a.rooms.find((r) => r.id === state.room)!;
+  if (!room.dark || !lit(a, state)) return state;
+  const known = { ...state.paths?.[state.room] };
+  for (const route of routes(a, state)) known[route.id] ??= 'seen';
+  return { ...state, paths: { ...state.paths, [state.room]: known } };
+}
+
+function rememberTravel(a: Adventure, from: string, route: Route, state: GameState) {
+  const paths = { ...state.paths };
+  paths[from] = { ...paths[from], [route.id]: 'traveled' };
+  const room = a.rooms.find((r) => r.id === route.to)!;
+  const back = returnRoute(
+    route,
+    room.routes.filter((r) => r.to === from),
+  );
+  if (back && (!back.if || back.if.every((c) => holds(a, state, c))))
+    paths[room.id] = { ...paths[room.id], [back.id]: 'traveled' };
+  return paths;
+}
+
 function routes(a: Adventure, s: GameState) {
   const room = a.rooms.find((r) => r.id === s.room)!;
-  return room.routes.filter((r) => (!r.if || r.if.every((c) => holds(a, s, c))) && (lit(a, s) || s.visits[r.to]));
+  const visible = lit(a, s);
+  return room.routes.filter(
+    (r) => (!r.if || r.if.every((c) => holds(a, s, c))) && (visible || s.paths?.[s.room]?.[r.id]),
+  );
+}
+
+function needsLight(a: Adventure, s: GameState, route: Route) {
+  return s.paths?.[s.room]?.[route.id] !== 'traveled' && (!lit(a, s) || !lit(a, { ...s, room: route.to }));
 }
 
 function limit(a: Adventure, id: string) {
@@ -129,6 +164,15 @@ function gauge(o: AdventureObject, s: GameState) {
   return o.supply && `${s.supplies[o.id]}/${o.supply.capacity} ${o.supply.label}`;
 }
 
+// A threshold reported during an order may already be out of date at the end.
+export function changedReadings(a: Adventure, before: GameState, after: GameState) {
+  return a.objects.flatMap((o) =>
+    o.supply && before.supplies[o.id] !== after.supplies[o.id] && reachable(a, after, o.id)
+      ? [`The ${o.name.toLowerCase()} now reads ${gauge(o, after)}.`]
+      : [],
+  );
+}
+
 function status(a: Adventure, s: GameState, o: AdventureObject) {
   const detail = lit(a, s) ? details(a, s, o.status)[0] : o.touch;
   const remaining = gauge(o, s);
@@ -138,7 +182,7 @@ function status(a: Adventure, s: GameState, o: AdventureObject) {
 // A step owns a fresh state. A refill has already taken effect, but whether
 // a device ran during the step depends on the switch at its start.
 function drain(a: Adventure, previous: GameState, state: GameState) {
-  const warnings: string[] = [];
+  const warnings: Warning[] = [];
   for (const { id, supply } of a.objects) {
     if (!supply || !previous.switches[id] || !supply.rooms.includes(state.room)) continue;
     const room = location(a, state, id);
@@ -147,10 +191,14 @@ function drain(a: Adventure, previous: GameState, state: GameState) {
     const amount = state.supplies[id] - 1;
     state.supplies = { ...state.supplies, [id]: amount };
     if (!amount) state.switches = { ...state.switches, [id]: false };
-    const warning = amount ? supply.warnings.find((w) => w.at === amount)?.text : supply.empty;
+    const warning = amount ? supply.warnings.find((w) => w.at === amount) : supply.empty;
     if (here && warning) warnings.push(warning);
   }
   return warnings;
+}
+
+function wording(warning: Warning) {
+  return typeof warning === 'string' ? warning : warning.text;
 }
 
 function noisy(a: Adventure, s: GameState) {
@@ -237,11 +285,19 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   const observations = [light ? room.description : room.dark, ...view].filter((fact): fact is string => !!fact);
   const back = routes(a, s).find((route) => route.to === s.encounter?.from);
   if (back) observations.push(`The way you came in · ${back.label}.`);
-  if (includeSignals) observations.push(...signals(a, s));
+  if (includeSignals) observations.push(...signals(a, s).map(wording));
   const scene: Scene = {
     location: room.name,
     description: s.lost ? a.encounter!.loss : observations.join(' '),
-    exits: s.lost ? [] : routes(a, s).map((route) => (route === back ? route.label + ' · way back' : route.label)),
+    exits: s.lost
+      ? []
+      : routes(a, s).map((route) =>
+          route === back
+            ? route.label + ' · way back'
+            : !light && needsLight(a, s, route)
+              ? route.label + ' (remembered)'
+              : route.label,
+        ),
     inventory,
     objective: s.won ? a.objectives.won : (details(a, s, a.objectives.when)[0] ?? a.objectives.start),
     won: s.won,
@@ -268,7 +324,7 @@ function blocked(a: Adventure, s: GameState, action: Interaction) {
   if (effect.type === 'divert' && s.room !== s.encounter?.place)
     return { reason: 'There is nothing here to distract.' };
   if (effect.type === 'switch' && effect.value && s.supplies[action.target] === 0)
-    return { reason: a.objects.find((o) => o.id === action.target)!.supply!.empty };
+    return { reason: wording(a.objects.find((o) => o.id === action.target)!.supply!.empty) };
   if (effect.type === 'refill') {
     if (!reachable(a, s, effect.device)) return { reason: "You can't reach what you want to refill." };
     const device = a.objects.find((o) => o.id === effect.device)!;
@@ -306,6 +362,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       status: status(a, s, o),
     }));
   const exactAliases: string[] = [];
+  const implicitPhrases: Record<string, string[]> = {};
   const actions: Briefing['actions'] = a.interactions
     .filter((action) => action.remote || reachable(a, s, action.target))
     .map((action) => {
@@ -313,6 +370,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, target);
       if (effect.type === 'refill' || effect.type === 'divert') exactAliases.push(id);
+      if (effect.type === 'store') implicitPhrases[id] = [...effect.implicit];
       return {
         id,
         aliases: [...aliases],
@@ -332,6 +390,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     });
   return {
     premise: a.premise,
+    ...(!lit(a, s) && { dark: true }),
     voice: a.voice,
     mode: a.mode,
     scene: scene(a, s),
@@ -339,6 +398,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     objects,
     actions,
     ...(exactAliases.length && { exactAliases }),
+    ...(Object.keys(implicitPhrases).length && { implicitPhrases }),
     visit: s.visits[s.room],
     routes: routes(a, s).map(({ id, label, aliases, to }) => ({
       id,
@@ -395,7 +455,8 @@ export function resolve(
     outcome: Resolution['outcome'],
     facts: string | string[],
     changes?: Partial<GameState>,
-    extra: Pick<Resolution, 'event' | 'literal' | 'reason' | 'warnings'> & {
+    extra: Pick<Resolution, 'event' | 'literal' | 'reason'> & {
+      warnings?: Warning[];
       direct?: boolean;
       fallback?: string;
       attempted?: boolean;
@@ -403,16 +464,27 @@ export function resolve(
   ): Resolution {
     const state = changes ? { ...s, ...changes } : s;
     trackQuest(a, previous, state);
-    const { fallback, attempted, warnings = [], ...metadata } = extra;
+    const { fallback, attempted, warnings: encounter = [], ...metadata } = extra;
+    const warnings: string[] = [];
+    const notices: string[] = [];
+    function collect(entries: Warning[], defaultInterrupt: boolean) {
+      for (const entry of entries) {
+        const pause = typeof entry === 'string' ? defaultInterrupt : (entry.interrupt ?? defaultInterrupt);
+        (pause ? warnings : notices).push(wording(entry));
+      }
+    }
     const verb = proposal.kind === 'action' ? proposal.verb : undefined;
     const costly = outcome === 'succeeded' ? action?.cost !== 0 : attempted && (action?.cost === 1 || verb === 'move');
     if (costly || (outcome === 'succeeded' && verb === a.encounter?.returnsOn)) {
-      warnings.push(...afterStep(a, previous, state, outcome === 'succeeded' ? verb : undefined));
-      if (costly) warnings.push(...drain(a, previous, state));
+      encounter.push(...afterStep(a, previous, state, outcome === 'succeeded' ? verb : undefined));
     }
+    collect(encounter, true);
+    if (costly) collect(drain(a, previous, state), false);
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
+    // Blocked movement can supply the same reason as an encounter notice.
+    const information = notices.filter((notice) => !observations.includes(notice));
     const arrived = proposal.kind === 'action' && proposal.verb === 'move' && outcome === 'succeeded';
     if (!state.won && !state.lost && (arrived || wasLit !== light))
       observations.push(...project(a, state, false).observations);
@@ -429,6 +501,7 @@ export function resolve(
       state,
       request: proposal,
       warnings,
+      ...(information.length && { notices: information }),
       interrupted: warnings.length > 0 || (wasLit && !light),
       outcome,
       observations,
@@ -436,7 +509,9 @@ export function resolve(
       reason: outcome === 'blocked' ? observations[0] : undefined,
       direct: action?.effect.type === 'advance',
       ...metadata,
-      reply: fallback ?? [...observations, extra.literal].filter(Boolean).join(' '),
+      reply: [fallback ?? [...observations, extra.literal].filter(Boolean).join(' '), ...information]
+        .filter(Boolean)
+        .join(' '),
     };
   }
 
@@ -535,6 +610,8 @@ export function resolve(
       return noAction('You can look around or examine something nearby.');
     }
   }
+  if (action?.effect.type === 'divert' && !proposal.target)
+    return answer('clarify', 'Where do you want to direct the distraction?');
   if (proposal.description && proposal.verb !== 'drop' && action?.effect.type !== 'store')
     return answer('blocked', [], undefined, { reason: 'Unsupported method', fallback: 'You cannot do that here.' });
   switch (proposal.verb) {
@@ -562,16 +639,24 @@ export function resolve(
       return answer('succeeded', 'You stand up.');
     case 'move': {
       const route = routes(a, s).find((exit) => exit.id === proposal.target);
-      if (!route) return answer('blocked', 'There is no exit that way from here.');
-      const arrival = { ...s, room: route.to };
-      if (!s.visits[route.to] && !lit(a, arrival))
-        return answer('blocked', "It's too dark to explore that way without a light.");
+      if (!route)
+        return answer(
+          'blocked',
+          lit(a, s) ? 'There is no visible exit that way.' : "It's too dark to find your way in that direction.",
+        );
+      if (!lit(a, s) && needsLight(a, s, route))
+        return answer(
+          'blocked',
+          `You remember the passage leading ${route.label.toLowerCase()}, but it's too dark to find your footing.`,
+        );
+      if (needsLight(a, s, route)) return answer('blocked', "It's too dark to explore that way without a light.");
       const active = s.encounter;
       if (active?.place === s.room) {
         const e = a.encounter!;
         const retreat = active.from === route.to;
         const loud = noisy(a, s);
-        if (retreat && loud) return answer('blocked', e.noise, undefined, { attempted: true, warnings: [e.noise] });
+        if (retreat && loud)
+          return answer('blocked', wording(e.noise), undefined, { attempted: true, warnings: [e.noise] });
         if (!retreat && (!active.covered || loud)) {
           if (active.stage === 'alert') return answer('blocked', e.loss, { lost: true }, { attempted: true });
           const warnings = loud ? [e.alert, e.noise] : [e.alert];
@@ -586,6 +671,7 @@ export function resolve(
       const visits = { ...s.visits, [route.to]: (s.visits[route.to] ?? 0) + 1 };
       delete s.seatedOn;
       const next = { ...s, room: route.to, visits, focus: null };
+      next.paths = rememberTravel(a, s.room, route, next);
       const finish = a.rooms.find((r) => r.id === next.room)!.finish;
       if (finish && finish.if.every((c) => holds(a, next, c))) {
         const bonus = a.quest && next.positions[a.quest.item].kind === 'held' ? a.quest : undefined;
@@ -613,11 +699,7 @@ export function resolve(
     }
     case 'drop':
       if (!target || s.positions[target.id].kind !== 'held') return answer('blocked', 'You are not holding that.');
-      if (
-        proposal.method === 'drop' &&
-        proposal.destination === 'unknown' &&
-        /^there$/i.test(proposal.description ?? '')
-      )
+      if (proposal.method === 'drop' && proposal.destination === 'unknown' && !proposal.description)
         return answer('clarify', 'Where do you want to put it?');
       if (proposal.method !== 'drop' || proposal.description || proposal.destination !== 'here')
         return answer(

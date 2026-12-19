@@ -41,7 +41,8 @@ export default {
       origin: "https://" + APP_PUBLIC_HOST,
       invitation: TRAM_INVITE,
       maxCalls: cap,
-      master: (reserve, history) => gemini({ gateway, token: TURNZERO_CLOUD_APP_TOKEN, reserve, history }),
+      master: (reserve, history) =>
+        gemini({ gateway, token: TURNZERO_CLOUD_APP_TOKEN, reserve, history, retryInterpretation: true }),
     });
     return handle(request);
   },

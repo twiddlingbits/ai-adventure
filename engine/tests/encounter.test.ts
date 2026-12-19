@@ -70,8 +70,8 @@ function museum(charge = 30): Adventure {
           capacity: 30,
           label: 'charge',
           rooms: ['gallery', 'dock', 'office'],
-          warnings: [{ at: 1, text: low }],
-          empty,
+          warnings: [{ at: 1, text: low, interrupt: true }],
+          empty: { text: empty, interrupt: true },
         },
       },
       { id: 'coins', name: 'Coins', aliases: ['coin'], portable: true, room: 'entry', examination: 'A handful.' },
@@ -93,9 +93,12 @@ function museum(charge = 30): Adventure {
         { if: { held: 'coins' }, otherwise: 'You need some coins.' },
       ]),
       interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'divert', success: sent }),
-      interaction('pack', 'clock', 'pack', { type: 'switch', value: true, success: 'The ticking is muffled.' }, [
-        { if: { held: 'case' }, otherwise: 'You need the case.' },
-      ]),
+      {
+        ...interaction('pack', 'clock', 'pack', { type: 'switch', value: true, success: 'The ticking is muffled.' }, [
+          { if: { held: 'case' }, otherwise: 'You need the case.' },
+        ]),
+        aliases: ['pack', 'pack in the case'],
+      },
       interaction('lift', 'crown', 'lift crown', { type: 'switch', value: true, success: 'You lift the crown.' }),
     ],
   };
@@ -112,21 +115,24 @@ const once = (line: string, signal: string) => assert.equal(line.split(signal).l
 test('entry and a risky crossing interrupt orders, preserve both warnings and charge exactly once', async () => {
   const a = museum(2);
   const start = initialState(a);
+  let skipped: string[] | undefined;
   const entry = await play(a, start, 'take torch and east and wait', {
     ...scriptedGM,
     presentation: 'world',
-    async narrate({ outcome }) {
+    async narrate({ outcome, unattempted }) {
+      skipped = unattempted;
       return { outcome, line: [guards.arrival, guards.arrival, low].join(' ') };
     },
   });
   assert.equal(entry.event?.enteredDanger, true);
+  assert.deepEqual(skipped, ['wait']);
   assert.equal(entry.state.room, 'gallery');
   assert.equal(entry.state.supplies.torch, 1);
   assert.equal(entry.state.encounter?.covered, undefined);
   assert.deepEqual(start, initialState(a));
   once(entry.reply, guards.arrival);
   once(entry.reply, low);
-  assert.match(entry.reply, /haven't tried “wait”/);
+  assert.doesNotMatch(entry.reply, /haven't tried/);
   const blocked = await play(a, entry.state, 'east and wait', {
     ...scriptedGM,
     async narrate() {
@@ -141,7 +147,7 @@ test('entry and a risky crossing interrupt orders, preserve both warnings and ch
   once(blocked.reply, guards.alert);
   once(blocked.reply, empty);
   assert.match(blocked.reply, /It is dark/);
-  assert.match(blocked.reply, /haven't tried “wait”/);
+  assert.doesNotMatch(blocked.reply, /haven't tried/);
   const unknown = await step(a, blocked.state, 'go east');
   assert.equal(unknown.event?.meaningful, false);
   assert.equal(unknown.state.lost, undefined);
@@ -164,7 +170,7 @@ test('free observations preserve cover, physical steps spend it, retreat resets 
   assert.equal((await step(a, s, 'east')).state.room, 'office');
   const spent = await step(a, paused.state, 'wait and drop coins and east');
   once(spent.reply, guards.alert);
-  assert.match(spent.reply, /haven't tried “east”/);
+  assert.equal(spent.state.room, 'gallery');
   assert.equal(spent.state.lost, undefined);
   assert.equal(spent.state.encounter?.covered, false);
   assert.equal(s.encounter?.covered, true);
@@ -233,7 +239,7 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
   assert.equal(took.state.room, 'dock');
   once(took.reply, guards.alert);
   once(took.reply, guards.noise);
-  assert.match(took.reply, /haven't tried “south”/);
+  assert.equal(took.state.room, 'dock');
   const wait = await step(a, took.state, 'wait');
   once(wait.reply, guards.noise);
   const retreat = await step(a, wait.state, 'south');
@@ -245,7 +251,7 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
       scriptedGM,
       {
         async interpret() {
-          return { kind: 'action', verb: 'pack' };
+          return { kind: 'action', verb: 'pack', target: 'clock', description: 'another tool' };
         },
       },
     ]) {
@@ -290,6 +296,20 @@ test('darkness permits dropping a noisy load. Previously explored routes still i
   assert.equal(failed.state.lost, true);
 });
 
+test('an advisory arrival can continue, and the next alarm still protects the player and the safe point', async () => {
+  const a = museum();
+  a.encounter!.arrival = { text: guards.arrival, interrupt: false };
+  const start = await run(a, 'take torch');
+  const turn = await step(a, start, 'east then east then east');
+  assert.equal(turn.event?.enteredDanger, true);
+  assert.equal(turn.state.room, 'gallery');
+  assert.equal(turn.state.encounter?.stage, 'alert');
+  assert.equal(turn.state.lost, undefined);
+  assert.equal(turn.state.supplies.torch, 28);
+  once(turn.reply, guards.arrival);
+  once(turn.reply, guards.alert);
+});
+
 test('invalid encounter references fail at load', () => {
   for (const fields of [
     { home: 'unknown' },
@@ -297,6 +317,7 @@ test('invalid encounter references fail at load', () => {
     { returnsOn: 'missing' },
     { returnsOn: 'pack' },
     { noisy: [] },
+    { arrival: { text: 'A rustle.', interrupt: 'yes' } },
     { noisy: [{ held: 'alarm' }] },
     { loss: '' },
   ]) {

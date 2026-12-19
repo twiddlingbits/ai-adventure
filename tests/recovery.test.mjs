@@ -545,7 +545,35 @@ test("a failed attempt costs oil and is undoable even if nothing else changed", 
   }
 });
 
-test("an exact clue and warning interrupt an order and restore together", async () => {
+test("the same flask order continues or pauses by author choice, with one receipt and undo", async () => {
+  for (const interrupt of [false, true]) {
+    const adventures = structuredClone(privateStories);
+    const supply = adventures.find((s) => s.id === cave).objects.find((o) => o.id === "lamp").supply;
+    supply.start = 6;
+    supply.warnings.find((w) => w.at === 4).interrupt = interrupt;
+    const a = client({ adventures });
+    await a.start(cave);
+    await a.move("take lamp and light it");
+    const before = await a.move("east");
+    const order = a.request("take the flask and head east");
+    const result = await a.send(order);
+    const reply = result.transcript.at(-1).reply;
+    assert.equal(result.scene.location, interrupt ? "Drip ledge" : "Stonewing roost");
+    assert.match(result.scene.inventory[0], interrupt ? /4\/16/ : /3\/16/);
+    assert.match(result.scene.inventory[1], /flask/i);
+    assert.equal(reply.match(/Four units of oil left/g)?.length, 1);
+    if (!interrupt) assert.match(reply, /Four units.*3\/16/);
+    assert.equal(/rustle/i.test(reply), !interrupt);
+    assert.doesNotMatch(reply, /haven't tried/i);
+    assert.deepEqual(await a.send(order), result);
+    assert.deepEqual(await a.start(cave), result);
+    const undo = await a.control("undo");
+    assert.deepEqual(undo.scene, before.scene);
+    assert.deepEqual(undo.transcript, before.transcript);
+  }
+});
+
+test("an exact clue and advisory survive travel, a danger warning and undo", async () => {
   const a = expedition(6);
   await a.start(cave);
   await a.move("take lamp and light it");
@@ -554,8 +582,9 @@ test("an exact clue and warning interrupt an order and restore together", async 
   const line = heard.transcript.at(-1).reply;
   assert.equal(line.match(/two short notes and one long note/g)?.length, 1);
   assert.equal(line.match(/Four units of oil left/g)?.length, 1);
-  assert.equal(heard.scene.location, ledge.scene.location);
-  assert.match(heard.scene.inventory[0], /4\/16/);
+  assert.equal(heard.scene.location, "Stonewing roost");
+  assert.match(heard.scene.inventory[0], /3\/16/);
+  assert.match(line, /rustle/i);
   assert.deepEqual(await a.start(cave), heard);
   assert.match((await a.move("journal")).transcript.at(-1).reply, /two short notes/);
   assert.deepEqual((await a.control("undo")).scene, ledge.scene);
@@ -566,12 +595,11 @@ test("darkness, a single flask and a hut refill survive replay and restore", asy
   const a = expedition(3);
   await a.start(cave);
   await a.move("take lamp and light it");
-  await a.move("east");
-  const warning = await a.move("take flask and go east");
-  assert.match(warning.transcript.at(-1).reply, /One unit of oil left/);
-  assert.equal(warning.scene.location, "Drip ledge");
-  const darkness = await a.move("east");
+  const safe = await a.move("east");
+  const darkness = await a.move("take flask and go east and wait");
+  assert.match(darkness.transcript.at(-1).reply, /One unit of oil left.*wick is dry/i);
   assert.equal(darkness.scene.location, "Stonewing roost");
+  assert.doesNotMatch(darkness.scene.exits.join(" "), /vault|east/i);
   assert.match(darkness.scene.description, /dark/i);
   assert.doesNotMatch(darkness.scene.description, /iron claws|release lever/i);
   assert.match(darkness.scene.inventory[0], /unlit, 0\/16/);
@@ -588,7 +616,7 @@ test("darkness, a single flask and a hut refill survive replay and restore", asy
   const full = await a.move("refill the lamp");
   assert.match(full.scene.inventory[0], /lit, 16\/16/);
   assert.match(full.scene.inventory[1], /empty/);
-  assert.deepEqual((await a.control("restore")).scene, warning.scene);
+  assert.deepEqual((await a.control("restore")).scene, safe.scene);
 });
 
 test("a loss freezes play until undo or the safe point before the first warning", async () => {
@@ -599,7 +627,8 @@ test("a loss freezes play until undo or the safe point before the first warning"
   const rustle = await a.move("shout then east then west");
   assert.match(rustle.transcript.at(-1).reply, /rustle/i);
   assert.equal(rustle.scene.location, "Stonewing roost");
-  assert.match(rustle.scene.exits.join(" "), /pool.*oil/);
+  assert.ok(rustle.scene.exits.includes("South to the pool"));
+  assert.match(rustle.scene.description, /pool.*lamp oil/);
   const alarm = await a.move("east");
   assert.match(alarm.transcript.at(-1).reply, /screech/i);
   assert.ok(!alarm.scene.lost);
@@ -650,6 +679,7 @@ test("quest focus survives reopening without spending oil or displacing the main
   const pool = await a.move("south");
   assert.match(pool.transcript.at(-1).reply, /side quest · active/i);
   assert.equal(pool.scene.quest.status, "active");
+  assert.equal((await a.move("abandon side quest?")).scene.quest.status, "active");
   assert.equal(pool.scene.objective, start.scene.objective);
   for (const [command, expected] of [
     ["back to main quest", "paused"],

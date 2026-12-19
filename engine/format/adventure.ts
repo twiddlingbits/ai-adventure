@@ -26,6 +26,9 @@ export interface Detail {
   text: string;
 }
 
+// Plain text keeps the default for the kind of warning.
+export type Warning = string | { text: string; interrupt?: boolean };
+
 export interface Room {
   id: string;
   name: string;
@@ -50,8 +53,8 @@ export interface AdventureObject extends Named {
     capacity: number;
     label: string;
     rooms: string[];
-    warnings: { at: number; text: string }[];
-    empty: string;
+    warnings: { at: number; text: string; interrupt?: boolean }[];
+    empty: Warning;
   };
   light?: Condition[];
   inventory?: Detail[];
@@ -126,11 +129,11 @@ export interface Adventure {
     distraction: string;
     noisy: Condition[];
     returnsOn: string;
-    arrival: string;
+    arrival: Warning;
     alert: string;
-    noise: string;
+    noise: Warning;
     wait: string;
-    return: string;
+    return: Warning;
     loss: string;
   };
   hints?: Hint[];
@@ -158,6 +161,17 @@ function text(value: unknown, path: string, limit = 500) {
 
 function guidance(entry: { guidance?: string }, path: string) {
   if (entry.guidance !== undefined) text(entry.guidance, path + '.guidance', 220);
+}
+
+function validateWarning(value: Warning, path: string, threshold = false) {
+  if (typeof value === 'string') {
+    check(!threshold, path, 'expected an object');
+    return text(value, path);
+  }
+  fields(value, path, threshold ? 'at text interrupt' : 'text interrupt');
+  text(value.text, path + '.text');
+  if (value.interrupt !== undefined)
+    check(typeof value.interrupt === 'boolean', path + '.interrupt', 'expected boolean');
 }
 
 function list<T>(value: T[], path: string): T[] {
@@ -294,8 +308,8 @@ export function validateAdventure(a: Adventure): void {
       'encounter.noisy',
       'expected a carried item',
     );
-    for (const key of ['arrival', 'alert', 'noise', 'wait', 'return', 'loss'] as const)
-      text(e[key], 'encounter.' + key);
+    for (const key of ['arrival', 'noise', 'return'] as const) validateWarning(e[key], 'encounter.' + key);
+    for (const key of ['alert', 'wait', 'loss'] as const) text(e[key], 'encounter.' + key);
   }
   function points(value: number, path: string) {
     check(
@@ -387,13 +401,13 @@ export function validateAdventure(a: Adventure): void {
         'expected 0 to capacity, with empty devices switched off',
       );
       text(supply.label, here + '.label', 40);
-      text(supply.empty, here + '.empty');
+      validateWarning(supply.empty, here + '.empty');
       const places = list(supply.rooms, here + '.rooms');
       check(places.length && places.every((id) => rooms.has(id)), here + '.rooms', 'expected known rooms');
       const seen = new Set<number>();
       list(supply.warnings, here + '.warnings').forEach((warning, i) => {
         const key = `${here}.warnings[${i}]`;
-        fields(warning, key, 'at text');
+        validateWarning(warning, key, true);
         const { at } = warning;
         check(
           Number.isSafeInteger(at) && at > 0 && at < capacity && !seen.has(at),
@@ -401,7 +415,6 @@ export function validateAdventure(a: Adventure): void {
           'expected a unique threshold above zero and below capacity',
         );
         seen.add(at);
-        text(warning.text, key + '.text');
       });
     }
     if (obj.light !== undefined) {

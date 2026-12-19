@@ -38,7 +38,7 @@ test('the way back survives a long conversation and a wrong guess could never re
       },
     };
     for (const command of ['go back the way I came', 'retreat', 'back', 'retrace my steps']) {
-      const safe = await play(cave, danger, command, gm);
+      const safe = await play(cave, danger, command, ['retreat', 'back'].includes(command) ? gm : scriptedGM);
       assert.equal(safe.state.room, expected);
       assert.ok(!safe.state.lost);
     }
@@ -219,13 +219,45 @@ test('a look gives the current grip and inspection adds permanent details before
   }
 });
 
+test('knowing a destination does not reveal a second route in darkness', async () => {
+  const story = structuredClone(cave);
+  story.objects.find((o) => o.id === 'lamp')!.supply!.start = 1;
+  story.rooms
+    .find((r) => r.id === 'ledge')!
+    .routes.push({ id: 'north', label: 'North by a hidden bridge', aliases: ['north', 'n'], to: 'hut' });
+  const dark = await run([...lit, 'east'], story);
+  assert.deepEqual(scene(story, dark).exits, ['West to the hut']);
+  assert.equal((await run(['n'], story, dark)).room, 'ledge');
+  assert.equal((await run(['w'], story, dark)).room, 'hut');
+});
+
+test('a dark roost explains lost visibility without confirming or denying unseen passages', async () => {
+  const here = await run([...lit, 'east', 'east']);
+  const dark = await run(['turn off lamp'], cave, here);
+  assert.equal(briefing(cave, dark).dark, true);
+  assert.ok(scene(cave, dark).exits.includes('East to the vault (remembered)'));
+  const resumed = restore(await run(['look', 'journal', 'look', 'inventory'], cave, dark));
+  assert.match((await play(cave, resumed, 'e', scriptedGM)).reply, /remember.*dark/i);
+  for (const text of ['e', 'east', 'north', 'go east']) {
+    const turn = await play(cave, dark, text, scriptedGM);
+    assert.match(turn.reply, /too dark/i);
+    assert.doesNotMatch(turn.reply, /no exit|wall/i);
+    if (text === 'north') assert.doesNotMatch(turn.reply, /remember|vault/i);
+    else assert.match(turn.reply, /remember.*east/i);
+    assert.deepEqual(turn.state, dark);
+  }
+  assert.equal((await run(['w'], cave, dark)).room, 'ledge');
+  assert.equal((await run(['light lamp', 'wait', 'e'], cave, dark)).room, 'vault');
+});
+
 test('light tracks the holder or floor, darkness hides unknown routes and permits retracing and touch', async () => {
   assert.equal((await run([...lit, 'drop lamp', 'east'])).room, 'hut');
   const dark = await run([...lit, 'east', 'extinguish lamp', 'drop lamp']);
   const b = briefing(cave, dark);
-  assert.deepEqual(b.scene.exits, ['West to the hut']);
+  assert.ok(b.scene.exits.includes('West to the hut'));
+  assert.match(b.scene.exits.join(' '), /East.*remembered/);
   assert.match(b.scene.description, /dark.*at your feet/);
-  assert.doesNotMatch(JSON.stringify(b), /low passage|vault|slab|lever|east|two short/i);
+  assert.doesNotMatch(JSON.stringify(b), /vault|slab|lever|two short/i);
   assert.equal((await run(['go east'], cave, dark)).room, 'ledge');
   const echo = await play(cave, dark, 'call out', scriptedGM);
   assert.match(echo.reply, /two short notes/);
@@ -255,6 +287,7 @@ test('route labels are local and one reversible switch opens both ends without a
     const down = await run(['down'], cave, hut);
     assert.equal(down.room, s === opened ? 'vault' : 'hut');
     assert.equal(down.won, false);
+    if (s === opened) assert.equal((await run(['down and down'], cave, hut)).room, 'vault');
   }
 });
 

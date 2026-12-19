@@ -51,6 +51,73 @@ function recording(t, adventure = story) {
 const sound = { kind: "action", verb: "ring", target: "bell" };
 const examine = (target) => ({ kind: "action", verb: "examine", target });
 
+test("a method and an inspection can be one proposal requiring a working light", async (t) => {
+  const { run, calls } = recording(t, cave);
+  let state = initialState(cave);
+  for (const lit of [false, true]) {
+    if (lit) state = (await play(cave, state, "light lamp", scriptedGM)).state;
+    for (const study of ["example", "examine"]) {
+      const method = "raise the page by the lamp";
+      const detail = study + " the pinpricks";
+      let fallback = false;
+      const turn = await run(
+        state,
+        method + " and " + detail,
+        { kind: "action", verb: "backlight", target: "notebook" },
+        {
+          onFallback: () => {
+            fallback = true;
+          },
+        },
+      );
+      assert.match(calls[0].system, /method and its purpose/);
+      assert.equal(calls[0].prompt.text, method + " and " + detail);
+      assert.doesNotMatch(calls[0].wire, /two short marks/);
+      assert.deepEqual(turn.state.clues, lit ? ["action:backlight"] : []);
+      assert.equal(calls[1].prompt.steps, undefined);
+      assert.equal(fallback, false);
+      if (lit) assert.match(turn.reply, /two short marks/);
+      else assert.doesNotMatch(calls[1].wire, /two short marks/);
+    }
+  }
+});
+
+test("the narrator sees a threshold at its step, final fuel and only the actual stopping point", async (t) => {
+  const adventure = structuredClone(cave);
+  const supply = adventure.objects.find((o) => o.id === "lamp").supply;
+  supply.start = 6;
+  const warning = supply.warnings.find((w) => w.at === 4);
+  const { run, calls } = recording(t, adventure);
+  let state = initialState(adventure);
+  for (const input of ["take lamp", "light lamp", "east"])
+    state = (await play(adventure, state, input, scriptedGM)).state;
+  const order = {
+    kind: "sequence",
+    steps: [
+      { text: "take the flask", action: { kind: "action", verb: "take", target: "flask" } },
+      { text: "head east", action: { kind: "action", verb: "move", target: "east" } },
+    ],
+  };
+  const text = "take the flask and head east";
+  delete warning.interrupt;
+  await run(state, text, order);
+  const moved = calls[1].prompt;
+  assert.deepEqual(moved.steps[0].notices, [warning.text]);
+  assert.equal(moved.steps.length, 2);
+  assert.equal(moved.unattempted, undefined);
+  assert.match(moved.briefing.carrying, /3\/16/);
+  assert.deepEqual(moved.warningsShownAfterReply, [adventure.encounter.arrival]);
+  warning.interrupt = true;
+  await run(state, text, order);
+  const paused = calls[1].prompt;
+  assert.equal(paused.steps.length, 1);
+  assert.equal(paused.steps[0].notices, undefined);
+  assert.deepEqual(paused.unattempted, ["head east"]);
+  assert.match(paused.briefing.carrying, /4\/16/);
+  assert.deepEqual(paused.warningsShownAfterReply, [warning.text]);
+  assert.doesNotMatch(calls[1].wire, /rustle overhead|haven't tried/i);
+});
+
 test("cave scenery, sound and visibility reach the Game Master as distinct facts", async (t) => {
   const { run, calls } = recording(t, cave);
   const start = initialState(cave);
@@ -77,7 +144,7 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
     const heard = await run(state, words, { kind: "action", verb: "call", target: "drip" });
     assert.match(heard.reply, /two short notes/);
   }
-  const quoted = await run(state, "I say ‘shout’", { kind: "action", verb: "call", target: "drip" });
+  const quoted = await run(state, "I say ‘shout’", { kind: "quote" });
   assert.deepEqual(quoted.state, state);
   const dark = await play(cave, state, "extinguish lamp", scriptedGM);
   await run(dark.state, "hold the notebook to the lamp", {
@@ -140,7 +207,7 @@ test("one interpretation and one narration cover a partial success, with no futu
   const ready = await setup(["take token", "east"]);
   await run(ready, "look", { kind: "action", verb: "look" });
   const variants = () => calls[0].generationConfig.responseJsonSchema.anyOf;
-  assert.ok(!variants().some((s) => s.properties.steps));
+  assert.ok(variants().some((s) => s.properties.steps));
   const result = await run(ready, "pay and board", {
     kind: "sequence",
     steps: [
@@ -150,7 +217,11 @@ test("one interpretation and one narration cover a partial success, with no futu
   });
   const plan = variants().find((s) => s.properties.steps).properties.steps;
   assert.equal(plan.maxItems, 3);
-  assert.ok(plan.items.properties.action.properties.verb.enum.includes("insert"));
+  const actions = plan.items.properties.action.anyOf;
+  assert.ok(actions.some((v) => v.properties.verb.enum.includes("insert")));
+  const counted = actions.filter((v) => v.properties.verb.enum.includes("ring"));
+  assert.equal(counted.length, 1);
+  assert.ok(counted[0].required.includes("count"));
   assert.deepEqual(
     calls[1].prompt.steps.map((s) => s.outcome),
     ["succeeded", "blocked"],
@@ -378,7 +449,7 @@ test("a request for help cannot put later tiers in Gemini's prompt or authorize 
   const ready = await setup(paid);
   // Ordinary narration and interpretation see none of the hint table.
   const quoted = await play(story, ready, "Tell me “give me a hint”", {
-    interpret: async () => ({ kind: "hint" }),
+    interpret: async () => ({ kind: "quote" }),
   });
   assert.deepEqual(quoted.state.advice, []);
   await run(ready, "look", { kind: "action", verb: "look" });

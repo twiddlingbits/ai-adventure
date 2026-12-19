@@ -36,12 +36,12 @@ test('an interpreter cannot replace a throw across a gap with a local drop', asy
     assert.deepEqual(scene(adventure, turn.state).inventory, ['Brass token']);
   }
   for (const text of ['drop the token here', 'put down the token', 'toss my coin onto the floor']) {
-    const local = await play(adventure, ready, text, drop);
+    const local = await play(adventure, ready, text, scriptedGM);
     assert.equal(local.state.positions.token.kind, 'floor');
   }
 });
 
-test('a repeated action keeps its explicit count when the interpreter omits the argument', async () => {
+test('the engine applies a proposed count without guessing one from the words', async () => {
   const paid = await progress(['get token', 'east', 'pay']);
   const noCount = {
     async interpret() {
@@ -49,7 +49,9 @@ test('a repeated action keeps its explicit count when the interpreter omits the 
     },
   };
   const once = await play(adventure, paid, 'ring', noCount);
-  const twice = await play(adventure, paid, 'ring twice.', noCount);
+  const unspecified = await play(adventure, paid, 'ring twice.', noCount);
+  assert.equal(unspecified.state.counters.calls, 1);
+  const twice = await play(adventure, paid, 'ring twice.', scriptedGM);
   assert.equal(once.state.counters.calls, 1);
   assert.equal(twice.state.counters.calls, 2);
   assert.equal(scene(adventure, twice.state).objective, 'Board the tram');
@@ -77,7 +79,7 @@ test('inventory shortcuts use confirmed state, even when the model is unavailabl
     (
       await play(adventure, held, 'I drop the token', {
         async interpret() {
-          return { kind: 'action', verb: 'drop', target: 'token' };
+          return { kind: 'action', verb: 'drop', target: 'token', method: 'drop', destination: 'here' };
         },
       })
     ).state.positions.token.kind,
@@ -85,21 +87,19 @@ test('inventory shortcuts use confirmed state, even when the model is unavailabl
   );
 });
 
-test('an overeager interpreter cannot spend the token for a question, condition or quotation', async () => {
+test('the offline interpreter does not spend the token for a question, condition or quotation', async () => {
   const ready = await progress(route.slice(0, 3));
-  const overeager = { interpret: async () => ({ kind: 'action', verb: 'insert', target: 'box' }) };
   for (const words of ['Could I pay?', 'If I paid, what would happen?', 'I say ‘pay’']) {
-    const turn = await play(adventure, ready, words, overeager);
+    const turn = await play(adventure, ready, words, scriptedGM);
     assert.deepEqual(turn.state.positions.token, ready.positions.token);
   }
-  assert.equal((await play(adventure, ready, 'Pay now', overeager)).state.positions.token.kind, 'inside');
+  assert.equal((await play(adventure, ready, 'Pay now', scriptedGM)).state.positions.token.kind, 'inside');
 });
 
 test('a different payment method or ambiguous use cannot silently spend the carried fare', async () => {
   const ready = await progress(['take token', 'east']);
-  const overeager = { interpret: async () => ({ kind: 'action', verb: 'insert', target: 'box', item: 'token' }) };
   for (const text of ['Pay with a credit card', 'Pay my fare by check', 'Pay using a watch']) {
-    const turn = await play(adventure, ready, text, overeager);
+    const turn = await play(adventure, ready, text, scriptedGM);
     assert.deepEqual(turn.state.positions.token, ready.positions.token);
   }
   for (const text of [
@@ -109,15 +109,13 @@ test('a different payment method or ambiguous use cannot silently spend the carr
     'pay with credit card instead of token',
     'put the card in the slot',
   ]) {
-    for (const gm of [scriptedGM, overeager]) {
-      assert.deepEqual((await play(adventure, ready, text, gm)).state.positions, ready.positions, text);
-    }
+    assert.deepEqual((await play(adventure, ready, text, scriptedGM)).state.positions, ready.positions, text);
   }
-  const clarify = await play(adventure, ready, 'Use it', overeager);
+  const clarify = await play(adventure, ready, 'Use it', scriptedGM);
   assert.deepEqual(clarify.state.positions.token, ready.positions.token);
   assert.equal(clarify.state.pending.length, 2);
-  assert.equal((await play(adventure, clarify.state, 'pay', overeager)).state.positions.token.kind, 'inside');
-  assert.equal((await play(adventure, ready, 'Pay with my coin', overeager)).state.positions.token.kind, 'inside');
+  assert.equal((await play(adventure, clarify.state, 'pay', scriptedGM)).state.positions.token.kind, 'inside');
+  assert.equal((await play(adventure, ready, 'Pay with my coin', scriptedGM)).state.positions.token.kind, 'inside');
 });
 
 async function progress(commands: string[], game = adventure, state = initialState(game)) {
@@ -705,13 +703,8 @@ test('only reachable authored seats work and a question or claim never seats the
   );
   const start = initialState(fixture);
   const sit = { kind: 'action', verb: 'sit', target: 'stool' };
-  const overkeen = {
-    async interpret() {
-      return sit;
-    },
-  };
   for (const text of ['Could I sit on the stool?', 'I am already seated', 'I sat on the stool', 'I say “sit”']) {
-    const turn = await play(fixture, start, text, overkeen);
+    const turn = await play(fixture, start, text, scriptedGM);
     assert.equal(turn.state.seatedOn, undefined, text);
   }
   const seated = await progress(['sit on stool'], fixture);
@@ -757,7 +750,7 @@ test('method, destination and unmatched context cannot authorize an unrequested 
     { method: 'send' },
     { destination: 'bench' },
     { destination: 'box' },
-    { destination: 'unknown' },
+    { destination: 'unknown', description: 'another place' },
     { description: 'Moon Harbor' },
   ]) {
     const result = resolveProposal(adventure, ready, { ...drop, ...override });
@@ -772,23 +765,18 @@ test('method, destination and unmatched context cannot authorize an unrequested 
     { description: '' },
   ])
     assert.throws(() => resolveProposal(adventure, ready, { ...drop, ...override }), /invalid interpretation/);
-  const inaccurate = {
-    async interpret() {
-      return drop;
-    },
-  };
   for (const text of [
     'Send the token to Moon Harbor',
     'drop token down the gorge',
     'fling the token over the railing',
     'drop the coin on the bench',
   ]) {
-    const turn = await play(adventure, ready, text, inaccurate);
+    const turn = await play(adventure, ready, text, scriptedGM);
     assert.match(turn.reply, /still have the brass token/);
     assert.deepEqual(turn.state, ready);
     assert.equal((await progress(['pay'], adventure, turn.state)).positions.token.kind, 'inside');
   }
-  const uncertain = await play(adventure, ready, 'drop the coin there', inaccurate);
+  const uncertain = await play(adventure, ready, 'drop the coin there', scriptedGM);
   assert.match(uncertain.reply, /Where.*\?/);
   assert.deepEqual(uncertain.state, ready);
 });
@@ -798,11 +786,6 @@ test('an alternate placement cannot become payment or a local drop, including af
   assert.equal(ready.positions.token.kind, 'held');
   const insert = { kind: 'action', verb: 'insert', target: 'box', item: 'token' };
   const drop = { kind: 'action', verb: 'drop', target: 'token', method: 'drop', destination: 'here' };
-  const inaccurate = (action: unknown) => ({
-    async interpret() {
-      return action;
-    },
-  });
   for (const text of [
     'put the token under the bench',
     'put the coin beside the signal box',
@@ -810,38 +793,33 @@ test('an alternate placement cannot become payment or a local drop, including af
     'put the coin next to the slot',
     'pay my fare without the token',
   ]) {
-    for (const gm of [scriptedGM, inaccurate(insert), inaccurate(drop)]) {
-      const turn = await play(adventure, ready, text, gm);
-      assert.deepEqual(turn.state.positions, ready.positions, text);
-    }
+    const turn = await play(adventure, ready, text, scriptedGM);
+    assert.deepEqual(turn.state.positions, ready.positions, text);
   }
-  for (const gm of [scriptedGM, inaccurate(drop)]) {
-    const local = await play(adventure, ready, 'I put down the token', gm);
-    assert.deepEqual(local.state.positions.token, { kind: 'floor', room: 'platform' });
-    const picked = await play(adventure, local.state, 'I pick up the coin', scriptedGM);
-    assert.equal(picked.state.positions.token.kind, 'held');
+  const local = await play(adventure, ready, 'I put down the token', scriptedGM);
+  assert.deepEqual(local.state.positions.token, { kind: 'floor', room: 'platform' });
+  const picked = await play(adventure, local.state, 'I pick up the coin', scriptedGM);
+  assert.equal(picked.state.positions.token.kind, 'held');
+  for (const words of ['pay with a card', 'drop the coin beneath the railing', 'put the coin near the slot']) {
+    const compound = await play(adventure, ready, words + ' or ring', scriptedGM);
+    assert.equal(compound.state.pending.length, 2, words);
+    const selected = await play(adventure, compound.state, 'first', scriptedGM);
+    assert.equal(selected.state.positions.token.kind, 'held', words);
   }
-  const wrong = await play(adventure, ready, 'I put down the token', inaccurate(insert));
-  assert.equal(wrong.state.positions.token.kind, 'held');
-  for (const [words, option] of [
-    ['pay with a card', insert],
-    ['drop the coin beneath the railing', drop],
-    ['put the coin near the slot', insert],
-  ] as const) {
-    const gm = inaccurate({ kind: 'clarify', options: [option, { kind: 'action', verb: 'ring', target: 'bell' }] });
-    for (const interpreter of [gm, scriptedGM]) {
-      const compound = await play(adventure, ready, words + ' or ring', interpreter);
-      assert.equal(compound.state.pending.length, 2, words);
-      const selected = await play(adventure, compound.state, 'first', scriptedGM);
-      assert.equal(selected.state.positions.token.kind, 'held', words);
-    }
+  for (const option of [
+    { ...insert, description: 'wrong item' },
+    { ...drop, destination: 'box' },
+  ]) {
+    const pending = resolveProposal(adventure, ready, {
+      kind: 'clarify',
+      options: [option, { kind: 'action', verb: 'ring', target: 'bell' }],
+    });
+    const selected = await play(adventure, pending.state, 'first', scriptedGM);
+    assert.equal(selected.state.positions.token.kind, 'held');
   }
-  const repeated = await play(
-    adventure,
-    ready,
-    'drop my coin beneath the railing and drop my coin beside the box',
-    inaccurate({ kind: 'clarify', options: [drop, { ...drop, destination: 'box' }] }),
-  );
+  const repeated = await play(adventure, ready, 'drop my coin beneath the railing and drop my coin beside the box', {
+    interpret: async () => ({ kind: 'clarify', options: [drop, { ...drop, destination: 'box' }] }),
+  });
   assert.deepEqual(repeated.state.pending, []);
   assert.equal((await progress(['first'], adventure, repeated.state)).positions.token.kind, 'held');
 });

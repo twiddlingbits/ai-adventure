@@ -58,8 +58,8 @@ const depot: Adventure = {
         label: 'charge',
         rooms: ['aisle', 'bay'],
         warnings: [
-          { at: 3, text: low },
-          { at: 1, text: 'One pulse left.' },
+          { at: 3, text: low, interrupt: true },
+          { at: 1, text: 'One pulse left.', interrupt: true },
         ],
         empty: flat,
       },
@@ -172,7 +172,8 @@ test('the device uses the arrival room, start switch and actual outcome of each 
   assert.equal(charge(await run(['wait', 'start scanner', 'west'], active)), 5);
   const cutoff = await step(here, 'stop scanner and start scanner');
   assert.equal(cutoff.state.switches.scanner, false);
-  assert.match(cutoff.reply, /pitch dark.*haven't tried.*start scanner/);
+  assert.match(cutoff.reply, /pitch dark/);
+  assert.doesNotMatch(cutoff.reply, /haven't tried/);
 });
 
 test('a failed performance or repeated call spends charge, preserves undo evidence and interrupts only at a threshold', async () => {
@@ -190,7 +191,7 @@ test('a failed performance or repeated call spends charge, preserves undo eviden
   const repeated = await step(four, 'call and wait');
   assert.equal(repeated.event!.meaningful, true);
   assert.deepEqual(repeated.state.clues, four.clues);
-  assert.match(repeated.reply, /parcel is red.*Three pulses.*haven't tried.*wait/i);
+  assert.match(repeated.reply, /parcel is red.*Three pulses/i);
   assert.equal(charge(repeated.state), 3);
   assert.equal(charge((await step(repeated.state, 'wait and wait and wait')).state), 1);
   const prior = await run([...aisle, 'wait', 'wait', 'wait']);
@@ -224,7 +225,8 @@ test('travel on the final unit succeeds and projects only the dark arrival', asy
   assert.equal(arrival.state.room, 'bay');
   assert.equal(charge(arrival.state), 0);
   assert.equal(arrival.state.switches.scanner, false);
-  assert.match(arrival.reply, /bay is pitch dark.*needs recharging.*haven't tried.*west/);
+  assert.match(arrival.reply, /bay is pitch dark.*needs recharging/);
+  assert.deepEqual(seen!.unattempted, ['west']);
   assert.doesNotMatch(JSON.stringify(seen), /yellow stripe/);
   assert.deepEqual(seen!.briefing.scene.inventory, ['UV scanner (off, 0/8 charge)']);
   assert.equal((await step(arrival.state, 'start scanner')).reply, flat);
@@ -277,6 +279,8 @@ test('a distant device drains silently only while both locations are in scope', 
 
 test('definition errors identify bad supplies, warning amounts, sources and costs', () => {
   const invalid: [(game: Adventure) => void, RegExp][] = [
+    [(a) => Object.assign(a.objects[0].supply!.warnings[0], { interrupt: 'false' }), /warnings.*interrupt/],
+    [(a) => Object.assign(a.objects[0].supply!, { empty: { text: flat, interrupt: 1 } }), /empty.interrupt/],
     [
       (a) => {
         delete a.objects[0].switch;

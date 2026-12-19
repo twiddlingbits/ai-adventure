@@ -36,7 +36,7 @@ Use `known` when a rule requires evidence. An object ID checks what the player l
 
 Use the [expedition](../adventures/catalog/the-hollow-that-answers/adventure.json) or [museum test](../engine/tests/encounter.test.ts) as a worked example. One optional `encounter` describes a threat at `home`. A diversion moves it to `distraction`. Set `returnsOn` to an interaction with a fixed object elsewhere, such as lifting a crown off its pedestal. Give the player a perceivable sign of that return.
 
-Write the first warning in `arrival`, the last warning in `alert`, and the defeat in `loss`. The `wait` observation explains what covers an immediate crossing. A held object can defeat that cover when all `noisy` conditions hold. Explain the problem in `noise` and test a way to quiet or drop it in darkness. Make the way back usable from both rooms. Run `node scripts/check-orders.mjs local-expedition` to exercise the cave cases.
+Write the first warning in `arrival`, the last warning in `alert`, and the defeat in `loss`. The `wait` observation explains what covers an immediate crossing. A held object can defeat that cover when all `noisy` conditions hold. Explain the problem in `noise` and test a way to quiet or drop it in darkness. Make the way back usable from both rooms. The `arrival`, `noise` and `return` warnings interrupt by default. Use an object such as `"return": { "text": "The guards hurry back to the gallery.", "interrupt": false }` for news that can wait. The final `alert` always stops an order. Run `node scripts/check-orders.mjs local-expedition` to exercise the cave cases.
 
 For a treasure hunt, give the destination's `finish` positive `points`. An optional top-level `quest` names a `title`, an `objective`, the side `room` that starts it and a portable `item` there. Supply bonus `points` and an alternate `ending`. The player earns the bonus only by carrying that item when they win. Taking, dropping or changing focus never awards points. Keep the side room optional. Walking into it signifies pursuit.
 
@@ -51,13 +51,15 @@ A switchable object can have a `supply`. The player sees the remaining amount in
     "capacity": 8,
     "label": "charge",
     "rooms": ["tunnel", "crossing"],
-    "warnings": [{ "at": 2, "text": "Two bars of charge left." }],
-    "empty": "The battery is flat."
+    "warnings": [{ "at": 2, "text": "Two bars of charge left.", "interrupt": false }],
+    "empty": { "text": "The battery is flat.", "interrupt": true }
   }
 }
 ```
 
-Put both the player and the powered device in the listed area for a step to drain one unit. For travel, use the room reached. A device left behind there can keep running, but the player will not hear a remote warning. A warning in reach, or losing the light, stops an ordered move. The player decides what to do next.
+Put both the player and the powered device in the listed area for a step to drain one unit. For travel, use the room reached. A device left behind there can keep running, but the player will not hear a remote warning. Supply warnings default to `interrupt: false`, including a plain string for `empty`. The example lets a player carry on at two bars and pauses when the battery dies.
+
+Use `interrupt: true` to finish the triggering step, deliver the warning exactly and leave the next decision to the player. With `false`, the Game Master can describe the notice alongside later events. Losing the light, a blocked action, a need for clarification or an ending still stops the order. Try the same order under both settings and check the final gauge, the location and undo.
 
 Successful physical actions and WAIT normally count. Reading, looking and asking for advice are free. Use `cost: 1` on a noisy discovery or risky attempt that takes time even if it fails. Use `cost: 0` to exempt an otherwise costly interaction. Refilling a running device takes effect before the step's cost. A refill never turns the switch on.
 

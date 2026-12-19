@@ -27,11 +27,13 @@ const ready = ['take token', 'east'];
 const floor = [...ready, 'drop token'];
 const lit = ['take lamp', 'light lamp'];
 
-test('bare directions bypass interpretation but still resolve in order and get one narration', async () => {
-  let replies = 0;
+test('a bare direction is a shortcut and a sequence goes through interpretation once', async () => {
+  let replies = 0,
+    interpretations = 0;
   const gm: GameMaster = {
-    async interpret() {
-      throw Error('Unexpected interpretation');
+    async interpret(input) {
+      interpretations++;
+      return scriptedGM.interpret(input);
     },
     presentation: 'world',
     async narrate(input) {
@@ -47,12 +49,14 @@ test('bare directions bypass interpretation but still resolve in order and get o
   assert.equal(replies, 1);
   assert.equal(reached.state.room, 'roost');
   assert.equal(reached.state.supplies.lamp, 14);
-  assert.match(reached.reply, /rustle.*haven't tried/i);
+  assert.match(reached.reply, /rustle/i);
+  assert.doesNotMatch(reached.reply, /haven't tried/i);
   assert.equal((await play(game, reached.state, 'w', gm)).state.room, 'ledge');
   const stop = await play(tram, initialState(tram), 'east then east', gm);
   assert.equal(stop.event?.outcome, 'blocked');
   assert.equal(stop.state.room, 'platform');
   assert.equal(replies, 3);
+  assert.equal(interpretations, 2);
   for (const text of ['east or west', 'east?', 'east then look', 'east then east then east then east', '“east”']) {
     let asked = false;
     const result = await play(game, start, text, {
@@ -77,6 +81,29 @@ const pay = { text: 'pay', action: action('insert', 'box') };
 const ring = { text: 'ring', action: action('ring', 'bell') };
 const sequence = (...steps: unknown[]) => ({ kind: 'sequence', steps });
 
+test('one inspection can include conjunctions, typos and details without a second action', async () => {
+  const state = await run(cave, lit);
+  const single = proposed(action('backlight', 'notebook'));
+  for (const text of ['hold the page by the light and example the holes', 'study the cover, page and holes together']) {
+    const result = await play(cave, state, text, single);
+    assert.deepEqual(result.state.clues, ['action:backlight']);
+    assert.match(result.reply, /two short marks/);
+    assert.doesNotMatch(result.reply, /hard to make out/);
+    const dark = await play(cave, initialState(cave), text, single);
+    assert.deepEqual(dark.state.clues, []);
+  }
+});
+
+test('an unknown target after travel still reports the final supply reading', async () => {
+  const a = structuredClone(cave);
+  a.objects.find((o) => o.id === 'lamp')!.supply!.start = 6;
+  a.encounter!.arrival = { text: 'A rustle overhead.', interrupt: false };
+  const start = await run(a, [...lit, 'east']);
+  const turn = await play(a, start, 'take flask and east and examine the bell', scriptedGM);
+  assert.equal(turn.state.room, 'roost');
+  assert.match(turn.reply, /Four units.*3\/16.*What would you like/);
+});
+
 test('pickup and payment are checked one at a time against the latest state', async () => {
   const start = await run(tram, floor);
   const text = 'Grab the coin and put it in the slot.';
@@ -100,7 +127,12 @@ test('pickup and payment are checked one at a time against the latest state', as
   const bad = 'put it beside the slot';
   for (const gm of [
     scriptedGM,
-    proposed(sequence({ text: 'Grab the coin', action: action('take', 'token') }, { text: bad, action: pay.action })),
+    proposed(
+      sequence(
+        { text: 'Grab the coin', action: action('take', 'token') },
+        { text: bad, action: { ...pay.action, destination: 'unknown' } },
+      ),
+    ),
   ]) {
     const result = await play(tram, start, 'Grab the coin and ' + bad, gm);
     assert.deepEqual(result.state.positions.token, held);
@@ -118,17 +150,15 @@ test('travel clears focus but the only carried item is unambiguous', async () =>
   const two = structuredClone(tram);
   two.objects.push({ ...two.objects.find((o) => o.id === 'token')!, id: 'ticket', name: 'Ticket', aliases: [] });
   const many = await run(two, ['take ticket', ...ready]);
-  for (const gm of [scriptedGM, proposed({ ...pay.action, item: 'token' })]) {
-    assert.deepEqual((await play(tram, s, 'put it in the slot', gm)).state.positions.token, paid);
-    assert.deepEqual((await play(two, many, 'put it in the slot', gm)).state.positions, many.positions);
-  }
+  assert.deepEqual((await play(tram, s, 'put it in the slot', scriptedGM)).state.positions.token, paid);
+  assert.deepEqual((await play(two, many, 'put it in the slot', scriptedGM)).state.positions, many.positions);
   assert.deepEqual((await run(tram, ['take token, go east, then put it in the slot'])).positions.token, paid);
   const travel = await play(tram, initialState(tram), 'Go east and examine the bell', scriptedGM);
   assert.equal(travel.state.room, 'platform');
   assert.equal(travel.event!.outcome, 'clarify');
   assert.equal(travel.event!.meaningful, true);
   assert.equal(travel.event!.awaiting, undefined);
-  assert.match(travel.reply, /haven't tried.*examine the bell.*\?/);
+  assert.match(travel.reply, /What would you like to do here\?/);
   assert.deepEqual(travel.state.clues, []);
   const hidden = await play(
     tram,
@@ -166,12 +196,11 @@ test('partial progress survives failure, clarification and cancellation without 
   const repeated = await play(tram, selected, 'ring and ring', scriptedGM);
   assert.equal(repeated.state.counters.calls, 2);
   assert.equal(repeated.reply.match(/rings once/g)?.length, 2);
-  const truncated = await play(tram, selected, 'Ring and ring', proposed(ring.action));
-  assert.deepEqual(truncated.state, selected);
-  assert.match(truncated.reply, /\?/);
+  const counted = await play(tram, selected, 'Give it a pair of dings', proposed({ ...ring.action, count: 2 }));
+  assert.equal(counted.state.counters.calls, 2);
 });
 
-test('coverage, structure and speech checks apply before any effects', async () => {
+test('structural checks apply before effects and the offline adapter rejects mixed requests', async () => {
   const s = await run(tram, ready);
   for (const invalid of [
     sequence(pay),
@@ -183,24 +212,9 @@ test('coverage, structure and speech checks apply before any effects', async () 
     sequence(pay, { ...ring, action: action('ring', 'missing') }),
   ])
     assert.throws(() => resolveProposal(tram, s, invalid), /invalid interpretation/);
-  for (const text of [
-    'ring and pay',
-    'pay and drop the token and ring',
-    'pay and ring and board',
-    'pay and ring and ring and board',
-    'pay or ring',
-    'pay without the token and ring',
-    'pay and HINT SOLUTION',
-    'Could I pay and ring?',
-    'I say “pay and ring”',
-    'pay and ring?',
-    'if I pay and ring',
-    'pay and ring or board',
-  ]) {
-    const turn = await play(tram, s, text, proposed(sequence(pay, ring)));
-    assert.deepEqual(turn.state, s, text);
-    assert.match(turn.reply, /\?/, text);
-  }
+  const adjacent = await play(tram, s, 'Pay. Sound the signal.', proposed(sequence(pay, ring)));
+  assert.equal(adjacent.state.counters.calls, 1);
+  assert.equal(adjacent.state.positions.token.kind, 'inside');
   for (const text of [
     'pay and ring and ring and board',
     'pay and HINT SOLUTION',
@@ -221,7 +235,7 @@ test('one interpretation and one narration cover all steps, with checked counts 
       calls++;
       return sequence(
         pay,
-        { ...ring, text: 'ring twice', action: { ...ring.action, count: 1 } },
+        { ...ring, text: 'ring twice', action: { ...ring.action, count: 2 } },
         { text: 'board', action: action('board', 'tram') },
       );
     },
@@ -266,13 +280,12 @@ test('evidence and all required literals survive travel and a narrator omitting 
   const vault = await run(cave, ['east', 'wait', 'east'], ledge);
   const rhythm = await play(cave, vault, 'tap two short notes and one long note and take the stone', scriptedGM);
   assert.equal(rhythm.state.switches.slab, true);
-  assert.deepEqual(rhythm.state.positions.stone, { kind: 'initial' });
-  assert.match(rhythm.reply, /stonewings.*haven't tried.*take the stone/i);
-  assert.deepEqual((await run(cave, ['take the stone'], rhythm.state)).positions.stone, held);
+  assert.deepEqual(rhythm.state.positions.stone, held);
+  assert.match(rhythm.reply, /stonewings.*take the sunstone/i);
   assert.equal((await run(cave, ['tap short, short, long'], vault)).switches.slab, true);
 });
 
-test('even an overeager interpreter cannot turn speech, questions or alternatives into an order', async () => {
+test('offline interpretation distinguishes speech, questions and alternatives from an order', async () => {
   const paid = await run(tram, [...ready, 'pay']);
   for (const [first, last] of [
     ["'ring twice", "board'"],
@@ -285,22 +298,21 @@ test('even an overeager interpreter cannot turn speech, questions or alternative
     ['ring twice', 'HINT SOLUTION'],
     ['could I ring twice', 'board'],
   ]) {
-    const gm = proposed(sequence({ ...ring, text: first }, { text: last, action: action('board', 'tram') }));
     const text = first + ' and ' + last;
-    const result = await play(tram, paid, text, gm);
+    const result = await play(tram, paid, text, scriptedGM);
     assert.deepEqual(result.state, paid, text);
   }
   const vault = await run(cave, [...lit, 'east', 'east', 'wait', 'east']);
   const performance = proposed({ ...action('perform', 'slab'), beats: ['short', 'short', 'long'] });
+  assert.equal((await play(cave, vault, 'tap twice quickly or once slowly', scriptedGM)).state.switches.slab, false);
   for (const gm of [scriptedGM, performance]) {
-    assert.equal((await play(cave, vault, 'tap twice quickly or once slowly', gm)).state.switches.slab, false);
     assert.equal((await play(cave, vault, 'tap twice quickly and tap once slowly', gm)).state.switches.slab, true);
     const answer = await play(cave, vault, 'shout twice quickly and once slowly', gm);
     assert.equal(answer.state.switches.slab, true);
   }
 });
 
-test('skipped actions stay outside narration and open questions name only the missing verb', async () => {
+test('the GM knows what was skipped and can explain the obstacle in character', async () => {
   const s = await run(tram, ready);
   let observed: NarrationInput | undefined;
   const voice: GameMaster = {
@@ -308,15 +320,18 @@ test('skipped actions stay outside narration and open questions name only the mi
     presentation: 'world',
     async narrate(input) {
       observed = input;
-      return { outcome: input.outcome, line: 'A click.' };
+      return { outcome: input.outcome, line: 'A click. Your fare is still in your pocket.' };
     },
   };
   for (const gm of [scriptedGM, voice]) {
     const missed = await play(tram, s, 'ring and pay', gm);
-    assert.match(missed.reply, /click.*haven't tried.*pay/i);
+    assert.match(missed.reply, /click/i);
+    assert.doesNotMatch(missed.reply, /haven't tried/i);
+    if (gm === voice) assert.equal(missed.reply, 'A click. Your fare is still in your pocket.');
     assert.equal(missed.event!.meaningful, false);
   }
   assert.equal(observed!.steps?.length, 1);
+  assert.deepEqual(observed!.unattempted, ['pay']);
   assert.doesNotMatch(observed!.consequence, /haven't tried/);
   const unclear = await play(tram, s, 'pay and examine', scriptedGM);
   assert.equal(unclear.event!.awaiting, 'examine');

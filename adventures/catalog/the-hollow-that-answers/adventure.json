@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "id": "the-hollow-that-answers",
-  "contentVersion": 5,
+  "contentVersion": 6,
   "title": "The Hollow That Answers",
   "theme": "lantern",
   "duration": "10–15 min",
@@ -312,7 +312,7 @@
               "not": true
             }
           ],
-          "text": "A painted cricket points south. A detour to the pool will cost precious lamp oil."
+          "text": "A painted cricket points south. Getting to the pool and back will burn at least two measures of lamp oil with the lamp lit."
         }
       ],
       "approach": "The ledge lies west and the vault east. A tunnel slopes south to a pool.",
@@ -340,7 +340,7 @@
         {
           "id": "south",
           "to": "pool",
-          "label": "South to the pool · detour costs lamp oil",
+          "label": "South to the pool",
           "aliases": [
             "south",
             "s",
@@ -445,10 +445,12 @@
         "warnings": [
           {
             "at": 4,
+            "interrupt": false,
             "text": "Four units of oil left. You can refill the lamp at the hut."
           },
           {
             "at": 1,
+            "interrupt": false,
             "text": "One unit of oil left. One more move with the lamp burning could leave you in the dark."
           }
         ],
@@ -575,6 +577,7 @@
         "cover",
         "cloth cover",
         "notebook cover",
+        "pinpricks",
         "page",
         "paper",
         "notes"
@@ -582,7 +585,7 @@
       "room": "hut",
       "portable": true,
       "initialDescription": "A field notebook in a loose cloth cover lies open beside the peg.",
-      "examination": "Pinpricks run along the ragged edge of the page. They are hard to make out against the paper. The soft cloth cover slips off easily."
+      "examination": "Pinpricks run along the ragged edge of the page. Without light behind the paper they are hard to make out. The soft cloth cover slips off easily."
     },
     {
       "id": "drip",
@@ -888,7 +891,7 @@
       "id": "backlight",
       "label": "hold the page to the light",
       "target": "notebook",
-      "meaning": "Study the page against the lamp. Ordinary reading or looking uses examine.",
+      "meaning": "Use the lamp to see through the page or inspect its tiny holes. Ordinary reading or looking uses examine.",
       "aliases": [
         "hold",
         "raise",
@@ -1189,7 +1192,10 @@
     "alert": "A screech splits the air. The stonewings dive low. Another exposed crossing will kill you.",
     "noise": "The cricket rattles. Muffle it or put it down before moving.",
     "wait": "A drop strikes like a pistol shot. Its echo will cover you if you cross immediately.",
-    "return": "The stonewings wheel back to the roost. You hear them settling in the passage.",
+    "return": {
+      "text": "The stonewings wheel back to the roost. You hear them settling in the passage.",
+      "interrupt": false
+    },
     "loss": "The stonewings strike. Your last sound is a scattering of pebbles, falling for a very long time."
   }
 }

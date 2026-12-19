@@ -20,6 +20,7 @@ const cases = [
   ["notebook", "Sing two short notes", false, ["short", "short"]],
   ["notebook", "Sing one long and two short notes", false, ["long", "short", "short"]],
   ["blind", "Tap a rhythm", false],
+  ["blind", "Yell two short yells and one long yell", true],
   ["blind", "Yell two brief cries and then a long one", true],
   ["notebook", "two short beets, a single long beet", true],
   ["blind", ". . –", true],

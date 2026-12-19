@@ -30,7 +30,7 @@ export interface Action {
 
 export interface Sequence {
   kind: 'sequence';
-  steps: { text: string; action?: Action }[];
+  steps: { text: string; action?: Action; choice?: Extract<Proposal, { kind: 'clarify' }> }[];
 }
 
 export type Proposal =
@@ -44,6 +44,7 @@ export type Proposal =
   | { kind: 'cancel' };
 
 export interface Briefing {
+  dark?: boolean;
   playerName?: string;
   premise: string;
   voice: string;
@@ -69,6 +70,7 @@ export interface Briefing {
     available: boolean;
   }[];
   exactAliases?: string[];
+  implicitPhrases?: Record<string, string[]>;
   visit: number;
   routes: { id: string; label: string; aliases: string[]; wayBack?: boolean }[];
   focus: string | null;
@@ -83,8 +85,10 @@ export interface InterpretationInput {
 
 export interface NarrationInput {
   warnings?: string[];
+  notices?: string[];
+  unattempted?: string[];
   request?: Proposal;
-  steps?: { action: string; outcome: string; observations: string[]; literal?: string }[];
+  steps?: { action: string; outcome: string; observations: string[]; literal?: string; notices?: string[] }[];
   // Only observable facts. An empty list is meaningful even when a fallback exists.
   observations: string[];
   literal?: string;
@@ -165,11 +169,17 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
           Array.from(steps).every(
             (step, i) =>
               record(step) &&
-              hasKeys(step, ['text', 'action']) &&
+              hasKeys(step, ['text', 'action', 'choice']) &&
               typeof step.text === 'string' &&
               step.text.trim() &&
-              (isAction(a, step.action) ||
-                (step.action === undefined && i === steps.length - 1 && steps[i - 1]?.action?.verb === 'move')),
+              step.text.length <= 500 &&
+              (step.choice !== undefined
+                ? step.action === undefined &&
+                  record(step.choice) &&
+                  step.choice.kind === 'clarify' &&
+                  validateProposal(a, step.choice).kind === 'clarify'
+                : isAction(a, step.action) ||
+                  (step.action === undefined && i === steps.length - 1 && steps[i - 1]?.action?.verb === 'move')),
           )
         )
           return { kind: 'sequence', steps };

@@ -2,6 +2,7 @@ import commands from "../adventures/test/the-last-tram/commands.json" with { typ
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TurnError } from "../backend/failure.ts";
+import { gemini } from "../backend/ai/gemini.ts";
 import { testAdventure } from "../backend/test-adventure.ts";
 import { gameHandler } from "../backend/game.ts";
 import { memoryStore } from "../backend/storage/index.ts";
@@ -57,6 +58,37 @@ function client(options = {}) {
   }
   return { send, command, run };
 }
+
+test("a cut-off interpretation retries in the same request and commits one move", async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    const body = JSON.parse(init.body);
+    requests.push(body);
+    if (requests.length === 1) return Response.json({ candidates: [{ finishReason: "MAX_TOKENS" }] });
+    const answer = body.generationConfig.responseJsonSchema
+      ? { kind: "action", verb: "take", target: "token" }
+      : { outcome: "succeeded", line: "The token is yours." };
+    return Response.json({
+      candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(answer) }] } }],
+    });
+  });
+  const game = client({
+    maxCalls: 3,
+    master: (reserve, history) =>
+      gemini({ gateway: "https://example.invalid", token: "fake", reserve, history, retryInterpretation: true }),
+  });
+  const start = await game.run([]);
+  const request = game.command("pick up the coin");
+  const result = await game.send(request);
+  assert.equal(result.revision, start.revision + 1);
+  assert.equal(result.transcript.length, 1);
+  assert.equal(result.transcript[0].reply, "The token is yours.");
+  assert.deepEqual(result.scene.inventory, ["Brass token"]);
+  assert.deepEqual(await game.send(request), result);
+  await game.send(game.command("drop token"), 429);
+  assert.equal(requests.length, 3);
+  assert.deepEqual(requests[0], requests[1]);
+});
 
 test("outdated test definitions require a fresh run before any new move", async () => {
   const adventure = structuredClone(testAdventure);

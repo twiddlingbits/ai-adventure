@@ -211,7 +211,7 @@ test('only a current literal offer reveals a solution, including after resume an
   assert.equal((await ask(lobby, 'GOALS')).reply, mystery.objectives.start);
   assert.match((await ask(lobby, 'HELP')).reply, /LOOK.*HINT.*JOURNAL/);
   for (const text of ['hINt?!', 'please hint', 'Hint, please.', 'Could I have a hint?', 'Give me a hint!']) {
-    const first = await ask(lobby, text);
+    const first = await ask(lobby, text, scriptedGM);
     assert.equal(first.reply, door.nudge);
     assert.equal(first.event, undefined);
     assert.doesNotMatch((await ask(first.state, 'HINT SOLUTION')).reply, /Give the badge/);

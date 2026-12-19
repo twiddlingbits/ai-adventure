@@ -68,17 +68,35 @@ const expedition = [
   [cave, pool, "Wrap the cricket with rocks", []],
   [cave, pool, "Drop the cricket and go north", ["drop cricket", "north"]],
 ];
+// Language judgments once approximated by the harness belong in live evaluations.
+const inspection = ["take lamp", "light lamp", "examine notebook"];
+const meaning = [
+  [cave, inspection, "Raise the book to the lamp and example the tiny holes", ["hold notebook to the lamp"]],
+  [cave, inspection, "Hold the page to the light and inspect the marks", ["hold notebook to the lamp"]],
+  [cave, ["examine notebook"], "Hold the page to the lamp and study the marks", ["hold notebook to the lamp"], { outcome:"blocked", verb:"backlight" }],
+  [tram, platform, "Could I pay?", []],
+  [tram, platform, "I say 'pay'", []],
+  [tram, platform, "Pay with my bank card", []],
+  [tram, platform, "Put the coin beside the slot", []],
+  [tram, platform, "Throw the coin across the ravine", []],
+  [tram, [...platform,"pay"], "Ring twice with one hand", ["ring twice"]],
+  [tram, [...platform,"pay"], "Did I ring twice and board?", []],
+  [tram, [...platform,"pay"], "I shout 'ring twice and board'", []],
+  [tram, platform, "Pay then ring twice and hop aboard", ["pay","ring twice","board"]],
+  [tram, [...platform,"drop token"], "Get the coin and put it beside the slot", ["take token"], {outcome:"blocked",steps:2}],
+  [cave, pool, "Wrap the cricket with rocks", []],
+];
 // Run the same inputs against the offline adapter before spending any allowance.
 // In the live run, compare game state separately from narration and fallback use.
 const sample = process.argv[2] ?? "offline";
-if (!["offline", "singles", "orders", "expedition", "local-expedition"].includes(sample))
-  throw Error("Choose offline, singles, orders, expedition or local-expedition.");
+if (!["offline", "singles", "orders", "expedition", "local-expedition", "meaning"].includes(sample))
+  throw Error("Choose offline, singles, meaning, orders, expedition or local-expedition.");
 const live = !["offline", "local-expedition"].includes(sample);
 if (live && (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai"))
   throw Error("Local testing only.");
-const cases = sample === "singles" ? singles : sample.endsWith("expedition") ? expedition : orders;
+const cases = sample === "meaning" ? meaning : sample === "singles" ? singles : sample.endsWith("expedition") ? expedition : orders;
 let calls = 0;
-for (const [story, path, text, expected] of cases) {
+for (const [story, path, text, expected, intent] of cases) {
   const history = [];
   let state = initialState(story);
   for (const input of path) {
@@ -99,7 +117,7 @@ for (const [story, path, text, expected] of cases) {
         token,
         gateway,
         reserve: async () => {
-          if (++calls > 2 * cases.length) throw Error("Call limit");
+          if (++calls > (cases === meaning ? 1 : 2) * cases.length) throw Error("Call limit");
         },
         observe: (metrics) => result.metrics.push(metrics),
         onFallback: () => {
@@ -111,7 +129,7 @@ for (const [story, path, text, expected] of cases) {
   try {
     const turn = await play(story, state, text, {
       ...gm,
-      narrate: sample === "singles" ? undefined : gm.narrate,
+      narrate: cases === meaning || sample === "singles" ? undefined : gm.narrate,
       interpret: async (input) => (result.proposal = await gm.interpret(input)),
     });
     result.reply = turn.reply;
@@ -121,6 +139,11 @@ for (const [story, path, text, expected] of cases) {
     assert.deepEqual(facts(turn.state), facts(oracle));
     if (cases === orders && expected.length > 0) assert.equal(turn.event?.action, "sequence");
     if (cases === orders && !expected.length) assert.notEqual(turn.event?.outcome, "succeeded");
+    if (intent) {
+      assert.equal(turn.event?.outcome,intent.outcome);
+      if(intent.steps) assert.equal(result.proposal.steps.length,intent.steps);
+      if(intent.verb) assert.equal(result.proposal.verb,intent.verb);
+    }
     result.pass = true;
   } catch (error) {
     result.error = error.category ?? error.name;

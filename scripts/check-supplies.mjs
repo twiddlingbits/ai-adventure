@@ -15,10 +15,12 @@ const ledge = [...lit, "east"];
 const withFlask = [...ledge, "take flask"];
 const out = [...withFlask, "wait"];
 const samples = [
-  [6, ledge, "Shout and go east", "shout", 4, /Four units of oil left/, /two short notes/],
-  [6, ledge, "Wait a moment", "wait", 4, /Four units of oil left/],
+  [6, ledge, "Shout and go east", "shout and east", 3, /rustle/i, /two short notes/],
+  [6, ledge, "Take the flask and head east", "take flask then east", 3, /flask/i, /rustle/i, /three|\b3\b/i],
+  [3, ledge, "Take the flask and head east", "take flask then east", 0, /flask/i, /rustle/i, /dry|out|dark|empty/i],
+  [6, ledge, "Wait a moment", "wait", 4, /four|\b4\b/i],
   [6, ledge, "How much oil is left in my lamp?", "inv", 5, /5|five/i],
-  [3, withFlask, "Head east", "east", 0, /wick is dry/i, /dark|black|no light/i],
+  [3, withFlask, "Head east", "east", 0, /dry|empty|out|oil/i, /dark|black|no light/i],
   [3, out, "Relight the lamp", "light lamp", 0, /dry|oil|refill|empty/i],
   [3, out, "Pour the oil from the flask into the lamp", "use flask", 6, /flask/i],
   [3, out, "Refill the lamp and light it", "refill lamp and light it", 6, /light|lit|flame|glow/i],

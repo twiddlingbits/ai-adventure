@@ -5,15 +5,61 @@ import { testAdventure } from "../backend/test-adventure.ts";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
 import { TurnError } from "../backend/failure.ts";
 
-function master() {
+function master(options = {}) {
   return gemini({
     presentation: "baseline",
     gateway: "https://example.invalid",
     token: "fake",
     history: [],
     reserve: async () => {},
+    ...options,
   });
 }
+
+test("retry only a transient interpretation failure, once within the shared deadline", async (t) => {
+  let now = 0;
+  t.mock.method(Date, "now", () => now);
+  const times = [];
+  t.mock.method(AbortSignal, "timeout", (ms) => {
+    times.push(ms);
+    return new AbortController().signal;
+  });
+  let elapsed = 12_000;
+  let reserved = 0;
+  const send = t.mock.method(globalThis, "fetch", async () => {
+    now += elapsed;
+    throw new DOMException("slow", "TimeoutError");
+  });
+  const state = initialState(testAdventure);
+  const run = () =>
+    play(
+      testAdventure,
+      state,
+      "take token",
+      master({
+        retryInterpretation: true,
+        reserve: async () => {
+          reserved++;
+        },
+      }),
+    );
+  await assert.rejects(run(), /model_timeout/);
+  assert.deepEqual(times, [12_000, 10_000]);
+  assert.equal(reserved, 2);
+  elapsed = 19_000;
+  await assert.rejects(run(), /model_timeout/);
+  assert.equal(reserved, 3);
+  send.mock.mockImplementation(async () => Response.json({ candidates: [{ finishReason: "SAFETY" }] }));
+  await assert.rejects(run(), /provider_refusal/);
+  assert.equal(reserved, 4);
+  const fallback = await play(testAdventure, state, "take token", {
+    ...master({ retryInterpretation: true }),
+    interpret: scriptedGM.interpret,
+  });
+  assert.equal(fallback.state.positions.token.kind, "held");
+  assert.equal(send.mock.callCount(), 5);
+  assert.deepEqual(state, initialState(testAdventure));
+});
 
 test("gateway failures have safe categories and a failed reaction never repeats a transfer", async (t) => {
   const send = t.mock.method(globalThis, "fetch", async () => {
@@ -60,7 +106,10 @@ test("live prompts use the current briefing and keep private puzzle rules out of
     const prompt = JSON.parse(contents[0].parts[0].text);
     assert.doesNotMatch(JSON.stringify(prompt), /One fare\. Two rings\.|"requires"|"effect"|"limit"/);
     if (n === 0) {
-      const [schema, question, clarification] = generationConfig.responseJsonSchema.anyOf;
+      const variants = generationConfig.responseJsonSchema.anyOf;
+      const schema = variants.find((v) => v.properties.verb?.enum.includes("insert"));
+      const question = variants.find((v) => v.properties.topic);
+      const clarification = variants.find((v) => v.properties.options);
       assert.equal(clarification.properties.verb, undefined);
       assert.equal(question.properties.verb, undefined);
       assert.equal(schema.additionalProperties, false);
@@ -68,7 +117,7 @@ test("live prompts use the current briefing and keep private puzzle rules out of
       assert.ok(schema.properties.verb.enum.includes("insert"));
       assert.ok(schema.properties.target.enum.includes("east"));
       assert.ok(!schema.properties.target.enum.includes("box"));
-      assert.equal(clarification.properties.options.items.additionalProperties, false);
+      assert.ok(clarification.properties.options.items.anyOf.every((v) => v.additionalProperties === false));
       assert.ok(generationConfig.maxOutputTokens >= 1024);
     } else {
       assert.equal(generationConfig.responseJsonSchema, undefined);

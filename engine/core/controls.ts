@@ -62,23 +62,17 @@ export function control(a: Adventure, state: GameState, command: string) {
   const raw = command.toLowerCase();
   if (raw === 'hint solution' || raw === 'hint cancel') return hint(a, state, raw.slice(5));
   const words = raw.replace(/[.!?]+$/, '').trim();
-  const request = words.replace(/^please,? /, '').replace(/,? please$/, '');
-  if (
-    /^(?:a )?hint$|^(?:(?:can|could|may) i (?:have|get)|(?:(?:can|could) you )?(?:give|tell) me) a hint$/.test(request)
-  )
-    return hint(a, state);
-  if (words.startsWith('hint ')) {
-    const topic = words.slice(5).trim();
-    if (topic === 'solution' || topic === 'cancel')
-      return {
-        state,
-        reply: state.hintOffer
-          ? 'Reply with HINT SOLUTION or HINT CANCEL exactly.'
-          : 'No solution is on offer. Type HINT to ask for help.',
-      };
-    return hint(a, state, topic);
-  }
-  const focus = chooseQuest(a, state, words);
+  if (words === 'hint') return hint(a, state);
+  if (raw.startsWith('hint ') && a.hints?.some((h) => h.topic.toLowerCase() === raw.slice(5)))
+    return hint(a, state, raw.slice(5));
+  if (words === 'hint solution' || words === 'hint cancel')
+    return {
+      state,
+      reply: state.hintOffer
+        ? 'Reply with HINT SOLUTION or HINT CANCEL exactly.'
+        : 'No solution is on offer. Type HINT to ask for help.',
+    };
+  const focus = chooseQuest(a, state, raw);
   if (focus) return focus;
   const note = questNote(a, state);
   switch (words) {
