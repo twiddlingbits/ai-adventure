@@ -176,7 +176,7 @@
         "give a snack",
         "pay ferryman"
       ],
-      "meaning": "Offer the ferryman a pear or a bun as the single snack fare. If both are held and no item is specified, ask which.",
+      "meaning": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
       "requires": [
         {
           "if": {

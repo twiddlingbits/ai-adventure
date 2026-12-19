@@ -132,9 +132,9 @@ test("a numbered selection makes one narration request using only the resolved s
   const wire = contents[0].parts[0].text;
   const prompt = JSON.parse(wire);
   assert.equal(prompt.text, "1");
-  assert.equal(prompt.briefing.visit, 1);
-  assert.match(prompt.briefing.here, /Location: Platform/);
-  assert.equal(prompt.briefing.actions, undefined);
+  assert.equal(prompt.briefing.locationVisitCount, 1);
+  assert.match(prompt.briefing.locationDescription, /Location: Platform/);
+  assert.equal(prompt.briefing.storyActions, undefined);
   assert.doesNotMatch(wire, /One fare\. Two rings\.|"requires"|"effect"|"limit"/);
   assert.equal(observations.length, 1);
   const { ms, ...usage } = observations[0];

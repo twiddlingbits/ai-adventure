@@ -1,3 +1,4 @@
+import ferry from "../adventures/test/night-ferry/adventure.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -56,6 +57,12 @@ function fixture(adventure, ...replies) {
 }
 
 const tolls = [{
+    adventure: ferry, food: "pear", label: "Pear",
+    text: "Give the pear to the ferryman and go east",
+    offer: { verb: "pay", target: "ferryman", item: "pear" },
+    crossing: { verb: "move", target: "east" },
+    fallback: /accepts the snack.*ferry rocks/i, destination: "Ferry deck",
+  }, {
   adventure: bridge(),
   food: "meat", label: "Dried meat",
   text: "Feed the dog the meat and go north",

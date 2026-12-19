@@ -1,10 +1,11 @@
 {
+  "model": "gpt-6.1-terra",
   "moves": [
     {
       "text": "Take the brass token",
       "modelRequests": 2,
       "briefing": {
-        "here": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
+        "locationDescription": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
         "carrying": "nothing"
       },
       "actionIds": [
@@ -12,16 +13,17 @@
         "ring",
         "board"
       ],
-      "functionCall": {
+      "call": {
+        "type": "function_call",
         "name": "attempt_action",
-        "args": {
+        "arguments": {
           "verb": "take",
           "target": "token"
         }
       },
-      "functionResponse": {
-        "name": "attempt_action",
-        "response": {
+      "result": {
+        "type": "function_call_output",
+        "output": {
           "outcome": "succeeded",
           "observations": [
             "Brass token added to inventory."
@@ -33,7 +35,7 @@
           }
         }
       },
-      "reply": "You reach beneath the bench and pick up the brass token."
+      "reply": "You pick up the brass token."
     },
     {
       "text": "east",
@@ -44,7 +46,7 @@
       "text": "Read the lettering on the box",
       "modelRequests": 2,
       "briefing": {
-        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
         "carrying": "Brass token"
       },
       "actionIds": [
@@ -52,16 +54,17 @@
         "ring",
         "board"
       ],
-      "functionCall": {
+      "call": {
+        "type": "function_call",
         "name": "attempt_action",
-        "args": {
-          "target": "box",
-          "verb": "examine"
+        "arguments": {
+          "verb": "examine",
+          "target": "box"
         }
       },
-      "functionResponse": {
-        "name": "attempt_action",
-        "response": {
+      "result": {
+        "type": "function_call_output",
+        "output": {
           "outcome": "observed",
           "observations": [
             "A tiny tram emblem is stamped above the round brass slot. Below it, an inscription reads:"
@@ -72,13 +75,13 @@
           }
         }
       },
-      "reply": "A tiny tram emblem is stamped above the round brass slot. Below it, the scratched inscription reads: \"One fare. Two rings.\""
+      "reply": "A tiny tram emblem is stamped above the slot. Beneath it, the inscription reads: “One fare. Two rings.”"
     },
     {
       "text": "Put my token in the slot",
       "modelRequests": 2,
       "briefing": {
-        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
         "carrying": "Brass token"
       },
       "actionIds": [
@@ -86,17 +89,18 @@
         "ring",
         "board"
       ],
-      "functionCall": {
+      "call": {
+        "type": "function_call",
         "name": "attempt_action",
-        "args": {
+        "arguments": {
           "verb": "insert",
           "target": "box",
           "item": "token"
         }
       },
-      "functionResponse": {
-        "name": "attempt_action",
-        "response": {
+      "result": {
+        "type": "function_call_output",
+        "output": {
           "outcome": "succeeded",
           "observations": [
             "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
@@ -108,13 +112,13 @@
           }
         }
       },
-      "reply": "The brass token slides into the slot and drops out of reach with a soft clatter, and the bell mechanism clicks free."
+      "reply": "The token slips into the slot and drops out of reach. The bell mechanism clicks free."
     },
     {
       "text": "Ring the bell",
       "modelRequests": 2,
       "briefing": {
-        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
+        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
         "carrying": "nothing"
       },
       "actionIds": [
@@ -122,17 +126,18 @@
         "ring",
         "board"
       ],
-      "functionCall": {
+      "call": {
+        "type": "function_call",
         "name": "attempt_action",
-        "args": {
+        "arguments": {
           "verb": "ring",
-          "count": 1,
-          "target": "bell"
+          "target": "bell",
+          "count": 1
         }
       },
-      "functionResponse": {
-        "name": "attempt_action",
-        "response": {
+      "result": {
+        "type": "function_call_output",
+        "output": {
           "outcome": "succeeded",
           "observations": [
             "The bell rings once.",
@@ -143,13 +148,13 @@
           }
         }
       },
-      "reply": "The bell sounds once, its clear chime echoing out over the chasm. Across the gorge, the tram remains motionless."
+      "reply": "The bell rings once. Across the gorge, the tram remains still."
     },
     {
       "text": "Ring it again",
       "modelRequests": 2,
       "briefing": {
-        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
+        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
         "carrying": "nothing"
       },
       "actionIds": [
@@ -157,17 +162,18 @@
         "ring",
         "board"
       ],
-      "functionCall": {
+      "call": {
+        "type": "function_call",
         "name": "attempt_action",
-        "args": {
-          "target": "bell",
+        "arguments": {
           "verb": "ring",
+          "target": "bell",
           "count": 1
         }
       },
-      "functionResponse": {
-        "name": "attempt_action",
-        "response": {
+      "result": {
+        "type": "function_call_output",
+        "output": {
           "outcome": "succeeded",
           "observations": [
             "The bell rings once.",
@@ -180,13 +186,13 @@
           }
         }
       },
-      "reply": "The bell chimes a second time, clear and sharp against the mountain air. Across the gorge, cables hum into motion as the tram glides smoothly over to the platform and slides its doors open."
+      "reply": "The bell rings once. The tram glides across to the platform and opens its doors."
     },
     {
       "text": "Board the tram",
       "modelRequests": 2,
       "briefing": {
-        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
         "carrying": "nothing"
       },
       "actionIds": [
@@ -194,16 +200,17 @@
         "ring",
         "board"
       ],
-      "functionCall": {
+      "call": {
+        "type": "function_call",
         "name": "attempt_action",
-        "args": {
-          "target": "tram",
-          "verb": "board"
+        "arguments": {
+          "verb": "board",
+          "target": "tram"
         }
       },
-      "functionResponse": {
-        "name": "attempt_action",
-        "response": {
+      "result": {
+        "type": "function_call_output",
+        "output": {
           "outcome": "succeeded",
           "observations": [
             "You're aboard. The doors fold shut and the tram carries you out over the ravine toward home."
@@ -216,7 +223,7 @@
           }
         }
       },
-      "reply": "You step inside, and the doors fold shut behind you. With a gentle shudder, the tram glides away from the platform, carrying you out over the deep ravine toward home."
+      "reply": "You step aboard, and the doors fold shut. The tram carries you out over the ravine toward home. Journey complete."
     }
   ]
 }

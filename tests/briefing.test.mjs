@@ -81,7 +81,7 @@ test("tool vocabulary exposes current targets and leaves future clues private", 
   assert.ok(targets(requests[0]).includes("east"));
   assert.ok(!targets(requests[0]).includes("box"));
   assert.ok(targets(requests[1]).includes("box"));
-  assert.match(evidence(requests[1]).briefing.here, /Location: Platform/);
+  assert.match(evidence(requests[1]).briefing.locationDescription, /Location: Platform/);
   for (const request of requests) {
     assert.equal(request.generationConfig.thinkingConfig.thinkingLevel, "LOW");
     assert.doesNotMatch(JSON.stringify(request.contents), /One fare\. Two rings\.|"requires"|"effect"|"limit"/);
@@ -155,7 +155,7 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
   assert.match(shaft.reply, /bars/i);
   assert.equal(shaft.state.room, start.room);
   await run(start, "inspect the roof", { kind: "question", topic: "general" });
-  assert.match(calls[0].prompt.briefing.here, /roof/);
+  assert.match(calls[0].prompt.briefing.locationDescription, /roof/);
   assert.equal(calls[0].prompt.outcome, "no_action");
   let state = start;
   for (const command of ["take notebook", "take lamp", "light lamp", "east"]) {
@@ -171,7 +171,7 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
     assert.match(heard.reply, /two short notes/);
     assert.equal(calls[0].prompt.literal, undefined);
     assert.match(calls[0].prompt.discovery.guidance, /mysterious/);
-    assert.doesNotMatch(calls[0].prompt.briefing.known.join(" "), /mysterious/);
+    assert.doesNotMatch(calls[0].prompt.briefing.knownClues.join(" "), /mysterious/);
   }
   const quoted = await run(state, "I say ‘shout’", { kind: "quote" });
   assert.deepEqual(quoted.state, state);
@@ -335,7 +335,7 @@ test("world direction persists while place and interaction guidance follow the a
     }
     assert.equal(after.wire.includes(platform), presentation === "guided");
     assert.equal(after.wire.includes(ring), presentation === "guided");
-    assert.equal(after.prompt.briefing.actions, undefined);
+    assert.equal(after.prompt.briefing.storyActions, undefined);
     assert.equal(after.prompt.consequence, undefined);
     assert.match(turn.reply, /once/);
     assert.equal(turn.state.counters.calls, 1);
@@ -397,7 +397,7 @@ test("three long exchanges cannot crowd out the next command, posture or require
   for (const { prompt, wire } of calls) {
     assert.equal(prompt.text, text);
     assert.ok(prompt.recent.length < 3 && wire.length <= 9000);
-    assert.match(prompt.briefing.here, /sitting|seated/i);
+    assert.match(prompt.briefing.locationDescription, /sitting|seated/i);
   }
   assert.equal(history.length, 3);
   await run(turn.state, "look", { kind: "action", verb: "look" }, { history });

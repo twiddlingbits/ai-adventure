@@ -10,7 +10,7 @@ The [tram walkthrough](TRAM.md) showed a counter changing across several moves. 
 
 An adventure file works like a published scenario in the hands of a tabletop Game Master. It supplies the setting, voice, objects and rules. The engine keeps a separate record of each playthrough. When the gate opens, that player's record changes. The next player still finds it shut.
 
-The tools and rules are the same for Terra, the current live default, and Gemini. The examples use Gemini notation, including uppercase schema types and `args`. Terra and Gemini use different wire formats, while the tools and game rules stay the same.
+These examples use the default Game Master, GPT-6.1 Terra. As in the tram walkthrough, the examples show selected fields with JSON arguments expanded for readability.
 
 ## One move at a glance
 
@@ -44,8 +44,8 @@ The first briefing includes what the player can see, the objects in reach, known
 {
   "text": "Slide the bolt.",
   "briefing": {
-    "actions": [{
-      "id": "open", "target": "gate", "available": true,
+    "storyActions": [{
+      "id": "open", "target": "gate", "preconditionsMet": true,
       "meaning": "Open the garden gate by sliding the bolt."
     }]
   }
@@ -55,8 +55,10 @@ The first briefing includes what the player can see, the objects in reach, known
 The Game Master can request this action.
 
 ```json
-{"name":"attempt_action","args":{"verb":"open","target":"gate"}}
+{"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}
 ```
+
+The engine checks the general requirements before listing `preconditionsMet`. Even when this is true, an attempt can still fail. For instance, a traveler may have enough to pay a fare but offer the wrong item. The tool result tells the Game Master what actually happened.
 
 ### 2. Check the rule and update the world
 
@@ -90,7 +92,7 @@ The opening briefing can include up to three recent exchanges. It drops the olde
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
-- **A request can contain several actions.** Live play has room for up to five tool calls before the final reply. At most two of those calls can be read-only lookups. A model retry also uses a slot. Try “take the kite, slide the bolt and go south.” Gemini can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
+- **A request can contain several actions.** Live play has room for up to five tool calls before the final reply. At most two of those calls can be read-only lookups. A model retry also uses a slot. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
 - **Offline testing** uses a limited interpreter and factual replies. It rejects orders longer than five steps as a whole. Try dependent actions live too.
 
 ## How the file fits together
@@ -181,7 +183,7 @@ For an inscription whose **words** matter, use `{"type":"discover","literal":"On
 
 ## When the first action reveals the next
 
-Try **“Slide the bolt and go south.”** At first, the gate is shut. The briefing lacks a south exit. Opening the gate brings the exit into view. Gemini can use that new information in the same turn.
+Try **“Slide the bolt and go south.”** At first, the gate is shut. The briefing lacks a south exit. Opening the gate brings the exit into view. Terra can use that new information in the same turn.
 
 ![The player enters a command. The backend prepares a briefing. The Game Master can read facts, try a checked action or write a reply directly. Ordinary tool results return to the Game Master, who can call again or reply. Control prompts and a loss can go directly to the player. The backend saves one turn and updates the screen.](tool-loop.svg)
 
@@ -194,7 +196,7 @@ An `inspect` request can read the bag without changing it. Examining an object c
 Here is the gate example with selected fields from the exchange. The first call refers to the interaction you wrote.
 
 ```json
-{"name":"attempt_action","args":{"verb":"open","target":"gate"}}
+{"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}
 ```
 
 The engine checks the bolt, changes the switch and rebuilds the visible routes. The garden now has a way in.
@@ -208,10 +210,10 @@ The engine checks the bolt, changes the switch and rebuilds the visible routes. 
 }
 ```
 
-Because the player also asked to go south, Gemini can now request travel.
+Because the player also asked to go south, Terra can now request travel.
 
 ```json
-{"name":"attempt_action","args":{"verb":"move","target":"south"}}
+{"name":"attempt_action","arguments":{"verb":"move","target":"south"}}
 ```
 
 One live playtest produced this reply.
@@ -225,14 +227,14 @@ The kite stays on the dunes. **Undo** once and the gate is shut again. Test “S
 For example, in The Customs Shed the player asks to open the chest and take a ruby. Here are selected values from the live tool schema before opening.
 
 ```json
-{"target":{"type":"STRING","enum":["chest","west"]}}
+{"target":{"type":"string","enum":["chest","west"]}}
 ```
 
-The file has a ruby inside, but the player has only guessed. Gemini can call `attempt_action` with `{"verb":"open","target":"chest"}`. If the lid opens, the ruling reports what became visible. The next schema includes the new target.
+The file has a ruby inside, but the player has only guessed. Terra can call `attempt_action` with `{"verb":"open","target":"chest"}`. If the lid opens, the ruling reports what became visible. The next schema includes the new target.
 
 ```json
-{"target":{"type":"STRING","enum":["chest","ruby","west"]}}
+{"target":{"type":"string","enum":["chest","ruby","west"]}}
 ```
 
-Gemini can now request `{"verb":"take","target":"ruby"}`. The engine checks reach and the pickup rule. A ruby visible behind glass may be a valid target for examination and still be out of reach. An interrupting alarm ends the order immediately, even if the lid opened and revealed the ruby.
+Terra can now request `{"verb":"take","target":"ruby"}`. The engine checks reach and the pickup rule. A ruby visible behind glass may be a valid target for examination and still be out of reach. An interrupting alarm ends the order immediately, even if the lid opened and revealed the ruby.
 

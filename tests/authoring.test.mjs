@@ -38,8 +38,8 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   const example = JSON.parse(readFileSync(starter, "utf8"));
   const [before, proposal, after, world, gate, open, south, garden] =
     snippets("authoring/ENGINE.md").filter((clip) => !clip.target?.enum);
-  assert.deepEqual(proposal, { name: "attempt_action", args: { verb: open.id, target: gate.id } });
-  assert.equal(before.briefing.actions[0].target, gate.id);
+  assert.deepEqual(proposal, { name: "attempt_action", arguments: { verb: open.id, target: gate.id } });
+  assert.equal(before.briefing.storyActions[0].target, gate.id);
   assert.deepEqual(after.observations, [open.effect.success]);
   assert.deepEqual(after.briefing.exits, [south.label]);
   for (const [key, value] of Object.entries(world)) assert.equal(example[key], value);
@@ -58,54 +58,64 @@ test("both documented target lists come from the callable schema at that exact s
   const excerpts = snippets("authoring/ENGINE.md").filter((clip) => clip.target?.enum);
   const targets = [];
   await play(story, initialState(story), "Open the chest", callable({
-    history: [], reserve: async () => {},
+    model: "gpt-6.1-terra", history: [], reserve: async () => {},
     direct: async (body) => {
-      const schema = JSON.parse(body).tools[0].functionDeclarations[0].parameters;
+      const schema = JSON.parse(body).tools[0].parameters;
       const { type, enum: values } = schema.properties.target;
       targets.push({ target: { type, enum: values } });
       const part = targets.length === 1
-        ? { functionCall: { name: "attempt_action", args: { verb: "open", target: "chest" } } }
-        : { text: "The ruby glints inside." };
-      return Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }] });
+        ? { type: "function_call", call_id: "open", name: "attempt_action", arguments: JSON.stringify({ verb: "open", target: "chest" }) }
+        : { type: "message", role: "assistant", content: [{ type: "output_text", text: "The ruby glints inside." }] };
+      return Response.json({ status: "completed", output: [part] });
     },
   }));
   assert.equal(targets.length, 2);
   assert.deepEqual(targets, excerpts);
 });
 
-test("the published tram playtest replays offline with the recorded Gemini calls", async () => {
+test("the published tram playtest replays offline with the recorded Terra calls", async () => {
   const story = JSON.parse(readFileSync("adventures/test/the-last-tram/adventure.json", "utf8"));
-  const { moves } = JSON.parse(readFileSync("authoring/examples/tram.json", "utf8"));
+  const { model, moves } = JSON.parse(readFileSync("authoring/examples/tram.json", "utf8"));
   const excerpts = snippets("authoring/TRAM.md");
-  assert.equal(excerpts.length, moves.length * 2);
+  let cursor = 0;
   const history = [];
   let state = initialState(story);
-  for (const [index, move] of moves.entries()) {
-    const { text, functionCall, functionResponse, reply } = move;
-    assert.partialDeepStrictEqual(story, excerpts[index * 2]);
-    assert.partialDeepStrictEqual(move, excerpts[index * 2 + 1]);
+  for (const move of moves) {
+    const { text, call, result, reply } = move;
+    assert.partialDeepStrictEqual(story, excerpts[cursor++]);
+    assert.partialDeepStrictEqual(move, excerpts[cursor++]);
+    if (call) {
+      assert.deepEqual(call, excerpts[cursor++]);
+      assert.deepEqual(result, excerpts[cursor++]);
+    }
     const calls = [];
     const turn = await play(story, state, text, callable({
-      history,
-      reserve: async () => {},
+      model, history, reserve: async () => {},
       direct: async (body) => {
-        calls.push(JSON.parse(body).contents.at(-1).parts[0]);
-        const part = calls.length === 1 ? { functionCall } : { text: reply };
-        return Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }] });
+        const request = JSON.parse(body);
+        assert.equal(request.model, model);
+        calls.push(request.input);
+        const part = calls.length === 1
+          ? { ...call, call_id: "example", arguments: JSON.stringify(call.arguments) }
+          : { type: "message", role: "assistant", content: [{ type: "output_text", text: reply }] };
+        return Response.json({ status: "completed", output: [part] });
       },
     }));
     assert.equal(calls.length, move.modelRequests);
-    if (functionCall) {
-      const opening = JSON.parse(calls[0].text);
+    if (call) {
+      const opening = JSON.parse(calls[0][0].content);
       assert.partialDeepStrictEqual(opening, { text, briefing: move.briefing, recent: history.slice(-3) });
-      assert.deepEqual(opening.briefing.actions.map((a) => a.id), move.actionIds);
-      assert.partialDeepStrictEqual(calls[1], { functionResponse });
+      assert.deepEqual(opening.briefing.storyActions.map((a) => a.id), move.actionIds);
+      const returned = calls[1].at(-1);
+      assert.equal(returned.call_id, "example");
+      assert.partialDeepStrictEqual({ ...returned, output: JSON.parse(returned.output) }, result);
     }
     assert.equal(turn.reply, reply);
     assert.ok(readFileSync("authoring/TRAM.md", "utf8").includes("> " + reply));
     state = turn.state;
     history.push({ input: text, reply: turn.reply });
   }
+  assert.equal(cursor, excerpts.length);
   assert.equal(state.won, true);
 });
 

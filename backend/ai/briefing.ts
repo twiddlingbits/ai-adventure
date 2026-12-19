@@ -10,16 +10,16 @@ function present(b: Briefing) {
     mode: b.mode,
     ...(b.dark && { dark: true }),
     playerName: b.playerName,
-    world: b.premise,
+    worldPremise: b.premise,
     voice: b.voice,
     gameMasterName: b.gameMasterName,
-    visit: b.visit,
-    here: [`Location: ${location}.`, b.posture, description].filter(Boolean).join(" "),
+    locationVisitCount: b.visit,
+    locationDescription: [`Location: ${location}.`, b.posture, description].filter(Boolean).join(" "),
     carrying: inventory.join(", ") || "nothing",
     exits,
     objective,
     ...(b.scene.quest && { sideQuest: b.scene.quest }),
-    known: b.knownClues,
+    knownClues: b.knownClues,
   };
 }
 
@@ -27,10 +27,10 @@ export function interpretationBriefing(b: Briefing) {
   return {
     ...present(b),
     objects: b.objects,
-    actions: b.actions,
-    routes: b.routes,
-    focus: b.focus,
-    pending: b.pending,
+    storyActions: b.actions.map(({ available, ...action }) => ({ ...action, preconditionsMet: available })),
+    routes: b.routes.map(({ blocked, ...route }) => ({ ...route, blockedReason: blocked })),
+    focusObjectId: b.focus,
+    pendingChoices: b.pending,
   };
 }
 

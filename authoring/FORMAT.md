@@ -17,12 +17,14 @@ Use the [complete starter](templates/starter.json) as a skeleton. Delete unused 
 | Top level | `formatVersion` 2, `contentVersion` positive integer, `id`, `title`, `mode` set to `"Classic"`, `premise`, `voice`, `startRoom`, `objectives`, `rooms`, `objects`, `counters`, `interactions` | `gameMasterName`, `duration`, `theme`, `hints`, `quest`, `encounter`, `banter` |
 | Objectives | `start` and `won` as text, `when` as a list of details | None |
 | Room | `id`, `name`, `description`, `details`, `routes` | `approach`, `departed`, `dark`, `finish`, `guidance` |
-| Route | `id`, `to` (room ID), `label`, `aliases` | `if` |
+| Route | `id`, `to` (room ID), `label`, `aliases` | `if`, `requires` |
 | Object | `id`, `name`, one starting location (`room` or `inside`), `aliases`, `examination` | `portable`, `container`, `initialDescription`, `status`, `inventory`, `switch`, `take`, `light`, `touch`, `supply`, `seat`, `possibility`, `cue`, `clue`, `fact`, `guidance` |
 | Counter | `id`, positive integer `limit` | None |
 | Interaction | `id`, `label`, `target` (object ID), `meaning`, `aliases`, `requires`, `effect` | `remote`, `guidance`, `cost` |
 
-Use lists for rooms, objects, counters, interactions, routes, aliases, requirements and hints. A detail is an object like `{"if":[{"held":"kite"}],"text":"A ribbon trails behind you."}`. Without `if` it always applies. Use a list of details for `status`, `inventory`, `possibility` (questions about what can be done) and `objectives.when`. Put specific cases first. Only room details show *all* matches. A `cue` is one detail. Room `approach` describes the ways out. After a win, `departed` replaces changing scenery and the approach.
+Use lists for rooms, objects, counters, interactions, routes, aliases, requirements and hints.
+
+A detail is an object like `{"if":[{"held":"kite"}],"text":"A ribbon trails behind you."}`. Without `if` it always applies. Use a list of details for `status`, `inventory`, `possibility` (questions about what can be done) and `objectives.when`. Put specific cases first. Only room details show *all* matches. A `cue` is one detail. Room `approach` describes the ways out. After a win, `departed` replaces changing scenery and the approach.
 
 IDs are at most 64 characters. The ID `constructor` is invalid. Object IDs also exclude `here` and `unknown`. Aliases are strings of up to 80 characters. Most text fields allow 500 characters, guidance 220 and duration 40. Avoid empty strings. Use `voice` for reliable style. Put directions specific to earned evidence in the discovery’s `guidance`. Keep any essential rule in the effect or its conditions.
 
@@ -68,7 +70,7 @@ A local win also does not prove every scene fits a live request. The opening bri
 - Use `formatVersion` 2 and a positive `contentVersion`. Increase the latter when changing rules, IDs or placements that would invalidate saved progress. A voice edit alone can preserve existing saves. IDs begin with a lowercase letter and can include lowercase letters, digits, hyphens and underscores. Use distinct IDs within each collection. Route IDs only need to be unique within a room.
 - Write a short `premise`, `voice`, initial objective and optional `duration`. Assume players may see the title, premise and duration before they begin. Put the sensory detail a player needs in the scene. Style guidance never unlocks anything.
 - Optionally choose a built-in cover and matching play screen with `"theme": "lantern"` or `"theme": "railway"`. Omit it for the default. Graphics and styles come from the client. A change to this field alone needs no new content version.
-- Start each room with a stable `description`. Add a `details` list. Every matching entry appears in order. A route names its destination with `to`. Its `label` and `aliases` should reveal only what a traveler can tell from this end. A conditional route uses `if`. For a two-way shortcut, check the same switch at both ends.
+- Start each room with a stable `description`. Add a `details` list. Every matching entry appears in order. A route names its destination with `to`. Its `label` and `aliases` should reveal only what a traveler can tell from this end. For a two-way obstruction, check the same fact at both ends.
 - An object's `initialDescription` disappears when it moves. Write `examination` for details that stay true and use `status` for changing evidence. The first matching status accompanies an examination. In a lit room view, status appears for loose portable objects, containers and fixtures with an initial description. A container lists visible contents by name. Examine an item inside to get its changing status. Its initial description does not appear in the container list. For a carried object, the first matching `inventory` text appears in parentheses. A fixed seat uses `seat` set to true.
 - Put an exact inscription in `clue` on an object. Examining the object reveals it. An optional `fact` carries a related observation forward. A conditional `cue` draws attention once. For evidence earned another way, give a successful interaction an effect like `{"type":"discover","observation":"The echo returns as two short notes and one long note.","guidance":"Make the echo feel mysterious and unnatural."}`. The Game Master receives this direction only on discovery. Only the observation enters the journal. Use `{"type":"discover","literal":"One fare. Two rings."}` if the words themselves matter. Keep hidden answers out of aliases, meanings, failure messages and guidance.
 
@@ -81,7 +83,7 @@ Give a fixed chest a room, an initial switch and a container policy. Give the je
 ```
 
 ```json
-{"id":"jewel","name":"Jewel","inside":"chest","portable":true,"aliases":[],"examination":"A red jewel."}
+{"id":"ruby","name":"Ruby","inside":"chest","portable":true,"aliases":["jewel"],"examination":"A red jewel."}
 ```
 
 With `reveal: "open"`, a closed opaque chest does not reveal its contents. With `access: "open"`, the player can take them only while it is open. A glass case can use `reveal: "always"` and `access: "never"` to show its contents while preventing pickup. Visibility and reach are separate. Do not repeat the contents in the room description or announce a secret in an action label. A player may remember an item seen earlier without being able to reach it now. A receipt records what happened in its turn. It does not make an old view the current scene after closing or undo.
@@ -94,7 +96,31 @@ For offline tests use separate commands such as `open chest`, `take ruby`, then 
 
 ## What changes the world
 
-**Two shapes of checks.** A route, detail, objective, hint or room finish uses a list in `if`. A prerequisite inside `requires` or `take` contains **one condition** in `if` plus an explanation. To require two things, write two entries. First failure wins.
+### Hide an exit or block a crossing?
+
+Use a route’s `if` list to keep a way out secret until the player discovers it. In *The Night Ferry*, the service steps appear only after the player examines the chart. The route has `"if":[{"known":"chart"}]`. Until then the steps are absent from the player’s exits and the Game Master’s choices.
+
+Use `requires` when a player can see a way through and can try it now. At the landing, a chain bars the gangway. The player sees east marked as blocked. Trying east explains the obstacle and stops the rest of the order.
+
+```json
+{
+  "id": "east", "to": "deck", "label": "East onto the ferry",
+  "aliases": ["east", "e", "gangway", "ferry"],
+  "requires": [
+    {"if": {"stored": "pay"}, "otherwise": "The chain bars the gangway."}
+  ]
+}
+```
+
+The test `{"stored":"pay"}` asks whether the ferryman currently holds **any** item accepted by the `pay` interaction. For example, set its effect’s `item` to `["pear","bun"]`. Add a third fare by defining the new object and adding its ID to that list. The crossing, objective and description can all use the same test. Keep the interaction’s `meaning` general, such as “Offer one snack as the fare,” so the wording stays accurate when the menu changes.
+
+To refuse a second payment, put `{"if":{"stored":"pay","not":true},"otherwise":"The ferryman has already accepted a snack."}` in the interaction’s `requires` list. Undoing payment makes the crossing unavailable again. A `stored` test must name a `store` interaction with no `landing`. For one particular item, use `inside` and `container`.
+
+A route can have both checks. Its `if` controls visibility first. Each entry in its `requires` list has one `if` test and an `otherwise` explanation. Route requirements do not accept an `event`. Write the explanation from this side of the crossing. The Game Master may see it before the player tries to cross.
+
+### Combine checks
+
+ A route, detail, objective, hint or room finish uses a list in `if`. A prerequisite inside `requires` or `take` contains **one condition** in `if` plus an explanation. To require two things, write two entries. First failure wins.
 
 ```json
 {
@@ -111,7 +137,7 @@ A list of conditions requires every entry to hold. Add `"not": true` to invert a
 
 Each interaction has a target, a short label, aliases, a meaning and a list of prerequisites called `requires`. A failed check returns its `otherwise` text and any separate `event`. A portable object's `take` list uses the same conditions. Put the full explanation for a failed take in `otherwise`. Only interactions report a separate `event`. An interaction normally appears only within reach. Use `remote` for a refusal when the target is out of reach. It can make the verb recognizable elsewhere without allowing the effect. For example, `"remote":"There’s no fare box here."` explains a failed attempt. Keep the verb itself free of secrets.
 
-Use `known` when a rule requires evidence. An object ID checks what the player learned by inspecting its `clue` or `fact`. Prefix an interaction ID with `action:` to check its `discover` result. For example, an archivist might need both `{"known":"log"}` and `{"known":"action:listen"}`. Reading the log twice still leaves the name blank. Try the evidence in either order and rewind the second discovery. For the tram's incidental cue, `{"known":"box","not":true}` means the inscription is still unread.
+Use `known` when a rule requires evidence. An object ID checks what the player learned by inspecting its `clue` or `fact`. Prefix an interaction ID with `action:` to check its `discover` result. For example, an archivist might need both `{"known":"log"}` and `{"known":"action:listen"}`. Reading the log twice cannot take the place of listening to the recording. Try the evidence in either order and rewind the second discovery. For the tram's incidental cue, `{"known":"box","not":true}` means the inscription is still unread.
 
 | Effect | What to specify |
 | --- | --- |
@@ -277,7 +303,13 @@ When the player enters the occupied room, the threat starts listening. Try these
 
 `noisy` must include a positive `held` condition. `returnsOn` names a physical interaction on a fixed object outside the home room. It cannot use `finish`, `discover` or `divert`. Write the first warning in `arrival`, the last warning in `alert`, and the defeat in `loss`. The `wait` observation explains what covers an immediate crossing. A held object can defeat that cover when all `noisy` conditions hold. Explain the problem in `noise` and test a way to quiet or drop it in darkness. Make the way back usable from both rooms. The `arrival`, `noise` and `return` warnings interrupt by default. Use an object such as `"return": { "text": "The guards hurry back to the gallery.", "interrupt": false }` for news that can wait. The final `alert` always stops an order. Run `node scripts/check-orders.mjs local-expedition` to exercise the cave cases.
 
-For a treasure hunt, give the `finish` interaction or destination's `finish` positive `points`. Use an interaction for a deliberate ending at a place the player may visit many times. An optional top-level `quest` names a `title`, an `objective`, the side `room` that starts it and a portable `item` there. The prize can start in the side room or inside a fixed container there with `access` set to `open`. Give the player a way to open it. A player sees the side objective on entry, so avoid naming concealed contents. Try “Find the missing cargo” and check what the player can see before and after opening the crate. Use a side room other than the starting room. Supply bonus `points` and an alternate `ending`. Give the main ending points too. The player earns the bonus only by carrying that item when they win. Taking, dropping or changing focus never awards points. Keep the side room optional. Walking into it signifies pursuit.
+### Optional prize
+
+For a treasure hunt, give the `finish` interaction or destination's `finish` positive `points`. Use an interaction for a deliberate ending at a place the player may visit many times.
+
+An optional top-level `quest` names a `title`, an `objective`, the side `room` that starts it and a portable `item` there. The prize can start in the side room or inside a fixed container there with `access` set to `open`. Give the player a way to open it. A player sees the side objective on entry, so avoid naming concealed contents. Try “Find the missing cargo” and check what the player can see before and after opening the crate. Use a side room other than the starting room.
+
+Supply bonus `points` and an alternate `ending`. Give the main ending points too. The player earns the bonus only by carrying that item when they win. Taking, dropping or changing focus never awards points. Keep the side room optional. Walking into it signifies pursuit.
 
 Leaving without the prize pauses an active side quest. Try `pause side quest`, `resume side quest` and `abandon side quest` after entering. These change what the journal emphasizes. Re-entering the room or taking the prize activates the quest again. Check `goals` and `journal` before and after each step.
 
@@ -310,7 +342,13 @@ Compare the [cave lamp, flask and oil drum](https://github.com/twiddlingbits/ai-
 
 ## Hints the player controls
 
-In the optional `hints` list, group related advice under the same public `topic`. Use a separate ID for each situation. A topic has up to 40 characters, begins with a letter or digit and permits letters, digits, apostrophes, spaces and hyphens. Avoid the reserved names `solution`, `cancel` and `please`. The first matching record per topic wins. Put a specific case before a general one. Set `room` to limit where help applies, `if` to test current facts and `attempt` to offer help after three blocked attempts at an interaction. Players can request hints before the invitation. A third failure only draws attention to the topic. A success or new discovery breaks the streak.
+Each entry in the optional `hints` list needs an `id`, a public `topic` and three levels of help called `nudge`, `clue` and `solution`.
+
+Group related advice under the same public `topic`. Use a separate ID for each situation. A topic has up to 40 characters, begins with a letter or digit and permits letters, digits, apostrophes, spaces and hyphens. Avoid the reserved names `solution`, `cancel` and `please`.
+
+The first matching record per topic wins. Put a specific case before a general one. Set `room` to limit where help applies, `if` to test current facts and `attempt` to offer help after three blocked attempts at an interaction.
+
+Players can request hints before the invitation. A third failure only draws attention to the topic. A success or new discovery breaks the streak.
 
 ```json
 {

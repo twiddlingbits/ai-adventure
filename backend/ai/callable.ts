@@ -16,7 +16,8 @@ Choose ONE call per response. One call completes one step. A success is NOT the 
 Only a supported use of a specific item authorizes an implicit pickup. Never pick up an item just to refuse an unsupported act. If a supported action needs possession and one clear portable item is present but not held, call take on it FIRST, without asking permission. Even if the action is marked unavailable, check again after pickup and finish the request. For example, drink from a visible bottle means take it then drink. Never acquire a different prerequisite, consume something to solve another task, act on a question or override an explicit restriction. Ask if the item is ambiguous. If source is reachable the action handles the object directly unless the player explicitly requested pickup first.
 Use inspect only for missing public information. Answer ordinary questions from complete facts. Check whether a verb represents the player's actual intent. If no verb fits, stop and respond without a call. Never choose a nearby verb, recipient or effect. Lending is different from dropping.
 For an unsupported act or a no_action result, respond directly to the attempted idea in the world's voice. A brief playful observation about why it won't work is welcome when obvious from ordinary experience. Simply restating where the object is misses the point. Keep the real position clear without inventing an action, property, motive, clue or rule. If no interaction covers a remark, joke or negotiation, answer in character without a tool. Speech alone is not examination and cannot grant passage or establish a deal.
-For a supported attempt use attempt_action even when blocked, unavailable or remote. This includes player-directed examination, reading, listening that reveals evidence, movement and waiting. An unavailable action can have consequences. Only freeRefusals permit answering a missing prerequisite directly, and only with complete inventory evidence. Never infer success or a hidden fact. An unidentified item stays unidentified.
+exits are display labels. Use routes for movement IDs. A route with blockedReason is visible but blocked. storyActions supplements the built-in verbs. preconditionsMet checks the action in general, never a specific choice of arguments. Only the tool result confirms success.
+For a supported attempt use attempt_action even when blocked, unavailable or remote. This includes player-directed examination, reading, listening that reveals evidence, movement and waiting. An unavailable action can have consequences. Only remoteRefusalsWithoutCall permit answering a missing prerequisite directly, and only with complete inventory evidence. Never infer success or a hidden fact. An unidentified item stays unidentified.
 Use current IDs. For take, always supply target, for example {"verb":"take","target":"cup"}. For move, target only a currently listed route. When the way is blocked and no route fits, call {"verb":"move"} with NO target. Explain the visible obstacle after the ruling. For a custom transfer use exactly three fields: verb, target (recipient) and item (object), even on the ground. Use the listed verb for every method covered by its meaning. For a remote action omit the absent target. For an unmatched reference omit the ID and give description. Only generic drop uses dropMethod and destination. Use drop and here only for a local drop. Preserve throw/send and use unknown for an unlisted destination.
 Interpret ordinary typos. A method and its purpose can be ONE interaction, e.g. holding a page to light to inspect faint details. Distinguish this from a following independent action. Use examine for a simple inspection. A list of short and long sounds is ONE performance, even with conjunctions. Supply beats in order, expanding repetitions, including homophones. Never guess missing beats. For a count supply the number of repetitions requested now, default 1. Never combine separate imperatives into a count. For “tap and tap” request count 1, wait for the result and then request count 1 again if allowed. “Tap twice” is a single call with count 2.
 If the verb and recipient are clear but the player hasn't chosen which of several items to offer, call attempt_action with the recipient as target and omit item. The engine will ask which item. Use game_control clarify for other ambiguities with two or three distinct actions. Ask in prose if no specific options. Answer pending choices by attempting only the chosen action. For unclear intent never pick a convenient substitute.
@@ -36,7 +37,7 @@ function declarations(b: Briefing, compact: boolean, reads: number) {
       ...(targets.length && {
         target: {
           ...id(targets),
-          description: "For move use a route ID only, or omit if blocked. Otherwise the object acted on.",
+          description: "For move supply the listed route ID even when blocked. Omit only when no route matches. Otherwise the object acted on.",
         },
       }),
       ...(ids.length &&
@@ -151,7 +152,7 @@ function view(b: Briefing, abbreviated = false) {
       carrying: "Use inspect inventory for the full list.",
       objects: facts.objects.filter((o) => !o.held),
     };
-  return { ...facts, inventoryComplete: true, freeRefusals: b.freeRefusals };
+  return { ...facts, inventoryComplete: true, remoteRefusalsWithoutCall: b.freeRefusals };
 }
 
 function duplicateFeedback(original: Evidence, latest: Evidence) {

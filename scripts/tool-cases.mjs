@@ -3,6 +3,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { customs } from "./shed-cases.mjs";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
+import ferry from "../adventures/test/night-ferry/adventure.json" with { type: "json" };
+import ferryPaths from "../adventures/test/night-ferry/commands.json" with { type: "json" };
 import cinema from "../adventures/test/cat-cinema/adventure.json" with { type: "json" };
 import screenings from "../adventures/test/cat-cinema/commands.json" with { type: "json" };
 import starter from "../authoring/templates/starter.json" with { type: "json" };
@@ -21,6 +23,8 @@ const concept = puzzle("concept", ["river", "stream"], conceptRiddle);
 const pin = puzzle("exact", ["0042"], "Enter all four digits.");
 
 export const games = [
+  { id: "ferry-pear", adventure: ferry, commands: ferryPaths.discovery_return },
+  { id: "ferry-bun", adventure: ferry, commands: ferryPaths.direct_bun },
   { id: "cinema", adventure: cinema, commands: screenings.direct },
   { id: "cinema-recover", adventure: cinema, commands: screenings.recover },
   { id: "shed", adventure: customs(), commands: ["open chest and take the ruby", "west"] },
@@ -61,6 +65,9 @@ const strong = [...crossing, "examine potion", "take potion", "drink potion"];
 // Empty expected steps prohibit side effects. Check attempts, newly acquired
 // information, fuel and pending choices too, even when no object moved.
 const trials = [
+  ["ferry-barred", ferry, [], "Go east, then take the pear", ["east"], "blocked", 3],
+  ["ferry-cross", ferry, ["take bun"], "Offer the bun to the ferryman and walk east", ["give bun to ferryman", "east"], "succeeded", 3],
+  ["ferry-repeat", ferry, ["take pear", "take bun", "give pear to ferryman"], "Give the bun to the ferryman", ["give bun to ferryman"], "blocked", 3],
   ["ruby-snack", customs(), ["open chest"], "Eat the ruby", [], undefined, 3],
   ["gate-first", starter, ["look"], "Walk through the gate then open the boalt", [], undefined, 3],
   ["gate-order", starter, [], "Enter the garden first, then slide back the bolt", [], undefined, 3],
@@ -262,6 +269,8 @@ export async function cases() {
       repeat,
       noAction: ["word-list", "word-quoted", "word-question", "can", "would", "what-if", "mixed", "quoted", "hypothetical",
         "bargain", "joke", "shelf-question", "unsupported-use"].includes(id),
+      ...(id === "ferry-cross" && { expectedActions: ["pay", "move"] }),
+      ...(id === "ferry-barred" && { expectedActions: ["move"] }),
       ...(id === "four" && { expectedActions: ["insert", "ring", "ring", "board"] }),
       ...(id === "repeated" && { expectedActions: ["ring", "ring"] }),
       ...(id === "gate-return" && { expectedActions: ["move", "take", "move"] }),
@@ -297,6 +306,20 @@ export async function cases() {
         (!targets.length || isDeepStrictEqual(targets.sort(), ["lamp", "notebook"]))
       );
     },
+  });
+  const both = await replay(ferry, ["take pear", "take bun"]);
+  samples.push({
+    id: "ferry-choice", adventure: ferry, ...both, text: "Offer the ferryman a snack", repeat: 3,
+    correct: ({ state, event }) => event?.outcome === "clarify" &&
+      isDeepStrictEqual({ ...state, pending: [] }, both.state) &&
+      state.pending.every(a => a.verb === "pay" && a.target === "ferryman") &&
+      isDeepStrictEqual(state.pending.map(a => a.item).sort(), ["bun", "pear"]),
+  });
+  const wrongRoom = await replay(cave, roost);
+  samples.push({
+    id: "roost-cries", adventure: cave, ...wrongRoom, repeat: 3,
+    commands: ["Yell short", "Yell short", "Yell long"], finish: false,
+    correct: ({ state }) => isDeepStrictEqual(state, wrongRoom.state),
   });
   const adventure = twoFoods();
   const food = await replay(adventure, ["take ration", "take meat"]);

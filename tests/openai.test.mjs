@@ -76,7 +76,7 @@ test("Responses tools keep a sealed jewel private and refresh targets after open
   assert.doesNotMatch(JSON.stringify(requests[0]), /ruby|facets/i);
   assert.ok(targets(requests[1]).includes("ruby"));
   assert.equal(toolResult(requests[1], "c1").outcome, "succeeded");
-  assert.match(toolResult(requests[1], "c1").briefing.here, /ruby/i);
+  assert.match(toolResult(requests[1], "c1").briefing.locationDescription, /ruby/i);
   assert.equal(toolResult(requests[2], "c2").briefing.carrying, "Ruby");
 });
 

@@ -20,6 +20,8 @@ When someone plays, the adventure file serves as the Game Master’s book. The A
 
 ## Give your assistant a brief
 
+In a **Classic** adventure, you decide which actions can change the world. Players can ask for those actions in their own words. For example, “draw back the bolt” and “open the gate” might both trigger the same rule.
+
 An assistant working in this project can read the files in `authoring/` directly. Otherwise, attach the guide and [The Kite Line starter file](templates/starter.json) to your conversation. Here’s a first request you can adapt.
 
 > Help me write a short Classic adventure. A child has lost a red kite on the dunes. I want the player to get it back to the garden before the wind picks up. Keep it warm and brisk. The puzzle is noticing how to open the garden gate. Let the player forget the kite and come back for it.
@@ -40,11 +42,11 @@ Ask the assistant to describe an actual playthrough. Read it as a player would. 
 | What if I leave empty-handed? | I arrive in the garden. I can head north and retrieve the kite. |
 | Exactly when do I win? | I enter the garden carrying the kite. |
 
-The current **Classic** format lets the player express a supported action in their own words. If climbing the fence should also work, ask the assistant to design and test that route. Free-form Adaptive rulings, autonomous characters and custom code in an adventure file are outside the current format.
+If climbing the fence should also work, ask the assistant to add that route and show you how the player would discover it.
 
 ## Give the storyteller a voice
 
-Tell your assistant how the Game Master should sound on an ordinary move and when the player does something unexpected. A name is optional.
+Tell your assistant how the Game Master should sound on an ordinary move and when the player does something unexpected. You can also give the storyteller a name. Here’s how you might describe the voice for a different adventure, *The Customs Shed*.
 
 > Call the storyteller Kit. Enjoy the absurdity of customs paperwork, but keep routine actions brief. If someone tries to eat a jewel, acknowledge the joke and make it clear where the jewel stayed.
 
@@ -74,14 +76,20 @@ Substitute your draft's path and moves. Use the file path alone to check that th
 node scripts/try-adventure.mjs authoring/templates/starter.json --trace "slide bolt" "slide bolt"
 ```
 
-Read `outcome` to see the ruling. The `meaningful` flag tracks progress for the engine. A successful inspection can show an important label and still say `meaningful: false` if it only reports what is visible. Learning a new journal clue counts as progress.
+Look for `succeeded` after the first slide and `blocked` after the second. The gate should stay open. Both results appear in the `outcome` field.
 
-For the bolt, look for `succeeded` followed by `blocked`. The second attempt should leave the gate open. Append `undo` to rewind one decision at a time, up to 20. Use `restore` to return to the last safe point or the start if none exists. A safe point can precede danger, an item loss or a win. Use `restart` for a fresh game. Named saves are available in the website, outside this disposable command-line test. To test a discovery, inspect the clue, check `journal`, then try `undo` and check the journal again.
+The `meaningful` flag tells you whether the move counts as progress. Reading a label that’s already visible can return `meaningful: false`. Learning a new clue for the journal counts as progress.
+
+To test recovery, append `undo` to rewind one decision at a time, up to 20. Try inspecting a clue, checking `journal`, undoing the discovery and checking the journal again.
+
+Use `restore` to return to the most recent safe point, or the start if there isn’t one. The game can mark a safe point just before danger, an item loss or a win. Use `restart` for a fresh game. Named saves are available on the website.
 
 ## Decide what to revise
 
-Try a fresh player who hasn't seen the solution. Where did they look first? Did the bolt seem worth examining? If they tried a plausible action that failed, ask what they expected to happen.
+Ask someone who hasn’t seen the solution to play. Where did they look first? Did the bolt seem worth examining? If they tried a plausible action that failed, ask what they expected to happen.
 
-Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path. For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how the live Game Master will respond. Terra is the current default for live tests.
+Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path.
+
+For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how the live Game Master will respond. The default AI model for live games is GPT-6.1 Terra.
 
 Continue with [authoring principles](PRINCIPLES.md) for a puzzle review or follow [The Last Tram](TRAM.md) through the engine.

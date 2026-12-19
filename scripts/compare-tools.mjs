@@ -84,7 +84,7 @@ async function trial(sample, path, repeat) {
     }
     if (row.error || state.won || state.lost) break;
   }
-  if (sample.commands && !state.won) passed = false;
+  if (sample.commands && sample.finish !== false && !state.won) passed = false;
   if (!passed) process.exitCode = 1;
   console.log(path, id, repeat, passed ? "PASS" : "FAIL", meter.total());
 }
