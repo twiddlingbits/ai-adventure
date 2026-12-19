@@ -101,7 +101,7 @@ function render() {
     $("#quest-objective").textContent = scene.quest.objective;
   }
   $("#service").textContent =
-    game.mode === "local" ? "LOCAL / SCRIPTED" : "LIVE SESSION";
+    game.mode === "local" ? "OFFLINE / RECORDED" : "LIVE SESSION";
   $("#turn-count").textContent =
     "TURN " + String(game.offset + game.transcript.length).padStart(2, "0");
   historyIndex = game.transcript.length;
@@ -537,7 +537,7 @@ function renderCatalog() {
           catalog.provider === "vertex" ? "Gemini through Google Cloud." :
           catalog.provider === "turnzero" ? "Gemini through Turn Zero." : "Gemini.") +
         " Saves expire after 30 days of inactivity in this browser."
-      : "Local scripted service. Saves expire after 30 days of inactivity in this browser.";
+      : "Offline developer rehearsal using one recorded case. Wording is not checked. Saves expire after 30 days of inactivity in this browser.";
   const list = $("#catalog-list");
   list.replaceChildren();
   catalog.stories.forEach((story) => {

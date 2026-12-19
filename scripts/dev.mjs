@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { privateStories } from "../backend/private-stories.ts";
 import { gameHandler } from "../backend/game.ts";
 import { localDatabase } from "./local-database.mjs";
-import { scriptedGM } from "../engine/index.ts";
+import { rehearsalMaster } from "./rehearsal.mjs";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { callable } from "../backend/ai/callable.ts";
@@ -15,16 +15,18 @@ const gemini = process.argv.includes("--gemini");
 const openai = ["--openai", "--tools", "--live"].some(flag => process.argv.includes(flag));
 if (gemini && openai) throw Error("Select one live provider.");
 const direct = openai || gemini;
+const { recordedMaster } = direct ? {} : await import("./replay.mjs");
 // Read a server-only file explicitly. Never put the key in Vite's environment.
 const env = direct ? parseEnv(readFileSync(new URL("../backend/.env", import.meta.url), "utf8")) : {};
 const model = gemini ? "gemini-3.8-flash" : undefined;
 const meter = direct ? (await import("./local-model.mjs")).localModel({ ...env, OPENAI_MODEL: process.env.OPENAI_MODEL ?? env.OPENAI_MODEL }, model) : undefined;
+if (!direct) console.log("Offline developer rehearsal. Recorded case only. Wording not checked.");
 if (meter)
   console.log("Private " + meter.name + " play. Local $" + meter.limit + " ledger, USD used:", meter.total());
 const port = Number(process.env.ADVENTURE_PORT ?? (openai ? 5176 : direct ? 5175 : 5173));
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid local port.");
 const { store, close } = await localDatabase(
-  openai ? ".local-saves/openai" : direct ? ".local-saves/tools" : ".local-saves/offline",
+  openai ? ".local-saves/openai" : direct ? ".local-saves/tools" : ".local-saves/rehearsal",
 );
 const server = await createServer({
   server: {
@@ -51,7 +53,7 @@ const server = await createServer({
               ...(["GET", "HEAD"].includes(req.method) ? {} : { body: Readable.toWeb(req), duplex: "half" }),
             });
             const handler = gameHandler({
-              adventures: meter ? [...privateStories, starter] : privateStories,
+              adventures: meter ? [...privateStories, starter] : privateStories.filter(story => story.id === "the-last-tram"),
               origin,
               store,
               mode: meter ? "live" : "local",
@@ -73,7 +75,7 @@ const server = await createServer({
                       history,
                       retryInterpretation: true,
                     })
-                  : scriptedGM,
+                  : rehearsalMaster(recordedMaster, reserve, history),
             });
             const result = req.url === "/api/game" ? await handler(request) : await health.fetch(request);
             res.writeHead(result.status, Object.fromEntries(result.headers));
