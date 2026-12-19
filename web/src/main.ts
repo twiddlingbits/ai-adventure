@@ -84,7 +84,7 @@ async function dispatch(request: Request) {
       body: JSON.stringify(request),
       signal: AbortSignal.timeout(34_000),
     });
-    const data = (await response.json()) as Game & { error?: string };
+    const data = (await response.json()) as Game & { error?: string; reference?: string; category?: string };
     if (response.status === 401) {
       pending = undefined;
       retryArea.hidden = true;
@@ -109,7 +109,13 @@ async function dispatch(request: Request) {
         if (game) await refreshAfterStale();
         return;
       }
-      if (response.status >= 500) throw new Error(data.error || "The station could not be reached.");
+      if (response.status >= 500) {
+        pending = request;
+        retryArea.hidden = false;
+        retryArea.querySelector("p")!.textContent = data.category && ["model_timeout", "provider_refusal", "invalid_reply", "gateway"].includes(data.category) ? "Retry your move when you are ready." : "Retry the same move to check its result.";
+        notice.textContent = `${data.error || "We couldn't confirm your move. Retry to check the result."}${data.reference ? ` Reference: ${data.reference}.` : ""}`;
+        return;
+      }
       pending = undefined;
       retryArea.hidden = true;
       notice.textContent = data.error || "That move could not be sent.";
@@ -126,7 +132,8 @@ async function dispatch(request: Request) {
   } catch {
     pending = request;
     retryArea.hidden = false;
-    notice.textContent = "Connection interrupted. Your move has been kept for a safe retry.";
+    retryArea.querySelector("p")!.textContent = "Retry the same move to check its result.";
+    notice.textContent = "Connection interrupted. We couldn't confirm your move. Retry to check the result.";
   } finally {
     setBusy(false);
     if (!pending && game) (game.scene.won ? playAgain : input).focus({ preventScroll: true });

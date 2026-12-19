@@ -7,6 +7,7 @@ import {
   type GameState,
 } from "../engine/index.ts";
 import story from "../adventures/the-last-tram/adventure.json" with { type: "json" };
+import { TurnError } from "./failure.ts";
 import type { Store } from "./storage/index.ts";
 import type { GameRequest, GameView } from "../contracts/game.ts";
 
@@ -49,9 +50,13 @@ interface Settings {
 
 class Failure extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  readonly reference?: string;
+  readonly category?: string;
+  constructor(status: number, message: string, reference?: string, category?: string) {
     super(message);
     this.status = status;
+    this.reference = reference;
+    this.category = category;
   }
 }
 
@@ -105,6 +110,10 @@ function same(a: Command, b: Command) {
 async function submit(settings: Settings, key: string, command: Command) {
   const { store, now = Date.now } = settings;
   const lease = uuid();
+  const started = Date.now();
+  const reference = uuid().slice(0, 8);
+  const diagnostic = (phase: string, category: string, recovered = false) =>
+    console.info(JSON.stringify({ reference, phase, elapsedMs: Date.now() - started, category, recovered }));
   type Reserved = { ready: ReturnType<typeof view> } | { state: GameState; history: Turn[] };
 
   // Hold a DB lock only for the reservation and commit, never during inference.
@@ -117,6 +126,7 @@ async function submit(settings: Settings, key: string, command: Command) {
     const index = current.receipts.findIndex((r) => r.command.requestId === command.requestId);
     if (index >= 0) {
       if (!same(current.receipts[index].command, command)) throw conflict();
+      diagnostic("receipt", "recovered", true);
       return send(current, index + 1);
     }
     if (current.transcript.length !== command.revision) throw conflict();
@@ -142,9 +152,11 @@ async function submit(settings: Settings, key: string, command: Command) {
     if (!(await store.reserveCall(cap))) throw unavailable();
   };
 
+  let phase: "interpretation" | "commit" = "interpretation";
   try {
     const gm = settings.master(reserve, reservation.history);
     const turn = await play(adventure, reservation.state, command.text, gm);
+    phase = "commit";
     return await store.update(key, (current) => {
       if (current?.pending?.lease !== lease || current.pending.expires <= now()) throw conflict();
       const next: Session = {
@@ -158,11 +170,28 @@ async function submit(settings: Settings, key: string, command: Command) {
     });
   } catch (error) {
     // An uncertain commit may already have succeeded. Never replace its receipt.
-    await store.update(key, (current) => ({
-      value: current?.pending?.lease === lease ? { ...current, pending: undefined } : current,
-      result: null,
-    }));
-    throw error;
+    try {
+      await store.update(key, (current) => ({
+        value: current?.pending?.lease === lease ? { ...current, pending: undefined } : current,
+        result: null,
+      }));
+    } catch {
+      diagnostic("cleanup", "storage");
+      throw new Failure(503, "We couldn't confirm your move. Retry to check the result.", reference, "uncertain_commit");
+    }
+    if (error instanceof Failure) throw error;
+    const category = phase === "commit" ? "uncertain_commit" :
+      error instanceof TurnError ? error.category :
+      error instanceof Error && error.name === "InvalidProposal" ? "invalid_reply" : "gateway";
+    diagnostic(phase, category);
+    const messages: Record<string, string> = {
+      model_timeout: "The Game Master took too long. Nothing changed. Try again.",
+      provider_refusal: "The Game Master could not respond. Nothing changed. Try again.",
+      invalid_reply: "The Game Master's reply could not be understood. Nothing changed. Try again.",
+      gateway: "The Game Master is unavailable. Nothing changed. Try again.",
+      uncertain_commit: "We couldn't confirm your move. Retry to check the result.",
+    };
+    throw new Failure(503, messages[category], reference, category);
   }
 }
 
@@ -233,13 +262,18 @@ export function gameHandler(settings: Settings) {
       }
       return Response.json({ ...result, mode: settings.mode } satisfies GameView, { headers });
     } catch (error) {
+      if (!(error instanceof Failure) && !(error instanceof SyntaxError)) {
+        const reference = uuid().slice(0, 8);
+        console.info(JSON.stringify({ reference, phase: "storage", elapsedMs: 0, category: "storage", recovered: false }));
+        return Response.json({ error: "We couldn't confirm your move. Retry to check the result.", reference, category: "storage" }, { status: 503, headers });
+      }
       const failure =
         error instanceof Failure
           ? error
           : error instanceof SyntaxError
             ? new Failure(400, "Invalid request.")
             : busy();
-      return Response.json({ error: failure.message }, { status: failure.status, headers });
+      return Response.json({ error: failure.message, ...(failure.reference ? { reference: failure.reference, category: failure.category } : {}) }, { status: failure.status, headers });
     }
   };
 }

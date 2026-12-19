@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { TurnError } from "../backend/failure.ts";
 import { gameHandler } from "../backend/game.ts";
 import { memoryStore } from "../backend/storage/index.ts";
 import { scriptedGM } from "../engine/index.ts";
@@ -182,4 +183,60 @@ test("a failed interpretation leaves no action and a lost commit acknowledgement
   await c.send(request, 503);
   assert.equal((await c.send(request)).scene.inventory.length, 1);
   assert.equal(attempts, 2);
+});
+
+
+test("turn seven failures preserve the request and recover exactly once", async () => {
+  for (const failure of ["model_timeout", "invalid_reply", "lost_commit"]) {
+    const store = memoryStore();
+    let injected = false;
+    let observations = 0;
+    const c = client({
+      store: {
+        ...store,
+        async update(key, change) {
+          const result = await store.update(key, change);
+          if (failure === "lost_commit" && !injected && result?.revision === 7) {
+            injected = true;
+            throw new Error("private simulated acknowledgement loss");
+          }
+          return result;
+        },
+      },
+      master: () => ({
+        async interpret(input) {
+          if (input.text === "look arrond, is the tram moving?") {
+            observations++;
+            if (!injected && failure !== "lost_commit") {
+              injected = true;
+              if (failure === "model_timeout") throw new TurnError("model_timeout");
+              const invalid = new Error("private invalid proposal");
+              invalid.name = "InvalidProposal";
+              throw invalid;
+            }
+          }
+          return scriptedGM.interpret(input);
+        },
+      }),
+    });
+    const before = await c.run(["examine token", "get token", "east", "eat token", "pay", "ring"]);
+    const seventh = c.command("look arrond, is the tram moving?");
+    const error = await c.send(seventh, 503);
+    assert.equal(error.category, failure === "lost_commit" ? "uncertain_commit" : failure);
+    assert.match(error.reference, /^[a-f0-9]{8}$/);
+    assert.doesNotMatch(JSON.stringify(error), /private|token|arrond/);
+    const recovered = await c.send(seventh);
+    assert.equal(recovered.revision, 7);
+    assert.equal(recovered.transcript.length, 7);
+    assert.equal(recovered.transcript[6].input, seventh.text);
+    assert.deepEqual(recovered.scene.inventory, before.scene.inventory);
+    assert.equal(recovered.scene.objective, before.scene.objective);
+    assert.deepEqual(await c.send(seventh), recovered);
+    assert.equal(observations, failure === "lost_commit" ? 1 : 2);
+    const arrival = await c.send(c.command("ring"));
+    assert.equal(arrival.scene.objective, "Board the tram");
+    const won = await c.send(c.command("board"));
+    assert.equal(won.scene.won, true);
+    assert.equal(won.transcript.length, 9);
+  }
 });
