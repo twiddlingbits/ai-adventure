@@ -10,6 +10,7 @@ import {
   clauses,
   incomplete,
   instructions,
+  namedObjects,
   normalized,
   placement,
   referred,
@@ -23,6 +24,7 @@ export type { GameState, Resolution } from './core/game.ts';
 // Resolve a scripted proposal in isolation, without interpreting or narrating it.
 export function resolveProposal(adventure: Adventure, state: GameState, value: unknown): Resolution {
   const request = validateProposal(adventure, value);
+  if (state.lost) return resolve(adventure, state, { kind: 'unsupported' });
   if (request.kind === 'hint')
     return { ...hint(adventure, state), request, outcome: 'observed', observations: [], guidance: [], direct: true };
   const turn = execute(
@@ -67,6 +69,25 @@ function checkIntent(adventure: Adventure, before: Briefing, proposal: Action, w
   }
   if (!interaction) return proposal;
   const { effect, target } = interaction;
+  if (effect.type === 'divert' || (effect.type === 'switch' && !effect.sequence)) {
+    if (interaction.aliases.includes(words)) return proposal;
+    const held = interaction.requires.flatMap(({ if: c }) =>
+      'held' in c && !c.not && c.held !== target ? [c.held] : [],
+    );
+    const unsupported = { ...proposal, description: words.slice(0, 80) };
+    if (effect.type === 'divert') {
+      const named = namedObjects(words, before).map((o) => o.id);
+      if (excluded || !named.includes(target) || held.some((id) => !named.includes(id))) return unsupported;
+      if (!held.length && /\b(throw|toss|hurl|fling|drop)\b/.test(words)) return unsupported;
+    } else if (held.length) {
+      // A default tool is fine unless the player explicitly chose a different method.
+      const method =
+        words.match(/\b(?:with|using|by|in|inside|into|under|around)\s+(.+)$/)?.[1] ??
+        words.match(/^use (.+?) to /)?.[1];
+      if (excluded || (method && !namedObjects(method, before).some((o) => held.includes(o.id)))) return unsupported;
+    }
+    return proposal;
+  }
   if (effect.type === 'switch' && effect.sequence) {
     // A bare reference to a prior pattern or a claim is not a performance.
     if (
@@ -102,14 +123,16 @@ type Turn = Resolution & { invitation: string; steps?: NarrationInput['steps']; 
 
 // Warnings stay outside generated prose and precede any unplayed steps.
 function report(turn: Turn, line: string) {
-  const { warning, invitation } = turn;
-  if (warning) line = [line.replaceAll(warning, '').trim(), warning].filter(Boolean).join(' ');
-  return line + invitation;
+  const { warnings = [], invitation } = turn;
+  for (const warning of warnings) line = line.replaceAll(warning, '');
+  return [line.trim(), ...warnings].filter(Boolean).join(' ') + invitation;
 }
 
 function progressed(before: GameState, turn: Resolution) {
   return (
     turn.outcome === 'succeeded' ||
+    turn.state.encounter !== before.encounter ||
+    turn.state.lost !== before.lost ||
     turn.state.supplies !== before.supplies ||
     turn.state.clues.length > before.clues.length ||
     turn.state.cues.length > before.cues.length
@@ -211,7 +234,7 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
     }
     steps.push({ action: action.verb, outcome: last.outcome, observations: last.observations, literal: last.literal });
     replies.push(last.reply);
-    if (current.won) break;
+    if (current.won || current.lost) break;
     if (last.interrupted || (last.outcome !== 'succeeded' && last.outcome !== 'observed')) {
       const remaining = request.steps.slice(i + 1).map((step) => `“${step.text}”`);
       if (remaining.length) invitation = ` I haven't tried ${remaining.join(' or ')}.` + invitation;
@@ -238,9 +261,17 @@ export async function play(
 ): Promise<{
   state: GameState;
   reply: string;
-  event?: { action: string; outcome: string; changed: string[]; meaningful: boolean; awaiting?: string };
+  event?: {
+    action: string;
+    outcome: string;
+    changed: string[];
+    meaningful: boolean;
+    awaiting?: string;
+    enteredDanger?: boolean;
+  };
 }> {
   const command = text.trim();
+  if (state.lost) return { state, reply: adventure.encounter!.loss };
   if (state.won) return { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' };
   const parts = clauses(command);
   if (
@@ -315,7 +346,7 @@ export async function play(
   const facts = narrationFacts(before, after);
   const action = proposal.kind === 'action' ? proposal.verb : proposal.kind;
   const changed = [...facts.changed];
-  if (turn.warning) changed.push(turn.warning);
+  changed.push(...(turn.warnings ?? []));
   if (meaningful) changed.push(...turn.observations);
   if (turn.state.clues.length > state.clues.length && turn.literal) changed.push(turn.literal);
   if (steps)
@@ -325,9 +356,24 @@ export async function play(
     }
   const last = steps?.at(-1);
   const awaiting = last?.outcome === 'clarify' && !turn.state.pending.length ? last.action : undefined;
-  const event = { action, outcome: turn.outcome, changed, meaningful, ...(awaiting && { awaiting }) };
+  // Arrival always pauses the order. Save the state from before the whole command.
+  const enteredDanger = turn.state.room !== state.room && turn.state.encounter?.stage === 'listening';
+  const event = {
+    action,
+    outcome: turn.outcome,
+    changed: [...new Set(changed)],
+    meaningful,
+    ...(awaiting && { awaiting }),
+    ...(enteredDanger && { enteredDanger }),
+  };
   const baseline = (gm.presentation ?? 'baseline') === 'baseline';
-  if (!gm.narrate || (baseline && turn.direct) || turn.outcome === 'clarify' || turn.outcome === 'cancelled')
+  if (
+    !gm.narrate ||
+    turn.state.lost ||
+    (baseline && turn.direct) ||
+    turn.outcome === 'clarify' ||
+    turn.outcome === 'cancelled'
+  )
     return { state: turn.state, reply: report(turn, turn.reply), event };
 
   const reply = await narrate(gm, {

@@ -7,6 +7,7 @@ export interface Scene {
   inventory: string[];
   objective: string;
   won: boolean;
+  lost?: boolean;
 }
 
 export interface Action {

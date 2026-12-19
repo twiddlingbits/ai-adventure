@@ -19,6 +19,8 @@ export interface GameState {
   supplies: Record<string, number>;
   visits: Record<string, number>;
   won: boolean;
+  lost?: boolean;
+  encounter?: { place: string; stage: 'quiet' | 'listening' | 'alert'; from?: string; covered?: boolean };
   clues: string[];
   cues: string[];
   focus: string | null;
@@ -40,7 +42,7 @@ export interface Resolution {
   guidance: string[];
   direct: boolean;
   reply: string;
-  warning?: string;
+  warnings?: string[];
   interrupted?: boolean;
 }
 
@@ -54,6 +56,7 @@ export function initialState(a: Adventure): GameState {
     supplies: Object.fromEntries(a.objects.filter((o) => o.supply).map((o) => [o.id, o.supply!.start])),
     counters: Object.fromEntries(a.counters.map((c) => [c.id, 0])),
     won: false,
+    ...(a.encounter && { encounter: { place: a.encounter.home, stage: 'quiet' } }),
     clues: [],
     cues: [],
     focus: null,
@@ -144,7 +147,47 @@ function drain(a: Adventure, previous: GameState, state: GameState) {
     const warning = amount ? supply.warnings.find((w) => w.at === amount)?.text : supply.empty;
     if (here && warning) warnings.push(warning);
   }
-  return warnings.join(' ') || undefined;
+  return warnings;
+}
+
+function noisy(a: Adventure, s: GameState) {
+  return a.encounter?.noisy.every((condition) => holds(a, s, condition));
+}
+
+// Only the signals in the occupied room are observable. Free observations
+// and the current scene repeat the signal without advancing the encounter.
+function signals(a: Adventure, s: GameState) {
+  const e = a.encounter,
+    active = s.encounter;
+  if (!e || active?.place !== s.room || s.lost) return [];
+  const signal = active.covered ? e.wait : active.stage === 'alert' ? e.alert : e.arrival;
+  return noisy(a, s) ? [signal, e.noise] : [signal];
+}
+
+function afterStep(a: Adventure, previous: GameState, s: GameState, success?: string) {
+  const e = a.encounter,
+    active = s.encounter;
+  if (!e || !active || s.lost || s.won) return [];
+  if (success === e.returnsOn) {
+    s.encounter = { place: e.home, stage: 'quiet' };
+    return [e.return];
+  }
+  if (s.room !== active.place) {
+    if (active.stage !== 'quiet') s.encounter = { place: active.place, stage: 'quiet' };
+    return [];
+  }
+  if (previous.room !== s.room) {
+    s.encounter = { place: s.room, stage: 'listening', from: previous.room };
+    return signals(a, s);
+  }
+  const coverSpent = active.covered && success !== 'wait';
+  if (coverSpent) s.encounter = { ...active, covered: false };
+  if (noisy(a, s) && !noisy(a, previous)) {
+    s.encounter = { ...active, covered: false, stage: 'alert' };
+    return signals(a, s);
+  }
+  if (coverSpent && active.stage === 'alert') return signals(a, s);
+  return [];
 }
 
 export function scene(a: Adventure, s: GameState): Scene {
@@ -153,7 +196,7 @@ export function scene(a: Adventure, s: GameState): Scene {
 
 // Give the narrator separate observations, including faint clues. The player's
 // plain-text scene and the fallback use the very same list in the same order.
-function project(a: Adventure, s: GameState) {
+function project(a: Adventure, s: GameState, includeSignals = true) {
   const room = a.rooms.find((r) => r.id === s.room)!;
   const inventory: string[] = [];
   const scenery: string[] = [];
@@ -189,13 +232,15 @@ function project(a: Adventure, s: GameState) {
       ? [room.departed]
       : [...details(a, s, room.details), ...scenery, room.approach];
   const observations = [light ? room.description : room.dark, ...view].filter((fact): fact is string => !!fact);
+  if (includeSignals) observations.push(...signals(a, s));
   const scene: Scene = {
     location: room.name,
-    description: observations.join(' '),
-    exits: routes(a, s).map((route) => route.label),
+    description: s.lost ? a.encounter!.loss : observations.join(' '),
+    exits: s.lost ? [] : routes(a, s).map((route) => route.label),
     inventory,
     objective: s.won ? a.objectives.won : (details(a, s, a.objectives.when)[0] ?? a.objectives.start),
     won: s.won,
+    ...(s.lost && { lost: true }),
   };
   return { scene, observations };
 }
@@ -208,10 +253,13 @@ function posture(a: Adventure, s: GameState) {
 // Availability and attempted actions use the same prerequisites, including after completion.
 function blocked(a: Adventure, s: GameState, action: Interaction) {
   if (s.won) return { reason: 'Your journey is complete.' };
+  if (s.lost) return { reason: a.encounter!.loss };
   if (!reachable(a, s, action.target)) return { reason: action.remote ?? "You can't do that from here." };
   const failed = action.requires.find((rule) => !holds(a, s, rule.if));
   if (failed) return { reason: failed.otherwise, event: failed.event };
   const { effect } = action;
+  if (effect.type === 'divert' && s.room !== s.encounter?.place)
+    return { reason: 'There is nothing here to distract.' };
   if (effect.type === 'switch' && effect.value && s.supplies[action.target] === 0)
     return { reason: a.objects.find((o) => o.id === action.target)!.supply!.empty };
   if (effect.type === 'refill') {
@@ -257,7 +305,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       const { id, aliases, label, target, meaning, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, target);
-      if (effect.type === 'refill') exactAliases.push(id);
+      if (effect.type === 'refill' || effect.type === 'divert') exactAliases.push(id);
       return {
         id,
         aliases: [...aliases],
@@ -335,21 +383,26 @@ export function resolve(
     outcome: Resolution['outcome'],
     facts: string | string[],
     changes?: Partial<GameState>,
-    extra: Pick<Resolution, 'event' | 'literal' | 'reason'> & {
+    extra: Pick<Resolution, 'event' | 'literal' | 'reason' | 'warnings'> & {
       direct?: boolean;
       fallback?: string;
       attempted?: boolean;
     } = {},
   ): Resolution {
     const state = changes ? { ...s, ...changes } : s;
-    const { fallback, attempted, ...metadata } = extra;
-    const costly = outcome === 'succeeded' ? action?.cost !== 0 : attempted && action?.cost === 1;
-    const warning = costly ? drain(a, previous, state) : undefined;
+    const { fallback, attempted, warnings = [], ...metadata } = extra;
+    const verb = proposal.kind === 'action' ? proposal.verb : undefined;
+    const costly = outcome === 'succeeded' ? action?.cost !== 0 : attempted && (action?.cost === 1 || verb === 'move');
+    if (costly || (outcome === 'succeeded' && verb === a.encounter?.returnsOn)) {
+      warnings.push(...afterStep(a, previous, state, outcome === 'succeeded' ? verb : undefined));
+      if (costly) warnings.push(...drain(a, previous, state));
+    }
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
     const arrived = proposal.kind === 'action' && proposal.verb === 'move' && outcome === 'succeeded';
-    if (!state.won && (arrived || wasLit !== light)) observations.push(...project(a, state).observations);
+    if (!state.won && !state.lost && (arrived || wasLit !== light))
+      observations.push(...project(a, state, false).observations);
     const place = a.rooms.find((r) => r.id === state.room)!;
     const subject = action ? a.objects.find((o) => o.id === action.target) : nearby;
     const relevant =
@@ -362,8 +415,8 @@ export function resolve(
     return {
       state,
       request: proposal,
-      warning,
-      interrupted: !!warning || (wasLit && !light),
+      warnings,
+      interrupted: warnings.length > 0 || (wasLit && !light),
       outcome,
       observations,
       guidance,
@@ -405,6 +458,7 @@ export function resolve(
       : [reason];
 
   if (s.won) return answer('blocked', 'Your journey is complete.');
+  if (s.lost) return answer('blocked', a.encounter!.loss);
   switch (proposal.kind) {
     case 'clarify': {
       const options = proposal.options;
@@ -472,6 +526,11 @@ export function resolve(
     return answer('blocked', [], undefined, { reason: 'Unsupported method', fallback: 'You cannot do that here.' });
   switch (proposal.verb) {
     case 'wait':
+      if (s.encounter?.place === s.room) {
+        const e = a.encounter!;
+        if (noisy(a, s)) return answer('succeeded', 'You wait a moment.', undefined, { warnings: [e.noise] });
+        return answer('succeeded', e.wait, { encounter: { ...s.encounter, covered: true } });
+      }
       return answer('succeeded', 'You wait a moment.');
     case 'look':
       return answer('observed', project(a, s).observations);
@@ -494,6 +553,23 @@ export function resolve(
       const arrival = { ...s, room: route.to };
       if (!s.visits[route.to] && !lit(a, arrival))
         return answer('blocked', "It's too dark to explore that way without a light.");
+      const active = s.encounter;
+      if (active?.place === s.room) {
+        const e = a.encounter!;
+        const retreat = active.from === route.to;
+        const loud = noisy(a, s);
+        if (retreat && loud) return answer('blocked', e.noise, undefined, { attempted: true, warnings: [e.noise] });
+        if (!retreat && (!active.covered || loud)) {
+          if (active.stage === 'alert') return answer('blocked', e.loss, { lost: true }, { attempted: true });
+          const warnings = loud ? [e.alert, e.noise] : [e.alert];
+          return answer(
+            'blocked',
+            e.alert,
+            { encounter: { ...active, stage: 'alert' } },
+            { attempted: true, warnings },
+          );
+        }
+      }
       const visits = { ...s.visits, [route.to]: (s.visits[route.to] ?? 0) + 1 };
       delete s.seatedOn;
       const next = { ...s, room: route.to, visits, focus: null };
@@ -550,6 +626,11 @@ export function resolve(
   if (target && target.id !== focus && !(effect.type === 'refill' && target.id === effect.device))
     return answer('blocked', [], undefined, { reason: 'Wrong target', fallback: 'You cannot do that there.' });
   switch (effect.type) {
+    case 'divert':
+      return answer('succeeded', effect.success, {
+        encounter: { place: a.encounter!.distraction, stage: 'quiet' },
+        focus,
+      });
     case 'refill': {
       const { capacity } = a.objects.find((o) => o.id === effect.device)!.supply!;
       const amount = Math.min(capacity, s.supplies[effect.device] + (effect.amount ?? capacity));

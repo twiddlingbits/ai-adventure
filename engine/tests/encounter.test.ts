@@ -1,0 +1,309 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { briefing, initialState, play, scene, scriptedGM, type Adventure, type GameState } from '../index.ts';
+import type { Interaction } from '../format/adventure.ts';
+
+const guards = {
+  home: 'gallery',
+  distraction: 'dock',
+  noisy: [{ held: 'clock' }, { switched: 'clock', not: true }],
+  returnsOn: 'lift',
+  arrival: 'You hear guards patrolling.',
+  alert: 'A guard turns. One more step will get you arrested.',
+  noise: 'The clock ticks. Pack it or put it down.',
+  wait: 'The shifts change. You have a moment to cross.',
+  return: 'The guards rush back to the gallery.',
+  loss: 'The guards catch you. You spend the night in a cell.',
+};
+const low = 'One minute of charge left.';
+const empty = 'The torch goes out.';
+const sent = 'The guards run to the dock.';
+
+function interaction(
+  id: string,
+  target: string,
+  phrase: string,
+  effect: Interaction['effect'],
+  requires: Interaction['requires'] = [],
+): Interaction {
+  return { id, target, label: phrase, aliases: [phrase], meaning: phrase, requires, effect };
+}
+
+function museum(charge = 30): Adventure {
+  const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
+  return {
+    id: 'museum',
+    formatVersion: 2,
+    contentVersion: 1,
+    title: 'Museum',
+    mode: 'Classic',
+    premise: 'Steal the crown.',
+    voice: 'Concise.',
+    startRoom: 'entry',
+    counters: [],
+    objectives: { start: 'Reach the crown', when: [], won: 'Crown stolen' },
+    encounter: structuredClone(guards),
+    rooms: [
+      { id: 'entry', routes: [route('east', 'gallery')] },
+      { id: 'gallery', routes: [route('west', 'entry'), route('east', 'office'), route('north', 'dock')] },
+      { id: 'dock', routes: [route('south', 'gallery')] },
+      { id: 'office', routes: [route('west', 'gallery')] },
+    ].map((r) => ({
+      ...r,
+      name: r.id,
+      description: 'You are in the ' + r.id + '.',
+      dark: r.id === 'entry' ? undefined : 'It is dark.',
+      details: [],
+    })),
+    objects: [
+      {
+        id: 'torch',
+        name: 'Torch',
+        aliases: [],
+        portable: true,
+        room: 'entry',
+        examination: 'A small torch.',
+        switch: true,
+        light: [{ switched: 'torch' }],
+        supply: {
+          start: charge,
+          capacity: 30,
+          label: 'charge',
+          rooms: ['gallery', 'dock', 'office'],
+          warnings: [{ at: 1, text: low }],
+          empty,
+        },
+      },
+      { id: 'coins', name: 'Coins', aliases: ['coin'], portable: true, room: 'entry', examination: 'A handful.' },
+      { id: 'case', name: 'Case', aliases: [], portable: true, room: 'entry', examination: 'Padded.' },
+      { id: 'alarm', name: 'Dock alarm', aliases: ['alarm'], room: 'gallery', examination: 'Triggered by sound.' },
+      {
+        id: 'clock',
+        name: 'Clock',
+        aliases: [],
+        portable: true,
+        switch: false,
+        room: 'dock',
+        examination: 'A ticking clock.',
+      },
+      { id: 'crown', name: 'Crown', aliases: [], switch: false, room: 'office', examination: 'Pure gold.' },
+    ],
+    interactions: [
+      interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'divert', success: sent }, [
+        { if: { held: 'coins' }, otherwise: 'You need some coins.' },
+      ]),
+      interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'divert', success: sent }),
+      interaction('pack', 'clock', 'pack clock', { type: 'switch', value: true, success: 'The ticking is muffled.' }, [
+        { if: { held: 'case' }, otherwise: 'You need the case.' },
+      ]),
+      interaction('lift', 'crown', 'lift crown', { type: 'switch', value: true, success: 'You lift the crown.' }),
+    ],
+  };
+}
+
+const step = (a: Adventure, s: GameState, text: string) => play(a, s, text, scriptedGM);
+async function run(a: Adventure, ...commands: string[]) {
+  let s = initialState(a);
+  for (const text of commands) s = (await step(a, s, text)).state;
+  return s;
+}
+const once = (line: string, signal: string) => assert.equal(line.split(signal).length, 2, line);
+
+test('entry and a risky crossing interrupt orders, preserve both warnings and charge exactly once', async () => {
+  const a = museum(2);
+  const start = initialState(a);
+  const entry = await play(a, start, 'take torch and east and wait', {
+    ...scriptedGM,
+    presentation: 'world',
+    async narrate({ outcome }) {
+      return { outcome, line: [guards.arrival, guards.arrival, low].join(' ') };
+    },
+  });
+  assert.equal(entry.event?.enteredDanger, true);
+  assert.equal(entry.state.room, 'gallery');
+  assert.equal(entry.state.supplies.torch, 1);
+  assert.equal(entry.state.encounter?.covered, undefined);
+  assert.deepEqual(start, initialState(a));
+  once(entry.reply, guards.arrival);
+  once(entry.reply, low);
+  assert.match(entry.reply, /haven't tried “wait”/);
+  const blocked = await play(a, entry.state, 'east and wait', {
+    ...scriptedGM,
+    async narrate() {
+      throw new Error('offline');
+    },
+  });
+  assert.equal(blocked.state.room, 'gallery');
+  assert.equal(blocked.state.supplies.torch, 0);
+  assert.equal(blocked.event?.enteredDanger, undefined);
+  assert.equal(blocked.state.encounter?.stage, 'alert');
+  assert.equal(entry.state.encounter?.stage, 'listening');
+  once(blocked.reply, guards.alert);
+  once(blocked.reply, empty);
+  assert.match(blocked.reply, /It is dark/);
+  assert.match(blocked.reply, /haven't tried “wait”/);
+  const unknown = await step(a, blocked.state, 'go east');
+  assert.equal(unknown.event?.meaningful, false);
+  assert.equal(unknown.state.lost, undefined);
+  assert.equal((await step(a, unknown.state, 'west')).state.room, 'entry');
+});
+
+test('free observations preserve cover, physical steps spend it, retreat resets the warning', async () => {
+  const a = museum();
+  const active = await run(a, 'take torch', 'take coins', 'east');
+  const first = await step(a, active, 'go south');
+  assert.equal(first.event?.meaningful, false);
+  const paused = await step(a, active, 'east');
+  assert.equal(paused.state.encounter?.stage, 'alert');
+  const wait = await step(a, paused.state, 'wait for a shift change');
+  assert.equal(wait.reply, guards.wait);
+  let s = wait.state;
+  for (const text of ['look', 'examine alarm', 'what is the alarm?', 'inventory', 'journal', 'help'])
+    s = (await step(a, s, text)).state;
+  assert.equal(s.supplies.torch, wait.state.supplies.torch);
+  assert.equal((await step(a, s, 'east')).state.room, 'office');
+  const spent = await step(a, paused.state, 'wait and drop coins and east');
+  once(spent.reply, guards.alert);
+  assert.match(spent.reply, /haven't tried “east”/);
+  assert.equal(spent.state.lost, undefined);
+  assert.equal(spent.state.encounter?.covered, false);
+  assert.equal(s.encounter?.covered, true);
+  const retreated = await step(a, spent.state, 'west');
+  assert.equal(retreated.state.encounter?.stage, 'quiet');
+  assert.equal((await step(a, retreated.state, 'east')).event?.enteredDanger, true);
+  const lost = await step(a, spent.state, 'east and wait');
+  assert.equal(lost.state.lost, true);
+  assert.equal(lost.state.room, 'gallery');
+  assert.equal(lost.reply, guards.loss);
+  assert.equal(scene(a, lost.state).lost, true);
+  assert.deepEqual(scene(a, lost.state).exits, []);
+  for (const text of ['west', 'hint', 'wait']) {
+    const frozen = await play(a, lost.state, text, {
+      async interpret() {
+        throw new Error('ended');
+      },
+    });
+    assert.equal(frozen.state, lost.state);
+    assert.equal(frozen.event, undefined);
+  }
+});
+
+test('the guards can be signalled two ways, never by ordinary transfers, a wrong aim or quoted speech', async () => {
+  const a = museum();
+  const throwCoin = 'throw a coin at the alarm';
+  const noCoins = await run(a, 'take torch', 'east');
+  assert.match((await step(a, noCoins, throwCoin)).reply, /need some coins/);
+  const ready = await run(a, 'take torch', 'take coins');
+  assert.deepEqual((await step(a, ready, throwCoin)).state.encounter, ready.encounter);
+  const here = (await step(a, ready, 'east')).state;
+  for (const text of [
+    'throw a coin',
+    'throw the torch at the alarm',
+    'throw coins across the room',
+    'whistle',
+    'say “throw a coin at the alarm”',
+  ]) {
+    const wrong = await step(a, here, text);
+    assert.equal(wrong.state.positions.coins.kind, 'held');
+    assert.deepEqual(wrong.state.encounter, here.encounter);
+    const badModel = await play(a, here, text, {
+      async interpret() {
+        return { kind: 'action', verb: 'throw' };
+      },
+    });
+    assert.deepEqual(badModel.state.encounter, here.encounter, text);
+  }
+  for (const text of [throwCoin, 'whistle at the alarm']) {
+    const clear = await step(a, here, text);
+    assert.equal(clear.reply, sent);
+    assert.equal(clear.state.encounter?.place, 'dock');
+    assert.equal(clear.state.positions.coins.kind, 'held');
+    assert.equal((await step(a, clear.state, 'east')).state.room, 'office');
+  }
+  const info = JSON.stringify(briefing(a, here));
+  for (const hidden of ['returnsOn', 'listening', guards.alert, guards.loss, guards.wait])
+    assert.ok(!info.includes(hidden));
+});
+
+test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a case permits retreat', async () => {
+  const a = museum();
+  const dock = await run(a, 'take torch', 'take case', 'east', 'whistle at the alarm', 'north');
+  assert.equal(dock.encounter?.stage, 'listening');
+  const took = await step(a, dock, 'take clock and south');
+  assert.equal(took.state.room, 'dock');
+  once(took.reply, guards.alert);
+  once(took.reply, guards.noise);
+  assert.match(took.reply, /haven't tried “south”/);
+  const wait = await step(a, took.state, 'wait');
+  once(wait.reply, guards.noise);
+  const retreat = await step(a, wait.state, 'south');
+  assert.equal(retreat.state.room, 'dock');
+  assert.equal(retreat.state.lost, undefined);
+  once(retreat.reply, guards.noise);
+  for (const text of ['pack clock without the case', 'pack clock in paper', 'pack clock by smashing it']) {
+    for (const gm of [
+      scriptedGM,
+      {
+        async interpret() {
+          return { kind: 'action', verb: 'pack' };
+        },
+      },
+    ]) {
+      const wrong = await play(a, retreat.state, text, gm);
+      assert.equal(wrong.state.switches.clock, false, text);
+      assert.equal(wrong.state.supplies.torch, retreat.state.supplies.torch, text);
+    }
+  }
+  assert.equal((await step(a, retreat.state, 'pack clock in the case')).state.switches.clock, true);
+  const packed = await step(a, retreat.state, 'pack clock and south');
+  assert.equal(packed.state.room, 'gallery');
+  assert.equal(packed.state.switches.clock, true);
+  const office = await step(a, packed.state, 'east');
+  const recall = await step(a, office.state, 'lift crown and west');
+  once(recall.reply, guards.return);
+  assert.equal(recall.state.encounter?.place, 'gallery');
+  const back = await step(a, recall.state, 'west');
+  assert.equal(back.event?.enteredDanger, true);
+  assert.equal(back.state.encounter?.from, 'office');
+  assert.equal((await step(a, back.state, 'wait and west')).state.room, 'entry');
+});
+
+test('darkness permits dropping a noisy load. Previously explored routes still involve risk without a running device', async () => {
+  const a = museum(4);
+  const dark = await run(a, 'take torch', 'east', 'whistle at the alarm', 'north', 'take clock');
+  assert.equal(dark.supplies.torch, 0);
+  assert.equal(dark.encounter?.stage, 'alert');
+  const safe = await step(a, dark, 'drop clock and south');
+  assert.equal(safe.state.room, 'gallery');
+  assert.deepEqual(safe.state.positions.clock, { kind: 'floor', room: 'dock' });
+  const b = museum(3);
+  const returned = await run(b, 'take torch', 'east', 'wait', 'east');
+  assert.equal(returned.supplies.torch, 0);
+  const back = await step(b, returned, 'west');
+  once(back.reply, guards.arrival);
+  const blocked = await step(b, back.state, 'west');
+  assert.equal(blocked.event?.meaningful, true);
+  once(blocked.reply, guards.alert);
+  const failed = await step(b, blocked.state, 'west');
+  assert.equal(failed.event?.meaningful, true);
+  assert.equal(failed.state.lost, true);
+});
+
+test('invalid encounter references fail at load', () => {
+  for (const fields of [
+    { home: 'unknown' },
+    { distraction: 'gallery' },
+    { returnsOn: 'missing' },
+    { returnsOn: 'pack' },
+    { noisy: [] },
+    { noisy: [{ held: 'alarm' }] },
+    { loss: '' },
+  ]) {
+    const a = museum();
+    Object.assign(a.encounter!, fields);
+    assert.throws(() => initialState(a), /encounter\./);
+  }
+  const a = museum();
+  delete a.encounter;
+  assert.throws(() => initialState(a), /fixed target/);
+});

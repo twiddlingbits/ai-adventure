@@ -5,7 +5,7 @@ import type { Action, Briefing, GameMaster, Proposal } from './contract.ts';
 // uses the same visible objects and action signatures, without these patterns.
 const commands: [RegExp, string][] = [
   [/^(look around|look|l)$/, 'look'],
-  [/^wait$/, 'wait'],
+  [/^wait(?: for .+)?$/, 'wait'],
   [/^(examine|inspect|read|check|look (at|under|into|inside|down|up|through|along)|study|x)\b/, 'examine'],
   [/^(sit|settle|take a seat)\b/, 'sit'],
   [/^(stand|rise|get up)\b/, 'stand'],
@@ -36,7 +36,7 @@ function mentions(words: string, alias: string) {
   return reference(alias).test(words);
 }
 
-function namedObjects(words: string, briefing: Briefing) {
+export function namedObjects(words: string, briefing: Briefing) {
   return briefing.objects.filter((object) => [object.name, ...object.aliases].some((alias) => mentions(words, alias)));
 }
 
@@ -128,7 +128,7 @@ function command(text: string, briefing: Briefing): Action | undefined {
         a.aliases.some((alias) => shorthand === alias || text.startsWith(alias + ' ')),
     );
   const verb =
-    standard === 'drop'
+    standard === 'drop' && !(exact && briefing.exactAliases?.includes(exact.id))
       ? standard
       : (local?.id ?? standard ?? (route?.aliases.some((alias) => alias.toLowerCase() === text) ? 'move' : undefined));
   if (!verb) return;

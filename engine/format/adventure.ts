@@ -81,6 +81,7 @@ export interface Interaction extends Named {
   requires: Requirement[];
   cost?: 0 | 1;
   effect:
+    | { type: 'divert'; success: string }
     | { type: 'refill'; device: string; amount?: number; once?: boolean; success: string }
     | { type: 'store'; item: string; implicit: string[]; missing: string; rejected: string; success: string }
     | ({ type: 'advance'; counter: string; event: string; progress: string; complete: string } & (
@@ -119,6 +120,18 @@ export interface Adventure {
   objects: AdventureObject[];
   counters: { id: string; limit: number }[];
   interactions: Interaction[];
+  encounter?: {
+    home: string;
+    distraction: string;
+    noisy: Condition[];
+    returnsOn: string;
+    arrival: string;
+    alert: string;
+    noise: string;
+    wait: string;
+    return: string;
+    loss: string;
+  };
   hints?: Hint[];
   objectives: { start: string; when: Detail[]; won: string };
 }
@@ -177,7 +190,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice banter mode startRoom rooms objects counters interactions objectives hints',
+    'formatVersion id contentVersion title theme duration premise voice banter mode startRoom rooms objects counters interactions objectives hints encounter',
   );
   check(a.formatVersion === 2, 'formatVersion', 'expected format 2');
   check(
@@ -258,6 +271,30 @@ export function validateAdventure(a: Adventure): void {
       text(entry.text, here + '.text');
       if (entry.if !== undefined) conditions(entry.if, here + '.if');
     });
+  }
+  if (a.encounter !== undefined) {
+    const e = a.encounter;
+    fields(e, 'encounter', 'home distraction noisy returnsOn arrival alert noise wait return loss');
+    check(rooms.has(e.home) && e.home !== a.startRoom, 'encounter.home', 'expected a room beyond the start');
+    check(rooms.has(e.distraction) && e.distraction !== e.home, 'encounter.distraction', 'expected a different room');
+    const recall = actions.get(e.returnsOn);
+    const target = recall && objects.get(recall.target);
+    check(
+      target &&
+        !target.portable &&
+        target.room !== e.home &&
+        !['discover', 'finish', 'divert'].includes(recall.effect?.type),
+      'encounter.returnsOn',
+      'expected a physical interaction on a fixed object outside the encounter home',
+    );
+    conditions(e.noisy, 'encounter.noisy');
+    check(
+      e.noisy.some((c) => 'held' in c && !c.not),
+      'encounter.noisy',
+      'expected a carried item',
+    );
+    for (const key of ['arrival', 'alert', 'noise', 'wait', 'return', 'loss'] as const)
+      text(e[key], 'encounter.' + key);
   }
   if (a.hints !== undefined) {
     for (const hint of index(a.hints, 'hints').values()) {
@@ -379,6 +416,17 @@ export function validateAdventure(a: Adventure): void {
     const effect = action.effect;
     const here = path + '.effect';
     switch (effect?.type) {
+      case 'divert': {
+        fields(effect, here, 'type success');
+        const target = objects.get(action.target)!;
+        check(
+          a.encounter && target.room === a.encounter.home && !target.portable,
+          path + '.target',
+          'expected a fixed target at the encounter home',
+        );
+        text(effect.success, here + '.success');
+        break;
+      }
       case 'refill': {
         fields(effect, here, 'type device amount once success');
         const supply = objects.get(effect.device)?.supply;
