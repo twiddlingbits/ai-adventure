@@ -8,11 +8,11 @@ A bell can ring after the tram arrives. The original rule reports a blocked acti
 
 ## Decision
 
-Separate an author's description, enforceable rules and guidance. The engine checks a proposed action, records its result and builds a fresh, player-safe briefing with the world, tone and relevant context. Keep an observable event distinct from any lasting change. Let the Game Master write the whole in-world reply when [evaluations](../../GAME_REQUIREMENTS.md#a6-testing-the-game-master) support it. Prose has no authority over state.
+Separate an author's description, enforceable rules and guidance. The engine checks a proposed action, records its result and builds a fresh, player-safe briefing with the world, tone and relevant context. Keep an observable event distinct from any lasting change. Let the Game Master write the whole in-world reply when [evaluations](../../GAME_REQUIREMENTS.md#a6-testing-the-game-master) support it. Prose has no authority over state. Preserve the intended method and destination even when the game cannot represent them. A different legal action still requires the player's intent.
 
 ## Consequences
 
-A new model can improve the writing without redefining the adventure. The same result must support offline play and a factual fallback. Keep required quotations precise. Preserve a useful failure reason. A narration problem must never repeat an operation. The [portable engine](001-engine-independence.md) remains independent of the provider.
+A new model can improve the writing without redefining the adventure. When narration goes wrong, check the context, direction, tool support and model before adding constraints. Keep checks for game invariants independent of model quality. The same result must support offline play and a factual fallback. Keep required quotations precise. Preserve a useful failure reason. A narration problem must never repeat an operation. The [portable engine](001-engine-independence.md) remains independent of the provider.
 
 ## Verification
 

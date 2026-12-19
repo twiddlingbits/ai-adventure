@@ -26,6 +26,12 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 Verify the ruling, both briefings, the displayed reply and the saved state separately. A repeatable action can succeed after its one-time reward is exhausted. A failed transfer must preserve the item. A narration timeout must still deliver the confirmed facts once. Use [the Step 2A.1 checks](../build-plans/02a1-game-master/PLAN.md#4-tests-that-can-change-the-decision) before promoting full narration.
 
+## One engine and one record of the world
+
+- [Shared rules](../decisions/003-shared-rules.md) keep Classic and future Adaptive rulings on the same checked operations. Replay a changed puzzle and renamed entities with the same engine.
+- [Playthrough state](../decisions/004-playthrough.md) governs what can happen. Verify state, response and receipt agree through retries, restart and eventually undo.
+- [Adventure data](../decisions/005-adventure-boundary.md) cannot grant permissions. Validate the definition and check the allowed games in each package. Preserve compatibility from the first customer release.
+
 ## The deployment package has its own layout
 
 Run builds from the repository root. [Turn Zero's function routing](https://turnzero.ai/cloud/guides/deploy-functions/) makes every file under the deployment's `functions/` significant. Keep route handlers separate from shared code.

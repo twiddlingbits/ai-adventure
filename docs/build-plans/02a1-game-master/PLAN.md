@@ -98,7 +98,7 @@ Example after the extra ring — “This is a lonely mountain station. Be brief 
 - Validate structure, bounded length, matching outcome and required literal. On timeout, invalid narration or missing literal, show the factual fallback and count it. A matching tag cannot validate meaning. Judge the complete text in evaluations. No keyword filter or extra AI referee on each turn.
 - Preserve the 25-second shared model deadline and existing reservation, call and retry limits. With insufficient narration time use the fallback. Failed interpretation changes nothing. Commit state, reply and receipt once against the expected revision. Never replay an action to improve its wording.
 
-**Exit check.** Inspect both briefings with a recording fake. Inject unavailable Gemini, invalid proposals, wrong tags, missing inscription, delayed responses and a lost acknowledgment. Verify the UI and stored scene agree. Keep the original request on uncertain retry and allow editing after a confirmed rejection.
+**Exit check.** Inspect both briefings with a recording fake. Check that the world voice persists, platform guidance appears only in relevant narration there and bell guidance applies only to the relevant interaction. Neither local note should follow the player into the waiting room. Inject unavailable Gemini, invalid proposals, wrong tags, missing inscription, delayed responses and a lost acknowledgment. Verify the UI and stored scene agree. Keep the original request on uncertain retry and allow editing after a confirmed rejection.
 
 ## 4. Tests that can change the decision
 
