@@ -1,6 +1,6 @@
 import "./style.css";
 
-import type { GameView as Game, GameRequest as Request } from "../../contracts/game.ts";
+import type { GameView as Game, GameRequest as Request, CatalogView } from "../../contracts/game.ts";
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 const transcript = $("#transcript"),
   input = $<HTMLInputElement>("#command"),
@@ -17,6 +17,8 @@ const help = $<HTMLDialogElement>("#help-dialog"),
 let game: Game | undefined,
   pending: Request | undefined,
   busy = false;
+let catalog: CatalogView | undefined, selectedStory = "";
+const catalogView = $<HTMLElement>("#catalog"), storyView = $<HTMLElement>("#story");
 function paragraph(className: string, text: string) {
   const p = document.createElement("p");
   p.className = className;
@@ -45,7 +47,7 @@ function showMove(request: Request) {
   dots.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 3; i++) dots.append(document.createElement("span"));
   reply.append(dots);
-  const row = turnRow(request.revision, request.text, reply);
+  const row = turnRow(game!.offset + game!.transcript.length, request.text, reply);
   row.classList.add("pending-turn");
   transcript.append(row);
   retryArea.hidden = true;
@@ -87,11 +89,18 @@ function render() {
     openingBlock.append(label, paragraph("opening-text", game.opening));
     transcript.append(openingBlock);
   }
-  const displayed = transcript.children.length - 1;
+  const previous = Array.from(transcript.querySelectorAll<HTMLElement>(".turn")).map(row => row.dataset.turn);
+  const next = game.transcript.map(turn => JSON.stringify([turn.input, turn.reply]));
+  if (transcript.getAttribute("data-offset") !== String(game.offset) || previous.some((v, i) => v !== next[i])) transcript.querySelectorAll(".turn").forEach(row => row.remove());
+  transcript.setAttribute("data-offset", String(game.offset));
+  const displayed = transcript.querySelectorAll(".turn").length;
   game.transcript.forEach((turn, index) => {
     if (index < displayed) return;
-    transcript.append(turnRow(index, turn.input, paragraph("reply", turn.reply)));
+    const row = turnRow(game!.offset + index, turn.input, paragraph("reply", turn.reply));
+    row.dataset.turn = JSON.stringify([turn.input, turn.reply]); transcript.append(row);
   });
+  $<HTMLButtonElement>("#undo").disabled = !game.canUndo || busy || !!pending;
+  $<HTMLButtonElement>("#restore").disabled = !game.canRestore || busy || !!pending;
   form.hidden = scene.won;
   playAgain.hidden = !scene.won;
   if (scene.won) notice.textContent = "JOURNEY COMPLETE  ✳";
@@ -104,6 +113,7 @@ function setBusy(value: boolean) {
   send.disabled = value || !!pending;
   playAgain.disabled = value || !!pending;
   $("#retry").toggleAttribute("disabled", value);
+  for (const id of ["#undo", "#restore", "#restart-button", "#back-catalog"]) $<HTMLButtonElement>(id).disabled = value || !!pending || (id === "#undo" && !game?.canUndo) || (id === "#restore" && !game?.canRestore);
 }
 async function dispatch(request: Request) {
   if (busy) return;
@@ -130,12 +140,12 @@ async function dispatch(request: Request) {
       retryArea.hidden = true;
       notice.textContent = "";
       inviteCode.value = "";
-      if (request.action !== "start") {
+      if (request.action !== "catalog") {
         notice.textContent = "Your session expired. Reload for a new game.";
         return;
       }
       if (!inviteDialog.open) inviteDialog.showModal();
-      if (request.action === "start" && request.invite) {
+      if (request.action === "catalog" && request.invite) {
         inviteCode.setCustomValidity("That invitation was not accepted.");
         inviteCode.reportValidity();
       }
@@ -168,21 +178,24 @@ async function dispatch(request: Request) {
       pending = undefined;
       retryArea.hidden = true;
       notice.textContent = data.error || "That move could not be sent.";
+      if (storyView.hidden) $("#catalog-status").textContent = notice.textContent;
       return;
     }
     if (request.action === "submit" && game && (data.runId !== game.runId || data.revision < game.revision))
       return;
+    if (request.action === "catalog") { catalog = data as unknown as CatalogView; pending = undefined; retryArea.hidden = true; renderCatalog(); return; }
     game = data;
     pending = undefined;
     retryArea.hidden = true;
-    notice.textContent = "";
+    notice.textContent = request.action === "undo" ? "Last change undone." : request.action === "restore" ? "Checkpoint restored." : request.action === "start" && data.transcript.length ? "Journey resumed." : request.action === "restart" ? "A new journey begins." : "";
+    catalogView.hidden = true; storyView.hidden = false;
     if (request.action === "submit" || request.action === "restart") input.value = "";
     render();
   } catch {
     pending = request;
     retryArea.hidden = false;
     retryArea.querySelector("p")!.textContent = "Retry the same move to check its result.";
-    const reference = request.action === "start" ? crypto.randomUUID() : request.requestId;
+    const reference = request.action === "start" || request.action === "catalog" ? crypto.randomUUID() : request.requestId;
     notice.textContent =
       "Connection interrupted. We couldn't confirm your move. Retry to check the result. Reference: " +
       reference.slice(0, 8) +
@@ -191,11 +204,12 @@ async function dispatch(request: Request) {
     move?.remove();
     form.removeAttribute("aria-busy");
     setBusy(false);
-    if (pending && !retryArea.hidden) {
+    if (pending && storyView.hidden) { $("#catalog-status").textContent = notice.textContent; $<HTMLButtonElement>("#catalog-retry").hidden = false; }
+    if (pending && !retryArea.hidden && !storyView.hidden) {
       $<HTMLButtonElement>("#retry").focus({ preventScroll: true });
       retryArea.scrollIntoView({ block: "nearest" });
     }
-    if (!pending && game) (game.scene.won ? playAgain : input).focus({ preventScroll: true });
+    if (!pending && game && !storyView.hidden) (game.scene.won ? playAgain : input).focus({ preventScroll: true });
   }
 }
 async function refreshAfterStale() {
@@ -205,7 +219,7 @@ async function refreshAfterStale() {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "start" }),
+      body: JSON.stringify({ action: "start", storyId: selectedStory }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error();
@@ -216,7 +230,7 @@ async function refreshAfterStale() {
     notice.textContent = "Could not refresh the journey. Please reload to start again.";
   }
 }
-function request(action: "submit" | "restart", text?: string): Request {
+function request(action: "submit" | "restart" | "undo" | "restore", text?: string): Request {
   return {
     action,
     runId: game!.runId,
@@ -251,6 +265,7 @@ form.addEventListener("submit", (event) => {
     notice.textContent = `Inventory: ${game.scene.inventory.join(", ") || "Empty"}.`;
     return;
   }
+  if (/^(undo|restore)$/i.test(text)) { const action = text.toLowerCase() as "undo" | "restore"; if (action === "undo" && !game.canUndo || action === "restore" && !game.canRestore) { notice.textContent = "That action is not available."; return; } input.value = ""; void dispatch(request(action)); return; }
   if (/^restart$/i.test(text)) {
     input.value = "";
     restart.showModal();
@@ -263,16 +278,21 @@ $("#invite-form").addEventListener("submit", (event) => {
   const invite = inviteCode.value;
   inviteCode.value = "";
   inviteDialog.close();
-  void dispatch({ action: "start", invite });
+  void dispatch({ action: "catalog", invite });
 });
 $("#help").addEventListener("click", () => help.showModal());
 playAgain.addEventListener("click", () => {
-  if (game) void dispatch(request("restart"));
+  if (game) restart.showModal();
 });
 $("#confirm-restart").addEventListener("click", () => {
   restart.close();
-  if (game) void dispatch(request("restart"));
+  if (game) {
+    const name = $<HTMLInputElement>("#restart-name");
+    if (/[\x00-\x1f\x7f]/.test(name.value)) { restart.showModal(); name.setCustomValidity("Please use a name without control characters."); name.reportValidity(); return; }
+    void dispatch({ ...request("restart"), ...(name.value.trim() ? { playerName: name.value.trim() } : {}) });
+  }
 });
+$("#restart-name").addEventListener("input", () => $<HTMLInputElement>("#restart-name").setCustomValidity(""));
 editMove.addEventListener("click", () => {
   if (busy || editMove.hidden || pending?.action !== "submit") return;
   pending = undefined;
@@ -291,4 +311,26 @@ document.querySelectorAll<HTMLButtonElement>("dialog .close").forEach((button) =
     input.focus();
   }),
 );
-void dispatch({ action: "start" });
+function renderCatalog() {
+  if (!catalog) return;
+  catalogView.hidden = false; storyView.hidden = true;
+  $("#catalog-status").textContent = ""; $<HTMLButtonElement>("#catalog-retry").hidden = true;
+  $("#disclosure").textContent = catalog.mode === "live" ? "Your name, moves, recent turns and relevant scene context are sent to Gemini through Turn Zero. Saves expire after 30 days of inactivity in this browser." : "Local scripted service. Saves expire after 30 days of inactivity in this browser.";
+  const list = $("#catalog-list"); list.replaceChildren();
+  catalog.stories.forEach((story, index) => {
+    const card = document.createElement("article"); card.className = "book";
+    const number = paragraph("book-number", `AI ADVENTURE / ${String(index + 1).padStart(2, "0")}`);
+    const heading = document.createElement("h2"); heading.textContent = story.title;
+    const premise = paragraph("book-premise", story.premise); const meta = paragraph("book-meta", `${story.mode.toUpperCase()} · ${story.duration}`);
+    const button = document.createElement("button"); button.type = "button"; button.textContent = story.saved ? `RESUME · ${story.saved.location} ↗` : "BEGIN THE STORY ↗";
+    button.addEventListener("click", () => { const name = $<HTMLInputElement>("#player-name"); if (/[\x00-\x1f\x7f]/.test(name.value)) { name.setCustomValidity("Please use a name without control characters."); name.reportValidity(); return; } selectedStory = story.id; void dispatch({ action: "start", storyId: story.id, ...(name.value.trim() && !story.saved ? { playerName: name.value.trim() } : {}) }); });
+    card.append(number, heading, premise, meta, button); list.append(card);
+  });
+}
+$("#player-name").addEventListener("input", () => $<HTMLInputElement>("#player-name").setCustomValidity(""));
+$("#back-catalog").addEventListener("click", () => { if (!busy && !pending) void dispatch({ action: "catalog" }); });
+$("#catalog-retry").addEventListener("click", () => { if (pending) { $<HTMLButtonElement>("#catalog-retry").hidden = true; void dispatch(pending); } });
+$("#undo").addEventListener("click", () => { if (game?.canUndo) void dispatch(request("undo")); });
+$("#restore").addEventListener("click", () => { if (game?.canRestore) void dispatch(request("restore")); });
+$("#restart-button").addEventListener("click", () => restart.showModal());
+void dispatch({ action: "catalog" });

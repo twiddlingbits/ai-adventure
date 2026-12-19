@@ -19,7 +19,7 @@
           ><button id="help" class="text-button" type="button">HOW TO PLAY <span>↗</span></button>
         </div>
       </header>
-      <main id="story" class="layout">
+      <section id="catalog" class="catalog"><div class="catalog-intro"><div class="eyebrow">THE CLASSIC COLLECTION / 01—02</div><h1>Choose your <em>adventure</em></h1><p>Two stories. Your words. Wherever they take you.</p></div><div id="catalog-status" role="status"></div><div id="catalog-list" class="catalog-list"></div><div class="catalog-foot"><label for="player-name">YOUR NAME / OPTIONAL</label><input id="player-name" maxlength="32" placeholder="Traveler" autocomplete="nickname"><p id="disclosure"></p></div><button id="catalog-retry" class="dialog-action" type="button" hidden>TRY AGAIN ↗</button></section><main id="story" class="layout" hidden>
         <section class="story-column" aria-label="Story transcript">
           <div class="title-block">
             <div class="eyebrow"><span>AN AI ADVENTURE</span><span>NO. 01 / CLASSIC</span></div>
@@ -29,7 +29,7 @@
               <span>INTERACTIVE FICTION</span><span>✳</span><span>PRIVATE TEST</span>
             </div>
           </div>
-          <div id="transcript" class="transcript" aria-live="polite" aria-relevant="additions"></div>
+          <button id="back-catalog" class="text-button" type="button">← ALL ADVENTURES</button><div id="transcript" class="transcript" aria-live="polite" aria-relevant="additions"></div>
           <div id="notice" class="notice" role="status"></div>
           <form id="command-form" class="command-form">
             <label for="command">YOUR MOVE <span> / TYPE WHAT YOU WANT TO DO</span></label>
@@ -52,7 +52,7 @@
             <button id="retry" type="button">RETRY LAST MOVE ↗</button>
             <button id="edit-move" type="button" hidden>EDIT MOVE</button>
           </div>
-          <button id="play-again" class="play-again" type="button" hidden>PLAY AGAIN <span>↗</span></button>
+          <div class="journey-controls"><button id="undo" type="button">↶ UNDO</button><button id="restore" type="button">↺ RESTORE CHECKPOINT</button><button id="restart-button" type="button">START AGAIN</button></div><button id="play-again" class="play-again" type="button" hidden>PLAY AGAIN <span>↗</span></button>
         </section>
         <aside class="side-panel" aria-label="Current journey">
           <div class="panel-top"><span>JOURNEY NOTES</span><span id="turn-count">TURN 00</span></div>
@@ -111,7 +111,7 @@
       <p>
         Try looking around, examining an object, moving in a direction or asking a question. You can also type
         <strong>HELP</strong>, <strong>INVENTORY</strong> or <strong>RESTART</strong>.
-        <strong>INV</strong> and <strong>I</strong> also show what you carry.
+        <strong>INV</strong> and <strong>I</strong> also show what you carry. Type <strong>UNDO</strong> or <strong>RESTORE</strong> to go back.
       </p>
       <p>There is no timer. Your journey notes show what you can see and carry.</p>
       <button class="dialog-action close" type="button">BACK TO THE STORY ↗</button>
@@ -121,7 +121,7 @@
         <span>NEW JOURNEY</span><button class="close" type="button" aria-label="Cancel restart">×</button>
       </div>
       <h2>Start again?</h2>
-      <p>Your current journey and transcript will be replaced with a fresh start.</p>
+      <p>Your current journey and transcript will be replaced with a fresh start.</p><label for="restart-name">NAME / OPTIONAL</label><input id="restart-name" maxlength="32" placeholder="Traveler" autocomplete="nickname">
       <div class="dialog-actions">
         <button class="close secondary" type="button">KEEP PLAYING</button
         ><button id="confirm-restart" class="dialog-action" type="button">START AGAIN ↗</button>
