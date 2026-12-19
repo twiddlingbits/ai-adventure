@@ -1,0 +1,335 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { briefing, initialState, play, resolveProposal, scene, scriptedGM, type Adventure } from '../index.ts';
+import type { Interaction } from '../format/adventure.ts';
+
+const chest = {
+  id: 'chest',
+  name: 'Customs chest',
+  aliases: ['chest'],
+  room: 'shed',
+  switch: false,
+  container: { reveal: 'open', access: 'open' } as const,
+  initialDescription: 'A chest stands beside the door.',
+  examination: 'The lid has iron hinges.',
+};
+const gem = {
+  id: 'concealed-ruby',
+  name: 'Oval ruby',
+  aliases: ['ruby', 'red jewel'],
+  inside: 'chest',
+  portable: true,
+  examination: 'The oval stone has a chipped edge.',
+  fact: 'The stone has a chipped edge.',
+};
+const opening: Interaction = {
+  id: 'open',
+  aliases: ['open'],
+  target: chest.id,
+  label: 'open the chest',
+  meaning: 'Lift the lid.',
+  requires: [],
+  effect: { type: 'switch', value: true, success: 'You lift the lid.' },
+};
+const close: Interaction = {
+  ...opening,
+  id: 'close',
+  aliases: ['close'],
+  label: 'close the chest',
+  meaning: 'Lower the lid.',
+  effect: { type: 'switch', value: false, success: 'You lower the lid.' },
+};
+
+function shed(): Adventure {
+  return structuredClone({
+    formatVersion: 2,
+    id: 'private-shed',
+    contentVersion: 1,
+    title: 'Customs Shed',
+    premise: 'Find the missing jewel.',
+    voice: 'Plain and observant.',
+    mode: 'Classic',
+    startRoom: 'shed',
+    rooms: [
+      {
+        id: 'shed',
+        name: 'Shed',
+        description: 'The shed smells of salt.',
+        details: [],
+        routes: [{ id: 'west', aliases: ['west'], to: 'quay', label: 'West to the quay' }],
+      },
+      {
+        id: 'quay',
+        name: 'Quay',
+        description: 'Waves tap the quay.',
+        details: [],
+        routes: [{ id: 'east', aliases: ['east'], to: 'shed', label: 'East to the shed' }],
+      },
+    ],
+    objectives: { start: 'Find the missing jewel', when: [], won: 'Finished' },
+    objects: [chest, gem],
+    counters: [],
+    interactions: [opening, close],
+  });
+}
+
+const action = (verb: string, target = chest.id) => ({ kind: 'action' as const, verb, target });
+
+test('opaque contents, their interactions, focus and choices stay private until the lid opens', async () => {
+  const full = shed();
+  const start = initialState(full);
+  const empty = shed();
+  empty.objects.pop();
+  const emptyStart = initialState(empty);
+  full.interactions.push({
+    id: 'weigh-secret-ruby', aliases: ['weigh the ruby'], label: 'weigh the ruby',
+    target: gem.id, meaning: 'Weigh the oval ruby.', remote: 'The ruby is too far away.',
+    requires: [], effect: { type: 'discover', observation: 'The scale settles.' },
+  });
+  const stale = { ...start, focus: gem.id, pending: [action('take', gem.id), action('examine', chest.id)] };
+  assert.deepEqual(briefing(full, stale), briefing(empty, emptyStart));
+  assert.deepEqual(scene(full, start), scene(empty, emptyStart));
+  for (const command of ['take ruby', 'examine ruby', 'examine chest']) {
+    assert.equal(
+      (await play(full, start, command, scriptedGM)).reply,
+      (await play(empty, emptyStart, command, scriptedGM)).reply,
+      command,
+    );
+  }
+  const hiddenAction = resolveProposal(full, start, action('weigh-secret-ruby', gem.id));
+  assert.equal(hiddenAction.outcome, 'blocked');
+  assert.doesNotMatch(hiddenAction.reply, /ruby|jewel/i);
+
+  const opened = await play(full, start, 'open chest', scriptedGM);
+  assert.match(opened.reply, /Oval ruby/);
+  assert.deepEqual(opened.state.positions[gem.id], { kind: 'inside', container: chest.id });
+  assert.ok(briefing(full, opened.state).objects.some(({ id }) => id === gem.id));
+  assert.ok(briefing(full, opened.state).actions.some(({ id }) => id === 'weigh-secret-ruby'));
+  assert.match((await play(full, opened.state, 'examine chest', scriptedGM)).reply, /Oval ruby/);
+  assert.match((await play(empty, emptyStart, 'open chest', scriptedGM)).reply, /empty/);
+});
+
+test('a renamed chest and two distinct contents share the same projection and ordinary pickup', async () => {
+  const a = shed();
+  const box = a.objects.find(({ id }) => id === chest.id)!;
+  box.id = 'trunk';
+  box.name = 'Travel trunk';
+  box.aliases = ['trunk'];
+  a.interactions.forEach((interaction) => {
+    interaction.target = box.id;
+    interaction.label = `${interaction.id} the trunk`;
+  });
+  a.objects[1].inside = box.id;
+  a.objects.push({ ...gem, id: 'round-ruby', name: 'Round ruby', inside: box.id });
+  const start = initialState(a);
+  const opened = resolveProposal(a, start, action('open', box.id));
+  assert.match(opened.reply, /Oval ruby, Round ruby inside the travel trunk/);
+  const oval = resolveProposal(a, opened.state, action('take', gem.id));
+  assert.deepEqual(scene(a, oval.state).inventory, ['Oval ruby']);
+  const shut = resolveProposal(a, oval.state, action('close', box.id));
+  const openAgain = resolveProposal(a, shut.state, action('open', box.id));
+  assert.match(openAgain.reply, /Round ruby/);
+  assert.doesNotMatch(openAgain.reply, /Oval ruby/);
+  const round = resolveProposal(a, openAgain.state, action('take', 'round-ruby'));
+  assert.deepEqual(scene(a, round.state).inventory, ['Oval ruby', 'Round ruby']);
+  assert.match(scene(a, round.state).description, /travel trunk is empty/);
+  const away = await play(a, round.state, 'west', scriptedGM);
+  assert.equal(away.state.room, 'quay');
+  assert.deepEqual(scene(a, away.state).inventory, ['Oval ruby', 'Round ruby']);
+});
+
+test('visible glass contents can be examined while take and direct transfer both respect access', () => {
+  const a = shed();
+  a.objects[0].container = { reveal: 'always', access: 'open' };
+  a.objects.push({
+    id: 'plinth', name: 'Plinth', room: 'shed', aliases: [], examination: 'A stone stand.',
+  });
+  const offer: Interaction = {
+    id: 'display', label: 'display the ruby', aliases: ['display'], target: 'plinth',
+    meaning: 'Place the ruby on the plinth.', requires: [],
+    effect: {
+      type: 'store', item: gem.id, source: 'reachable', implicit: [],
+      missing: 'There is nothing to display.', rejected: 'That does not fit.', success: 'The jewel is displayed.',
+    },
+  };
+  a.interactions.push(offer);
+  const start = initialState(a);
+  const take = action('take', gem.id);
+  const display = { ...action(offer.id, offer.target), item: gem.id };
+  assert.match(briefing(a, start).objects.find((o) => o.id === gem.id)!.status!, /out of reach/);
+  assert.equal(briefing(a, start).actions.find((entry) => entry.id === offer.id)!.source, undefined);
+  const examined = resolveProposal(a, start, action('examine', gem.id));
+  assert.match(examined.reply, /chipped edge/);
+  for (const blocked of [take, display]) {
+    const turn = resolveProposal(a, examined.state, blocked);
+    assert.equal(turn.outcome, 'blocked');
+    assert.match(turn.reply, /out of reach/);
+    assert.deepEqual(turn.state.positions, start.positions);
+  }
+  const open = resolveProposal(a, examined.state, action('open'));
+  const placed = resolveProposal(a, open.state, display);
+  assert.equal(placed.outcome, 'succeeded');
+  assert.deepEqual(placed.state.positions[gem.id], { kind: 'inside', container: 'plinth' });
+  assert.equal(resolveProposal(a, placed.state, take).reply, 'That is out of reach.');
+  assert.ok(!briefing(a, placed.state).objects.some(({ id }) => id === gem.id));
+  assert.deepEqual(briefing(a, placed.state).knownClues, [gem.fact]);
+
+  a.objects[0].container.access = 'never';
+  const sealed = resolveProposal(a, initialState(a), action('open'));
+  assert.equal(resolveProposal(a, sealed.state, take).outcome, 'blocked');
+});
+
+test('explicit unlocking leaves the lid shut and a failed attempt leaves the alarm armed', async () => {
+  const a = shed();
+  a.objects.push(
+    { id: 'key', name: 'Key', room: 'shed', aliases: [], portable: true, examination: 'A small key.' },
+    { id: 'lock', name: 'Lock', room: 'shed', aliases: [], switch: true, examination: 'An iron lock.' },
+  );
+  const open = a.interactions[0];
+  open.requires = [{ if: { switched: 'lock', not: true }, otherwise: 'The chest is locked.' }];
+  assert.equal(open.effect.type, 'switch');
+  open.effect.firstUse = { text: 'A brass alarm rings.' };
+  a.interactions.push({
+    id: 'unlock', aliases: ['unlock'], target: 'lock', label: 'unlock the chest',
+    meaning: 'Unlock the chest with the key.',
+    requires: [{ if: { held: 'key' }, otherwise: 'You need the key.' }],
+    effect: { type: 'switch', value: false, success: 'The lock clicks.' },
+  });
+  const start = initialState(a);
+  const locked = resolveProposal(a, start, action('open'));
+  assert.equal(locked.reply, 'The chest is locked.');
+  assert.equal(locked.state.usedSwitchInteractions, undefined);
+  const unlock = action('unlock', 'lock');
+  assert.equal(resolveProposal(a, locked.state, unlock).outcome, 'blocked');
+  const key = await play(a, locked.state, 'take key', scriptedGM);
+  const unlocked = resolveProposal(a, key.state, unlock);
+  assert.equal(unlocked.state.switches.lock, false);
+  assert.equal(unlocked.state.switches.chest, false);
+  assert.ok(!briefing(a, unlocked.state).objects.some(({ id }) => id === gem.id));
+
+  const opened = resolveProposal(a, unlocked.state, action('open'));
+  assert.equal(opened.state.switches.chest, true);
+  assert.deepEqual(opened.state.usedSwitchInteractions, ['open']);
+  assert.equal(opened.interrupted, true);
+  assert.deepEqual(opened.warnings, ['A brass alarm rings.']);
+  const shut = resolveProposal(a, opened.state, action('close'));
+  assert.deepEqual(shut.state.usedSwitchInteractions, ['open']);
+  const reopened = resolveProposal(a, shut.state, action('open'));
+  assert.equal(reopened.interrupted, false);
+  assert.deepEqual(reopened.warnings, []);
+  assert.deepEqual(unlocked.state.usedSwitchInteractions, undefined);
+  assert.equal(resolveProposal(a, unlocked.state, action('open')).interrupted, true);
+});
+
+test('a first-use advisory only fires on that interaction’s first successful switch change', () => {
+  const a = shed();
+  a.objects.push({ id: 'sign', name: 'Sign', room: 'shed', aliases: [], switch: true, examination: 'A signal sign.' });
+  a.interactions.push(
+    {
+      ...opening,
+      id: 'enable',
+      label: 'enable the sign',
+      aliases: ['enable'],
+      target: 'sign',
+      effect: { type: 'switch', value: true, success: 'The sign glows.', firstUse: {
+        text: 'A small indicator flashes.', interrupt: false,
+      } },
+    },
+    {
+      ...close,
+      id: 'disable',
+      label: 'disable the sign',
+      aliases: ['disable'],
+      target: 'sign',
+      effect: { type: 'switch', value: false, success: 'The sign goes dark.', firstUse: {
+        text: 'The relay ticks.', interrupt: false,
+      } },
+    },
+  );
+  const start = initialState(a);
+  const alreadyOn = resolveProposal(a, start, action('enable', 'sign'));
+  assert.equal(alreadyOn.state.usedSwitchInteractions, undefined);
+  const off = resolveProposal(a, alreadyOn.state, action('disable', 'sign'));
+  assert.deepEqual(off.notices, ['The relay ticks.']);
+  const on = resolveProposal(a, off.state, action('enable', 'sign'));
+  assert.deepEqual(on.notices, ['A small indicator flashes.']);
+  assert.equal(on.interrupted, false);
+  const offAgain = resolveProposal(a, on.state, action('disable', 'sign'));
+  assert.equal(offAgain.notices, undefined);
+  assert.deepEqual(offAgain.state.usedSwitchInteractions, ['disable', 'enable']);
+});
+
+test('darkness hides open contents without reporting emptiness', () => {
+  const full = shed();
+  full.rooms[0].dark = 'The shed is dark.';
+  full.objects[0].touch = 'You can feel the chest beside the door.';
+  const empty = structuredClone(full);
+  empty.objects.pop();
+  const opened = resolveProposal(full, initialState(full), action('open'));
+  const nothing = resolveProposal(empty, initialState(empty), action('open'));
+  assert.equal(opened.state.switches.chest, true);
+  assert.equal(opened.reply, nothing.reply);
+  assert.doesNotMatch(opened.reply, /oval|ruby|empty/i);
+  assert.deepEqual(briefing(full, opened.state), briefing(empty, nothing.state));
+  assert.equal(resolveProposal(full, opened.state, action('take', gem.id)).outcome, 'blocked');
+});
+
+test('adventure validation requires a single placement and a fixed, switchable container', () => {
+  const cases: [string, (a: Adventure) => void, RegExp][] = [
+    ['two placements', (a) => { a.objects[1].room = 'shed'; }, /one initial placement/],
+    ['missing container', (a) => { a.objects[1].inside = 'unknown'; }, /fixed room container/],
+    ['inside itself', (a) => { delete a.objects[0].room; a.objects[0].inside = 'chest'; }, /fixed room container/],
+    ['portable container', (a) => { a.objects[0].portable = true; }, /fixed container with a switch/],
+    ['no lid switch', (a) => { delete a.objects[0].switch; }, /fixed container with a switch/],
+    ['invalid reveal', (a) => { Object.assign(a.objects[0].container!, { reveal: 'sometimes' }); }, /open or always/],
+    ['invalid warning', (a) => { Object.assign(a.interactions[0].effect, { firstUse: { text: '' } }); }, /firstUse.text/],
+  ];
+  for (const [name, change, diagnostic] of cases) {
+    const a = shed();
+    change(a);
+    assert.throws(() => initialState(a), diagnostic, name);
+  }
+});
+
+test('inside conditions can refer to a declared initial placement without a storage action', () => {
+  const a = shed();
+  const close = a.interactions[1];
+  close.requires = [{ if: { inside: gem.id, container: chest.id }, otherwise: 'Leave the empty chest open.' }];
+  const opened = resolveProposal(a, initialState(a), action('open'));
+  assert.equal(resolveProposal(a, opened.state, action('close')).outcome, 'succeeded');
+  const taken = resolveProposal(a, opened.state, action('take', gem.id));
+  assert.equal(resolveProposal(a, taken.state, action('close')).reply, 'Leave the empty chest open.');
+});
+
+test('an explicit removal from an opted-in container still checks the item’s ordinary pickup guard', () => {
+  const a = shed();
+  a.objects.push({ id: 'mitt', name: 'Mitt', room: 'shed', aliases: [], portable: true, examination: 'A mitt.' });
+  a.objects[1].take = [{ if: { held: 'mitt' }, otherwise: 'Put on the protective mitt first.' }];
+  a.interactions.push({
+    id: 'lift', label: 'lift the stone from the chest', aliases: ['lift'], target: chest.id,
+    meaning: 'Remove the stone.', requires: [], effect: { type: 'remove', item: gem.id, success: 'You lift it.' },
+  });
+  const opened = resolveProposal(a, initialState(a), action('open'));
+  for (const attempted of [action('take', gem.id), action('lift')]) {
+    const turn = resolveProposal(a, opened.state, attempted);
+    assert.equal(turn.reply, 'Put on the protective mitt first.');
+    assert.deepEqual(turn.state.positions[gem.id], { kind: 'inside', container: chest.id });
+  }
+  const protectedHand = resolveProposal(a, opened.state, action('take', 'mitt'));
+  const removed = resolveProposal(a, protectedHand.state, action('lift'));
+  assert.equal(removed.outcome, 'succeeded');
+  assert.equal(removed.state.positions[gem.id].kind, 'held');
+});
+
+test('storage cannot use an initially contained item as another container', () => {
+  const a = shed();
+  a.objects.push({ id: 'tag', name: 'Tag', room: 'shed', aliases: [], portable: true, examination: 'A tag.' });
+  a.interactions.push({
+    id: 'nest', label: 'nest the tag', aliases: ['nest'], target: gem.id,
+    meaning: 'Put the tag inside the jewel.', requires: [],
+    effect: {
+      type: 'store', item: 'tag', implicit: [], missing: 'No tag.', rejected: 'That cannot fit.', success: 'Stored.',
+    },
+  });
+  assert.throws(() => initialState(a), /nested storage is not supported/);
+});

@@ -24,6 +24,7 @@ export interface GameState {
   positions: Record<string, Position>;
   counters: Record<string, number>;
   switches: Record<string, boolean>;
+  usedSwitchInteractions?: string[];
   supplies: Record<string, number>;
   visits: Record<string, number>;
   paths?: Record<string, Record<string, 'seen' | 'traveled'>>;
@@ -65,7 +66,10 @@ export function initialState(a: Adventure): GameState {
   const state: GameState = {
     room: a.startRoom,
     visits: { [a.startRoom]: 1 },
-    positions: Object.fromEntries(a.objects.map((o) => [o.id, { kind: 'initial' as const }])),
+    positions: Object.fromEntries(a.objects.map((o) => [
+      o.id,
+      o.inside ? { kind: 'inside' as const, container: o.inside } : { kind: 'initial' as const },
+    ])),
     switches: Object.fromEntries(a.objects.filter((o) => o.switch !== undefined).map((o) => [o.id, o.switch!])),
     supplies: Object.fromEntries(a.objects.filter((o) => o.supply).map((o) => [o.id, o.supply!.start])),
     counters: Object.fromEntries(a.counters.map((c) => [c.id, 0])),
@@ -105,11 +109,58 @@ function lit(a: Adventure, s: GameState): boolean {
   return !room.dark || a.objects.some((o) => illuminates(a, s, o));
 }
 
+function containerOf(a: Adventure, s: GameState, id: string) {
+  const position = s.positions[id];
+  if (position?.kind === 'inside')
+    return a.objects.find((o) => o.id === position.container && o.container);
+}
+
+function canSeeContents(a: Adventure, s: GameState, container: AdventureObject) {
+  return container.container !== undefined &&
+    location(a, s, container.id) === s.room && lit(a, s) &&
+    (container.container.reveal === 'always' || s.switches[container.id]);
+}
+
+function canReachContents(a: Adventure, s: GameState, container: AdventureObject) {
+  return container.container?.access === 'open' && !!s.switches[container.id] &&
+    location(a, s, container.id) === s.room && lit(a, s);
+}
+
 function reachable(a: Adventure, s: GameState, id: string) {
+  const container = containerOf(a, s, id);
+  if (container) return canReachContents(a, s, container);
   return (
     location(a, s, id) === s.room &&
     (lit(a, s) || s.positions[id].kind === 'held' || !!a.objects.find((o) => o.id === id)?.touch)
   );
+}
+
+function addressable(a: Adventure, s: GameState, id: string) {
+  const container = containerOf(a, s, id);
+  return container ? canSeeContents(a, s, container) : reachable(a, s, id);
+}
+
+function hiddenContents(a: Adventure, s: GameState, id: string | undefined) {
+  const container = id && containerOf(a, s, id);
+  return !!container && !canSeeContents(a, s, container);
+}
+
+function usesHiddenContents(a: Adventure, s: GameState, { target, effect }: Interaction) {
+  if (hiddenContents(a, s, target)) return true;
+  if (effect.type === 'store') return acceptedItems(effect).some((id) => hiddenContents(a, s, id));
+  if (effect.type === 'remove') return hiddenContents(a, s, effect.item);
+  return effect.type === 'refill' && hiddenContents(a, s, effect.device);
+}
+
+function contentsDescription(a: Adventure, s: GameState, container: AdventureObject) {
+  if (!canSeeContents(a, s, container)) return;
+  const names = a.objects.filter(({ id }) => {
+    const position = s.positions[id];
+    return position.kind === 'inside' && position.container === container.id;
+  }).map(({ name }) => name);
+  return names.length
+    ? `You see ${names.join(', ')} inside the ${container.name.toLowerCase()}.`
+    : `The ${container.name.toLowerCase()} is empty.`;
 }
 
 // Only displayed exits and passages actually traveled become player knowledge.
@@ -185,7 +236,11 @@ export function changedReadings(a: Adventure, before: GameState, after: GameStat
 function status(a: Adventure, s: GameState, o: AdventureObject) {
   const detail = lit(a, s) ? details(a, s, o.status)[0] : o.touch;
   const remaining = gauge(o, s);
-  return remaining ? [detail, remaining + '.'].filter(Boolean).join(' ') : detail;
+  const container = containerOf(a, s, o.id);
+  const barrier = container && canSeeContents(a, s, container) && !canReachContents(a, s, container);
+  return remaining || barrier
+    ? [detail, remaining && remaining + '.', barrier && 'Visible but out of reach.'].filter(Boolean).join(' ')
+    : detail;
 }
 
 // A step owns a fresh state. A refill has already taken effect, but whether
@@ -262,8 +317,8 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   const scenery: string[] = [];
   const light = lit(a, s);
   for (const o of a.objects) {
-    if (!reachable(a, s, o.id)) continue;
     const position = s.positions[o.id];
+    if (position.kind === 'inside' || !reachable(a, s, o.id)) continue;
     if (position.kind === 'held') {
       const label = [details(a, s, o.inventory)[0], gauge(o, s)].filter(Boolean).join(', ');
       inventory.push(label ? `${o.name} (${label})` : o.name);
@@ -287,6 +342,8 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
         break;
     }
     if (current && (o.initialDescription || o.portable)) scenery.push(current);
+    const contents = contentsDescription(a, s, o);
+    if (contents) scenery.push(contents);
   }
   const view = !light
     ? scenery
@@ -328,8 +385,13 @@ function posture(a: Adventure, s: GameState) {
 // silently spend an extra turn, disturb an encounter or advance a side quest.
 function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
   const p = s.positions[object.id];
-  if (p.kind === 'inside' && reachable(a, s, p.container)) return 'That is out of reach.';
-  if (!reachable(a, s, object.id)) return 'You cannot reach that from here.';
+  if (!reachable(a, s, object.id)) {
+    if (p.kind === 'inside') {
+      const parent = containerOf(a, s, object.id);
+      if (parent ? canSeeContents(a, s, parent) : reachable(a, s, p.container)) return 'That is out of reach.';
+    }
+    return 'You cannot reach that from here.';
+  }
   const failed = object.take?.find((rule) => !holds(a, s, rule.if));
   if (failed) return failed.otherwise;
   if (!object.portable) return `The ${object.name.toLowerCase()} stays where it is.`;
@@ -371,10 +433,14 @@ function blocked(a: Adventure, s: GameState, action: Interaction) {
       return { reason: `The ${device.name.toLowerCase()} is already full.` };
   }
   if (effect.type === 'store') {
+    const target = a.objects.find((o) => o.id === action.target)!;
+    if (!effect.landing && target.container && !canReachContents(a, s, target))
+      return { reason: 'You cannot reach inside from here.' };
     const items = acceptedItems(effect);
     if (items.some((id) => s.positions[id].kind === 'held')) return;
     const item = items[0];
-    if (!effect.source || !reachable(a, s, item)) return { reason: effect.missing };
+    if (!effect.source || !addressable(a, s, item)) return { reason: effect.missing };
+    if (!reachable(a, s, item)) return { reason: 'That is out of reach.' };
     if (needsSeparateTake(a, s, item)) return { reason: 'Pick it up separately first.' };
     const reason = pickupObstacle(
       a,
@@ -383,8 +449,17 @@ function blocked(a: Adventure, s: GameState, action: Interaction) {
     );
     if (reason) return { reason };
   }
-  if (effect.type === 'remove' && !holds(a, s, { inside: effect.item, container: action.target }))
-    return { reason: 'There is nothing to remove.' };
+  if (effect.type === 'remove') {
+    const target = a.objects.find((o) => o.id === action.target)!;
+    if (target.container && !canReachContents(a, s, target))
+      return { reason: 'You cannot reach inside from here.' };
+    if (!holds(a, s, { inside: effect.item, container: action.target }))
+      return { reason: 'There is nothing to remove.' };
+    if (target.container) {
+      const reason = pickupObstacle(a, s, a.objects.find((o) => o.id === effect.item)!);
+      if (reason) return { reason };
+    }
+  }
   if (
     effect.type === 'advance' &&
     effect.repeat === 'stop' &&
@@ -405,7 +480,7 @@ export function discoveries(a: Adventure, s: GameState) {
 
 export function briefing(a: Adventure, s: GameState): Briefing {
   const objects = a.objects
-    .filter((o) => reachable(a, s, o.id))
+    .filter((o) => addressable(a, s, o.id))
     .map((o) => ({
       id: o.id,
       name: o.name,
@@ -419,7 +494,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
   const freeRefusals: Record<string, string> = {};
   const implicitPhrases: Record<string, string[]> = {};
   const actions: Briefing['actions'] = a.interactions
-    .filter((action) => action.remote || reachable(a, s, action.target))
+    .filter((action) => (action.remote || reachable(a, s, action.target)) && !usesHiddenContents(a, s, action))
     .map((action) => {
       const { id, aliases, label, target, meaning, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
@@ -454,6 +529,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         ...(local &&
           effect.type === 'store' &&
           effect.source &&
+          reachable(a, s, acceptedItems(effect)[0]) &&
           !needsSeparateTake(a, s, acceptedItems(effect)[0]) && { source: effect.source }),
         label: local ? label : id,
         meaning: local ? meaning : 'No target here.',
@@ -482,7 +558,11 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     })),
     focus: objects.some((o) => o.id === s.focus) ? s.focus : null,
     knownClues: discoveries(a, s),
-    pending: s.pending.map((option) => ({ ...option })),
+    pending: s.pending.some(({ verb, target, item, destination }) => {
+      const custom = a.interactions.find((i) => i.id === verb);
+      return (verb !== 'move' && hiddenContents(a, s, target)) || hiddenContents(a, s, item) ||
+        hiddenContents(a, s, destination) || (custom && usesHiddenContents(a, s, custom));
+    }) ? [] : s.pending.map((option) => ({ ...option })),
   };
 }
 
@@ -525,7 +605,7 @@ export function actionLabel(a: Adventure, s: GameState, action: Action): string 
 export function matchesChoice(a: Adventure, s: GameState, option: Action, selection: string) {
   if (actionLabel(a, s, option).toLowerCase() === selection || option.verb === selection) return true;
   const subject = option.item ?? (option.verb !== 'move' ? option.target : undefined);
-  const object = a.objects.find((o) => o.id === subject && reachable(a, s, o.id));
+  const object = a.objects.find((o) => o.id === subject && addressable(a, s, o.id));
   return !!object && [object.name, ...object.aliases].some((name) => name.toLowerCase() === selection);
 }
 
@@ -552,6 +632,7 @@ export function resolve(
       ? a.objects.find((o) => o.id === proposal.target)
       : undefined;
   const nearby = target && reachable(a, s, target.id) ? target : undefined;
+  const seen = target && addressable(a, s, target.id) ? target : undefined;
   const action = proposal.kind === 'action' ? a.interactions.find((i) => i.id === proposal.verb) : undefined;
 
   function answer(
@@ -587,6 +668,13 @@ export function resolve(
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
+    if (
+      outcome === 'succeeded' && action?.effect.type === 'switch' &&
+      previous.switches[action.target] !== state.switches[action.target]
+    ) {
+      const contents = contentsDescription(a, state, a.objects.find((o) => o.id === action.target)!);
+      if (contents) observations.push(contents);
+    }
     // A landing may end play only after all costs of this action are known.
     if (outcome === 'succeeded' && !state.lost && action?.effect.type === 'store') {
       const landing = action.effect.landing;
@@ -615,9 +703,9 @@ export function resolve(
     const arrived = proposal.kind === 'action' && proposal.verb === 'move' && outcome === 'succeeded';
     if (!state.won && !state.lost && (arrived || wasLit !== light))
       observations.push(...project(a, state, false).observations);
-    const subject = action ? a.objects.find((o) => o.id === action.target) : nearby;
+    const subject = action ? a.objects.find((o) => o.id === action.target) : seen;
     const relevant =
-      subject && (!target || subject.id === target.id) && reachable(a, state, subject.id) && state.room === s.room;
+      subject && (!target || subject.id === target.id) && addressable(a, state, subject.id) && state.room === s.room;
     const guidance = !light
       ? []
       : [place.guidance, relevant && subject.guidance, relevant && action?.guidance].filter(
@@ -667,6 +755,8 @@ export function resolve(
     const current = status(a, s, object);
     if (current) observations.push(current);
     if (cue) observations.push(cue);
+    const contents = contentsDescription(a, s, object);
+    if (contents) observations.push(contents);
     return answer(
       'observed',
       observations,
@@ -695,6 +785,7 @@ export function resolve(
           // An omitted or substituted target must not reveal a hidden interaction label.
           const custom = a.interactions.find((i) => i.id === option.verb);
           if (!compatibleTarget(a, option)) return true;
+          if (custom && usesHiddenContents(a, s, custom)) return true;
           if (custom && !custom.remote && !reachable(a, s, custom.target)) return true;
           if (option.item && !reachable(a, s, option.item)) return true;
           if (
@@ -706,7 +797,7 @@ export function resolve(
           if (!option.target) return false;
           return option.verb === 'move'
             ? !routes(a, s).some((r) => r.id === option.target)
-            : !reachable(a, s, option.target);
+            : !addressable(a, s, option.target);
         })
       ) {
         return answer('blocked', 'You cannot see that from here.');
@@ -731,8 +822,8 @@ export function resolve(
         const where = seat ? `sitting on the ${seat.name.toLowerCase()} in` : 'in';
         return answer('observed', `You're ${where} the ${room.name.toLowerCase()}.`, undefined, { direct: true });
       }
-      if (target && !nearby) return answer('blocked', 'You cannot see that from here.');
-      if (proposal.topic === 'inspect' && nearby) return examine(nearby);
+      if (target && !seen) return answer('blocked', 'You cannot see that from here.');
+      if (proposal.topic === 'inspect' && seen) return examine(seen);
       if (nearby && !lit(a, s))
         return answer(
           'observed',
@@ -741,14 +832,14 @@ export function resolve(
             : (status(a, s, nearby) ?? "It's too dark to see any detail."),
         );
       const response =
-        (nearby && status(a, s, nearby)) ??
-        (proposal.topic === 'possibility' && details(a, s, nearby?.possibility)[0]);
+        (seen && status(a, s, seen)) ??
+        (proposal.topic === 'possibility' && details(a, s, seen?.possibility)[0]);
       if (response) return answer('observed', response, undefined, { direct: true });
       if (proposal.topic === 'possibility' && nearby?.seat)
         return answer('observed', `You can sit on the ${nearby.name.toLowerCase()}.`, undefined, { direct: true });
       if (proposal.topic === 'inspect') return answer('observed', project(a, s).observations);
-      if (nearby && proposal.topic === 'visibility')
-        return answer('observed', `You can see the ${nearby.name.toLowerCase()} here.`);
+      if (seen && proposal.topic === 'visibility')
+        return answer('observed', `You can see the ${seen.name.toLowerCase()} here.`);
       return noAction('You can look around or examine something nearby.');
     }
   }
@@ -772,7 +863,7 @@ export function resolve(
     case 'look':
       return answer('observed', project(a, s).observations);
     case 'examine':
-      return nearby ? examine(nearby) : answer('clarify', 'What do you want to examine here?');
+      return seen ? examine(seen) : answer('clarify', 'What do you want to examine here?');
     case 'sit': {
       if (!nearby)
         return answer('blocked', [], undefined, { reason: 'No seat selected', fallback: 'You cannot sit there.' });
@@ -867,6 +958,8 @@ export function resolve(
 
   if (!action) throw new Error('Unknown action.');
   const { effect, target: focus } = action;
+  if (usesHiddenContents(a, s, action))
+    return answer('blocked', 'You cannot do that from here.');
   // An implied lift or transfer beyond reach must name both ends. Check the offer before a pickup
   // failure can reveal facts about an item the player never mentioned.
   if (effect.type === 'store' && (effect.source || effect.landing) && reachable(a, s, focus)) {
@@ -1003,7 +1096,17 @@ export function resolve(
           fallback: current ?? 'It is already set that way.',
         });
       }
-      return answer('succeeded', effect.success, { switches: { ...s.switches, [focus]: effect.value }, focus });
+      const firstUse = s.usedSwitchInteractions?.includes(action.id) ? undefined : effect.firstUse;
+      return answer(
+        'succeeded',
+        effect.success,
+        {
+          switches: { ...s.switches, [focus]: effect.value },
+          focus,
+          ...(firstUse && { usedSwitchInteractions: [...(s.usedSwitchInteractions ?? []), action.id] }),
+        },
+        firstUse ? { warnings: [firstUse] } : undefined,
+      );
     }
     case 'finish':
       return finishGame(effect, { ...s, focus });

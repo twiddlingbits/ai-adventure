@@ -45,7 +45,9 @@ export interface Room {
 
 export interface AdventureObject extends Named {
   name: string;
-  room: string;
+  room?: string;
+  inside?: string;
+  container?: { reveal: 'open' | 'always'; access: 'open' | 'never' };
   portable?: boolean;
   touch?: string;
   switch?: boolean;
@@ -115,6 +117,7 @@ export interface Interaction extends Named {
         type: 'switch';
         value: boolean;
         success: string;
+        firstUse?: { text: string; interrupt?: boolean };
         sequence?: { beats: Beat[]; wrong: string; unclear: string };
         answer?: { mode: 'exact' | 'concept'; accepted: string[]; wrong: string; unclear: string };
       }
@@ -269,8 +272,8 @@ export function validateAdventure(a: Adventure): void {
       'expected a positive integer',
     );
   }
-  function stores(item: string, container: string) {
-    return a.interactions.some(
+  function canContain(item: string, container: string) {
+    return objects.get(item)?.inside === container || a.interactions.some(
       (i) => i.effect?.type === 'store' && !i.effect.landing && i.target === container && acceptedItems(i.effect).includes(item),
     );
   }
@@ -427,7 +430,7 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases room portable seat switch supply light touch inventory take initialDescription examination status possibility cue clue fact guidance',
+      'id name aliases room inside container portable seat switch supply light touch inventory take initialDescription examination status possibility cue clue fact guidance',
     );
     check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
     guidance(obj, path);
@@ -471,7 +474,36 @@ export function validateAdventure(a: Adventure): void {
     }
     check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
     check(!obj.seat || !obj.portable, path + '.seat', 'expected a fixed seat');
-    check(rooms.has(obj.room), path + '.room', 'unknown initial placement');
+    check((obj.room !== undefined) !== (obj.inside !== undefined), path, 'expected one initial placement');
+    if (obj.room !== undefined)
+      check(rooms.has(obj.room), path + '.room', 'unknown initial placement');
+    if (obj.inside !== undefined) {
+      const parent = objects.get(obj.inside);
+      check(
+        parent?.container && parent.room !== undefined && parent.inside === undefined,
+        path + '.inside',
+        'expected a fixed room container',
+      );
+    }
+    if (obj.container !== undefined) {
+      const here = path + '.container';
+      fields(obj.container, here, 'reveal access');
+      check(
+        obj.room !== undefined && !obj.portable && typeof obj.switch === 'boolean',
+        here,
+        'expected a fixed container with a switch',
+      );
+      check(
+        obj.container.reveal === 'open' || obj.container.reveal === 'always',
+        here + '.reveal',
+        'expected open or always',
+      );
+      check(
+        obj.container.access === 'open' || obj.container.access === 'never',
+        here + '.access',
+        'expected open or never',
+      );
+    }
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
     aliases(obj, path);
     text(obj.name, path + '.name');
@@ -579,6 +611,11 @@ export function validateAdventure(a: Adventure): void {
         );
         check(!effect.source || items.length === 1, here + '.source', 'direct handling requires one defined item');
         check(
+          effect.landing || objects.get(action.target)?.inside === undefined,
+          path + '.target',
+          'nested storage is not supported',
+        );
+        check(
           !a.interactions.some(
             (i) => i.effect?.type === 'store' && acceptedItems(i.effect).includes(action.target),
           ),
@@ -605,10 +642,15 @@ export function validateAdventure(a: Adventure): void {
         text(effect.complete, here + '.complete');
         break;
       case 'switch': {
-        fields(effect, here, 'type value success sequence answer');
+        fields(effect, here, 'type value success firstUse sequence answer');
         check(objects.get(action.target)?.switch !== undefined, path + '.target', 'expected a switch');
         check(typeof effect.value === 'boolean', here + '.value', 'expected boolean');
         text(effect.success, here + '.success');
+        if (effect.firstUse !== undefined) {
+          const path = here + '.firstUse';
+          fields(effect.firstUse, path, 'text interrupt');
+          validateWarning(effect.firstUse, path);
+        }
         const sequence = effect.sequence;
         const answer = effect.answer;
         if (answer !== undefined) {
@@ -651,7 +693,7 @@ export function validateAdventure(a: Adventure): void {
         break;
       case 'remove':
         fields(effect, here, 'type item success');
-        check(stores(effect.item, action.target), here + '.item', 'missing matching storage operation');
+        check(canContain(effect.item, action.target), here + '.item', 'missing matching storage operation or initial placement');
         text(effect.success, here + '.success');
         break;
       case 'finish':
@@ -665,5 +707,5 @@ export function validateAdventure(a: Adventure): void {
   }
   // Diagnose invalid store operations before reporting the conditions that depend on them.
   for (const { item, container, path } of placements)
-    check(stores(item, container), path, `missing matching storage operation for ${item} in ${container}`);
+    check(canContain(item, container), path, `missing matching storage operation or initial placement for ${item} in ${container}`);
 }
