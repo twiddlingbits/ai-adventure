@@ -330,13 +330,22 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
     case 'clarify': {
       const options = proposal.options;
       if (
-        options.some(
-          (option) =>
-            option.target &&
-            !(option.verb === 'move'
-              ? routes(a, s).some((r) => r.id === option.target)
-              : reachable(a, s, option.target)),
-        )
+        options.some((option) => {
+          // An omitted or substituted target must not reveal a hidden interaction label.
+          const custom = a.interactions.find((i) => i.id === option.verb);
+          if (custom && !custom.remote && !reachable(a, s, custom.target)) return true;
+          if (option.item && !reachable(a, s, option.item)) return true;
+          if (
+            option.destination &&
+            !['here', 'unknown'].includes(option.destination) &&
+            !reachable(a, s, option.destination)
+          )
+            return true;
+          if (!option.target) return false;
+          return option.verb === 'move'
+            ? !routes(a, s).some((r) => r.id === option.target)
+            : !reachable(a, s, option.target);
+        })
       ) {
         return answer('blocked', 'You cannot see that from here.');
       }

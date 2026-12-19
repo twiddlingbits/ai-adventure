@@ -241,3 +241,50 @@ test('an open chest casts light and a separate lamp makes the closed chest visib
     false,
   );
 });
+
+test('local actions and inaccessible objects cannot be exposed through clarification labels', () => {
+  const state = initialState(cave);
+  const remote = resolveProposal(cave, state, { kind: 'action', verb: 'pull' });
+  assert.equal(remote.outcome, 'blocked');
+  assert.doesNotMatch(remote.reply, /release|lever|vault/);
+  const move = { kind: 'action', verb: 'move', target: 'east' };
+  for (const action of [
+    { verb: 'pull' },
+    { verb: 'perform', target: 'lamp' },
+    { verb: 'drop', target: 'lamp', destination: 'lever' },
+  ]) {
+    const turn = resolveProposal(cave, state, { kind: 'clarify', options: [move, { kind: 'action', ...action }] });
+    assert.equal(turn.outcome, 'blocked');
+    assert.deepEqual(turn.state.pending, []);
+    assert.doesNotMatch(turn.reply, /release|lever|vault|rhythm/);
+  }
+});
+
+test('the authoring starter validates, opens the gate and allows a second trip for the kite', async () => {
+  const starter: Adventure = data('authoring/templates/starter.json');
+  const closed = initialState(starter);
+  assert.deepEqual(scene(starter, closed).exits, []);
+  assert.equal((await run(['south'], starter)).room, 'dunes');
+  const empty = await run(['slide bolt', 'south'], starter);
+  assert.equal(empty.room, 'garden');
+  assert.equal(empty.won, false);
+  assert.equal((await run(['north', 'take kite', 'south'], starter, empty)).won, true);
+  assert.equal((await run(['take the kite', 'slide the bolt', 'go south'], starter)).won, true);
+});
+
+test('the loader identifies invalid light dependencies, route conditions, sequences, and effects', () => {
+  const invalid: [(a: Adventure) => unknown, RegExp][] = [
+    [(a) => (a.objects[0].light = [{ near: 'lamp' }]), /lamp.light.*visibility/],
+    [(a) => (a.objects[0].light = [{ switched: 'stone' }]), /lamp.light.*switch/],
+    [(a) => (a.rooms[0].routes[0].if = [{ held: 'lever' }]), /routes.east.if.*portable/],
+    [(a) => Object.assign(a.interactions[4].effect, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
+    [(a) => Object.assign(a.interactions[4], { target: 'notebook' }), /perform.target/],
+    [(a) => Object.assign(a.interactions[4], { effect: { type: 'remove', item: 'notebook' } }), /perform.effect.item/],
+    [(a) => Object.assign(a.rooms[0].finish!, { if: [{ held: 'ghost' }] }), /hut.finish.if/],
+  ];
+  for (const [edit, expected] of invalid) {
+    const story = structuredClone(cave);
+    edit(story);
+    assert.throws(() => initialState(story), expected);
+  }
+});
