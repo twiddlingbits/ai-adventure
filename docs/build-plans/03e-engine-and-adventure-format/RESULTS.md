@@ -1,6 +1,21 @@
-# Step 3E · What changed and what still needs testing
+# Step 3E · Engine and adventure format results
 
-Implemented locally through `56550ad`. [Plan](PLAN.md) · [Author comparison](AUTHORING.md) · [Decision 010](../../decisions/010-visible-and-reachable.md). Live verification remains open. No deployment.
+Completed locally through `61a5ac8`. [Plan](PLAN.md) · [Author comparison](AUTHORING.md) · [Decision 010](../../decisions/010-visible-and-reachable.md). [Provider trials](PROVIDERS.md) · [Independent reviews and recommendations](REVIEW.md). No deployment.
+
+## Final Classic checks
+
+The initial format work landed in `56550ad`. The live default and optional narrator name landed in `ae849bf`. The guide trial, content fixes, follow-up handling and regression tests landed in `61a5ac8`. Type checks, 235 offline tests and the five-page tzDocs build passed. We repeated the final live checks on the selected default, GPT-6.1 Terra. Earlier Gemini results remain below. The open Gemini timeout investigation and cave balance testing remain separate from the format decision.
+
+| Private Terra run | Result | Requests / tools | Median / p95 for turns using the model | Estimated USD / unconfirmed hold |
+| --- | --- | --- | --- | --- |
+| All six adventures | 10 wins in 79 turns, including 18 shortcuts | 123 / 62 | 2.30 / 3.45 s | 0.190 / 0 |
+| Focused trials | 61 of 62 passed, 65 turns | 144 / 82 | 2.38 / 5.11 s | 0.104 / 0.053 |
+
+The slow turn timed out on request three of four requested actions. The player saw the opening and examination. The ruby stayed in the chest. Isolation rerun with `--serial` passed three of three four-action orders and 15 of 15 follow-ups, about $0.010 combined. This rerun does not erase the timeout. Costs here cover these batches alone, using the local meter. Full routes check for a win on the final move. Focused checks compare the steps or resulting state. Neither guarantees good prose.
+
+On a synthetic conversation about finding a jewel, zero of three short follow-ups got direct answers before the change. We put recent exchanges before the current request and explicitly asked the model to resolve short references from its own previous reply. Three of three then referred to the visible chest. Later replies varied in helpfulness. Some only stated the chest was closed. The live evaluation flags missing subject matter separately from state and tool checks. Read the answers to judge usefulness. No text filter runs during play.
+
+To reproduce privately, run `npm run eval:tools -- games tools`, then `npm run eval:tools -- cases tools "^(followup-|shed-four)" --serial` with the backend credential and an approved meter. Run `node --env-file=backend/.env scripts/check-conversation.mjs` to compare named and unnamed narrators. Both completed the final order without granting anything through chat.
 
 ## Can a player try the wrong order?
 
@@ -54,6 +69,6 @@ Private, synthetic Gemini 3.8 Flash trials used the same direct route and settin
 
 The two extra requests on the old routes were a transport retry and an explicitly requested pickup before throwing the boulder. Both reached the intended end. Two pre-change focused replies used factual fallback after narration timeouts. The later focused run preserved an interruption even when Gemini tried another call. The shed matrix covered one ruby, two, wrong item, empty, glass, locked, alarm and premature guess three times each. One wrong-item narration timed out after opening. Factual fallback described the comb without taking it. These samples do not establish improved speed or prose.
 
-**Remaining work.** A follow-up run added the complete shed trip. One trial executed both moves correctly. One omitted pickup until the next turn and won late. One hit two timeouts on the return. We strengthened the instruction to revisit unfulfilled steps after a success. Two isolated runs then timed out before any ruling, despite a responsive public TLS endpoint. Testing stopped. The cause is unconfirmed. No extra retries, deadline changes or silent pickup were added. For this step the local ledger rose by $1.193, comprising $0.900 of estimated usage and $0.292 of outstanding holds, rounded independently.
+**Earlier Gemini follow-up.** A follow-up run added the complete shed trip. One trial executed both moves correctly. One omitted pickup until the next turn and won late. One hit two timeouts on the return. We strengthened the instruction to revisit unfulfilled steps after a success. Two isolated runs then timed out before any ruling, despite a responsive public TLS endpoint. Testing stopped. The cause is unconfirmed. No extra retries, deadline changes or silent pickup were added. For this step the local ledger rose by $1.193, comprising $0.900 of estimated usage and $0.292 of outstanding holds, rounded independently.
 
 Before hosted testing, recheck service timing and repeat `npm run eval:tools -- cases tools "^shed-" --serial`, the focused orders and the seven original routes. Require pickup in the first turn, correct interruptions and no reordered crossings. Stop the queue on a double timeout. Review the narration separately from the state checks.
