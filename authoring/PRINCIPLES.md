@@ -10,11 +10,9 @@ Use these questions with your assistant when reviewing a draft. Pick one puzzle 
 
 **Describe the experience you want. Define the rules that must hold. Give the Game Master room to perform.** Imagine handing your story to a friend to run at the table. What must they get right every time? Where would you enjoy hearing their own take?
 
-Choose a cover that promises the right atmosphere. A lantern over dark water invites exploration. It cannot promise the player a lit lamp or tell them where to find one. Check the opening on a phone, then read it without the artwork. Can the player still tell what they have, what is within reach and how to begin?
-
 ## Write the adventure in three parts
 
-These are three questions to ask about a scene. A creator can answer in plain English. The authoring assistant should show the creator what it understood, turn the rules into adventure data and test the result. Flag an unsupported rule before promising it will work. Only Classic is playable today. Examples labeled Adaptive are design ideas for future play.
+Ask these three questions about a scene and answer in plain English. Ask your authoring assistant to show you what it understood, turn the rules into adventure data and test the result. Have it flag an unsupported rule before promising it will work. Only Classic is playable today. Examples labeled Adaptive are design ideas for future play.
 
 | Question | Example from a mountain station |
 | --- | --- |
@@ -34,11 +32,15 @@ Put essential style direction in `voice`. A discovery can carry `guidance` such 
 
 **Check what the player actually sees.** The early cave told the interpreter that claws gripped the stone. Players could arrive, sing and hear the claws retract without ever seeing them. Put an obstacle in the visible scene. Use examination for permanent close details and a condition for what changes. Try a look and an inspection before and after release. Check the same four views again after undo. Give a significant sound or contrast its own detail so the model can preserve it while varying the prose.
 
+Choose a cover that promises the right atmosphere. A lantern over dark water invites exploration. It cannot promise the player a lit lamp or tell them where to find one. Check the opening on a phone, then read it without the artwork. Can the player still tell what they have, what is within reach and how to begin?
+
 **Separate sight, reach and memory.** A jewel behind glass can be seen without being taken. A closed opaque chest hides its contents, even when the player guesses what is inside. After opening and closing it, the player can remember what they saw without reaching through the lid. Compare a closed empty chest with a closed occupied one, then open each. Try taking through glass and check the inventory. After undo or restore, check the current scene as well as the remembered discovery. An old result records the earlier turn and must not replace the current view.
+
+**Keep a route and its visible state in agreement.** In The Night Ferry, the east route uses `requires` with `stored: "pay"`; the chain description uses the same condition. Try crossing before and after paying, then undo payment. Check the route and chain together at each point.
 
 **Respect the order the player gives.** “Open the chest and take the jewel” should reveal the actual contents after opening, then attempt the pickup. A locked lid or an interrupting alarm stops the later action. Try the actions separately and together, a wrong guess about the contents, and one undo of the combined order. Check the chest, inventory and narration at every stop.
 
-**Try a second story on paper.** “Mae lets me through when I hand over my badge. I can't use it twice.” A checked transfer to Mae and a condition on the doorway can express that rule. Try returning empty-handed. If Mae is supposed to change her mind after an argument, that is a different mechanic. Say so to the creator before promising it works.
+**Try a second story on paper.** “Mae lets me through when I hand over my badge. I can't use it twice.” A checked transfer to Mae and a condition on the doorway can express that rule. Try returning empty-handed. If Mae is supposed to change her mind after an argument, that is a different mechanic. Identify that limitation before promising it works.
 
 ## Decide what the next turn must remember
 
@@ -48,9 +50,13 @@ Put essential style direction in `voice`. A discovery can carry `guidance` such 
 - Sitting on the bench is a short-lived fact. Stay in the waiting room. After several unrelated questions, “Where am I?” should mention the bench. Try a blocked exit, then stand, leave and return. The player should remain seated only until standing or leaving. Asking “Could I sit?” never seats them.
 - Some details eventually carry consequences. A raised sword stays raised until lowered or put away. Mud can wash off. A broken latch needs repair. If a detail changes what the player can do, specify the effect or identify it as a later Adaptive ruling. Test a return visit and, when available, an undo.
 
+## Try a question that depends on the last reply
+
+After the Game Master mentions a nearby quay, try “Which way?” Check for a useful direction without moving the player. Then walk through and ask how to return. The answer should reflect the new location. Put important clues in the journal so the player can find them after the conversation moves on.
+
 ## Make a risk understandable before the player takes it
 
-Tell the player what they stand to gain and what they might spend. Keep exit labels short. “South to the pool” belongs in the list. “A painted cricket points south. Getting to the pool and back will burn at least two measures of oil with the lamp lit” belongs in the scene. Putting a price beside an exit can suggest a special toll. Check that the player actually hears the risk before choosing. In live runs the storyteller sometimes mentioned the cricket and omitted the cost.
+In the cave examples below, the player explores by lamplight with a limited supply of oil. Tell the player what they stand to gain and what they might spend. Keep exit labels short. “South to the pool” belongs in the list. “A painted cricket points south. Getting to the pool and back will burn at least two measures of oil with the lamp lit” belongs in the scene. Putting a price beside an exit can suggest a special toll. Check that the player actually hears the risk before choosing. In live runs the storyteller sometimes mentioned the cricket and omitted the cost.
 
 **Show why an improvised plan might work.** In the roost, a drip briefly drowns out footsteps and the rustling wings fall still. The tunnel returns a louder echo from the pool. These observations support two different plans. A whistle or a yell aimed down the tunnel can draw them away. A shout outside dies at a bend. Let the player hear the difference. Test arrival without HINT, then try waiting, directing a different sound at the same place and making the same sound somewhere else. Check what a player can infer from the actual reply.
 
@@ -60,7 +66,7 @@ Tell the player what they stand to gain and what they might spend. Keep exit lab
 
 **Would this make the player reconsider the next step?** Choose [which warnings interrupt](FORMAT.md#light-battery-life-and-other-limited-supplies) accordingly. Four measures of oil left can be news. A rustle directly overhead can mean “choose your next step carefully.” Save exact wording for warnings that must reach the player. Give the Game Master facts for the rest.
 
-Start with five measures. Try “take the flask and go east.” Did the player reach the roost with three left? Make the four-unit warning interrupt and repeat. The player should still be on the ledge holding the flask, with four left. Listen for a natural account of where play stopped. Check the fallback, then undo each order.
+For this test, set up the ledge with the lamp lit and five measures of oil. Try “take the flask and go east.” Did the player reach the roost with three left? Make the four-unit warning interrupt and repeat. The player should still be on the ledge holding the flask, with four left. Listen for a natural account of where play stopped. Check that the fallback describes the interrupted move and remaining oil if narration is unavailable, then undo each order.
 
 **Test what the player remembers.** See a passage by lamplight, extinguish the lamp and ask about it later. A remembered passage can be too dark to follow. Compare arriving in darkness without ever seeing it. The storyteller should describe the limits of sight without inventing a solid wall. Try retracing the way back as a third case.
 
@@ -70,7 +76,9 @@ Test the cost of a clever solution elsewhere. Drawing guards toward a loading do
 
 ## Decide where an object can go
 
-A ravine in the view can be scenery. Throwing the fare over the railing needn't mean the bottom is a playable location. Ask the creator what they want to allow.
+Give an irreversible move a destination and a consequence. A fare thrown over a railing might land on a reachable ledge, disappear while a footpath remains, or leave the traveler stranded. Check that the panel reveals the remaining route, or that a defeat explains the loss. Undo should restore the fare. When the adventure has no such destination or action, an attempted throw should leave the item in hand.
+
+A ravine in the view can be scenery. Throwing the fare over the railing needn't mean the bottom is a playable location. Decide what you want to allow.
 
 - **Scenery only.** “You can't throw it over the railing here. You still have the token.” Keep the token. Don't decide the player changed their mind or drop it at their feet.
 - **Reachable landing.** If a ledge can receive the token, place it there once. Make retrieval possible. A landing the player can't see should stay a mystery.
@@ -82,7 +90,7 @@ Compare a local drop, a throw over the railing and a throw toward an invented pl
 
 ### 1. Decide what should be hard
 
-Finish this sentence for the author. **“The moment I hope the player has is when they realize ___.”** Then identify what the player must notice to have that moment.
+Finish this sentence for yourself. **“The moment I hope the player has is when they realize ___.”** Then identify what the player must notice to have that moment.
 
 In a brief introduction, discovering that the bell is part of a signal may be enough. In a demanding mystery, piecing together three conflicting alibis may take an evening. Both can be fair. If difficulty comes from finding a tiny inscription, make searching an enjoyable, established part of play. If the challenge is interpreting the inscription, make the writing easy to find.
 
@@ -100,7 +108,7 @@ A barred shaft is an invitation to look down. Give each end a local description 
 
 #### Decide what deserves a closer look
 
-Ask the creator which discoveries should reward deliberate investigation and which a character would naturally make while doing something else. The same physical detail can support either experience.
+Decide which discoveries should reward deliberate investigation and which a character would naturally make while doing something else. The same physical detail can support either experience.
 
 | Player action | Classic tram | Possible Adaptive treatment |
 | --- | --- | --- |
@@ -142,6 +150,16 @@ For the tram, try these replies at different moments.
 
 Each reply serves a different purpose. Let the player decide what to try. Give a curious player room to experiment. If they succeed without seeing the clue, honor the solution unless learning that information is itself an explicit requirement.
 
+### Test what counts as an answer and what counts as a loss
+
+When spelling matters, tell the player why. A three-letter homophone for victory can require WON and reject ONE. A riddle about flowing water may accept a river or a stream. Try a near miss, an accepted alternative, “What does the riddle mean?” and a list of guesses. Check that advice stops when the gate opens. Keep accepted answers out of public descriptions and aliases.
+
+See [item destinations](FORMAT.md#where-does-the-item-land) and [answer rules](FORMAT.md#a-word-or-code-opens-a-gate).
+
+### Let a wrong answer teach the player something
+
+A cinema keypad needs a four-digit screening time. A beep alone says only that the guess failed. Four empty windows blinking beneath SHOWTIME give the player a reason to look at the poster again. Try a short code, a wrong four-digit code and the right code. Check that mistakes leave the lock shut, that players can return to the poster and that the reminder never supplies the answer.
+
 ### 4. Distinguish thinking from being stuck
 
 Someone drawing a map, testing different ideas or returning to check a theory may be having the best part of their evening. Silence and elapsed time alone tell us very little. Look for a sequence of attempts that produces no new information.
@@ -154,7 +172,7 @@ Someone drawing a map, testing different ideas or returning to check a theory ma
 | Already read the clue but misinterpreted it | Help them reason about what it means. Sending them back to reread it may add nothing. |
 | Says they are stuck, asks for a hint or asks to be left alone | Respect that preference immediately. Never require a quota of failed moves to request help. |
 
-For a short introductory puzzle, **review the playtest after three consecutive attempts that yield no new information**. Ask what the player thinks they could try next. Use this as a playtesting cue. Keep the game quiet while the player is thinking. For a deliberately difficult game, ask the creator how much unaided investigation they want. Classic and Adaptive describe freedom of action, a separate choice from how much help to offer.
+For a short introductory puzzle, **review the playtest after three consecutive attempts that yield no new information**. Ask what the player thinks they could try next. Use this as a playtesting cue. Keep the game quiet while the player is thinking. For a deliberately difficult game, decide how much unaided investigation you want. Classic and Adaptive describe freedom of action, a separate choice from how much help to offer.
 
 ### 5. Let players choose how much to learn
 
@@ -172,13 +190,13 @@ Stop when the player has enough. Recheck the state before giving a hint, especia
 
 ### 6. Ask the authoring AI to review each bottleneck
 
-For each essential puzzle, return a short design note that answers these questions in the creator's language.
+For each essential puzzle, return a short design note that answers these questions in your own language.
 
-1. What should the player figure out? Is the author protecting a specific method or the result it achieves? Would a rope securing a lid count if the author wrote “locked”?
+1. What should the player figure out? Are you protecting a specific method or the result it achieves? Would a rope securing a lid count if you wrote “locked”?
 2. How will the player notice each clue, understand its relevance and find it again? What remains if the first clue is missed?
 3. What will a reasonable wrong attempt teach? Could a player have the right idea and still fail because of wording?
 4. Which observations must the game always report? Which details can the Game Master improvise safely? What would spoil the discovery?
-5. How could a stuck player get a little help, decline it or return later? What makes this fair at the creator's chosen difficulty?
+5. How could a stuck player get a little help, decline it or return later? What makes this fair at your chosen difficulty?
 
 Play once following the clues, once missing the obvious one and once with a plausible wrong theory. Record what changed the player's mind, which attempts led nowhere, whether help came too early and whether the solution felt earned. If a player wins by luck, also test someone who stops at the same obstacle. **A win proves there is a path. It does not prove a player can find it.**
 
@@ -186,15 +204,15 @@ Play once following the clues, once missing the obvious one and once with a plau
 
 For a puzzle with an ordered answer, try a valid performance in several phrasings, a wrong order, an extra beat, a question and a bluff. Check what the interpreter actually handed to the engine. A closed door after the wrong rhythm tells you very little if every attempt was missing its beats. Run once without finding a clue first, then after discovery to catch the model filling in missing details from memory.
 
-Before revising a puzzle, write down what the creator wants the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
+Before revising a puzzle, write down what you want the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
 
 | Try this | Check this |
 | --- | --- |
 | Follow the instructions exactly as a player would. | Does the promised result occur? If the inscription says two rings and the mechanism needs three, flag the disagreement even if guessing a third ring wins. |
-| Miss the clue. Stop after one paid ring. Inspect the mechanism, read the writing and return later. | There is a lead to investigate. The clue is accurate. Looking and travelling preserve the first ring. The extra glint appears just once. |
+| Miss the clue. Stop after one paid ring. Inspect the mechanism, read the writing and return later. | There is a lead to investigate. The clue is accurate. Looking and travelling preserve the first ring. If you add a glint as a one-time signal after the first paid ring, check that it appears just once. |
 | Branch from the same position. Try “Pay”, “Could I pay?”, “I say ‘pay’” and “Pay with a card”. | Only the first spends the token. Compare inventory, the actual reply and what the player has learned. |
 | Try two moves separately, then together. Reverse their order. Try “take the coin and pay” with a jammed slot. | The same coin should end up in the same place as if you played up to the first obstacle. A jam leaves it in your hand. One undo should put it back on the floor. |
-| Compare “drink the potion” with “could I drink it?” when the bottle is on a shelf. | In callable play, the order includes the pickup. Check both consequences and undo. The question leaves it on the shelf. A second possible bottle should prompt a choice. |
+| Compare “drink the potion” with “could I drink it?” when the bottle is on a shelf. | In live play, the order includes the pickup. Check both consequences and undo. The question leaves it on the shelf. A second possible bottle should prompt a choice. |
 | Joke with a guard, then offer credit. Check which actions ran. | If the encounter has no conversation rules, the Game Master can improvise a reply. Verify that no examination revealed a clue and no deal opened the way. |
 | Finish the adventure and read the last sentence alongside the victory heading. | Use a short `objectives.won` that names the accomplishment, such as “Sunstone recovered”. Save the punchline for the final scene. Check the ending again after resuming a completed game. |
 | Start one move above each warning threshold. Stop to look around, then try a costly mistake. Repeat with the lamp already out, or deliberately put it out on the warning step. | Reading is free. The next physical attempt can cost fuel even if it fails. Keep the warning true in every branch. “Four units left” works with the lamp out. “The flame gutters” does not. Make a safe response possible and test undo. |
@@ -215,20 +233,4 @@ Before revising a puzzle, write down what the creator wants the player to experi
 
 **Design for an increasingly capable Game Master.** Before scripting a disappointing reply, ask whether the model saw the relevant facts, whether the guidance was clear and whether the tools could express the action. If those are sound, try the same scene with a stronger model under the agreed test budget. Enforce a real rule in the engine whenever consistency depends on it. Fix a double payment immediately. A stale joke usually calls for better direction. Judge the whole exchange for voice and accuracy, including a reply that says the fare was paid when the record shows it wasn't.
 
-Give the creator the shortest failing example, what they intended, what happened and a suggested change. After a fix, rerun the example and earlier successes. Keep open questions visible. A fresh player without the answer can tell you whether the lettering caught their eye and whether finding it felt rewarding.
-
-## Test what counts as an answer and what counts as a loss
-
-When spelling matters, tell the player why. A three-letter homophone for victory can require WON and reject ONE. A riddle about flowing water may accept a river or a stream. Try a near miss, an accepted alternative, “What does the riddle mean?” and a list of guesses. Check that advice stops when the gate opens. Keep accepted answers out of public descriptions and aliases.
-
-Give an irreversible move a destination and a consequence. A fare thrown over a railing might land on a reachable ledge, disappear while a footpath remains, or leave the traveler stranded. Check that the panel reveals the remaining route, or that a defeat explains the loss. Undo should restore the fare. When the adventure has no such destination or action, an attempted throw should leave the item in hand.
-
-See [item destinations](FORMAT.md#where-does-the-item-land) and [answer rules](FORMAT.md#a-word-or-code-opens-a-gate).
-
-## Try a question that depends on the last reply
-
-After the Game Master mentions a nearby quay, try “Which way?” Check for a useful direction without moving the player. Then walk through and ask how to return. The answer should reflect the new location. Put important clues in the journal so the player can find them after the conversation moves on.
-
-## Let a wrong answer teach the player something
-
-A cinema keypad needs a four-digit screening time. A beep alone says only that the guess failed. Four empty windows blinking beneath SHOWTIME give the player a reason to look at the poster again. Try a short code, a wrong four-digit code and the right code. Check that mistakes leave the lock shut, that players can return to the poster and that the reminder never supplies the answer.
+Record the shortest failing example, what you intended, what happened and a suggested change. After a fix, rerun the example and earlier successes. Keep open questions visible. A fresh player without the answer can tell you whether the lettering caught their eye and whether finding it felt rewarding.
