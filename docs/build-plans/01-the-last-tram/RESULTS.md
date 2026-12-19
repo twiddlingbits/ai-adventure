@@ -2,6 +2,8 @@
 
 **In progress.** The local game runs in a browser. The backend can use a scripted Game Master or call Gemini through Turn Zero with local development credentials. No hosted game or production change is part of these results.
 
+Local checkpoint `e3b5c22` passed type checks, the production build and 25 offline tests. The live tests used synthetic inputs and a local game server. A person playing on the same computer can use the live server while it runs.
+
 ## What we measured
 
 One synthetic run per row. Each used the same 17-command detour, including an unpaid ring, an early boarding attempt, dropping and retrieving the token in both rooms, and a trip away from the platform between paid rings. All three finished. The model reported `gemini-3.8-flash`. Requests specified low thinking. Responses did not independently confirm the applied effort.
@@ -29,6 +31,15 @@ The two-call experiment below used one synthetic run of each script with Flash. 
 | Conversation | 2 | 4.20 s | 4.63 s | 4.77 s | 3.62 s |
 
 The narrator understood the failed payment in this sample. A separate test deliberately supplied a contradictory sentence alongside the correct result tag. Comparing tags catches a mislabeled reply, but cannot establish that free prose agrees with it.
+
+In a separate 12-case interpretation check, Gemini substituted the token for a credit card and treated “Use it” as consent to pay. The engine now checks explicitly named payment methods and asks for clarification when “Use it” could refer to two controls. Both cases passed on retest. Four other interpretation requests hit the 12-second deadline and passed when retried separately. Keep checking unfamiliar phrasing.
+
+| Quality | Assessment | Example |
+| --- | --- | --- |
+| Comprehension | Revise | Four ways to pay worked, but the two original errors above required safeguards. |
+| Atmosphere | Revise | The voice made a good joke about gravity but invented an old bridge. |
+| Continuity | Revise | The engine remembered a paid ring across rooms. A narrator improvised a gear on the token despite the authored tram emblem. |
+| Fair feedback | Revise | The failed payment was clear. Free narration sometimes gave unsolicited advice about the next move. |
 
 ## Narrator comparison
 
