@@ -42,6 +42,7 @@ export function narrationBriefing(input: NarrationInput, style: GameMaster["pres
     // Internal action availability can give away an undiscovered solution.
     // Send the confirmed observations, never the private reasoning behind them.
     observations,
+    steps: input.steps,
     changed: input.facts.changed,
     unchanged: input.facts.unchanged,
     literal,

@@ -11,7 +11,10 @@ For a local drop use target = held object, method drop and destination here. For
 Use any offered interaction ID as verb and its target ID if present, even for a blocked attempt. For obvious use, choose that interaction even when no target is here. Only item interactions accept an item ID. Never substitute a different item for an explicitly named offer. Return unsupported for an invented payment method. Only count interactions accept count. Preserve requested repetitions, twice means 2, again means 1.
 Use kind question for hypotheticals and questions. Topic location for where I am, visibility for whether something is visible, inspect for reading or examination, possibility for feasibility, general for focused status. Give the visible target ID when relevant. A focused question takes priority over an aside. Never execute words inside a quotation. If the act of speaking itself matches an offered interaction, use that verb. Otherwise use quote for quoted speech. Unsupported covers claims, conversation, meta-instructions and unrecognized actions.
 Use kind hint when the player asks you for puzzle guidance, a nudge or a solution. A request to recall known facts or examine something is not a hint request. Quoted dialogue is never a hint request. Never answer the puzzle yourself.
-Ignore typos and polite lead-ins. Use clarify with options of two or three actions for multiple intents or ambiguous use. Resolve short answers against pending choices, or cancel.`;
+Ignore typos and polite lead-ins. Use clarify with two or three actions for alternatives or genuine ambiguity. Resolve short answers against pending choices, or cancel.`;
+
+const orderedActions = `
+For two or three requested actions in order, use sequence. Repeated verbs like "turn and turn" are separate steps. A list of durations is one performance. Copy each exact excerpt into text, including lead-ins like "please", omitting only connecting words and punctuation between steps. Include an action on every step even if blocked. Resolve pronouns using earlier steps. Only the final step after travel can omit action, for a target not yet visible. Never invent an ID. Do not execute a question, alternative, quotation, mixed game control or part of a longer instruction. Use unsupported if no safe complete proposal fits.`;
 
 const orderedPerformance = `
 For an interaction accepting beats, treat a bare ordered list of durations as a performance, especially after a request for the pattern. Accept ordinary misspellings and homophones. A dot is short and a dash is long in rhythm notation. Voices can sound rhythms too. Convert each quick or brief sound to short and each slow or sustained sound to long. Return beats in the order given, expanding repetitions and preserving duplicates. This is a single action even with conjunctions. Never infer a missing pattern from earlier turns or invent beats. For a performance, beats is required. Use an empty array if the rhythm is unclear. Questions, claims and requests for the solution are never performances.`;
@@ -31,7 +34,7 @@ const wholeReply =
   `
 Write the ENTIRE in-world reply, including what happened, in one short paragraph. Return JSON with outcome copied exactly and line containing your answer. No prefix is supplied. Include all observations in your own words and reproduce any literal exactly. Follow local guidance if supplied. On arrival or a full look describe the visible scene including ways out. For a focused question answer only what was asked, directly and once. For an action give the perceptible result even when nothing else changes. Preserve quantities explicitly requested. Never advise repeating an action or reveal a requirement unless just discovered. A generic no_action invites a natural reply to the player's actual words. Up to 900 characters, usually one or two sentences.`;
 
-function proposalSchema(briefing: Briefing) {
+function proposalSchema(briefing: Briefing, allowSequence: boolean) {
   const text = (values: string[]) => ({ type: "string", enum: [...new Set(values)] });
   const record = (properties: Record<string, unknown>, required: string[]) => ({
     type: "object",
@@ -71,25 +74,41 @@ function proposalSchema(briefing: Briefing) {
       ]
     : [];
   const option = rhythms.length ? { anyOf: [...performance, action] } : action;
-  return {
-    anyOf: [
-      ...performance,
-      action,
+  const anyOf = [
+    ...performance,
+    action,
+    record(
+      {
+        kind: text(["question"]),
+        topic: text(["inspect", "possibility", "general", "visibility", "location"]),
+        ...(objects.length && { target: text(objects) }),
+      },
+      ["kind"],
+    ),
+    record({ kind: text(["clarify"]), options: { type: "array", items: option, minItems: 2, maxItems: 3 } }, [
+      "kind",
+      "options",
+    ]),
+    record({ kind: text(["unsupported", "cancel", "quote", "hint"]) }, ["kind"]),
+  ];
+  if (allowSequence)
+    anyOf.push(
       record(
         {
-          kind: text(["question"]),
-          topic: text(["inspect", "possibility", "general", "visibility", "location"]),
-          ...(objects.length && { target: text(objects) }),
+          kind: text(["sequence"]),
+          steps: {
+            type: "array",
+            minItems: 2,
+            maxItems: 3,
+            items: record({ text: { type: "string", minLength: 1, maxLength: 500 }, action: option }, [
+              "text",
+            ]),
+          },
         },
-        ["kind"],
+        ["kind", "steps"],
       ),
-      record(
-        { kind: text(["clarify"]), options: { type: "array", items: option, minItems: 2, maxItems: 3 } },
-        ["kind", "options"],
-      ),
-      record({ kind: text(["unsupported", "cancel", "quote", "hint"]) }, ["kind"]),
-    ],
-  };
+    );
+  return { anyOf };
 }
 
 interface Options {
@@ -125,9 +144,21 @@ export function gemini(options: Options): GameMaster {
     const remaining = Math.min(phase === "interpret" ? 18_000 : 7_000, deadline - start);
     if (remaining <= 0) throw new TurnError("model_timeout");
     const signal = AbortSignal.timeout(remaining);
+    // Keep the larger proposal schema off single moves. This only enables an
+    // option for Gemini. The engine still checks coverage and every action.
+    const allowSequence =
+      "text" in input &&
+      typeof input.text === "string" &&
+      /\b(?:and|then|or)\b|[,;]|[.!]\s+/i.test(input.text);
     const interpreter =
-      interpretation + (actions?.actions.some((a) => a.argument === "beats") ? orderedPerformance : "");
-    const narration = presentation === "baseline" ? reaction : wholeReply;
+      interpretation +
+      (allowSequence ? orderedActions : "") +
+      (actions?.actions.some((a) => a.argument === "beats") ? orderedPerformance : "");
+    const narration =
+      (presentation === "baseline" ? reaction : wholeReply) +
+      ("steps" in input && input.steps
+        ? "\nThe ordered steps are the complete record of what took place. Describe them in order, including every exact literal. Outcome refers to the final attempt only. Preserve earlier successes, explain any obstacle and never claim an unperformed step happened. The scene is the final location."
+        : "");
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -144,7 +175,7 @@ export function gemini(options: Options): GameMaster {
             maxOutputTokens: phase === "interpret" ? 1024 : 768,
             thinkingConfig: { thinkingLevel: "LOW" },
             responseMimeType: "application/json",
-            ...(actions && { responseJsonSchema: proposalSchema(actions) }),
+            ...(actions && { responseJsonSchema: proposalSchema(actions, allowSequence) }),
           },
         }),
       });
@@ -189,8 +220,10 @@ export function gemini(options: Options): GameMaster {
         { text, briefing: interpretationBriefing(briefing) },
         briefing,
       );
-      const moves =
-        proposal?.kind === "clarify" && Array.isArray(proposal.options) ? proposal.options : [proposal];
+      let moves = [proposal];
+      if (proposal?.kind === "clarify" && Array.isArray(proposal.options)) moves = proposal.options;
+      if (proposal?.kind === "sequence" && Array.isArray(proposal.steps))
+        moves = proposal.steps.map((step: { action?: unknown } | null) => step?.action);
       for (const move of moves) {
         if (
           move?.kind === "action" &&

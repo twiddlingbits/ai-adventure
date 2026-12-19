@@ -154,7 +154,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   assert.match(lifted.scene.exits.join(" "), /up|shaft/i);
   await a.start(tram);
   await a.move("sit on bench");
-  const prompt = await a.move("take token and go east");
+  const prompt = await a.move("take token or go east");
   assert.match(prompt.transcript.at(-1).reply, /1\./);
   const cookie = a.cookie;
   await db.close();
@@ -371,7 +371,7 @@ test("advice during a clarification preserves the choice and does not leak acros
   const a = client();
   await a.start(tram);
   for (const command of ["get token", "east"]) await a.move(command);
-  const original = await a.move("pay and board");
+  const original = await a.move("pay or board");
   assert.match(original.transcript.at(-1).reply, /1\. pay/);
   for (const command of ["hint", "hint", "hint cancel", "journal"]) await a.move(command);
   const paid = await a.move("first");
@@ -396,4 +396,116 @@ test("a lost reply cannot advance advice twice or count the same unsuccessful at
   assert.doesNotMatch(await last("sing one long note"), /hint/i);
   const won = await a.move("tap short short long");
   assert.match(won.transcript.at(-1).reply, /iron claws fold/i);
+});
+
+test("one order has one receipt, one rollback and a checkpoint before the entire victory", async () => {
+  const a = client();
+  await a.start(tram);
+  for (const input of ["take token", "east", "drop token"]) await a.move(input);
+  const before = await a.start(tram);
+  const request = a.request("grab the token and put it in the slot");
+  const paid = await a.send(request);
+  assert.equal(paid.revision, before.revision + 1);
+  assert.equal(paid.transcript.length, before.transcript.length + 1);
+  assert.deepEqual(paid.scene.inventory, []);
+  assert.match(paid.transcript.at(-1).reply, /clicks free/i);
+  assert.deepEqual(await a.send(request), paid);
+  const back = await a.control("undo");
+  assert.deepEqual(back.scene, before.scene);
+  assert.deepEqual(back.transcript, before.transcript);
+  await a.send(request, 409);
+  const holding = await a.move("take token");
+  const won = await a.move("pay then ring twice and board");
+  assert.equal(won.scene.won, true);
+  await a.start(cave);
+  assert.deepEqual(await a.start(tram), won);
+  const saved = await a.control("restore");
+  assert.deepEqual(saved.scene, holding.scene);
+  assert.deepEqual(saved.transcript, holding.transcript);
+});
+
+test("a last-step failure preserves progress, but a first-step failure preserves the earlier undo", async () => {
+  const a = client();
+  await a.start(tram);
+  const waiting = await a.move("take token");
+  const ready = await a.move("east");
+  const paid = await a.move("pay and board");
+  assert.equal(paid.scene.won, false);
+  assert.deepEqual(paid.scene.inventory, []);
+  assert.match(paid.transcript.at(-1).reply, /across the ravine/i);
+  assert.deepEqual((await a.control("undo")).scene, ready.scene);
+  await a.move("west");
+  const platform = await a.move("east");
+  const blocked = await a.move("ring and pay");
+  assert.deepEqual(blocked.scene, platform.scene);
+  assert.deepEqual((await a.control("undo")).scene, waiting.scene);
+});
+
+test("discoveries made before travel or an interruption rewind as one command", async () => {
+  const a = client();
+  const start = await a.start(cave);
+  const lit = await a.move("take lamp and light it");
+  assert.deepEqual(lit.scene.inventory, ["Brass lamp (lit)"]);
+  assert.deepEqual((await a.control("undo")).scene, start.scene);
+  await a.move("take lamp and light it");
+  const studied = await a.move("hold notebook up to the lamp then go east");
+  assert.equal(studied.scene.location, "Drip ledge");
+  assert.match((await a.move("journal")).transcript.at(-1).reply, /pinpricks/);
+  assert.deepEqual((await a.control("undo")).scene, lit.scene);
+  assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /pinpricks/);
+  const hut = await a.start(cave);
+  const paused = await a.move("go east and examine the waterfall");
+  assert.equal(paused.scene.location, "Drip ledge");
+  assert.deepEqual((await a.control("undo")).transcript, hut.transcript);
+});
+
+test("a choice during a move keeps the original undo through answering or canceling", async () => {
+  for (const answer of [undefined, "first", "cancel"]) {
+    const a = client();
+    await a.start(tram);
+    for (const input of ["take token", "east"]) await a.move(input);
+    const before = await a.move("drop token");
+    const asked = await a.move("take token and use it");
+    assert.match(asked.transcript.at(-1).reply, /1\. pay/);
+    assert.deepEqual(asked.scene.inventory, ["Brass token"]);
+    assert.deepEqual(await a.start(tram), asked);
+    await a.move("journal");
+    if (answer) {
+      const chosen = await a.move(answer);
+      assert.deepEqual(chosen.scene.inventory, answer === "first" ? [] : ["Brass token"]);
+    }
+    const back = await a.control("undo");
+    assert.deepEqual(back.scene, before.scene);
+    assert.deepEqual(back.transcript, before.transcript);
+  }
+});
+
+test("answering a missing detail shares the order's undo, a new instruction gets its own", async () => {
+  const a = client();
+  await a.start(cave);
+  for (const command of ["take lamp", "light lamp", "east", "east"]) await a.move(command);
+  const vault = await a.start(cave);
+  const asked = await a.move("pull lever and tap");
+  assert.match(asked.scene.exits.join(" "), /shaft/i);
+  assert.match(asked.transcript.at(-1).reply, /rhythm/);
+  await a.move("journal");
+  const solved = await a.move("short short long");
+  assert.match(solved.transcript.at(-1).reply, /claws fold/i);
+  const back = await a.control("undo");
+  assert.deepEqual(back.transcript, vault.transcript);
+  assert.deepEqual(back.scene, vault.scene);
+
+  await a.start(tram);
+  await a.move("take token");
+  const platform = await a.move("go east and examine the bell");
+  assert.equal(platform.scene.location, "Platform");
+  await a.move("read box");
+  assert.deepEqual((await a.control("undo")).transcript, platform.transcript);
+  const pending = await a.move("pay and examine");
+  assert.match(pending.transcript.at(-1).reply, /examine/i);
+  await a.move("read box");
+  assert.deepEqual((await a.control("undo")).transcript, platform.transcript);
+  const paid = await a.move("pay and examine");
+  await a.move("ring");
+  assert.deepEqual((await a.control("undo")).transcript, paid.transcript);
 });

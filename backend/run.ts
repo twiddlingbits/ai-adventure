@@ -32,6 +32,7 @@ export interface Run extends Frame {
   undo?: Frame;
   checkpoint?: Frame;
   clarification?: Frame;
+  awaiting?: string;
   receipts: Receipt[];
   pending?: { lease: string; expires: number };
 }
@@ -126,6 +127,7 @@ export function rewind(adventure: Adventure, run: Run, command: Command) {
       revision: run.revision + 1,
       undo: undefined,
       clarification: undefined,
+      awaiting: undefined,
       receipts: [],
     },
     command,
@@ -134,7 +136,10 @@ export function rewind(adventure: Adventure, run: Run, command: Command) {
 
 export function advance(adventure: Adventure, run: Run, command: Command, result: Result) {
   const { state, history, offset } = run;
-  const before = run.clarification ?? { state, history, offset };
+  // "Pull the lever and tap" may ask for the rhythm, without numbered
+  // choices. Only an answer to that action belongs to the original undo.
+  const answering = !run.awaiting || !result.event || result.event.action === run.awaiting;
+  const before = (answering && run.clarification) || { state, history, offset };
   const revision = run.revision + 1;
   const entry: Entry = {
     revision,
@@ -144,9 +149,10 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
     event: result.event,
   };
   const pending = result.state.pending.length > 0;
-  const discovery =
-    result.state.clues.length !== state.clues.length || result.state.cues.length !== state.cues.length;
-  const meaningful = !pending && (discovery || result.event?.outcome === "succeeded");
+  const awaiting =
+    !result.event || (answering && result.event.outcome === "clarify" && run.awaiting)
+      ? run.awaiting
+      : result.event.awaiting;
   return record(
     adventure,
     {
@@ -155,9 +161,10 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
       state: result.state,
       history: [...history, entry].slice(-retained),
       offset: offset + (history.length >= retained ? 1 : 0),
-      undo: meaningful ? before : run.undo,
+      undo: result.event?.meaningful ? before : run.undo,
       checkpoint: result.state.won ? before : run.checkpoint,
-      clarification: pending ? before : undefined,
+      clarification: pending || awaiting ? before : undefined,
+      awaiting,
     },
     command,
   );

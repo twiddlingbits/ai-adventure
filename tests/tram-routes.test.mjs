@@ -122,7 +122,7 @@ test('the detour preserves one token, rejects early attempts and keeps a paid ri
   assertNoClue(turns);
 });
 
-test('wrong payment, exploratory language and compound commands preserve the player’s choice', async () => {
+test('wrong payment, exploratory language and alternatives preserve the player’s choice', async () => {
   const { turns } = await trace([
     'take token',
     'pay now',
@@ -131,7 +131,7 @@ test('wrong payment, exploratory language and compound commands preserve the pla
     'Could I pay?',
     'I say “pay”',
     'Use it',
-    'pay and board',
+    'pay or board',
     'first',
     'ring twice',
     'board',

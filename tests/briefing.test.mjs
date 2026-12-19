@@ -129,10 +129,60 @@ test("only a performed sequence requires a transcription and the schema never su
   assert.equal(vague.event.outcome, "clarify");
   assert.equal(vague.state.switches.slab, false);
   response = { kind: "clarify", options: [{ kind: "action", verb: "pull", target: "lever" }, empty] };
-  const choice = await play(cave, state, "Pull the lever and play a rhythm", gm);
+  const choice = await play(cave, state, "Pull the lever or play a rhythm", gm);
   assert.deepEqual(choice.state.pending[1], action);
   assert.equal(choice.state.switches.lever, false);
   assert.equal(choice.state.switches.slab, false);
+});
+
+test("one interpretation and one narration cover a partial success, with no future requirements", async (t) => {
+  const { run, calls } = recording(t);
+  const ready = await setup(["take token", "east"]);
+  await run(ready, "look", { kind: "action", verb: "look" });
+  const variants = () => calls[0].generationConfig.responseJsonSchema.anyOf;
+  assert.ok(!variants().some((s) => s.properties.steps));
+  const result = await run(ready, "pay and board", {
+    kind: "sequence",
+    steps: [
+      { text: "pay", action: { kind: "action", verb: "insert", target: "box" } },
+      { text: "board", action: { kind: "action", verb: "board", target: "tram" } },
+    ],
+  });
+  const plan = variants().find((s) => s.properties.steps).properties.steps;
+  assert.equal(plan.maxItems, 3);
+  assert.ok(plan.items.properties.action.properties.verb.enum.includes("insert"));
+  assert.deepEqual(
+    calls[1].prompt.steps.map((s) => s.outcome),
+    ["succeeded", "blocked"],
+  );
+  assert.equal(calls[1].prompt.briefing.carrying, "nothing");
+  assert.equal(result.state.positions.token.kind, "inside");
+  assert.ok(!calls[1].wire.includes(inscription));
+  assert.ok(!calls[1].wire.includes("hintOffer"));
+  assert.equal(result.state.won, false);
+});
+
+test("both exact clues survive a reply missing one literal or an unavailable narrator", async () => {
+  let state = initialState(cave);
+  for (const text of ["take notebook", "take lamp", "light lamp", "east"])
+    state = (await play(cave, state, text, scriptedGM)).state;
+  const clues = ["backlight", "call"].map((id) => cave.interactions.find((i) => i.id === id).effect.clue);
+  for (const timeout of [true, false]) {
+    let fallback = 0;
+    const result = await play(cave, state, "backlight the notebook and call out", {
+      presentation: "world",
+      interpret: scriptedGM.interpret,
+      onFallback: () => fallback++,
+      narrate: async (input) => {
+        if (timeout) throw Error("timeout");
+        return { outcome: input.outcome, line: clues[1] };
+      },
+    });
+    assert.equal(fallback, 1);
+    assert.ok(result.reply.includes(clues[0]));
+    assert.ok(result.reply.indexOf(clues[1]) > result.reply.indexOf(clues[0]));
+    assert.equal(result.state.clues.length, 2);
+  }
 });
 
 test("unresolved requests get the scene and recent exchanges without a scripted reply", async (t) => {

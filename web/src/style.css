@@ -1336,6 +1336,14 @@ body {
   background: #ffdcac;
   border-color: #fff0d1;
 }
+.book[data-theme] button.new-game {
+  background: transparent;
+  color: #fff6dd;
+  border-color: #fff6dd85;
+}
+.book[data-theme] button.new-game:hover {
+  background: #ffffff18;
+}
 .book[data-theme] button:hover {
   filter: brightness(1.12);
 }
