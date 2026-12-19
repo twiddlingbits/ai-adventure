@@ -532,8 +532,10 @@ function renderCatalog() {
   $<HTMLButtonElement>("#catalog-retry").hidden = true;
   $("#disclosure").textContent =
     catalog.mode === "live"
-      ? "Your name, moves, recent turns and relevant scene context are sent to Gemini " +
-        (import.meta.env.VITE_DIRECT_VERTEX ? "directly through Google Cloud." : "through Turn Zero.") +
+      ? "Your name, moves, recent turns and relevant scene context are sent to " +
+        (catalog.provider === "openai" ? "OpenAI." :
+          catalog.provider === "vertex" ? "Gemini through Google Cloud." :
+          catalog.provider === "turnzero" ? "Gemini through Turn Zero." : "Gemini.") +
         " Saves expire after 30 days of inactivity in this browser."
       : "Local scripted service. Saves expire after 30 days of inactivity in this browser.";
   const list = $("#catalog-list");

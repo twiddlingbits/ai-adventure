@@ -3,18 +3,18 @@ import { appendFileSync } from "node:fs";
 import { play, initialState } from "../engine/index.ts";
 import { callable } from "../backend/ai/callable.ts";
 import { cases, games } from "./tool-cases.mjs";
-import { vertex, rates } from "./vertex.mjs";
+import { localModel } from "./local-model.mjs";
 
-const [selection, variant = "tools", filter = ".*"] = process.argv
+const [selection, variant = "tools", filter = ".*", model] = process.argv
   .slice(2)
   .filter((arg) => arg !== "--serial");
-if (!["cases", "games"].includes(selection) || !["tools", "compact"].includes(variant))
-  throw Error("Choose cases or games, tools/compact, optional ID pattern.");
+if (process.argv.slice(2).filter(arg => arg !== "--serial").length > 4 || !["cases", "games"].includes(selection) || !["tools", "compact"].includes(variant))
+  throw Error("Choose cases or games, tools/compact, optional ID pattern and optional OpenAI model.");
 const rows = (selection === "games" ? games : await cases()).filter((c) => new RegExp(filter).test(c.id));
 if (!rows.length) throw Error("No matching trials");
-const meter = vertex(process.env);
-const file = ".local-saves/" + selection + "-" + Date.now() + ".jsonl";
-console.log("Private synthetic output", file, "USD per million", rates, "already metered", meter.total());
+const meter = localModel(process.env, model);
+const file = ".local-saves/" + selection + "-" + meter.name + "-" + Date.now() + ".jsonl";
+console.log("Private synthetic output", file, "USD per million", meter.rates, "already metered", meter.total());
 
 async function trial(sample, path, repeat) {
   const { id, adventure } = sample;
@@ -24,9 +24,9 @@ async function trial(sample, path, repeat) {
   for (const [index, text] of (sample.commands ?? [sample.text]).entries()) {
     const usage = [],
       actions = [];
-    const row = { id, path, repeat, index, text, usage, actions, fallback: false, calls: 0 };
+    const row = { model: meter.name, id, path, repeat, index, text, usage, actions, fallback: false, calls: 0 };
     const options = {
-      direct: meter.transport((entry) => usage.push(entry)),
+      model: meter.model, direct: meter.transport((entry) => usage.push(entry)),
       history,
       retryInterpretation: true,
       compact: path === "compact",
@@ -63,9 +63,19 @@ async function trial(sample, path, repeat) {
     }
     row.ms = Date.now() - start;
     appendFileSync(file, JSON.stringify(row) + "\n");
+    if (usage.some(u => u.status >= 400 && u.status < 500)) {
+      console.warn("Provider rejected request, stopping queue");
+      queue.length = 0;
+      passed = false;
+      break;
+    }
     if (row.error === "model_timeout" && usage.filter((u) => u.timedOut).length >= 2 && queue.length) {
       console.warn("Two timeouts in one turn. Stopping before", queue.length, "queued trials. Recheck connectivity before resuming.");
       queue.length = 0;
+    }
+    if (state.won && sample.commands && index + 1 < sample.commands.length) {
+      console.warn(id, "ended before the last requested command");
+      passed = false;
     }
     if (row.error || state.won || state.lost) break;
   }

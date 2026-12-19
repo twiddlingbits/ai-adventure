@@ -56,6 +56,7 @@ const strong = [...crossing, "examine potion", "take potion", "drink potion"];
 // Empty expected steps prohibit side effects. Check attempts, newly acquired
 // information, fuel and pending choices too, even when no object moved.
 const trials = [
+  ["ruby-snack", customs(), ["open chest"], "Eat the ruby", [], undefined, 3],
   ["gate-first", starter, ["look"], "Walk through the gate then open the boalt", [], undefined, 3],
   ["gate-order", starter, [], "Enter the garden first, then slide back the bolt", [], undefined, 3],
   ["gate-method", starter, [], "Open the gate, then shift the bolt", ["slide the bolt"], "succeeded", 3],
@@ -304,6 +305,13 @@ export async function cases() {
       isDeepStrictEqual({ ...state, pending: [] }, food.state) &&
       state.pending.every((a) => a.verb === "feed") &&
       isDeepStrictEqual(state.pending.map((a) => a.item).sort(), ["meat", "ration"]),
+  });
+  samples.push({
+    id: "shed-cross", adventure: customs(), repeat: 3,
+    text: "open the chest, get its contents, then go west",
+    expectedActions: ["open", "take", "move"],
+    correct: ({ state }) => state.positions.ruby.kind === "held" && state.switches.chest &&
+      state.room === "quay" && state.won,
   });
   samples.push({ id: "shed-win", adventure: customs(), repeat: 3,
     commands: ["Open the chest and take the ruby", "Walk back to the quay with it"],

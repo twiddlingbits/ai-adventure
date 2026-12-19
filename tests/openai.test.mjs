@@ -5,7 +5,7 @@ import { callable } from "../backend/ai/callable.ts";
 import { testAdventure as tram } from "../backend/test-adventure.ts";
 import { initialState, play } from "../engine/index.ts";
 
-const model = "gpt-5.4-mini";
+const model = "gpt-6.1-terra";
 const order = "Open the chest and take what's inside.";
 const completed = (...output) => Response.json({ status: "completed", output });
 const call = (call_id, args) => ({
@@ -124,4 +124,50 @@ test("a numbered choice uses one Responses JSON narration request without tools"
   assert.ok(!request.tools?.length);
   assert.match(request.text.format.type, /^json_(object|schema)$/);
   assert.match(JSON.stringify(request.input), /Platform/);
+  assert.match(JSON.stringify(request.input), /JSON/);
+});
+
+test("an explicit OpenAI selection cannot fall through to Vertex or accept another model", async () => {
+  const { localModel } = await import("../scripts/local-model.mjs");
+  for (const choice of ["", "other", "constructor"]) {
+    assert.throws(() => localModel({}, choice), /Unsupported/);
+  }
+  assert.throws(() => localModel({}, model), /credential/);
+});
+
+test("Responses requests use a fixed host, reject redirects and share a metered allowance", async t => {
+  const { localModel } = await import("../scripts/local-model.mjs");
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(join(tmpdir(), "test-responses-"));
+  t.after(() => rm(dir, { force: true, recursive: true }));
+  const request = t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, "https://api.openai.com/v1/responses");
+    assert.equal(init.redirect, "error");
+    assert.equal(init.headers.Authorization, "Bearer test");
+    return Response.json({ model, service_tier: "default", usage: {
+      input_tokens: 1000, input_tokens_details: { cached_tokens: 600, cache_write_tokens: 100 },
+      output_tokens: 10,
+    } });
+  });
+  const env = { OPENAI_API_KEY: "test" };
+  const body = JSON.stringify({ model, store: false, service_tier: "default", max_output_tokens: 128 });
+  const meter = localModel(env, model, dir);
+  try {
+    await assert.rejects(meter.transport()(body.replace(model, "another")), /invalid_reply/);
+    await meter.transport()(body);
+    assert.equal(meter.total(), 505 / 1e6);
+    request.mock.mockImplementation(async () => { throw new Error("network"); });
+    await assert.rejects(meter.transport()(body), /network/);
+  } finally {
+    meter.close();
+  }
+  const restarted = localModel(env, "gpt-6-luna", dir);
+  try {
+    assert.ok(restarted.total() > 505 / 1e6);
+    assert.equal(request.mock.callCount(), 2);
+  } finally {
+    restarted.close();
+  }
 });

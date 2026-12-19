@@ -11,22 +11,20 @@ import starter from "../authoring/templates/starter.json" with { type: "json" };
 import health from "../backend/functions/api/health.ts";
 
 // The default is always offline, even in a shell with a gateway credential.
-const direct = process.argv.includes("--tools") || process.argv.includes("--live");
+const openai = process.argv.includes("--openai");
+const direct = openai || process.argv.includes("--tools") || process.argv.includes("--live");
 // Read a server-only file explicitly. Never put the key in Vite's environment.
-const meter = direct
-  ? (await import("./vertex.mjs")).vertex(
-      parseEnv(readFileSync(new URL("../backend/.env", import.meta.url), "utf8")),
-    )
-  : undefined;
+const env = direct ? parseEnv(readFileSync(new URL("../backend/.env", import.meta.url), "utf8")) : {};
+const model = openai ? process.env.OPENAI_MODEL ?? env.OPENAI_MODEL ?? "gpt-6.1-terra" : undefined;
+const meter = direct ? (await import("./local-model.mjs")).localModel(env, model) : undefined;
 if (meter)
-  console.log("Private Vertex AI play, Priority requested. Local $" + meter.limit + " ledger, USD used:", meter.total());
-const port = Number(process.env.ADVENTURE_PORT ?? (direct ? 5175 : 5173));
+  console.log("Private " + meter.name + " play. Local $" + meter.limit + " ledger, USD used:", meter.total());
+const port = Number(process.env.ADVENTURE_PORT ?? (openai ? 5176 : direct ? 5175 : 5173));
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid local port.");
 const { store, close } = await localDatabase(
-  direct ? ".local-saves/tools" : ".local-saves/offline",
+  openai ? ".local-saves/openai" : direct ? ".local-saves/tools" : ".local-saves/offline",
 );
 const server = await createServer({
-  define: { "import.meta.env.VITE_DIRECT_VERTEX": JSON.stringify(direct) },
   server: {
     host: "127.0.0.1",
     port,
@@ -55,15 +53,19 @@ const server = await createServer({
               origin,
               store,
               mode: meter ? "live" : "local",
-              cookieSuffix: meter ? "_tools" : undefined,
+              provider: openai ? "openai" : meter ? "vertex" : undefined,
+              cookieSuffix: openai ? "_openai" : meter ? "_tools" : undefined,
+              // Loopback play already has a persistent dollar meter and server cap.
+              guestCallLimit: meter ? 400 : undefined,
               maxCalls: meter ? 400 : 80,
               master: (reserve, history, diagnose) =>
                 meter
                   ? callable({
+                      model: meter.model,
                       diagnose,
                       direct: meter.transport(({ elapsedMs, status, tier, timedOut }) => {
                         if (timedOut || elapsedMs >= 7000)
-                          console.info(JSON.stringify({ phase: "vertex", elapsedMs, status, tier, timedOut }));
+                          console.info(JSON.stringify({ phase: meter.name, elapsedMs, status, tier, timedOut }));
                       }),
                       reserve,
                       history,

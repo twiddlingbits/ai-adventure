@@ -421,3 +421,39 @@ test("a reservation storage failure is distinct from model and commit errors", a
   assert.doesNotMatch(JSON.stringify(error), /private storage detail/);
   assert.deepEqual(await c.send(start), before);
 });
+
+test("the catalog tells the player which provider receives their data", async () => {
+  for (const provider of ["openai", "vertex", "turnzero"]) {
+    const { send } = client({ provider });
+    const catalog = await send({ action: "catalog", invite });
+    assert.equal(catalog.provider, provider);
+  }
+});
+
+test("a call cap reached after an action explains the interruption and preserves one receipt", async () => {
+  for (const scope of ["server", "session"]) {
+    let calls = 0;
+    const game = client({
+      maxCalls: scope === "server" ? 1 : 4,
+      guestCallLimit: scope === "session" ? 1 : 2,
+      master: (reserve, history) => callable({
+        reserve, history,
+        direct: async () => {
+          calls++;
+          return modelReply({ functionCall: { name: "attempt_action", args: { verb: "take", target: "token" } } });
+        },
+      }),
+    });
+    await game.run([]);
+    const request = game.command("take the token then head east");
+    const result = await game.send(request);
+    assert.deepEqual(result.scene.inventory, ["Brass token"]);
+    assert.match(result.transcript[0].reply, new RegExp(scope + " reached its model call limit"));
+    assert.deepEqual(await game.send(request), result);
+    const refused = await game.send(game.command("walk east"), 429);
+    assert.match(refused.error, new RegExp(scope));
+    const undo = await game.send(game.command(undefined, "undo"));
+    assert.deepEqual(undo.scene.inventory, []);
+    assert.equal(calls, 1);
+  }
+});

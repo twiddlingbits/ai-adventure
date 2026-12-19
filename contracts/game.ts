@@ -16,6 +16,7 @@ export type GameRequest =
 export type AdventureTheme = "lantern" | "railway";
 
 export interface CatalogView {
+  provider?: "vertex" | "turnzero" | "openai";
   mode: "local" | "live";
   stories: {
     id: string;

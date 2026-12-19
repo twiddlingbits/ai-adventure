@@ -9,6 +9,7 @@
     "docs:preview": "vite preview --outDir ../dist/authoring --host 127.0.0.1 --port 5192 --strictPort",
     "dev": "node scripts/dev.mjs",
     "dev:live": "node scripts/dev.mjs --live",
+    "dev:openai": "node scripts/dev.mjs --openai",
     "dev:tools": "node scripts/dev.mjs --tools",
     "eval:tools": "node --env-file=backend/.env scripts/compare-tools.mjs",
     "check": "tsc --noEmit && tsc -p tsconfig.functions.json --noEmit",

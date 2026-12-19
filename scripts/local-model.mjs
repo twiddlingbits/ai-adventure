@@ -1,0 +1,37 @@
+import { openAIModel, openAITransport } from "../backend/ai/openai.ts";
+import { metered } from "./meter.mjs";
+import { vertex, rates } from "./vertex.mjs";
+
+// Standard short-context USD per million tokens. Automatic caching only.
+// https://developers.openai.com/api/docs/pricing
+const prices = {
+  "gpt-5.4-mini": { input: 0.75, cached: 0.075, output: 4.5 },
+  "gpt-6-luna": { input: 0.1, cached: 0.01, output: 0.5 },
+  "gpt-6.1-terra": { input: 1, cached: 0.05, output: 5 },
+};
+
+export function localModel(env, name, directory = ".local-saves") {
+  if (name === undefined) return { ...vertex(env, directory), rates, name: "gemini-3.8-flash" };
+  const model = openAIModel(name);
+  const price = prices[model];
+  const meter = metered({
+    directory, file: "openai.sqlite", limit: 5,
+    rates: { ...price, input: price.input * 2.5 },
+    send: openAITransport(env.OPENAI_API_KEY),
+    maxTokens: b => b.model === model && b.service_tier === "default" && b.store === false
+      ? b.max_output_tokens : undefined,
+    receipt({ usage, model: served, service_tier: tier }) {
+      const input = usage?.input_tokens, output = usage?.output_tokens;
+      const details = usage?.input_tokens_details;
+      const cached = details?.cached_tokens ?? 0, writes = details?.cache_write_tokens ?? 0;
+      const long = details?.cache_write_tokens_details?.ttl_12h_tokens ?? 0;
+      if (tier !== "default" || !(served === model || served?.startsWith(model + "-")) ||
+          ![input, output, cached, writes, long].every(n => Number.isSafeInteger(n) && n >= 0) ||
+          !input || cached + writes > input || long > writes) return;
+      const micros = Math.ceil((input - cached + 0.25 * writes + 1.25 * long) * price.input +
+        cached * price.cached + output * price.output);
+      return { micros, input, output, cached, writes, tier, model: served };
+    },
+  });
+  return { ...meter, rates: price, name: model, model };
+}

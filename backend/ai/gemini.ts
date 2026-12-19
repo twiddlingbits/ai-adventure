@@ -1,3 +1,4 @@
+import { responsesBody, readResponses, type Model } from "./openai.ts";
 import { TurnError } from "../failure.ts";
 import type { GameMaster } from "../../engine/index.ts";
 import { narrationBriefing, serializePrompt } from "./briefing.ts";
@@ -21,6 +22,7 @@ const wholeReply =
 
 export type Direct = (body: string, signal: AbortSignal) => Promise<Response>;
 export interface Options {
+  model?: Model;
   retryInterpretation?: boolean;
   presentation?: GameMaster["presentation"];
   onFallback?: () => void;
@@ -57,20 +59,29 @@ export function shortcutNarration(
         ("steps" in facts && facts.steps
           ? "\nThe ordered steps are the complete record of what took place. Describe them in order, including every exact literal. Combine a method and its inspection into one observation, giving priority to what that method revealed. Outcome refers to the final attempt only. Preserve earlier successes. Anything in unattempted never happened. Show where events stopped naturally through the obstacle, position or object still in hand. Never quote a skipped command, speak as an assistant, invent hesitation or imply a queued action. The scene is the final location."
           : "");
-      const body = JSON.stringify({
-        systemInstruction: { parts: [{ text: narration }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          // The provider counts internal reasoning against the output cap, too.
-          maxOutputTokens: 768,
-          thinkingConfig: { thinkingLevel: "LOW" },
-          responseMimeType: "application/json",
-        },
-      });
+      const body = options.model
+        ? responsesBody(options.model, narration, [{ role: "user", content: "Respond in JSON.\n" + prompt }], [], true)
+        : JSON.stringify({
+            systemInstruction: { parts: [{ text: narration }] },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              // The provider counts internal reasoning against the output cap, too.
+              maxOutputTokens: 768,
+              thinkingConfig: { thinkingLevel: "LOW" },
+              responseMimeType: "application/json",
+            },
+          });
       try {
         const response = await options.direct(body, signal);
         if (!response.ok) throw new TurnError("gateway");
         const data = await response.json();
+        if (options.model) {
+          const { parts } = readResponses(data);
+          if (parts.some(p => p.functionCall)) throw new TurnError("invalid_reply");
+          options.observe?.({ phase: "narrate", served: data.model ?? "unreported", ms: Date.now() - start,
+            input: data.usage?.input_tokens ?? 0, output: data.usage?.output_tokens ?? 0 });
+          return JSON.parse(parts.map(p => p.text).join(""));
+        }
         const candidate = data.candidates?.[0];
         const usage = data.usageMetadata;
         options.observe?.({

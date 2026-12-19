@@ -1,0 +1,44 @@
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { TurnError } from "../backend/failure.ts";
+
+export function metered({ directory, file, limit, rates, send, receipt, maxTokens }) {
+  mkdirSync(directory, { recursive: true });
+  // One persistent microdollar ledger shared across local processes. A crash,
+  // timeout or missing receipt leaves the full reservation charged.
+  const db = new DatabaseSync(join(directory, file));
+  db.exec(
+    "PRAGMA busy_timeout=2000; CREATE TABLE IF NOT EXISTS meter(id INTEGER PRIMARY KEY, spent INTEGER); INSERT OR IGNORE INTO meter VALUES(1,0)",
+  );
+  const charge = db.prepare("UPDATE meter SET spent=spent+? WHERE id=1 AND spent+? <= ?");
+  const total = () => db.prepare("SELECT spent FROM meter WHERE id=1").get().spent / 1e6;
+  function transport(record = () => {}) {
+    return async (body, signal) => {
+      const bytes = Buffer.byteLength(body);
+      const max = maxTokens(JSON.parse(body));
+      if (bytes > 80000 || !Number.isInteger(max) || max < 1 || max > 1024)
+        throw new TurnError("invalid_reply");
+      // Conservative text-only ceiling, including allowance for wire framing.
+      const hold = Math.ceil((bytes + 2048) * rates.input + max * rates.output);
+      if (!charge.run(hold, hold, Math.floor(limit * 1e6)).changes) throw new TurnError("gateway");
+      const entry = { micros: hold, bytes, reserved: true };
+      const start = performance.now();
+      try {
+        const response = await send(body, signal);
+        entry.status = response.status;
+        if (response.ok) {
+          const result = receipt(await response.clone().json());
+          if (result && Number.isSafeInteger(result.micros) && result.micros >= 0) {
+            db.prepare("UPDATE meter SET spent=spent+? WHERE id=1").run(result.micros - hold);
+            Object.assign(entry, result, { reserved: false });
+          }
+        }
+        return response;
+      } finally {
+        record({ ...entry, elapsedMs: Math.round(performance.now() - start), timedOut: signal?.aborted });
+      }
+    };
+  }
+  return { transport, total, limit, close: () => db.close() };
+}

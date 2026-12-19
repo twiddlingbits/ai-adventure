@@ -1,5 +1,6 @@
 import { privateStories } from "../../private-stories.ts";
 import { gameHandler, type Session } from "../../game.ts";
+import { openAIModels, openAITransport } from "../../ai/openai.ts";
 import { callable } from "../../ai/callable.ts";
 import { postgresStore } from "../../storage/postgres.ts";
 
@@ -9,6 +10,9 @@ export default {
   async fetch(request: Request) {
     if (new URL(request.url).pathname !== "/api/game") return new Response(null, { status: 404 });
     const {
+      GAME_MASTER_PROVIDER = "turnzero",
+      OPENAI_MODEL = "gpt-6.1-terra",
+      OPENAI_API_KEY,
       APP_PUBLIC_HOST,
       APP_DATABASE_URL,
       APP_ENVIRONMENT,
@@ -20,15 +24,17 @@ export default {
       TRAM_CALL_LIMIT,
     } = process.env;
     const gateway = TURNZERO_CLOUD_GATEWAY_URL || TURNZERO_CLOUD_API;
+    const openai = GAME_MASTER_PROVIDER === "openai";
+    const model = openAIModels.find(name => name === OPENAI_MODEL);
     const cap = Number(TRAM_CALL_LIMIT);
     if (
       APP_ENVIRONMENT !== "development" ||
       !APP_PUBLIC_HOST ||
       !APP_DATABASE_URL ||
       TRAM_CALLABLE_ENABLED !== "true" ||
-      !gateway ||
-      !gateway.startsWith("https://") ||
-      !TURNZERO_CLOUD_APP_TOKEN ||
+      (openai
+        ? !model || !OPENAI_API_KEY?.trim()
+        : GAME_MASTER_PROVIDER !== "turnzero" || !gateway?.startsWith("https://") || !TURNZERO_CLOUD_APP_TOKEN) ||
       !TRAM_INVITE ||
       TRAM_INVITE.length < 24 ||
       !Number.isSafeInteger(cap) ||
@@ -41,6 +47,8 @@ export default {
       adventures: privateStories,
       store: postgresStore<Session>(APP_DATABASE_URL),
       mode: "live",
+      provider: openai ? "openai" : "turnzero",
+      cookieSuffix: openai ? "_openai" : undefined,
       origin: "https://" + APP_PUBLIC_HOST,
       invitation: TRAM_INVITE,
       maxCalls: cap,
@@ -50,7 +58,8 @@ export default {
           history,
           reserve,
           retryInterpretation: true,
-          direct: (body, signal) =>
+          model: openai ? model : undefined,
+          direct: openai ? openAITransport(OPENAI_API_KEY!) : (body, signal) =>
             fetch(new URL("/egress/v0/ai-allowance/v1beta/models/gemini-3.8-flash:generateContent", gateway), {
               method: "POST",
               redirect: "error",

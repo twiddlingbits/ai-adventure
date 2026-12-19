@@ -61,7 +61,7 @@ test("the private build selects only the four server-side definitions and exclud
     if (f.isFile())
       assert.doesNotMatch(
         await readFile(resolve(f.parentPath, f.name), "utf8"),
-        /One fare\. Two rings\.|the-last-tram|customs-shed|the red jewel is cut|toll-bridge|one dose\. lift a ton|the-hollow-that-answers|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN/i,
+        /One fare\. Two rings\.|the-last-tram|customs-shed|the red jewel is cut|toll-bridge|one dose\. lift a ton|the-hollow-that-answers|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN|OPENAI_API_KEY|api\.openai\.com/i,
       );
   }
 });

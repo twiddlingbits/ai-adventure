@@ -1,3 +1,4 @@
+import { responsesBody, readResponses } from "./openai.ts";
 import { rejectedCall, type Diagnose } from "./diagnostic.ts";
 import { standardVerbs, type Briefing, type Evidence, type GameMaster } from "../../engine/index.ts";
 import { TurnError } from "../failure.ts";
@@ -9,9 +10,9 @@ const instructions =
 If a visible action has argument answer, a single offered guess (even “Is it a ...?” in response to a riddle) is an attempt. Copy only the player’s answer verbatim, preserving capitals, spelling and leading zeros. Never solve it, correct it, infer it or select from a list. Discussion, quotations and alternatives are not attempts.
 Before calling any action, decide whether the player wants to know something or actually wants to act NOW. "Could I unlock it and go in?", "Can I climb that?" and "What if I pull the handle?" ask about possibilities. Answer from visible facts without acting, even if an action is possible. "Please unlock it and go in" and "I climb it" request action. If unsure, ask instead of acting. Quoted commands, alternatives, more than THREE actions or a game control mixed with physical actions authorize no effects. Ask for a shorter order or a choice. For a hint or solution request alone call game_control hint. Never solve a puzzle or volunteer requirements.
 Choose ONE call per response. Keep explicit order even if it makes the plan fail. If the FIRST requested step is blocked, attempt it and STOP. Never perform a later step first to make an earlier one possible. Crossing before opening a barrier must leave it shut and the player on the starting side. Each new briefing replaces the previous scene. Resolve references anew. When stop is present, give the final reply immediately. Otherwise check the original order after each success. Before narrating, carry out any remaining requested steps with the updated choices, even if the target was hidden at the start. If several match, ask which one. Never include tool plans or commentary.
-An order to use a specific item authorizes picking it up. If a supported action needs possession and one clear portable item is present but not held, call take on it FIRST, without asking permission. Even if the action is marked unavailable, check again after pickup and finish the request. For example, drink from a visible bottle means take it then drink. Never acquire a different prerequisite, consume something to solve another task, act on a question or override an explicit restriction. Ask if the item is ambiguous. If source is reachable the action handles the object directly unless the player explicitly requested pickup first.
+Only a supported use of a specific item authorizes an implicit pickup. Never pick up an item just to refuse an unsupported act. If a supported action needs possession and one clear portable item is present but not held, call take on it FIRST, without asking permission. Even if the action is marked unavailable, check again after pickup and finish the request. For example, drink from a visible bottle means take it then drink. Never acquire a different prerequisite, consume something to solve another task, act on a question or override an explicit restriction. Ask if the item is ambiguous. If source is reachable the action handles the object directly unless the player explicitly requested pickup first.
 Use inspect only for missing public information. Answer ordinary questions from complete facts. Check whether a verb represents the player's actual intent. If no verb fits, stop and respond without a call. Never choose a nearby verb, recipient or effect. Lending is different from dropping.
-For an unsupported act or a no_action result, describe the observable unchanged situation in one short sentence. Leave the reason unstated. Avoid new properties, motives, clues or rules. If no interaction covers a remark, joke or negotiation, answer in character without a tool. Speech alone is not examination and cannot grant passage or establish a deal.
+For an unsupported act or a no_action result, respond directly to the attempted idea in the world's voice. A brief playful observation about why it won't work is welcome when obvious from ordinary experience. Simply restating where the object is misses the point. Keep the real position clear without inventing an action, property, motive, clue or rule. If no interaction covers a remark, joke or negotiation, answer in character without a tool. Speech alone is not examination and cannot grant passage or establish a deal.
 For a supported attempt use attempt_action even when blocked, unavailable or remote. This includes player-directed examination, reading, listening that reveals evidence, movement and waiting. An unavailable action can have consequences. Only freeRefusals permit answering a missing prerequisite directly, and only with complete inventory evidence. Never infer success or a hidden fact. An unidentified item stays unidentified.
 Use current IDs. For take, always supply target, for example {"verb":"take","target":"cup"}. For move, target only a currently listed route. When the way is blocked and no route fits, call {"verb":"move"} with NO target. Explain the visible obstacle after the ruling. For a custom transfer use exactly three fields: verb, target (recipient) and item (object), even on the ground. Use the listed verb for every method covered by its meaning. For a remote action omit the absent target. For an unmatched reference omit the ID and give description. Only generic drop uses dropMethod and destination. Use drop and here only for a local drop. Preserve throw/send and use unknown for an unlisted destination.
 Interpret ordinary typos. A method and its purpose can be ONE interaction, e.g. holding a page to light to inspect faint details. Distinguish this from a following independent action. Use examine for a simple inspection. A list of short and long sounds is ONE performance, even with conjunctions. Supply beats in order, expanding repetitions, including homophones. Never guess missing beats. For a count supply the number of repetitions requested now, default 1. Never combine separate imperatives into a count. For “tap and tap” request count 1, wait for the result and then request count 1 again if allowed. “Tap twice” is a single call with count 2.
@@ -183,6 +184,7 @@ export function callable(settings: Settings): GameMaster {
         settings.history,
       );
       const contents: Content[] = [{ role: "user", parts: [{ text: prompt }] }];
+      const input: unknown[] = [{ role: "user", content: prompt }];
       const accepted = new Map<string, { signature: string; evidence: Evidence }>();
       let latest: Evidence = { briefing, remaining: { actions: 3, reads: 2 } };
       let retried = false;
@@ -194,7 +196,7 @@ export function callable(settings: Settings): GameMaster {
           recovery: Parameters<Diagnose>[0]["recovery"] = acceptedActions || latest.result ? "fallback" : "rejected") =>
           settings.diagnose?.({ ...detail, modelRequest: attempt, acceptedActions, recovery });
         const tools = final ? [] : declarations(latest.briefing, !!settings.compact, latest.remaining.reads);
-        const body = JSON.stringify({
+        const body = settings.model ? responsesBody(settings.model, instructions, input, tools) : JSON.stringify({
           systemInstruction: { parts: [{ text: instructions }] },
           contents,
           ...(!final && { tools: [{ functionDeclarations: tools }] }),
@@ -214,41 +216,47 @@ export function callable(settings: Settings): GameMaster {
           const response = await settings.direct(body, signal);
           if (!response.ok) throw new TurnError("gateway");
           const data = await response.json();
-          const candidate = data.candidates?.[0];
-          const usage = data.usageMetadata;
-          settings.observe?.({
-            phase: "conversation",
-            served: data.modelVersion ?? "unreported",
-            ms: Date.now() - start,
-            input: usage?.promptTokenCount ?? 0,
-            output: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
-          });
-          if (
-            data.promptFeedback?.blockReason ||
-            ["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"].includes(
-              candidate?.finishReason,
+          if (settings.model) {
+            turn = readResponses(data);
+            settings.observe?.({ phase: "conversation", served: data.model ?? "unreported", ms: Date.now() - start,
+              input: data.usage?.input_tokens ?? 0, output: data.usage?.output_tokens ?? 0 });
+          } else {
+            const candidate = data.candidates?.[0];
+            const usage = data.usageMetadata;
+            settings.observe?.({
+              phase: "conversation",
+              served: data.modelVersion ?? "unreported",
+              ms: Date.now() - start,
+              input: usage?.promptTokenCount ?? 0,
+              output: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
+            });
+            if (
+              data.promptFeedback?.blockReason ||
+              ["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"].includes(
+                candidate?.finishReason,
+              )
             )
-          )
-            throw new TurnError("provider_refusal");
-          if (candidate?.finishReason === "MAX_TOKENS") throw new TurnError("reply_truncated");
-          if (
-            candidate?.finishReason !== "STOP" ||
-            candidate.content?.role !== "model" ||
-            !Array.isArray(candidate.content.parts)
-          )
-            invalid();
-          turn = candidate.content;
-          if (
-            turn.parts.some(
-              (p) =>
-                !fields(p) ||
-                (p.text !== undefined && typeof p.text !== "string") ||
-                (p.thought !== undefined && typeof p.thought !== "boolean") ||
-                (p.functionCall !== undefined &&
-                  (!fields(p.functionCall) || p.thought || p.text !== undefined)),
+              throw new TurnError("provider_refusal");
+            if (candidate?.finishReason === "MAX_TOKENS") throw new TurnError("reply_truncated");
+            if (
+              candidate?.finishReason !== "STOP" ||
+              candidate.content?.role !== "model" ||
+              !Array.isArray(candidate.content.parts)
             )
-          )
-            invalid();
+              invalid();
+            turn = candidate.content;
+            if (
+              turn.parts.some(
+                (p) =>
+                  !fields(p) ||
+                  (p.text !== undefined && typeof p.text !== "string") ||
+                  (p.thought !== undefined && typeof p.thought !== "boolean") ||
+                  (p.functionCall !== undefined &&
+                    (!fields(p.functionCall) || p.thought || p.text !== undefined)),
+              )
+            )
+              invalid();
+          }
         } catch (error) {
           const failure =
             error instanceof TurnError
@@ -318,9 +326,16 @@ export function callable(settings: Settings): GameMaster {
         }
         // The engine owns both control prompts and the authored loss text.
         if (latest.stop === "control" || latest.stop === "loss") return "";
-        // Send the original model turn back verbatim, including opaque signatures,
-        // interleaved text and any provider metadata on non-call parts.
         const response = previous ? duplicateFeedback(evidence, latest) : feedback(evidence);
+        if (settings.model) {
+          // With reasoning off the only continuation is the checked function
+          // exchange. Echo no speculative assistant prose or provider IDs.
+          input.push({ type: "function_call", call_id: call.id, name: call.name,
+            arguments: JSON.stringify(call.args) },
+            { type: "function_call_output", call_id: call.id, output: JSON.stringify(response) });
+          continue;
+        }
+        // Preserve Gemini's original model turn including opaque signatures.
         contents.push(turn, {
           role: "user",
           parts: [

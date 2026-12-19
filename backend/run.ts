@@ -10,6 +10,7 @@ type Entry = Turn & {
   revision: number;
   location: string;
   event?: Event;
+  pause?: string;
 };
 
 // Each bookmark owns its bounded slice of history. Long stretches of questions
@@ -120,7 +121,9 @@ export function view(adventure: Adventure, run: Run, receipt?: Receipt): Omit<Ga
     opening: scene(adventure, initialState(adventure)).description,
     scene: current,
     offset: run.offset + Math.max(0, active.length - windowSize),
-    transcript: active.slice(-windowSize).map(({ input, reply }) => ({ input, reply })),
+    transcript: active.slice(-windowSize).map(({ input, reply, pause }) => ({
+      input, reply: pause ? reply + " " + pause + " Only the actions described above were saved." : reply,
+    })),
   };
 }
 
@@ -189,7 +192,7 @@ export function rewind(adventure: Adventure, run: Run, command: Command) {
   }, command);
 }
 
-export function advance(adventure: Adventure, run: Run, command: Command, result: Result) {
+export function advance(adventure: Adventure, run: Run, command: Command, result: Result, pause?: string) {
   const { state, history, offset } = run;
   // "Pull the lever and tap" may ask for the rhythm, without numbered
   // choices. Only an answer to that action belongs to the original undo.
@@ -211,6 +214,7 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
     revision,
     input: command.text,
     reply: result.reply,
+    ...(pause && { pause }),
     location: state.room,
     event: result.event,
   };

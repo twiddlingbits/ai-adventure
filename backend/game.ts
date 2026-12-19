@@ -29,10 +29,12 @@ interface Settings {
   now?: () => number;
   origin: string;
   mode: "local" | "live";
-  cookieSuffix?: "_tools";
+  provider?: CatalogView["provider"];
+  cookieSuffix?: "_tools" | "_openai";
   invitation?: string;
   master: (reserve: () => Promise<void>, history: Turn[], diagnose: Diagnose) => GameMaster;
   maxCalls?: number;
+  guestCallLimit?: number;
 }
 
 class Failure extends Error {
@@ -49,7 +51,6 @@ class Failure extends Error {
 
 const conflict = () => new Failure(409, "This game has changed. Refresh to see the latest turn.");
 const busy = () => new Failure(503, "The game is busy. Please retry this turn.");
-const unavailable = () => new Failure(429, "The model call limit has been reached. Live play is paused.");
 
 function name(value: unknown) {
   if (value === undefined || value === "") return;
@@ -181,17 +182,32 @@ async function submit(settings: Settings, key: string, command: Command) {
     return run;
   }
 
+  let pause: string | undefined;
+  const unavailable = (scope: "session" | "server") => {
+    diagnostic("reservation", scope + "_call_limit");
+    pause = scope === "session" ? "This session reached its model call limit." : "The server reached its model call limit.";
+    return new Failure(429, pause + " Live play is paused.");
+  };
   const reserve = async () => {
     const cap = settings.maxCalls ?? 0;
-    if (cap <= 0) throw unavailable();
+    if (cap <= 0) throw unavailable("server");
     try {
       await store.update(key, (session) => {
         pending(session);
         if (!session) throw conflict();
-        if (session.calls >= 100) throw unavailable();
+        if (session.calls >= (settings.guestCallLimit ?? 100)) throw unavailable("session");
         return { value: { ...session, calls: session.calls + 1 }, result: null };
       });
-      if (!(await store.reserveCall(cap))) throw unavailable();
+      if (!(await store.reserveCall(cap))) {
+        // Only unwind a definitive rejection. An uncertain reservation
+        // stays charged, just like a network call without a receipt.
+        await store.update(key, session => {
+          pending(session);
+          const guest = active(session);
+          return { value: { ...guest, calls: guest.calls - 1 }, result: null };
+        });
+        throw unavailable("server");
+      }
     } catch (error) {
       if (error instanceof Failure) throw error;
       diagnostic("reservation", "storage");
@@ -226,7 +242,7 @@ async function submit(settings: Settings, key: string, command: Command) {
     return await store.update(key, (value) => {
       const guest = active(value);
       const run = pending(guest);
-      const next = advance(adventure, run, command, turn);
+      const next = advance(adventure, run, command, turn, pause);
       guest.runs[guest.runs.indexOf(run)] = next;
       guest.touched = now();
       return { value: guest, result: view(adventure, next) };
@@ -340,7 +356,7 @@ export function gameHandler(settings: Settings) {
                 saved,
               };
             });
-            return { stories };
+            return { stories, provider: settings.provider };
           }
           const adventure = adventures.find((a) => a.id === (body.storyId ?? adventures[0].id));
           if (!adventure) throw new Failure(404, "Adventure unavailable.");
