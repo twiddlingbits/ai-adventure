@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import starter from '../../authoring/templates/starter.json' with { type: 'json' };
+import tram from '../../adventures/test/the-last-tram/adventure.json' with { type: 'json' };
+import cave from '../../adventures/catalog/the-hollow-that-answers/adventure.json' with { type: 'json' };
+import cinema from '../../adventures/test/cat-cinema/adventure.json' with { type: 'json' };
+import { initialState, play, scriptedGM, type Adventure } from '../index.ts';
+
+function malformed(
+  source: object,
+  edit: (draft: Adventure) => void,
+  diagnostic: RegExp,
+) {
+  const draft = structuredClone(source) as Adventure;
+  edit(draft);
+  assert.throws(() => initialState(draft), diagnostic);
+}
+
+test('a string switch is diagnosed at its declaration before room conditions', async () => {
+  malformed(starter, (draft) => {
+    Object.assign(draft.objects.find((object) => object.id === 'gate')!, { switch: 'false' });
+  }, /objects\.gate\.switch: expected a boolean such as false/);
+  const corrected = structuredClone(starter) as Adventure;
+  const opened = await play(corrected, initialState(corrected), 'open gate', scriptedGM);
+  const through = await play(corrected, opened.state, 'south', scriptedGM);
+  assert.equal(through.state.room, 'garden');
+});
+
+test('an empty or mixed condition names the list entry and explains the list syntax', () => {
+  for (const invalid of [{}, { not: true }, { switched: 'gate', held: 'kite' }]) {
+    malformed(starter, (draft) => {
+      Object.assign(draft.rooms[0].details[0], { if: [invalid] });
+    }, /rooms\.dunes\.details\[0\]\.if\[0\]: expected one test.*optional not.*separate list entries/);
+  }
+});
+
+test('a cue is a single detail with its own text and condition paths', () => {
+  malformed(tram, (draft) => {
+    draft.objects.find((object) => object.id === 'bell')!.cue!.text = ' ';
+  }, /objects\.bell\.cue\.text: expected non-empty text/);
+  malformed(tram, (draft) => {
+    Object.assign(draft.objects.find((object) => object.id === 'bell')!.cue!, { if: [{}] });
+  }, /objects\.bell\.cue\.if\[0\]: expected one test/);
+});
+
+test('missing and malformed effects are diagnosed before encounter and score references', () => {
+  const perform = (draft: Adventure) => draft.interactions.find(({ id }) => id === 'perform')!;
+  const ending = (draft: Adventure) => draft.interactions.find(({ effect }) => effect.type === 'finish')!;
+  const cases: [(draft: Adventure) => void, RegExp][] = [
+    [(draft) => { Reflect.deleteProperty(perform(draft), 'effect'); }, /interactions\.perform\.effect: required effect object/],
+    [(draft) => { Object.assign(perform(draft), { effect: "switch" }); }, /interactions\.perform\.effect: expected an object/],
+    [(draft) => { Object.assign(perform(draft), { effect: [] }); }, /interactions\.perform\.effect: expected an object/],
+    [(draft) => { Object.assign(perform(draft), { effect: {} }); }, /interactions\.perform\.effect\.type: required effect type/],
+    [(draft) => { Object.assign(perform(draft), { effect: { tyep: 'switch' } }); }, /interactions\.perform\.effect\.type: required effect type/],
+    [(draft) => { Object.assign(perform(draft), { effect: { type: 7 } }); }, /interactions\.perform\.effect\.type: expected/],
+    [(draft) => { Object.assign(perform(draft), { effect: { type: "swich" } }); }, /interactions\.perform\.effect\.type: unsupported effect/],
+    [(draft) => { Reflect.deleteProperty(perform(draft), 'target'); }, /interactions\.perform\.target: required object ID/],
+    [(draft) => { Reflect.deleteProperty(draft.objects.find(({ id }) => id === 'cricket')!, 'room'); },
+      /objects\.cricket: expected one initial placement.*room.*inside/],
+  ];
+  for (const [edit, diagnostic] of cases) malformed(cave, edit, diagnostic);
+  malformed(cave, (draft) => {
+    const finish = ending(draft);
+    assert.ok(finish);
+    Reflect.deleteProperty(finish, 'effect');
+  }, /interactions\.[^.]+\.effect: required effect object/);
+});
+
+test('references, unknown fields and non-list values point to the faulty author declaration', () => {
+  malformed(cinema, (draft) => {
+    draft.interactions.find(({ id }) => id === 'unlock')!.target = 'keyapd';
+  }, /interactions\.unlock\.target: unknown object ID.*use an ID from objects/i);
+  malformed(cinema, (draft) => {
+    Object.assign(draft.objects.find(({ id }) => id === 'keypad')!, { examinaton: 'Four windows.' });
+  }, /objects\.keypad\.examinaton: unknown field/);
+  malformed(cinema, (draft) => { Object.assign(draft, { interactions: {} }); },
+    /interactions: expected a list written as a JSON array/);
+});

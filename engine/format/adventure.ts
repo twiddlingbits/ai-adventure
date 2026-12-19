@@ -183,9 +183,14 @@ function check(ok: unknown, path: string, reason: string): asserts ok {
   if (!ok) throw new Error(`Invalid adventure at ${path}: ${reason}.`);
 }
 
-function fields(value: unknown, path: string, names: string) {
+function record(value: unknown, path: string) {
   check(value && typeof value === 'object' && !Array.isArray(value), path, 'expected an object');
-  for (const key of Object.keys(value)) check(names.split(' ').includes(key), path + '.' + key, 'unknown field');
+  return value;
+}
+
+function fields(value: unknown, path: string, names: string) {
+  for (const key of Object.keys(record(value, path)))
+    check(names.split(' ').includes(key), path + '.' + key, 'unknown field');
 }
 
 function text(value: unknown, path: string, limit = 500) {
@@ -209,7 +214,7 @@ function validateWarning(value: Warning, path: string, threshold = false) {
 }
 
 function list<T>(value: T[], path: string): T[] {
-  check(Array.isArray(value), path, 'expected a list');
+  check(Array.isArray(value), path, 'expected a list written as a JSON array');
   return value;
 }
 
@@ -266,6 +271,26 @@ export function validateAdventure(a: Adventure): void {
   const objects = index(a.objects, 'objects');
   const counters = index(a.counters, 'counters');
   const actions = index(a.interactions, 'interactions');
+  // Check object declarations before scenery or other rules rely on these facts.
+  for (const obj of objects.values()) {
+    const path = 'objects.' + obj.id;
+    fields(
+      obj,
+      path,
+      'id name aliases room inside container portable seat switch supply light touch inventory take initialDescription examination status possibility cue clue fact guidance',
+    );
+    check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
+    if (obj.switch !== undefined)
+      check(typeof obj.switch === 'boolean', path + '.switch', 'expected a boolean such as false without quotes');
+    check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
+    check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
+    check(!obj.seat || !obj.portable, path + '.seat', 'expected a fixed seat');
+    check(
+      (obj.room !== undefined) !== (obj.inside !== undefined),
+      path,
+      'expected one initial placement using room or inside',
+    );
+  }
   const discoveries = new Set([
     ...a.objects.filter((o) => o.clue || o.fact).map((o) => o.id),
     ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.id)),
@@ -286,8 +311,14 @@ export function validateAdventure(a: Adventure): void {
     );
   }
   const placements: { item: string; container: string; path: string }[] = [];
+  const tests = ['inside', 'stored', 'complete', 'partial', 'near', 'known', 'switched', 'held', 'lost'];
   function condition(c: Condition, path: string) {
-    fields(c, path, 'inside container stored complete partial near known switched held lost not');
+    fields(c, path, [...tests, 'container', 'not'].join(' '));
+    check(
+      tests.filter((key) => Object.hasOwn(c, key)).length === 1,
+      path,
+      'expected one test with optional not. Put multiple tests in separate list entries such as [{"held":"key"},{"switched":"gate"}]',
+    );
     check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
     if ('inside' in c) {
       fields(c, path, 'inside container not');
@@ -332,13 +363,13 @@ export function validateAdventure(a: Adventure): void {
       text(rule.otherwise, here + '.otherwise');
     });
   }
+  function detail(entry: Detail, path: string) {
+    fields(entry, path, 'if text');
+    text(entry.text, path + '.text');
+    if (entry.if !== undefined) conditions(entry.if, path + '.if');
+  }
   function details(entries: Detail[], path: string) {
-    list(entries, path).forEach((entry, i) => {
-      const here = `${path}[${i}]`;
-      fields(entry, here, 'if text');
-      text(entry.text, here + '.text');
-      if (entry.if !== undefined) conditions(entry.if, here + '.if');
-    });
+    list(entries, path).forEach((entry, i) => detail(entry, `${path}[${i}]`));
   }
   if (a.encounter !== undefined) {
     const e = a.encounter;
@@ -348,16 +379,6 @@ export function validateAdventure(a: Adventure): void {
       rooms.has(e.distraction) && e.distraction !== e.home,
       'encounter.distraction',
       'expected a different room',
-    );
-    const recall = actions.get(e.returnsOn);
-    const target = recall && objects.get(recall.target);
-    check(
-      target &&
-        !target.portable &&
-        target.room !== e.home &&
-        !['discover', 'finish', 'divert'].includes(recall.effect?.type),
-      'encounter.returnsOn',
-      'expected a physical interaction on a fixed object outside the encounter home',
     );
     conditions(e.noisy, 'encounter.noisy');
     check(
@@ -373,23 +394,6 @@ export function validateAdventure(a: Adventure): void {
       Number.isSafeInteger(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER / 2,
       path,
       'expected positive points',
-    );
-  }
-  if (a.quest !== undefined) {
-    const q = a.quest;
-    fields(q, 'quest', 'title room item objective points ending');
-    for (const key of ['title', 'objective', 'ending'] as const) text(q[key], 'quest.' + key);
-    check(rooms.has(q.room) && q.room !== a.startRoom, 'quest.room', 'expected a room beyond the start');
-    const item = objects.get(q.item);
-    const parent = item?.inside ? objects.get(item.inside) : undefined;
-    check(item?.portable && (item.room ?? parent?.room) === q.room, 'quest.item', 'expected a portable item in the side room');
-    check(parent?.container?.access !== 'never', 'quest.item', 'the prize must be retrievable from its container');
-    points(q.points, 'quest.points');
-    check(
-      a.rooms.some((room) => room.finish?.points !== undefined) ||
-        a.interactions.some(({ effect }) => effect?.type === 'finish' && effect.points !== undefined),
-      'quest',
-      'expected a scored return',
     );
   }
   if (a.hints !== undefined) {
@@ -442,14 +446,7 @@ export function validateAdventure(a: Adventure): void {
   }
   for (const obj of objects.values()) {
     const path = 'objects.' + obj.id;
-    fields(
-      obj,
-      path,
-      'id name aliases room inside container portable seat switch supply light touch inventory take initialDescription examination status possibility cue clue fact guidance',
-    );
-    check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
     guidance(obj, path);
-    if (obj.switch !== undefined) check(typeof obj.switch === 'boolean', path + '.switch', 'expected boolean');
     if (obj.supply !== undefined) {
       const supply = obj.supply;
       const here = path + '.supply';
@@ -487,9 +484,6 @@ export function validateAdventure(a: Adventure): void {
       check(obj.portable, path + '.take', 'expected a portable item');
       requirements(obj.take, path + '.take');
     }
-    check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
-    check(!obj.seat || !obj.portable, path + '.seat', 'expected a fixed seat');
-    check((obj.room !== undefined) !== (obj.inside !== undefined), path, 'expected one initial placement');
     if (obj.room !== undefined)
       check(rooms.has(obj.room), path + '.room', 'unknown initial placement');
     if (obj.inside !== undefined) {
@@ -519,7 +513,6 @@ export function validateAdventure(a: Adventure): void {
         'expected open or never',
       );
     }
-    check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
     aliases(obj, path);
     text(obj.name, path + '.name');
     text(obj.examination, path + '.examination');
@@ -527,22 +520,28 @@ export function validateAdventure(a: Adventure): void {
       if (obj[key] !== undefined) text(obj[key], path + '.' + key);
     for (const key of ['status', 'possibility', 'inventory'] as const)
       if (obj[key] !== undefined) details(obj[key], path + '.' + key);
-    if (obj.cue !== undefined) details([obj.cue], path + '.cue');
+    if (obj.cue !== undefined) detail(obj.cue, path + '.cue');
   }
   for (const action of actions.values()) {
     const path = 'interactions.' + action.id;
     fields(action, path, 'id label target meaning aliases remote requires effect guidance cost');
+    const effect = action.effect;
+    const here = path + '.effect';
+    check(effect !== undefined, here, 'required effect object with a type');
+    record(effect, here);
+    check(effect.type !== undefined, here + '.type', 'required effect type such as "switch"');
+    check(typeof effect.type === 'string' && effect.type.trim(), here + '.type', 'expected an effect type such as "switch"');
+    check(action.target !== undefined, path + '.target', 'required object ID');
+    id(action.target, path + '.target');
+    check(objects.has(action.target), path + '.target', 'unknown object ID. Use an ID from objects');
     check(action.cost === undefined || action.cost === 0 || action.cost === 1, path + '.cost', 'expected 0 or 1');
     if (action.remote !== undefined) text(action.remote, path + '.remote');
     guidance(action, path);
     check(!standard.some((verb) => verb === action.id), path, 'reserved action ID');
-    check(objects.has(action.target), path + '.target', 'unknown object');
     aliases(action, path);
     for (const key of ['label', 'meaning'] as const) text(action[key], path + '.' + key);
     requirements(action.requires, path + '.requires');
-    const effect = action.effect;
-    const here = path + '.effect';
-    switch (effect?.type) {
+    switch (effect.type) {
       case 'divert': {
         fields(effect, here, 'type success');
         const target = objects.get(action.target)!;
@@ -724,8 +723,39 @@ export function validateAdventure(a: Adventure): void {
         text(effect.ending, here + '.ending');
         break;
       default:
-        check(false, here, 'unsupported operation');
+        check(false, here + '.type', 'unsupported effect type');
     }
+  }
+  // References to actions and scoring use definitions that have passed validation.
+  if (a.encounter !== undefined) {
+    const e = a.encounter;
+    const recall = actions.get(e.returnsOn);
+    const target = recall && objects.get(recall.target);
+    check(
+      target &&
+        !target.portable &&
+        target.room !== e.home &&
+        !['discover', 'finish', 'divert'].includes(recall.effect.type),
+      'encounter.returnsOn',
+      'expected a physical interaction on a fixed object outside the encounter home',
+    );
+  }
+  if (a.quest !== undefined) {
+    const q = a.quest;
+    fields(q, 'quest', 'title room item objective points ending');
+    for (const key of ['title', 'objective', 'ending'] as const) text(q[key], 'quest.' + key);
+    check(rooms.has(q.room) && q.room !== a.startRoom, 'quest.room', 'expected a room beyond the start');
+    const item = objects.get(q.item);
+    const parent = item?.inside ? objects.get(item.inside) : undefined;
+    check(item?.portable && (item.room ?? parent?.room) === q.room, 'quest.item', 'expected a portable item in the side room');
+    check(parent?.container?.access !== 'never', 'quest.item', 'the prize must be retrievable from its container');
+    points(q.points, 'quest.points');
+    check(
+      a.rooms.some((room) => room.finish?.points !== undefined) ||
+        a.interactions.some(({ effect }) => effect?.type === 'finish' && effect.points !== undefined),
+      'quest',
+      'expected a scored return',
+    );
   }
   // Diagnose invalid store operations before reporting the conditions that depend on them.
   for (const { item, container, path } of placements)
