@@ -8,9 +8,9 @@ The [architecture rules](../docs/architecture/) keep the engine usable in local 
 
 ## Choosing actions during a turn
 
-The optional `GameMaster.converse` callback receives the original input and a function that checks one public operation. An `inspect` read leaves the turn alone. Each attempted action runs through the same resolver as an offline proposal. The returned `Evidence` contains the current briefing, remaining limits and any mandatory stop. A transport failure before a ruling leaves the save untouched. After a ruling, the engine can return the confirmed steps with a factual reply. The caller checks its lease before committing.
+The live `GameMaster.converse` callback receives the original input and a function that checks one public operation. An `inspect` read leaves the turn alone. Each attempted action runs through the same resolver as an offline proposal. The returned `Evidence` contains the current briefing, remaining limits and any mandatory stop. A transport failure before a ruling leaves the save untouched. After a ruling, the engine can return the confirmed steps with a factual reply. The caller checks its lease before committing.
 
-The [tool preview](../backend/ai/callable.ts) handles Gemini messages and matching call IDs. The [paired trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) before changing the default.
+The [Gemini adapter](../backend/ai/callable.ts) handles Gemini messages and matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
 ## Step 2A.1
 

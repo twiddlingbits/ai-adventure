@@ -1,1846 +1,222 @@
 {
-  "model": "gemini-3.8-flash",
   "moves": [
     {
-      "move": 1,
-      "text": "take token",
-      "interpret": {
-        "input": {
-          "text": "take token",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
-            "carrying": "nothing",
-            "exits": [
-              "East to platform"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [],
-            "objects": [
-              {
-                "id": "bench",
-                "name": "Bench",
-                "aliases": [
-                  "seat"
-                ],
-                "portable": false,
-                "seat": true
-              },
-              {
-                "id": "notice",
-                "name": "Notice",
-                "aliases": [
-                  "sign",
-                  "noticeboard"
-                ],
-                "portable": false
-              },
-              {
-                "id": "token",
-                "name": "Brass token",
-                "aliases": [
-                  "token",
-                  "coin",
-                  "fare"
-                ],
-                "portable": true
-              }
-            ],
-            "actions": [
-              {
-                "id": "insert",
-                "aliases": [
-                  "pay",
-                  "insert",
-                  "deposit",
-                  "feed",
-                  "slot",
-                  "slide",
-                  "put",
-                  "slip"
-                ],
-                "available": false,
-                "label": "insert",
-                "meaning": "No target here.",
-                "argument": "item"
-              },
-              {
-                "id": "ring",
-                "aliases": [
-                  "ring",
-                  "ding",
-                  "sound",
-                  "give it a ding",
-                  "another ding",
-                  "give it one more ding"
-                ],
-                "available": false,
-                "label": "ring",
-                "meaning": "No target here.",
-                "argument": "count"
-              },
-              {
-                "id": "board",
-                "aliases": [
-                  "board",
-                  "hop aboard",
-                  "climb aboard",
-                  "climb on",
-                  "get on",
-                  "get aboard",
-                  "get in",
-                  "step aboard",
-                  "step onto",
-                  "embark"
-                ],
-                "available": false,
-                "label": "board",
-                "meaning": "No target here."
-              }
-            ],
-            "routes": [
-              {
-                "id": "east",
-                "label": "East to platform",
-                "aliases": [
-                  "east",
-                  "e",
-                  "platform",
-                  "outside"
-                ]
-              }
-            ],
-            "focus": null,
-            "pending": []
-          },
-          "recent": []
-        },
-        "output": {
-          "kind": "action",
+      "text": "Take the brass token",
+      "modelRequests": 2,
+      "briefing": {
+        "here": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
+        "carrying": "nothing"
+      },
+      "actionIds": [
+        "insert",
+        "ring",
+        "board"
+      ],
+      "functionCall": {
+        "name": "attempt_action",
+        "args": {
           "verb": "take",
           "target": "token"
         }
       },
-      "resolve": {
-        "outcome": "succeeded",
-        "observations": [
-          "Brass token added to inventory."
-        ],
-        "state": {
-          "room": "waiting-room",
-          "positions": {
-            "token": {
-              "kind": "held"
-            }
-          },
-          "counters": {
-            "calls": 0
-          },
-          "won": false,
-          "clues": []
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "take token",
-          "action": "take",
+      "functionResponse": {
+        "name": "attempt_action",
+        "response": {
           "outcome": "succeeded",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. The platform door stands open to the east.",
-            "carrying": "Brass token",
-            "exits": [
-              "East to platform"
-            ],
-            "objective": "Call and board the last tram",
-            "known": []
-          },
           "observations": [
             "Brass token added to inventory."
           ],
-          "changed": [
-            "inventory: [] → [\"Brass token\"]"
-          ],
-          "unchanged": [
-            "location: \"Waiting room\"",
-            "objective: \"Call and board the last tram\"",
-            "won: false"
-          ],
-          "conversational": false,
-          "recent": []
-        },
-        "output": {
-          "outcome": "succeeded",
-          "line": "You take the brass token."
-        }
-      }
-    },
-    {
-      "move": 2,
-      "text": "pay",
-      "interpret": {
-        "input": {
-          "text": "pay",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. The platform door stands open to the east.",
-            "carrying": "Brass token",
-            "exits": [
-              "East to platform"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [],
-            "objects": [
-              {
-                "id": "bench",
-                "name": "Bench",
-                "aliases": [
-                  "seat"
-                ],
-                "portable": false,
-                "seat": true
-              },
-              {
-                "id": "notice",
-                "name": "Notice",
-                "aliases": [
-                  "sign",
-                  "noticeboard"
-                ],
-                "portable": false
-              },
-              {
-                "id": "token",
-                "name": "Brass token",
-                "aliases": [
-                  "token",
-                  "coin",
-                  "fare"
-                ],
-                "portable": true,
-                "held": true
-              }
-            ],
-            "actions": [
-              {
-                "id": "insert",
-                "aliases": [
-                  "pay",
-                  "insert",
-                  "deposit",
-                  "feed",
-                  "slot",
-                  "slide",
-                  "put",
-                  "slip"
-                ],
-                "available": false,
-                "label": "insert",
-                "meaning": "No target here.",
-                "argument": "item"
-              },
-              {
-                "id": "ring",
-                "aliases": [
-                  "ring",
-                  "ding",
-                  "sound",
-                  "give it a ding",
-                  "another ding",
-                  "give it one more ding"
-                ],
-                "available": false,
-                "label": "ring",
-                "meaning": "No target here.",
-                "argument": "count"
-              },
-              {
-                "id": "board",
-                "aliases": [
-                  "board",
-                  "hop aboard",
-                  "climb aboard",
-                  "climb on",
-                  "get on",
-                  "get aboard",
-                  "get in",
-                  "step aboard",
-                  "step onto",
-                  "embark"
-                ],
-                "available": false,
-                "label": "board",
-                "meaning": "No target here."
-              }
-            ],
-            "routes": [
-              {
-                "id": "east",
-                "label": "East to platform",
-                "aliases": [
-                  "east",
-                  "e",
-                  "platform",
-                  "outside"
-                ]
-              }
-            ],
-            "focus": "token",
-            "pending": []
-          },
-          "recent": [
-            {
-              "input": "take token",
-              "reply": "You take the brass token."
-            }
-          ]
-        },
-        "output": {
-          "kind": "action",
-          "verb": "insert"
-        }
-      },
-      "resolve": {
-        "outcome": "blocked",
-        "observations": [
-          "There is nowhere to pay here.",
-          "You still have the brass token."
-        ],
-        "state": {
-          "room": "waiting-room",
-          "positions": {
-            "token": {
-              "kind": "held"
-            }
-          },
-          "counters": {
-            "calls": 0
-          },
-          "won": false,
-          "clues": []
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "pay",
-          "action": "insert",
-          "outcome": "blocked",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. The platform door stands open to the east.",
-            "carrying": "Brass token",
-            "exits": [
-              "East to platform"
-            ],
-            "objective": "Call and board the last tram",
-            "known": []
-          },
-          "observations": [
-            "There is nowhere to pay here.",
-            "You still have the brass token."
-          ],
-          "changed": [],
-          "unchanged": [
-            "location: \"Waiting room\"",
-            "inventory: [\"Brass token\"]",
-            "objective: \"Call and board the last tram\"",
-            "won: false"
-          ],
-          "conversational": false,
-          "recent": [
-            {
-              "input": "take token",
-              "reply": "You take the brass token."
-            }
-          ]
-        },
-        "output": {
-          "outcome": "blocked",
-          "line": "There is nowhere to pay here; the brass token remains in your hand."
-        }
-      }
-    },
-    {
-      "move": 3,
-      "text": "east",
-      "local": {
-        "text": "east",
-        "proposal": {
-          "kind": "action",
-          "verb": "move",
-          "target": "east"
-        }
-      },
-      "resolve": {
-        "outcome": "succeeded",
-        "observations": [
-          "The platform hangs over a steep ravine.",
-          "The last tram sits across the gorge.",
-          "A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it.",
-          "The waiting room is west."
-        ],
-        "state": {
-          "room": "platform",
-          "positions": {
-            "token": {
-              "kind": "held"
-            }
-          },
-          "counters": {
-            "calls": 0
-          },
-          "won": false,
-          "clues": []
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "east",
-          "action": "move",
-          "outcome": "succeeded",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-            "carrying": "Brass token",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": []
-          },
-          "observations": [
-            "The platform hangs over a steep ravine.",
-            "The last tram sits across the gorge.",
-            "A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it.",
-            "The waiting room is west."
-          ],
-          "changed": [
-            "location: \"Waiting room\" → \"Platform\"",
-            "exits: [\"West to waiting room\"]"
-          ],
-          "unchanged": [
-            "inventory: [\"Brass token\"]",
-            "objective: \"Call and board the last tram\"",
-            "won: false"
-          ],
-          "conversational": false,
-          "recent": [
-            {
-              "input": "take token",
-              "reply": "You take the brass token."
-            },
-            {
-              "input": "pay",
-              "reply": "There is nowhere to pay here; the brass token remains in your hand."
-            }
-          ]
-        },
-        "output": {
-          "outcome": "succeeded",
-          "line": "You step east onto the platform, suspended over a steep ravine with the last tram sitting idle across the gorge. Bolted to the railing is a signal box with a round brass slot, tiny scratched lettering beneath it, and an adjacent bell; the waiting room lies back to the west."
-        }
-      }
-    },
-    {
-      "move": 4,
-      "text": "examine box",
-      "interpret": {
-        "input": {
-          "text": "examine box",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-            "carrying": "Brass token",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [],
-            "objects": [
-              {
-                "id": "token",
-                "name": "Brass token",
-                "aliases": [
-                  "token",
-                  "coin",
-                  "fare"
-                ],
-                "portable": true,
-                "held": true
-              },
-              {
-                "id": "box",
-                "name": "Signal box",
-                "aliases": [
-                  "box",
-                  "slot",
-                  "brass slot",
-                  "lettering",
-                  "writing",
-                  "inscription",
-                  "words"
-                ],
-                "portable": false
-              },
-              {
-                "id": "bell",
-                "name": "Bell",
-                "aliases": [
-                  "chime",
-                  "mechanism"
-                ],
-                "portable": false
-              },
-              {
-                "id": "tram",
-                "name": "Last tram",
-                "aliases": [
-                  "tram",
-                  "car",
-                  "cable car"
-                ],
-                "portable": false,
-                "status": "The tram is stationary on the far side of the gorge."
-              }
-            ],
-            "actions": [
-              {
-                "id": "insert",
-                "aliases": [
-                  "pay",
-                  "insert",
-                  "deposit",
-                  "feed",
-                  "slot",
-                  "slide",
-                  "put",
-                  "slip"
-                ],
-                "available": true,
-                "label": "pay",
-                "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
-                "target": "box",
-                "argument": "item"
-              },
-              {
-                "id": "ring",
-                "aliases": [
-                  "ring",
-                  "ding",
-                  "sound",
-                  "give it a ding",
-                  "another ding",
-                  "give it one more ding"
-                ],
-                "available": false,
-                "label": "ring the bell",
-                "meaning": "Sound the bell. Count only the strikes requested now.",
-                "target": "bell",
-                "argument": "count"
-              },
-              {
-                "id": "board",
-                "aliases": [
-                  "board",
-                  "hop aboard",
-                  "climb aboard",
-                  "climb on",
-                  "get on",
-                  "get aboard",
-                  "get in",
-                  "step aboard",
-                  "step onto",
-                  "embark"
-                ],
-                "available": false,
-                "label": "board the tram",
-                "meaning": "Get aboard the tram.",
-                "target": "tram"
-              }
-            ],
-            "routes": [
-              {
-                "id": "west",
-                "label": "West to waiting room",
-                "aliases": [
-                  "west",
-                  "w",
-                  "waiting room",
-                  "inside",
-                  "back"
-                ]
-              }
-            ],
-            "focus": null,
-            "pending": []
-          },
-          "recent": [
-            {
-              "input": "take token",
-              "reply": "You take the brass token."
-            },
-            {
-              "input": "pay",
-              "reply": "There is nowhere to pay here; the brass token remains in your hand."
-            },
-            {
-              "input": "east",
-              "reply": "You step east onto the platform, suspended over a steep ravine with the last tram sitting idle across the gorge. Bolted to the railing is a signal box with a round brass slot, tiny scratched lettering beneath it, and an adjacent bell; the waiting room lies back to the west."
-            }
-          ]
-        },
-        "output": {
-          "kind": "action",
-          "verb": "examine",
-          "target": "box"
-        }
-      },
-      "resolve": {
-        "outcome": "observed",
-        "observations": [
-          "A tiny tram emblem is stamped above the round brass slot. Below it, an inscription reads:"
-        ],
-        "literal": "One fare. Two rings.",
-        "state": {
-          "room": "platform",
-          "positions": {
-            "token": {
-              "kind": "held"
-            }
-          },
-          "counters": {
-            "calls": 0
-          },
-          "won": false,
-          "clues": [
-            "box"
-          ]
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "examine box",
-          "action": "examine",
-          "outcome": "observed",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-            "carrying": "Brass token",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
+          "facts": {
+            "changed": [
+              "inventory: [] → [\"Brass token\"]"
             ]
-          },
+          }
+        }
+      },
+      "reply": "You reach beneath the bench and pick up the brass token."
+    },
+    {
+      "text": "east",
+      "modelRequests": 0,
+      "reply": "The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west."
+    },
+    {
+      "text": "Read the lettering on the box",
+      "modelRequests": 2,
+      "briefing": {
+        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "carrying": "Brass token"
+      },
+      "actionIds": [
+        "insert",
+        "ring",
+        "board"
+      ],
+      "functionCall": {
+        "name": "attempt_action",
+        "args": {
+          "target": "box",
+          "verb": "examine"
+        }
+      },
+      "functionResponse": {
+        "name": "attempt_action",
+        "response": {
+          "outcome": "observed",
           "observations": [
             "A tiny tram emblem is stamped above the round brass slot. Below it, an inscription reads:"
           ],
-          "changed": [],
-          "unchanged": [
-            "location: \"Platform\"",
-            "inventory: [\"Brass token\"]",
-            "objective: \"Call and board the last tram\"",
-            "won: false"
-          ],
           "literal": "One fare. Two rings.",
-          "conversational": false,
-          "recent": [
-            {
-              "input": "take token",
-              "reply": "You take the brass token."
-            },
-            {
-              "input": "pay",
-              "reply": "There is nowhere to pay here; the brass token remains in your hand."
-            },
-            {
-              "input": "east",
-              "reply": "You step east onto the platform, suspended over a steep ravine with the last tram sitting idle across the gorge. Bolted to the railing is a signal box with a round brass slot, tiny scratched lettering beneath it, and an adjacent bell; the waiting room lies back to the west."
-            }
-          ]
-        },
-        "output": {
-          "outcome": "observed",
-          "line": "A tiny tram emblem is stamped above the round brass slot, and the scratched lettering below it reads: \"One fare. Two rings.\""
-        }
-      }
-    },
-    {
-      "move": 5,
-      "text": "ring bell",
-      "interpret": {
-        "input": {
-          "text": "ring bell",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-            "carrying": "Brass token",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ],
-            "objects": [
-              {
-                "id": "token",
-                "name": "Brass token",
-                "aliases": [
-                  "token",
-                  "coin",
-                  "fare"
-                ],
-                "portable": true,
-                "held": true
-              },
-              {
-                "id": "box",
-                "name": "Signal box",
-                "aliases": [
-                  "box",
-                  "slot",
-                  "brass slot",
-                  "lettering",
-                  "writing",
-                  "inscription",
-                  "words"
-                ],
-                "portable": false
-              },
-              {
-                "id": "bell",
-                "name": "Bell",
-                "aliases": [
-                  "chime",
-                  "mechanism"
-                ],
-                "portable": false
-              },
-              {
-                "id": "tram",
-                "name": "Last tram",
-                "aliases": [
-                  "tram",
-                  "car",
-                  "cable car"
-                ],
-                "portable": false,
-                "status": "The tram is stationary on the far side of the gorge."
-              }
-            ],
-            "actions": [
-              {
-                "id": "insert",
-                "aliases": [
-                  "pay",
-                  "insert",
-                  "deposit",
-                  "feed",
-                  "slot",
-                  "slide",
-                  "put",
-                  "slip"
-                ],
-                "available": true,
-                "label": "pay",
-                "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
-                "target": "box",
-                "argument": "item"
-              },
-              {
-                "id": "ring",
-                "aliases": [
-                  "ring",
-                  "ding",
-                  "sound",
-                  "give it a ding",
-                  "another ding",
-                  "give it one more ding"
-                ],
-                "available": false,
-                "label": "ring the bell",
-                "meaning": "Sound the bell. Count only the strikes requested now.",
-                "target": "bell",
-                "argument": "count"
-              },
-              {
-                "id": "board",
-                "aliases": [
-                  "board",
-                  "hop aboard",
-                  "climb aboard",
-                  "climb on",
-                  "get on",
-                  "get aboard",
-                  "get in",
-                  "step aboard",
-                  "step onto",
-                  "embark"
-                ],
-                "available": false,
-                "label": "board the tram",
-                "meaning": "Get aboard the tram.",
-                "target": "tram"
-              }
-            ],
-            "routes": [
-              {
-                "id": "west",
-                "label": "West to waiting room",
-                "aliases": [
-                  "west",
-                  "w",
-                  "waiting room",
-                  "inside",
-                  "back"
-                ]
-              }
-            ],
-            "focus": "box",
-            "pending": []
-          },
-          "recent": [
-            {
-              "input": "pay",
-              "reply": "There is nowhere to pay here; the brass token remains in your hand."
-            },
-            {
-              "input": "east",
-              "reply": "You step east onto the platform, suspended over a steep ravine with the last tram sitting idle across the gorge. Bolted to the railing is a signal box with a round brass slot, tiny scratched lettering beneath it, and an adjacent bell; the waiting room lies back to the west."
-            },
-            {
-              "input": "examine box",
-              "reply": "A tiny tram emblem is stamped above the round brass slot, and the scratched lettering below it reads: \"One fare. Two rings.\""
-            }
-          ]
-        },
-        "output": {
-          "kind": "action",
-          "verb": "ring",
-          "count": 1,
-          "target": "bell"
+          "facts": {
+            "changed": []
+          }
         }
       },
-      "resolve": {
-        "outcome": "blocked",
-        "observations": [
-          "The bell gives a dry click.",
-          "Beside it, the round brass slot is empty."
-        ],
-        "state": {
-          "room": "platform",
-          "positions": {
-            "token": {
-              "kind": "held"
-            }
-          },
-          "counters": {
-            "calls": 0
-          },
-          "won": false,
-          "clues": [
-            "box"
-          ]
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "ring bell",
-          "action": "ring",
-          "outcome": "blocked",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-            "carrying": "Brass token",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ]
-          },
-          "observations": [
-            "The bell gives a dry click.",
-            "Beside it, the round brass slot is empty."
-          ],
-          "changed": [],
-          "unchanged": [
-            "location: \"Platform\"",
-            "inventory: [\"Brass token\"]",
-            "objective: \"Call and board the last tram\"",
-            "won: false"
-          ],
-          "conversational": false,
-          "recent": [
-            {
-              "input": "pay",
-              "reply": "There is nowhere to pay here; the brass token remains in your hand."
-            },
-            {
-              "input": "east",
-              "reply": "You step east onto the platform, suspended over a steep ravine with the last tram sitting idle across the gorge. Bolted to the railing is a signal box with a round brass slot, tiny scratched lettering beneath it, and an adjacent bell; the waiting room lies back to the west."
-            },
-            {
-              "input": "examine box",
-              "reply": "A tiny tram emblem is stamped above the round brass slot, and the scratched lettering below it reads: \"One fare. Two rings.\""
-            }
-          ]
-        },
-        "output": {
-          "outcome": "blocked",
-          "line": "You ring the bell, but it produces only a dry click; beside it, the round brass slot remains empty."
-        }
-      }
+      "reply": "A tiny tram emblem is stamped above the round brass slot. Below it, the scratched inscription reads: \"One fare. Two rings.\""
     },
     {
-      "move": 6,
-      "text": "pay",
-      "interpret": {
-        "input": {
-          "text": "pay",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-            "carrying": "Brass token",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ],
-            "objects": [
-              {
-                "id": "token",
-                "name": "Brass token",
-                "aliases": [
-                  "token",
-                  "coin",
-                  "fare"
-                ],
-                "portable": true,
-                "held": true
-              },
-              {
-                "id": "box",
-                "name": "Signal box",
-                "aliases": [
-                  "box",
-                  "slot",
-                  "brass slot",
-                  "lettering",
-                  "writing",
-                  "inscription",
-                  "words"
-                ],
-                "portable": false
-              },
-              {
-                "id": "bell",
-                "name": "Bell",
-                "aliases": [
-                  "chime",
-                  "mechanism"
-                ],
-                "portable": false
-              },
-              {
-                "id": "tram",
-                "name": "Last tram",
-                "aliases": [
-                  "tram",
-                  "car",
-                  "cable car"
-                ],
-                "portable": false,
-                "status": "The tram is stationary on the far side of the gorge."
-              }
-            ],
-            "actions": [
-              {
-                "id": "insert",
-                "aliases": [
-                  "pay",
-                  "insert",
-                  "deposit",
-                  "feed",
-                  "slot",
-                  "slide",
-                  "put",
-                  "slip"
-                ],
-                "available": true,
-                "label": "pay",
-                "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
-                "target": "box",
-                "argument": "item"
-              },
-              {
-                "id": "ring",
-                "aliases": [
-                  "ring",
-                  "ding",
-                  "sound",
-                  "give it a ding",
-                  "another ding",
-                  "give it one more ding"
-                ],
-                "available": false,
-                "label": "ring the bell",
-                "meaning": "Sound the bell. Count only the strikes requested now.",
-                "target": "bell",
-                "argument": "count"
-              },
-              {
-                "id": "board",
-                "aliases": [
-                  "board",
-                  "hop aboard",
-                  "climb aboard",
-                  "climb on",
-                  "get on",
-                  "get aboard",
-                  "get in",
-                  "step aboard",
-                  "step onto",
-                  "embark"
-                ],
-                "available": false,
-                "label": "board the tram",
-                "meaning": "Get aboard the tram.",
-                "target": "tram"
-              }
-            ],
-            "routes": [
-              {
-                "id": "west",
-                "label": "West to waiting room",
-                "aliases": [
-                  "west",
-                  "w",
-                  "waiting room",
-                  "inside",
-                  "back"
-                ]
-              }
-            ],
-            "focus": "box",
-            "pending": []
-          },
-          "recent": [
-            {
-              "input": "east",
-              "reply": "You step east onto the platform, suspended over a steep ravine with the last tram sitting idle across the gorge. Bolted to the railing is a signal box with a round brass slot, tiny scratched lettering beneath it, and an adjacent bell; the waiting room lies back to the west."
-            },
-            {
-              "input": "examine box",
-              "reply": "A tiny tram emblem is stamped above the round brass slot, and the scratched lettering below it reads: \"One fare. Two rings.\""
-            },
-            {
-              "input": "ring bell",
-              "reply": "You ring the bell, but it produces only a dry click; beside it, the round brass slot remains empty."
-            }
-          ]
-        },
-        "output": {
-          "kind": "action",
+      "text": "Put my token in the slot",
+      "modelRequests": 2,
+      "briefing": {
+        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "carrying": "Brass token"
+      },
+      "actionIds": [
+        "insert",
+        "ring",
+        "board"
+      ],
+      "functionCall": {
+        "name": "attempt_action",
+        "args": {
           "verb": "insert",
-          "target": "box"
+          "target": "box",
+          "item": "token"
         }
       },
-      "resolve": {
-        "outcome": "succeeded",
-        "observations": [
-          "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
-        ],
-        "state": {
-          "room": "platform",
-          "positions": {
-            "token": {
-              "kind": "inside",
-              "container": "box"
-            }
-          },
-          "counters": {
-            "calls": 0
-          },
-          "won": false,
-          "clues": [
-            "box"
-          ]
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "pay",
-          "action": "insert",
+      "functionResponse": {
+        "name": "attempt_action",
+        "response": {
           "outcome": "succeeded",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
-            "carrying": "nothing",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ]
-          },
           "observations": [
             "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
           ],
-          "changed": [
-            "inventory: [\"Brass token\"] → []"
-          ],
-          "unchanged": [
-            "location: \"Platform\"",
-            "objective: \"Call and board the last tram\"",
-            "won: false"
-          ],
-          "conversational": false,
-          "recent": [
-            {
-              "input": "east",
-              "reply": "You step east onto the platform, suspended over a steep ravine with the last tram sitting idle across the gorge. Bolted to the railing is a signal box with a round brass slot, tiny scratched lettering beneath it, and an adjacent bell; the waiting room lies back to the west."
-            },
-            {
-              "input": "examine box",
-              "reply": "A tiny tram emblem is stamped above the round brass slot, and the scratched lettering below it reads: \"One fare. Two rings.\""
-            },
-            {
-              "input": "ring bell",
-              "reply": "You ring the bell, but it produces only a dry click; beside it, the round brass slot remains empty."
-            }
-          ]
-        },
-        "output": {
-          "outcome": "succeeded",
-          "line": "The brass token slides into the slot and drops out of reach with a muffled clatter, and the bell mechanism clicks free."
+          "facts": {
+            "changed": [
+              "inventory: [\"Brass token\"] → []"
+            ]
+          }
         }
-      }
+      },
+      "reply": "The brass token slides into the slot and drops out of reach with a soft clatter, and the bell mechanism clicks free."
     },
     {
-      "move": 7,
-      "text": "ring bell",
-      "interpret": {
-        "input": {
-          "text": "ring bell",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
-            "carrying": "nothing",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ],
-            "objects": [
-              {
-                "id": "box",
-                "name": "Signal box",
-                "aliases": [
-                  "box",
-                  "slot",
-                  "brass slot",
-                  "lettering",
-                  "writing",
-                  "inscription",
-                  "words"
-                ],
-                "portable": false
-              },
-              {
-                "id": "bell",
-                "name": "Bell",
-                "aliases": [
-                  "chime",
-                  "mechanism"
-                ],
-                "portable": false
-              },
-              {
-                "id": "tram",
-                "name": "Last tram",
-                "aliases": [
-                  "tram",
-                  "car",
-                  "cable car"
-                ],
-                "portable": false,
-                "status": "The tram is stationary on the far side of the gorge."
-              }
-            ],
-            "actions": [
-              {
-                "id": "insert",
-                "aliases": [
-                  "pay",
-                  "insert",
-                  "deposit",
-                  "feed",
-                  "slot",
-                  "slide",
-                  "put",
-                  "slip"
-                ],
-                "available": false,
-                "label": "pay",
-                "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
-                "target": "box",
-                "argument": "item"
-              },
-              {
-                "id": "ring",
-                "aliases": [
-                  "ring",
-                  "ding",
-                  "sound",
-                  "give it a ding",
-                  "another ding",
-                  "give it one more ding"
-                ],
-                "available": true,
-                "label": "ring the bell",
-                "meaning": "Sound the bell. Count only the strikes requested now.",
-                "target": "bell",
-                "argument": "count"
-              },
-              {
-                "id": "board",
-                "aliases": [
-                  "board",
-                  "hop aboard",
-                  "climb aboard",
-                  "climb on",
-                  "get on",
-                  "get aboard",
-                  "get in",
-                  "step aboard",
-                  "step onto",
-                  "embark"
-                ],
-                "available": false,
-                "label": "board the tram",
-                "meaning": "Get aboard the tram.",
-                "target": "tram"
-              }
-            ],
-            "routes": [
-              {
-                "id": "west",
-                "label": "West to waiting room",
-                "aliases": [
-                  "west",
-                  "w",
-                  "waiting room",
-                  "inside",
-                  "back"
-                ]
-              }
-            ],
-            "focus": "box",
-            "pending": []
-          },
-          "recent": [
-            {
-              "input": "examine box",
-              "reply": "A tiny tram emblem is stamped above the round brass slot, and the scratched lettering below it reads: \"One fare. Two rings.\""
-            },
-            {
-              "input": "ring bell",
-              "reply": "You ring the bell, but it produces only a dry click; beside it, the round brass slot remains empty."
-            },
-            {
-              "input": "pay",
-              "reply": "The brass token slides into the slot and drops out of reach with a muffled clatter, and the bell mechanism clicks free."
-            }
-          ]
-        },
-        "output": {
-          "kind": "action",
+      "text": "Ring the bell",
+      "modelRequests": 2,
+      "briefing": {
+        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
+        "carrying": "nothing"
+      },
+      "actionIds": [
+        "insert",
+        "ring",
+        "board"
+      ],
+      "functionCall": {
+        "name": "attempt_action",
+        "args": {
           "verb": "ring",
           "count": 1,
           "target": "bell"
         }
       },
-      "resolve": {
-        "outcome": "succeeded",
-        "observations": [
-          "The bell rings once.",
-          "Across the gorge, the tram hasn't moved."
-        ],
-        "state": {
-          "room": "platform",
-          "positions": {
-            "token": {
-              "kind": "inside",
-              "container": "box"
-            }
-          },
-          "counters": {
-            "calls": 1
-          },
-          "won": false,
-          "clues": [
-            "box"
-          ]
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "ring bell",
-          "action": "ring",
+      "functionResponse": {
+        "name": "attempt_action",
+        "response": {
           "outcome": "succeeded",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
-            "carrying": "nothing",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ]
-          },
           "observations": [
             "The bell rings once.",
             "Across the gorge, the tram hasn't moved."
           ],
-          "changed": [],
-          "unchanged": [
-            "location: \"Platform\"",
-            "inventory: []",
-            "objective: \"Call and board the last tram\"",
-            "won: false"
-          ],
-          "conversational": false,
-          "recent": [
-            {
-              "input": "examine box",
-              "reply": "A tiny tram emblem is stamped above the round brass slot, and the scratched lettering below it reads: \"One fare. Two rings.\""
-            },
-            {
-              "input": "ring bell",
-              "reply": "You ring the bell, but it produces only a dry click; beside it, the round brass slot remains empty."
-            },
-            {
-              "input": "pay",
-              "reply": "The brass token slides into the slot and drops out of reach with a muffled clatter, and the bell mechanism clicks free."
-            }
-          ]
-        },
-        "output": {
-          "outcome": "succeeded",
-          "line": "The bell rings out once across the ravine, but the tram remains motionless on the far side."
+          "facts": {
+            "changed": []
+          }
         }
-      }
+      },
+      "reply": "The bell sounds once, its clear chime echoing out over the chasm. Across the gorge, the tram remains motionless."
     },
     {
-      "move": 8,
-      "text": "ring bell",
-      "interpret": {
-        "input": {
-          "text": "ring bell",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
-            "carrying": "nothing",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Call and board the last tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ],
-            "objects": [
-              {
-                "id": "box",
-                "name": "Signal box",
-                "aliases": [
-                  "box",
-                  "slot",
-                  "brass slot",
-                  "lettering",
-                  "writing",
-                  "inscription",
-                  "words"
-                ],
-                "portable": false
-              },
-              {
-                "id": "bell",
-                "name": "Bell",
-                "aliases": [
-                  "chime",
-                  "mechanism"
-                ],
-                "portable": false
-              },
-              {
-                "id": "tram",
-                "name": "Last tram",
-                "aliases": [
-                  "tram",
-                  "car",
-                  "cable car"
-                ],
-                "portable": false,
-                "status": "The tram is stationary on the far side of the gorge."
-              }
-            ],
-            "actions": [
-              {
-                "id": "insert",
-                "aliases": [
-                  "pay",
-                  "insert",
-                  "deposit",
-                  "feed",
-                  "slot",
-                  "slide",
-                  "put",
-                  "slip"
-                ],
-                "available": false,
-                "label": "pay",
-                "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
-                "target": "box",
-                "argument": "item"
-              },
-              {
-                "id": "ring",
-                "aliases": [
-                  "ring",
-                  "ding",
-                  "sound",
-                  "give it a ding",
-                  "another ding",
-                  "give it one more ding"
-                ],
-                "available": true,
-                "label": "ring the bell",
-                "meaning": "Sound the bell. Count only the strikes requested now.",
-                "target": "bell",
-                "argument": "count"
-              },
-              {
-                "id": "board",
-                "aliases": [
-                  "board",
-                  "hop aboard",
-                  "climb aboard",
-                  "climb on",
-                  "get on",
-                  "get aboard",
-                  "get in",
-                  "step aboard",
-                  "step onto",
-                  "embark"
-                ],
-                "available": false,
-                "label": "board the tram",
-                "meaning": "Get aboard the tram.",
-                "target": "tram"
-              }
-            ],
-            "routes": [
-              {
-                "id": "west",
-                "label": "West to waiting room",
-                "aliases": [
-                  "west",
-                  "w",
-                  "waiting room",
-                  "inside",
-                  "back"
-                ]
-              }
-            ],
-            "focus": "bell",
-            "pending": []
-          },
-          "recent": [
-            {
-              "input": "ring bell",
-              "reply": "You ring the bell, but it produces only a dry click; beside it, the round brass slot remains empty."
-            },
-            {
-              "input": "pay",
-              "reply": "The brass token slides into the slot and drops out of reach with a muffled clatter, and the bell mechanism clicks free."
-            },
-            {
-              "input": "ring bell",
-              "reply": "The bell rings out once across the ravine, but the tram remains motionless on the far side."
-            }
-          ]
-        },
-        "output": {
-          "kind": "action",
+      "text": "Ring it again",
+      "modelRequests": 2,
+      "briefing": {
+        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
+        "carrying": "nothing"
+      },
+      "actionIds": [
+        "insert",
+        "ring",
+        "board"
+      ],
+      "functionCall": {
+        "name": "attempt_action",
+        "args": {
+          "target": "bell",
           "verb": "ring",
-          "count": 1,
-          "target": "bell"
+          "count": 1
         }
       },
-      "resolve": {
-        "outcome": "succeeded",
-        "observations": [
-          "The bell rings once.",
-          "The tram glides up to the platform and opens its doors."
-        ],
-        "state": {
-          "room": "platform",
-          "positions": {
-            "token": {
-              "kind": "inside",
-              "container": "box"
-            }
-          },
-          "counters": {
-            "calls": 2
-          },
-          "won": false,
-          "clues": [
-            "box"
-          ]
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "ring bell",
-          "action": "ring",
+      "functionResponse": {
+        "name": "attempt_action",
+        "response": {
           "outcome": "succeeded",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-            "carrying": "nothing",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Board the tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ]
-          },
           "observations": [
             "The bell rings once.",
             "The tram glides up to the platform and opens its doors."
           ],
-          "changed": [
-            "objective: \"Call and board the last tram\" → \"Board the tram\""
-          ],
-          "unchanged": [
-            "location: \"Platform\"",
-            "inventory: []",
-            "won: false"
-          ],
-          "conversational": false,
-          "recent": [
-            {
-              "input": "ring bell",
-              "reply": "You ring the bell, but it produces only a dry click; beside it, the round brass slot remains empty."
-            },
-            {
-              "input": "pay",
-              "reply": "The brass token slides into the slot and drops out of reach with a muffled clatter, and the bell mechanism clicks free."
-            },
-            {
-              "input": "ring bell",
-              "reply": "The bell rings out once across the ravine, but the tram remains motionless on the far side."
-            }
-          ]
-        },
-        "output": {
-          "outcome": "succeeded",
-          "line": "You ring the bell a second time, and the chime echoes over the gorge as the last tram glides smoothly across the cable to the platform, sliding its doors open."
+          "facts": {
+            "changed": [
+              "objective: \"Call and board the last tram\" → \"Board the tram\""
+            ]
+          }
         }
-      }
+      },
+      "reply": "The bell chimes a second time, clear and sharp against the mountain air. Across the gorge, cables hum into motion as the tram glides smoothly over to the platform and slides its doors open."
     },
     {
-      "move": 9,
-      "text": "board",
-      "interpret": {
-        "input": {
-          "text": "board",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-            "carrying": "nothing",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Board the tram",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ],
-            "objects": [
-              {
-                "id": "box",
-                "name": "Signal box",
-                "aliases": [
-                  "box",
-                  "slot",
-                  "brass slot",
-                  "lettering",
-                  "writing",
-                  "inscription",
-                  "words"
-                ],
-                "portable": false
-              },
-              {
-                "id": "bell",
-                "name": "Bell",
-                "aliases": [
-                  "chime",
-                  "mechanism"
-                ],
-                "portable": false
-              },
-              {
-                "id": "tram",
-                "name": "Last tram",
-                "aliases": [
-                  "tram",
-                  "car",
-                  "cable car"
-                ],
-                "portable": false,
-                "status": "The tram is at the platform, its doors open."
-              }
-            ],
-            "actions": [
-              {
-                "id": "insert",
-                "aliases": [
-                  "pay",
-                  "insert",
-                  "deposit",
-                  "feed",
-                  "slot",
-                  "slide",
-                  "put",
-                  "slip"
-                ],
-                "available": false,
-                "label": "pay",
-                "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
-                "target": "box",
-                "argument": "item"
-              },
-              {
-                "id": "ring",
-                "aliases": [
-                  "ring",
-                  "ding",
-                  "sound",
-                  "give it a ding",
-                  "another ding",
-                  "give it one more ding"
-                ],
-                "available": true,
-                "label": "ring the bell",
-                "meaning": "Sound the bell. Count only the strikes requested now.",
-                "target": "bell",
-                "argument": "count"
-              },
-              {
-                "id": "board",
-                "aliases": [
-                  "board",
-                  "hop aboard",
-                  "climb aboard",
-                  "climb on",
-                  "get on",
-                  "get aboard",
-                  "get in",
-                  "step aboard",
-                  "step onto",
-                  "embark"
-                ],
-                "available": true,
-                "label": "board the tram",
-                "meaning": "Get aboard the tram.",
-                "target": "tram"
-              }
-            ],
-            "routes": [
-              {
-                "id": "west",
-                "label": "West to waiting room",
-                "aliases": [
-                  "west",
-                  "w",
-                  "waiting room",
-                  "inside",
-                  "back"
-                ]
-              }
-            ],
-            "focus": "bell",
-            "pending": []
-          },
-          "recent": [
-            {
-              "input": "pay",
-              "reply": "The brass token slides into the slot and drops out of reach with a muffled clatter, and the bell mechanism clicks free."
-            },
-            {
-              "input": "ring bell",
-              "reply": "The bell rings out once across the ravine, but the tram remains motionless on the far side."
-            },
-            {
-              "input": "ring bell",
-              "reply": "You ring the bell a second time, and the chime echoes over the gorge as the last tram glides smoothly across the cable to the platform, sliding its doors open."
-            }
-          ]
-        },
-        "output": {
-          "kind": "action",
-          "verb": "board",
-          "target": "tram"
+      "text": "Board the tram",
+      "modelRequests": 2,
+      "briefing": {
+        "here": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "carrying": "nothing"
+      },
+      "actionIds": [
+        "insert",
+        "ring",
+        "board"
+      ],
+      "functionCall": {
+        "name": "attempt_action",
+        "args": {
+          "target": "tram",
+          "verb": "board"
         }
       },
-      "resolve": {
-        "outcome": "succeeded",
-        "observations": [
-          "You're aboard. The doors fold shut and the tram carries you out over the ravine toward home."
-        ],
-        "state": {
-          "room": "platform",
-          "positions": {
-            "token": {
-              "kind": "inside",
-              "container": "box"
-            }
-          },
-          "counters": {
-            "calls": 2
-          },
-          "won": true,
-          "clues": [
-            "box"
-          ]
-        }
-      },
-      "narrate": {
-        "input": {
-          "text": "board",
-          "action": "board",
+      "functionResponse": {
+        "name": "attempt_action",
+        "response": {
           "outcome": "succeeded",
-          "briefing": {
-            "mode": "Classic",
-            "world": "You're a traveler in a mountain tram station trying to get home.",
-            "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-            "visit": 1,
-            "here": "Location: Platform. The platform hangs over a steep ravine. The last tram has left the station.",
-            "carrying": "nothing",
-            "exits": [
-              "West to waiting room"
-            ],
-            "objective": "Journey complete",
-            "known": [
-              "A tiny tram emblem is stamped above the slot on the signal box.",
-              "One fare. Two rings."
-            ]
-          },
           "observations": [
             "You're aboard. The doors fold shut and the tram carries you out over the ravine toward home."
           ],
-          "changed": [
-            "objective: \"Board the tram\" → \"Journey complete\"",
-            "won: false → true"
-          ],
-          "unchanged": [
-            "location: \"Platform\"",
-            "inventory: []"
-          ],
-          "conversational": false,
-          "recent": [
-            {
-              "input": "pay",
-              "reply": "The brass token slides into the slot and drops out of reach with a muffled clatter, and the bell mechanism clicks free."
-            },
-            {
-              "input": "ring bell",
-              "reply": "The bell rings out once across the ravine, but the tram remains motionless on the far side."
-            },
-            {
-              "input": "ring bell",
-              "reply": "You ring the bell a second time, and the chime echoes over the gorge as the last tram glides smoothly across the cable to the platform, sliding its doors open."
-            }
-          ]
-        },
-        "output": {
-          "outcome": "succeeded",
-          "line": "You step aboard, the doors folding shut behind you as the tram lifts away and carries you out over the ravine toward home."
+          "facts": {
+            "changed": [
+              "objective: \"Board the tram\" → \"Journey complete\"",
+              "won: false → true"
+            ]
+          }
         }
-      }
+      },
+      "reply": "You step inside, and the doors fold shut behind you. With a gentle shudder, the tram glides away from the platform, carrying you out over the deep ravine toward home."
     }
   ]
 }

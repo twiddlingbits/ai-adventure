@@ -1,6 +1,8 @@
 # Step 3C.1 · A tool-using Game Master
 
-**Decision on December 19, 2026. Keep the preview opt-in.** Gemini handled dependent actions much better when it could see the results of its own calls. Median turn time barely changed. The model sometimes mistook a question for permission to act during development. We need stronger evidence on that risk before changing the default.
+**Current decision.** [009](../../decisions/009-live-tools.md) adopts callable tools for all live games. The original comparison below records why the preview initially stayed private. Retrieve the former live implementation at `5b46bdb` for historical comparison.
+
+**Initial decision on December 19, 2026. Keep the preview opt-in.** Gemini handled dependent actions much better when it could see the results of its own calls. Median turn time barely changed. The model sometimes mistook a question for permission to act during development. We need stronger evidence on that risk before changing the default.
 
 [Plan](PLAN.md) · [Private preview and setup](../../../README.md) · [Author walkthrough](../../../authoring/ENGINE.md)
 
@@ -81,3 +83,22 @@ The focused live run reached the expected outcome in 12 of 13 trials. Two used f
 The [offline recovery test](../../../tests/recovery.test.mjs) forces the second request to time out. The reply confirms only the pickup. Replaying the request returns the original receipt without contacting the model again. One undo restores the scene and transcript. Replaying the old request after undo returns HTTP 409.
 
 Type checks, 180 offline tests and the five-page author guide passed. Browser checks covered three wins and one defeat at 390 and 1280 pixels. The ending leaves the final turn readable. The player can return home or reveal recovery and replay choices. Checks covered keyboard navigation, expanding and collapsing the choices, canceling confirmations, resuming a finished run and undoing the last change.
+
+## Reliability and model calls after adoption
+
+Implementation `529a82f` removes the old live proposal adapter and its runtime selector. Offline play keeps its independent scripted interpreter. Confirmed action results remain usable when a later model request fails. Bare compass movement can use the resulting scene directly. A victory can still receive a narrated ending and a numbered answer can need prose. Controls and final authored losses need no extra request. Keep the read tool available. It was unused on the matched routes, so removing it would have saved no calls there.
+
+We replayed the same seven private routes, comprising 62 player commands, against the callable implementation before and after shortening the route for exact controls. Both runs reached all seven endings. These figures measure model requests, including retries, separately from in-game actions.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Model requests | 112 | 99 |
+| Requests per command | 1.81 | 1.60 |
+| Median command | 3.69 s | 3.35 s |
+| 95th percentile | 7.51 s | 6.70 s |
+| Factual fallback replies | 3 | 0 |
+| Local usage estimate with holds | $0.276 | $0.219 |
+
+The observed reduction was 11.6%. Provider timing and retries vary. This is a small sample and the local meter includes reservations for missing receipts. Compound orders still wait for the previous ruling. We check the requested operations as well as the resulting state, since “ring and ring” and “ring twice” can reach the same counter through different calls.
+
+A separate 76-trial run passed all state checks. After strengthening the call checks and adding word puzzles, 86 of 87 passed. The remaining ambiguous food offer timed out twice before any ruling. A focused repeat also showed an intermittent timeout. A later serial run passed three out of three ambiguous offers. See [Step 3D](../03d-recovery-and-puzzles/RESULTS.md) for timeout handling and remaining limits.

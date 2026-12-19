@@ -24,7 +24,7 @@ Use the [complete starter](templates/starter.json) as a skeleton. Delete unused 
 
 Use lists for rooms, objects, counters, interactions, routes, aliases, requirements and hints. A detail is an object like `{"if":[{"held":"kite"}],"text":"A ribbon trails behind you."}`. Without `if` it always applies. Use a list of details for `status`, `inventory`, `possibility` (questions about what can be done) and `objectives.when`. Put specific cases first. Only room details show *all* matches. A `cue` is one detail. Room `approach` describes the ways out. After a win, `departed` replaces changing scenery and the approach.
 
-IDs are at most 64 characters. The ID `constructor` is invalid. Object IDs also exclude `here` and `unknown`. Aliases are strings of up to 80 characters. Most text fields allow 500 characters, guidance 220 and duration 40. Avoid empty strings. Use `voice` for reliable style. Ordinary local guidance is used in the guided narration experiment. Guidance inside a discovery is supplied in normal play as well. The legacy `banter` object takes `voice` and `prefix` for the comparison narrator.
+IDs are at most 64 characters. The ID `constructor` is invalid. Object IDs also exclude `here` and `unknown`. Aliases are strings of up to 80 characters. Most text fields allow 500 characters, guidance 220 and duration 40. Avoid empty strings. Use `voice` for reliable style. Put directions specific to earned evidence in the discovery’s `guidance`. Keep any essential rule in the effect or its conditions.
 
 Do not create interactions named `look`, `examine`, `take`, `drop`, `move`, `sit`, `stand` or `wait`. These are built in. Objects start fixed in a room unless `portable` is true. Use `seat` only on fixed objects. Give a fixture an initial description or mention it in the room so the player can find it.
 
@@ -77,7 +77,7 @@ Use `known` when a rule requires evidence. An object ID checks what the player l
 
 ### Offering an item
 
-In the callable preview, an order can include the pickup the player would naturally make. For example, the player says “give the apple to the mule.” The Game Master can take the apple from the table and offer it, using the normal checks and costs for both actions. If the pickup fails, the offer stops. If the mule refuses after pickup, the apple stays in hand. Test both outcomes. The offline scripted interpreter needs the two actions spelled out.
+In live play, an order can include the pickup the player would naturally make. For example, the player says “give the apple to the mule.” The Game Master can take the apple from the table and offer it, using the normal checks and costs for both actions. If the pickup fails, the offer stops. If the mule refuses after pickup, the apple stays in hand. Test both outcomes. The offline scripted interpreter needs the two actions spelled out.
 
 A transfer gives the item to the interaction's target. The target can be a dog, a machine or a basket. Use `inside` to check who has it afterwards. If you need a different outcome for each offering, give each its own interaction.
 
@@ -94,6 +94,42 @@ A transfer gives the item to the interaction's target. The target can be a dog, 
 An explicit offer needs that item. If the player names no item, the engine can use the only matching item in hand. With both foods in hand, an unspecified offer prompts a choice. To prevent a second payment, require that neither food is already inside the dog.
 
 By default the player must hold the item. For a single item, `"source": "reachable"` permits one continuous motion, such as lifting a pebble and tossing it into a bucket. Supply both item and target in the action. The normal pickup checks still apply. An encounter, running supply cost or side quest tied to the pickup can require a separate take. For any other independent risk or decision, leave out `source` and explain the obstacle in `missing`. A refused transfer leaves the object where it was.
+
+### Where does the item land?
+
+A `store` effect normally puts the item inside its target. A throw can instead have a `landing`. Give the throw its own interaction with a visible target. The Game Master must identify both the object and the target. Add `"landing":{"room":"ledge"}` to put the object on the floor of an existing room. Use `"landing":{"lost":true}` to remove it from reach. For an alternate way home, show a new objective when `{"lost":"token"}` holds.
+
+If the token was the only fare and there is no way home, use this effect.
+
+```json
+{
+  "type":"store", "item":"token", "implicit":[],
+  "missing":"You need the token.", "rejected":"Keep that.",
+  "success":"Your token disappears into the gorge.",
+  "landing":{"lost":true,"defeat":{
+    "if":[{"lost":"token"}],
+    "text":"That was your only fare. The last tram leaves without you."
+  }}
+}
+```
+
+The engine checks the defeat conditions after the transfer and its costs. It cannot infer which items make your story unwinnable. Try the throw with a replacement available and again without one. Check recovery after defeat.
+
+### A word or code opens a gate
+
+Give the gate an inscription and an initial `switch` of `false`. Attach this effect to the interaction for offering an answer. Use a condition on the interaction and its hints so they apply only while the gate is closed.
+
+```json
+{
+  "type":"switch", "value":true,
+  "success":"The plaque glows and the gate opens.",
+  "answer":{"mode":"concept","accepted":["river","stream"],
+    "wrong":"The plaque stays dark. Try another answer.",
+    "unclear":"Give the plaque one answer."}
+}
+```
+
+The model passes the player's actual answer as a short span from their command. The engine checks it privately. Both modes ignore case and trim outside spaces. `concept` accepts 1–16 specified alternatives, ignores an initial English article and collapses repeated spaces. Include “brook” explicitly if it should count. `exact` accepts one spelling and keeps leading zeros. Try `0042` and `42`. Choose either an answer or a beat sequence for a single switch.
 
 ## Three small effects
 

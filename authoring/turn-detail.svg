@@ -21,12 +21,12 @@
   <g transform="translate(12 150)">
     <rect class="model" width="476" height="220" rx="10"/>
     <text class="label" x="16" y="27">02  ·  GEMINI CALL 1  /  INTERPRET</text>
-    <text class="call" x="16" y="57">gm.interpret({ text, briefing })</text>
+    <text class="call" x="16" y="57">gm.converse(input, perform)</text>
     <text x="16" y="87">The scene offers “open” on the gate.</text>
     <text x="16" y="113">Gemini proposes one action.</text>
     <rect class="code" x="12" y="129" width="452" height="78" rx="6"/>
-    <text class="json" x="26" y="160">{"kind":"action", "verb":"open",</text>
-    <text class="json" x="26" y="187"> "target":"gate"}</text>
+    <text class="json" x="26" y="160">{"name":"attempt_action",</text>
+    <text class="json" x="26" y="187"> "args":{"verb":"open","target":"gate"}}</text>
     <path class="down" d="M238 220v24"/>
   </g>
   <g transform="translate(12 395)">
@@ -61,12 +61,12 @@
   <g transform="translate(12 863)">
     <rect class="model" width="476" height="235" rx="10"/>
     <text class="label" x="16" y="27">04  ·  GEMINI CALL 2  /  NARRATE</text>
-    <text class="call" x="16" y="58">gm.narrate(input)</text>
+    <text class="call" x="16" y="58">functionResponse → Gemini</text>
     <text x="16" y="89">The ruling and the new scene go in.</text>
     <text x="16" y="115">One possible reply on the first try</text>
     <rect class="code" x="12" y="132" width="452" height="88" rx="6"/>
-    <text class="json" x="24" y="166">{"outcome":"succeeded",</text>
-    <text class="json" x="24" y="193"> "line":"The gate clatters open."}</text>
+    <text class="json" x="24" y="166">{"parts":[{"text":</text>
+    <text class="json" x="24" y="193"> "The gate clatters open."}]}</text>
     <path class="down" d="M238 235v24"/>
   </g>
   <g transform="translate(12 1123)">

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="846" viewBox="0 0 1200 846" role="img" aria-labelledby="title description">
   <title id="title">AI Adventure — how a turn works</title>
-  <desc id="description">The browser sends a command through the game API. The backend reserves the turn and supplies the engine with the current state and story. The Game Master interprets the intent. The engine checks the rules and computes the next state. The Game Master can add a reaction when the adventure allows it. The backend saves once and returns the visible result.</desc>
+  <desc id="description">The browser sends a command through the game API. The backend reserves the turn and supplies the engine with the current state and story. The Game Master interprets the intent. The engine checks the rules and computes the next state. Gemini sees the result and can request the next action or narrate. The backend saves once and returns the visible result.</desc>
   <defs>
     <style>
       text{font-family:'Segoe UI',Arial,sans-serif;fill:#f7f2df}
@@ -76,16 +76,16 @@
   <text class="body" x="424" y="577">1. Describe what the player can see.</text>
   <text class="body" x="424" y="608">2. Ask what the player meant.</text>
   <text class="body" x="424" y="639">3. Check the fare and count the rings.</text>
-  <text class="body" x="424" y="670">4. Show the authored result. Add a</text>
-  <text class="body" x="444" y="694">reaction when the story allows it.</text>
+  <text class="body" x="424" y="670">4. Return facts for the next action</text>
+  <text class="body" x="444" y="694">or a reply in the story’s voice.</text>
 
   <rect class="node" x="860" y="460" width="300" height="235" rx="12"/>
   <text class="tag" x="882" y="493">INTERPRET + NARRATE</text>
   <text class="name" x="882" y="530">Game Master</text>
   <text class="file" x="882" y="557">engine/gm/contract.ts</text>
   <text class="body" x="882" y="595">Scripted responses offline</text>
-  <text class="body" x="882" y="621">Gemini via Turn Zero live</text>
-  <text class="file" x="882" y="660">backend/ai/gemini.ts</text>
+  <text class="body" x="882" y="621">Gemini tool conversation</text>
+  <text class="file" x="882" y="660">backend/ai/callable.ts</text>
   <path class="flow" d="M800 557H858"/>
   <path class="back" d="M860 613H802"/>
   <path class="line" d="M40 761H1160"/>

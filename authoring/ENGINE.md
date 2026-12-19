@@ -26,7 +26,7 @@ The engine gives the Game Master a set of actions to choose from. The harness co
 
 ## Inside a live turn
 
-The default live version asks Gemini for a structured proposal and then asks it to narrate the result. The two branches below show the first attempt and a later repeat. The names in monospace are calls inside the game. The JSON boxes show selected fields. The [experimental tool version](#when-the-first-action-reveals-the-next) can also make a new choice after seeing an earlier result.
+Gemini can ask the engine to try an action, see the result and then decide whether to continue. The two branches show an initial attempt and a later repeat. The JSON boxes show selected fields. [Follow a longer request](#when-the-first-action-reveals-the-next) to see how a newly available exit changes the next call.
 
 ![The engine sends a briefing to Gemini for interpretation, checks the proposed action and either opens the gate or reports that it is already open. Gemini receives the outcome for narration. The backend records the turn.](turn-detail.svg)
 
@@ -51,7 +51,7 @@ The first briefing includes what the player can see, the objects in reach, known
 The Game Master can propose this action.
 
 ```json
-{"kind": "action", "verb": "open", "target": "gate"}
+{"name":"attempt_action","args":{"verb":"open","target":"gate"}}
 ```
 
 ### 2. Check the rule and update the world
@@ -71,7 +71,6 @@ The second briefing includes the updated scene and what actually happened. The f
 
 ```json
 {
-  "action": "open",
   "outcome": "succeeded",
   "observations": ["The bolt slides back. The gate swings open to the south."],
   "briefing": {"exits": ["South to the garden"]}
@@ -82,9 +81,9 @@ The voice and recent exchanges help the Game Master tell the story. It might rep
 
 ### When the path differs
 
-- **Inventory and other controls** can return directly. A simple direction can skip interpretation. A clarification can skip narration.
-- **A request can contain up to three actions.** The default interpreter chooses from what is already in view. Try “take kite and slide bolt”, then “south” once the exit appears. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
-- **Offline testing** uses a limited interpreter and factual replies. It exercises the rules without either Gemini call.
+- **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
+- **A request can contain up to three actions.** Try “take the kite, slide the bolt and go south.” Gemini can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
+- **Offline testing** uses a limited interpreter and factual replies. It exercises the rules without Gemini.
 
 ## How the file fits together
 
@@ -174,7 +173,7 @@ For an inscription whose **words** matter, use `{"type":"discover","literal":"On
 
 ## When the first action reveals the next
 
-Try **“Slide the bolt and go south.”** The default interpreter can open the gate and still miss the exit because it chose both actions while the gate was shut. The experimental local Game Master can ask the engine what happened before choosing the next action. The adventure file is identical in both versions.
+Try **“Slide the bolt and go south.”** At first, the gate is shut. The briefing lacks a south exit. Opening the gate brings the exit into view. Gemini can use that new information in the same turn.
 
 ![The player enters a command. The harness prepares a briefing. Gemini can read facts, try a checked action or write the reply. Each tool returns facts to Gemini. The harness saves one turn and updates the screen.](tool-loop.svg)
 

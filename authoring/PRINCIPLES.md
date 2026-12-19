@@ -22,7 +22,7 @@ These are three questions to ask about a scene. A creator can answer in plain En
 | **What must happen?** | Until the fare is paid the bell only clicks. Two paid rings summon the tram once. Extra rings still sound. Reading the inscription reveals exactly “One fare. Two rings.” |
 | **How should it feel?** | The echo makes the traveler aware of how alone they are. Keep the humor dry. Let them draw their own conclusions from what they hear and whether the tram moves. |
 
-Put essential style direction in `voice`. The default narrator receives `guidance` on a discovery. Notes on rooms, objects or interactions, such as “Let the valley go quiet after the note”, reach the narrator only in guided tests. The private answer belongs with the puzzle rules. Even a warning like “never tell them it takes two rings” gives the playing model the answer. Keep examples separate from required quotations. Read the first ring aloud in two different voices. Can both sound right while leaving the same mystery?
+Put essential style direction in `voice`. A discovery can carry `guidance` such as “Let the valley go quiet after the note.” Live tool results include that direction with the discovery. Keep essential facts in observations and rules. The private answer belongs with the puzzle rules. Even a warning like “never tell them it takes two rings” gives the playing model the answer. Keep examples separate from required quotations. Read the first ring aloud in two different voices. Can both sound right while leaving the same mystery?
 
 **Describe a method in everyday language.** “Study the page against a light” gives the Game Master a meaning to recognize. Aliases help the offline tests. Players should be able to say “raise the book to the flame and inspect the tiny holes.” Test a paraphrase, a typo, ordinary reading and an unlit lamp. Then try “raise the book to the flame and go east.” The inspection should yield one observation. Travel is a separate action.
 
@@ -210,3 +210,11 @@ Before revising a puzzle, write down what the creator wants the player to experi
 **Design for an increasingly capable Game Master.** Before scripting a disappointing reply, ask whether the model saw the relevant facts, whether the guidance was clear and whether the tools could express the action. If those are sound, try the same scene with a stronger model under the agreed test budget. Enforce a real rule in the engine whenever consistency depends on it. Fix a double payment immediately. A stale joke usually calls for better direction. Judge the whole exchange for voice and accuracy, including a reply that says the fare was paid when the record shows it wasn't.
 
 Give the creator the shortest failing example, what they intended, what happened and a suggested change. After a fix, rerun the example and earlier successes. Keep open questions visible. A fresh player without the answer can tell you whether the lettering caught their eye and whether finding it felt rewarding.
+
+## Test what counts as an answer and what counts as a loss
+
+When spelling matters, tell the player why. A three-letter homophone for victory can require WON and reject ONE. A riddle about flowing water may accept a river or a stream. Try a near miss, an accepted alternative, “What does the riddle mean?” and a list of guesses. Check that advice stops when the gate opens. Keep accepted answers out of public descriptions and aliases.
+
+Give an irreversible move a destination and a consequence. A fare thrown over a railing might land on a reachable ledge, disappear while a footpath remains, or leave the traveler stranded. Check that the panel reveals the remaining route, or that a defeat explains the loss. Undo should restore the fare. When the adventure has no such destination or action, an attempted throw should leave the item in hand.
+
+See [item destinations](FORMAT.md#where-does-the-item-land) and [answer rules](FORMAT.md#a-word-or-code-opens-a-gate).
