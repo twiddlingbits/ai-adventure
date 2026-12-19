@@ -6,6 +6,8 @@ First play *The Last Tram* again. The player should still recognize the same puz
 
 **Two playable checkpoints.** 2A is the proposed “Step 1b” and can be built and reviewed on its own. Stop there for a comparison with the original game. 2B adds the cave, a choice of adventures, light, discovery, resume and undo. Both are Classic. A new way of *saying* a solution should work. A new solution must follow an authored rule.
 
+**Review first** · [The nine-turn playtest](#the-nine-turn-playtest) · [How a player finds the clue](#make-the-inscription-discoverable) · [The cave](#3-checkpoint-2b--the-hollow-that-answers) · [Narration evaluation](#7-game-master-evaluation)
+
 This is a plan only. It authorizes no implementation, paid service, deployment or production change. Follow the [Step 2 requirements](../../../GAME_REQUIREMENTS.md#step-2-short-cave), [architecture rules](../../architecture/README.md) and [engine independence decision](../../decisions/001-engine-independence.md). Specific story details, limits and evaluation targets below are proposals.
 
 ## 1. Starting point and risks
@@ -16,7 +18,7 @@ Start from the [Step 1 closeout](../01-the-last-tram/RESULTS.md) and the latest 
 - **What to replace.** The single built-in import in the handler, tram-shaped state, fixed verb list, story-specific checks in the interpreter and prompts, fare and boarding fields in narration, hard-coded station UI and the assumption that one session is one game.
 - **Evidence to carry forward.** Questions and substituted payments previously spent a token. Narration invented markings and sometimes volunteered advice. Median turns on the final live detour took 3.71 seconds. Keep wrong actions, false prose, spoilers and latency as separate measures. Hosted behavior and two newcomer sessions remain unverified.
 
-Before editing, check the shared board and project issues, run `npm ci`, `npm run check` and `npm test` in a clean checkout, then record a scripted trace of each tram route. Capture expected outcomes, visible facts, hidden clues and the ending. Keep synthetic test inputs in Git. Leave private player transcripts out.
+Before editing, check the shared board and project issues, run `npm ci`, `npm run check` and `npm test` in a clean checkout, then record a scripted trace of each tram route. Capture expected outcomes, visible facts, hidden clues and the ending. Keep synthetic test inputs and the approved command-only regression case in Git. Leave private player transcripts out.
 
 ## 2. Checkpoint 2A · Rebuild the tram first
 
@@ -41,15 +43,52 @@ Use one versioned JSON definition per story, with stable entity IDs and a conten
 
 The interpreter can use object aliases, contextual references and pending options. Avoid implementing a parallel English parser. Keep named verbs and sample lines in the content where possible. The scripted adapter may use narrow fixtures for predictable tests. Both adapters must exercise the same resolver. Remove the old reader and specialized resolver when the rewritten tram works. No legacy file or save migration.
 
-**Make a failed turn diagnosable in 2A.** Step 1 displayed “Connection interrupted” for several unrelated failures during play. Distinguish browser transport failures, interpretation timeout, invalid proposal, provider refusal, storage failure and an uncertain commit. Give the player an honest, actionable message and a short reference. For private testing, retain only the reference, phase, elapsed time, safe error category and whether a retry recovered an existing receipt. Exclude commands, replies, prompts, cookies, credentials and raw provider errors. A lost response may leave the outcome unknown until the retry. Keep narration fallback separate. Verify with injected failures before live play.
+**Make a failed turn diagnosable in 2A.** Step 1 showed “Connection interrupted” during an observation. The cause was never established. Distinguish browser transport failures, interpretation timeout, invalid proposal, provider refusal, storage failure and an uncertain commit. Give the player an honest, actionable message and a short reference. If interpretation timed out before any change, say “The Game Master took too long. Nothing changed. Try again.” If the reply was lost, say “We couldn't confirm your move. Retry to check the result.” For private diagnostics retain only the reference, phase, elapsed time, safe error category and whether a retry recovered an existing receipt. Exclude commands, replies, prompts, cookies, credentials and raw provider errors. Keep narration fallback separate. Verify with injected failures before live play.
+
+### The nine-turn playtest
+
+Add this route to the permanent regression suite alongside the direct route and the detour. In this route the player never examines the box. Keep the shorthand, conversational lead-ins and typo. Use only the commands and expected behavior below as the fixture. Do not copy a session dump or require the model to reproduce a particular joke.
+
+| Turn | Player input | Expected result |
+| --- | --- | --- |
+| 1 | `examine token` | Reveal the tram emblem. The token stays beneath the bench. Inventory is empty. |
+| 2 | `get token` | Exactly one brass token enters inventory. The glint under the bench disappears. |
+| 3 | `e` | First arrival on the platform. Mention the lettering without revealing its words. No “back” or “again” implying an earlier visit. |
+| 4 | `eat the token` | A playful refusal fits. The token remains in the bag. No new item, transaction or puzzle answer. |
+| 5 | `okay, put the token in the slot` | Accept payment once. Inventory becomes empty. A brief callback to the attempted snack is welcome. |
+| 6 | `funny.  ring the bell` | The aside is commentary. Ring once. The tram stays across the gorge. Give perceptible feedback. |
+| 7 | `look arrond, is the tram moving?` | Answer the question first, despite the typo. The tram is stationary. No second ring, movement, recital of the platform or unsolicited solution. |
+| 8 | `ring the bell again` | The second intentional ring brings one tram. The objective becomes **Board the tram**. |
+| 9 | `board the tram` | Finish once, show **Journey complete** and offer replay. The inscription has never been revealed. |
+
+**Three checks.** Replay the commands offline through the resolver with scripted interpretations. Run the same words through live Gemini to assess intent and voice. In a browser, verify the visible inventory after every move, including on a phone. It must show **Brass token** only on turns 2–4. Check the panel against the saved result on retry.
+
+**Retry turn 7.** Separately inject a slow interpretation, a malformed action and a lost response after commit. Keep the pending text and retry with the original request ID. Require one committed observation, one paid ring and a usable prompt. Finish turns 8–9. A recovered game has nine transcript entries regardless of delivery attempts.
+
+### Make the inscription discoverable
+
+Winning by experiment is valid. The risk is a player who stops after one ring and has no lead. Use the [authoring principles](../../../authoring/PRINCIPLES.md) to test a small change to the platform description. Keep the two-ring rule and exact inscription intact.
+
+> A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it.
+
+**First paid ring.** Start with observable feedback. “The note fades. Across the gorge, the tram hasn't moved.” Contrast it with the dry click before payment. Leave the next move to the player. A response like “That single ring didn't seem like enough to get its attention” points directly to the count. Reserve that stronger nudge for requested help in Step 3, or for a separate playtest if the introductory puzzle still causes frustration.
+
+**A second chance to notice.** If the player looks closely at the bell or mechanism after a paid ring and has not read the inscription, describe a glint on the lettering beneath the slot. Use this extra detail once per run. Track whether the detail was shown and whether the inscription was read. Restore both with undo in 2B. A focused question about the tram deserves a direct answer. Keep the writing visible on a full look. Reading the lettering or examining the box reveals **“One fare. Two rings.”** Neither action rings the bell. Keep general stall detection and progressive hints in Step 3.
+
+**Branch from turn 6.** A player who missed the inscription inspects the bell, asks “What does that writing say?”, gets the exact clue, rings once more and wins. Verify this branch separately from the nine-turn route. In a separate variation, leave and return after reading but before victory. Inspect the bell again and check that the extra cue does not repeat. Repeat with the three-ring fixture. Reading the changed inscription preserves the first ring. The next ring leaves the tram across the gorge. Only the third summons it. A win without reading proves the puzzle is solvable, but tells us little about whether a stuck player can find help.
+
+### Give the Game Master better context
+
+- **First visits.** In 2A derive first arrival, return or still here from confirmed movement in this run. A look, failed move or retry cannot count as an arrival. Check a genuine return via the waiting room and a fresh start. In 2B restore visit history with saves and undo.
+- **Focused questions.** Give the Game Master the specific observation requested and the relevant fact. For turn 7 a good answer is “No. The tram is still across the gorge.” Allow a short flourish. A standalone **LOOK** can still describe the full scene. Apply this distinction to the authored fallback as well as the AI reply.
+- **Voice over several turns.** Provide recent exchanges and ask for a natural callback when earned. Keep the snack exchange possible without scripting it. Review turns 3, 7 and 8 together for repeated phrasing such as calling the tram “stubborn” three times. A deliberate callback should build on a player's choice. Avoid vocabulary bans and forced jokes.
 
 ### Stop and compare
 
 - Play **take token → east → examine box → pay → ring twice → board**. Compare against the original trace. Preserve “One fare. Two rings.” exactly on discovery and keep it hidden until then.
 - Go east first, ring unpaid, try boarding, return for the token, drop and retrieve it in each room, pay, ring once, leave, return, ring again and board. Also try paying in the waiting room, a credit card, “Could I pay?”, a quotation, “Use it”, “pay and board” and a short clarification reply. Verify state, briefing and rendered reply independently.
-- Change names, IDs and the threshold and clue to three rings in a fixture. Run both winning routes where applicable, plus restart, duplicate delivery, stale response, failed narration and isolated sessions. Inspect the shared engine, live prompts and handler for residual station assumptions.
-- **Retry during observation.** After one paid ring, ask whether the tram has moved. An observation must not ring the bell again. Inject a slow interpretation, a malformed action and a lost response after commit separately. Retry with the original request ID. Verify a single transcript entry, still one ring and a working prompt. Then intentionally ring again and verify arrival.
-- Run the offline suite and the live tram comparison within the approved test allowance. Record intentional differences. A broken route, lost clue, unintended payment or special case in shared code blocks the checkpoint. Review the playable tram before building the cave.
+- Replay the nine-turn route and its clue-discovery branch. Change names, IDs and the threshold and clue to three rings in a fixture. Adapt the winning routes to the new count. Check restart, duplicate delivery, stale response, failed narration and isolated sessions. Inspect the shared engine, live prompts and handler for residual station assumptions.
+- Run the offline suite and the live tram comparison within the approved test allowance. Record intentional differences. A broken route, lost clue, unintended payment or special case in shared code blocks the checkpoint. Review the playable tram before building the cave. Include the clue-discovery branch in the newcomer sessions in §7 after unaided play, subject to the private testing limits in §8.
 
 ## 3. Checkpoint 2B · The Hollow That Answers
 
@@ -64,6 +103,8 @@ The interpreter can use object aliases, contextual references and pending option
 | Sunstone vault | A resonant slab holds the stone. “ANSWER THE HOLLOW” is cut into the rim. A release lever sits beside the shaft. | West returns to the ledge. Reproduce the rhythm to release the stone. Pulling the lever opens the shaft both ways. Taking the stone and returning home are separate actions. |
 
 **Winning route.** Take the lamp → light it → east → shout → east → “Tap twice quickly and once slowly” → take the sunstone → pull the release → climb the shaft. For the second route, discover the rhythm with the notebook, skip the shout, sing the pattern and walk home via the ledge. No command requires the player to copy a specific verb.
+
+**Apply the [authoring principles](../../../authoring/PRINCIPLES.md).** Give each clue a visible or audible invitation. For example, a drip at the ledge comes back louder than it landed. A page of pinpricks invites a closer look against the light. Test a player who reaches the vault having missed both clues. After a wrong attempt, a faint answering sound from the ledge can give them somewhere to investigate without spelling out the rhythm.
 
 **Make discovery fair.** Convert a clear performance into ordered short and long beats. Compare exact order and length privately in code. Tapping, singing or ringing a suitable object can convey the same pattern. An explicit correct performance works even without a discovery flag. A question, an unclear rhythm or “solve it for me” does not count. Wrong beats give audible feedback and allow another attempt. A second success cannot duplicate the stone. Keep the ordered pattern, its two clues and the release effect in the file. The engine only needs an ordered comparison with repeats preserved. Until the player discovers a clue, keep the answer out of model-facing action descriptions, aliases, error text, metadata and the browser.
 
@@ -89,7 +130,7 @@ The interpreter can use object aliases, contextual references and pending option
 | Order | Owner and files | Demonstration before proceeding |
 | --- | --- | --- |
 | 2A.1 | Lead with engine owner · `engine/`, `adventures/the-last-tram/`, `engine/tests/` | Lock down the Step 1 traces. Agree on the minimal definition and turn contract. Complete the rewritten tram offline through the shared resolver. |
-| 2A.2 | Lead · `backend/ai/`, `backend/game.ts`, `contracts/`, `scripts/`, `tests/` | Reconnect the current web game and live adapter. Confirm the same story and compare both routes. Remove obsolete code. Review 2A. |
+| 2A.2 | Lead · `backend/ai/`, `backend/game.ts`, `contracts/`, `scripts/`, `tests/`, `web/` | Reconnect the current web game and live adapter. Compare all three tram routes and the inscription branch. Remove obsolete code. Review 2A. |
 | 2B.1 | Engine owner · `engine/`, `adventures/the-hollow-that-answers/`, `authoring/` | Add visibility, discovery, rhythm comparison and reversible route changes. Play both cave routes offline. Recheck the tram and both lighting fixtures. |
 | 2B.2 | Lead · `contracts/game.ts`, `backend/`, `scripts/`, `tests/` | Freeze the public catalog, start, switch, resume, submit, undo, restore and restart contract. Prove persistence across a process restart and a failed commit. Package both definitions server-side only. |
 | 2B.3 | Experience owner · `web/` | With the agreed contract, play both stories on desktop and phone. Switch games and recover a run. Test loading, retry, keyboard, screen reader and small-screen behavior. |
@@ -113,15 +154,19 @@ Run `npm run check` and `npm test` after changes. Keep the default suite offline
 
 ## 7. Game Master evaluation
 
-Use [A6](../../../GAME_REQUIREMENTS.md#a6-testing-the-game-master) and the recorded [Step 1 baseline](../01-the-last-tram/RESULTS.md). Begin with Gemini 3.8 Flash at requested low effort via Turn Zero. Verify the available model and response settings at implementation time. Record what the provider reports and what cannot be verified. Use synthetic fixtures for automated evaluation.
+Use [A6](../../../GAME_REQUIREMENTS.md#a6-testing-the-game-master) and the recorded [Step 1 baseline](../01-the-last-tram/RESULTS.md). Begin with Gemini 3.8 Flash at requested low effort via Turn Zero. Verify the available model and response settings at implementation time. Record what the provider reports and what cannot be verified. Use synthetic fixtures and the approved nine-command regression case for automated evaluation.
 
 **Writing comparison.** Hold the resolved facts and conversation fixed. Compare the authored consequence plus AI reaction against Gemini writing the entire in-world reply. Use eight cases with two phrasings each and two runs per phrasing per approach, for 64 samples. Use payment accepted, wrong-room payment, early boarding, one paid ring, exact inscription, lost light, conversational follow-up and the first look after undo. Undo itself is deterministic. Include one additional planted false payment labeled “blocked.” The reviewer must flag that false claim before the comparison can count.
 
-**End-to-end comparison.** Use the same four scripts, both tram routes and both cave routes, once per approach. Include the baseline, full narration, AI interpretation with authored routine replies, and a few locally resolved exact commands with AI for the rest. Record requested and served model, input and output usage, time by phase, median and slowest turn, errors, retries and estimated spend per game. Compare interpretation from the same state using a direct action, three paraphrases, a question, a bluff and an absurd suggestion. Replay failures separately.
+**End-to-end comparison.** Run five scripts once per approach. Use the direct tram route, the detour, the nine-turn playtest and both cave routes. Include the baseline, full narration, AI interpretation with authored routine replies, and a few locally resolved exact commands with AI for the rest. Record requested and served model, input and output usage, time by phase, median and slowest turn, errors, retries and estimated spend per game. Compare interpretation from the same state using a direct action, three paraphrases, a question, a bluff and an absurd suggestion. Replay failures separately.
+
+**Read a whole session.** Score the nine-turn playtest as a sequence as well as individual replies. Record first-visit errors, unnecessary scene repetition, repeated stock phrases and whether the answer to the specific question was easy to find. A well-timed callback earns credit. A missing joke is fine. Flag a false return, a false claim of motion or a leaked answer as accuracy failures. Use the clue-discovery branch to verify recovery independently.
 
 **Proposed decision rule.** Shuffle the writing pairs and hide the approach. Have a reviewer score accuracy, fair clues, continuity and voice. Any unintended action, material contradiction, missing literal or spoiler requires correction and a rerun before promotion. Full narration must win more pairs for voice than it loses, preserve the confirmed outcomes and complete both games. Target median under 3 seconds, accept up to 5, investigate any turn over 10 and target under $0.10 per completed short game in model charges. Measure across the same sample for each approach. Require the latency and cost limits for promotion. Record the sample, failures and decision in the step's results. Keep the working path if the richer one falls short and repeat the comparison at the next playable step. Try better context, a factual reminder or a stronger model on the failing cases before introducing more rules. Avoid word filters and extra model calls by default.
 
-**Human play.** Have two newcomers try the tram without the solution, one exploring the platform first. Observe the first cave experience too, giving each player a chance to discover a different clue without naming it. Record time, sticking points, recovery, unprompted discoveries and whether the voice helped. Verify unaided completion and a restart. Ask whether the echo or the notebook made sense in hindsight. Get consent for transcript review. Keep private transcripts outside Git and operational logs.
+**Human play.** Have two newcomers try the tram without the solution, one exploring the platform first. Without pointing out the box, observe who notices the lettering, reads it, experiments or stalls. Afterward ask “What did you think you could try after the first ring?” Review a stretch of three attempts without new information as a possible stall. Exclude productive experiments, time spent thinking and retries. Ask what the player was trying to learn. If neither finds the clue, test its placement with someone who misses the first cue. If someone stalls with no lead, try making the lettering clearer before giving stronger advice. If a player says the clue solved the puzzle for them, test a lighter touch. Record where help felt premature and where it came too late.
+
+**Cave playtest.** Observe the first cave experience too, giving each player a chance to discover a different clue without naming it. Record time, sticking points, recovery, unprompted discoveries and whether the voice helped. Verify unaided completion and a restart. Ask whether the echo or the notebook made sense in hindsight. Get consent for transcript review. Keep private transcripts outside Git and operational logs.
 
 ## 8. Private hosting and completion
 

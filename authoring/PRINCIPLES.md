@@ -1,0 +1,71 @@
+# Designing a satisfying discovery
+
+**Working guidance for adventure authors and their AI assistants.** Use this when outlining a puzzle, revising a room or reviewing a playtest. Ask what the creator wants players to enjoy figuring out. Preserve that challenge when improving the clues. Treat these suggestions as starting points for playtesting.
+
+## 1. Decide what should be hard
+
+Finish this sentence for the author. **“The moment I hope the player has is when they realize ___.”** Then identify what the player must notice to have that moment.
+
+In a brief introduction, discovering that the bell is part of a signal may be enough. In a demanding mystery, piecing together three conflicting alibis may take an evening. Both can be fair. If difficulty comes from finding a tiny inscription, make searching an enjoyable, established part of play. If the challenge is interpreting the inscription, make the writing easy to find.
+
+## 2. Give the player another way in
+
+For a discovery that blocks the whole story, imagine the player overlooks the most obvious clue. What can they still do? Give them another source of evidence, a useful experiment or another objective to pursue. Let them return when the significance of an earlier detail becomes clear.
+
+Justin Alexander's tabletop [Three Clue Rule](https://thealexandrian.net/wordpress/1118/roleplaying-games/three-clue-rule) recommends several clues for an essential deduction. Use that as a way to find fragile puzzles. A short game may need only two good opportunities. Repeating the same sentence three times still gives the player one idea.
+
+| Adventure | What might be missed | Another way forward |
+| --- | --- | --- |
+| The Last Tram | Tiny lettering on the signal box | A paid ring produces a clear note where an unpaid tug produced a click. The bell stays usable and the player can experiment. Examining the bell can lead back to the lettering. |
+| The Hollow That Answers | The notebook's pinpricks form a rhythm in lamplight | Call across the ledge and listen. Revisit the ledge after hearing the vault respond to an incorrect rhythm. |
+
+## 3. Reward good attempts with information
+
+When a plausible idea fails, tell the player something they can use. [Emily Short discusses how fair early clues and responses to reasonable attempts build trust](https://www.theguardian.com/technology/gamesblog/2008/jun/09/wikigameaninterviewwithif). [Ron Gilbert's adventure design essay](https://grumpygamer.com/why_adventure_games_suck/) also explains the value of incremental rewards and keeping necessary items recoverable.
+
+For the tram, try these replies at different moments.
+
+- **Before paying.** “The handle moves a fraction and stops. Something clicks inside the empty slot.”
+- **First paid ring.** “The note fades. Across the gorge, the tram hasn’t moved.”
+- **Asked whether the tram is moving.** “No. It's still on the far side.”
+- **Looking more closely at the mechanism.** “The paint has worn away beneath the slot, exposing a line of lettering.”
+
+Each reply serves a different purpose. Let the player decide what to try. Give a curious player room to experiment. If they succeed without seeing the clue, honor the solution unless learning that information is itself an explicit requirement.
+
+## 4. Distinguish thinking from being stuck
+
+Someone drawing a map, testing different ideas or returning to check a theory may be having the best part of their evening. Silence and elapsed time alone tell us very little. Look for a sequence of attempts that produces no new information.
+
+| What the player does | What the Game Master should consider |
+| --- | --- |
+| Tries a new theory or deliberately repeats an action that made progress | Describe the result and leave space to think. A second ring may be the solution. |
+| Rephrases the same sensible action several times | Check whether the game misunderstood the player. Clarify the target or intent before offering puzzle help. |
+| Keeps checking the same thing or walking the same loop without learning anything | Check which useful clues remain accessible. Offer a small hint if the player wants one. Avoid repeating the offer. |
+| Already read the clue but misinterpreted it | Help them reason about what it means. Sending them back to reread it may add nothing. |
+| Says they are stuck, asks for a hint or asks to be left alone | Respect that preference immediately. Never require a quota of failed moves to request help. |
+
+For a short introductory puzzle, **review the playtest after three consecutive attempts that yield no new information**. Ask what the player thinks they could try next. Use this as a playtesting cue. Keep the game quiet while the player is thinking. For a deliberately difficult game, ask the creator how much unaided investigation they want. Classic and Adaptive describe freedom of action, a separate choice from how much help to offer.
+
+## 5. Let players choose how much to learn
+
+Use ordinary feedback and discoverable details from the start. For the optional hint system planned in Step 3, reveal one level at a time. The [history of Infocom's InvisiClues](https://www.ifarchive.org/if-archive/books/IFTheoryBook.pdf#page=286) offers a useful precedent. A [study of hints in a spatial puzzle game](https://www.sift.net/sites/default/files/publications/wauck_iui2017hints.pdf#page=10) recommends trying on-demand help first and learning from when players request it. Test timing with our own players before adopting automatic offers.
+
+Suppose the player has paid and rung once. Reveal these hints individually on request.
+
+1. **Nudge.** “What changed about the bell after you paid?”
+2. **Point to evidence.** “There's writing just below the slot.” If the player already read it, try “That single ring didn't seem like enough to get its attention.” This draws attention to the count, so save it for a player who wants that much help.
+3. **Explain the solution, only after confirmation.** “The signal needs two paid rings. You've sent one. Ring once more.”
+
+Stop when the player has enough. Recheck the state before giving a hint, especially after undo or a change of approach. Never perform the move for them. A player who declines help should still get honest feedback about the world.
+
+## 6. Ask the authoring AI to review each bottleneck
+
+For each essential puzzle, return a short design note that answers these questions in the creator's language.
+
+1. What should the player figure out? Is the author protecting a specific method or the result it achieves? Would a rope securing a lid count if the author wrote “locked”?
+2. How will the player notice each clue, understand its relevance and find it again? What remains if the first clue is missed?
+3. What will a reasonable wrong attempt teach? Could a player have the right idea and still fail because of wording?
+4. Which observations must the game always report? Which details can the Game Master improvise safely? What would spoil the discovery?
+5. How could a stuck player get a little help, decline it or return later? What makes this fair at the creator's chosen difficulty?
+
+Play once following the clues, once missing the obvious one and once with a plausible wrong theory. Record what changed the player's mind, which attempts led nowhere, whether help came too early and whether the solution felt earned. If a player wins by luck, also test someone who stops at the same obstacle. **A win proves there is a path. It does not prove a player can find it.**
