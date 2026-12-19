@@ -2,7 +2,7 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · Play *The Last Tram* locally. The [Step 1 plan](docs/build-plans/01-the-last-tram/PLAN.md) covers a brief Classic adventure set at a mountain station. Hosted play and independent newcomer testing are still pending.
+**Current status** · [Step 1](docs/build-plans/01-the-last-tram/RESULTS.md) is complete for local play. Explore a mountain station in *The Last Tram*, a short Classic adventure. The next milestone will verify hosted play and include two newcomer playtests.
 
 ## Find your way around
 

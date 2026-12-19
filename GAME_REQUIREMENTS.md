@@ -209,7 +209,7 @@ Warn at four units and again at one. Stop a sequence at a warning so the player 
 
 **Add** Adaptive rulings, useful properties, persuasion, remembered promises and characters with distinct knowledge. Start with existing objects and permitted changes to their properties or use. The innkeeper stays put, Pip follows and Nell contributes to her escape. Defer item creation, independent offstage travel and invented quests.
 
-**Test the limits of improvisation.** Try the [sword and chest example](#independent-object-state) in both modes. After an Adaptive smash, try to close the lid, leave, save, resume, return and try again. Undo back through the smash and check that the undamaged chest works normally. Repeat with a protected lock that requires a particular key. Neither mode may bypass it.
+**Test the limits of improvisation.** Try the [sword and chest example](#independent-object-state) in both modes. After an Adaptive smash, try to close the lid, leave, save, resume, return and try again. Undo back through the smash and check that the undamaged chest works normally. Repeat with a protected lock that requires a particular key. Neither mode may bypass it. Use the [hill crossing](#the-chest-on-the-hill) as a separate test of a new fact affecting a later authored hazard. These tests add no rooms to the rescue.
 
 **Prove** two credible arguments can recruit Pip. A refusal should reveal a concern the player can address. Accept an unexpected but feasible use of existing gear to get the line across. Ask the player how their idea changed the rescue. Test “Would my boot fit?” → leave → save → resume → use it in the [boot example](#properties-and-consequences). Verify the cave still requires an authored solution.
 
@@ -436,9 +436,48 @@ The second answer is the test. A save could represent the result in three parts.
 
 The position still has only two possible values. The restriction survives a reload or a change of model. Undoing the smash restores the original lid and removes the restriction. In another ruling, a latch might snap while the lid stays closed. The player could later lower the lid without being able to fasten it. Record only what actually happened.
 
-**Bound the invention.** The harness can attach a small, validated fact to an existing object without changing the adventure schema during play. Give the Game Master that fact on later relevant turns. If it changes what the player can do, link it to an effect the engine already understands, such as blocking an existing action on that object. Check every route to the same effect. Do not let a new property override a protected lock, create a required item, remove the only way to win or define executable rules. A repair can lift the restriction only after a valid repair action. An annotation alone cannot enforce a rule.
+### Persistent facts in Adaptive play
+
+From Step 4, give the Game Master a general way to establish a fact the author never anticipated. For example, `establishFact(chest, "The latch is splintered and cannot hold the lid shut.")` illustrates a request to the harness. It changes this playthrough alone. The author need not have declared a damage field.
+
+| What needs to persist | Example | Responsibility |
+| --- | --- | --- |
+| Ordinary state | The lid is closed. | The engine owns the position and checks changes. |
+| A new fact with meaning in the story | The latch is splintered. | The engine records it against this chest and supplies it when relevant. The Game Master reasons about what it means, even if there is no “fasten” operation. |
+| A consequence that must happen reliably | The lid cannot close while split, or loose contents spill on a steep ascent. | Use a supported restriction or authored check and apply its effects in code. |
+
+Record which entity the fact concerns, when it was established and what supersedes it. Include it in relevant briefings even after a long detour, summarization or reload. Supply only information the acting character can use. A credible repair can replace the damage fact and remove its linked restriction. Undo restores both. A new description alone cannot repair anything. A player claiming “I fixed that earlier” cannot change the record.
+
+Keep facts short and scoped. The Game Master can judge a repair, a replacement latch, a rope binding or a use for the broken metal. If the player takes the latch away as a makeshift tool, it needs an actual location and identity. Use the checked item changes available from Step 5 before treating it as a possession. Never let an invented fact override a protected requirement, introduce executable rules or leave an essential item permanently unreachable without recovery.
 
 If the engine can represent opening but cannot honor lasting damage, distinguish the player's goal. For “pry it open,” a clean opening may be enough. For “destroy it so nobody can use it,” offer the narrower option and ask before acting. Preserve the original state until the player agrees. Follow the [unsupported outcome rule](#when-does-a-detail-become-a-fact) when no equivalent exists.
+
+### The chest on the hill
+
+An author describes the danger in plain English.
+
+> On the steep path above the ravine, a chest that isn't secured will fall open. Its contents will tumble down the ravine and be lost.
+
+Give the Game Master this reminder when the player approaches the slope. During authoring, also capture the trigger, the condition and the consequence in the adventure. Have the assistant ask whether the **goal** is keeping the lid secure or whether the **specific original latch** is essential to the puzzle. In this example any adequate fastening works. A reminder is enough for atmosphere. The engine must notice a hazard that can cost the player an item.
+
+> **› I close the chest and fasten the latch.**
+>
+> The lid closes. The splintered latch slips free as soon as you let go.
+>
+> **› I lash the chest shut with my rope.**
+>
+> Two turns around the chest and a tight knot hold the lid against the rim. The broken latch hangs loose.
+>
+> **› Up the hill.**
+>
+> Halfway up, the chest tips sideways. The rope draws tight. Nothing falls out.
+
+1. **Judge the method.** The Game Master sees the damage, the lid position, the available rope and the need to hold the lid shut under a jolt. In Adaptive it can accept a sound binding without a recipe for rope. In Classic an authored rule allowing any adequate fastening is enough. A puzzle that explicitly requires the original working latch stays strict in either mode.
+2. **Record what holds it shut.** Check that the chest is closed and the player really has suitable rope. On success attach that rope to the chest and record that the binding holds the lid shut. The rope is unavailable elsewhere. The latch remains broken. Derive whether the chest is secured from a currently effective fastening. Cutting or removing the rope ends its protection. A stale “secured” flag must never survive the loss of the only fastening.
+3. **Check every ascent.** When resolving travel up the hazardous path, check each chest taken along, including one in the magic bag. This works for “go north,” “climb the hill” and any other way of taking that route. A chest left behind is unaffected. Warn the player before the first irreversible risk and stop for a decision. A warning, looking at the hill or reloading there never spills anything.
+4. **Resolve the consequence.** On a committed ascent with an unsecured chest, open it and mark its actual contents as lost down the ravine, even if the player never mentions the chest. Commit movement, opening and loss together. Keep unrelated possessions intact. Give the Game Master the verified result to narrate. Protect a safe checkpoint if loss can make the goal unreachable.
+
+**Regression test.** Start from the same closed chest with a broken latch. Climb with it unsecured, with the rope attached and after untying the rope. Only the bound chest keeps its contents. A retry cannot spill twice. Save and resume between binding and climbing, undo the ascent, then undo the binding. Check the lid, latch, rope, contents and player location. Also test an intact fastened latch and a strict puzzle that disallows substitution.
 
 ### When does a detail become a fact?
 
@@ -588,7 +627,7 @@ These examples illustrate reuse as capabilities arrive. The cave needs no compan
 | --- | --- | --- |
 | Step 1 | Move an existing item or update an authored counter. | Spending a token twice or summoning the tram by assertion. |
 | Steps 2–3 | Save and reverse a group of linked effects. | Opening a shortcut on only one side or reversing half a command. |
-| Step 4 | Retain a permitted property, action restriction, placement or commitment on an existing entity. | Closing a shattered lid, using a wedged boot twice or losing a promise. |
+| Step 4 | Retain a scoped fact about an existing entity. Tie it to a supported restriction, placement or commitment when needed. | Closing a shattered lid, using a wedged boot twice or losing a promise. |
 | Step 5 | Replace verified inputs with approved outputs in one operation. Keep the removed items in the history. | Losing the rope without receiving the net, duplicating materials or bypassing restrictions. |
 | Step 6 | Allow scoped additions for optional stories and rewards. | Creating a required key or awarding the same prize twice. |
 

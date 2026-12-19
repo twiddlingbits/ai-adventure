@@ -1,8 +1,8 @@
 # The Last Tram · Local playtest notes
 
-**In progress.** The local game runs in a browser. The backend can use a scripted Game Master or call Gemini through Turn Zero with local development credentials. No hosted game or production change is part of these results.
+**Step 1 complete for the agreed local scope · 18 December 2026.** The local game runs in a browser with a scripted Game Master or Gemini via Turn Zero. The original [plan](PLAN.md) remains intact. Hosted verification and two newcomer sessions were explicitly deferred. Production still serves the starter.
 
-Local checkpoint `e3b5c22` passed type checks, the production build and 25 offline tests. The live tests used synthetic inputs and a local game server. A person playing on the same computer can use the live server while it runs.
+[Implementation e3b5c22](https://github.com/twiddlingbits/ai-adventure/commit/e3b5c22b767cee3528e0442b90d454cc9875cec8) passed type checks, a production build and 25 offline tests at closeout. An independent reviewer reran the engine and selected backend tests and checked the publication and paid-access boundaries. No blockers remained for local play.
 
 ## What we measured
 
@@ -62,6 +62,13 @@ Keep Flash for now. This is a small writing sample. It does not establish that s
 - The local Gemini server accepts the same machine without a tester code. The hosted development handler still requires an invitation. The Send button shows a spinner while waiting and three dots for reduced motion. Delayed success, failure and retry were checked in a separate browser.
 - Both local modes run the hosted PostgreSQL adapter against a temporary PGlite socket. Tests cover migrations, rollback, the shared call counter, a duplicate request, victory and restart. The lightweight memory store remains useful for deliberately injected failures and clock changes.
 
-## Remaining evidence
+## Final regression and handoff
 
-Check the [plan](PLAN.md) before declaring Step 1 complete. Hosted database transactions, timeout behavior across workers and private access still need verification. The voice and consistency of improvised replies need more playtesting. Observe two newcomers without giving away the solution. Record the final implementation commit and evaluation here at completion.
+After restarting both local servers on the final code, a browser completed a six-command live run and **Play again** returned an empty transcript and the original objective. A separate 17-turn detour finished with 34 Flash calls, no retries, a 3.71 s median and 5.09 s slowest turn. Interpretation took 30.88 s in total and narration took 31.48 s. The two runs coincided with about $0.036 of additional account usage, roughly $0.0016 per turn averaged across the batch. The account meter cannot isolate either run.
+
+**Carry into Step 2**
+
+- Keep the two routes, rejected actions, retry tests and three-ring variation as the baseline when replacing the tram format. Compare what the player sees and can do, including which facts stay hidden.
+- Recheck intent, invented details, unsolicited clues, timeouts and voice. Compare the current response style with full Gemini narration on the same resolved turns.
+- Observe two newcomers playing the tram without a walkthrough. Record completion, restart, friction and whether they would keep playing. Developer play and scripted runs cannot establish discoverability.
+- Verify a restricted Turn Zero development build with hosted PostgreSQL, separate workers, real timeouts, session isolation, spending controls and recovery. Local PGlite cannot establish those properties. No development database or hosting changes were made in this step.
