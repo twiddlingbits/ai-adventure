@@ -220,7 +220,8 @@
             "partial": "calls"
           },
           {
-            "unread": "box"
+            "known": "box",
+            "not": true
           }
         ],
         "text": "A glint catches your eye on the tiny lettering beneath the slot."

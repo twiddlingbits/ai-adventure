@@ -14,9 +14,11 @@ To adapt it, change the setting, rename the objects and write a different ending
 
 ## What changes the world
 
-A list of conditions requires every entry to hold. Add `"not": true` to invert a condition. For example, `{"switched":"gate","not":true}` describes the closed gate. Use `held` for possession, `near` for a reachable object, `inside` with `container` for storage, `unread` for a hidden object clue, and `partial` or `complete` for a counter. The first matching entry in `objectives.when` replaces the starting goal.
+A list of conditions requires every entry to hold. Add `"not": true` to invert a condition. For example, `{"switched":"gate","not":true}` describes the closed gate. Use `held` for possession, `near` for a reachable object, `inside` with `container` for storage, and `partial` or `complete` for a counter. The first matching entry in `objectives.when` replaces the starting goal.
 
 Each interaction has a target, a short label, aliases, a meaning and a list of prerequisites called `requires`. A failed check returns its `otherwise` text and any separate `event`. The same checks work in a portable object's `take` list. An interaction normally appears only within reach. Supply `remote` only if the public verb should also work elsewhere and you have an appropriate refusal.
+
+Use `known` when a rule requires evidence. An object ID checks what the player learned by inspecting its `clue` or `fact`. Prefix an interaction ID with `action:` to check its `discover` result. In the [archive test](../engine/tests/archive.test.ts), the charge requires both `{"known":"log"}` and `{"known":"action:listen"}`. Reading the log twice still leaves the name blank. Try the evidence in either order and rewind the second discovery. For the tram's incidental cue, `{"known":"box","not":true}` means the inscription is still unread.
 
 | Effect | What to specify |
 | --- | --- |

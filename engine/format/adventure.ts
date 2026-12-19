@@ -19,7 +19,7 @@ export type Condition = (
   | { near: string }
   | { switched: string }
   | { held: string }
-  | { unread: string }
+  | { known: string }
 ) & { not?: boolean };
 export interface Detail {
   if?: Condition[];
@@ -100,6 +100,11 @@ export interface Adventure {
   objectives: { start: string; when: Detail[]; won: string };
 }
 
+// Object discoveries use the object ID. A colon cannot occur in either kind of ID.
+export function discoveryKey(actionId: string) {
+  return 'action:' + actionId;
+}
+
 function check(ok: unknown, path: string, reason: string): asserts ok {
   if (!ok) throw new Error(`Invalid adventure at ${path}: ${reason}.`);
 }
@@ -169,6 +174,10 @@ export function validateAdventure(a: Adventure): void {
   const objects = index(a.objects, 'objects');
   const counters = index(a.counters, 'counters');
   const actions = index(a.interactions, 'interactions');
+  const discoveries = new Set([
+    ...a.objects.filter((o) => o.clue || o.fact).map((o) => o.id),
+    ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.id)),
+  ]);
   check(rooms.has(a.startRoom), 'startRoom', 'unknown room');
   for (const counter of counters.values()) {
     const path = 'counters.' + counter.id;
@@ -176,7 +185,7 @@ export function validateAdventure(a: Adventure): void {
     check(Number.isSafeInteger(counter.limit) && counter.limit > 0, path + '.limit', 'expected a positive integer');
   }
   function condition(c: Condition, path: string) {
-    fields(c, path, 'inside container complete partial near unread switched held not');
+    fields(c, path, 'inside container complete partial near known switched held not');
     check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
     if ('inside' in c) {
       fields(c, path, 'inside container not');
@@ -195,8 +204,9 @@ export function validateAdventure(a: Adventure): void {
       fields(c, path, 'partial' in c ? 'partial not' : 'complete not');
       check(counters.has('partial' in c ? c.partial : c.complete), path, 'unknown counter');
     } else {
-      fields(c, path, 'near' in c ? 'near not' : 'unread not');
-      check('near' in c ? objects.has(c.near) : objects.get(c.unread)?.clue, path, 'unknown object or clue');
+      fields(c, path, 'near' in c ? 'near not' : 'known not');
+      if ('near' in c) check(objects.has(c.near), path + '.near', 'unknown object');
+      else check(discoveries.has(c.known), path + '.known', 'expected an object clue, fact or discover interaction');
     }
   }
   function conditions(entries: Condition[], path: string) {

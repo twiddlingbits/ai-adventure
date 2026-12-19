@@ -1,4 +1,5 @@
 import {
+  discoveryKey,
   validateAdventure,
   type Adventure,
   type AdventureObject,
@@ -98,7 +99,7 @@ function holds(a: Adventure, s: GameState, c: Condition) {
   else if ('switched' in c) result = s.switches[c.switched];
   else if ('held' in c) result = s.positions[c.held].kind === 'held';
   else if ('near' in c) result = reachable(a, s, c.near);
-  else result = !s.clues.includes(c.unread);
+  else result = s.clues.includes(c.known);
   return c.not ? !result : result;
 }
 
@@ -220,7 +221,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         .filter((o) => s.clues.includes(o.id))
         .flatMap((o) => [o.fact, o.clue].filter((value): value is string => Boolean(value))),
       ...a.interactions.flatMap((i) =>
-        i.effect.type === 'discover' && s.clues.includes('action:' + i.id) ? [i.effect.clue] : [],
+        i.effect.type === 'discover' && s.clues.includes(discoveryKey(i.id)) ? [i.effect.clue] : [],
       ),
     ],
     pending: s.pending.map((option) => ({ ...option })),
@@ -504,7 +505,7 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
         focus: effect.item,
       });
     case 'discover': {
-      const key = 'action:' + action.id;
+      const key = discoveryKey(action.id);
       return answer(
         'observed',
         [],
