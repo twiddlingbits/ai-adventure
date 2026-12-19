@@ -10,13 +10,13 @@ The [tram walkthrough](TRAM.md) showed a counter changing across several moves. 
 
 An adventure file works like a published scenario in the hands of a tabletop Game Master. It supplies the setting, voice, objects and rules. The engine keeps a separate record of each playthrough. When the gate opens, that player's record changes. The next player still finds it shut.
 
-The tools and rules are the same for Terra, the current live default, and Gemini. The detailed examples use Gemini’s message format to match the recorded tram walkthrough.
+The tools and rules are the same for Terra, the current live default, and Gemini. The JSON examples show selected tool fields shared by both providers.
 
 ## One move at a glance
 
 The player is on the dunes. The kite is still in the grass. The gate is shut.
 
-![The player asks to slide the bolt. The Game Master proposes opening the gate. The engine checks the gate and opens it. The Game Master describes the result. The south exit appears and the kite stays put.](turn.svg)
+![The player asks to slide the bolt. The Game Master calls attempt_action. The engine checks the action and returns the result. The Game Master can call another tool or reply. The backend saves the turn.](turn.svg)
 
 [Enlarge the overview](turn.svg)
 
@@ -46,9 +46,9 @@ Gemini can now request `{"verb":"take","target":"ruby"}`. The engine checks reac
 
 ## Inside a live turn
 
-Gemini can ask the engine to try an action, see the result and then decide whether to continue. The two branches show an initial attempt and a later repeat. The JSON boxes show selected fields. [Follow a longer request](#when-the-first-action-reveals-the-next) to see how a newly available exit changes the next call.
+The Game Master can ask the engine to try an action, see the result and then decide whether to call another tool or reply. A question or conversation can receive a direct answer without a tool call. The diagram shows selected fields. [Follow a longer request](#when-the-first-action-reveals-the-next) to see how a newly available exit changes the next call.
 
-![The engine sends a briefing to Gemini for interpretation, checks the proposed action and either opens the gate or reports that it is already open. Gemini receives the outcome for narration. The backend records the turn.](turn-detail.svg)
+![The Game Master receives a briefing and calls attempt_action. The engine checks the gate and returns the result and updated scene. The Game Master can call again or reply directly. The backend saves the confirmed turn once.](turn-detail.svg)
 
 [Enlarge the detailed diagram](turn-detail.svg)
 
@@ -68,7 +68,7 @@ The first briefing includes what the player can see, the objects in reach, known
 }
 ```
 
-The Game Master can propose this action.
+The Game Master can request this action.
 
 ```json
 {"name":"attempt_action","args":{"verb":"open","target":"gate"}}
@@ -76,7 +76,7 @@ The Game Master can propose this action.
 
 ### 2. Check the rule and update the world
 
-The engine validates the proposal, checks that the gate is in reach and applies the first matching row below. It checks the actual state even if the proposal sounds plausible.
+The engine validates the request, checks that the gate is in reach and applies the first matching row below. It checks the actual state even if the request sounds plausible.
 
 | Before the attempt | Result | What the player can do next |
 | --- | --- | --- |
@@ -87,17 +87,19 @@ The gate, its description and the exit all read the same switch. Neither attempt
 
 ### 3. Describe and save the result
 
-The second briefing includes the updated scene and what actually happened. The following excerpt shows the game data prepared for Gemini on the first attempt.
+The tool result includes the updated scene and what actually happened. The following excerpt shows selected fields from the result on the first attempt.
 
 ```json
 {
-  "outcome": "succeeded",
-  "observations": ["The bolt slides back. The gate swings open to the south."],
-  "briefing": {"exits": ["South to the garden"]}
+  "result": {
+    "outcome": "succeeded",
+    "observations": ["The bolt slides back. The gate swings open to the south."]
+  },
+  "briefing": {"routes": [{"id": "south", "label": "South to the garden"}]}
 }
 ```
 
-The Game Master might reply *“The bolt squeals. A gust catches the gate and swings it south.”* On a repeat it receives the obstacle *“The gate is already open.”* A blocked action still gets a reply. If narration fails, the engine uses its factual account and keeps the result. The backend records the reply and updated game together.
+The Game Master can use the result to call another tool if the player's request has more steps, or reply *“The bolt squeals. A gust catches the gate and swings it south.”* On a repeat it receives the obstacle *“The gate is already open.”* A blocked action still gets a reply. If narration fails, the game uses the confirmed facts. The backend saves the reply and updated game together once.
 
 ### How much conversation carries over?
 
@@ -199,7 +201,7 @@ For an inscription whose **words** matter, use `{"type":"discover","literal":"On
 
 Try **“Slide the bolt and go south.”** At first, the gate is shut. The briefing lacks a south exit. Opening the gate brings the exit into view. Gemini can use that new information in the same turn.
 
-![The player enters a command. The harness prepares a briefing. Gemini can read facts, try a checked action or write the reply. Each tool returns facts to Gemini. The harness saves one turn and updates the screen.](tool-loop.svg)
+![The player enters a command. The harness prepares a briefing. The Game Master can read facts, try a checked action or write a reply directly. Each tool returns facts to the Game Master, who can call again or reply. The harness saves one turn and updates the screen.](tool-loop.svg)
 
 [Enlarge the tool loop](tool-loop.svg)
 
@@ -217,8 +219,8 @@ The engine checks the bolt, changes the switch and rebuilds the visible routes. 
 
 ```json
 {
-  "outcome":"succeeded",
-  "observations":["The bolt slides back. The gate swings open to the south."],
+  "result":{"outcome":"succeeded",
+    "observations":["The bolt slides back. The gate swings open to the south."]},
   "briefing":{"routes":[{"id":"south","label":"South to the garden"}]},
   "remaining":{"actions":4,"reads":2}
 }

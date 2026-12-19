@@ -1,79 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 500 1292" role="img" aria-labelledby="title desc">
-  <title id="title">Inside one turn of The Kite Line</title>
-  <desc id="desc">The player asks to slide the bolt. The first model call proposes opening the gate. The engine validates the request and checks the switch. Success opens the gate and exposes the south route. A repeat is blocked. The second model call narrates the confirmed outcome. The backend saves the turn.</desc>
-  <style>
-    text {font: 19px system-ui, sans-serif; fill:#172d36}
-    .label {font:bold 16px system-ui,sans-serif;letter-spacing:1px}
-    .call {font:bold 19px ui-monospace,Consolas,monospace;fill:#075c57}
-    .json {font:18px ui-monospace,Consolas,monospace;fill:#faf5e2;white-space:pre}
-    .down {stroke:#635738;stroke-width:2;fill:none;marker-end:url(#tip)}
-    .rule {fill:#f5e7c8} .model {fill:#d9eee9} .code {fill:#203149}
-  </style>
-  <defs><marker id="tip" markerWidth="8" markerHeight="8" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#635738"/></marker></defs>
-  <rect width="500" height="1292" rx="16" fill="#fcf8ee"/>
-  <g transform="translate(12 12)">
-    <rect class="rule" width="476" height="113" rx="10"/>
-    <text class="label" x="16" y="27">01  ·  PLAYER → ENGINE</text>
-    <text class="call" x="16" y="57">play(adventure, state, text, gm)</text>
-    <text x="16" y="90">“Slide the bolt.”   ·   Dunes   ·   Kite in grass</text>
-    <path class="down" d="M238 113v24"/>
-  </g>
-  <g transform="translate(12 150)">
-    <rect class="model" width="476" height="220" rx="10"/>
-    <text class="label" x="16" y="27">02  ·  GEMINI CALL 1  /  INTERPRET</text>
-    <text class="call" x="16" y="57">gm.converse(input, perform)</text>
-    <text x="16" y="87">The scene offers “open” on the gate.</text>
-    <text x="16" y="113">Gemini proposes one action.</text>
-    <rect class="code" x="12" y="129" width="452" height="78" rx="6"/>
-    <text class="json" x="26" y="160">{"name":"attempt_action",</text>
-    <text class="json" x="26" y="187"> "args":{"verb":"open","target":"gate"}}</text>
-    <path class="down" d="M238 220v24"/>
-  </g>
-  <g transform="translate(12 395)">
-    <rect class="rule" width="476" height="209" rx="10"/>
-    <text class="label" x="16" y="27">03  ·  ENGINE  /  CHECK THE PROPOSAL</text>
-    <text class="call" x="16" y="58">validateProposal → execute → resolve</text>
-    <text x="16" y="91">Is this action defined? Is the gate here?</text>
-    <text x="16" y="118">The rule requires a closed gate.</text>
-    <rect class="code" x="12" y="136" width="452" height="58" rx="6"/>
-    <text class="json" x="26" y="171">{"if":{"switched":"gate","not":true}}</text>
-    <path class="down" d="M238 209v13H115v16"/>
-    <path class="down" d="M238 222H361v16"/>
-  </g>
-  <g transform="translate(12 634)">
-    <rect width="230" height="196" rx="10" fill="#dcebd6"/>
-    <rect x="246" width="230" height="196" rx="10" fill="#f5ddd2"/>
-    <text class="label" x="13" y="28">CLOSED · FIRST TRY</text>
-    <text class="label" x="259" y="28">OPEN · REPEAT</text>
-    <text x="13" y="63">Open the gate.</text>
-    <text x="259" y="63">Leave it open.</text>
-    <rect class="code" x="9" y="81" width="212" height="65" rx="6"/>
-    <rect class="code" x="255" y="81" width="212" height="65" rx="6"/>
-    <text class="json" x="18" y="108">{"outcome":</text>
-    <text class="json" x="18" y="132"> "succeeded"}</text>
-    <text class="json" x="264" y="108">{"outcome":</text>
-    <text class="json" x="264" y="132"> "blocked"}</text>
-    <text x="13" y="177">South opens.</text>
-    <text x="259" y="177">Already open.</text>
-    <path d="M115 196v15H361v-15" fill="none" stroke="#635738" stroke-width="2"/>
-    <path class="down" d="M238 211v17"/>
-  </g>
-  <g transform="translate(12 863)">
-    <rect class="model" width="476" height="235" rx="10"/>
-    <text class="label" x="16" y="27">04  ·  GEMINI CALL 2  /  NARRATE</text>
-    <text class="call" x="16" y="58">functionResponse → Gemini</text>
-    <text x="16" y="89">The ruling and the new scene go in.</text>
-    <text x="16" y="115">One possible reply on the first try</text>
-    <rect class="code" x="12" y="132" width="452" height="88" rx="6"/>
-    <text class="json" x="24" y="166">{"parts":[{"text":</text>
-    <text class="json" x="24" y="193"> "The gate clatters open."}]}</text>
-    <path class="down" d="M238 235v24"/>
-  </g>
-  <g transform="translate(12 1123)">
-    <rect class="rule" width="476" height="156" rx="10"/>
-    <text class="label" x="16" y="28">05  ·  BACKEND → PLAYER</text>
-    <text class="call" x="16" y="60">advance(adventure, run, command, result)</text>
-    <text x="16" y="93">Update the run, then save it with the reply.</text>
-    <text x="16" y="122">South is open. The kite is still here.</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 810" width="100%" role="img" aria-labelledby="t d">
+<title id="t">Inside a callable turn</title><desc id="d">The player sends a command. The harness gives the Game Master a briefing. The Game Master can answer directly or call a tool. The engine returns the result and refreshed facts, and the Game Master can call again or reply. The backend saves the confirmed turn once.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#635738" d="M0 0L6 3L0 6Z"/></marker></defs>
+<style>text{font:19px system-ui,sans-serif;fill:#172d36}.label{font:bold 15px system-ui,sans-serif;letter-spacing:.5px}.mono{font:17px Consolas,monospace;fill:#f8f5e9}.arrow{stroke:#635738;stroke-width:2;fill:none;marker-end:url(#a)}</style>
+<rect width="670" height="810" rx="16" fill="#fcf8ee"/><g font-family="system-ui,sans-serif" font-size="19" fill="#172d36">
+<g transform="translate(20 15)"><rect width="560" height="78" rx="10" fill="#f5e7c8"/><text font-size="15" font-weight="700" x="18" y="27">PLAYER</text><text x="18" y="57">“Slide the bolt.”</text></g>
+<g transform="translate(20 117)"><rect width="560" height="88" rx="10" fill="#d9eee9"/><text font-size="15" font-weight="700" x="18" y="27">HARNESS → GAME MASTER</text><text x="18" y="57">Current scene, actions and recent conversation</text></g>
+<g transform="translate(20 229)"><rect width="560" height="133" rx="10" fill="#d9eee9"/><text font-size="15" font-weight="700" x="18" y="27">GAME MASTER → TOOL</text><text x="18" y="56">Request one action, or answer directly.</text><rect x="12" y="69" width="536" height="50" rx="6" fill="#203149"/><text font-family="monospace" font-size="17" fill="#f8f5e9" x="22" y="99">attempt_action {"verb":"open","target":"gate"}</text></g>
+<g transform="translate(20 386)"><rect width="560" height="118" rx="10" fill="#f5e7c8"/><text font-size="15" font-weight="700" x="18" y="27">ENGINE → GAME MASTER</text><text x="18" y="57">Check reach and the gate rule.</text><text x="18" y="88">Return the result and refreshed scene.</text></g>
+<g transform="translate(20 528)"><rect width="560" height="115" rx="10" fill="#d9eee9"/><text font-size="15" font-weight="700" x="18" y="27">GAME MASTER DECIDES AGAIN</text><text x="18" y="57">Call a tool for a remaining requested step,</text><text x="18" y="86">or write the reply. Stop when the engine says so.</text></g>
+<g transform="translate(20 667)"><rect width="560" height="125" rx="10" fill="#f5e7c8"/><text font-size="15" font-weight="700" x="18" y="27">BACKEND → PLAYER</text><text x="18" y="57">Save the confirmed state and reply together once.</text><text x="18" y="89">After opening, the gate is open and the kite stays.</text></g>
+<path fill="none" stroke="#635738" stroke-width="2" marker-end="url(#a)" d="M20 585H8V295H20"/><path fill="none" stroke="#635738" stroke-width="2" marker-end="url(#a)" d="M580 270H645V728H580"/><text x="630" y="455" transform="rotate(90 630 455)" font-size="14">Question / reply</text>
+<g fill="none" stroke="#635738" stroke-width="2" marker-end="url(#a)"><path d="M300 93v21"/><path d="M300 205v21"/><path d="M300 362v21"/><path d="M300 504v21"/><path d="M300 643v21"/></g></g>
 </svg>

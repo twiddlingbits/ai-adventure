@@ -1,37 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 560 530" role="img" aria-labelledby="t d">
-<title id="t">One turn in The Kite Line</title>
-<desc id="d">The Game Master interprets the player's request. The engine applies the adventure rules to the saved state. The Game Master describes the confirmed result, and the player decides what to do next.</desc>
-<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#716349" d="M0 0L6 3L0 6Z"/></marker></defs>
-<rect width="560" height="530" rx="18" fill="#fbf5e7"/>
-<g font-family="system-ui, sans-serif" text-anchor="middle">
-<g transform="translate(22 14)">
-<rect width="516" height="82" rx="11" fill="#f3e5c4"/>
-<text x="258" y="29" font-size="16" font-weight="700" letter-spacing="1.4" fill="#4a4937">PLAYER</text>
-<text x="258" y="60" font-size="22" fill="#192b30">“Slide the bolt.”</text>
-<path d="M258 82v22" stroke="#716349" stroke-width="2" marker-end="url(#arrow)"/>
-</g>
-<g transform="translate(22 119)">
-<rect width="516" height="82" rx="11" fill="#d4e9e4"/>
-<text x="258" y="29" font-size="16" font-weight="700" letter-spacing="1.4" fill="#4a4937">GAME MASTER  ·  INTERPRET</text>
-<text x="258" y="60" font-size="22" fill="#192b30">Propose opening the gate.</text>
-<path d="M258 82v22" stroke="#716349" stroke-width="2" marker-end="url(#arrow)"/>
-</g>
-<g transform="translate(22 224)">
-<rect width="516" height="82" rx="11" fill="#343d56"/>
-<text x="258" y="29" font-size="16" font-weight="700" letter-spacing="1.4" fill="#ffe2a6">ENGINE  ·  CHECK THE RULES</text>
-<text x="258" y="60" font-size="22" fill="#fff">Gate nearby? Closed? Open it.</text>
-<path d="M258 82v22" stroke="#716349" stroke-width="2" marker-end="url(#arrow)"/>
-</g>
-<g transform="translate(22 329)">
-<rect width="516" height="82" rx="11" fill="#d4e9e4"/>
-<text x="258" y="29" font-size="16" font-weight="700" letter-spacing="1.4" fill="#4a4937">GAME MASTER  ·  NARRATE</text>
-<text x="258" y="60" font-size="22" fill="#192b30">“The gate swings open.”</text>
-<path d="M258 82v22" stroke="#716349" stroke-width="2" marker-end="url(#arrow)"/>
-</g>
-<g transform="translate(22 434)">
-<rect width="516" height="82" rx="11" fill="#f3e5c4"/>
-<text x="258" y="29" font-size="16" font-weight="700" letter-spacing="1.4" fill="#4a4937">PLAYER  ·  NEXT MOVE</text>
-<text x="258" y="60" font-size="22" fill="#192b30">The south exit appears. The kite stays put.</text>
-
-</g>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 635" width="100%" role="img" aria-labelledby="t d">
+<title id="t">One move in The Kite Line</title><desc id="d">The player asks to slide the bolt. The Game Master requests one action. The engine checks it and returns facts. The Game Master can call again or reply. The backend saves the turn once.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#716349" d="M0 0L6 3L0 6Z"/></marker></defs>
+<rect width="560" height="635" rx="18" fill="#fbf5e7"/>
+<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#192b30">
+<g transform="translate(22 15)"><rect width="516" height="82" rx="11" fill="#f3e5c4"/><text x="258" y="29" font-size="16" font-weight="700">PLAYER</text><text x="258" y="61" font-size="22">“Slide the bolt.”</text></g>
+<g transform="translate(22 120)"><rect width="516" height="82" rx="11" fill="#d4e9e4"/><text x="258" y="29" font-size="16" font-weight="700">GAME MASTER</text><text x="258" y="61" font-size="22">Call attempt_action to open the gate.</text></g>
+<g transform="translate(22 225)"><rect width="516" height="82" rx="11" fill="#343d56"/><text x="258" y="29" font-size="16" font-weight="700" fill="#ffe2a6">ENGINE</text><text x="258" y="61" font-size="22" fill="white">Check the rules and return the result.</text></g>
+<g transform="translate(22 330)"><rect width="516" height="82" rx="11" fill="#d4e9e4"/><text x="258" y="29" font-size="16" font-weight="700">GAME MASTER</text><text x="258" y="61" font-size="21">Call again if needed, or reply.</text></g>
+<g transform="translate(22 435)"><rect width="516" height="82" rx="11" fill="#f3e5c4"/><text x="258" y="29" font-size="16" font-weight="700">BACKEND</text><text x="258" y="61" font-size="21">Save the confirmed turn once.</text></g>
+<g transform="translate(22 540)"><rect width="516" height="80" rx="11" fill="#f3e5c4"/><text x="258" y="29" font-size="16" font-weight="700">PLAYER</text><text x="258" y="59" font-size="20">The gate is open. The kite stays put.</text></g>
+</g><g stroke="#716349" stroke-width="2" marker-end="url(#a)"><path d="M280 97v20"/><path d="M280 202v20"/><path d="M280 307v20"/><path d="M280 412v20"/><path d="M280 517v20"/></g></svg>
