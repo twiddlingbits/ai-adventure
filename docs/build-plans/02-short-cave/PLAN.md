@@ -41,11 +41,14 @@ Use one versioned JSON definition per story, with stable entity IDs and a conten
 
 The interpreter can use object aliases, contextual references and pending options. Avoid implementing a parallel English parser. Keep named verbs and sample lines in the content where possible. The scripted adapter may use narrow fixtures for predictable tests. Both adapters must exercise the same resolver. Remove the old reader and specialized resolver when the rewritten tram works. No legacy file or save migration.
 
+**Make a failed turn diagnosable in 2A.** Step 1 displayed “Connection interrupted” for several unrelated failures during play. Distinguish browser transport failures, interpretation timeout, invalid proposal, provider refusal, storage failure and an uncertain commit. Give the player an honest, actionable message and a short reference. For private testing, retain only the reference, phase, elapsed time, safe error category and whether a retry recovered an existing receipt. Exclude commands, replies, prompts, cookies, credentials and raw provider errors. A lost response may leave the outcome unknown until the retry. Keep narration fallback separate. Verify with injected failures before live play.
+
 ### Stop and compare
 
 - Play **take token → east → examine box → pay → ring twice → board**. Compare against the original trace. Preserve “One fare. Two rings.” exactly on discovery and keep it hidden until then.
 - Go east first, ring unpaid, try boarding, return for the token, drop and retrieve it in each room, pay, ring once, leave, return, ring again and board. Also try paying in the waiting room, a credit card, “Could I pay?”, a quotation, “Use it”, “pay and board” and a short clarification reply. Verify state, briefing and rendered reply independently.
 - Change names, IDs and the threshold and clue to three rings in a fixture. Run both winning routes where applicable, plus restart, duplicate delivery, stale response, failed narration and isolated sessions. Inspect the shared engine, live prompts and handler for residual station assumptions.
+- **Retry during observation.** After one paid ring, ask whether the tram has moved. An observation must not ring the bell again. Inject a slow interpretation, a malformed action and a lost response after commit separately. Retry with the original request ID. Verify a single transcript entry, still one ring and a working prompt. Then intentionally ring again and verify arrival.
 - Run the offline suite and the live tram comparison within the approved test allowance. Record intentional differences. A broken route, lost clue, unintended payment or special case in shared code blocks the checkpoint. Review the playable tram before building the cave.
 
 ## 3. Checkpoint 2B · The Hollow That Answers
