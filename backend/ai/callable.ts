@@ -2,7 +2,7 @@ import { responsesBody, readResponses } from "./openai.ts";
 import { rejectedCall, type Diagnose } from "./diagnostic.ts";
 import { maxActions, standardVerbs, type Briefing, type Evidence, type GameMaster } from "../../engine/index.ts";
 import { TurnError } from "../failure.ts";
-import { interpretationBriefing, serializePrompt } from "./briefing.ts";
+import { callableBriefing, callableOpening } from "./briefing.ts";
 import { shortcutNarration, storytelling, type Options, type Direct } from "./gemini.ts";
 
 const requestLimit = 6;
@@ -143,23 +143,11 @@ function operation({ name, args }: Call, scene?: Briefing): unknown {
   return { kind: "action", ...action, ...(dropMethod !== undefined && { method: dropMethod }) };
 }
 
-function view(b: Briefing, abbreviated = false) {
-  const facts = interpretationBriefing(b);
-  if (abbreviated)
-    return {
-      ...facts,
-      inventoryComplete: false,
-      carrying: "Use inspect inventory for the full list.",
-      objects: facts.objects.filter((o) => !o.held),
-    };
-  return { ...facts, inventoryComplete: true, remoteRefusalsWithoutCall: b.freeRefusals };
-}
-
 function duplicateFeedback(original: Evidence, latest: Evidence) {
   return {
     duplicate: true,
     originalReceipt: feedback(original),
-    briefing: view(latest.briefing),
+    briefing: callableBriefing(latest.briefing),
     remaining: latest.remaining,
     stop: latest.stop,
   };
@@ -167,7 +155,7 @@ function duplicateFeedback(original: Evidence, latest: Evidence) {
 
 function feedback({ briefing, remaining, result, read, stop }: Evidence) {
   const { warnings, ...facts } = result ?? {};
-  return { ...facts, read, warningsShownAfterReply: warnings, briefing: view(briefing), remaining, stop };
+  return { ...facts, read, warningsShownAfterReply: warnings, briefing: callableBriefing(briefing), remaining, stop };
 }
 
 type Settings = Options & { diagnose?: Diagnose; direct: Direct; compact?: boolean; trace?: (name: string) => void };
@@ -178,15 +166,7 @@ export function callable(settings: Settings): GameMaster {
     ...shortcutNarration(settings),
     async converse({ text, briefing }, perform) {
       const deadline = Date.now() + 25_000;
-      // An oversized inventory can be recovered in full via inspect. Trim
-      // optional history first. Keep mandatory room evidence or fail closed.
-      const opening = { briefing: view(briefing), text };
-      const abbreviated =
-        JSON.stringify({ ...opening, recent: [] }).length > 9000 && briefing.objects.some((o) => o.held);
-      const prompt = serializePrompt(
-        abbreviated ? { briefing: view(briefing, true), text } : opening,
-        settings.history,
-      );
+      const prompt = callableOpening({ briefing, text }, settings.history);
       const contents: Content[] = [{ role: "user", parts: [{ text: prompt }] }];
       const input: unknown[] = [{ role: "user", content: prompt }];
       const accepted = new Map<string, { signature: string; evidence: Evidence }>();

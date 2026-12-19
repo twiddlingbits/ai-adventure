@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import starter from "../authoring/templates/starter.json" with { type: "json" };
+import shed from "../adventures/test/the-customs-shed/adventure.json" with { type: "json" };
+import { briefing, initialState, play } from "../engine/index.ts";
+import { callable } from "../backend/ai/callable.ts";
+import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../backend/ai/briefing.ts";
+
+const privateMarker = "PRIVATE_DRAFT_MARKER";
+const sizedDetails = () => Array.from({ length: 18 }, () => ({ text: privateMarker.padEnd(500, "x") }));
+const opening = (adventure, state = initialState(adventure), text = "look") => ({
+  text, briefing: { ...briefing(adventure, state), playerName: "Tester" },
+});
+
+function runDraft(source, ...moves) {
+  const directory = mkdtempSync(join(tmpdir(), "adventure-preflight-"));
+  const file = join(directory, "adventure.json");
+  try {
+    writeFileSync(file, typeof source === "string" ? source : JSON.stringify(source));
+    const result = spawnSync(process.execPath, ["scripts/try-adventure.mjs", file, ...moves], { encoding: "utf8" });
+    if (result.error) throw result.error;
+    return result;
+  } finally {
+    unlinkSync(file);
+    rmdirSync(directory);
+  }
+}
+
+const traceLines = (stdout) => stdout.split(/\r?\n/).filter((line) => line.startsWith('{"')).map((line) => JSON.parse(line));
+
+test("local preflight diagnoses initial and mid-walk live opening overflow without requiring it for offline play", () => {
+  const atStart = structuredClone(starter);
+  atStart.rooms[0].details = sizedDetails();
+  assert.equal(runDraft(atStart).status, 0);
+  const initial = runDraft(atStart, "--check-live");
+  assert.equal(initial.status, 1);
+  assert.equal(initial.stdout, "");
+  const overflow = initial.stderr.match(/Live opening in "Dunes" at the opening needs (\d+) characters.*limit 9000/);
+  assert.ok(overflow && Number(overflow[1]) > promptCharacterLimit);
+  assert.doesNotMatch(initial.stderr, new RegExp(privateMarker));
+
+  const later = structuredClone(starter);
+  later.rooms[1].details = sizedDetails();
+  const reached = runDraft(later, "--trace", "--check-live", "slide bolt", "south", "look");
+  assert.equal(reached.status, 1);
+  assert.match(reached.stderr, /Live opening in "Garden" before step 3 needs (\d+) characters.*limit 9000/);
+  assert.match(reached.stderr, /Shorten the room description or reduce the details/);
+  assert.doesNotMatch(reached.stderr, new RegExp(privateMarker));
+  assert.deepEqual(traceLines(reached.stdout).filter((line) => line.liveOpening).map(({ liveOpening }) => liveOpening.location),
+    ["Dunes", "Dunes"]);
+});
+
+test("trace uses the actual next command and current history, then look at the last state", () => {
+  const initial = initialState(starter);
+  const result = runDraft(starter, "--check-live", "--trace", "  wait for the wind  ");
+  assert.equal(result.status, 0, result.stderr);
+  const checks = traceLines(result.stdout).filter(({ liveOpening }) => liveOpening).map(({ liveOpening }) => liveOpening);
+  assert.equal(checks.length, 2);
+  assert.equal(checks[0].characters, callableOpening(opening(starter, initial, "wait for the wind"), []).length);
+  assert.notEqual(checks[0].characters, callableOpening(opening(starter, initial, "look"), []).length);
+  const history = [{ input: "  wait for the wind  ", reply: "You wait a moment." }];
+  assert.equal(checks[1].characters, callableOpening(opening(starter, initial), history).length);
+  assert.deepEqual(checks.map((line) => line.historyEntries), [0, 1]);
+});
+
+test("the serialized limit includes escaping and keeps the newest history entries that fit", () => {
+  const input = opening(starter);
+  const scenery = input.briefing.scene.description;
+  const available = promptCharacterLimit - callableOpening(input, []).length;
+  const history = [
+    { input: "old", reply: '"'.repeat(800) },
+    { input: "new", reply: "A short reply." },
+  ];
+  input.briefing.scene.description = scenery + "x".repeat(available - 120);
+  assert.deepEqual(JSON.parse(callableOpening(input, history)).recent, history.slice(-1));
+  input.briefing.scene.description = scenery + "x".repeat(available - 1);
+  assert.equal(callableOpening(input, history).length, promptCharacterLimit - 1);
+  input.briefing.scene.description += "x";
+  assert.equal(callableOpening(input, history).length, promptCharacterLimit);
+  input.briefing.scene.description += "x";
+  assert.throws(
+    () => callableOpening(input, history),
+    (error) => error instanceof PromptBudgetError && error.characters === promptCharacterLimit + 1,
+  );
+});
+
+test("a large pack is abbreviated identically in preflight and the injected live transport", async () => {
+  const story = structuredClone(starter);
+  for (let i = 0; i < 24; i++)
+    story.objects.push({
+      id: "parcel-" + i, room: "dunes", name: "Parcel " + i, portable: true, examination: "Sealed.",
+      aliases: Array.from({ length: 4 }, (_, n) => "parcel-" + n + "-" + "x".repeat(60)),
+    });
+  const state = initialState(story);
+  for (let i = 0; i < 24; i++) state.positions["parcel-" + i] = { kind: "held" };
+  const input = opening(story, state, "look around");
+  const history = [{ input: "wait", reply: "Still here." }];
+  const expected = callableOpening(input, history);
+  const prompt = JSON.parse(expected);
+  assert.equal(prompt.briefing.inventoryComplete, false);
+  assert.doesNotMatch(expected, /parcel|Parcel/);
+  assert.match(prompt.briefing.carrying, /inspect inventory/);
+  assert.ok(prompt.briefing.objects.some(({ id }) => id === "gate"));
+  assert.deepEqual(prompt.recent, history);
+
+  const crowded = structuredClone(input);
+  crowded.briefing.scene.description += "x".repeat(promptCharacterLimit - callableOpening(input, []).length - 1);
+  assert.equal(callableOpening(crowded, history).length, promptCharacterLimit - 1);
+  crowded.briefing.scene.description += "xx";
+  assert.throws(
+    () => callableOpening(crowded, history),
+    (error) => error instanceof PromptBudgetError && error.characters === promptCharacterLimit + 1,
+  );
+  let requests = 0;
+  const gm = callable({
+    history,
+    reserve: async () => {},
+    direct: async (body) => {
+      requests++;
+      assert.equal(JSON.parse(body).contents[0].parts[0].text, expected);
+      const content = { role: "model", parts: [{ text: "Still on the dunes." }] };
+      return Response.json({ candidates: [{ finishReason: "STOP", content }] });
+    },
+  });
+  await play(story, state, input.text, {
+    ...gm,
+    converse: (request, perform) => gm.converse({ ...request, briefing: input.briefing }, perform),
+  });
+  assert.equal(requests, 1);
+});
+
+test("JSON syntax and draft validation fail cleanly while a blocked walkthrough remains playable", () => {
+  const syntax = runDraft('{\n  "purpose": "' + privateMarker + '",\n}', "--check-live");
+  assert.equal(syntax.status, 1);
+  assert.equal(syntax.stdout, "");
+  assert.match(syntax.stderr, /Invalid JSON at line 3 column 1\./);
+  const snippetError = runDraft(privateMarker);
+  assert.equal(snippetError.status, 1);
+  assert.match(snippetError.stderr, /Invalid JSON\./);
+  for (const result of [syntax, snippetError])
+    assert.doesNotMatch(result.stderr, new RegExp(privateMarker + "|\\n\\s+at "));
+
+  const bad = structuredClone(starter);
+  bad.objects.find(({ id }) => id === "gate").switch = "false";
+  const draft = runDraft(bad, "--trace");
+  assert.equal(draft.status, 1);
+  assert.equal(draft.stdout, "");
+  assert.match(draft.stderr, /Invalid adventure at objects\.gate\.switch/);
+
+  const broken = structuredClone(shed);
+  broken.interactions = broken.interactions.filter(({ id }) => id !== "open");
+  const walk = runDraft(broken, "--trace", "take ruby", "west");
+  assert.equal(walk.status, 0, walk.stderr);
+  assert.match(walk.stdout, /"won": false/);
+  assert.match(walk.stdout, /First blocked or unclear step 1/);
+  assert.equal(traceLines(walk.stdout)[0].step, 1);
+
+  const invalidMove = runDraft(starter, "--trace", "undo");
+  assert.equal(invalidMove.status, 1);
+  assert.match(invalidMove.stderr, /^Walkthrough step 1 failed\. No point available/);
+});

@@ -1,6 +1,17 @@
-import type { Briefing, GameMaster, NarrationInput } from "../../engine/index.ts";
+import type { Briefing, GameMaster, InterpretationInput, NarrationInput } from "../../engine/index.ts";
 
 type Exchange = { input: string; reply: string };
+
+export const promptCharacterLimit = 9_000;
+
+export class PromptBudgetError extends Error {
+  readonly characters: number;
+  constructor(characters: number) {
+    super("Required briefing exceeds the model budget.");
+    this.name = "PromptBudgetError";
+    this.characters = characters;
+  }
+}
 
 // Project the observable scene separately from interpretation's action vocabulary.
 // No author-only rules, undiscovered clues or state snapshot go on the wire.
@@ -32,6 +43,31 @@ export function interpretationBriefing(b: Briefing) {
     focusObjectId: b.focus,
     pendingChoices: b.pending,
   };
+}
+
+export function callableBriefing(briefing: Briefing, abbreviated = false) {
+  const facts = interpretationBriefing(briefing);
+  if (abbreviated)
+    return {
+      ...facts,
+      inventoryComplete: false,
+      carrying: "Use inspect inventory for the full list.",
+      objects: facts.objects.filter((object) => !object.held),
+    };
+  return { ...facts, inventoryComplete: true, remoteRefusalsWithoutCall: briefing.freeRefusals };
+}
+
+export function callableOpening({ briefing, text }: InterpretationInput, history: Exchange[]) {
+  const opening = { briefing: callableBriefing(briefing), text };
+  // Trim history first. If the mandatory scene still exceeds the limit,
+  // abbreviate carried items because inspect can return the complete pack.
+  const abbreviated =
+    JSON.stringify({ recent: [], ...opening }).length > promptCharacterLimit &&
+    briefing.objects.some((object) => object.held);
+  return serializePrompt(
+    abbreviated ? { briefing: callableBriefing(briefing, true), text } : opening,
+    history,
+  );
 }
 
 export function narrationBriefing(input: NarrationInput, style: GameMaster["presentation"]) {
@@ -67,8 +103,8 @@ export function serializePrompt(current: object, history: Exchange[]) {
   const recent = history.slice(-3);
   for (;;) {
     const prompt = JSON.stringify({ recent, ...current });
-    if (prompt.length <= 9000) return prompt;
-    if (!recent.length) throw new Error("Required briefing exceeds the model budget.");
+    if (prompt.length <= promptCharacterLimit) return prompt;
+    if (!recent.length) throw new PromptBudgetError(prompt.length);
     recent.shift();
   }
 }
