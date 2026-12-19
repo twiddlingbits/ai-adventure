@@ -15,7 +15,7 @@
     <rect class="rule" width="476" height="113" rx="10"/>
     <text class="label" x="16" y="27">01  ·  PLAYER → ENGINE</text>
     <text class="call" x="16" y="57">play(adventure, state, text, gm)</text>
-    <text x="16" y="90">“Slide the bolt.”   ·   Dunes   ·   Gate closed</text>
+    <text x="16" y="90">“Slide the bolt.”   ·   Dunes   ·   Kite in grass</text>
     <path class="down" d="M238 113v24"/>
   </g>
   <g transform="translate(12 150)">
@@ -32,9 +32,9 @@
   <g transform="translate(12 395)">
     <rect class="rule" width="476" height="209" rx="10"/>
     <text class="label" x="16" y="27">03  ·  ENGINE  /  CHECK THE PROPOSAL</text>
-    <text class="call" x="16" y="58">validateProposal → resolve</text>
+    <text class="call" x="16" y="58">validateProposal → execute → resolve</text>
     <text x="16" y="91">Is this action defined? Is the gate here?</text>
-    <text x="16" y="118">The book requires a closed gate.</text>
+    <text x="16" y="118">The rule requires a closed gate.</text>
     <rect class="code" x="12" y="136" width="452" height="58" rx="6"/>
     <text class="json" x="26" y="171">{"if":{"switched":"gate","not":true}}</text>
     <path class="down" d="M238 209v13H115v16"/>
@@ -45,8 +45,8 @@
     <rect x="246" width="230" height="196" rx="10" fill="#f5ddd2"/>
     <text class="label" x="13" y="28">CLOSED · FIRST TRY</text>
     <text class="label" x="259" y="28">OPEN · REPEAT</text>
-    <text x="13" y="63">Apply the switch.</text>
-    <text x="259" y="63">Keep the state.</text>
+    <text x="13" y="63">Open the gate.</text>
+    <text x="259" y="63">Leave it open.</text>
     <rect class="code" x="9" y="81" width="212" height="65" rx="6"/>
     <rect class="code" x="255" y="81" width="212" height="65" rx="6"/>
     <text class="json" x="18" y="108">{"outcome":</text>
@@ -72,8 +72,8 @@
   <g transform="translate(12 1123)">
     <rect class="rule" width="476" height="156" rx="10"/>
     <text class="label" x="16" y="28">05  ·  BACKEND → PLAYER</text>
-    <text class="call" x="16" y="60">advance(adventure, run, command, turn)</text>
-    <text x="16" y="93">Save the result and the reply together.</text>
+    <text class="call" x="16" y="60">advance(adventure, run, command, result)</text>
+    <text x="16" y="93">Update the run, then save it with the reply.</text>
     <text x="16" y="122">South is open. The kite is still here.</text>
   </g>
 </svg>

@@ -1,167 +1,56 @@
 ---
-title: Writing an adventure
+title: From idea to playable draft
 slug: /
 order: 1
-description: Design a playable Classic story and follow one move from the player's words to the next scene.
+description: Give an AI assistant a creative brief, review its proposed rules and test a playable Classic adventure.
 ---
 
-# Writing an adventure for AI Adventure
+# Writing your adventure with AI
 
-Imagine a tabletop Game Master opening a published adventure at the table. The book knows where the key is, why the ferryman refuses to sail and what happens if the tide turns. The Game Master listens to the players and brings that material to life. A player should be able to say “I fish the key out with the hook” without guessing the exact words the author typed.
+AI Adventure lets you create a playable text adventure by describing it to an AI assistant in plain English. You design the world, the puzzles and the experience you want players to have. You don’t need to write code or learn the file format.
 
-**The adventure file is the book.** You design the interactive story, the world, the puzzles, the atmosphere and what it should feel like to play. An authoring AI can turn those decisions into a file. You can work entirely in plain language. The best starting point is a small moment you want a player to experience.
+Give your assistant this guide, the starter file and your idea. Together you decide what players can do and what should happen when they try. The assistant turns those decisions into an **adventure file**. You play a draft, tell the assistant what you’d like to change and try it again.
 
-> I want a child to get a kite back before a storm. The player should notice a rattling gate and work out how to open it. Let them go through without the kite, realize their mistake and come back. Keep the writing warm and brisk.
+When someone plays, the adventure file serves as the Game Master’s book. The AI Game Master interprets the player’s words and tells the story. The game engine applies your rules and remembers what changed.
 
-[Play through this example on paper](#one-turn-through-the-engine) or open [the complete file](templates/starter.json). If you're working with an AI, give it this guide, the [format reference](FORMAT.md) and the [design principles](PRINCIPLES.md).
+## How to use this guide
 
-## How one move works
+- **Writing your adventure with AI** starts below. Follow the example from a first conversation to a playable draft, then use the [authoring principles](PRINCIPLES.md) to refine puzzles and clues.
+- **How it works under the hood** is optional. Follow [a live playthrough of The Last Tram](TRAM.md), explore the [engine diagrams](ENGINE.md) or look up a field in the [JSON reference](FORMAT.md).
 
-![The player makes a move. The Game Master proposes an action. The engine checks it against the adventure and the current state. The Game Master describes the confirmed result.](turn.svg)
+## Give your assistant a brief
 
-The engine prepares two briefings. Before a ruling it describes the visible scene and possible actions. After the ruling it supplies the events, discoveries and resulting scene. The Game Master never needs the whole book or a list of secret answers. Short controls such as inventory can go straight to the engine.
+An assistant working in this project can read the files in `authoring/` directly. Otherwise, attach the guide and [The Kite Line starter file](templates/starter.json) to your conversation. Here’s a first request you can adapt.
 
-## Who decides what?
+> Help me write a short Classic adventure. A child has lost a red kite on the dunes. I want the player to get it back to the garden before the wind picks up. Keep it warm and brisk. The puzzle is noticing how to open the garden gate. Let the player forget the kite and come back for it.
+>
+> Ask about any choices that change how it plays. Show me the map, the winning path and one recoverable mistake. Tell me which ideas the current format supports. Wait for my approval before you write the file.
 
-- **You** choose what matters. Sliding the bolt opens the gate. Getting the kite home wins.
-- **Your authoring AI** turns that design into rooms, objects and rules. It tests more than one path.
-- **The Game Master** interprets the player's words and tells the story. “Draw back the rusty bolt” can mean opening the gate.
-- **The engine** checks the action, updates the world and reports the facts. The south exit opens. The kite stays on the grass until someone takes it.
+“Before the wind picks up” could mean a deadline. In this version, the wind sets the mood and the player has time to explore. Deciding that now changes what your assistant needs to build.
 
-The current format supports **Classic** play. Give players freedom to phrase a supported action. If the author never provided a way to climb the fence, a convincing sentence cannot move the player over it. Adaptive rulings, free-form NPC behavior and executable extensions are future work. A story that needs them deserves a design conversation before an AI writes the file.
+## Review the plan in player terms
 
-## One turn through the engine
+Ask the assistant to describe an actual playthrough. Read it as a player would. You can catch a surprising number of mistakes before looking at any code.
 
-Start on the dunes. A kite flutters in the grass. A rusty bolt holds the gate shut. The player types **“Slide the bolt.”**
+| What you ask | What a good answer establishes |
+| --- | --- |
+| What draws my eye? | A red kite flutters in the grass. A rusty bolt holds a rattling gate shut. |
+| How could I figure it out? | A closer look reveals that the bolt slides sideways. |
+| What happens when I slide it? | The gate opens. I can go south. The kite stays where I left it. |
+| What if I leave empty-handed? | I arrive in the garden. I can head north and retrieve the kite. |
+| Exactly when do I win? | I enter the garden carrying the kite. |
 
-1. The Game Master receives the visible scene and the actions available here. It proposes opening the gate.
-2. The engine checks that the gate is reachable and closed. It sets the gate's switch to true. Both the opening in the scenery and the way south now exist.
-3. The Game Master receives the result, the updated scene, the player's words and recent exchanges. It might say *“The bolt squeals. A gust catches the gate and swings it south.”*
-4. A second attempt finds the gate already open. Walking south without the kite reaches the garden but leaves the goal unfinished. The way north makes the mistake recoverable.
+The current **Classic** format lets the player express a supported action in their own words. If climbing the fence should also work, ask the assistant to design and test that route. Free-form Adaptive rulings, autonomous characters and custom code in an adventure file are outside the current format.
 
-The game remembers the gate even if the conversation moves on. A narration failure leaves the action intact and the player gets a short factual account. An interpretation failure changes nothing.
+## Ask for a playable file
 
-## Under the hood of the same move
+> Use the starter as a model. Write my adventure as one complete Classic JSON file in a new draft. Keep the starter intact. Check the format, run the winning path and try a blocked move, a repeat and a recovery. Show me the commands you ran, the replies and the final state. Identify anything you could only review on paper.
 
-![Two Game Master calls surround a rules check. The open action either changes the gate switch or returns an already-open obstacle. Both paths supply facts for narration and saving.](turn-detail.svg)
+A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like. Saving a draft does not list it on the website.
 
-[Open the detailed diagram on its own](turn-detail.svg) to zoom in.
+## Play the draft locally
 
-**How tool calls work today.** The first Gemini call returns a structured action proposal. The harness validates it and calls the engine on the player's behalf. The names in the diagram are TypeScript calls. Gemini has no direct write access to a save. An adventure author defines an action in the file and never has to program a tool.
-
-Here are the important fields from the **first briefing**. The Game Master can see what the player can attempt. The engine keeps the prerequisites and effects.
-
-```json
-{
-  "text": "Slide the bolt.",
-  "briefing": {
-    "actions": [{"id": "open", "target": "gate", "available": true}]
-  }
-}
-```
-
-The proposal names the verb and the target. Once the checks pass, the engine applies the authored switch effect. The saved value goes from `false` to `true`. The room and the exits are calculated again. The **second briefing** now includes the result.
-
-```json
-{
-  "action": "open",
-  "outcome": "succeeded",
-  "observations": ["The bolt slides back. The gate swings open to the south."],
-  "briefing": {"exits": ["South to the garden"]}
-}
-```
-
-These are excerpts. The voice, current scene and recent conversation help the Game Master choose the words. On the second attempt the result is `blocked` and the observation is “The gate is already open.” A blocked attempt is a valid turn. A malformed proposal cannot open anything. If the second call fails, the confirmed facts still reach the player.
-
-## How the file fits together
-
-One JSON document contains the starting world and the rules. Each run has its own changing state. These excerpts from [The Kite Line](templates/starter.json) show parts of that document.
-
-### 1. Give the player a reason to act
-
-```json
-{
-  "premise": "A kite has landed on the dunes. Get it back to the garden before the wind picks up.",
-  "voice": "Warm and brisk. Let the wind do most of the talking.",
-  "startRoom": "dunes"
-}
-```
-
-The wind creates urgency in the writing. It doesn't start a countdown. If time should actually run out, choose a supported resource rule and test it. The objective in the interface is also separate from the rule that decides victory.
-
-### 2. Put each fact in one place
-
-The gate is a fixed object in the dunes. It begins shut. The name can change without breaking references to its stable ID.
-
-```json
-{
-  "id": "gate", "name": "Gate", "room": "dunes",
-  "aliases": ["bolt"], "switch": false,
-  "examination": "The bolt slides sideways."
-}
-```
-
-Keep “a gate rattles” in the room description. Put “the bolt holds it shut” in a conditional detail. Otherwise the player may stand in front of an open gate and read that it is still bolted.
-
-### 3. Connect an action to a consequence
-
-This entry goes in `interactions`. Read it as “When someone tries to open the gate, first check that it's closed. If it is, open it.”
-
-```json
-{
-  "id": "open", "label": "open the gate", "target": "gate",
-  "aliases": ["open", "slide", "unbolt"],
-  "meaning": "Open the garden gate by sliding the bolt.",
-  "requires": [
-    {"if": {"switched": "gate", "not": true}, "otherwise": "The gate is already open."}
-  ],
-  "effect": {"type": "switch", "value": true, "success": "The bolt slides back. The gate swings open to the south."}
-}
-```
-
-The words in `meaning` help the Game Master recognize the intention. The actual change comes from `effect`. The aliases help with wording and offline tests. A player using the live Game Master can say it another way. Try a wrong target too. “Slide the kite” must never open the gate.
-
-### 4. Let the world react
-
-This route belongs in the dunes room's `routes` list. It reads the switch that the action just changed.
-
-```json
-{
-  "id": "south", "to": "garden", "label": "South to the garden",
-  "aliases": ["south", "s", "garden"], "if": [{"switched": "gate"}]
-}
-```
-
-Give the garden its own route north. Travel is one-way unless you write the return path. The garden's separate `finish` rule checks the player's inventory on arrival.
-
-```json
-{
-  "finish": {
-    "if": [{"held": "kite"}],
-    "ending": "You bring the kite into the garden. A small hand reaches for the string."
-  }
-}
-```
-
-Would a player visit the garden for another reason? In [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json) the hut is also a supply stop. Players can come back for oil and leave for a second treasure. They finish by signing a register. Use a [finish interaction](FORMAT.md#what-changes-the-world) when the player should choose the moment.
-
-## Give the Game Master the right evidence
-
-A lamp burning is an ordinary observation. An echo that answers with two short notes and one long one is essential evidence. The rhythm has to survive a retelling. The exact sentence can change.
-
-```json
-{
-  "type": "discover",
-  "observation": "The echo returns as two short notes followed by one long note.",
-  "guidance": "Make the echo feel mysterious and unnatural."
-}
-```
-
-For an inscription whose **words** matter, use `{"type":"discover","literal":"One fare. Two rings."}` as the effect. If examining an object is enough, put `"clue": "One fare. Two rings."` on the object instead. Don't put the answer in the object's name, aliases or public description. The engine can protect a secret only if the author keeps it out of the opening scene.
-
-## Try it, then try to break it
-
-From the repository root with Node 24, run these commands or ask your authoring AI to run them. They use a disposable local game. Each line starts over. No account, model calls or hosting are involved.
+An assistant with access to the project and Node 24 can run these commands from the repository root. You can also run them yourself. Each command starts a fresh, disposable game. The local interpreter recognizes a limited vocabulary. These tests use no account, hosting or live model.
 
 ```sh
 node scripts/try-adventure.mjs authoring/templates/starter.json "take kite" "slide bolt" south
@@ -169,16 +58,20 @@ node scripts/try-adventure.mjs authoring/templates/starter.json "slide bolt" sou
 node scripts/try-adventure.mjs authoring/templates/starter.json "slide bolt" south north "take kite" south
 ```
 
-Expect a win, an unfinished visit to the garden, then a win after going back. Run the command with just the file path to check that it loads. Replace the path with your draft to try your own moves. The final scene reports `won`. A successful command only means the file ran. Read the result.
+The first run should end with `"won": true`. The second should end in the garden with `"won": false` and a route north. The third should win after the return trip. All three commands can exit successfully, so check the final scene.
 
-For a closer look, put `--trace` immediately after the file path. Each resolved turn shows its action, outcome and recorded changes. Check the journal and scene as well. A tracing line is for the author only.
+Substitute your draft's path and moves. Use the file path alone to check that the draft loads. To see the action, outcome and changes for each move, put `--trace` immediately after the path.
 
-Append `undo` after a winning move to return to the previous decision. Append `restore` to return to the last safe point, or `restart` to start fresh in the same command. These controls use the same history rules as the website. To check that learning rewinds, try a discovery, `journal`, `undo`, then `journal` again. Read the final scene for stale details such as a blank register after the player signed it.
+```sh
+node scripts/try-adventure.mjs authoring/templates/starter.json --trace "slide bolt" "slide bolt"
+```
 
-Offline play uses a limited interpreter and factual replies. It tests the rules. To judge natural phrasing, humor, missed clues and fair surprises, also try unfamiliar wording with the live Game Master in an authorized test. The website loads selected adventures only. Saving a draft never publishes it.
+Look for `succeeded` followed by `blocked`. The second attempt should leave the gate open. Append `undo` to rewind a decision, `restore` to return to a safe point when one exists or `restart` to start over. To test a discovery, inspect the clue, check `journal`, then try `undo` and check the journal again.
 
-## A brief you can give an authoring AI
+## Decide what to revise
 
-> Ask what I want a player to notice, feel and decide. Sketch a map, a winning path and a recoverable mistake in plain English. Tell me which ideas need new mechanics. Build one small Classic adventure using the starter and format reference. Keep secrets out of public text. Run the winning path, a blocked action, a repeated action and a recovery. Show me the actual replies and what changed. Tell me which tests still need a live model or a human player.
+Try a fresh player who hasn't seen the solution. Where did they look first? Did the bolt seem worth examining? If they tried a plausible action that failed, ask what they expected to happen.
 
-Use the [format reference](FORMAT.md) for fields and constraints, and [writing principles](PRINCIPLES.md) for puzzles, pacing, playtests and hints.
+Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path. For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how Gemini will respond.
+
+Continue with [authoring principles](PRINCIPLES.md) for a puzzle review or follow [The Last Tram](TRAM.md) through the engine.

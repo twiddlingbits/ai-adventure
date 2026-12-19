@@ -1,12 +1,12 @@
 ---
-title: Design and playtesting
-order: 3
+title: Authoring principles
+order: 2
 description: Practical ways to test clues, consequences, challenge and the Game Master's narration.
 ---
 
-# Writing an adventure for a Game Master
+# Authoring principles
 
-**Working guidance for adventure authors and their AI assistants.** Use this when outlining a puzzle, revising a room or reviewing a playtest. Ask what the creator wants players to enjoy figuring out. Preserve that challenge when improving the clues. Treat these suggestions as starting points for playtesting.
+Use these questions with your assistant when reviewing a draft. Pick one puzzle and decide which part should be difficult. After each change, test whether the player can still enjoy figuring that part out.
 
 **Describe the experience you want. Define the rules that must hold. Give the Game Master room to perform.** Imagine handing your story to a friend to run at the table. What must they get right every time? Where would you enjoy hearing their own take?
 
@@ -14,7 +14,7 @@ Choose a cover that promises the right atmosphere. A lantern over dark water inv
 
 ## Write the adventure in three parts
 
-These are three questions to ask about a scene. A creator can answer in plain English. The authoring assistant should show the creator what it understood, turn the rules into adventure data and test the result. Flag an unsupported rule before promising it will work. Some examples below describe capabilities planned for later steps.
+These are three questions to ask about a scene. A creator can answer in plain English. The authoring assistant should show the creator what it understood, turn the rules into adventure data and test the result. Flag an unsupported rule before promising it will work. Only Classic is playable today. Examples labeled Adaptive are design ideas for future play.
 
 | Question | Example from a mountain station |
 | --- | --- |
@@ -22,15 +22,13 @@ These are three questions to ask about a scene. A creator can answer in plain En
 | **What must happen?** | Until the fare is paid the bell only clicks. Two paid rings summon the tram once. Extra rings still sound. Reading the inscription reveals exactly “One fare. Two rings.” |
 | **How should it feel?** | The echo makes the traveler aware of how alone they are. Keep the humor dry. Let them draw their own conclusions from what they hear and whether the tram moves. |
 
-Put the general direction in the world description and voice. Add a local note only where it helps. “Let the valley go quiet after the note” belongs with this bell. The private answer belongs with the puzzle rules. Even a warning like “never tell them it takes two rings” gives the playing model the answer. Keep examples separate from required quotations. Read the first ring aloud in two different voices. Can both sound right while leaving the same mystery?
+Put essential style direction in `voice`. The default narrator receives `guidance` on a discovery. Notes on rooms, objects or interactions, such as “Let the valley go quiet after the note”, reach the narrator only in guided tests. The private answer belongs with the puzzle rules. Even a warning like “never tell them it takes two rings” gives the playing model the answer. Keep examples separate from required quotations. Read the first ring aloud in two different voices. Can both sound right while leaving the same mystery?
 
 **Describe a method in everyday language.** “Study the page against a light” gives the Game Master a meaning to recognize. Aliases help the offline tests. Players should be able to say “raise the book to the flame and inspect the tiny holes.” Test a paraphrase, a typo, ordinary reading and an unlit lamp. Then try “raise the book to the flame and go east.” The inspection should yield one observation. Travel is a separate action.
 
 **Try the scene without the extra note.** In our tram comparison, “The handle is cold even through a glove” made the Game Master give the traveler gloves. Repeated instructions about the drop made even routine replies dwell on the ravine. If the temperature matters, try “The brass feels cold.” Read three consecutive uses together. Check for invented gear, repeated imagery and any suggestion that a player chose to abandon an action the rules blocked. Keep the simpler direction when it works better.
 
-**Give a character motives.** “The innkeeper is getting tired of questions. He's kind to a traveler who's genuinely lost and appreciates a good joke.” Let the Game Master judge his patience. If he can lend the cellar key, specify who has it and what conditions matter. Test two conversations with different wording. The jokes may differ. If he lends the key, it must leave his pocket and be in yours. Asking twice should never produce two keys.
-
-**Choose the freedom that matters.** Classic can insist on the cellar key and still let the innkeeper improvise. Adaptive might welcome a different way in while protecting an exact password elsewhere. Ask what a good unexpected solution should accomplish. Write that condition down when the method is negotiable.
+**Separate a character’s voice from their powers.** A kind innkeeper might enjoy a good joke. That gives the Game Master a voice to aim for. If the player needs a cellar key, give it a definite location and decide what makes it accessible. Test taking it twice. A character who decides whether a new argument earns the key would need a future Adaptive ruling.
 
 **Leave room for the player's verbs.** “You're aboard and the doors close” works for a traveler who leaps aboard or tiptoes in. “You step aboard” silently changes both performances. For a blocked crossing, give the observable obstacle. “The bridge is raised” lets the storyteller explain why this attempt fails without telling the player how to lower it. Try three unrelated impossible moves in a row and then a flamboyant legal move. Listen for recycled openings, invented reasons and lost expression.
 
@@ -72,7 +70,7 @@ A ravine in the view can be scenery. Throwing the fare over the railing needn't 
 - **Reachable landing.** If a ledge can receive the token, place it there once. Make retrieval possible. A landing the player can't see should stay a mystery.
 - **Permanent loss.** An adventure can let the token disappear. What other fare, route or ending is available? If the last chance to win really is gone, specify the exact failure condition, tell the player promptly and let them undo or recover a safe save.
 
-Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The [ravine examples](https://github.com/twiddlingbits/ai-adventure/blob/main/GAME_REQUIREMENTS.md#where-can-an-object-go) distinguish the current tram from later test cases.
+Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The Classic tram treats the ravine as scenery. A landing spot outside the map or an automatic loss for discarding an essential item would require additional mechanics.
 
 ## Designing a satisfying discovery
 
@@ -98,7 +96,7 @@ A barred shaft is an invitation to look down. Give each end a local description 
 
 Ask the creator which discoveries should reward deliberate investigation and which a character would naturally make while doing something else. The same physical detail can support either experience.
 
-| Player action | Classic tram in Step 2 | Possible Adaptive treatment |
+| Player action | Classic tram | Possible Adaptive treatment |
 | --- | --- | --- |
 | Walk onto the platform | The player can see lettering beneath the slot. | The same distant view may be enough. |
 | Guide the token into the slot | Take payment. Leave the words for closer inspection. | If the words are plainly legible at arm's length, the player might read them while paying. If grime obscures them, mention the grime. |
@@ -154,7 +152,7 @@ For a short introductory puzzle, **review the playtest after three consecutive a
 
 ### 5. Let players choose how much to learn
 
-Use ordinary feedback and discoverable details from the start. In the optional hint system from Step 3A, reveal one level at a time. The [history of Infocom's InvisiClues](https://www.ifarchive.org/if-archive/books/IFTheoryBook.pdf#page=286) offers a useful precedent. A [study of hints in a spatial puzzle game](https://www.sift.net/sites/default/files/publications/wauck_iui2017hints.pdf#page=10) recommends trying on-demand help first and learning from when players request it. Test timing with our own players before adopting automatic offers.
+Use ordinary feedback and discoverable details from the start. In the optional [hint system](FORMAT.md#hints-the-player-controls), reveal one level at a time. The [history of Infocom's InvisiClues](https://www.ifarchive.org/if-archive/books/IFTheoryBook.pdf#page=286) offers a useful precedent. A [study of hints in a spatial puzzle game](https://www.sift.net/sites/default/files/publications/wauck_iui2017hints.pdf#page=10) recommends trying on-demand help first and learning from when players request it. Test timing with our own players before adopting automatic offers.
 
 Check whether the player is struggling with the puzzle or with the interface. A player who has found the pattern and tried singing it may already know the answer. Ask for clearer input only if a detail is actually missing. If the right notes never reached the rule checker, correct the interpretation before revising the clue. Compare the answer in words, sounds and notation, then try the wrong order.
 
@@ -199,7 +197,7 @@ Before revising a puzzle, write down what the creator wants the player to experi
 | Try a creative shortcut and a plausible mistake. | In Classic, respect the written constraints. In Adaptive, allow another valid method when the goal permits it. Test the consequences later, such as climbing the hill with a lid tied shut. |
 | Leave, restore or undo where supported, then try again. | Check ownership, memories, clues and the ending. A restored ally should know only what they witnessed on this path. |
 
-Use the [test environment for the current step](https://github.com/twiddlingbits/ai-adventure/blob/main/GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft). Report which cases actually ran. A paper review is useful when the assistant cannot run the game. Label it as a review. Use offline checks for rules and recovery. With permission and a budget, try natural paraphrases, a typo and a follow-up through the live model. Read the replies together for tone, accidental hints, repetition and contradictions. Compare meaning, reserving exact matches for required wording.
+[Run the draft locally](./#play-the-draft-locally). Report which cases actually ran. A paper review is useful when the assistant cannot run the game. Label it as a review. Use offline checks for rules and recovery. With permission and a budget, try natural paraphrases, a typo and a follow-up through the live model. Read the replies together for tone, accidental hints, repetition and contradictions. Compare meaning, reserving exact matches for required wording.
 
 **Design for an increasingly capable Game Master.** Before scripting a disappointing reply, ask whether the model saw the relevant facts, whether the guidance was clear and whether the tools could express the action. If those are sound, try the same scene with a stronger model under the agreed test budget. Enforce a real rule in the engine whenever consistency depends on it. Fix a double payment immediately. A stale joke usually calls for better direction. Judge the whole exchange for voice and accuracy, including a reply that says the fare was paid when the record shows it wasn't.
 

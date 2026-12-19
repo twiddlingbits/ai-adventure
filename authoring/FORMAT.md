@@ -1,12 +1,12 @@
 ---
-title: Classic file reference
-order: 2
+title: Format reference
+order: 5
 description: Required fields, conditions and effects in the current adventure format.
 ---
 
 # Classic file reference
 
-Read the [introduction](./) for the design approach. This page describes the JSON accepted by the current engine. Examples are fragments unless marked as complete files.
+Follow the [tram walkthrough](TRAM.md) for a worked example or [trace one move](ENGINE.md) through the engine. This page describes the JSON accepted by the current engine. Examples are fragments unless marked as complete files.
 
 ## Start a file
 
@@ -24,7 +24,7 @@ Use the [complete starter](templates/starter.json) as a skeleton. Delete unused 
 
 Use lists for rooms, objects, counters, interactions, routes, aliases, requirements and hints. A detail is an object like `{"if":[{"held":"kite"}],"text":"A ribbon trails behind you."}`. Without `if` it always applies. Use a list of details for `status`, `inventory`, `possibility` (questions about what can be done) and `objectives.when`. Put specific cases first. Only room details show *all* matches. A `cue` is one detail. Room `approach` describes the ways out. After a win, `departed` replaces changing scenery and the approach.
 
-IDs are at most 64 characters. Avoid `constructor`. Aliases are strings of up to 80 characters. Most text fields allow 500 characters, guidance 220 and duration 40. Avoid empty strings. Use `voice` for reliable style. Ordinary local guidance is used in the guided narration experiment. Guidance inside a discovery is supplied in normal play as well. The legacy `banter` object takes `voice` and `prefix` for the comparison narrator.
+IDs are at most 64 characters. The ID `constructor` is invalid. Object IDs also exclude `here` and `unknown`. Aliases are strings of up to 80 characters. Most text fields allow 500 characters, guidance 220 and duration 40. Avoid empty strings. Use `voice` for reliable style. Ordinary local guidance is used in the guided narration experiment. Guidance inside a discovery is supplied in normal play as well. The legacy `banter` object takes `voice` and `prefix` for the comparison narrator.
 
 Do not create interactions named `look`, `examine`, `take`, `drop`, `move`, `sit`, `stand` or `wait`. These are built in. Objects start fixed in a room unless `portable` is true. Use `seat` only on fixed objects. Give a fixture an initial description or mention it in the room so the player can find it.
 
@@ -32,7 +32,7 @@ Do not create interactions named `look`, `examine`, `take`, `drop`, `move`, `sit
 
 Start with [The Kite Line](templates/starter.json). Take the kite, slide the bolt and go south. Now try leaving without the kite. You should reach the garden with the goal still open and a way back. Those two routes test the difference between opening a passage and finishing a story.
 
-To adapt it, change the setting, rename the objects and write a different ending. Keep the IDs stable while revising prose. To change the rules, follow each reference to the object or room it names. Use `node scripts/try-adventure.mjs path/to/adventure.json "look"` from the repository root with Node 24. The path is relative to that root. The [loader](https://github.com/twiddlingbits/ai-adventure/blob/main/engine/format/adventure.ts) checks references, fields and supported operations when you call `initialState`. A valid file still needs a playthrough. Adding a file never lists it on the website.
+To adapt it, change the setting, rename the objects and write a different ending. Keep the IDs stable while revising prose. To change the rules, follow each reference to the object or room it names. Use `node scripts/try-adventure.mjs path/to/adventure.json "look"` from the repository root with Node 24. The path is relative to that root. The local runner checks references, fields and supported operations when the draft loads. A valid file still needs a playthrough. Adding a file never lists it on the website.
 
 ## What the player can discover
 
@@ -60,15 +60,15 @@ A list of conditions requires every entry to hold. Add `"not": true` to invert a
 
 **Offline vocabulary.** Use lowercase aliases. Include complete phrases for risky actions like `file report` or `send warning`. An exact multiword action alias takes priority over a generic transfer. The offline interpreter also recognizes many short verbs with a named target. Test false friends like “file taxes” and “press the wrong button”. For a radio with several controls, keep “press the transmit key” distinct from “press the power switch”. A list of every part of the radio as aliases of the radio cannot tell those parts apart. If two actions share a verb, prefer distinct full phrases for the offline checks. Test natural paraphrases separately with the live Game Master.
 
-Each interaction has a target, a short label, aliases, a meaning and a list of prerequisites called `requires`. A failed check returns its `otherwise` text and any separate `event`. The same checks work in a portable object's `take` list. An interaction normally appears only within reach. Supply `remote` only if the public verb should also work elsewhere and you have an appropriate refusal.
+Each interaction has a target, a short label, aliases, a meaning and a list of prerequisites called `requires`. A failed check returns its `otherwise` text and any separate `event`. A portable object's `take` list uses the same conditions. Put the full explanation for a failed take in `otherwise`. Only interactions report a separate `event`. An interaction normally appears only within reach. Supply `remote` only if the public verb should also work elsewhere and you have an appropriate refusal.
 
-Use `known` when a rule requires evidence. An object ID checks what the player learned by inspecting its `clue` or `fact`. Prefix an interaction ID with `action:` to check its `discover` result. In the [archive test](https://github.com/twiddlingbits/ai-adventure/blob/main/engine/tests/archive.test.ts), the charge requires both `{"known":"log"}` and `{"known":"action:listen"}`. Reading the log twice still leaves the name blank. Try the evidence in either order and rewind the second discovery. For the tram's incidental cue, `{"known":"box","not":true}` means the inscription is still unread.
+Use `known` when a rule requires evidence. An object ID checks what the player learned by inspecting its `clue` or `fact`. Prefix an interaction ID with `action:` to check its `discover` result. For example, an archivist might need both `{"known":"log"}` and `{"known":"action:listen"}`. Reading the log twice still leaves the name blank. Try the evidence in either order and rewind the second discovery. For the tram's incidental cue, `{"known":"box","not":true}` means the inscription is still unread.
 
 | Effect | What to specify |
 | --- | --- |
 | `switch` | Give the target an initial boolean `switch`. Supply the new `value` and a `success` observation. A protected switch can require a `sequence` of 1–32 `short` or `long` beats plus `wrong` and `unclear` feedback. Test a changed order and an extra beat separately. |
 | `discover` | Use `observation` for essential evidence with optional `guidance`, or `literal` for exact text. Choose one. Test discovery, repetition and rewind. |
-| `store` | Name a portable `item` and supply `missing`, `rejected` and `success` text. Reserve `implicit` for exact phrases allowed to use an unnamed item. Containers cannot be nested. |
+| `store` | Name a portable `item` and supply `missing`, `rejected` and `success` text. Always include `implicit`. List exact offline phrases that can leave the item unnamed, or use `[]` for none. Explain any default item in `meaning` for live play. Containers cannot be nested. |
 | `remove` | Name an item accepted by a matching storage interaction. Supply a `success` observation. Without this operation the transfer is permanent. |
 | `advance` | Name a counter with a positive limit. Supply the `event` before its count, plus `progress` and `complete` observations. Set `repeat` to `stop`, or use `continue` with an `after` observation for later successes. |
 | `finish` | Provide an `ending` and optional positive integer `points`. To win on arrival instead, give the destination room a `finish` with `if` conditions and an `ending`. |
@@ -110,7 +110,7 @@ Each example replaces the `effect` field of an interaction. The surrounding inte
 
 ## A guarded passage and an optional prize
 
-Use the [expedition](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json) or [museum test](https://github.com/twiddlingbits/ai-adventure/blob/main/engine/tests/encounter.test.ts) as a worked example. One optional `encounter` describes a threat at `home`, a room other than the starting room. Its `distraction` must be a different room. All fields in the example are required. A diversion moves it to `distraction`. Set `returnsOn` to an interaction with a fixed object elsewhere, such as lifting a crown off its pedestal. Give the player a perceivable sign of that return.
+Use the [expedition](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json) as a worked example. One optional `encounter` describes a threat at `home`, a room other than the starting room. Its `distraction` must be a different room. All fields in the example are required. A diversion moves it to `distraction`. Set `returnsOn` to an interaction with a fixed object elsewhere, such as lifting a crown off its pedestal. Give the player a perceivable sign of that return.
 
 ```json
 {
@@ -174,4 +174,4 @@ Ask for HINT, then HINT again. Check that the first answer invites a thought and
 
 A room with a `dark` description needs a local light source for its visual details. Give the source a `light` list of conditions that can be checked independently of visibility. An empty list means it always shines. A dropped light stays with its room. Use `touch` for a nonvisual way to find an object or hear a sound. In darkness, carried objects and previously traveled routes remain usable. A route seen but never traveled can be remembered and still require light. Keep `near` out of `light` conditions. When two sources are present, extinguish one and verify the other still works.
 
-Try dropping the lit lamp in [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json), then returning to a familiar dark place. Compare the text, exits and accessible objects. In the [flashlight and chest fixtures](https://github.com/twiddlingbits/ai-adventure/blob/main/engine/tests/lighting.ts), close the lid or remove the battery and verify the latch disappears. A previously learned fact about the latch can remain in memory.
+Try dropping the lit lamp in [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json), then returning to a familiar dark place. Compare the text, exits and accessible objects. A stored flashlight cannot light a room by itself. To let light spill out of an open chest, give the chest a `light` condition that checks the lid is open, the flashlight is inside and the flashlight is switched on. Close the lid and verify which objects remain visible. A previously learned fact can remain in memory.

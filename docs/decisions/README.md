@@ -9,6 +9,7 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [003 · Run every adventure and mode through one engine](003-shared-rules.md) | Accepted |
 | [004 · Keep one authoritative state per playthrough](004-playthrough.md) | Accepted |
 | [005 · Treat adventures as untrusted data](005-adventure-boundary.md) | Accepted |
-| [006 · Let the Game Master interpret language](006-language.md) | Accepted |
+| [006 · Let the Game Master interpret language](006-language.md) | Accepted. Transport choice settled by 007. |
+| [007 · Let the Game Master choose the next action through callable tools](007-callable-tools.md) | Accepted direction for 3C.1. Default activation pending evaluation. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

@@ -24,7 +24,9 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 Handle exact shortcuts such as `i`, `inv`, a bare direction and a numbered choice locally. Send free-form instructions to the Game Master intact. It decides whether the player is asking a question, describing a method or requesting several actions. Keep the [offline interpreter](../../engine/gm/scripted.ts) separate. Never use it to correct a live proposal.
 
-Validate the proposed operations and arguments, then recheck each step against current state. Use the same operations for structured proposals and any future native tool calls. Test language judgments with [live examples](../../scripts/check-orders.mjs) and test state transitions independently with proposed actions. See [decision 006](../decisions/006-language.md).
+**Step 3C.1 direction.** Let the Game Master decompose the instruction into meaningful actions, one at a time. The backend handles native tool messages and limits. The engine supplies a typed public vocabulary and resolves one operation against the current draft. Returns include observable facts, changes, newly available options and mandatory stops. Rebuild the vocabulary after each ruling. A permitted implied movement such as lifting an object to throw it belongs in the action's rule. Never infer a separate unrequested step. Keep the engine independent of model APIs and English grammar. See [006](../decisions/006-language.md) and [007](../decisions/007-callable-tools.md).
+
+Compare the existing proposal adapter with native calls on the same shared rules. Verify decomposition, newly available targets, hidden information, player agency, failure after partial success, stops, retry, receipt and undo with the [3C.1 checks](../build-plans/03c1-callable-tools/PLAN.md). Use [live examples](../../scripts/check-orders.mjs) for judgment and recorded actions for deterministic checks. Keep the earlier adapter as the default until the comparison passes.
 
 ## The result comes before the story
 
@@ -32,7 +34,7 @@ Validate the proposed operations and arguments, then recheck each step against c
 
 Keep a discovery’s meaning separate from a required quotation. Carry each through the step that revealed it and remember the evidence independently of prose. Evaluate the meaning of a retelling. Check exact wording only for required quotations and separately delivered interrupting warnings.
 
-Verify the ruling, both briefings, the displayed reply and the saved state separately. A repeatable action can succeed after its one-time reward is exhausted. A failed transfer must preserve the item. A narration timeout must still deliver the confirmed facts once. Use [the Step 2A.1 checks](../build-plans/02a1-game-master/PLAN.md#4-tests-that-can-change-the-decision) before promoting full narration.
+Verify each ruling, the context provided before and after it, the displayed reply and the saved state separately. A repeatable action can succeed after its one-time reward is exhausted. A failed transfer must preserve the item. A narration timeout must still deliver the confirmed facts once. Use [the Step 2A.1 checks](../build-plans/02a1-game-master/PLAN.md#4-tests-that-can-change-the-decision) before promoting full narration.
 
 ## One engine and one record of the world
 

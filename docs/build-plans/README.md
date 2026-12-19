@@ -12,6 +12,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03A | Hints, journal and themes | Playable locally | [Plan](03a-hints-journal/PLAN.md) · [Results](03a-hints-journal/RESULTS.md) · `d199700` |
 | 03B | Ordered actions | Playable locally | [Plan](03b-ordered-actions/PLAN.md) · [Results](03b-ordered-actions/RESULTS.md) · `e087d28` |
 | 03C | The full expedition | Playable locally, balance awaiting playtest | [Plan](03c-expedition/PLAN.md) · [Results](03c-expedition/RESULTS.md) · `24d98fe` |
+| 03C.1 | A tool-using Game Master | Planned, no implementation | [Plan](03c1-callable-tools/PLAN.md) |
 | 03D | Recovery and puzzles | Proposed | [Requirements](../../GAME_REQUIREMENTS.md#step-3-the-hollow-that-answers) |
 | 04 | Short rescue | Proposed | |
 | 05 | A Matter of Some Gravity | Proposed | |
