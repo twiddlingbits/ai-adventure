@@ -244,7 +244,7 @@ test("guest isolation, per-story versions, rolling expiry and no hidden catalog 
   const settings = { now, store: memoryStore(now), adventures };
   const a = client(settings),
     b = client(settings);
-  assert.deepEqual((await a.send(catalog)).stories.map((s) => s.id).sort(), ["customs-shed", cave, tram, "toll-bridge"]);
+  assert.deepEqual((await a.send(catalog)).stories.map((s) => s.id).sort(), ["customs-shed", "night-ferry", cave, tram, "toll-bridge"]);
   await a.send({ action: "start", storyId: "../unlisted" }, 404);
   await a.send({ action: "start", storyId: cave, playerName: "x".repeat(33) }, 400);
   await a.start(cave, "Pip");

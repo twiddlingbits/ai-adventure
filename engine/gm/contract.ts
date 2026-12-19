@@ -82,7 +82,7 @@ export interface Briefing {
   exactAliases?: string[];
   implicitPhrases?: Record<string, string[]>;
   visit: number;
-  routes: { id: string; label: string; aliases: string[]; wayBack?: boolean }[];
+  routes: { id: string; label: string; aliases: string[]; blocked?: string; wayBack?: boolean }[];
   focus: string | null;
   knownClues: string[];
   pending: Action[];

@@ -6,6 +6,7 @@ interface Named {
 }
 export type Beat = 'short' | 'long';
 export interface Route extends Named {
+  requires?: Pick<Requirement, 'if' | 'otherwise'>[];
   if?: Condition[];
   to: string;
   label: string;
@@ -14,6 +15,7 @@ export interface Route extends Named {
 // Conditions refer only to existing facts. A list means all must hold.
 export type Condition = (
   | { inside: string; container: string }
+  | { stored: string }
   | { complete: string }
   | { partial: string }
   | { near: string }
@@ -285,7 +287,7 @@ export function validateAdventure(a: Adventure): void {
   }
   const placements: { item: string; container: string; path: string }[] = [];
   function condition(c: Condition, path: string) {
-    fields(c, path, 'inside container complete partial near known switched held lost not');
+    fields(c, path, 'inside container stored complete partial near known switched held lost not');
     check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
     if ('inside' in c) {
       fields(c, path, 'inside container not');
@@ -295,6 +297,10 @@ export function validateAdventure(a: Adventure): void {
         'expected a portable item and a distinct container',
       );
       placements.push({ item: c.inside, container: c.container, path });
+    } else if ('stored' in c) {
+      fields(c, path, 'stored not');
+      const effect = actions.get(c.stored)?.effect;
+      check(effect?.type === 'store' && !effect.landing, path + '.stored', 'expected a storage interaction without a landing');
     } else if ('switched' in c) {
       fields(c, path, 'switched not');
       check(typeof objects.get(c.switched)?.switch === 'boolean', path, 'unknown switch');
@@ -317,10 +323,10 @@ export function validateAdventure(a: Adventure): void {
   function conditions(entries: Condition[], path: string) {
     list(entries, path).forEach((c, i) => condition(c, `${path}[${i}]`));
   }
-  function requirements(entries: Requirement[], path: string) {
+  function requirements(entries: Requirement[], path: string, allowEvent = true) {
     list(entries, path).forEach((rule, i) => {
       const here = `${path}[${i}]`;
-      fields(rule, here, 'if otherwise event');
+      fields(rule, here, allowEvent ? 'if otherwise event' : 'if otherwise');
       if (rule.event !== undefined) text(rule.event, here + '.event');
       condition(rule.if, here + '.if');
       text(rule.otherwise, here + '.otherwise');
@@ -426,7 +432,8 @@ export function validateAdventure(a: Adventure): void {
     details(room.details, path + '.details');
     for (const exit of index(room.routes, path + '.routes').values()) {
       const here = path + '.routes.' + exit.id;
-      fields(exit, here, 'id to label aliases if');
+      fields(exit, here, 'id to label aliases if requires');
+      if (exit.requires !== undefined) requirements(exit.requires, here + '.requires', false);
       if (exit.if !== undefined) conditions(exit.if, here + '.if');
       check(rooms.has(exit.to), here + '.to', 'unknown destination');
       aliases(exit, here);

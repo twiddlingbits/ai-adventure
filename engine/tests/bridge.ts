@@ -21,16 +21,14 @@ export function twoFoods() {
   if (feed.effect.type !== 'store') throw new Error('Missing offer');
   feed.effect.item = ['meat', 'ration'];
   // The same dog accepts either toll only once.
-  feed.requires = ['meat', 'ration'].map((inside) => ({
-    if: { inside, container: 'dog', not: true },
-    otherwise: 'The dog has had its lunch.',
-  }));
+  const paid = { stored: feed.id };
+  const unpaid = { ...paid, not: true };
+  feed.requires = [{ if: unpaid, otherwise: 'The dog has had its lunch.' }];
   const room = a.rooms[0];
-  const paid = [{ inside: 'ration', container: 'dog' }];
-  room.details[0].if!.push({ ...paid[0], not: true });
-  room.details.push({ ...room.details[1], if: paid });
-  room.routes.push({ ...room.routes[0], id: 'turnstile', if: paid });
-  a.objectives.when.push({ ...a.objectives.when[1], if: paid });
+  room.details[0].if = [unpaid];
+  room.details[1].if = [paid];
+  room.routes[0].if = [paid];
+  a.objectives.when[1].if = [paid];
   return a;
 }
 

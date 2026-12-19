@@ -44,7 +44,7 @@ test("the compiled game handler is dormant outside configured development", asyn
   assert.equal(response.status, 503);
 });
 
-test("the private build selects only the four server-side definitions and excludes walkthroughs and hidden rules from the client", async () => {
+test("the private build selects only the five server-side definitions and excludes walkthroughs and hidden rules from the client", async () => {
   const definitions = new URL("lib/adventures/", deploy);
   const files = await readdir(definitions, { recursive: true, withFileTypes: true });
   const paths = files
@@ -52,6 +52,7 @@ test("the private build selects only the four server-side definitions and exclud
     .map((f) => relative(fileURLToPath(definitions), resolve(f.parentPath, f.name)).split(sep).join("/"));
   assert.deepEqual(paths.sort(), [
     "catalog/the-hollow-that-answers/adventure.json",
+    "test/night-ferry/adventure.json",
     "test/the-customs-shed/adventure.json",
     "test/the-last-tram/adventure.json",
     "test/toll-bridge/adventure.json",
@@ -61,7 +62,7 @@ test("the private build selects only the four server-side definitions and exclud
     if (f.isFile())
       assert.doesNotMatch(
         await readFile(resolve(f.parentPath, f.name), "utf8"),
-        /One fare\. Two rings\.|the-last-tram|customs-shed|the red jewel is cut|toll-bridge|one dose\. lift a ton|the-hollow-that-answers|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN|OPENAI_API_KEY|api\.openai\.com/i,
+        /One fare\. Two rings\.|the-last-tram|customs-shed|the red jewel is cut|night-ferry|toll-bridge|one dose\. lift a ton|the-hollow-that-answers|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN|OPENAI_API_KEY|api\.openai\.com/i,
       );
   }
 });

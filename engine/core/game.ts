@@ -193,6 +193,10 @@ function routes(a: Adventure, s: GameState) {
   );
 }
 
+function routeObstacle(a: Adventure, s: GameState, route: Route) {
+  return route.requires?.find((rule) => !holds(a, s, rule.if))?.otherwise;
+}
+
 function needsLight(a: Adventure, s: GameState, route: Route) {
   return s.paths?.[s.room]?.[route.id] !== 'traveled' && (!lit(a, s) || !lit(a, { ...s, room: route.to }));
 }
@@ -206,6 +210,13 @@ export function holds(a: Adventure, s: GameState, c: Condition) {
   if ('inside' in c) {
     const p = s.positions[c.inside];
     result = p.kind === 'inside' && p.container === c.container;
+  } else if ('stored' in c) {
+    // Read present ownership. Returning an item also undoes its contribution.
+    const action = a.interactions.find((i) => i.id === c.stored)!;
+    result = action.effect.type === 'store' && acceptedItems(action.effect).some((item) => {
+      const p = s.positions[item];
+      return p.kind === 'inside' && p.container === action.target;
+    });
   } else if ('complete' in c) result = s.counters[c.complete] === limit(a, c.complete);
   else if ('partial' in c) result = s.counters[c.partial] > 0 && s.counters[c.partial] < limit(a, c.partial);
   else if ('switched' in c) result = s.switches[c.switched];
@@ -360,7 +371,9 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     exits: s.lost
       ? []
       : routes(a, s).map((route) =>
-          route === back
+          light && routeObstacle(a, s, route)
+            ? route.label + ' (blocked)'
+            : route === back
             ? route.label + ' · way back'
             : !light && needsLight(a, s, route)
               ? route.label + ' (remembered)'
@@ -551,12 +564,14 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     ...(exactAliases.length && { exactAliases }),
     ...(Object.keys(implicitPhrases).length && { implicitPhrases }),
     visit: s.visits[s.room],
-    routes: routes(a, s).map(({ id, label, aliases, to }) => ({
-      id,
-      label,
-      aliases: [...aliases],
-      ...(to === s.encounter?.from && { wayBack: true }),
-    })),
+    routes: routes(a, s).map((route) => {
+      const { id, label, aliases, to } = route;
+      const blocked = lit(a, s) && routeObstacle(a, s, route);
+      return { id, label, aliases: [...aliases],
+        ...(blocked && { blocked }),
+        ...(to === s.encounter?.from && { wayBack: true }),
+      };
+    }),
     focus: objects.some((o) => o.id === s.focus) ? s.focus : null,
     knownClues: discoveries(a, s),
     pending: s.pending.some(({ verb, target, item, destination }) => {
@@ -894,6 +909,8 @@ export function resolve(
           'blocked',
           `You remember the passage leading ${route.label.toLowerCase()}, but it's too dark to find your footing.`,
         );
+      const obstacle = routeObstacle(a, s, route);
+      if (obstacle) return answer('blocked', lit(a, s) ? obstacle : 'The way is blocked.');
       if (needsLight(a, s, route)) return answer('blocked', "It's too dark to explore that way without a light.");
       const active = s.encounter;
       if (active?.place === s.room) {

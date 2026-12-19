@@ -315,6 +315,7 @@ async function converse(
   } catch (error) {
     // A transport failure cannot roll back an accepted ruling or rerun a tool.
     if (!turns.length && !help) throw error;
+    if (!stop && turns.length) turns.at(-1)!.reply += ' The Game Master was interrupted. Only the actions shown took effect.';
   }
   if (help) return help;
   if (!turns.length) {
