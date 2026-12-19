@@ -97,12 +97,16 @@ The second briefing includes the updated scene and what actually happened. The f
 }
 ```
 
-The briefing can include up to three recent exchanges. It drops the oldest first if space runs short. A player who has just heard that the quay is nearby can ask “Which way?” The Game Master can use the last reply to understand the question, then check the current exits. An earlier remark about a door being open never overrides its present state. It might reply *“The bolt squeals. A gust catches the gate and swings it south.”* On a repeat it receives the obstacle *“The gate is already open.”* A blocked action still gets a reply. If narration fails, the engine uses its factual account and keeps the result. The backend records the reply and updated game together.
+The Game Master might reply *“The bolt squeals. A gust catches the gate and swings it south.”* On a repeat it receives the obstacle *“The gate is already open.”* A blocked action still gets a reply. If narration fails, the engine uses its factual account and keeps the result. The backend records the reply and updated game together.
+
+### How much conversation carries over?
+
+The opening briefing can include up to three recent exchanges. It drops the oldest first if space runs short. A player who has just heard that the quay is nearby can ask “Which way?” The Game Master can use the last reply to understand the question, then check the current exits. An earlier remark about a door being open never overrides its present state.
 
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
-- **A request can contain several actions.** Live play has room for up to five tool calls before the final reply. A lookup or retry uses one of those slots. Try “take the kite, slide the bolt and go south.” Gemini can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
+- **A request can contain several actions.** Live play has room for up to five tool calls before the final reply. At most two of those calls can be read-only lookups. A model retry also uses a slot. Try “take the kite, slide the bolt and go south.” Gemini can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
 - **Offline testing** uses a limited interpreter and factual replies. It rejects orders longer than five steps as a whole. Try dependent actions live too.
 
 ## How the file fits together
@@ -198,6 +202,8 @@ Try **“Slide the bolt and go south.”** At first, the gate is shut. The brief
 ![The player enters a command. The harness prepares a briefing. Gemini can read facts, try a checked action or write the reply. Each tool returns facts to Gemini. The harness saves one turn and updates the screen.](tool-loop.svg)
 
 [Enlarge the tool loop](tool-loop.svg)
+
+This diagram follows ordinary play. A hint or pending choice can instead use `game_control`. A terminal loss can show the authored outcome directly.
 
 A tool is a request the game knows how to check. For example, `inspect` can read the contents of the bag without changing anything. When a player examines an object to find a hidden inscription, Gemini uses `attempt_action` because that can teach the player something new. A separate `game_control` request handles hints and choices.
 

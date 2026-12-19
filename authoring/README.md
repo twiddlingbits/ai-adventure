@@ -68,7 +68,7 @@ node scripts/try-adventure.mjs authoring/templates/starter.json "slide bolt" sou
 
 The first run should end with `"won": true`. The second should end in the garden with `"won": false` and a route north. The third should win after the return trip. All three commands can exit successfully, so check the final scene.
 
-Substitute your draft's path and moves. Use the file path alone to check that the draft loads. To see the action, outcome and changes for each move, put `--trace` immediately after the path.
+Substitute your draft's path and moves. Use the file path alone to check that the draft loads. To see the action, outcome and changes for moves that produce a game event, put `--trace` immediately after the path.
 
 ```sh
 node scripts/try-adventure.mjs authoring/templates/starter.json --trace "slide bolt" "slide bolt"
@@ -76,7 +76,7 @@ node scripts/try-adventure.mjs authoring/templates/starter.json --trace "slide b
 
 Read `outcome` to see the ruling. The `meaningful` flag tracks progress for the engine. A successful inspection can show an important label and still say `meaningful: false` if it only reports what is visible. Learning a new journal clue counts as progress.
 
-For the bolt, look for `succeeded` followed by `blocked`. The second attempt should leave the gate open. Append `undo` to rewind a decision, `restore` to return to a safe point when one exists or `restart` to start over. To test a discovery, inspect the clue, check `journal`, then try `undo` and check the journal again.
+For the bolt, look for `succeeded` followed by `blocked`. The second attempt should leave the gate open. Append `undo` to rewind one decision at a time, up to 20. Use `restore` to return to the last safe point or the start if none exists. A safe point can precede danger, an item loss or a win. Use `restart` for a fresh game. Named saves are available in the website, outside this disposable command-line test. To test a discovery, inspect the clue, check `journal`, then try `undo` and check the journal again.
 
 ## Decide what to revise
 

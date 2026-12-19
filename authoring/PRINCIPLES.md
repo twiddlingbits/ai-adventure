@@ -76,7 +76,7 @@ A ravine in the view can be scenery. Throwing the fare over the railing needn't 
 - **Reachable landing.** If a ledge can receive the token, place it there once. Make retrieval possible. A landing the player can't see should stay a mystery.
 - **Permanent loss.** An adventure can let the token disappear. What other fare, route or ending is available? If the last chance to win really is gone, specify the exact failure condition, tell the player promptly and let them undo or recover a safe save.
 
-Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The Classic tram treats the ravine as scenery. A landing spot outside the map or an automatic loss for discarding an essential item would require additional mechanics.
+Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The Classic tram treats the ravine as scenery. An author can mark a thrown item as lost and specify when that loss ends the game. The engine does not infer that an item is essential. A named landing room must exist on the map.
 
 ## Designing a satisfying discovery
 
