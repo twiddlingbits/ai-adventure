@@ -16,6 +16,7 @@ function present(b: Briefing) {
     carrying: inventory.join(", ") || "nothing",
     exits,
     objective,
+    ...(b.scene.quest && { sideQuest: b.scene.quest }),
     known: b.knownClues,
   };
 }
@@ -43,6 +44,7 @@ export function narrationBriefing(input: NarrationInput, style: GameMaster["pres
     // Send the confirmed observations, never the private reasoning behind them.
     observations,
     steps: input.steps,
+    warningsShownAfterReply: input.warnings?.length ? input.warnings : undefined,
     changed: input.facts.changed,
     unchanged: input.facts.unchanged,
     literal,

@@ -8,6 +8,7 @@ import {
   type Interaction,
 } from '../format/adventure.ts';
 import type { Action, Briefing, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
+import { questView, trackQuest, type QuestFocus } from './quest.ts';
 
 type Position = { kind: 'initial' | 'held' } | { kind: 'floor'; room: string } | { kind: 'inside'; container: string };
 
@@ -20,6 +21,8 @@ export interface GameState {
   visits: Record<string, number>;
   won: boolean;
   lost?: boolean;
+  quest?: QuestFocus;
+  score?: number;
   encounter?: { place: string; stage: 'quiet' | 'listening' | 'alert'; from?: string; covered?: boolean };
   clues: string[];
   cues: string[];
@@ -232,15 +235,19 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
       ? [room.departed]
       : [...details(a, s, room.details), ...scenery, room.approach];
   const observations = [light ? room.description : room.dark, ...view].filter((fact): fact is string => !!fact);
+  const back = routes(a, s).find((route) => route.to === s.encounter?.from);
+  if (back) observations.push(`The way you came in · ${back.label}.`);
   if (includeSignals) observations.push(...signals(a, s));
   const scene: Scene = {
     location: room.name,
     description: s.lost ? a.encounter!.loss : observations.join(' '),
-    exits: s.lost ? [] : routes(a, s).map((route) => route.label),
+    exits: s.lost ? [] : routes(a, s).map((route) => (route === back ? route.label + ' · way back' : route.label)),
     inventory,
     objective: s.won ? a.objectives.won : (details(a, s, a.objectives.when)[0] ?? a.objectives.start),
     won: s.won,
     ...(s.lost && { lost: true }),
+    ...(s.quest && { quest: questView(a, s) }),
+    ...(s.score !== undefined && { score: s.score }),
   };
   return { scene, observations };
 }
@@ -333,7 +340,12 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     actions,
     ...(exactAliases.length && { exactAliases }),
     visit: s.visits[s.room],
-    routes: routes(a, s).map(({ id, label, aliases }) => ({ id, label, aliases: [...aliases] })),
+    routes: routes(a, s).map(({ id, label, aliases, to }) => ({
+      id,
+      label,
+      aliases: [...aliases],
+      ...(to === s.encounter?.from && { wayBack: true }),
+    })),
     focus: objects.some((o) => o.id === s.focus) ? s.focus : null,
     knownClues: discoveries(a, s),
     pending: s.pending.map((option) => ({ ...option })),
@@ -390,6 +402,7 @@ export function resolve(
     } = {},
   ): Resolution {
     const state = changes ? { ...s, ...changes } : s;
+    trackQuest(a, previous, state);
     const { fallback, attempted, warnings = [], ...metadata } = extra;
     const verb = proposal.kind === 'action' ? proposal.verb : undefined;
     const costly = outcome === 'succeeded' ? action?.cost !== 0 : attempted && (action?.cost === 1 || verb === 'move');
@@ -574,8 +587,14 @@ export function resolve(
       delete s.seatedOn;
       const next = { ...s, room: route.to, visits, focus: null };
       const finish = a.rooms.find((r) => r.id === next.room)!.finish;
-      if (finish && finish.if.every((c) => holds(a, next, c)))
-        return answer('succeeded', finish.ending, { ...next, won: true });
+      if (finish && finish.if.every((c) => holds(a, next, c))) {
+        const bonus = a.quest && next.positions[a.quest.item].kind === 'held' ? a.quest : undefined;
+        return answer('succeeded', bonus?.ending ?? finish.ending, {
+          ...next,
+          won: true,
+          ...(finish.points && { score: finish.points + (bonus?.points ?? 0) }),
+        });
+      }
       return answer('succeeded', [], next);
     }
     case 'take': {

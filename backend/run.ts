@@ -162,7 +162,11 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
       history: [...history, entry].slice(-retained),
       offset: offset + (history.length >= retained ? 1 : 0),
       undo: result.event?.meaningful ? before : run.undo,
-      checkpoint: result.state.won ? before : run.checkpoint,
+      checkpoint:
+        (result.state.won || result.event?.enteredDanger) &&
+        (!before.state.encounter || before.state.encounter.stage === "quiet")
+          ? before
+          : run.checkpoint,
       clarification: pending || awaiting ? before : undefined,
       awaiting,
     },

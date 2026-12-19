@@ -8,8 +8,8 @@ const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY
 if (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai")
   throw Error("Local testing only.");
 const cases = [
-  ["the-hollow-that-answers", ["take lamp", "light lamp", "east", "east"], "find-pattern"],
-  ["the-hollow-that-answers", ["take lamp", "light lamp", "east", "shout", "east"], "apply-pattern"],
+  ["the-hollow-that-answers", ["take lamp", "light lamp", "east", "east", "wait", "east"], "find-pattern"],
+  ["the-hollow-that-answers", ["take lamp", "light lamp", "east", "shout", "east", "wait", "east"], "apply-pattern"],
   ["the-last-tram", ["take token", "east", "pay"], "read"],
   ["the-last-tram", ["take token", "east", "read box", "pay", "ring"], "last-ring"],
 ];

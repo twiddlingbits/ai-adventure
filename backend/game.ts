@@ -141,7 +141,7 @@ async function submit(settings: Settings, key: string, command: Command) {
       return send(next);
     }
     if (run.pending && run.pending.expires > now()) throw busy();
-    if (run.state.won) return send(run);
+    if (run.state.won || run.state.lost) return send(run);
     run.pending = { lease, expires: now() + 35_000 };
     const history = run.history.slice(-3).map(({ input, reply }) => ({ input, reply }));
     return { value: guest, result: { state: run.state, history, player: run.playerName, adventure } };
@@ -298,6 +298,7 @@ export function gameHandler(settings: Settings) {
                 revision: run.revision,
                 location: scene(a, run.state).location,
                 won: run.state.won,
+                ...(run.state.lost && { lost: true }),
               };
               return {
                 id: a.id,

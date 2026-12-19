@@ -1,10 +1,10 @@
 {
   "formatVersion": 2,
   "id": "the-hollow-that-answers",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "title": "The Hollow That Answers",
   "theme": "lantern",
-  "duration": "5–10 min",
+  "duration": "10–15 min",
   "mode": "Classic",
   "premise": "Sixteen measures of oil. One very dark mountain. Bring the sunstone back to the survey hut.",
   "voice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
@@ -107,8 +107,8 @@
         }
       ],
       "nudge": "You can carry a pattern without putting it in your bag.",
-      "clue": "Remember the lengths in your journal when you reach the next chamber.",
-      "solution": "Carry the lit lamp east and sound the pattern from your journal."
+      "clue": "Keep the pattern in mind until you reach the vault.",
+      "solution": "Take the lit lamp east. Listen before you cross the next room."
     },
     {
       "id": "find-pattern",
@@ -170,6 +170,48 @@
       "nudge": "Look for a quicker way home than the route you took in.",
       "clue": "Follow the chain from the bars to the wall.",
       "solution": "Pull the lever, then climb up the shaft."
+    },
+    {
+      "id": "cross",
+      "topic": "crossing",
+      "room": "roost",
+      "nudge": "What can you hear between the silences?",
+      "clue": "One sound here is louder than your footsteps. Another could draw attention elsewhere.",
+      "solution": "With no rattling load, WAIT for the drip and then move. Or whistle toward the pool to draw the flock away."
+    },
+    {
+      "id": "quiet-pool",
+      "topic": "cricket",
+      "room": "pool",
+      "if": [
+        {
+          "near": "cricket"
+        },
+        {
+          "switched": "cricket",
+          "not": true
+        }
+      ],
+      "nudge": "Think about what the cricket sounds like on the move.",
+      "clue": "Did you see anything soft at the hut?",
+      "solution": "With the field notebook in hand, wrap the cricket in its cover. Without it, drop the cricket to retreat."
+    },
+    {
+      "id": "quiet-roost",
+      "topic": "cricket",
+      "room": "roost",
+      "if": [
+        {
+          "near": "cricket"
+        },
+        {
+          "switched": "cricket",
+          "not": true
+        }
+      ],
+      "nudge": "Think about what the cricket sounds like on the move.",
+      "clue": "Did you see anything soft at the hut?",
+      "solution": "With the field notebook in hand, wrap the cricket in its cover. Without it, drop the cricket to retreat."
     }
   ],
   "rooms": [
@@ -214,7 +256,8 @@
             "held": "stone"
           }
         ],
-        "ending": "You bring the sunstone into daylight. Every hole in the roof throws a little sun on the wall. The surveyor would have wanted to measure them."
+        "ending": "You bring the sunstone into daylight. Every hole in the roof throws a little sun on the wall. The surveyor would have wanted to measure them.",
+        "points": 10
       }
     },
     {
@@ -226,6 +269,9 @@
       "details": [
         {
           "text": "A drip lands far below and comes back a little louder."
+        },
+        {
+          "text": "Long claw marks score the ceiling above the passage."
         }
       ],
       "approach": "A low passage continues east. The hut lies west.",
@@ -243,12 +289,88 @@
         },
         {
           "id": "east",
-          "to": "vault",
+          "to": "roost",
           "label": "East through the low passage",
           "aliases": [
             "east",
             "e",
             "passage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roost",
+      "name": "Stonewing roost",
+      "description": "The ceiling bristles with tiny claw holes. Every few heartbeats a drip cracks against the rock, loud enough to drown out your footsteps.",
+      "dark": "It's dark. A drip cracks against the rock every few heartbeats.",
+      "details": [
+        {
+          "if": [
+            {
+              "held": "cricket",
+              "not": true
+            }
+          ],
+          "text": "A painted cricket points south. A detour to the pool will cost precious lamp oil."
+        }
+      ],
+      "approach": "The ledge lies west and the vault east. A tunnel slopes south to a pool.",
+      "routes": [
+        {
+          "id": "west",
+          "to": "ledge",
+          "label": "West to the ledge",
+          "aliases": [
+            "west",
+            "w",
+            "ledge"
+          ]
+        },
+        {
+          "id": "east",
+          "to": "vault",
+          "label": "East to the vault",
+          "aliases": [
+            "east",
+            "e",
+            "vault"
+          ]
+        },
+        {
+          "id": "south",
+          "to": "pool",
+          "label": "South to the pool · detour costs lamp oil",
+          "aliases": [
+            "south",
+            "s",
+            "pool",
+            "fossil pool"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pool",
+      "name": "Fossil pool",
+      "description": "A hundred stone fish swim in the floor of a clear pool. Even the smallest sound comes back magnified.",
+      "dark": "It's dark. Water laps at the edge of the path.",
+      "details": [
+        {
+          "text": "Every few heartbeats a drip booms across the pool."
+        }
+      ],
+      "approach": "The only way back is north to the roost.",
+      "routes": [
+        {
+          "id": "north",
+          "to": "roost",
+          "label": "North to the roost",
+          "aliases": [
+            "north",
+            "n",
+            "roost",
+            "back"
           ]
         }
       ]
@@ -260,17 +382,17 @@
       "dark": "It's dark. A low hum travels through the floor.",
       "guidance": "Give the slab a deep, physical resonance. Keep the space otherwise still.",
       "details": [],
-      "approach": "The passage returns west to the ledge.",
+      "approach": "The passage returns west to the roost.",
       "routes": [
         {
           "id": "west",
-          "to": "ledge",
-          "label": "West to the ledge",
+          "to": "roost",
+          "label": "West to the roost",
           "aliases": [
             "west",
             "w",
             "back",
-            "ledge"
+            "roost"
           ]
         },
         {
@@ -316,6 +438,8 @@
         "label": "fuel",
         "rooms": [
           "ledge",
+          "roost",
+          "pool",
           "vault"
         ],
         "warnings": [
@@ -447,14 +571,18 @@
       "aliases": [
         "notebook",
         "book",
+        "cloth",
+        "cover",
+        "cloth cover",
+        "notebook cover",
         "page",
         "paper",
         "notes"
       ],
       "room": "hut",
       "portable": true,
-      "initialDescription": "A field notebook lies open beside the peg.",
-      "examination": "Pinpricks run along the ragged edge of the page. They are hard to make out against the paper."
+      "initialDescription": "A field notebook in a loose cloth cover lies open beside the peg.",
+      "examination": "Pinpricks run along the ragged edge of the page. They are hard to make out against the paper. The soft cloth cover slips off easily."
     },
     {
       "id": "drip",
@@ -550,8 +678,8 @@
         "lettering"
       ],
       "room": "hut",
-      "initialDescription": "Chalk on the door reads BRING BACK THE SUNSTONE.",
-      "examination": "The surveyor pressed so hard that the letters left grooves in the wood. BRING BACK THE SUNSTONE."
+      "initialDescription": "Chalk on the door reads BRING BACK THE SUNSTONE. A smaller hand adds: BONUS FOR THE SILVER CRICKET. IF YOU DARE.",
+      "examination": "The surveyor pressed so hard that the letters left grooves in the wood. BRING BACK THE SUNSTONE. Below, in finer strokes: BONUS FOR THE SILVER CRICKET. IF YOU DARE."
     },
     {
       "id": "shaft-mouth",
@@ -612,6 +740,88 @@
             }
           ],
           "text": "The bars are raised. You can climb up the ladder to the hut."
+        }
+      ]
+    },
+    {
+      "id": "pebbles",
+      "name": "Loose pebbles",
+      "aliases": [
+        "pebble",
+        "pebbles",
+        "rock",
+        "rocks",
+        "stones"
+      ],
+      "room": "ledge",
+      "portable": true,
+      "initialDescription": "Loose pebbles crunch underfoot.",
+      "examination": "A handful would last you a while. One rolls away, clattering like a pair of boots."
+    },
+    {
+      "id": "pool-mouth",
+      "name": "Pool tunnel",
+      "aliases": [
+        "pool",
+        "tunnel",
+        "pool entrance",
+        "south",
+        "fossil pool"
+      ],
+      "room": "roost",
+      "touch": "A cool draft marks the tunnel to the pool.",
+      "examination": "The tunnel carries even the scrape of a shoe all the way to the water."
+    },
+    {
+      "id": "cricket",
+      "name": "Silver cricket",
+      "room": "pool",
+      "portable": true,
+      "switch": false,
+      "aliases": [
+        "cricket",
+        "insect",
+        "bell"
+      ],
+      "initialDescription": "A silver cricket rests on a shelf of limestone.",
+      "touch": "Your fingertips find a small metal cricket.",
+      "examination": "The hollow body holds a tiny bell.",
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "cricket",
+              "not": true
+            }
+          ],
+          "text": "A touch sets its little bell rattling."
+        },
+        {
+          "if": [
+            {
+              "switched": "cricket"
+            }
+          ],
+          "text": "A fold of cloth muffles the bell."
+        }
+      ],
+      "inventory": [
+        {
+          "if": [
+            {
+              "switched": "cricket",
+              "not": true
+            }
+          ],
+          "text": "rattling"
+        },
+        {
+          "if": [
+            {
+              "switched": "cricket"
+            }
+          ],
+          "text": "wrapped"
         }
       ]
     }
@@ -869,6 +1079,117 @@
         "once": true,
         "success": "The last drop runs from the flask into the lamp. The flask is empty."
       }
+    },
+    {
+      "id": "toss",
+      "label": "toss a pebble toward the pool",
+      "target": "pool-mouth",
+      "meaning": "Aim a pebble down the tunnel toward the pool.",
+      "aliases": [
+        "throw pebble at pool",
+        "throw a pebble toward the pool",
+        "throw a pebble into the pool",
+        "throw pebbles into the pool",
+        "toss a pebble toward the pool",
+        "toss pebble toward pool",
+        "throw pebble into pool",
+        "toss a pebble down the tunnel"
+      ],
+      "requires": [
+        {
+          "if": {
+            "held": "pebbles"
+          },
+          "otherwise": "You have no pebbles in hand."
+        }
+      ],
+      "effect": {
+        "type": "divert",
+        "success": "One pebble clatters down the tunnel. The stonewings rush after it toward the pool. You still have a handful."
+      }
+    },
+    {
+      "id": "whistle",
+      "label": "whistle toward the pool",
+      "target": "pool-mouth",
+      "meaning": "Direct a whistle into the pool tunnel.",
+      "aliases": [
+        "whistle toward the pool",
+        "whistle down the tunnel",
+        "whistle into the tunnel",
+        "whistle towards the pool",
+        "whistle toward pool",
+        "whistle south"
+      ],
+      "requires": [],
+      "effect": {
+        "type": "divert",
+        "success": "Your whistle echoes from the far end of the tunnel. The stonewings streak south to the pool."
+      }
+    },
+    {
+      "id": "wrap",
+      "label": "muffle the cricket",
+      "target": "cricket",
+      "meaning": "Silence the cricket's bell with the notebook's loose cloth cover.",
+      "aliases": [
+        "wrap",
+        "muffle",
+        "silence",
+        "quiet",
+        "wrap it in cloth",
+        "wrap the cricket in the notebook cover",
+        "wrap the cricket in cloth",
+        "muffle the cricket with the notebook cover"
+      ],
+      "requires": [
+        {
+          "if": {
+            "switched": "cricket",
+            "not": true
+          },
+          "otherwise": "The bell is already muffled."
+        },
+        {
+          "if": {
+            "held": "notebook"
+          },
+          "otherwise": "You need some soft cloth to muffle that bell."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "The notebook cover fits neatly around the cricket. Not a jingle."
+      }
     }
-  ]
+  ],
+  "quest": {
+    "title": "The silver cricket",
+    "room": "pool",
+    "item": "cricket",
+    "objective": "Bring the silver cricket back with the sunstone.",
+    "points": 5,
+    "ending": "The sunstone sends little suns dancing over the rafters. In your pocket, the silver cricket gives one soft chirp. From deep in the mountain comes an answering chirp."
+  },
+  "encounter": {
+    "home": "roost",
+    "distraction": "pool",
+    "noisy": [
+      {
+        "held": "cricket"
+      },
+      {
+        "switched": "cricket",
+        "not": true
+      }
+    ],
+    "returnsOn": "perform",
+    "arrival": "A rustle overhead. Blind stonewings turn their ears toward your boots. A single step could give you away.",
+    "alert": "A screech splits the air. The stonewings dive low. Another exposed crossing will kill you.",
+    "noise": "The cricket rattles. Muffle it or put it down before moving.",
+    "wait": "A drop strikes like a pistol shot. Its echo will cover you if you cross immediately.",
+    "return": "The stonewings wheel back to the roost. You hear them settling in the passage.",
+    "loss": "The stonewings strike. Your last sound is a scattering of pebbles, falling for a very long time."
+  }
 }

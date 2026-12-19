@@ -31,7 +31,7 @@ export interface Room {
   name: string;
   description: string;
   dark?: string;
-  finish?: { if: Condition[]; ending: string };
+  finish?: { if: Condition[]; ending: string; points?: number };
   guidance?: string;
   details: Detail[];
   approach?: string;
@@ -120,6 +120,7 @@ export interface Adventure {
   objects: AdventureObject[];
   counters: { id: string; limit: number }[];
   interactions: Interaction[];
+  quest?: { title: string; room: string; item: string; objective: string; points: number; ending: string };
   encounter?: {
     home: string;
     distraction: string;
@@ -190,7 +191,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice banter mode startRoom rooms objects counters interactions objectives hints encounter',
+    'formatVersion id contentVersion title theme duration premise voice banter mode startRoom rooms objects counters interactions objectives hints encounter quest',
   );
   check(a.formatVersion === 2, 'formatVersion', 'expected format 2');
   check(
@@ -296,6 +297,27 @@ export function validateAdventure(a: Adventure): void {
     for (const key of ['arrival', 'alert', 'noise', 'wait', 'return', 'loss'] as const)
       text(e[key], 'encounter.' + key);
   }
+  function points(value: number, path: string) {
+    check(
+      Number.isSafeInteger(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER / 2,
+      path,
+      'expected positive points',
+    );
+  }
+  if (a.quest !== undefined) {
+    const q = a.quest;
+    fields(q, 'quest', 'title room item objective points ending');
+    for (const key of ['title', 'objective', 'ending'] as const) text(q[key], 'quest.' + key);
+    check(rooms.has(q.room) && q.room !== a.startRoom, 'quest.room', 'expected a room beyond the start');
+    const item = objects.get(q.item);
+    check(item?.portable && item.room === q.room, 'quest.item', 'expected a portable item in the side room');
+    points(q.points, 'quest.points');
+    check(
+      a.rooms.some((room) => room.finish?.points !== undefined),
+      'quest',
+      'expected a scored return',
+    );
+  }
   if (a.hints !== undefined) {
     for (const hint of index(a.hints, 'hints').values()) {
       const path = 'hints.' + hint.id;
@@ -324,7 +346,8 @@ export function validateAdventure(a: Adventure): void {
     guidance(room, path);
     if (room.dark !== undefined) text(room.dark, path + '.dark');
     if (room.finish !== undefined) {
-      fields(room.finish, path + '.finish', 'if ending');
+      fields(room.finish, path + '.finish', 'if ending points');
+      if (room.finish.points !== undefined) points(room.finish.points, path + '.finish.points');
       conditions(room.finish.if, path + '.finish.if');
       text(room.finish.ending, path + '.finish.ending');
     }

@@ -92,7 +92,7 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
 test("only a performed sequence requires a transcription and the schema never supplies the solution", async (t) => {
   const { run, calls } = recording(t, cave);
   let state = initialState(cave);
-  for (const command of ["take lamp", "light lamp", "east", "east"]) {
+  for (const command of ["take lamp", "light lamp", "east", "east", "wait", "east"]) {
     state = (await play(cave, state, command, scriptedGM)).state;
   }
   const action = { kind: "action", verb: "perform", target: "slab" };
@@ -247,7 +247,7 @@ test("world direction persists while place and interaction guidance follow the a
   await run(state, "look", { kind: "action", verb: "look" });
   assert.ok(calls[1].wire.includes(platform));
   assert.ok(!calls[1].wire.includes(ring));
-  await run(state, "west", { kind: "action", verb: "move", target: "west" });
+  await run(state, "walk west", { kind: "action", verb: "move", target: "west" });
   assert.equal(calls[1].prompt.briefing.voice, story.voice);
   assert.ok(!calls[1].wire.includes(platform) && !calls[1].wire.includes(ring));
 });

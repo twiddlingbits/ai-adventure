@@ -1,6 +1,7 @@
 import { actionLabel, briefing, narrationFacts, resolve, scene } from './core/game.ts';
 import type { GameState, Resolution } from './core/game.ts';
 import { afterMove, control, hint } from './core/controls.ts';
+import { questNote } from './core/quest.ts';
 import { standard, type Adventure } from './format/adventure.ts';
 import { validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal, NarrationInput } from './gm/contract.ts';
@@ -8,6 +9,8 @@ import { narrate } from './gm/narration.ts';
 import {
   clarifyUse,
   clauses,
+  direction,
+  directions,
   incomplete,
   instructions,
   namedObjects,
@@ -15,6 +18,7 @@ import {
   placement,
   referred,
   requestedCount,
+  retreat,
   transferIntent,
 } from './gm/scripted.ts';
 
@@ -156,7 +160,9 @@ function scope(text: string, before: Briefing, action?: Action) {
   const words = normalized(text);
   const speech = /^(say|said|shout|yell|whisper|quote|tell)\b|^["“‘']/i.test(words);
   const call = before.actions.some((a) => a.id === action?.verb && a.target && a.aliases.includes(words.split(' ')[0]));
-  const question = /\?$|^(?:if|what if|suppose|(?:did|do|could|would|can|should|may) i|is it possible)\b/i.test(text);
+  const question = /\?[.!?]*$|^(?:if|what if|suppose|(?:did|do|could|would|can|should|may) i|is it possible)\b/i.test(
+    text,
+  );
   const claim = /^i(?:['’]m| am| have| already| was| sat| stood)\b/i.test(text);
   return { quote: speech && !call, question, claim };
 }
@@ -216,7 +222,10 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
       return { ...uncertain(current, request), meaningful, steps, reply: replies.join(' ') };
     }
     const now = briefing(a, current);
-    const proposal = clarifyUse(text, now) ?? checkIntent(a, now, action, normalized(text));
+    const bearing = direction(text, before);
+    const proposal = bearing
+      ? (direction(text, now) ?? { kind: 'action' as const, verb: 'move' })
+      : (retreat(normalized(text), now) ?? clarifyUse(text, now) ?? checkIntent(a, now, action, normalized(text)));
     last = resolve(a, current, proposal);
     invitation = afterMove(a, current, last);
     meaningful ||= progressed(current, last);
@@ -291,7 +300,8 @@ export async function play(
   );
   const before = briefing(adventure, state);
   const choice = selected ?? (choices.length === 1 ? choices[0] : undefined);
-  const local = choice ?? clarifyUse(command, before);
+  const back = !command.includes('?') && retreat(normalized(command), before);
+  const local = choice ?? (back || directions(command, before) || clarifyUse(command, before));
   const interpreted = local ?? (await gm.interpret({ text: command, briefing: before }));
   let proposal: Proposal = validateProposal(adventure, interpreted);
   // A legal move is still the wrong move when the player only asked about it.
@@ -341,6 +351,8 @@ export async function play(
     };
   }
   const turn = execute(adventure, state, proposal, command);
+  if (turn.state.quest && (turn.state.quest !== state.quest || turn.state.won))
+    turn.invitation += ' ' + questNote(adventure, turn.state);
   const { steps, meaningful } = turn;
   const after = briefing(adventure, turn.state);
   const facts = narrationFacts(before, after);
@@ -377,6 +389,7 @@ export async function play(
     return { state: turn.state, reply: report(turn, turn.reply), event };
 
   const reply = await narrate(gm, {
+    warnings: turn.warnings,
     request: turn.request,
     steps,
     observations: turn.observations,

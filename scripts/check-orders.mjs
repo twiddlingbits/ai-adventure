@@ -12,7 +12,7 @@ const singles = [
   [cave, [], "Pick up the brass lamp", ["take lamp"]],
   [cave, ["take lamp"], "Turn it on", ["light lamp"]],
   [cave, ledge, "Call out", ["shout"]],
-  [cave, [...ledge, "east"], "two quick notes and one long note", ["sing two short notes and one long note"]],
+  [cave, [...ledge, "east", "wait", "east"], "two quick notes and one long note", ["sing two short notes and one long note"]],
   [tram, [], "Pick up the coin", ["take token"]],
   [tram, platform, "Put it in the slot", ["pay"]],
   [tram, [...platform, "pay"], "Ring the bell twice", ["ring twice"]],
@@ -50,14 +50,33 @@ const orders = [
     ["take token", "put it beside the slot"],
   ],
 ];
+const roost = ["take notebook", ...ledge, "take pebbles", "east"];
+const alert = [...roost, "east"];
+const pool = [...roost, "whistle south", "south", "take cricket"];
+const expedition = [
+  [cave, ledge, "East then east", ["east"]],
+  [cave, roost, "East then east", ["east"]],
+  [cave, alert, "Could I move east?", []],
+  [cave, alert, "West", ["west"]],
+  [cave, [...alert, "look", "inventory", "journal"], "Go back the way I came", ["west"]],
+  [cave, alert, "Wait for the drip and go east", ["wait", "east"]],
+  [cave, alert, "East", ["east"]],
+  [cave, roost, "Throw a pebble into the pool", ["throw a pebble into the pool"]],
+  [cave, roost, "Whistle down the tunnel", ["whistle south"]],
+  [cave, pool, "North", ["north"]],
+  [cave, pool, "Wrap it in the notebook cover", ["wrap cricket"]],
+  [cave, pool, "Wrap the cricket with rocks", []],
+  [cave, pool, "Drop the cricket and go north", ["drop cricket", "north"]],
+];
 // Run the same inputs against the offline adapter before spending any allowance.
 // In the live run, compare game state separately from narration and fallback use.
 const sample = process.argv[2] ?? "offline";
-if (!["offline", "singles", "orders"].includes(sample)) throw Error("Choose offline, singles or orders.");
-const live = sample !== "offline";
+if (!["offline", "singles", "orders", "expedition", "local-expedition"].includes(sample))
+  throw Error("Choose offline, singles, orders, expedition or local-expedition.");
+const live = !["offline", "local-expedition"].includes(sample);
 if (live && (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai"))
   throw Error("Local testing only.");
-const cases = sample === "singles" ? singles : orders;
+const cases = sample === "singles" ? singles : sample.endsWith("expedition") ? expedition : orders;
 let calls = 0;
 for (const [story, path, text, expected] of cases) {
   const history = [];

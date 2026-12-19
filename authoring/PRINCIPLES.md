@@ -36,6 +36,14 @@ Put the general direction in the world description and voice. Add a local note o
 - Sitting on the bench is a short-lived fact. Stay in the waiting room. After several unrelated questions, “Where am I?” should mention the bench. Try a blocked exit, then stand, leave and return. The player should remain seated only until standing or leaving. Asking “Could I sit?” never seats them.
 - Some details eventually carry consequences. A raised sword stays raised until lowered or put away. Mud can wash off. A broken latch needs repair. If a detail changes what the player can do, specify the effect or identify it as a later Adaptive ruling. Test a return visit and, when available, an undo.
 
+## Make a risk understandable before the player takes it
+
+Tell the player what they stand to gain and what they might spend. A painted cricket points toward an optional treasure. The exit label says the detour will burn oil. In two live runs the storyteller kept the painted cricket and left out the oil cost. Put a fact that matters to a decision where the player can still see it while deciding.
+
+Give danger a sound or sight, a clear escalation and a chance to react. Try crossing without cover. Read the warning, ask three unrelated questions, then ask how to retreat. Repeat from the opposite direction. The way back must follow the actual journey. Check what happens if the light goes out just as the warning sounds. The player must still have a choice.
+
+Test the cost of a clever solution elsewhere. Drawing guards toward a loading dock may clear the gallery and put the optional prize in danger. Play both routes, including one without the item that quiets the prize. Verify that putting it down still works and that undo and safe recovery return the guards, prize and clock to the right moment.
+
 ## Decide where an object can go
 
 A ravine in the view can be scenery. Throwing the fare over the railing needn't mean the bottom is a playable location. Ask the creator what they want to allow.

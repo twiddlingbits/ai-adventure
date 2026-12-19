@@ -30,6 +30,15 @@ Use `known` when a rule requires evidence. An object ID checks what the player l
 | `advance` | Name a counter with a positive limit. Supply the `event` before its count, plus `progress` and `complete` observations. Set `repeat` to `stop`, or use `continue` with an `after` observation for later successes. |
 | `finish` | Provide an `ending`. To win on arrival instead, give the destination room a `finish` with `if` conditions and an `ending`. |
 | `refill` | Target the source, name the `device` it supplies and describe `success`. An optional `amount` caps how much is added. With `once: true` the source starts with `switch: false` and becomes spent on successful use. Use its switch to show an empty container. |
+| `divert` | Direct attention to the encounter's distraction room. Target a fixed local feature in the home room. Include the destination in each full phrase and describe where the threat went in `success`. |
+
+## A guarded passage and an optional prize
+
+Use the [expedition](../adventures/catalog/the-hollow-that-answers/adventure.json) or [museum test](../engine/tests/encounter.test.ts) as a worked example. One optional `encounter` describes a threat at `home`. A diversion moves it to `distraction`. Set `returnsOn` to an interaction with a fixed object elsewhere, such as lifting a crown off its pedestal. Give the player a perceivable sign of that return.
+
+Write the first warning in `arrival`, the last warning in `alert`, and the defeat in `loss`. The `wait` observation explains what covers an immediate crossing. A held object can defeat that cover when all `noisy` conditions hold. Explain the problem in `noise` and test a way to quiet or drop it in darkness. Make the way back usable from both rooms. Run `node scripts/check-orders.mjs local-expedition` to exercise the cave cases.
+
+For a treasure hunt, give the destination's `finish` positive `points`. An optional top-level `quest` names a `title`, an `objective`, the side `room` that starts it and a portable `item` there. Supply bonus `points` and an alternate `ending`. The player earns the bonus only by carrying that item when they win. Taking, dropping or changing focus never awards points. Keep the side room optional. Walking into it signifies pursuit.
 
 ## Light, battery life and other limited supplies
 

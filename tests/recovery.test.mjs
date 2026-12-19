@@ -244,7 +244,7 @@ test("undo discards abandoned discoveries, model context and receipts without sp
   assert.equal(rewind.transcript.length, 4);
   assert.deepEqual(await a.send(undo), rewind);
   await a.send(inspect, 409);
-  assert.equal(logs.length, 5);
+  assert.equal(logs.length, 4);
   assert.match((await a.move("examine bell")).transcript.at(-1).reply, /glint/);
   await a.move("read the box");
   await a.move("where am I?");
@@ -264,7 +264,7 @@ test("late model replies cannot overwrite undo or a reclaimed reservation", asyn
       now: () => time,
       master: () => ({
         async interpret(input) {
-          if (input.text === "east") {
+          if (input.text === "go east") {
             entered.resolve();
             await gate.promise;
           }
@@ -274,7 +274,7 @@ test("late model replies cannot overwrite undo or a reclaimed reservation", asyn
     });
     await a.start(tram);
     await a.move("take token");
-    const early = a.send(a.request("east"), 409);
+    const early = a.send(a.request("go east"), 409);
     await entered.promise;
     time += action === "reclaim" ? 36_000 : 0;
     const expected = action === "reclaim" ? await a.move("drop token") : await a.control("undo");
@@ -326,7 +326,7 @@ test("hints and acquired knowledge survive resume and rewind with the command th
   const lines = (result) => result.transcript.at(-1).reply;
   const unseen = hint("apply-pattern");
   assert.ok(!JSON.stringify(before).includes(unseen.solution));
-  for (const command of ["take lamp", "light lamp", "east", "east"]) await a.move(command);
+  for (const command of ["take lamp", "light lamp", "east", "east", "wait", "east"]) await a.move(command);
   const nudge = a.request("hint?");
   const first = await a.send(nudge);
   assert.ok(lines(first).includes(hint("find-pattern").nudge));
@@ -342,11 +342,11 @@ test("hints and acquired knowledge survive resume and rewind with the command th
   const denied = await a.move("hint solution");
   assert.ok(!JSON.stringify(denied).includes(hint("find-pattern").solution));
   for (const text of ["journal", "exits", "goals"]) await a.move(text);
-  assert.equal(calls.length, 4);
-  assert.deepEqual((await a.control("undo")).scene.location, "Drip ledge");
+  assert.equal(calls.length, 3);
+  assert.deepEqual((await a.control("undo")).scene.location, "Stonewing roost");
   assert.ok(!lines(await a.move("journal")).includes(hint("find-pattern").nudge));
   await a.send(nudge, 409);
-  await a.move("shout");
+  for (const step of ["west", "shout", "east", "wait"]) await a.move(step);
   assert.match(lines(await a.move("journal")), /two short notes/);
   await a.move("east");
   assert.ok(lines(await a.move("hint")).includes(unseen.nudge));
@@ -358,7 +358,7 @@ test("hints and acquired knowledge survive resume and rewind with the command th
   assert.deepEqual(answer.scene, offered.scene);
   assert.deepEqual(await a.send(accept), answer);
   assert.ok(lines(await a.move("journal")).includes(unseen.solution));
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 5);
   await a.control("undo");
   await a.move("look");
   assert.ok(!JSON.stringify(calls.at(-1)).includes(unseen.solution));
@@ -385,7 +385,7 @@ test("advice during a clarification preserves the choice and does not leak acros
 test("a lost reply cannot advance advice twice or count the same unsuccessful attempt again", async () => {
   const a = client();
   await a.start(cave);
-  for (const command of ["take lamp", "light lamp", "east", "east"]) await a.move(command);
+  for (const command of ["take lamp", "light lamp", "east", "east", "wait", "east"]) await a.move(command);
   const request = a.request("sing one long note");
   const first = await a.send(request);
   assert.deepEqual(await a.send(request), first);
@@ -483,7 +483,7 @@ test("a choice during a move keeps the original undo through answering or cancel
 test("answering a missing detail shares the order's undo, a new instruction gets its own", async () => {
   const a = client();
   await a.start(cave);
-  for (const command of ["take lamp", "light lamp", "east", "east"]) await a.move(command);
+  for (const command of ["take lamp", "light lamp", "east", "east", "wait", "east"]) await a.move(command);
   const vault = await a.start(cave);
   const asked = await a.move("pull lever and tap");
   assert.match(asked.scene.exits.join(" "), /shaft/i);
@@ -520,10 +520,12 @@ function expedition(start) {
 }
 
 test("a failed attempt costs oil and is undoable even if nothing else changed", async () => {
-  const a = expedition(7);
+  const a = expedition(9);
   await a.start(cave);
   await a.move("take lamp and light it");
   await a.move("east");
+  await a.move("east");
+  await a.move("wait");
   const vault = await a.move("east");
   assert.match(vault.scene.inventory[0], /5\/16/);
   const tap = a.request("tap one long note");
@@ -562,14 +564,14 @@ test("an exact clue and warning interrupt an order and restore together", async 
 
 test("darkness, a single flask and a hut refill survive replay and restore", async () => {
   const a = expedition(3);
-  const opening = await a.start(cave);
+  await a.start(cave);
   await a.move("take lamp and light it");
   await a.move("east");
   const warning = await a.move("take flask and go east");
   assert.match(warning.transcript.at(-1).reply, /One unit of oil left/);
   assert.equal(warning.scene.location, "Drip ledge");
   const darkness = await a.move("east");
-  assert.equal(darkness.scene.location, "Sunstone vault");
+  assert.equal(darkness.scene.location, "Stonewing roost");
   assert.match(darkness.scene.description, /dark/i);
   assert.doesNotMatch(darkness.scene.description, /iron claws|release lever/i);
   assert.match(darkness.scene.inventory[0], /unlit, 0\/16/);
@@ -586,5 +588,109 @@ test("darkness, a single flask and a hut refill survive replay and restore", asy
   const full = await a.move("refill the lamp");
   assert.match(full.scene.inventory[0], /lit, 16\/16/);
   assert.match(full.scene.inventory[1], /empty/);
-  assert.deepEqual((await a.control("restore")).scene, opening.scene);
+  assert.deepEqual((await a.control("restore")).scene, warning.scene);
+});
+
+test("a loss freezes play until undo or the safe point before the first warning", async () => {
+  const a = client();
+  await a.start(cave);
+  await a.move("take lamp and light it");
+  const safe = await a.move("east");
+  const rustle = await a.move("shout then east then west");
+  assert.match(rustle.transcript.at(-1).reply, /rustle/i);
+  assert.equal(rustle.scene.location, "Stonewing roost");
+  assert.match(rustle.scene.exits.join(" "), /pool.*oil/);
+  const alarm = await a.move("east");
+  assert.match(alarm.transcript.at(-1).reply, /screech/i);
+  assert.ok(!alarm.scene.lost);
+  const fatal = a.request("east then west");
+  const dead = await a.send(fatal);
+  assert.ok(dead.scene.lost && dead.canRestore && dead.canUndo);
+  assert.deepEqual(dead.scene.exits, []);
+  assert.equal(dead.scene.score, undefined);
+  assert.deepEqual(await a.send(fatal), dead);
+  assert.deepEqual(await a.start(cave), dead);
+  assert.deepEqual(await a.move("look"), dead);
+  const back = await a.control("undo");
+  assert.deepEqual(back.scene, alarm.scene);
+  assert.deepEqual(back.transcript, alarm.transcript);
+  await a.send(fatal, 409);
+  assert.equal((await a.move("east")).scene.lost, true);
+  const restored = await a.control("restore");
+  assert.deepEqual(restored.scene, safe.scene);
+  assert.deepEqual(restored.transcript, safe.transcript);
+  assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /two short/);
+  assert.match((await a.move("east")).transcript.at(-1).reply, /rustle/i);
+  assert.equal((await a.move("wait then east")).scene.location, "Sunstone vault");
+});
+
+test("crossing between two dangers in one order keeps the last genuinely safe snapshot", async () => {
+  const a = client();
+  await a.start(cave);
+  await a.move("take lamp and light it");
+  const safe = await a.move("east");
+  await a.move("east");
+  const pool = await a.move("whistle south and south");
+  assert.equal(pool.scene.location, "Fossil pool");
+  assert.match(pool.transcript.at(-1).reply, /rustle/i);
+  assert.match((await a.move("take cricket")).transcript.at(-1).reply, /screech/i);
+  assert.equal((await a.move("north")).scene.location, "Fossil pool");
+  const recovered = await a.control("restore");
+  assert.deepEqual(recovered.scene, safe.scene);
+  assert.deepEqual(recovered.transcript, safe.transcript);
+  assert.match((await a.move("east")).transcript.at(-1).reply, /rustle/i);
+});
+
+test("quest focus survives reopening without spending oil or displacing the main goal", async () => {
+  const a = client();
+  const start = await a.start(cave);
+  assert.equal(start.scene.quest, undefined);
+  assert.equal((await a.move("side quest")).scene.quest, undefined);
+  for (const step of ["take lamp", "light lamp", "east", "east", "wait"]) await a.move(step);
+  const pool = await a.move("south");
+  assert.match(pool.transcript.at(-1).reply, /side quest · active/i);
+  assert.equal(pool.scene.quest.status, "active");
+  assert.equal(pool.scene.objective, start.scene.objective);
+  for (const [command, expected] of [
+    ["back to main quest", "paused"],
+    ["abandon side quest", "abandoned"],
+    ["resume side quest", "active"],
+  ]) {
+    const current = await a.move(command);
+    assert.deepEqual(current.scene, { ...pool.scene, quest: { ...pool.scene.quest, status: expected } });
+    assert.deepEqual(await a.start(cave), current);
+    for (const control of ["journal", "goals"])
+      assert.ok((await a.move(control)).transcript.at(-1).reply.includes(expected));
+  }
+  const paused = await a.move("north");
+  assert.equal(paused.scene.quest.status, "paused");
+  assert.match(paused.transcript.at(-1).reply, /rustle/i);
+  assert.equal((await a.control("undo")).scene.quest.status, "active");
+});
+
+test("score counts delivered treasures once, including after undo, retries and ending restore", async () => {
+  for (const route of ["echo", "notebook", "treasures"]) {
+    const a = client();
+    await a.start(cave);
+    const path = routes[route];
+    for (const step of path.slice(0, -1)) {
+      const view = await a.move(step);
+      assert.equal(view.scene.score, undefined);
+      if (step === "take cricket") {
+        await a.move("drop cricket");
+        await a.move("take cricket");
+      }
+    }
+    const before = await a.start(cave);
+    const last = a.request(path.at(-1));
+    const won = await a.send(last);
+    assert.equal(won.scene.won, true, route);
+    assert.equal(won.scene.score, route === "treasures" ? 15 : 10);
+    assert.equal(won.scene.quest?.status, route === "treasures" ? "completed" : undefined);
+    assert.match(won.transcript.at(-1).reply, route === "treasures" ? /chirp/i : /surveyor/i);
+    assert.deepEqual(await a.send(last), won);
+    assert.deepEqual((await a.control("restore")).scene, before.scene);
+    assert.deepEqual((await a.move(path.at(-1))).scene, won.scene);
+    assert.deepEqual((await a.control("undo")).scene, before.scene);
+  }
 });

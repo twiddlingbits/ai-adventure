@@ -80,7 +80,7 @@ test("live prompts use the current briefing and keep private puzzle rules out of
       candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(answer) }] } }],
     });
   });
-  const turn = await play(testAdventure, initialState(testAdventure), "east", master());
+  const turn = await play(testAdventure, initialState(testAdventure), "go east", master());
   assert.match(turn.reply, /lettering/);
   assert.equal(n, 2);
 });

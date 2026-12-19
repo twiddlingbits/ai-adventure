@@ -19,6 +19,8 @@ const routes = {
     "Go east.",
     "I shout ‘Is anyone down there!’",
     "Go east.",
+    "Wait for a drip.",
+    "Go east.",
     "Knock one long, two short.",
     "Clap twice fast and hold the final note.",
     "Look up the shaft.",
@@ -104,6 +106,7 @@ if (
 }
 const history = [];
 let state = initialState(story);
+let reference = state;
 let calls = 0,
   retries = 0;
 for (const text of routes[route]) {
@@ -160,33 +163,27 @@ for (const text of routes[route]) {
   console.log(text, "→", turn.reply);
   if (route === "scenery") {
     const n = history.length;
-    if ([1, 2, 3, 11, 14].includes(n)) assert.notEqual(turn.event?.outcome, "clarify", text);
-    if ([1, 11, 14].includes(n)) assert.equal(state.focus, n === 1 ? "shaft-mouth" : "shaft-foot", text);
+    if ([1, 2, 3, 13, 16].includes(n)) assert.notEqual(turn.event?.outcome, "clarify", text);
+    if ([1, 13, 16].includes(n)) assert.equal(state.focus, n === 1 ? "shaft-mouth" : "shaft-foot", text);
     if (n === 7) assert.ok(turn.reply.includes("Your call comes back in two short notes and one long note."));
     if (n < 7) assert.deepEqual(state.clues, []);
     assert.equal(state.switches.lamp, n >= 5, text);
-    assert.equal(state.switches.slab, n >= 10, text);
-    assert.equal(state.switches.lever, n >= 13, text);
-    assert.equal(state.won, n === 15, text);
+    assert.equal(state.switches.slab, n >= 12, text);
+    assert.equal(state.switches.lever, n >= 15, text);
+    assert.equal(state.won, n === routes[route].length, text);
   } else if (story === cave) {
     const n = history.length;
+    // Compare physical outcomes with the same run through the offline adapter.
+    // Model wording and conversational focus can legitimately vary.
+    reference = (await play(story, reference, text, scriptedGM)).state;
+    for (const key of ["room", "switches", "supplies", "positions", "encounter", "quest", "won", "lost", "clues"])
+      assert.deepEqual(state[key], reference[key], text + " · " + key);
     const echo = route === "echo";
-    const clueTurn = echo ? 4 : 3;
+    const clueTurn = routes[route].indexOf(echo ? "shout" : "hold notebook up to the lamp") + 1;
     const clue = echo
       ? "Your call comes back in two short notes and one long note."
       : "Against the lamp, the pinpricks form two short marks and one long mark.";
-    assert.equal(
-      state.room,
-      (echo
-        ? ["hut", "hut", "ledge", "ledge", "vault", "vault", "vault", "vault", "hut"]
-        : ["hut", "hut", "hut", "ledge", "vault", "vault", "vault", "ledge", "hut"])[n - 1],
-      text,
-    );
-    assert.equal(state.switches.lamp, n >= 2, text);
-    assert.equal(state.switches.slab, n >= 6, text);
-    assert.equal(state.switches.lever, echo && n >= 8, text);
-    assert.equal(state.positions.stone.kind, n >= 7 ? "held" : "initial", text);
-    assert.equal(state.won, n === 9, text);
+    assert.equal(state.won, n === routes[route].length, text);
     if (n < clueTurn) assert.doesNotMatch(turn.reply, /two short|two quick|one long/i);
     if (n === clueTurn) assert.ok(turn.reply.includes(clue), "Missing discovery");
   }

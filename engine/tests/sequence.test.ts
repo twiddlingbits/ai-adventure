@@ -26,6 +26,45 @@ async function run(a: Adventure, commands: string[], s = initialState(a)) {
 const ready = ['take token', 'east'];
 const floor = [...ready, 'drop token'];
 const lit = ['take lamp', 'light lamp'];
+
+test('bare directions bypass interpretation but still resolve in order and get one narration', async () => {
+  let replies = 0;
+  const gm: GameMaster = {
+    async interpret() {
+      throw Error('Unexpected interpretation');
+    },
+    presentation: 'world',
+    async narrate(input) {
+      replies++;
+      return { outcome: input.outcome, line: 'You follow the passage.' };
+    },
+  };
+  const game = structuredClone(cave);
+  game.rooms[0].routes[0].id = 'passage';
+  game.rooms[1].routes[0].id = 'passage'; // West from the second room.
+  const start = await run(game, lit);
+  const reached = await play(game, start, 'East then east then east', gm);
+  assert.equal(replies, 1);
+  assert.equal(reached.state.room, 'roost');
+  assert.equal(reached.state.supplies.lamp, 14);
+  assert.match(reached.reply, /rustle.*haven't tried/i);
+  assert.equal((await play(game, reached.state, 'w', gm)).state.room, 'ledge');
+  const stop = await play(tram, initialState(tram), 'east then east', gm);
+  assert.equal(stop.event?.outcome, 'blocked');
+  assert.equal(stop.state.room, 'platform');
+  assert.equal(replies, 3);
+  for (const text of ['east or west', 'east?', 'east then look', 'east then east then east then east', '“east”']) {
+    let asked = false;
+    const result = await play(game, start, text, {
+      async interpret() {
+        asked = true;
+        return { kind: 'unsupported' };
+      },
+    });
+    assert.ok(asked, text);
+    assert.equal(result.state.room, start.room);
+  }
+});
 const held = { kind: 'held' },
   paid = { kind: 'inside', container: 'box' };
 const action = (verb: string, target?: string): Action => ({ kind: 'action', verb, ...(target && { target }) });
@@ -224,9 +263,12 @@ test('evidence and all required literals survive travel and a narrator omitting 
     assert.deepEqual(turn.state.clues, ['action:backlight', 'action:call']);
     assert.equal(turn.event!.meaningful, true);
   }
-  const vault = await run(cave, ['east'], ledge);
+  const vault = await run(cave, ['east', 'wait', 'east'], ledge);
   const rhythm = await play(cave, vault, 'tap two short notes and one long note and take the stone', scriptedGM);
-  assert.deepEqual(rhythm.state.positions.stone, held);
+  assert.equal(rhythm.state.switches.slab, true);
+  assert.deepEqual(rhythm.state.positions.stone, { kind: 'initial' });
+  assert.match(rhythm.reply, /stonewings.*haven't tried.*take the stone/i);
+  assert.deepEqual((await run(cave, ['take the stone'], rhythm.state)).positions.stone, held);
   assert.equal((await run(cave, ['tap short, short, long'], vault)).switches.slab, true);
 });
 
@@ -248,7 +290,7 @@ test('even an overeager interpreter cannot turn speech, questions or alternative
     const result = await play(tram, paid, text, gm);
     assert.deepEqual(result.state, paid, text);
   }
-  const vault = await run(cave, [...lit, 'east', 'east']);
+  const vault = await run(cave, [...lit, 'east', 'east', 'wait', 'east']);
   const performance = proposed({ ...action('perform', 'slab'), beats: ['short', 'short', 'long'] });
   for (const gm of [scriptedGM, performance]) {
     assert.equal((await play(cave, vault, 'tap twice quickly or once slowly', gm)).state.switches.slab, false);
@@ -278,7 +320,7 @@ test('skipped actions stay outside narration and open questions name only the mi
   assert.doesNotMatch(observed!.consequence, /haven't tried/);
   const unclear = await play(tram, s, 'pay and examine', scriptedGM);
   assert.equal(unclear.event!.awaiting, 'examine');
-  const vault = await run(cave, [...lit, 'east', 'east']);
+  const vault = await run(cave, [...lit, 'east', 'east', 'wait', 'east']);
   const performance = await play(cave, vault, 'pull lever and tap', scriptedGM);
   assert.equal(performance.event!.awaiting, 'perform');
   assert.equal(performance.event!.meaningful, true);

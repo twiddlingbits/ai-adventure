@@ -8,8 +8,8 @@ const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY
 if (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai")
   throw Error("Local testing only.");
 const cases = [
-  ["echo", routes.echo[5], true],
-  ["notebook", routes.notebook[5], true],
+  ["echo", routes.echo[7], true],
+  ["notebook", routes.notebook[7], true],
   ["blind", "I knock short short long", true],
   ["blind", "Clap twice fast, then hold one note", true],
   ["blind", "Tap twice quickly and tap once slowly", true],
@@ -34,8 +34,8 @@ for (const [route, text, expected, wrong] of cases) {
   const history = [];
   let state = initialState(cave);
   for (const input of route === "blind"
-    ? ["take lamp", "light lamp", "east", "east"]
-    : routes[route].slice(0, 5)) {
+    ? ["take lamp", "light lamp", "east", "east", "wait", "east"]
+    : routes[route].slice(0, 7)) {
     const turn = await play(cave, state, input, scriptedGM);
     state = turn.state;
     history.push({ input, reply: turn.reply });

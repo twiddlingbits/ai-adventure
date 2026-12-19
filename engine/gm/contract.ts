@@ -8,6 +8,12 @@ export interface Scene {
   objective: string;
   won: boolean;
   lost?: boolean;
+  score?: number;
+  quest?: {
+    title: string;
+    status: 'active' | 'paused' | 'abandoned' | 'completed' | 'unfinished';
+    objective: string;
+  };
 }
 
 export interface Action {
@@ -64,7 +70,7 @@ export interface Briefing {
   }[];
   exactAliases?: string[];
   visit: number;
-  routes: { id: string; label: string; aliases: string[] }[];
+  routes: { id: string; label: string; aliases: string[]; wayBack?: boolean }[];
   focus: string | null;
   knownClues: string[];
   pending: Action[];
@@ -76,6 +82,7 @@ export interface InterpretationInput {
 }
 
 export interface NarrationInput {
+  warnings?: string[];
   request?: Proposal;
   steps?: { action: string; outcome: string; observations: string[]; literal?: string }[];
   // Only observable facts. An empty list is meaningful even when a fallback exists.

@@ -115,7 +115,37 @@ function durations(text: string): Beat[] {
   return beats;
 }
 
+// The last few lines of dialogue may no longer mention how the player arrived.
+export function retreat(text: string, briefing: Briefing): Action | undefined {
+  if (!/^(?:retreat|(?:go|head|turn|walk|move|step) back(?: the way i came)?|back|retrace my steps)$/.test(text))
+    return;
+  const route = briefing.routes.find((r) => r.wayBack);
+  if (route) return { kind: 'action', verb: 'move', target: route.id };
+}
+
+// Only a whole direction with a single public meaning is a shortcut. Resolve
+// the alias again after travel, since route IDs are local to each room.
+export function direction(text: string, briefing: Briefing): Action | undefined {
+  const word = text.toLowerCase();
+  if (!/^(?:north|south|east|west|up|down|[nsewud])$/.test(word)) return;
+  const matches = (entry: { aliases: string[] }) => entry.aliases.some((a) => a.toLowerCase() === word);
+  const routes = briefing.routes.filter(matches);
+  if (routes.length === 1 && !briefing.actions.some(matches) && !briefing.objects.some(matches))
+    return { kind: 'action', verb: 'move', target: routes[0].id };
+}
+
+export function directions(text: string, briefing: Briefing): Proposal | undefined {
+  if (/\bor\b/i.test(text)) return;
+  const parts = clauses(text);
+  if (parts.length === 1) return direction(text, briefing);
+  if (parts.length > 3) return;
+  const steps = parts.map((part) => ({ text: part, action: direction(part, briefing) }));
+  if (steps.every((step) => step.action)) return { kind: 'sequence', steps };
+}
+
 function command(text: string, briefing: Briefing): Action | undefined {
+  const back = retreat(text, briefing);
+  if (back) return back;
   const shorthand = text.replace(/\b(?:two|three|four|five|\d+) (\w+)s\b/, 'a $1');
   const route = briefing.routes.find((r) => r.aliases.some((alias) => mentions(text, alias)));
   const standard = commands.find(([pattern]) => pattern.test(text))?.[1];

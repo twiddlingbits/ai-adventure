@@ -244,6 +244,8 @@ Warn at four units and again at one. Stop a sequence at a warning so the player 
 
 **Pressure.** Show fuel beside the lamp and describe changes in the flock's behavior. Distinguish roosting, alert, distracted and attacking. A rustle and a warning screech precede an attack. The player gets a chance to retreat, distract the flock or quiet the noise. Repeated recklessness can be fatal. Resolve danger predictably from light, sound and position.
 
+Remember the way back independently of recent dialogue. Show it alongside the exits and include it in the Game Master's briefing. In danger, **RETREAT** tries that route under the same rules as ordinary movement. A noisy load can still block retreat. Stop an order when danger escalates or a player loses cover after the final warning. State which steps remain untried. Keep the safe autosave before the first warning, even when a single order trades one danger for another.
+
 **Fairness.** Display the rhythm in words as well as marks. Accept “two quick taps and one slow one.” The sunstone glows enough to guide the return journey. In darkness before finding it, allow a player to relight or refuel by touch, retrace a known safe step, or undo. Never require a blind guess to continue.
 
 **Add** the full text commands, compound actions, score, progressive hints, journal, named saves, repeated undo, safe recovery after death and an authored side quest for the cricket. Use the shared object state and effects for fuel, refill and light. The engine advances time and enforces thresholds. The adventure specifies burn costs, warnings and the flock's responses. No invented oil caches, shortcuts or rescue characters.

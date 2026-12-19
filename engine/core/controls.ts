@@ -1,4 +1,5 @@
 import type { Adventure, Hint } from '../format/adventure.ts';
+import { chooseQuest, questNote } from './quest.ts';
 import { discoveries, holds, scene, type GameState, type Resolution } from './game.ts';
 
 function available(a: Adventure, s: GameState) {
@@ -40,8 +41,7 @@ export function hint(a: Adventure, s: GameState, topic = '') {
   }
   if (!confirm && shown.length) {
     state.hintOffer = record.id;
-    reply =
-      `${reply} Ready for the solution? Type HINT SOLUTION to reveal it or HINT CANCEL to decline.`.trim();
+    reply = `${reply} Ready for the solution? Type HINT SOLUTION to reveal it or HINT CANCEL to decline.`.trim();
   }
   return { state, reply };
 }
@@ -52,7 +52,7 @@ function journal(a: Adventure, s: GameState) {
     const h = a.hints!.find((hint) => hint.id === id)!;
     return `${h.topic} (${level}) · ${h[level]}`;
   });
-  if (!clues.length && !advice.length) return 'Your journal is empty. Examine things or ask for a HINT.';
+  if (!clues.length && !advice.length) return s.quest ? '' : 'Your journal is empty. Examine things or ask for a HINT.';
   return [clues.length && ['Discoveries', ...clues].join('\n'), advice.length && ['Hints', ...advice].join('\n')]
     .filter(Boolean)
     .join('\n\n');
@@ -78,6 +78,9 @@ export function control(a: Adventure, state: GameState, command: string) {
       };
     return hint(a, state, topic);
   }
+  const focus = chooseQuest(a, state, words);
+  if (focus) return focus;
+  const note = questNote(a, state);
   switch (words) {
     case 'help':
       return {
@@ -85,9 +88,9 @@ export function control(a: Adventure, state: GameState, command: string) {
         reply: `${a.title} · Classic mode follows the adventure’s rules. Try LOOK or give up to three actions in order. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS shows your objective. HINT offers help in stages. JOURNAL recalls discoveries and hints. UNDO reverses your last move. RESTORE returns to a safe point. RESTART offers a new run.`,
       };
     case 'journal':
-      return { state, reply: journal(a, state) };
+      return { state, reply: [note, journal(a, state)].filter(Boolean).join('\n\n') };
     case 'goals':
-      return { state, reply: scene(a, state).objective };
+      return { state, reply: [scene(a, state).objective, note].filter(Boolean).join('\n') };
     case 'exits':
       return { state, reply: scene(a, state).exits.join(' · ') || 'No exits are visible. Try looking around.' };
     case 'i':

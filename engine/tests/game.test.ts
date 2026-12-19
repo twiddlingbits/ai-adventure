@@ -443,13 +443,13 @@ test('the model sees current status, visits and discovered clues, never hidden c
   let state = initialState(adventure);
   for (const text of [
     'take token',
-    'east',
+    'go east',
     'pay',
     'ring once',
     'inspect bell',
     'what does that writing say?',
-    'west',
-    'east',
+    'walk west',
+    'walk east',
     'look',
   ]) {
     state = (await play(adventure, state, text, gm)).state;

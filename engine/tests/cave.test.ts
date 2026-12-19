@@ -13,7 +13,9 @@ const cave: Adventure = data(folder + 'adventure.json');
 const routes: Record<'echo' | 'notebook', string[]> = data(folder + 'commands.json');
 const tram: Adventure = data('adventures/test/the-last-tram/adventure.json');
 const lit = ['take lamp', 'light lamp'];
-const vault = [...lit, 'east', 'east'];
+const crossing = ['east', 'wait', 'east'];
+const vault = [...lit, 'east', ...crossing];
+const walkHome = ['west', 'wait', 'west', 'west'];
 const noSpoiler = /two short|short.{0,10}short|"sequence"|beats":\s*\[|switches|requires|effect"/i;
 
 async function run(commands: string[], game = cave, state = initialState(game)) {
@@ -21,6 +23,29 @@ async function run(commands: string[], game = cave, state = initialState(game)) 
   return state;
 }
 const restore = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
+
+test('the way back survives a long conversation and a wrong guess could never reverse it', async () => {
+  for (const [path, expected, label] of [
+    [[...vault, 'west'], 'vault', 'East to the vault'],
+    [[...lit, 'east', 'east'], 'ledge', 'West to the ledge'],
+  ] as const) {
+    const danger = await run([...path, 'south', 'look', 'inventory', 'journal']);
+    assert.equal(danger.encounter?.stage, 'alert');
+    assert.ok(briefing(cave, danger).scene.description.includes('came in · ' + label));
+    const gm = {
+      async interpret() {
+        throw Error('Retreat must not need interpretation');
+      },
+    };
+    for (const command of ['go back the way I came', 'retreat', 'back', 'retrace my steps']) {
+      const safe = await play(cave, danger, command, gm);
+      assert.equal(safe.state.room, expected);
+      assert.ok(!safe.state.lost);
+    }
+    assert.equal((await run(['go back?'], cave, danger)).room, 'roost');
+    assert.equal((await run(['go back?!'], cave, danger)).room, 'roost');
+  }
+});
 
 test('both routes return the stone to daylight with a single independent discovery', async () => {
   for (const route of ['echo', 'notebook'] as const) {
@@ -88,7 +113,7 @@ test('offline broad verbs need a target while complete phrases and calls work in
     assert.deepEqual((await run([text], cave, focused)).clues, ['action:backlight'], text);
   const ledge = await run(['east'], cave, hut);
   assert.deepEqual((await run(['shout across the hollow'], cave, ledge)).clues, ['action:call']);
-  const below = await run(['east'], cave, ledge);
+  const below = await run(crossing, cave, ledge);
   for (const text of ['pull my coat tighter', 'tug my sleeve', 'yank it'])
     assert.equal((await run([text], cave, below)).switches.lever, false, text);
   assert.equal((await run(['examine handle', 'pull it'], cave, below)).switches.lever, true);
@@ -135,10 +160,10 @@ test('only a performed sequence frees the stone and a first guess works without 
     'short short long',
     '. . –',
   ]) {
-    const won = await run([text, 'take sunstone', text, 'take sunstone', 'west', 'west'], cave, s);
+    const won = await run([text, 'take sunstone', text, 'take sunstone', ...walkHome], cave, s);
     assert.equal(won.won, true, text);
     assert.deepEqual(won.clues, []);
-    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 11/16 fuel)', 'Sunstone']);
+    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 7/16 fuel)', 'Sunstone']);
   }
   const alternate = structuredClone(cave);
   const effect = alternate.interactions.find((i) => i.id === 'perform')!.effect;
@@ -204,14 +229,14 @@ test('light tracks the holder or floor, darkness hides unknown routes and permit
   assert.equal((await run(['go east'], cave, dark)).room, 'ledge');
   const echo = await play(cave, dark, 'call out', scriptedGM);
   assert.match(echo.reply, /two short notes/);
-  const recovered = await run(['get lamp', 'relight it', 'east'], cave, dark);
+  const recovered = await run(['get lamp', 'relight it', ...crossing], cave, dark);
   assert.equal(recovered.room, 'vault');
   const returned = await run(['west', 'drop lamp', 'east'], cave, recovered);
   assert.equal(returned.room, 'vault');
   assert.match(scene(cave, returned).description, /dark/i);
   assert.doesNotMatch(JSON.stringify(briefing(cave, returned)), /lever|shaft|claws|ANSWER THE HOLLOW/i);
-  assert.match(scene(cave, await run(['west'], cave, returned)).description, /narrow ledge.*lamp is lit/i);
-  const glowing = await run(['tap short short long', 'take stone', 'west', 'west'], cave, returned);
+  assert.match(scene(cave, await run(['west'], cave, returned)).description, /claw holes.*lamp is lit/i);
+  const glowing = await run(['tap short short long', 'take stone', ...walkHome], cave, returned);
   assert.equal(glowing.won, true);
 });
 
@@ -220,10 +245,10 @@ test('route labels are local and one reversible switch opens both ends without a
   const choice = await play(cave, ledge, 'east or west', scriptedGM);
   assert.match(choice.reply, /1\. East through the low passage.*2\. West to the hut/);
   assert.doesNotMatch(choice.reply, /East into the rock/);
-  const before = await run(['first'], cave, choice.state);
+  const before = await run(['first', 'wait', 'east'], cave, choice.state);
   const opened = restore(await run(['pull lever'], cave, before));
   for (const s of [opened, restore(before)]) {
-    const hut = await run(['west', 'west'], cave, s);
+    const hut = await run(walkHome, cave, s);
     assert.equal(hut.room, 'hut');
     assert.equal(scene(cave, s).exits.includes('Up the shaft'), s === opened);
     assert.equal(scene(cave, hut).exits.includes('Down the shaft'), s === opened);
@@ -311,7 +336,11 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
     [(a) => (a.objects[0].light = [{ switched: 'stone' }]), /lamp.light.*switch/],
     [(a) => (a.rooms[0].routes[0].if = [{ held: 'lever' }]), /routes.east.if.*portable/],
     [(a) => Object.assign(a.interactions[4].effect, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
-    [(a) => Object.assign(a.interactions[4], { target: 'notebook' }), /perform.target/],
+    [(a) => Object.assign(a.interactions[4], { target: 'chalk' }), /perform.target/],
+    [(a) => (a.quest!.room = 'hut'), /quest.room/],
+    [(a) => (a.quest!.item = 'lamp'), /quest.item/],
+    [(a) => (a.quest!.points = -1), /quest.points/],
+    [(a) => (a.rooms[0].finish!.points = 1.5), /finish.points/],
     [(a) => Object.assign(a.interactions[4], { effect: { type: 'remove', item: 'notebook' } }), /perform.effect.item/],
     [(a) => Object.assign(a.rooms[0].finish!, { if: [{ held: 'ghost' }] }), /hut.finish.if/],
   ];

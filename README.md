@@ -2,7 +2,7 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · [Step 3B](docs/build-plans/03b-ordered-actions/PLAN.md) adds short, ordered commands to both short Classic adventures. *The Hollow That Answers* is the first [catalog adventure](adventures/catalog/). *The Last Tram* remains a [private test game](adventures/test/the-last-tram/adventure.json). Both are available locally. Neither has been publicly released.
+**Current status** · [Step 3C](docs/build-plans/03c-expedition/PLAN.md) expands *The Hollow That Answers* into a five-place expedition. Watch your oil, listen carefully and decide how much to risk on an optional treasure. It's the first [catalog adventure](adventures/catalog/). *The Last Tram* remains a [private test game](adventures/test/the-last-tram/adventure.json). Each has its own illustrated theme. Both are playable locally. Neither has been publicly released.
 
 ## Find your way around
 
@@ -31,7 +31,9 @@ npm ci
 npm run dev
 ```
 
-Open [the local game](http://127.0.0.1:5173/) on the same machine. Choose a story and try `look`. The offline Game Master recognizes a limited set of phrases. Try `help` or `inventory`. Use `exits` and `goals` for orientation, `journal` to recall discoveries and `hint` to ask for help one level at a time. A full solution requires explicit confirmation. Try up to three actions together, such as `take the lamp and light it`. An obstacle stops the sequence. Use `undo` to take back the entire last move that changed the world or revealed a clue. The safe point for `restore` is the beginning until you win, then the moment before victory. Use `restart` to replace just this run.
+Open [the local game](http://127.0.0.1:5173/) on the same machine. Choose a story and try `look`. The offline Game Master recognizes a limited set of phrases. Try `help` or `inventory`. Use `exits` and `goals` for orientation, `journal` to recall discoveries and `hint` to ask for help one level at a time. A full solution requires explicit confirmation.
+
+Try up to three actions together, such as `take the lamp and light it`. An obstacle or warning stops the sequence. In danger, `retreat` tries the way you came in. Change focus with `back to main quest` or `resume side quest` without moving. Use `undo` to reverse the last command that changed the world or revealed a clue, including a fatal move. Use `restore` to return to the last safe point before danger or victory, or to the beginning if none exists. Use `restart` to replace just this run.
 
 Local offline and live servers each own a separate PGlite database under the ignored `.local-saves/` directory. The same PostgreSQL adapter runs on the server and in local play. Keep this directory private. It includes active transcripts. Restarting the process preserves saves. A browser cookie identifies the guest for 30 days after activity. Clearing it loses access. Changing a story's content version requires a fresh start for that story. Restart after changing backend or adventure files. Only one server per mode can own the database at a time.
 
@@ -42,6 +44,8 @@ Run commands from the repository root. Use `npm run check` for type checks and `
 With [local Turn Zero credentials](https://turnzero.ai/cloud/guides/run-your-application-on-your-machine/) provisioned in the ignored `deploy/.env`, run `npm run dev:live`. Open [the local Gemini game](http://127.0.0.1:5174/) on this machine. Anyone with access to this computer can play while it runs. Keep the server on loopback and avoid port forwarding. This mode sends player input, relevant scene facts and recent dialogue through Turn Zero to Gemini and spends account allowance. Its 80-call limit persists across process restarts and games. A typical move uses two calls. Local controls use none.
 
 Run `node scripts/check-orders.mjs` to compare ordered commands to individual actions offline. With an authorized allowance, `node --env-file=deploy/.env scripts/check-orders.mjs singles` checks live single-action interpretation. Replace `singles` with `orders` to check multi-action play including narration.
+
+For cave checks, run `node scripts/check-supplies.mjs` and `node scripts/check-orders.mjs local-expedition` offline. Use the same local environment file with `--live` after the supplies script or `expedition` after the orders script for metered tests. Use `node --env-file=deploy/.env scripts/playtest.mjs treasures` for a complete live side quest.
 
 For a metered, synthetic playtest, run `node --env-file=deploy/.env scripts/playtest.mjs direct`. Cave routes are `echo`, `notebook` and `scenery`. Other tram scenarios are `detour`, `nine`, `clue`, `continuity`, `agency`, `blocked`, `talk` and `variety`. In `variety`, review four unsuccessful moves together for specificity and repetition, then check whether the traveler leaps aboard. Its repeated-opening check is an evaluation aid only. The [command fixtures](adventures/test/the-last-tram/commands.json) keep the nine-turn route consistent across engine, retry and live checks. A final argument selects `world` (default, whole replies in the adventure's voice), `guided` (also include local notes), `baseline` (factual reply with optional reaction), `hybrid` or `selective`.
 
