@@ -1,9 +1,9 @@
 // Only synthetic CLI checks import this helper. The meter is shared with live play.
 import { callable } from "../backend/ai/callable.ts";
-import { vertex } from "./vertex.mjs";
+import { localModel } from "./local-model.mjs";
 
 let meter;
 export function liveMaster(options) {
-  meter ??= vertex(process.env);
-  return callable({ retryInterpretation: true, direct: meter.transport(), ...options });
+  meter ??= localModel(process.env, process.env.EVAL_MODEL);
+  return callable({ retryInterpretation: true, model: meter.model, direct: meter.transport(), ...options });
 }

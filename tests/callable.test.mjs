@@ -31,7 +31,7 @@ test("complete evidence, a read and a free remote refusal preserve identical sta
   const a = bridge();
   const other = bridge();
   other.objects.push({
-    id: "secret",
+    id: "sealed-bottle-99",
     name: "Hidden bottle",
     aliases: ["flask"],
     room: "bank",
@@ -46,7 +46,7 @@ test("complete evidence, a read and a free remote refusal preserve identical sta
       const result = await f.run(story, state, "drink potion");
       assert.deepEqual(result.state, state);
       assert.equal(result.reply, response);
-      assert.doesNotMatch(JSON.stringify(f.requests), /Hidden bottle|secret|One dose/);
+      assert.doesNotMatch(JSON.stringify(f.requests), /Hidden bottle|sealed-bottle-99|One dose/);
       attempts.push(f.requests);
     }
     assert.deepEqual(...attempts);

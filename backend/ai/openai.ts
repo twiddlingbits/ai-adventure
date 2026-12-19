@@ -2,6 +2,7 @@ import { TurnError } from "../failure.ts";
 
 export const openAIModels = ["gpt-5.4-mini", "gpt-6-luna", "gpt-6.1-terra"] as const;
 export type Model = typeof openAIModels[number];
+export const defaultModel: Model = "gpt-6.1-terra";
 export function openAIModel(value: string): Model {
   const found = openAIModels.find(m => m === value);
   if (!found) throw new Error("Unsupported Game Master model");

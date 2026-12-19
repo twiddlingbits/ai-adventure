@@ -147,6 +147,7 @@ export interface Adventure {
   duration?: string;
   premise: string;
   voice: string;
+  gameMasterName?: string;
   banter?: { voice: string; prefix: string };
   mode: 'Classic';
   startRoom: string;
@@ -236,7 +237,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice banter mode startRoom rooms objects counters interactions objectives hints encounter quest',
+    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startRoom rooms objects counters interactions objectives hints encounter quest',
   );
   check(a.formatVersion === 2, 'formatVersion', 'expected format 2');
   check(
@@ -250,6 +251,11 @@ export function validateAdventure(a: Adventure): void {
   if (a.theme !== undefined)
     check(a.theme === 'lantern' || a.theme === 'railway', 'theme', 'expected lantern or railway');
   if (a.duration !== undefined) text(a.duration, 'duration', 40);
+  if (a.gameMasterName !== undefined) {
+    text(a.gameMasterName, 'gameMasterName', 64);
+    check(a.gameMasterName === a.gameMasterName.trim() && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(a.gameMasterName),
+      'gameMasterName', 'use a single line without surrounding whitespace');
+  }
   if (a.banter !== undefined) {
     fields(a.banter, 'banter', 'voice prefix');
     for (const key of ['voice', 'prefix'] as const) text(a.banter[key], 'banter.' + key);

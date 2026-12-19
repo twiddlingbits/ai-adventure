@@ -5,7 +5,8 @@
   "title": "The Customs Shed",
   "mode": "Classic",
   "premise": "A missing jewel was last seen in the customs shed. Bring it back to the quay.",
-  "voice": "Quiet and brisk. Describe what can be observed and leave the traveler room to decide.",
+  "gameMasterName": "Kit",
+  "voice": "Warm, brisk and observant. Enjoy the absurd side of customs paperwork, but let a good joke stand alone. Keep ordinary actions simple.",
   "startRoom": "shed",
   "objectives": {"start": "Bring the missing jewel to the quay", "when": [], "won": "Jewel recovered"},
   "rooms": [

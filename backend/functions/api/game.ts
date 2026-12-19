@@ -1,6 +1,6 @@
 import { privateStories } from "../../private-stories.ts";
 import { gameHandler, type Session } from "../../game.ts";
-import { openAIModels, openAITransport } from "../../ai/openai.ts";
+import { defaultModel, openAIModels, openAITransport } from "../../ai/openai.ts";
 import { callable } from "../../ai/callable.ts";
 import { postgresStore } from "../../storage/postgres.ts";
 
@@ -10,8 +10,8 @@ export default {
   async fetch(request: Request) {
     if (new URL(request.url).pathname !== "/api/game") return new Response(null, { status: 404 });
     const {
-      GAME_MASTER_PROVIDER = "turnzero",
-      OPENAI_MODEL = "gpt-6.1-terra",
+      GAME_MASTER_PROVIDER = "openai",
+      OPENAI_MODEL = defaultModel,
       OPENAI_API_KEY,
       APP_PUBLIC_HOST,
       APP_DATABASE_URL,

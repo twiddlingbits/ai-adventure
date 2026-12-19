@@ -12,6 +12,7 @@ function present(b: Briefing) {
     playerName: b.playerName,
     world: b.premise,
     voice: b.voice,
+    gameMasterName: b.gameMasterName,
     visit: b.visit,
     here: [`Location: ${location}.`, b.posture, description].filter(Boolean).join(" "),
     carrying: inventory.join(", ") || "nothing",

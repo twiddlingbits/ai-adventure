@@ -14,7 +14,7 @@ Use the [complete starter](templates/starter.json) as a skeleton. Delete unused 
 
 | Where | Required fields | Optional fields |
 | --- | --- | --- |
-| Top level | `formatVersion` 2, `contentVersion` positive integer, `id`, `title`, `mode` set to `"Classic"`, `premise`, `voice`, `startRoom`, `objectives`, `rooms`, `objects`, `counters`, `interactions` | `duration`, `theme`, `hints`, `quest`, `encounter`, `banter` |
+| Top level | `formatVersion` 2, `contentVersion` positive integer, `id`, `title`, `mode` set to `"Classic"`, `premise`, `voice`, `startRoom`, `objectives`, `rooms`, `objects`, `counters`, `interactions` | `gameMasterName`, `duration`, `theme`, `hints`, `quest`, `encounter`, `banter` |
 | Objectives | `start` and `won` as text, `when` as a list of details | None |
 | Room | `id`, `name`, `description`, `details`, `routes` | `approach`, `departed`, `dark`, `finish`, `guidance` |
 | Route | `id`, `to` (room ID), `label`, `aliases` | `if` |
@@ -25,6 +25,19 @@ Use the [complete starter](templates/starter.json) as a skeleton. Delete unused 
 Use lists for rooms, objects, counters, interactions, routes, aliases, requirements and hints. A detail is an object like `{"if":[{"held":"kite"}],"text":"A ribbon trails behind you."}`. Without `if` it always applies. Use a list of details for `status`, `inventory`, `possibility` (questions about what can be done) and `objectives.when`. Put specific cases first. Only room details show *all* matches. A `cue` is one detail. Room `approach` describes the ways out. After a win, `departed` replaces changing scenery and the approach.
 
 IDs are at most 64 characters. The ID `constructor` is invalid. Object IDs also exclude `here` and `unknown`. Aliases are strings of up to 80 characters. Most text fields allow 500 characters, guidance 220 and duration 40. Avoid empty strings. Use `voice` for reliable style. Put directions specific to earned evidence in the discovery’s `guidance`. Keep any essential rule in the effect or its conditions.
+
+### Give the Game Master a name
+
+Use the optional `gameMasterName` for the person telling the story. Use the required `voice` to describe how they sound. Both fields are at the top level.
+
+```json
+{
+  "gameMasterName": "Kit",
+  "voice": "Warm, brisk and observant. Enjoy the absurd side of customs paperwork, but let a good joke stand alone. Keep ordinary actions simple."
+}
+```
+
+Choose a public name of up to 64 characters on one line, with no surrounding spaces. Without one, the narrator can answer to “Game Master.” A name gives the narrator no location, possessions or ability to help with a puzzle. Keep secrets out of both fields.
 
 Do not create interactions named `look`, `examine`, `take`, `drop`, `move`, `sit`, `stand` or `wait`. These are built in. Objects start fixed in a room unless `portable` is true. Use `seat` only on fixed objects. Give a fixture an initial description or mention it in the room so the player can find it.
 

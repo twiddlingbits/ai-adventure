@@ -541,6 +541,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     premise: a.premise,
     ...(!lit(a, s) && { dark: true }),
     voice: a.voice,
+    gameMasterName: a.gameMasterName,
     mode: a.mode,
     scene: scene(a, s),
     posture: posture(a, s),

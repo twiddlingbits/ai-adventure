@@ -171,3 +171,45 @@ test("Responses requests use a fixed host, reject redirects and share a metered 
     restarted.close();
   }
 });
+
+test("a Game Master name is optional, bounded and stays out of the tool vocabulary", async () => {
+  const book = structuredClone(shed);
+  for (const name of [null, {}, "", " Kit", "Kit\nWest", "a".repeat(65)]) {
+    book.gameMasterName = name;
+    assert.throws(() => initialState(book), /gameMasterName/);
+  }
+  for (const name of ["Kit", "M. L'Écuyer", undefined]) {
+    if (name) book.gameMasterName = name;
+    else delete book.gameMasterName;
+    const { gm, requests } = fixture(text("Hello there."));
+    const start = initialState(book);
+    const turn = await play(book, start, "Who are you?", gm);
+    assert.deepEqual(turn.state, start);
+    const request = requests[0];
+    const { briefing } = JSON.parse(request.input[0].content);
+    assert.equal(briefing.gameMasterName, name);
+    assert.equal(briefing.voice, book.voice);
+    assert.equal(Object.hasOwn(briefing, "gameMasterName"), !!name);
+    if (name) assert.ok(!JSON.stringify(request.tools).includes(name));
+    assert.doesNotMatch(JSON.stringify(briefing), /ruby|facets/i);
+  }
+});
+
+test("local live play selects Terra by default and Vertex only by explicit ID", async t => {
+  const { localModel } = await import("../scripts/local-model.mjs");
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(join(tmpdir(), "test-provider-"));
+  t.after(() => rm(dir, { force: true, recursive: true }));
+  const env = { OPENAI_API_KEY: "fake" };
+  const selected = localModel(env, undefined, dir);
+  try {
+    assert.equal(selected.model, "gpt-6.1-terra");
+    assert.throws(() => localModel(env, "gemini-3.8-flash", dir), /Vertex settings/);
+    assert.throws(() => localModel({ OPENAI_MODEL: "gemini-3.8-flash" }, undefined, dir), /Unsupported/);
+    assert.throws(() => localModel({}, undefined, dir), /credential/);
+  } finally {
+    selected.close();
+  }
+});

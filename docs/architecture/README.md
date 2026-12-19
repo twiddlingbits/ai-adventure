@@ -30,7 +30,7 @@ Separate [placement, visibility and reach](../decisions/010-visible-and-reachabl
 
 Use [callable tools](../decisions/009-live-tools.md) for all live free-form play. Bare direction shortcuts normally display the resolved scene without contacting Gemini. Never request another reply when the engine must deliver an authored defeat. Verify newly visible targets, hidden information, player agency, stops, retry, receipt and undo with the [3C.1 checks](../build-plans/03c1-callable-tools/PLAN.md). Use [live examples](../../scripts/check-orders.mjs) for judgment and recorded actions for deterministic checks.
 
-[Decision 011](../decisions/011-provider-turns.md) keeps provider differences in backend message handling. The server selects Gemini or OpenAI and discloses it in the catalog. No provider switch on failure. Up to five sequential operations can fit in six model requests including the reply. A read or retry consumes a slot. Use the same 25-second deadline for the whole conversation. Recover once from confirmed progress, including any partial result at a call limit.
+[Decision 011](../decisions/011-provider-turns.md) keeps provider differences in backend message handling. The server defaults live play to OpenAI GPT-6.1 Terra, allows explicit Gemini selection and discloses the provider in the catalog. No provider switch on failure. Up to five sequential operations can fit in six model requests including the reply. A read or retry consumes a slot. Use the same 25-second deadline for the whole conversation. Recover once from confirmed progress, including any partial result at a call limit.
 
 ## The result comes before the story
 

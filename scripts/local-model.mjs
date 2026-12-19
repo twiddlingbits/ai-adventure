@@ -1,4 +1,4 @@
-import { openAIModel, openAITransport } from "../backend/ai/openai.ts";
+import { defaultModel, openAIModel, openAITransport } from "../backend/ai/openai.ts";
 import { metered } from "./meter.mjs";
 import { vertex, rates } from "./vertex.mjs";
 
@@ -11,8 +11,8 @@ const prices = {
 };
 
 export function localModel(env, name, directory = ".local-saves") {
-  if (name === undefined) return { ...vertex(env, directory), rates, name: "gemini-3.8-flash" };
-  const model = openAIModel(name);
+  if (name === "gemini-3.8-flash") return { ...vertex(env, directory), rates, name: "gemini-3.8-flash" };
+  const model = openAIModel(name ?? env.OPENAI_MODEL ?? defaultModel);
   const price = prices[model];
   const meter = metered({
     directory, file: "openai.sqlite", limit: 5,

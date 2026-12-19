@@ -9,7 +9,7 @@ const [selection, variant = "tools", filter = ".*", model] = process.argv
   .slice(2)
   .filter((arg) => arg !== "--serial");
 if (process.argv.slice(2).filter(arg => arg !== "--serial").length > 4 || !["cases", "games"].includes(selection) || !["tools", "compact"].includes(variant))
-  throw Error("Choose cases or games, tools/compact, optional ID pattern and optional OpenAI model.");
+  throw Error("Choose cases or games, tools/compact, optional ID pattern and optional model ID.");
 const rows = (selection === "games" ? games : await cases()).filter((c) => new RegExp(filter).test(c.id));
 if (!rows.length) throw Error("No matching trials");
 const meter = localModel(process.env, model);

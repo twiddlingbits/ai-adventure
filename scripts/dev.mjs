@@ -11,12 +11,14 @@ import starter from "../authoring/templates/starter.json" with { type: "json" };
 import health from "../backend/functions/api/health.ts";
 
 // The default is always offline, even in a shell with a gateway credential.
-const openai = process.argv.includes("--openai");
-const direct = openai || process.argv.includes("--tools") || process.argv.includes("--live");
+const gemini = process.argv.includes("--gemini");
+const openai = ["--openai", "--tools", "--live"].some(flag => process.argv.includes(flag));
+if (gemini && openai) throw Error("Select one live provider.");
+const direct = openai || gemini;
 // Read a server-only file explicitly. Never put the key in Vite's environment.
 const env = direct ? parseEnv(readFileSync(new URL("../backend/.env", import.meta.url), "utf8")) : {};
-const model = openai ? process.env.OPENAI_MODEL ?? env.OPENAI_MODEL ?? "gpt-6.1-terra" : undefined;
-const meter = direct ? (await import("./local-model.mjs")).localModel(env, model) : undefined;
+const model = gemini ? "gemini-3.8-flash" : undefined;
+const meter = direct ? (await import("./local-model.mjs")).localModel({ ...env, OPENAI_MODEL: process.env.OPENAI_MODEL ?? env.OPENAI_MODEL }, model) : undefined;
 if (meter)
   console.log("Private " + meter.name + " play. Local $" + meter.limit + " ledger, USD used:", meter.total());
 const port = Number(process.env.ADVENTURE_PORT ?? (openai ? 5176 : direct ? 5175 : 5173));

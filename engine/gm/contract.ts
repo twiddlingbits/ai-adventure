@@ -53,6 +53,7 @@ export type Proposal =
 export interface Briefing {
   dark?: boolean;
   playerName?: string;
+  gameMasterName?: string;
   premise: string;
   voice: string;
   mode: 'Classic';
