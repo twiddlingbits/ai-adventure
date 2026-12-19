@@ -9,7 +9,7 @@ Read [the requirements](GAME_REQUIREMENTS.md), [architecture rules](docs/archite
 - Keep `contracts/` limited to the public protocol. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
 - Maintain one implementation across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](docs/build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.
 - When a decision changes a lasting boundary, read the relevant [decision records](docs/decisions/), document the reason in a new numbered record and update the architecture guide and checks together. Link any superseded decision. Avoid records for routine edits.
-- Run `npm run check` and `npm test` after source or build changes. Starting with Step 1, verify the engine independently with local substitutes for external services. Keep that test in the regular test command.
+- Run `npm run check` and `npm test` after source or build changes. Keep offline playthroughs for every built-in adventure in `npm test`, using local substitutes for external services. Replay earlier games after every engine change. When rewriting an adventure, compare its scenarios before and after the rewrite and document intentional behavior changes.
 
 ## Working together
 

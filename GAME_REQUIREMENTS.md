@@ -64,6 +64,10 @@ The rest of this document includes puzzle solutions and endings.
 
 When asked to **create a build plan for Step N**, use the numbered step as the scope. Keep earlier games working, add that step's capabilities and use the later reference sections only for those capabilities. A step's limits take precedence over the full product description. Examples illustrate rulings. They do not add rooms, systems or extra games to a step.
 
+**Every adventure becomes a regression test.** Each built-in game contributes a repeatable winning playthrough, important failed attempts and recovery cases to the offline suite. Run the full suite after every engine change. Replay player commands against the current adventure files and check the resulting state, visible clues and outcomes. Preserve exact puzzle text where required and allow the Game Master's wording to vary.
+
+When rewriting an adventure, run its existing scenarios before and after the change. Carry useful cases forward as a short game grows into a longer one. Document intentional changes to expected behavior in the step's results. For example, when Adaptive play arrives, rerun the Classic cave to verify that a persuasive speech still cannot open the vault.
+
 **Compatibility starts with the first customer release.** Until then, change the adventure format and save structure freely. Rewrite the bundled adventures, examples, tests and guides together. Retire obsolete formats and code paths. Pre-release files and test saves need no migration support. If a test save becomes incompatible, tell the tester a fresh run is required. Resume, undo and version pinning must still work within the current format from the steps that introduce them.
 
 At the first customer release, expected in Step 7, preserve sample files and saves as compatibility tests. Future releases must keep customer adventures playable and progress recoverable through compatible readers or tested migrations. This obligation starts whenever we actually ship to customers, even if the step numbers change.
