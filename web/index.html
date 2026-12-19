@@ -10,9 +10,18 @@
   <body>
     <div class="page">
       <header class="masthead">
-        <a class="brand" href="#story"
-          ><span class="brand-mark">A<span>I</span></span
-          ><span>AI ADVENTURE<small>AN INTERACTIVE STORY</small></span></a
+        <a class="brand" href="#story" aria-label="AI Adventure"
+          ><span class="brand-mark" aria-hidden="true"
+            ><svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="15" stroke="currentColor" />
+              <path
+                d="m20 6 3 11 11 3-11 3-3 11-3-11-11-3 11-3 3-11Z"
+                stroke="currentColor"
+              />
+              <circle cx="20" cy="20" r="2" fill="currentColor" /></svg></span
+          ><span class="brand-word"
+            >AI ADVENTURE<small>AN INTERACTIVE STORY</small></span
+          ></a
         >
         <div class="header-right">
           <span class="mode"><i></i> MODE: CLASSIC</span
@@ -89,15 +98,66 @@
       <main id="story" class="layout" hidden>
         <section class="story-column" aria-label="Story transcript">
           <div class="title-block">
-            <div class="eyebrow">
-              <span>AN AI ADVENTURE</span><span>CLASSIC MODE</span>
-            </div>
+            <svg
+              class="story-landscape"
+              viewBox="0 0 840 180"
+              preserveAspectRatio="xMidYMid slice"
+              aria-hidden="true"
+              fill="none"
+            >
+              <defs>
+                <linearGradient id="sky" x1="0" y1="0" x2="1" y2="0">
+                  <stop stop-color="#263729" />
+                  <stop offset="1" stop-color="#705440" />
+                </linearGradient>
+                <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+                  <stop stop-color="#1d2d22" stop-opacity=".96" />
+                  <stop offset=".62" stop-color="#1d2d22" stop-opacity=".3" />
+                  <stop offset="1" stop-color="#1d2d22" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <rect width="840" height="180" fill="url(#sky)" />
+              <circle cx="660" cy="43" r="25" fill="#edc98f" opacity=".86" />
+              <circle
+                cx="660"
+                cy="43"
+                r="33"
+                stroke="#f6dba5"
+                stroke-opacity=".35"
+              />
+              <path
+                d="M0 145 110 83l72 46 96-76 86 75 89-58 75 52 74-52 72 59 70-58 96 64v45H0Z"
+                fill="#65705a"
+              />
+              <path
+                d="m0 155 115-41 69 28 89-52 76 48 80-38 81 51 77-37 65 33 63-33 125 40v26H0Z"
+                fill="#3d5443"
+              />
+              <path
+                d="m0 154 115-40 69 28 89-52 76 48 80-38 81 51 77-37 65 33 63-33 125 40"
+                stroke="#d8c59c"
+                stroke-opacity=".5"
+              />
+              <path
+                d="m210 130 63-40 23 17-23-7-14 10m170 25 24-15 15 11m133 9 21-14 19 12"
+                stroke="#e7d0a7"
+                stroke-opacity=".45"
+              />
+              <path
+                d="M0 171q92-19 170-3t155 0q98-23 180 3t174-1q80-22 161-4v14H0Z"
+                fill="#243b2d"
+              />
+              <g fill="#1e3428">
+                <path
+                  d="m735 171 12-52 13 52Zm-7-14 19-26 18 26Zm-4-11 23-30 22 30ZM781 174l9-43 10 43Zm-6-11 15-22 15 22Zm-3-9 18-25 18 25ZM571 175l8-39 9 39Zm-6-10 14-20 14 20Zm-3-9 17-23 17 23Z"
+                />
+              </g>
+              <g stroke="#f4d7a1" stroke-opacity=".7">
+                <path d="M559 24v8m-4-4h8M750 31v8m-4-4h8M704 14v6m-3-3h6" />
+              </g>
+              <rect width="840" height="180" fill="url(#fade)" />
+            </svg>
             <h1>AI <em>Adventure</em></h1>
-            <p class="subtitle">A short journey in your own words.</p>
-            <div class="title-rule">
-              <span>INTERACTIVE FICTION</span><span>✳</span
-              ><span>PRIVATE TEST</span>
-            </div>
           </div>
           <button id="back-catalog" class="text-button" type="button">
             ← ALL ADVENTURES
