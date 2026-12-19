@@ -611,6 +611,13 @@ export function validateAdventure(a: Adventure): void {
         );
         check(!effect.source || items.length === 1, here + '.source', 'direct handling requires one defined item');
         check(
+          items.length === 1 || !items.some((item) =>
+            a.objects.some((object) => object.container && canContain(item, object.id)),
+          ),
+          here + '.item',
+          'multi-item storage cannot include an item that can be concealed in a container',
+        );
+        check(
           effect.landing || objects.get(action.target)?.inside === undefined,
           path + '.target',
           'nested storage is not supported',

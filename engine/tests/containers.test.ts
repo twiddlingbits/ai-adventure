@@ -274,6 +274,18 @@ test('darkness hides open contents without reporting emptiness', () => {
   assert.equal(resolveProposal(full, opened.state, action('take', gem.id)).outcome, 'blocked');
 });
 
+test('one opening that also lights a room describes the contents once', () => {
+  const a = shed();
+  a.rooms[0].dark = 'The shed is dark.';
+  a.objects[0].touch = 'You can feel the chest beside the door.';
+  a.objects[0].light = [{ switched: 'chest' }];
+  const opened = resolveProposal(a, initialState(a), action('open'));
+  const contents = 'You see Oval ruby inside the customs chest.';
+  assert.equal(opened.reply.split(contents).length, 2);
+  assert.equal(opened.observations.filter((line) => line === contents).length, 1);
+  assert.match(opened.reply, /The shed smells of salt/);
+});
+
 test('adventure validation requires a single placement and a fixed, switchable container', () => {
   const cases: [string, (a: Adventure) => void, RegExp][] = [
     ['two placements', (a) => { a.objects[1].room = 'shed'; }, /one initial placement/],
@@ -332,4 +344,36 @@ test('storage cannot use an initially contained item as another container', () =
     },
   });
   assert.throws(() => initialState(a), /nested storage is not supported/);
+});
+
+test('multi-item storage cannot advertise a choice that can be concealed', () => {
+  const a = shed();
+  a.objects.push(
+    { id: 'key', name: 'Key', room: 'shed', aliases: [], portable: true, examination: 'A marked key.' },
+    { id: 'tray', name: 'Tray', room: 'shed', aliases: [], examination: 'A wooden tray.' },
+  );
+  const deposit: Interaction = {
+    id: 'deposit', label: 'deposit a key or ruby', aliases: ['deposit'], target: 'tray',
+    meaning: 'Deposit a key or ruby.', requires: [],
+    effect: {
+      type: 'store', item: ['key', gem.id], implicit: [], missing: 'Nothing to deposit.',
+      rejected: 'That does not fit.', success: 'The item rests on the tray.',
+    },
+  };
+  a.interactions.push(deposit);
+  assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
+
+  delete a.objects[1].inside;
+  a.objects[1].room = 'shed';
+  assert.doesNotThrow(() => initialState(a));
+  a.interactions.push({
+    ...deposit,
+    id: 'stash',
+    target: chest.id,
+    effect: {
+      type: 'store', item: gem.id, implicit: [], missing: 'Nothing to stash.',
+      rejected: 'That does not fit.', success: 'The jewel is in the chest.',
+    },
+  });
+  assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
 });

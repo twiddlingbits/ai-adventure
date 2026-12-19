@@ -668,13 +668,6 @@ export function resolve(
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
-    if (
-      outcome === 'succeeded' && action?.effect.type === 'switch' &&
-      previous.switches[action.target] !== state.switches[action.target]
-    ) {
-      const contents = contentsDescription(a, state, a.objects.find((o) => o.id === action.target)!);
-      if (contents) observations.push(contents);
-    }
     // A landing may end play only after all costs of this action are known.
     if (outcome === 'succeeded' && !state.lost && action?.effect.type === 'store') {
       const landing = action.effect.landing;
@@ -701,9 +694,16 @@ export function resolve(
     // Blocked movement can supply the same reason as an encounter notice.
     const information = notices.filter((notice) => !observations.includes(notice));
     const arrived = proposal.kind === 'action' && proposal.verb === 'move' && outcome === 'succeeded';
-    if (!state.won && !state.lost && (arrived || wasLit !== light))
-      observations.push(...project(a, state, false).observations);
     const subject = action ? a.objects.find((o) => o.id === action.target) : seen;
+    if (!state.won && !state.lost && (arrived || wasLit !== light)) {
+      observations.push(...project(a, state, false).observations);
+    } else if (
+      subject && outcome === 'succeeded' && action?.effect.type === 'switch' &&
+      previous.switches[subject.id] !== state.switches[subject.id]
+    ) {
+      const contents = contentsDescription(a, state, subject);
+      if (contents) observations.push(contents);
+    }
     const relevant =
       subject && (!target || subject.id === target.id) && addressable(a, state, subject.id) && state.room === s.room;
     const guidance = !light
