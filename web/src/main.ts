@@ -22,8 +22,7 @@ const help = $<HTMLDialogElement>("#help-dialog"),
 let game: Game | undefined,
   pending: Request | undefined,
   busy = false;
-let catalog: CatalogView | undefined,
-  selectedStory = "";
+let catalog: CatalogView | undefined;
 let replacement: { runId: string; revision: number } | undefined;
 const catalogView = $<HTMLElement>("#catalog"),
   storyView = $<HTMLElement>("#story");
@@ -148,6 +147,14 @@ function setBusy(value: boolean) {
   send.disabled = value || !!pending;
   playAgain.disabled = value || !!pending;
   $("#retry").toggleAttribute("disabled", value);
+  catalogView.setAttribute("aria-busy", String(value));
+  catalogView
+    .querySelectorAll<HTMLButtonElement>("#catalog-list button")
+    .forEach((button) => {
+      button.disabled = value || !!pending;
+    });
+  $<HTMLInputElement>("#player-name").disabled = value || !!pending;
+  $<HTMLButtonElement>("#catalog-retry").disabled = value;
   for (const id of ["#undo", "#restore", "#restart-button", "#back-catalog"])
     $<HTMLButtonElement>(id).disabled =
       value ||
@@ -194,6 +201,9 @@ async function dispatch(request: Request) {
         $<HTMLButtonElement>("#catalog-retry").hidden = false;
         return;
       }
+      $("#catalog-list").replaceChildren();
+      $("#catalog-status").textContent =
+        "An invitation is required to reconnect.";
       if (!inviteDialog.open) inviteDialog.showModal();
       if (request.action === "catalog" && request.invite) {
         inviteCode.setCustomValidity("That invitation was not accepted.");
@@ -251,7 +261,7 @@ async function dispatch(request: Request) {
       renderCatalog();
       return;
     }
-    game = data;
+    setGame(data);
     pending = undefined;
     retryArea.hidden = true;
     notice.textContent =
@@ -308,7 +318,7 @@ async function refreshAfterStale() {
       body: JSON.stringify(
         fromCatalog
           ? { action: "catalog" }
-          : { action: "start", storyId: selectedStory },
+          : { action: "start", storyId: game!.storyId },
       ),
       signal: AbortSignal.timeout(10_000),
     });
@@ -319,25 +329,35 @@ async function refreshAfterStale() {
       $("#catalog-status").textContent =
         "This saved journey changed. Review it before starting again.";
     } else {
-      game = (await response.json()) as Game;
+      setGame((await response.json()) as Game);
       render();
       notice.textContent =
         "Journey refreshed. Review your move before sending it again.";
     }
   } catch {
     if (storyView.hidden) {
-      $("#catalog-status").textContent =
-        "Could not refresh the catalog. Try again.";
+      notice.textContent = "Could not refresh the catalog. Try again.";
+      $("#catalog-status").textContent = notice.textContent;
       pending = { action: "catalog" };
       $<HTMLButtonElement>("#catalog-retry").hidden = false;
     } else {
       notice.textContent = "Could not refresh the journey. Retry to reconnect.";
-      pending = { action: "start", storyId: selectedStory };
+      pending = { action: "start", storyId: game!.storyId };
       retryArea.hidden = false;
       retryArea.querySelector("p")!.textContent =
         "Retry to load the current journey.";
     }
   }
+}
+function setGame(next: Game) {
+  if (!game || game.runId !== next.runId || game.storyId !== next.storyId) {
+    input.value = "";
+    draft = "";
+    const name = $<HTMLInputElement>("#restart-name");
+    name.value = "";
+    name.setCustomValidity("");
+  }
+  game = next;
 }
 function request(
   action: "submit" | "restart" | "undo" | "restore",
@@ -418,15 +438,14 @@ playAgain.addEventListener("click", () => {
 });
 $("#confirm-restart").addEventListener("click", () => {
   const target = replacement;
-  restart.close();
   if (game || target) {
     const name = $<HTMLInputElement>("#restart-name");
     if (/[\x00-\x1f\x7f]/.test(name.value)) {
-      restart.showModal();
       name.setCustomValidity("Please use a name without control characters.");
       name.reportValidity();
       return;
     }
+    restart.close();
     replacement = undefined;
     const command: Request = target
       ? { action: "restart", ...target, requestId: crypto.randomUUID() }
@@ -491,14 +510,18 @@ function renderCatalog() {
     button.textContent = story.saved
       ? `RESUME · ${story.saved.location} ↗`
       : "BEGIN THE STORY ↗";
+    button.setAttribute(
+      "aria-label",
+      `${story.saved ? "Resume" : "Begin"} ${story.title}`,
+    );
     button.addEventListener("click", () => {
+      if (busy || pending) return;
       const name = $<HTMLInputElement>("#player-name");
       if (/[\x00-\x1f\x7f]/.test(name.value)) {
         name.setCustomValidity("Please use a name without control characters.");
         name.reportValidity();
         return;
       }
-      selectedStory = story.id;
       void dispatch({
         action: "start",
         storyId: story.id,
@@ -507,16 +530,25 @@ function renderCatalog() {
           : {}),
       });
     });
-    card.append(number, heading, premise, meta, button);
+    card.append(number, heading, premise, meta);
+    if ((story as typeof story & { updated?: boolean }).updated) {
+      card.append(
+        paragraph(
+          "book-update",
+          "This story has been updated. Begin a fresh journey.",
+        ),
+      );
+    }
+    card.append(button);
     if (story.saved) {
       const saved = story.saved;
       const fresh = document.createElement("button");
       fresh.type = "button";
       fresh.className = "new-game";
       fresh.textContent = "NEW GAME ↗";
+      fresh.setAttribute("aria-label", `Start a new game of ${story.title}`);
       fresh.addEventListener("click", () => {
         if (busy || pending) return;
-        selectedStory = story.id;
         replacement = { runId: saved.runId, revision: saved.revision };
         $<HTMLInputElement>("#restart-name").value = "";
         restart.showModal();

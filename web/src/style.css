@@ -842,7 +842,9 @@ dialog p {
 }
 .traveler-name {
   color: #aab89f;
-  font: 9px "DM Mono", monospace;
+  font:
+    9px "DM Mono",
+    monospace;
   letter-spacing: 0.1em;
   margin-top: 9px;
   overflow-wrap: anywhere;
@@ -850,4 +852,14 @@ dialog p {
 .book .new-game {
   margin-top: 8px;
   border-color: #6c765f;
+}
+.book-update {
+  color: #e3d19c;
+  font:
+    13px/1.5 Georgia,
+    serif;
+}
+.book button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
