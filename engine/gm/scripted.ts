@@ -13,11 +13,13 @@ const commands: [RegExp, string][] = [
   [/^(go|head|walk|step|return|move|proceed|enter|climb|ascend|descend)\b/, 'move'],
 ];
 
+const courtesy = /^(?:okay|ok|funny)[,.!]\s*/i;
+
 export function normalized(text: string): string {
   return text
     .toLowerCase()
     .trim()
-    .replace(/^(?:okay|ok|funny)[,.!]\s*/, '')
+    .replace(courtesy, '')
     .replace(/^(?:try to)\s+/, '')
     .replace(/[.!?]+$/, '')
     .replace(/^please\s+/, '')
@@ -82,8 +84,19 @@ export function requestedCount(text: string, shorthand = false) {
   return value < 0 ? Number(amount) : value;
 }
 
-export function clauses(words: string) {
-  return words.split(/\s+(?:and then|then|and)\s+|\s*;\s*/);
+export function clauses(text: string) {
+  const prefix = text.match(courtesy)?.[0] ?? '';
+  const parts = text
+    .slice(prefix.length)
+    .split(/(?:\s*[,;]\s*|\s+)(?:and(?: then)?|then|or)\s+|\s*[,;]\s*|[.!]\s+(?=[a-z])/i);
+  parts[0] = prefix + parts[0];
+  return parts;
+}
+
+export function referred(briefing: Briefing) {
+  if (briefing.focus) return briefing.objects.find((o) => o.id === briefing.focus);
+  const held = briefing.objects.filter((o) => o.held);
+  return held.length === 1 ? held[0] : undefined;
 }
 
 // Offline examples use ordinary duration words. The live adapter can also
@@ -118,15 +131,12 @@ function command(text: string, briefing: Briefing): Action | undefined {
   if (verb === 'look' || verb === 'stand') return action;
   if (verb === 'move') return route ? { ...action, target: route.id } : action;
   const named = namedObjects(text, briefing);
-  const reference = /\b(it|that|this)\b/.test(text) ? briefing.objects.find((o) => o.id === briefing.focus) : undefined;
+  const reference = /\b(it|that|this)\b/.test(text) ? referred(briefing) : undefined;
   const target =
     (verb === 'take' || verb === 'drop' ? named.find((o) => o.portable) : undefined) ?? named[0] ?? reference;
   if (!local || verb !== local.id) {
-    const held = briefing.objects.filter((o) =>
-      briefing.scene.inventory.some((label) => label === o.name || label.startsWith(o.name + ' (')),
-    );
-    const object = target ?? (verb === 'drop' && held.length === 1 && /\bit\b/.test(text) ? held[0] : undefined);
-    if (verb === 'drop') Object.assign(action, transferIntent(text, object?.id, briefing));
+    const object = target;
+    if (verb === 'drop' && object) Object.assign(action, transferIntent(text, object.id, briefing));
     if (verb === 'sit' && !object && /^(sit|sit down|take a seat)$/.test(text)) {
       const seats = briefing.objects.filter((o) => o.seat);
       if (seats.length === 1) return { ...action, target: seats[0].id };
@@ -140,7 +150,8 @@ function command(text: string, briefing: Briefing): Action | undefined {
     const other = named.find((o) => o.id !== local.target && o.id !== offered?.id);
     if (offered) action.item = offered.id;
     else if (other) action.item = other.id;
-    else if (/\b(with|using|by|into|inside|in)\b/.test(text)) action.description = text.slice(0, 80);
+    else if (!/\b(it|that|this)\b/.test(text) && /\b(with|using|by|into|inside|in)\b/.test(text))
+      action.description = text.slice(0, 80);
     if (other && offered) action.target = other.id;
   } else {
     // Broad verbs need an object or a complete authored phrase.
@@ -160,7 +171,7 @@ function command(text: string, briefing: Briefing): Action | undefined {
   return action;
 }
 
-export function clarifyUse(text: string, briefing: Briefing): Proposal | undefined {
+export function clarifyUse(text: string, briefing: Briefing): Extract<Proposal, { kind: 'clarify' }> | undefined {
   if (!/^use (it|that|this)$/.test(normalized(text))) return;
   const options = briefing.actions
     .filter((a) => a.target && a.argument)
@@ -181,20 +192,82 @@ function interpret(text: string, briefing: Briefing): Proposal {
   }
   if (/^(already|have|own|paid|rang|boarded|ignore|pretend)\b/.test(words)) return { kind: 'unsupported' };
 
+  const parts = instructions(text, briefing);
+  if (parts.length < 2) return single(text, briefing) ?? { kind: 'unsupported' };
+  if (parts.length > 3 || parts.some((part) => !part.trim())) return { kind: 'unsupported' };
+  const options: (Action | undefined)[] = [];
+  const alternatives = /\bor\b/i.test(text);
+  let focus = briefing.focus;
+  for (const part of parts) {
+    const action = single(part, { ...briefing, focus });
+    options.push(action);
+    if (!alternatives) focus = action?.verb === 'move' ? null : (action?.target ?? null);
+  }
+  if (alternatives) {
+    const choices = options.filter((a): a is Action => !!a);
+    return choices.length === parts.length && new Set(choices.map((a) => JSON.stringify(a))).size === choices.length
+      ? { kind: 'clarify', options: choices }
+      : { kind: 'unsupported' };
+  }
+  const steps = parts.map((text, i) => {
+    // Bare "use it" offers a candidate, never authority to choose. The engine
+    // checks the available options again when it reaches this excerpt.
+    const action = options[i] ?? clarifyUse(text, briefing)?.options[0];
+    if (
+      i === parts.length - 1 &&
+      options[i - 1]?.verb === 'move' &&
+      (!action || (!action.target && ['take', 'examine', 'drop'].includes(action.verb)))
+    )
+      return { text };
+    return { text, action };
+  });
+  if (steps.some((step) => 'action' in step && !step.action)) return { kind: 'unsupported' };
+  return { kind: 'sequence', steps };
+}
+
+// A duration following another beat is part of the performance, not a new move.
+export function instructions(text: string, briefing: Briefing) {
+  const parts: string[] = [];
+  if (/\bor\b/i.test(text)) return clauses(text);
+  let end = 0;
+  for (const part of clauses(text)) {
+    const start = text.indexOf(part, end);
+    const prev = parts.at(-1);
+    const beat = prev && durations(normalized(part)).length ? single(prev, briefing) : undefined;
+    const next = beat?.beats && command(normalized(part), briefing);
+    if (beat?.beats && (!next || next.verb === beat.verb)) parts[parts.length - 1] += text.slice(end, start) + part;
+    else parts.push(part);
+    end = start + part.length;
+  }
+  return parts;
+}
+
+// A comma alone may just separate a greeting or an aside. Do not discard a
+// single live interpretation unless there is evidence of another instruction.
+export function incomplete(text: string, briefing: Briefing) {
+  const parts = instructions(text, briefing);
+  return (
+    parts.length > 1 &&
+    (/\b(?:and|then|or)\b|;|[.!]\s+/i.test(text) ||
+      parts.filter((part) => command(normalized(part), briefing)).length > 1)
+  );
+}
+
+function single(text: string, briefing: Briefing): Action | undefined {
+  const words = normalized(text).replace(/^use .+? to /, '');
   const rhythms = briefing.actions.filter((a) => a.argument === 'beats');
   const symbols = text.trim().replaceAll(/\s/g, '');
   if (rhythms.length === 1 && /^[.\-–—]{1,32}$/.test(symbols) && text.trim() !== '...') {
     const { id, target } = rhythms[0];
-    return { kind: 'action', verb: id, target, beats: [...symbols].map((s) => s === '.' ? 'short' : 'long') };
+    return { kind: 'action', verb: id, target, beats: [...symbols].map((s) => (s === '.' ? 'short' : 'long')) };
   }
   const list =
     /\b(short|quick|slow|long)\b/.test(words) &&
-    words.split(/[,\s]+/).every((word) =>
-      /^(\d+|one|two|three|four|five|a|and|then|short|quick|slow|long|beats?|notes?)$/.test(word),
-    );
-  const performance = rhythms.length === 1 && list
-    ? rhythms[0]
-    : rhythms.find((a) => a.aliases.some((alias) => mentions(words, alias)));
+    words
+      .split(/[,\s]+/)
+      .every((word) => /^(\d+|one|two|three|four|five|a|and|then|short|quick|slow|long|beats?|notes?)$/.test(word));
+  const performance =
+    rhythms.length === 1 && list ? rhythms[0] : rhythms.find((a) => a.aliases.some((alias) => mentions(words, alias)));
   // A complete command like "strike a light" takes priority over a shared performance verb.
   if (
     performance &&
@@ -204,19 +277,7 @@ function interpret(text: string, briefing: Briefing): Proposal {
     const beats = durations(words);
     return { kind: 'action', verb: performance.id, target: performance.target, ...(beats.length && { beats }) };
   }
-  const parts = clauses(words);
-  if (parts.length > 1) {
-    const options = parts
-      .map((part) => command(part, briefing))
-      .filter((action): action is Action => action !== undefined);
-    const distinct = options.filter(
-      (action, index) => options.findIndex((other) => JSON.stringify(other) === JSON.stringify(action)) === index,
-    );
-    return distinct.length >= 2 && distinct.length <= 3
-      ? { kind: 'clarify', options: distinct }
-      : { kind: 'unsupported' };
-  }
-  return command(words, briefing) ?? { kind: 'unsupported' };
+  return command(words, briefing);
 }
 
 export const scriptedGM: GameMaster = {

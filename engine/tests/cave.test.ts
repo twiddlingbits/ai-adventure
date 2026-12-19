@@ -217,7 +217,7 @@ test('light tracks the holder or floor, darkness hides unknown routes and permit
 
 test('route labels are local and one reversible switch opens both ends without a stone', async () => {
   const ledge = await run([...lit, 'east']);
-  const choice = await play(cave, ledge, 'east and west', scriptedGM);
+  const choice = await play(cave, ledge, 'east or west', scriptedGM);
   assert.match(choice.reply, /1\. East through the low passage.*2\. West to the hut/);
   assert.doesNotMatch(choice.reply, /East into the rock/);
   const before = await run(['first'], cave, choice.state);

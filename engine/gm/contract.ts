@@ -21,7 +21,13 @@ export interface Action {
   description?: string; // Unmatched player wording, never a reference.
 }
 
+export interface Sequence {
+  kind: 'sequence';
+  steps: { text: string; action?: Action }[];
+}
+
 export type Proposal =
+  | Sequence
   | Action
   | { kind: 'hint' }
   | { kind: 'quote' }
@@ -37,7 +43,15 @@ export interface Briefing {
   mode: 'Classic';
   scene: Scene;
   posture?: string;
-  objects: { id: string; name: string; aliases: string[]; portable: boolean; seat?: boolean; status?: string }[];
+  objects: {
+    id: string;
+    name: string;
+    aliases: string[];
+    portable: boolean;
+    held?: true;
+    seat?: boolean;
+    status?: string;
+  }[];
   actions: {
     id: string;
     label: string;
@@ -61,6 +75,7 @@ export interface InterpretationInput {
 
 export interface NarrationInput {
   request?: Proposal;
+  steps?: { action: string; outcome: string; observations: string[]; literal?: string }[];
   // Only observable facts. An empty list is meaningful even when a fallback exists.
   observations: string[];
   literal?: string;
@@ -131,6 +146,26 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
   if (isAction(a, value)) return value;
   if (record(value)) {
     switch (value.kind) {
+      case 'sequence': {
+        const steps = value.steps;
+        if (
+          hasKeys(value, ['kind', 'steps']) &&
+          Array.isArray(steps) &&
+          steps.length >= 2 &&
+          steps.length <= 3 &&
+          Array.from(steps).every(
+            (step, i) =>
+              record(step) &&
+              hasKeys(step, ['text', 'action']) &&
+              typeof step.text === 'string' &&
+              step.text.trim() &&
+              (isAction(a, step.action) ||
+                (step.action === undefined && i === steps.length - 1 && steps[i - 1]?.action?.verb === 'move')),
+          )
+        )
+          return { kind: 'sequence', steps };
+        break;
+      }
       case 'question':
         if (
           hasKeys(value, ['kind', 'target', 'topic']) &&

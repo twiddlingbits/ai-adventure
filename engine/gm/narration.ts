@@ -31,7 +31,12 @@ export async function narrate(gm: GameMaster, input: NarrationInput): Promise<st
   const line = reply.line.trim();
   if (line.length > (whole ? 900 : 180) || /[\r\n]/.test(line)) return fallback();
   if (whole) {
-    if (!line || (literal && !line.includes(literal))) return fallback();
+    if (
+      !line ||
+      (literal && !line.includes(literal)) ||
+      input.steps?.some((step) => step.literal && !line.includes(step.literal))
+    )
+      return fallback();
     return line;
   }
   if (!line) return consequence;

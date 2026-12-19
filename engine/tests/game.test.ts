@@ -276,10 +276,12 @@ test('questions, claims and clarification preserve agency and use fresh referenc
   assert.match(preview.reply, /same size/);
   assert.deepEqual(preview.state.positions.token, { kind: 'held' });
   const compound = await play(adventure, ready, 'Pay and board', scriptedGM);
-  assert.match(compound.reply, /1\. pay.*2\. board/);
-  assert.deepEqual(compound.state.positions.token, { kind: 'held' });
+  assert.match(compound.reply, /slides into the slot.*still across the ravine/);
+  assert.deepEqual(compound.state.positions.token, { kind: 'inside', container: 'box' });
   assert.equal(compound.state.won, false);
-  const paid = await play(adventure, compound.state, 'first', scriptedGM);
+  const choice = await play(adventure, ready, 'Pay or board', scriptedGM);
+  assert.match(choice.reply, /1\. pay.*2\. board/);
+  const paid = await play(adventure, choice.state, 'first', scriptedGM);
   assert.deepEqual(paid.state.positions.token, { kind: 'inside', container: 'box' });
   assert.equal(paid.state.counters.calls, 0);
   const ambiguous = await play(adventure, ready, 'Use it', scriptedGM);
@@ -743,9 +745,8 @@ test('ten independent intent probes and a compound request preserve the intended
   }
   const floor = await progress(['drop token here'], adventure, ready);
   const compound = await play(adventure, floor, 'Pick up the coin and then pay', scriptedGM);
-  assert.match(compound.reply, /1\. take.*2\. pay/);
-  assert.deepEqual(compound.state.positions, floor.positions);
-  assert.equal((await progress(['first'], adventure, compound.state)).positions.token.kind, 'held');
+  assert.match(compound.reply, /take the brass token.*slides into the slot/);
+  assert.deepEqual(compound.state.positions.token, { kind: 'inside', container: 'box' });
 });
 
 test('method, destination and unmatched context cannot authorize an unrequested transfer', async () => {
@@ -829,7 +830,7 @@ test('an alternate placement cannot become payment or a local drop, including af
   ] as const) {
     const gm = inaccurate({ kind: 'clarify', options: [option, { kind: 'action', verb: 'ring', target: 'bell' }] });
     for (const interpreter of [gm, scriptedGM]) {
-      const compound = await play(adventure, ready, words + ' and ring', interpreter);
+      const compound = await play(adventure, ready, words + ' or ring', interpreter);
       assert.equal(compound.state.pending.length, 2, words);
       const selected = await play(adventure, compound.state, 'first', scriptedGM);
       assert.equal(selected.state.positions.token.kind, 'held', words);

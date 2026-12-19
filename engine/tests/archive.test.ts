@@ -288,7 +288,7 @@ test('topic choices follow author order and journal records earned evidence in d
 });
 
 test('information and declining the solution leave numbered actions intact', async () => {
-  const { state: pending } = await ask(lobby, 'take badge and inspect reader', scriptedGM);
+  const { state: pending } = await ask(lobby, 'take badge or inspect reader', scriptedGM);
   assert.equal(pending.pending.length, 2);
   let state = pending;
   for (const text of ['hint', 'inventory', 'hint', 'goals', 'exits', 'journal', 'hint cancel']) {

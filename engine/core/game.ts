@@ -200,6 +200,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       name: o.name,
       aliases: [...o.aliases],
       portable: !!o.portable,
+      ...(s.positions[o.id].kind === 'held' && { held: true as const }),
       seat: o.seat,
       status: lit(a, s) ? details(a, s, o.status)[0] : o.touch,
     }));
@@ -267,7 +268,7 @@ export function actionLabel(a: Adventure, s: GameState, action: Action): string 
   return target ? `${action.verb} the ${target.name.toLowerCase()}` : action.verb;
 }
 
-export function resolve(a: Adventure, previous: GameState, proposal: Exclude<Proposal, { kind: 'hint' }>): Resolution {
+export function resolve(a: Adventure, previous: GameState, proposal: Exclude<Proposal, { kind: 'hint' | 'sequence' }>): Resolution {
   const s: GameState = { ...previous, pending: [] };
   const room = a.rooms.find((r) => r.id === s.room)!;
   const target =

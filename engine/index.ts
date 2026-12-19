@@ -1,11 +1,21 @@
 import { actionLabel, briefing, narrationFacts, resolve, scene } from './core/game.ts';
 import type { GameState, Resolution } from './core/game.ts';
 import { afterMove, control, hint } from './core/controls.ts';
-import type { Adventure } from './format/adventure.ts';
+import { standard, type Adventure } from './format/adventure.ts';
 import { validateProposal } from './gm/contract.ts';
-import type { Action, Briefing, GameMaster, Proposal } from './gm/contract.ts';
+import type { Action, Briefing, GameMaster, Proposal, NarrationInput } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
-import { clarifyUse, clauses, normalized, placement, requestedCount, transferIntent } from './gm/scripted.ts';
+import {
+  clarifyUse,
+  clauses,
+  incomplete,
+  instructions,
+  normalized,
+  placement,
+  referred,
+  requestedCount,
+  transferIntent,
+} from './gm/scripted.ts';
 
 export { briefing, initialState, scene } from './core/game.ts';
 export type { GameState, Resolution } from './core/game.ts';
@@ -15,8 +25,13 @@ export function resolveProposal(adventure: Adventure, state: GameState, value: u
   const request = validateProposal(adventure, value);
   if (request.kind === 'hint')
     return { ...hint(adventure, state), request, outcome: 'observed', observations: [], guidance: [], direct: true };
-  const turn = resolve(adventure, state, request);
-  turn.reply += afterMove(adventure, state, turn);
+  const turn = execute(
+    adventure,
+    state,
+    request,
+    request.kind === 'sequence' ? request.steps.map((s) => s.text).join(' and ') : '',
+  );
+  turn.reply += turn.invitation;
   return turn;
 }
 export type { Adventure } from './format/adventure.ts';
@@ -35,13 +50,21 @@ export { scriptedGM } from './gm/scripted.ts';
 // Apply these checks before saving choices as well as before executing a move.
 function checkIntent(adventure: Adventure, before: Briefing, proposal: Action, words: string): Action {
   const { verb, item } = proposal;
+  const reference = referred(before);
+  const interaction = adventure.interactions.find((i) => i.id === verb);
+  if (
+    reference &&
+    /\b(it|that|this)$/.test(words) &&
+    (['take', 'examine', 'drop'].includes(verb) ||
+      (interaction?.effect.type === 'switch' && !interaction.effect.sequence))
+  )
+    proposal = { ...proposal, target: reference.id };
   const excluded = /\b(instead of|rather than|except|not|without)\b/.test(words);
   if (verb === 'drop') {
     if (excluded) return { ...proposal, description: words.slice(0, 80) };
     const intent = transferIntent(words, proposal.target, before);
     return intent.destination !== 'here' ? { ...proposal, ...intent } : { ...intent, ...proposal };
   }
-  const interaction = adventure.interactions.find((i) => i.id === verb);
   if (!interaction) return proposal;
   const { effect, target } = interaction;
   if (effect.type === 'switch' && effect.sequence) {
@@ -65,7 +88,7 @@ function checkIntent(adventure: Adventure, before: Briefing, proposal: Action, w
 
   const offered = item ?? effect.item;
   const method = words.match(/\b(?:with|using|by)\s+(.+)$/)?.[1] ?? words;
-  const tail = placement(method, offered, before, before.focus === offered);
+  const tail = placement(method, offered, before, reference?.id === offered);
   const receptacle = before.objects.find((o) => o.id === target);
   const destination = tail?.match(/^(?:in|into|inside|through|to) (?:the )?(.+)$/)?.[1];
   const explicit =
@@ -75,14 +98,143 @@ function checkIntent(adventure: Adventure, before: Briefing, proposal: Action, w
   return { ...proposal, description: (tail || method).slice(0, 80) };
 }
 
+type Turn = Resolution & { invitation: string; steps?: NarrationInput['steps']; meaningful: boolean };
+
+function progressed(before: GameState, turn: Resolution) {
+  return (
+    turn.outcome === 'succeeded' ||
+    turn.state.clues.length > before.clues.length ||
+    turn.state.cues.length > before.cues.length
+  );
+}
+
+// Check against the original public vocabulary before resolving even the first
+// step. A destination the player has yet to see needs another instruction.
+function offered(b: Briefing, action: Action) {
+  const known = (id: string) => b.objects.some((o) => o.id === id);
+  const { verb, target, item, destination } = action;
+  return (
+    (standard.some((v) => v === verb) || b.actions.some((a) => a.id === verb)) &&
+    (!target || (verb === 'move' ? b.routes.some((r) => r.id === target) : known(target))) &&
+    (!item || known(item)) &&
+    (!destination || ['here', 'unknown'].includes(destination) || known(destination))
+  );
+}
+
+function scope(text: string, before: Briefing, action?: Action) {
+  const words = normalized(text);
+  const speech = /^(say|said|shout|yell|whisper|quote|tell)\b|^["“‘']/i.test(words);
+  const call = before.actions.some((a) => a.id === action?.verb && a.target && a.aliases.includes(words.split(' ')[0]));
+  const question = /\?$|^(?:if|what if|suppose|(?:did|do|could|would|can|should|may) i|is it possible)\b/i.test(text);
+  const claim = /^i(?:['’]m| am| have| already| was| sat| stood)\b/i.test(text);
+  return { quote: speech && !call, question, claim };
+}
+
+const askOrder =
+  'Which action would you like to try first? Give up to three actions in order, with controls on their own.';
+
+function uncertain(state: GameState, request: Proposal): Turn {
+  return {
+    state,
+    request,
+    outcome: 'clarify',
+    observations: [],
+    guidance: [],
+    direct: true,
+    meaningful: false,
+    invitation: '',
+    reply: askOrder,
+  };
+}
+
+function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { kind: 'hint' }>, command: string): Turn {
+  if (request.kind !== 'sequence') {
+    const turn = resolve(a, state, request);
+    return { ...turn, meaningful: progressed(state, turn), invitation: afterMove(a, state, turn) };
+  }
+  const before = briefing(a, state);
+  const parts = instructions(command, before);
+  if (
+    parts.length !== request.steps.length ||
+    /[?"“”‘]|(?:^|\s)'|n['’]t\b|\b(or|if|without|instead of|rather than|except|not|never)\b/i.test(command) ||
+    request.steps.some(({ text, action }, i) => {
+      const words = normalized(text);
+      const excerpt = parts[i];
+      const { quote, question, claim } = scope(text, before, action);
+      return (
+        (excerpt !== text && !(i === parts.length - 1 && excerpt.replace(/[.!]+$/, '') === text)) ||
+        quote ||
+        question ||
+        claim ||
+        !!control(a, state, text) ||
+        /^(undo|restore|cancel)\b/.test(words) ||
+        (action && !offered(before, action))
+      );
+    })
+  )
+    return uncertain(state, request);
+  const steps: NonNullable<NarrationInput['steps']> = [];
+  const replies: string[] = [];
+  let current = state,
+    meaningful = false,
+    invitation = '';
+  let last: Resolution = uncertain(state, request);
+  for (const [i, { text, action }] of request.steps.entries()) {
+    if (!action) {
+      replies.push(`I haven't tried “${text}”. What would you like to do next?`);
+      return { ...uncertain(current, request), meaningful, steps, reply: replies.join(' ') };
+    }
+    const now = briefing(a, current);
+    const proposal = clarifyUse(text, now) ?? checkIntent(a, now, action, normalized(text));
+    last = resolve(a, current, proposal);
+    invitation = afterMove(a, current, last);
+    meaningful ||= progressed(current, last);
+    current = last.state;
+    // Only the final room gets a full scene. Earlier travel remains an event.
+    if (action.verb === 'move' && last.outcome === 'succeeded' && !current.won && request.steps[i + 1]?.action) {
+      last.reply = `You reach the ${scene(a, current).location.toLowerCase()}.`;
+      last.observations = [last.reply];
+    }
+    steps.push({ action: action.verb, outcome: last.outcome, observations: last.observations, literal: last.literal });
+    replies.push(last.reply);
+    if (current.won) break;
+    if (last.outcome !== 'succeeded' && last.outcome !== 'observed') {
+      const remaining = request.steps.slice(i + 1).map((step) => `“${step.text}”`);
+      if (remaining.length) invitation = ` I haven't tried ${remaining.join(' or ')}.` + invitation;
+      break;
+    }
+  }
+  return {
+    ...last,
+    request,
+    steps,
+    meaningful,
+    invitation,
+    observations: [],
+    literal: undefined,
+    reply: replies.join(' '),
+  };
+}
+
 export async function play(
   adventure: Adventure,
   state: GameState,
   text: string,
   gm: GameMaster,
-): Promise<{ state: GameState; reply: string; event?: { action: string; outcome: string; changed: string[] } }> {
+): Promise<{
+  state: GameState;
+  reply: string;
+  event?: { action: string; outcome: string; changed: string[]; meaningful: boolean; awaiting?: string };
+}> {
   const command = text.trim();
   if (state.won) return { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' };
+  const parts = clauses(command);
+  if (
+    parts.length > 1 &&
+    !parts.some((part) => /^please[.!?]*$/i.test(part)) &&
+    parts.some((part) => control(adventure, state, part) || /^(undo|restore|cancel)\b/i.test(part))
+  )
+    return { state, reply: askOrder };
   const info = control(adventure, state, command);
   if (info) return info;
 
@@ -99,20 +251,21 @@ export async function play(
   let proposal: Proposal = validateProposal(adventure, interpreted);
   // A legal move is still the wrong move when the player only asked about it.
   // Preserve observation requests, including "What does the inscription say?"
-  const speech = /^(?:i\s+)?(?:say|said|shout|yell|whisper|quote|tell)\b|^["“‘']/i.test(command);
-  const question = /\?$|^(?:if|what if|suppose|could i|would i|can i|should i|is it possible)\b/i.test(command);
-  const proposedVerb = proposal.kind === 'action' ? proposal.verb : undefined;
-  const call = before.actions.some(
-    (a) => a.id === proposedVerb && a.target && a.aliases.includes(normalized(command).split(' ')[0]),
-  );
+  const { quote, question, claim } = scope(command, before, proposal.kind === 'action' ? proposal : undefined);
+  if (
+    !local &&
+    (proposal.kind === 'action' || proposal.kind === 'unsupported' || proposal.kind === 'hint') &&
+    incomplete(command, before)
+  )
+    return { state, reply: askOrder };
   // An offered vocal action can have spoken content. Only the outer verb
   // counts, so shouting “open the door” can never open the door.
   if (proposal.kind === 'hint') {
-    if (!speech || /^tell me\s+[a-z]/i.test(command)) return hint(adventure, state);
+    if (!quote || /^tell me\s+[a-z]/i.test(command)) return hint(adventure, state);
     proposal = { kind: 'quote' };
   }
-  if (speech && !call) proposal = { kind: 'quote' };
-  else if (/^i(?:['’]m| am| have| already| was| sat| stood)\b/i.test(command)) proposal = { kind: 'unsupported' };
+  if (quote && proposal.kind !== 'sequence') proposal = { kind: 'quote' };
+  else if (claim) proposal = { kind: 'unsupported' };
   else if (/^where am i\b/i.test(command)) proposal = { kind: 'question', topic: 'location' };
   else if (proposal.kind === 'action' && question && !['look', 'examine'].includes(proposal.verb)) {
     proposal = {
@@ -142,26 +295,29 @@ export async function play(
       ),
     };
   }
-  const turn = resolve(adventure, state, proposal);
-  const invitation = afterMove(adventure, state, turn);
+  const turn = execute(adventure, state, proposal, command);
+  const { invitation, steps, meaningful } = turn;
   const after = briefing(adventure, turn.state);
   const facts = narrationFacts(before, after);
   const action = proposal.kind === 'action' ? proposal.verb : proposal.kind;
   const changed = [...facts.changed];
-  if (
-    turn.outcome === 'succeeded' ||
-    (turn.outcome === 'observed' &&
-      (turn.state.clues.length > state.clues.length || turn.state.cues.length > state.cues.length))
-  )
-    changed.push(...turn.observations);
+  if (meaningful) changed.push(...turn.observations);
   if (turn.state.clues.length > state.clues.length && turn.literal) changed.push(turn.literal);
-  const event = { action, outcome: turn.outcome, changed };
+  if (steps)
+    for (const step of steps) {
+      if (step.outcome === 'succeeded') changed.push(...step.observations);
+      if (step.literal) changed.push(step.literal);
+    }
+  const last = steps?.at(-1);
+  const awaiting = last?.outcome === 'clarify' && !turn.state.pending.length ? last.action : undefined;
+  const event = { action, outcome: turn.outcome, changed, meaningful, ...(awaiting && { awaiting }) };
   const baseline = (gm.presentation ?? 'baseline') === 'baseline';
   if (!gm.narrate || (baseline && turn.direct) || turn.outcome === 'clarify' || turn.outcome === 'cancelled')
     return { state: turn.state, reply: turn.reply + invitation, event };
 
   const reply = await narrate(gm, {
     request: turn.request,
+    steps,
     observations: turn.observations,
     literal: turn.literal,
     guidance: turn.guidance,
