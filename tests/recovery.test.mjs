@@ -445,7 +445,7 @@ test("discoveries made before travel or an interruption rewind as one command", 
   const a = client();
   const start = await a.start(cave);
   const lit = await a.move("take lamp and light it");
-  assert.deepEqual(lit.scene.inventory, ["Brass lamp (lit)"]);
+  assert.deepEqual(lit.scene.inventory, ["Brass lamp (lit, 16/16 fuel)"]);
   assert.deepEqual((await a.control("undo")).scene, start.scene);
   await a.move("take lamp and light it");
   const studied = await a.move("hold notebook up to the lamp then go east");
@@ -508,4 +508,83 @@ test("answering a missing detail shares the order's undo, a new instruction gets
   const paid = await a.move("pay and examine");
   await a.move("ring");
   assert.deepEqual((await a.control("undo")).transcript, paid.transcript);
+});
+
+// Give the same adventure a partly filled lamp so a test can begin at a
+// decision point without manufacturing a snapshot or spending artificial turns.
+function expedition(start) {
+  const adventures = structuredClone(privateStories);
+  const story = adventures.find((s) => s.id === cave);
+  story.objects.find((o) => o.id === "lamp").supply.start = start;
+  return client({ adventures });
+}
+
+test("a failed attempt costs oil and is undoable even if nothing else changed", async () => {
+  const a = expedition(7);
+  await a.start(cave);
+  await a.move("take lamp and light it");
+  await a.move("east");
+  const vault = await a.move("east");
+  assert.match(vault.scene.inventory[0], /5\/16/);
+  const tap = a.request("tap one long note");
+  const wrong = await a.send(tap);
+  assert.equal(wrong.revision, vault.revision + 1);
+  assert.match(wrong.scene.inventory[0], /4\/16/);
+  assert.equal(wrong.transcript.at(-1).reply.match(/Four units of oil left/g)?.length, 1);
+  assert.deepEqual(await a.send(tap), wrong);
+  for (const free of ["look", "examine the slab", "tap", "hint", "journal", "inv", "goals"])
+    assert.deepEqual((await a.move(free)).scene.inventory, wrong.scene.inventory);
+  const back = await a.control("undo");
+  assert.deepEqual(back.scene, vault.scene);
+  assert.deepEqual(back.transcript, vault.transcript);
+  for (const expected of [false, false, true]) {
+    const line = (await a.move("tap one long note")).transcript.at(-1).reply;
+    assert.equal(/hint/i.test(line), expected);
+  }
+});
+
+test("an exact clue and warning interrupt an order and restore together", async () => {
+  const a = expedition(6);
+  await a.start(cave);
+  await a.move("take lamp and light it");
+  const ledge = await a.move("east");
+  const heard = await a.move("shout and go east");
+  const line = heard.transcript.at(-1).reply;
+  assert.equal(line.match(/two short notes and one long note/g)?.length, 1);
+  assert.equal(line.match(/Four units of oil left/g)?.length, 1);
+  assert.equal(heard.scene.location, ledge.scene.location);
+  assert.match(heard.scene.inventory[0], /4\/16/);
+  assert.deepEqual(await a.start(cave), heard);
+  assert.match((await a.move("journal")).transcript.at(-1).reply, /two short notes/);
+  assert.deepEqual((await a.control("undo")).scene, ledge.scene);
+  assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /two short notes/);
+});
+
+test("darkness, a single flask and a hut refill survive replay and restore", async () => {
+  const a = expedition(3);
+  const opening = await a.start(cave);
+  await a.move("take lamp and light it");
+  await a.move("east");
+  const warning = await a.move("take flask and go east");
+  assert.match(warning.transcript.at(-1).reply, /One unit of oil left/);
+  assert.equal(warning.scene.location, "Drip ledge");
+  const darkness = await a.move("east");
+  assert.equal(darkness.scene.location, "Sunstone vault");
+  assert.match(darkness.scene.description, /dark/i);
+  assert.doesNotMatch(darkness.scene.description, /iron claws|release lever/i);
+  assert.match(darkness.scene.inventory[0], /unlit, 0\/16/);
+  const pour = a.request("refill the lamp");
+  const fueled = await a.send(pour);
+  assert.match(fueled.scene.inventory[0], /unlit, 6\/16/);
+  assert.match(fueled.scene.inventory[1], /empty/);
+  assert.deepEqual(await a.send(pour), fueled);
+  assert.deepEqual((await a.control("undo")).scene, darkness.scene);
+  await a.move("refill the lamp and relight it");
+  const home = await a.move("west then west");
+  assert.equal(home.scene.location, "Survey hut");
+  assert.match(home.scene.inventory[0], /lit, 5\/16/);
+  const full = await a.move("refill the lamp");
+  assert.match(full.scene.inventory[0], /lit, 16\/16/);
+  assert.match(full.scene.inventory[1], /empty/);
+  assert.deepEqual((await a.control("restore")).scene, opening.scene);
 });

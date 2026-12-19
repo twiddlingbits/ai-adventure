@@ -29,6 +29,30 @@ Use `known` when a rule requires evidence. An object ID checks what the player l
 | `remove` | Name an item accepted by a matching storage interaction. Supply a `success` observation. Without this operation the transfer is permanent. |
 | `advance` | Name a counter with a positive limit. Supply the `event` before its count, plus `progress` and `complete` observations. Set `repeat` to `stop`, or use `continue` with an `after` observation for later successes. |
 | `finish` | Provide an `ending`. To win on arrival instead, give the destination room a `finish` with `if` conditions and an `ending`. |
+| `refill` | Target the source, name the `device` it supplies and describe `success`. An optional `amount` caps how much is added. With `once: true` the source starts with `switch: false` and becomes spent on successful use. Use its switch to show an empty container. |
+
+## Light, battery life and other limited supplies
+
+A switchable object can have a `supply`. The player sees the remaining amount in the inventory and on examination. Add an empty message that makes sense both when the device runs out and when someone tries to start it empty. For example, a radio could have this field.
+
+```json
+{
+  "supply": {
+    "start": 8,
+    "capacity": 8,
+    "label": "charge",
+    "rooms": ["tunnel", "crossing"],
+    "warnings": [{ "at": 2, "text": "Two bars of charge left." }],
+    "empty": "The battery is flat."
+  }
+}
+```
+
+Put both the player and the powered device in the listed area for a step to drain one unit. For travel, use the room reached. A device left behind there can keep running, but the player will not hear a remote warning. A warning in reach, or losing the light, stops an ordered move. The player decides what to do next.
+
+Successful physical actions and WAIT normally count. Reading, looking and asking for advice are free. Use `cost: 1` on a noisy discovery or risky attempt that takes time even if it fails. Use `cost: 0` to exempt an otherwise costly interaction. Refilling a running device takes effect before the step's cost. A refill never turns the switch on.
+
+Compare the [cave lamp, flask and oil drum](../adventures/catalog/the-hollow-that-answers/adventure.json). Try `node scripts/check-supplies.mjs` from the repository root. A partly filled lamp makes the last steps easy to test without playing an entire route.
 
 ## Hints the player controls
 

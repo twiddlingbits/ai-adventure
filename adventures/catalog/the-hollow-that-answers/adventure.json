@@ -1,12 +1,12 @@
 {
   "formatVersion": 2,
   "id": "the-hollow-that-answers",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "title": "The Hollow That Answers",
   "theme": "lantern",
   "duration": "5–10 min",
   "mode": "Classic",
-  "premise": "A surveyor has left you a task in a hollow mountain. Bring the sunstone back to daylight.",
+  "premise": "Sixteen measures of oil. One very dark mountain. Bring the sunstone back to the survey hut.",
   "voice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
   "startRoom": "hut",
   "counters": [],
@@ -43,8 +43,8 @@
         }
       ],
       "nudge": "What could bring a little of the hut’s daylight underground?",
-      "clue": "Look at the fitting on the side of the lamp. You have everything you need.",
-      "solution": "Take the brass lamp, light it with its built-in striker and head east."
+      "clue": "Check the oil gauge and the fitting on the side of the lamp.",
+      "solution": "Take the brass lamp, refill it here if empty, light it with its built-in striker and head east."
     },
     {
       "id": "page",
@@ -307,9 +307,29 @@
         "light"
       ],
       "initialDescription": "A brass lamp with a built-in flint striker hangs from a peg.",
-      "examination": "A little thumb wheel strikes sparks directly onto the wick.",
+      "examination": "A thumb wheel strikes sparks onto the wick. A scratched note by the gauge reads ONE NOTCH PER ACTION UNDERGROUND. READING IS FREE.",
       "touch": "Your fingers find the striker of the brass lamp.",
       "switch": false,
+      "supply": {
+        "start": 16,
+        "capacity": 16,
+        "label": "fuel",
+        "rooms": [
+          "ledge",
+          "vault"
+        ],
+        "warnings": [
+          {
+            "at": 4,
+            "text": "Four units of oil left. You can refill the lamp at the hut."
+          },
+          {
+            "at": 1,
+            "text": "One unit of oil left. One more move with the lamp burning could leave you in the dark."
+          }
+        ],
+        "empty": "The wick is dry. Refill the lamp before lighting it."
+      },
       "light": [
         {
           "switched": "lamp"
@@ -351,6 +371,73 @@
             }
           ],
           "text": "unlit"
+        }
+      ]
+    },
+    {
+      "id": "reservoir",
+      "name": "Oil drum",
+      "room": "hut",
+      "aliases": [
+        "drum",
+        "reservoir",
+        "oil supply",
+        "tap"
+      ],
+      "initialDescription": "A drum by the stove reads LAMP OIL. HELP YOURSELF.",
+      "examination": "There is enough oil here for a lifetime of very short expeditions."
+    },
+    {
+      "id": "flask",
+      "name": "Oil flask",
+      "room": "ledge",
+      "portable": true,
+      "switch": false,
+      "aliases": [
+        "flask",
+        "oil",
+        "emergency flask",
+        "bottle"
+      ],
+      "initialDescription": "A little oil flask sits in a cleft in the rock.",
+      "touch": "Your hand brushes the neck of an oil flask.",
+      "examination": "The label reads SIX UNITS. USE ALL AT ONCE.",
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "flask"
+            }
+          ],
+          "text": "The flask is empty."
+        },
+        {
+          "if": [
+            {
+              "switched": "flask",
+              "not": true
+            }
+          ],
+          "text": "It holds one refill of up to six units."
+        }
+      ],
+      "inventory": [
+        {
+          "if": [
+            {
+              "switched": "flask"
+            }
+          ],
+          "text": "empty"
+        },
+        {
+          "if": [
+            {
+              "switched": "flask",
+              "not": true
+            }
+          ],
+          "text": "6 units, single use"
         }
       ]
     },
@@ -622,6 +709,7 @@
     },
     {
       "id": "call",
+      "cost": 1,
       "label": "call out",
       "target": "drip",
       "meaning": "Shout or call across the water.",
@@ -641,6 +729,7 @@
     },
     {
       "id": "perform",
+      "cost": 1,
       "label": "sound a rhythm",
       "target": "slab",
       "meaning": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
@@ -711,6 +800,74 @@
         "type": "switch",
         "value": true,
         "success": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut."
+      }
+    },
+    {
+      "id": "refill",
+      "label": "fill the lamp from the drum",
+      "target": "reservoir",
+      "meaning": "Fill the lamp at the hut. Use the drum for a general refill here.",
+      "aliases": [
+        "refill",
+        "refuel",
+        "refill lamp",
+        "refill the lamp",
+        "fill lamp",
+        "fill the lamp",
+        "use drum",
+        "refill the lamp from the drum",
+        "refill lamp from drum",
+        "use the oil drum",
+        "use the drum"
+      ],
+      "requires": [],
+      "effect": {
+        "type": "refill",
+        "device": "lamp",
+        "success": "The brass gauge rises to the top."
+      }
+    },
+    {
+      "id": "pour",
+      "label": "refill from the flask",
+      "target": "flask",
+      "meaning": "Empty the carried flask into the lamp, only for an oil refill. Never substitute the flask for another source.",
+      "aliases": [
+        "refill",
+        "refuel",
+        "refill lamp",
+        "refill the lamp",
+        "fill lamp",
+        "fill the lamp",
+        "use flask",
+        "use oil",
+        "use the flask",
+        "refill lamp from flask",
+        "refill the lamp from the flask",
+        "refill from flask",
+        "refill from the flask",
+        "use oil flask",
+        "use the oil flask",
+        "pour oil into lamp",
+        "pour oil into the lamp",
+        "pour the oil from the flask into the lamp",
+        "use the flask again",
+        "refill the lamp with the flask"
+      ],
+      "requires": [
+        {
+          "if": {
+            "held": "flask"
+          },
+          "otherwise": "You need the flask in hand."
+        }
+      ],
+      "effect": {
+        "type": "refill",
+        "device": "lamp",
+        "amount": 6,
+        "once": true,
+        "success": "The last drop runs from the flask into the lamp. The flask is empty."
       }
     }
   ]

@@ -131,7 +131,17 @@ for (const text of routes[route]) {
               : gm.interpret(input),
           narrate: (input) => (input.conversational ? gm.narrate(input) : Promise.resolve(null)),
         };
-    return play(story, state, text, selected);
+    return play(story, state, text, {
+      ...selected,
+      narrate: async (input) => {
+        try {
+          return await selected.narrate(input);
+        } catch (error) {
+          console.log("narration-failure", history.length + 1, error.category ?? error.name);
+          throw error;
+        }
+      },
+    });
   }
   const before = performance.now();
   let turn;

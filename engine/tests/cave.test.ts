@@ -138,7 +138,7 @@ test('only a performed sequence frees the stone and a first guess works without 
     const won = await run([text, 'take sunstone', text, 'take sunstone', 'west', 'west'], cave, s);
     assert.equal(won.won, true, text);
     assert.deepEqual(won.clues, []);
-    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit)', 'Sunstone']);
+    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 11/16 fuel)', 'Sunstone']);
   }
   const alternate = structuredClone(cave);
   const effect = alternate.interactions.find((i) => i.id === 'perform')!.effect;
