@@ -20,6 +20,8 @@ Ask these three questions about a scene and answer in plain English. Ask your au
 | **What must happen?** | Until the fare is paid the bell only clicks. Two paid rings summon the tram once. Extra rings still sound. Reading the inscription reveals exactly “One fare. Two rings.” |
 | **How should it feel?** | The echo makes the traveler aware of how alone they are. Keep the humor dry. Let them draw their own conclusions from what they hear and whether the tram moves. |
 
+**Decide what the player should remember.** A greasy bottle label can be ordinary scenery. Its dosage belongs in the object's `discovery`. Use `verbatim: true` when the exact words matter, as in a riddle or a password. Test by looking around, examining the bottle twice and checking the journal. The dosage should stay hidden until examination, then appear once in the journal. Undo both examinations and check that the discovery is gone.
+
 Put essential style direction in `voice`. A discovery can carry `guidance` such as “Let the valley go quiet after the note.” Live tool results include that direction with the discovery. Keep essential facts in observations and rules. The private answer belongs with the puzzle rules. Even a warning like “never tell them it takes two rings” gives the playing model the answer. Keep examples separate from required quotations. Read the first ring aloud in two different voices. Can both sound right while leaving the same mystery?
 
 **Describe a method in everyday language.** “Study the page against a light” gives the Game Master a meaning to recognize. Aliases help the offline tests. Players should be able to say “raise the book to the flame and inspect the tiny holes.” Test a paraphrase, a typo, ordinary reading and an unlit lamp. Then try “raise the book to the flame and go east.” The inspection should yield one observation. Travel is a separate action.
@@ -53,6 +55,8 @@ Choose a cover that promises the right atmosphere. A lantern over dark water inv
 ## Try a question that depends on the last reply
 
 After the Game Master mentions a nearby quay, try “Which way?” Check for a useful direction without moving the player. Then walk through and ask how to return. The answer should reflect the new location. Put important clues in the journal so the player can find them after the conversation moves on.
+
+When something changes, name it in the new description. “The way south is open” tells us where we can go. “The gate stands open to the south” also tells us what happened to the gate. Try asking “Is the gate open?” before and after sliding the bolt. Ask again after undo. The reply should follow the gate’s current state even when the last description said otherwise.
 
 ## Make a risk understandable before the player takes it
 

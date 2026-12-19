@@ -1,0 +1,65 @@
+# Request-size test with a local substitute (not live model behaviour)
+# Run in a clean export of commit 9642f5c0361d4286629e9914a4a280808f5966eb
+
+# command: node docs/build-plans/03e1-classic-readiness/claude-review/trace-body-cap.mjs 0 0   (the game as written, no padding)
+padding: yard +0 details, orchard +0 details
+
+================ B1 five-step order that crosses from the orchard into the yard
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap
+--- PLAYER: Smoke the bees, shake them into the basket, unbolt the gate, carry them home through it and tip them into the old straw hive.
+  request 1 sent: 16400 characters. If only the newest tool result kept its briefing: 16400
+  request 2 sent: 20572 characters. If only the newest tool result kept its briefing: 20572
+  request 3 sent: 24972 characters. If only the newest tool result kept its briefing: 21437
+  request 4 sent: 29194 characters. If only the newest tool result kept its briefing: 22112
+  request 5 sent: 36544 characters. If only the newest tool result kept its briefing: 26013
+  request 6 sent: 38630 characters (no tools, final reply). If only the newest tool result kept its briefing: 22767
+  requests the substitute received: 6 of 6 scripted steps
+  PLAYER READS (72 characters): Smoke, a shake, the bolt, the gate, and the bees go home into the straw.
+  event: {"action":"sequence","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","objective: \"Bring the swarm back from the orchard\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.","Swarm adde
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (empty)"],"objective":"Get the bees' attention, then tell them","won":false}
+
+================ B2 the same order cut to three steps
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap
+--- PLAYER: Smoke the bees, shake them into the basket and unbolt the gate.
+  request 1 sent: 16338 characters. If only the newest tool result kept its briefing: 16338
+  request 2 sent: 20510 characters. If only the newest tool result kept its briefing: 20510
+  request 3 sent: 24910 characters. If only the newest tool result kept its briefing: 21375
+  request 4 sent: 29132 characters. If only the newest tool result kept its briefing: 22050
+  requests the substitute received: 4 of 4 scripted steps
+  PLAYER READS (35 characters): Smoke, a shake, and the bolt gives.
+  event: {"action":"sequence","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard\",\"Back through the gap under the
+  state: {"location":"Old orchard","inventory":["Door key","Bee smoker (lit)","Catching basket (heavy and humming)","Swarm (in the basket)"],"objective":"Carry the swarm home","won":false}
+
+# command: node docs/build-plans/03e1-classic-readiness/claude-review/trace-body-cap.mjs 7 12
+padding: yard +7 details, orchard +12 details
+
+================ B1 five-step order that crosses from the orchard into the yard
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap
+--- PLAYER: Smoke the bees, shake them into the basket, unbolt the gate, carry them home through it and tip them into the old straw hive.
+  request 1 sent: 20682 characters. If only the newest tool result kept its briefing: 20682
+  request 2 sent: 29136 characters. If only the newest tool result kept its briefing: 29136
+  request 3 sent: 37818 characters. If only the newest tool result kept its briefing: 30001
+  request 4 sent: 46322 characters. If only the newest tool result kept its briefing: 30676
+  request 5 sent: 58744 characters. If only the newest tool result kept its briefing: 35367
+  requests the substitute received: 5 of 6 scripted steps
+  PLAYER READS (3203 characters): Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum. You take the swarm. The bolt grinds back through its rust. The gate swings open toward the bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Along the south wall the old beekeeper kept everything he ever meant to mend: a wheelbarrow with one handle, a stack of split slates, a mangle gone green, a chimney pot planted with thrift, and a row of empty skeps set upside down like bowls on a shelf. Rain has found all of it. Nothing here has moved in years, and the moss h
+  event: {"action":"sequence","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","objective: \"Bring the swarm back from the orchard\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.","Swarm adde
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (empty)"],"objective":"Get the bees' attention, then tell them","won":false}
+
+================ B2 the same order cut to three steps
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap
+--- PLAYER: Smoke the bees, shake them into the basket and unbolt the gate.
+  request 1 sent: 20620 characters. If only the newest tool result kept its briefing: 20620
+  request 2 sent: 29074 characters. If only the newest tool result kept its briefing: 29074
+  request 3 sent: 37756 characters. If only the newest tool result kept its briefing: 29939
+  request 4 sent: 46260 characters. If only the newest tool result kept its briefing: 30614
+  requests the substitute received: 4 of 4 scripted steps
+  PLAYER READS (35 characters): Smoke, a shake, and the bolt gives.
+  event: {"action":"sequence","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard\",\"Back through the gap under the
+  state: {"location":"Old orchard","inventory":["Door key","Bee smoker (lit)","Catching basket (heavy and humming)","Swarm (in the basket)"],"objective":"Carry the swarm home","won":false}
+
+# documented size check on the padded file written by the 7 12 run (limits/bees-padded.json)
+# command: node scripts/try-adventure.mjs docs/build-plans/03e1-classic-readiness/claude-review/limits/bees-padded.json --check-live --trace <the winning walkthrough>
+Live opening checks passed for 17 states.
+  "won": true
+# largest opening briefing per location in that run: Bee yard 7365, Old orchard 7726, Tam's kitchen 2319 (limit 9000)

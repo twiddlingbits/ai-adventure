@@ -56,7 +56,7 @@ const archive: Adventure = {
       aliases: [],
       startingLocation: 'archive',
       examination: 'A hand has circled one entry.',
-      clue: 'Key 17 entered at 00:15.',
+      discovery: { text: 'Key 17 entered at 00:15.', verbatim: true },
     },
     { id: 'recorder', name: 'Recorder', aliases: [], startingLocation: 'archive', examination: 'The tape is rewound.' },
     { id: 'desk', name: 'Desk', aliases: [], startingLocation: 'archive', examination: 'A stack of blank forms.' },

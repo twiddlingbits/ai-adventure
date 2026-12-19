@@ -1,0 +1,78 @@
+
+=== m01-trailing-comma: JSON syntax: trailing comma after the last counter
+[exit 1]
+Invalid JSON. Check quotes, commas and closing brackets.
+
+=== m02-route-typo: Reference typo: a route leads to "orchrad"
+[exit 1]
+Invalid adventure at locations.yard.routes.gap.to: unknown destination.
+
+=== m03-condition-typo: Reference typo inside a condition: {"held":"baskt"} on the swarm take rule
+[exit 1]
+Invalid adventure at objects.swarm.take[1].if: expected a portable item.
+
+=== m04-if-shape-detail: Shape: a location detail uses one condition object where a list is required
+[exit 1]
+Invalid adventure at locations.yard.details[4].if: expected a list written as a JSON array.
+
+=== m05-if-shape-requires: Shape: an interaction prerequisite uses a list where one condition is required
+[exit 1]
+Invalid adventure at interactions.tell.requires[1].if: expected an object.
+
+=== m06-field-typo: Field typo: "otherwize" instead of "otherwise"
+[exit 1]
+Invalid adventure at interactions.knock.requires[1].otherwize: unknown field.
+
+=== m07-optional-field-typo: Optional field typo: "initalDescription" on the door key
+[exit 1]
+Invalid adventure at objects.key.initalDescription: unknown field.
+
+=== m08-not-portable: Logic: forgot "portable": true on the swarm (file may load, game cannot be won)
+[exit 1]
+Invalid adventure at hints.telling.if[0]: expected a portable item and a distinct container.
+
+=== m09-known-without-fact: Logic: route waits on {"known":"hive"} but the hive has no clue or fact
+[exit 1]
+Invalid adventure at objectives.when[4].if[0].known: expected an object clue, fact or discover interaction.
+
+=== m10-missing-implicit: Store effect without the "implicit" list
+[exit 1]
+Invalid adventure at interactions.house.effect.implicit: expected a list written as a JSON array.
+
+=== m11-builtin-name: Interaction id reuses a built-in verb: "take"
+[exit 1]
+Invalid adventure at interactions.take: reserved action ID.
+
+=== m12-counter-typo: Counter typo: the finish rule checks {"complete":"knock"}
+[exit 1]
+Invalid adventure at interactions.tell.requires[1].if: unknown counter.
+
+=== m13-unwinnable-gate: Logic: bolt moved to the yard side object that does not exist; unbolt requires holding the key it never needs (still loads?)
+[exit 0]
+  "description": "Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust.",
+  "exits": [
+    "West through the gate to the bee yard (blocked)",
+    "Back through the gap under the hedge (blocked)"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)",
+    "Catching basket (heavy and humming)",
+    "Swarm (in the basket)"
+  ],
+  "objective": "Carry the swarm home",
+  "won": false
+}
+
+=== m14-duplicate-id: Two objects share the id "hive"
+[exit 1]
+Invalid adventure at objects: duplicate ID hive.
+
+=== m15-text-too-long: An ending longer than 500 characters
+[exit 1]
+Invalid adventure at interactions.tell.effect.ending: expected at most 500 characters.
+
+=== corrected copies replay the smoke solution
+m02-route-typo.fixed.json ->   "won": true
+m04-if-shape-detail.fixed.json ->   "won": true
+m08-not-portable.fixed.json ->   "won": true

@@ -469,6 +469,48 @@ test('the model sees current status, visits and discovered clues, never hidden c
   assert.match(seen[4].briefing.objects.find((o) => o.id === 'tram')!.status!, /stationary/);
 });
 
+test('object discoveries are private until examined, remembered once and quoted only when required', async () => {
+  const story = structuredClone(adventure);
+  const notice = story.objects.find((o) => o.id === 'notice')!;
+  notice.discovery = { text: 'The ink smells of mint.' };
+  const start = initialState(story);
+  assert.doesNotMatch(JSON.stringify(briefing(story, start)), /mint/);
+  const gm: GameMaster = {
+    ...scriptedGM, presentation: 'world',
+    narrate: async ({ outcome }) => ({ outcome, line: 'A minty smell rises from the ink.' }),
+  };
+  const first = await play(story, start, 'examine notice', gm);
+  assert.equal(first.reply, 'A minty smell rises from the ink.');
+  assert.deepEqual(briefing(story, first.state).knownClues, ['The ink smells of mint.']);
+  assert.deepEqual(briefing(story, start).knownClues, []);
+  notice.discovery = [
+    { text: 'The ink smells of mint.', verbatim: false },
+    { text: 'Midnight only.', verbatim: true },
+  ];
+  const read = await play(story, start, 'examine notice', gm);
+  assert.match(read.reply, /The ink smells of mint\. Midnight only\./);
+  const again = await play(story, read.state, 'examine notice', gm);
+  assert.match(again.reply, /Midnight only\./);
+  assert.deepEqual(briefing(story, again.state).knownClues, ['The ink smells of mint.', 'Midnight only.']);
+});
+
+test('malformed and retired discovery fields point to the author edit', () => {
+  for (const [fields, error] of [
+    [{ clue: 'X' }, /notice.clue.*discovery/],
+    [{ fact: 'X' }, /notice.fact.*discovery/],
+    [{ discovery: null }, /notice.discovery/],
+    [{ discovery: [] }, /notice.discovery/],
+    [{ discovery: { text: ' ' } }, /notice.discovery.text/],
+    [{ discovery: { text: 'X', verbatim: 'false' } }, /notice.discovery.verbatim/],
+    [{ discovery: [{ text: 'X' }, { text: 'Y', quote: true }] }, /notice.discovery\[1\].quote/],
+    [{ discovery: Array(2).fill({ text: 'X', verbatim: true }) }, /notice.discovery\[1\].verbatim/],
+  ] as const) {
+    const story = structuredClone(adventure);
+    Object.assign(story.objects.find((o) => o.id === 'notice')!, fields);
+    assert.throws(() => initialState(story), error);
+  }
+});
+
 test('invalid definitions explain which field needs correction before play', () => {
   const cases: [(a: Adventure) => void, RegExp][] = [
     [(a) => Object.assign(a, { formatVersion: 1 }), /formatVersion/],

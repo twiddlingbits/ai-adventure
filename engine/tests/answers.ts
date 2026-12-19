@@ -13,7 +13,7 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
   gate.aliases = ['gate', 'plaque'];
   a.locations[0].details[0].text = 'A plaque on the gate awaits an answer.';
   gate.examination = 'A plaque is set into the gate.';
-  gate.clue = riddle;
+  gate.discovery = { text: riddle, verbatim: true };
   const old = a.interactions[0];
   a.interactions[0] = {
     ...old,

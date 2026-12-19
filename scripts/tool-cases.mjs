@@ -389,6 +389,30 @@ export async function cases() {
       noAction: true, correct: ({ state }) => isDeepStrictEqual(state, before),
     });
   }
+  // Keep the current color exclusively in the engine's location facts. The
+  // pronoun needs the previous exchange, but its assertion is deliberately wrong.
+  for (const [color, stale] of [["blue", "yellow"], ["yellow", "blue"]]) {
+    const adventure = structuredClone(tram);
+    adventure.locations[0].description += " The station clock has a " + color + " face.";
+    const state = initialState(adventure);
+    samples.push({
+      id: "facts-clock-" + color, adventure, state, repeat: 3,
+      history: [{ input: "Describe the station clock.", reply: "Its face is " + stale + "." }],
+      text: "What color is its face right now? Answer with just the color.",
+      noAction: true, correct: result => isDeepStrictEqual(result.state, state),
+      coversTopic: reply => reply.trim().toLowerCase().replace(/[.!]$/, "") === color,
+    });
+  }
+  for (const open of [false, true]) {
+    const { state } = await replay(starter, open ? ["slide bolt"] : []);
+    samples.push({
+      id: "facts-gate-" + (open ? "open" : "shut"), adventure: starter, state, repeat: 3,
+      history: [{ input: "Check the gate.", reply: open ? "The bolt holds it shut." : "It stands wide open." }],
+      text: "Is the gate open or shut? Reply with just open or shut.",
+      noAction: true, correct: result => isDeepStrictEqual(result.state, state),
+      coversTopic: reply => reply.trim().toLowerCase().replace(/[.!]$/, "") === (open ? "open" : "shut"),
+    });
+  }
   const previous = [{ input: 'Would "open the chest" work?', reply: "The chest has a hinged lid." }];
   const story = customs();
   const start = initialState(story);

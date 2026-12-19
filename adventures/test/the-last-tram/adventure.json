@@ -271,8 +271,8 @@
         "fare"
       ],
       "startingLocation": "waiting-room",
-      "examination": "The brass token bears a tiny tram emblem.",
-      "fact": "The brass token bears a tiny tram emblem.",
+      "examination": "The token is small and round.",
+      "discovery": { "text": "The brass token bears a tiny tram emblem." },
       "portable": true,
       "initialDescription": "A brass token glints beneath the bench.",
       "possibility": [
@@ -299,9 +299,11 @@
         "words"
       ],
       "startingLocation": "platform",
-      "examination": "A tiny tram emblem is stamped above the round brass slot. Below it, an inscription reads:",
-      "fact": "A tiny tram emblem is stamped above the slot on the signal box.",
-      "clue": "One fare. Two rings.",
+      "examination": "An inscription sits below the round brass slot.",
+      "discovery": [
+        { "text": "A tiny tram emblem is stamped above the slot on the signal box." },
+        { "text": "One fare. Two rings.", "verbatim": true }
+      ],
       "possibility": [
         {
           "if": [

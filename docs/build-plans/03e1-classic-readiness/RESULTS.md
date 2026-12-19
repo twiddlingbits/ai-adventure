@@ -22,7 +22,7 @@ The backend projects the scene once for both providers. We reviewed names by ask
 
 | Information | Decision |
 | --- | --- |
-| Current scene | `locationDescription`, `locationVisitCount`, `worldPremise` and `knownClues` identify the scope of each fact. Keep `mode`, `dark`, `voice`, `playerName`, `gameMasterName`, `objective` and `sideQuest`. |
+| Current scene | `currentLocationFacts`, `locationVisitCount`, `worldPremise` and `knownClues` identify the scope of each fact. Keep `mode`, `dark`, `voice`, `playerName`, `gameMasterName`, `objective` and `sideQuest`. |
 | Possessions and objects | Keep `carrying` paired with `inventoryComplete`. Keep object `id`, `name`, `aliases`, `portable`, `held`, `seat` and `status`. The ability to carry an object does not establish possession. |
 | Choices | `storyActions` distinguishes authored verbs from the tool's full list. Keep `id`, `aliases`, `label`, `meaning`, `target`, `argument` and `source`. Use `preconditionsMet` for general guards. Only a ruling establishes success for a particular item. |
 | Navigation | Keep `exits` for labels and `routes` for IDs, aliases, labels and `wayBack`. `blockedReason` explains why an addressable crossing is barred. |
@@ -52,6 +52,20 @@ The initial bridge narration timed out after pickup and drinking. The correct ef
 Each focused scenario ran three times. The unspecified ferry offer produced the correct choice in one request each time. Blocked crossings, payment then travel, refusal, ordered gate and shed requests, warning interruptions and state checks passed. One implied follow-up drew a generic reply. A serial replay missed twice in three attempts. After a prompt change asking for a relevant visible detail, all 24 follow-up and targeted controls passed, with 33 model requests and 12 tool calls. The model drew attention to the closed chest without disclosing its contents.
 
 In the wrong location, three cries never opened the vault or invented its response. The model often asked about direction repeatedly. This is a conversational weakness despite correct state. Winning and keyword checks alone do not measure writing quality.
+
+## Follow-up · Current facts and dialogue
+
+The engine supplies `currentLocationFacts` with each updated briefing. The model may vary its wording and use earlier dialogue to resolve references. Only the latest engine evidence establishes what is true now. The walkthrough pairs the payment entry in `storyActions` with the actual Terra tool call. Replay checks tie each ID, target and extra argument to the corresponding tool definition.
+
+The new eval pairs two colors and two gate states with contradictory prior replies, three trials each. The clock question needs the previous exchange to resolve “its,” but the correct color appears only in the engine’s description. The first Terra run passed 9/12. “The way south is open” left the gate’s own state implicit. Naming the gate on both sides of its switch improved the next run to 12/12, without changing any puzzle rule.
+
+A broader check then found three redundant attempts when a player named both the action and the method. We clarified that an already completed method need not be attempted again. The final Terra run passed 44/44 including all 12 conflicts, follow-ups, ordered actions and explicit repetitions, with no fallbacks. Estimated meter increase was $0.110403. These short-answer checks test factual precedence, not literary quality. The updated seven-move tram recording reached the ending in 12 model requests. To repeat the focused live cases with a configured local budget, use `node --env-file=backend/.env scripts/compare-tools.mjs cases tools "^facts-" gpt-6.1-terra`.
+
+## Object discoveries
+
+The Last Tram, Night Ferry, Toll Bridge and Cat Cinema used object fields called `fact` and `clue`. The replacement `discovery` records what the player learns on examination. A list preserves the signal box's two journal entries under one object ID. An observation now reaches the Game Master explicitly, alongside any required quotation. The token and box descriptions leave the emblem to the discovery. Puzzle conditions, winning routes and hint levels stay the same.
+
+An independent replay exposed a warning that could remove the first word of a required quotation. The regression combines examination and a warning in one move. The full offline suite passed. A fresh seven-move Terra playtest won in twelve requests with no fallback and preserved “One fare. Two rings.” exactly. The walkthrough uses that run.
 
 ## Remaining evidence
 

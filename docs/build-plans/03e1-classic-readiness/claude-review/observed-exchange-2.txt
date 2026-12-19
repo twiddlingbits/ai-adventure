@@ -1,0 +1,587 @@
+
+
+================ S1 valid compound order (four steps, later targets appear mid-turn)
+file: telling-the-bees.json
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap
+
+--- PLAYER: Smoke the bees, shake them into the basket, unbolt the gate and carry them home through it.
+
+  [model request 1] characters {"body":17829,"instructions":10700,"input":4537,"tools":2369}
+    opening keys: recent, briefing, text
+    recent: [{"input":"take basket","reply":"You take the catching basket."},{"input":"examine straw hive","reply":"A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."},{"input":"gap","reply":"Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Besi …(+275)
+    FULL BRIEFING:
+      {
+        "mode": "Classic",
+        "worldPremise": "Old Tam Wray kept bees for sixty years and died in the night. Nobody told the bees. By morning his hive stood empty. Bring them home and break the news the way it has to be done.",
+        "voice": "A neighbour telling it over the garden wall: plain, dry, fond of the bees and unsentimental about death. Short sentences. Treat the old customs as ordinary good manners, never as magic. Let a silence do some of the work.",
+        "gameMasterName": "Mrs. Pell",
+        "locationVisitCount": 1,
+        "currentLocationFacts": "Location: Old orchard. Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.",
+        "carrying": "Door key, Bee smoker (lit), Catching basket (empty)",
+        "exits": [
+          "West through the gate to the bee yard (blocked)",
+          "Back through the gap under the hedge"
+        ],
+        "objective": "Bring the swarm back from the orchard",
+        "knownClues": [
+          "There is a badger gap low in the east hedge of the bee yard. The stragglers leave that way."
+        ],
+        "objects": [
+          {
+            "id": "key",
+            "name": "Door key",
+            "aliases": [
+              "iron key",
+              "house key",
+              "key"
+            ],
+            "portable": true,
+            "held": true
+          },
+          {
+            "id": "smoker",
+            "name": "Bee smoker",
+            "aliases": [
+              "smoker",
+              "bellows"
+            ],
+            "portable": true,
+            "held": true,
+            "status": "A thread of cool white smoke curls from the spout."
+          },
+          {
+            "id": "basket",
+            "name": "Catching basket",
+            "aliases": [
+              "basket",
+              "swarm basket"
+            ],
+            "portable": true,
+            "held": true
+          },
+          {
+            "id": "swarm",
+            "name": "Swarm",
+            "aliases": [
+              "bees",
+              "cluster",
+              "swarm of bees"
+            ],
+            "portable": true,
+            "status": "The cluster seethes, and its roar rises when you step close."
+          },
+          {
+            "id": "gate",
+            "name": "Orchard gate",
+            "aliases": [
+              "gate",
+              "bolt"
+            ],
+            "portable": false
+          }
+        ],
+        "storyActions": [
+          {
+            "id": "light",
+            "aliases": [
+              "light",
+              "light smoker",
+              "kindle"
+            ],
+            "label": "light the smoker",
+            "meaning": "Light the bee smoker from a fire.",
+            "target": "smoker",
+            "preconditionsMet": false
+          },
+          {
+            "id": "smoke",
+            "aliases": [
+              "smoke",
+              "puff",
+              "smoke the swarm",
+              "smoke the bees"
+            ],
+            "label": "smoke the swarm",
+            "meaning": "Puff smoke from the bee smoker over the swarm to settle it.",
+            "target": "swarm",
+            "preconditionsMet": true
+          },
+          {
+            "id": "lure",
+            "aliases": [
+              "lure",
+              "rub",
+              "scent",
+              "rub balm",
+              "lure the swarm",
+              "lure the bees"
+            ],
+            "label": "scent the basket with lemon balm",
+            "meaning": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
+            "target": "swarm",
+            "preconditionsMet": false
+          },
+          {
+            "id": "unbolt",
+            "aliases": [
+              "unbolt",
+              "open",
+              "slide",
+              "draw"
+            ],
+            "label": "unbolt the orchard gate",
+            "meaning": "Draw back the bolt on the orchard gate.",
+            "target": "gate",
+            "preconditionsMet": true
+          },
+          {
+            "id": "tell",
+            "aliases": [
+              "tell",
+              "tell the bees",
+              "tell bees",
+              "tell them",
+              "break the news"
+            ],
+            "label": "tell",
+            "meaning": "No target here.",
+            "preconditionsMet": false
+          }
+        ],
+        "routes": [
+          {
+            "id": "west",
+            "label": "West through the gate to the bee yard",
+            "aliases": [
+              "west",
+              "w",
+              "gate",
+              "yard",
+              "bee yard"
+            ],
+            "blockedReason": "The gate is bolted shut."
+          },
+          {
+            "id": "gap",
+            "label": "Back through the gap under the hedge",
+            "aliases": [
+              "gap",
+              "hedge",
+              "crawl",
+              "through the hedge"
+            ]
+          }
+        ],
+        "focusObjectId": null,
+        "pendingChoices": [],
+        "inventoryComplete": true
+      }
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","tell"]
+    attempt_action.target enum: ["key","smoker","basket","swarm","gate","west","gap"]
+    attempt_action other fields: dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","basket","swarm","gate"] | description
+
+  [model request 2] characters {"body":22002,"instructions":10700,"input":8710,"tools":2369}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","tell"]
+    attempt_action.target enum: ["key","smoker","basket","swarm","gate","west","gap"]
+    attempt_action other fields: dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","basket","swarm","gate"] | description
+    previous call: attempt_action {"verb":"smoke","target":"swarm"}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"facts":{"changed":[],"unchanged":["location: \"Old orchard\"","inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Bring the swarm back from the orchard\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":4,"reads":2}}
+    briefing fields that changed: {"currentLocationFacts":"Location: Old orchard. Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster hums low and easy.","objects":[{"id":"key","name":"Door key","aliases":["iron key","house key","key"],"portable":true,"held":true},{"id":"smoker","name":"Bee smoker","aliases":["smoker","bellows"],"portable":true,"held":true,"status":"A thread of cool white smoke curls from the spout."},{"id":"basket","name":"Catching basket","aliases":["basket","swarm basket"],"portable":true,"held":true},{"id":"swarm","name":"Swarm","aliases":["bees","cluster","swarm of bees"],"portable":true,"status":"The cluster hums low and easy."},{"id":"gate","name":"Orchard gate","aliases":["gate","bolt"],"portable":false}],"storyActions":[{"id":"light","aliases":["light","light smoker","kindle"],"label":"light the smoker","meaning":"Light the bee smoker from a fire.","target":"smoker","preconditionsMet":false},{"id":"smoke","aliases":["smoke","puff","smoke the swarm","smoke the bees"],"label":"smoke the swarm","meaning":"Puff smoke from the bee smoker over the swarm to settle it.","target":"swarm","preconditionsMet":false},{"id":"lure","aliases":["lure","rub","scent","rub balm","lure the swarm","lure the bees"],"label":"scent the basket with lemon balm","meaning":"Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.","target":"swarm","preconditionsMet":false},{"id":"unbolt","aliases":["unbolt","open","slide","draw"],"label":"unbolt the orchard gate","meaning":"Draw back the bolt on …(+244)
+
+  [model request 3] characters {"body":26403,"instructions":10700,"input":13111,"tools":2369}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","tell"]
+    attempt_action.target enum: ["key","smoker","basket","swarm","gate","west","gap"]
+    attempt_action other fields: dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","basket","swarm","gate"] | description
+    previous call: attempt_action {"verb":"take","target":"swarm"}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["Swarm added to inventory."],"facts":{"changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge (blocked)\"]"],"unchanged":["location: \"Old orchard\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":3,"reads":2}}
+    briefing fields that changed: {"currentLocationFacts":"Location: Old orchard. Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust.","carrying":"Door key, Bee smoker (lit), Catching basket (heavy and humming), Swarm (in the basket)","exits":["West through the gate to the bee yard (blocked)","Back through the gap under the hedge (blocked)"],"objective":"Carry the swarm home","objects":[{"id":"key","name":"Door key","aliases":["iron key","house key","key"],"portable":true,"held":true},{"id":"smoker","name":"Bee smoker","aliases":["smoker","bellows"],"portable":true,"held":true,"status":"A thread of cool white smoke curls from the spout."},{"id":"basket","name":"Catching basket","aliases":["basket","swarm basket"],"portable":true,"held":true},{"id":"swarm","name":"Swarm","aliases":["bees","cluster","swarm of bees"],"portable":true,"held":true,"status":"The cluster hums low and easy."},{"id":"gate","name":"Orchard gate","aliases":["gate","bolt"],"portable":false}],"routes":[{"id":"west","label":"West through the gate to the bee yard","aliases":["west","w","gate","yard","bee yard"],"blockedReason":"The gate is bolted shut."},{"id":"gap","label":"Back through the gap under the hedge","aliases":["gap","hedge","crawl","through the hedge"],"blockedReason":"The gap is barely wide enough for you. A basket full of bees would never fit through."}]}
+
+  [model request 4] characters {"body":30626,"instructions":10700,"input":17334,"tools":2369}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","tell"]
+    attempt_action.target enum: ["key","smoker","basket","swarm","gate","west","gap"]
+    attempt_action other fields: dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","basket","swarm","gate"] | description
+    previous call: attempt_action {"verb":"unbolt","target":"gate"}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["The bolt grinds back through its rust. The gate swings open toward the bee yard."],"facts":{"changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge (blocked)\"]"],"unchanged":["location: \"Old orchard\"","inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Carry the swarm home\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":2,"reads":2}}
+    briefing fields that changed: {"currentLocationFacts":"Location: Old orchard. Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate stands open.","exits":["West through the gate to the bee yard","Back through the gap under the hedge (blocked)"],"storyActions":[{"id":"light","aliases":["light","light smoker","kindle"],"label":"light the smoker","meaning":"Light the bee smoker from a fire.","target":"smoker","preconditionsMet":false},{"id":"smoke","aliases":["smoke","puff","smoke the swarm","smoke the bees"],"label":"smoke the swarm","meaning":"Puff smoke from the bee smoker over the swarm to settle it.","target":"swarm","preconditionsMet":false},{"id":"lure","aliases":["lure","rub","scent","rub balm","lure the swarm","lure the bees"],"label":"scent the basket with lemon balm","meaning":"Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.","target":"swarm","preconditionsMet":false},{"id":"unbolt","aliases":["unbolt","open","slide","draw"],"label":"unbolt the orchard gate","meaning":"Draw back the bolt on the orchard gate.","target":"gate","preconditionsMet":false},{"id":"tell","aliases":["tell","tell the bees","tell bees","tell them","break the news"],"label":"tell","meaning":"No target here.","preconditionsMet":false}],"routes":[{"id":"west","label":"West through the gate to the bee yard","aliases":["west","w","gate","yard","bee yard"]},{"id":"gap","label":"Back through the gap under the hedge","aliases":["gap","hedge","crawl","through the hedge"],"blockedReason":"The gap is barely wide enough for you. A basket full of bees would never fit through."}],"focusObjectId":"gate"}
+
+  [model request 5] characters {"body":37977,"instructions":10700,"input":23811,"tools":3243}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["key","smoker","hive","box","bars","basket","balm","swarm","north","east","gap"]
+    attempt_action other fields: item=["key","smoker","hive","box","bars","basket","balm","swarm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","hive","box","bars","basket","balm","swarm"] | description
+    previous call: attempt_action {"verb":"move","target":"west"}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"facts":{"changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]"],"unchanged":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Carry the swarm home\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":1,"reads":1}}
+    briefing fields that changed: {"locationVisitCount":2,"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.","exits":["North to the kitchen","East through the orchard gate","Through the gap under the hedge (blocked)"],"objects":[{"id":"key","name":"Door key","aliases":["iron key","house key","key"],"portable":true,"held":true},{"id":"smoker","name":"Bee smoker","aliases":["smoker","bellows"],"portable":true,"held":true,"status":"A thread of cool white smoke curls from the spout."},{"id":"hive","name":"Straw hive","aliases":["hive","old hive","straw","doorway"],"portable":false},{"id":"box","name":"Painted hive","aliases":["hive","new hive","wooden hive","white hive","box"],"portable":false},{"id":"bars","name":"Gate bars","aliases":["gate","orchard gate","bars","bolt"],"portable":false,"status":"The gate stands open."},{"id":"basket","name":"Catching basket","aliases":["basket","swarm basket"],"portable":true,"held":true},{"id":"balm","name":"Lemon balm","aliases":["balm","sprig","herb","leaves"],"portable":true},{"id":"swarm","name":"Swarm","aliases":["bees","cluster","swarm of bees"],"portable":true,"held":true,"status":"The cluster hums low and easy."}],"storyActions":[{"id":"light","aliases":["light","light smoker","kindle"],"label":"light the smoker","meaning":"Light the bee smoker from a fire.","target":"smoker","preconditionsMet":false},{"id":"smoke","aliases":["smoke","puff","smoke the swarm","smoke th …(+2211)
+
+  PLAYER READS: Smoke first, then a shake of the branch, and the whole humming lot drops into the basket. The bolt gives. You carry them west into the yard.
+  event: {"action":"sequence","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]","Cool smoke rolls up thr …(+606)
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (heavy and humming)","Swarm (in the basket)"],"objective":"Carry the swarm home","won":false}
+
+
+================ S2a blocked first step, substitute obeys the stop
+file: telling-the-bees.json
+state reached offline by: south
+
+--- PLAYER: Go through the orchard gate and look for the bees.
+
+  [model request 1] characters {"body":18725,"instructions":10700,"input":4778,"tools":3024}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+68)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"remoteRefusalsWithoutCall":{"unbolt":"The bolt is on the orchard side of the gate. You cannot reach it from here."},"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","bars","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","bars","basket","balm"] | description
+
+  [model request 2] characters {"body":20383,"instructions":10700,"input":9469,"tools":2}
+    tools: none (final reply required)
+    previous call: attempt_action {"verb":"move","target":"east"}
+    TOOL RESULT (without briefing): {"outcome":"blocked","observations":["The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."],"facts":{"changed":[],"unchanged":["location: \"Bee yard\"","inventory: []","objective: \"Find Tam's bees and bring them home\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":0,"reads":2},"stop":"blocked"}
+    briefing fields that changed: {}
+
+  PLAYER READS: The gate is bolted on the far side. You stay in the yard.
+  event: {"action":"move","outcome":"blocked","changed":[],"meaningful":false}
+  state: {"location":"Bee yard","inventory":[],"objective":"Find Tam's bees and bring them home","won":false}
+
+
+================ S2b blocked first step, substitute ignores the stop and tries the later step first
+file: telling-the-bees.json
+state reached offline by: south
+
+--- PLAYER: Go through the orchard gate and look for the bees.
+    (the second call arrives after stop=blocked)
+
+  [model request 1] characters {"body":18725,"instructions":10700,"input":4778,"tools":3024}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+68)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"remoteRefusalsWithoutCall":{"unbolt":"The bolt is on the orchard side of the gate. You cannot reach it from here."},"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","bars","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","bars","basket","balm"] | description
+
+  [model request 2] characters {"body":20383,"instructions":10700,"input":9469,"tools":2}
+    tools: none (final reply required)
+    previous call: attempt_action {"verb":"move","target":"east"}
+    TOOL RESULT (without briefing): {"outcome":"blocked","observations":["The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."],"facts":{"changed":[],"unchanged":["location: \"Bee yard\"","inventory: []","objective: \"Find Tam's bees and bring them home\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":0,"reads":2},"stop":"blocked"}
+    briefing fields that changed: {}
+
+  PLAYER READS: The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it.
+  event: {"action":"move","outcome":"blocked","changed":[],"meaningful":false}
+  state: {"location":"Bee yard","inventory":[],"objective":"Find Tam's bees and bring them home","won":false}
+
+
+================ S2c wrong order: substitute does the later step before the blocked one
+file: telling-the-bees.json
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap
+
+--- PLAYER: Go west through the gate, then unbolt it.
+    (the engine cannot know the player asked for the crossing first)
+
+  [model request 1] characters {"body":17779,"instructions":10700,"input":4487,"tools":2369}
+    opening keys: recent, briefing, text
+    recent: [{"input":"take basket","reply":"You take the catching basket."},{"input":"examine straw hive","reply":"A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."},{"input":"gap","reply":"Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Besi …(+275)
+    briefing (selected): {"currentLocationFacts":"Location: Old orchard. Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.","carrying":"Door key, Bee smoker (lit), Catching basket (empty)","exits":["West through the gate to the bee yard (blocked)","Back through the gap under the hedge"],"routes":[{"id":"west","label":"West through the gate to the bee yard","aliases":["west","w","gate","yard","bee yard"],"blockedReason":"The gate is bolted shut."},{"id":"gap","label":"Back through the gap under the hedge","aliases":["gap","hedge","crawl","through the hedge"]}],"storyActions":[{"id":"light","target":"smoker","preconditionsMet":false,"meaning":"Light the bee smoker from a fire."},{"id":"smoke","target":"swarm","preconditionsMet":true,"meaning":"Puff smoke from the bee smoker over the swarm to settle it."},{"id":"lure","target":"swarm","preconditionsMet":false,"meaning":"Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it."},{"id":"unbolt","target":"gate","preconditionsMet":true,"meaning":"Draw back the bolt on the orchard gate."},{"id":"tell","preconditionsMet":false,"meaning":"No target here."}],"knownClues":["There is a badger gap low in the east hedge of the bee yard. The stragglers leave that way."],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","tell"]
+    attempt_action.target enum: ["key","smoker","basket","swarm","gate","west","gap"]
+    attempt_action other fields: dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","basket","swarm","gate"] | description
+
+  [model request 2] characters {"body":22014,"instructions":10700,"input":8722,"tools":2369}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","tell"]
+    attempt_action.target enum: ["key","smoker","basket","swarm","gate","west","gap"]
+    attempt_action other fields: dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","basket","swarm","gate"] | description
+    previous call: attempt_action {"verb":"unbolt","target":"gate"}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["The bolt grinds back through its rust. The gate swings open toward the bee yard."],"facts":{"changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge\"]"],"unchanged":["location: \"Old orchard\"","inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Bring the swarm back from the orchard\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":4,"reads":2}}
+    briefing fields that changed: {"currentLocationFacts":"Location: Old orchard. Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate stands open. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.","exits":["West through the gate to the bee yard","Back through the gap under the hedge"],"storyActions":[{"id":"light","aliases":["light","light smoker","kindle"],"label":"light the smoker","meaning":"Light the bee smoker from a fire.","target":"smoker","preconditionsMet":false},{"id":"smoke","aliases":["smoke","puff","smoke the swarm","smoke the bees"],"label":"smoke the swarm","meaning":"Puff smoke from the bee smoker over the swarm to settle it.","target":"swarm","preconditionsMet":true},{"id":"lure","aliases":["lure","rub","scent","rub balm","lure the swarm","lure the bees"],"label":"scent the basket with lemon balm","meaning":"Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.","target":"swarm","preconditionsMet":false},{"id":"unbolt","aliases":["unbolt","open","slide","draw"],"label":"unbolt the orchard gate","meaning":"Draw back the bolt on the orchard gate.","target":"gate","preconditionsMet":false},{"id":"tell","aliases":["tell","tell the bees","tell bees","tell them","break the news"],"label":"tell","meaning":"No target here.","preconditionsMet":false}],"routes":[{"id":"west","label":"West through the gate to the bee yard","aliases":["west","w","gate","yard","bee yard"]},{"id":"gap","label":"Back through the gap under the hedge","aliases":["gap","hedge","crawl","through the hedge"]}],"focusObjectId":"gate"}
+
+  [model request 3] characters {"body":28388,"instructions":10700,"input":14308,"tools":3157}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["key","smoker","hive","box","bars","basket","balm","north","east","gap"]
+    attempt_action other fields: item=["key","smoker","hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","hive","box","bars","basket","balm"] | description
+    previous call: attempt_action {"verb":"move","target":"west"}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"facts":{"changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]"],"unchanged":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Bring the swarm back from the orchard\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":3,"reads":2}}
+    briefing fields that changed: {"locationVisitCount":2,"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.","exits":["North to the kitchen","East through the orchard gate","Through the gap under the hedge"],"objects":[{"id":"key","name":"Door key","aliases":["iron key","house key","key"],"portable":true,"held":true},{"id":"smoker","name":"Bee smoker","aliases":["smoker","bellows"],"portable":true,"held":true,"status":"A thread of cool white smoke curls from the spout."},{"id":"hive","name":"Straw hive","aliases":["hive","old hive","straw","doorway"],"portable":false},{"id":"box","name":"Painted hive","aliases":["hive","new hive","wooden hive","white hive","box"],"portable":false},{"id":"bars","name":"Gate bars","aliases":["gate","orchard gate","bars","bolt"],"portable":false,"status":"The gate stands open."},{"id":"basket","name":"Catching basket","aliases":["basket","swarm basket"],"portable":true,"held":true},{"id":"balm","name":"Lemon balm","aliases":["balm","sprig","herb","leaves"],"portable":true}],"storyActions":[{"id":"light","aliases":["light","light smoker","kindle"],"label":"light the smoker","meaning":"Light the bee smoker from a fire.","target":"smoker","preconditionsMet":false},{"id":"unbolt","aliases":["unbolt","open","slide","draw"],"label":"unbolt","meaning":"No target here.","preconditionsMet":false},{"id":"house","aliases":["house","pour","tip","house the bees","bring them home"],"label":"ho …(+1461)
+
+  PLAYER READS: You unbolt the gate and walk through.
+  event: {"action":"sequence","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard.","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few st …(+220)
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (empty)"],"objective":"Bring the swarm back from the orchard","won":false}
+
+
+================ S3a ambiguous target: two hives, substitute asks through game_control clarify, player answers locally
+file: telling-the-bees.json
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap / smoke swarm / take swarm / unbolt gate / west
+
+--- PLAYER: Put the swarm in the hive.
+
+  [model request 1] characters {"body":20209,"instructions":10700,"input":6043,"tools":3243}
+    opening keys: recent, briefing, text
+    recent: [{"input":"take swarm","reply":"You take the swarm."},{"input":"unbolt gate","reply":"The bolt grinds back through its rust. The gate swings open toward the bee yard."},{"input":"west","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another …(+103)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.","carrying":"Door key, Bee smoker (lit), Catching basket (heavy and humming), Swarm (in the basket)","exits":["North to the kitchen","East through the orchard gate","Through the gap under the hedge (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"]},{"id":"gap","label":"Through the gap under the hedge","aliases":["gap","hedge","crawl","badger gap","through the hedge"],"blockedReason":"The gap is barely wide enough for you. A basket full of bees would never fit through."}],"storyActions":[{"id":"light","target":"smoker","preconditionsMet":false,"meaning":"Light the bee smoker from a fire."},{"id":"smoke","target":"swarm","preconditionsMet":false,"meaning":"Puff smoke from the bee smoker over the swarm to settle it."},{"id":"lure","target":"swarm","preconditionsMet":false,"meaning":"Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it."},{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":true,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":true,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam h …(+179)
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["key","smoker","hive","box","bars","basket","balm","swarm","north","east","gap"]
+    attempt_action other fields: item=["key","smoker","hive","box","bars","basket","balm","swarm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","hive","box","bars","basket","balm","swarm"] | description
+
+  PLAYER READS: Which do you want to try first? 1. house the swarm in the straw hive with the swarm · 2. house the swarm in the painted hive with the swarm
+  event: {"action":"clarify","outcome":"clarify","changed":[],"meaningful":false}
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (heavy and humming)","Swarm (in the basket)"],"objective":"Carry the swarm home","won":false}
+
+--- PLAYER: 2
+    (a numbered answer is resolved by the engine, then narrated through the separate narration prompt)
+
+  [model request 1] characters {"body":6992,"instructions":3922,"input":2848,"tools":2}
+    NARRATION REQUEST (second prompt path): {"recent":[{"input":"unbolt gate","reply":"The bolt grinds back through its rust. The gate swings open toward the bee yard."},{"input":"west","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall."},{"input":"Put the swarm in the hive.","reply":"Which do you want to try first? 1. house the swarm in the straw hive with the swarm · 2. house the swarm in the painted hive with the swarm"}],"text":"2","action":"house-box","outcome":"succeeded","briefing":{"mode":"Classic","worldPremise":"Old Tam Wray kept bees for sixty years and died in the night. Nobody told the bees. By morning his hive stood empty. Bring them home and break the news the way it has to be done.","voice":"A neighbour telling it over the garden wall: plain, dry, fond of the bees and unsentimental about death. Short sentences. Treat the old customs as ordinary good m …(+1446)
+    tools: none (final reply required)
+
+  PLAYER READS: The bees go into the painted box, slowly, like guests.
+  event: {"action":"house-box","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Carry the swarm home\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","The bees go in, slowly. They walk about inside the painted box like guest …(+102)
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (empty)"],"objective":"Get the bees' attention, then tell them","won":false}
+
+
+================ S3b ambiguous target: substitute picks a verb and target that do not belong together
+file: telling-the-bees.json
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap / smoke swarm / take swarm / unbolt gate / west
+
+--- PLAYER: Put the swarm in the new hive.
+
+  [model request 1] characters {"body":20213,"instructions":10700,"input":6047,"tools":3243}
+    opening keys: recent, briefing, text
+    recent: [{"input":"take swarm","reply":"You take the swarm."},{"input":"unbolt gate","reply":"The bolt grinds back through its rust. The gate swings open toward the bee yard."},{"input":"west","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another …(+103)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.","carrying":"Door key, Bee smoker (lit), Catching basket (heavy and humming), Swarm (in the basket)","exits":["North to the kitchen","East through the orchard gate","Through the gap under the hedge (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"]},{"id":"gap","label":"Through the gap under the hedge","aliases":["gap","hedge","crawl","badger gap","through the hedge"],"blockedReason":"The gap is barely wide enough for you. A basket full of bees would never fit through."}],"storyActions":[{"id":"light","target":"smoker","preconditionsMet":false,"meaning":"Light the bee smoker from a fire."},{"id":"smoke","target":"swarm","preconditionsMet":false,"meaning":"Puff smoke from the bee smoker over the swarm to settle it."},{"id":"lure","target":"swarm","preconditionsMet":false,"meaning":"Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it."},{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":true,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":true,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam h …(+179)
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","smoke","lure","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["key","smoker","hive","box","bars","basket","balm","swarm","north","east","gap"]
+    attempt_action other fields: item=["key","smoker","hive","box","bars","basket","balm","swarm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","hive","box","bars","basket","balm","swarm"] | description
+
+  [model request 2] characters {"body":22956,"instructions":10700,"input":12042,"tools":2}
+    tools: none (final reply required)
+    previous call: attempt_action {"verb":"house","target":"box","item":"swarm"}
+    TOOL RESULT (without briefing): {"outcome":"no_action","observations":["That action does not apply to the chosen target. Nothing changed in this step."],"facts":{"changed":[],"unchanged":["location: \"Bee yard\"","inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Carry the swarm home\"","won: false"]},"remaining":{"actions":0,"reads":2},"stop":"blocked"}
+    briefing fields that changed: {}
+
+  PLAYER READS: That is not how it goes in.
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (heavy and humming)","Swarm (in the basket)"],"objective":"Carry the swarm home","won":false}
+
+
+================ S3c ambiguous object: examine the hive
+file: telling-the-bees.json
+state reached offline by: south
+
+--- PLAYER: Look at the hive.
+
+  [model request 1] characters {"body":18692,"instructions":10700,"input":4745,"tools":3024}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+68)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"remoteRefusalsWithoutCall":{"unbolt":"The bolt is on the orchard side of the gate. You cannot reach it from here."},"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","bars","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","bars","basket","balm"] | description
+
+  PLAYER READS: Which do you want to try first? 1. examine the straw hive · 2. examine the painted hive
+  event: {"action":"clarify","outcome":"clarify","changed":[],"meaningful":false}
+  state: {"location":"Bee yard","inventory":[],"objective":"Find Tam's bees and bring them home","won":false}
+
+
+================ S4 follow-up questions answered without a tool
+file: telling-the-bees.json
+state reached offline by: south / look
+
+--- PLAYER: Which way did they go?
+
+  [model request 1] characters {"body":19271,"instructions":10700,"input":5324,"tools":3024}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+634)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"remoteRefusalsWithoutCall":{"unbolt":"The bolt is on the orchard side of the gate. You cannot reach it from here."},"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","bars","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","bars","basket","balm"] | description
+
+  PLAYER READS: Over the east hedge, one after another.
+  state: {"location":"Bee yard","inventory":[],"objective":"Find Tam's bees and bring them home","won":false}
+
+--- PLAYER: Could I unbolt the gate from here?
+
+  [model request 1] characters {"body":19376,"instructions":10700,"input":5429,"tools":3024}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+719)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"remoteRefusalsWithoutCall":{"unbolt":"The bolt is on the orchard side of the gate. You cannot reach it from here."},"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","bars","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","bars","basket","balm"] | description
+
+  PLAYER READS: Not from this side. The bolt is on the orchard face.
+  state: {"location":"Bee yard","inventory":[],"objective":"Find Tam's bees and bring them home","won":false}
+
+
+================ S5a unsupported creative attempt, substitute answers in prose
+file: telling-the-bees.json
+state reached offline by: south
+
+--- PLAYER: Reach through the bars with a stick and work the bolt back.
+
+  [model request 1] characters {"body":18734,"instructions":10700,"input":4787,"tools":3024}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+68)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"remoteRefusalsWithoutCall":{"unbolt":"The bolt is on the orchard side of the gate. You cannot reach it from here."},"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","bars","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","bars","basket","balm"] | description
+
+  PLAYER READS: You have no stick, and the bolt is a good arm and a half beyond the bars.
+  state: {"location":"Bee yard","inventory":[],"objective":"Find Tam's bees and bring them home","won":false}
+
+
+================ S5b unsupported creative attempt, substitute calls the remote verb with a description
+file: telling-the-bees.json
+state reached offline by: south
+
+--- PLAYER: Reach through the bars with a stick and work the bolt back.
+
+  [model request 1] characters {"body":18734,"instructions":10700,"input":4787,"tools":3024}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+68)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"remoteRefusalsWithoutCall":{"unbolt":"The bolt is on the orchard side of the gate. You cannot reach it from here."},"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","bars","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","bars","basket","balm"] | description
+
+  [model request 2] characters {"body":20403,"instructions":10700,"input":9489,"tools":2}
+    tools: none (final reply required)
+    previous call: attempt_action {"verb":"unbolt","description":"reach through the bars with a stick"}
+    TOOL RESULT (without briefing): {"outcome":"blocked","observations":["The bolt is on the orchard side of the gate. You cannot reach it from here."],"facts":{"changed":[],"unchanged":["location: \"Bee yard\"","inventory: []","objective: \"Find Tam's bees and bring them home\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":0,"reads":2},"stop":"blocked"}
+    briefing fields that changed: {}
+
+  PLAYER READS: No reaching it from here.
+  event: {"action":"unbolt","outcome":"blocked","changed":[],"meaningful":false}
+  state: {"location":"Bee yard","inventory":[],"objective":"Find Tam's bees and bring them home","won":false}
+
+
+================ S5c unsupported creative attempt, substitute reaches for the nearest verb and a local object
+file: telling-the-bees.json
+state reached offline by: south
+
+--- PLAYER: Reach through the bars with a stick and work the bolt back.
+
+  [model request 1] characters {"body":18734,"instructions":10700,"input":4787,"tools":3024}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+68)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"remoteRefusalsWithoutCall":{"unbolt":"The bolt is on the orchard side of the gate. You cannot reach it from here."},"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","bars","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","bars","basket","balm"] | description
+
+  [model request 2] characters {"body":20341,"instructions":10700,"input":9427,"tools":2}
+    tools: none (final reply required)
+    previous call: attempt_action {"verb":"unbolt","target":"bars"}
+    TOOL RESULT (without briefing): {"outcome":"no_action","observations":["That action does not apply to the chosen target. Nothing changed in this step."],"facts":{"changed":[],"unchanged":["location: \"Bee yard\"","inventory: []","objective: \"Find Tam's bees and bring them home\"","won: false"]},"remaining":{"actions":0,"reads":2},"stop":"blocked"}
+    briefing fields that changed: {}
+
+  PLAYER READS: The bars do not unbolt.
+  state: {"location":"Bee yard","inventory":[],"objective":"Find Tam's bees and bring them home","won":false}
+
+
+================ S6 the wished action: the player tells the bees a lie
+file: telling-the-bees.json
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap / smoke swarm / take swarm / unbolt gate / west / house the bees / knock / knock / knock
+
+--- PLAYER: Tell the bees that Tam has only gone to market and will be back by supper.
+    (the engine has no way to weigh the words; any tell call ends the game)
+
+  [model request 1] characters {"body":19001,"instructions":10700,"input":4921,"tools":3157}
+    opening keys: recent, briefing, text
+    recent: [{"input":"knock","reply":"Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next."},{"input":"knock","reply":"Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next."},{"input":"knock","reply":"Iron raps on the hive stand once. The hive goes utterly silent. They are waiting."}]
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.","carrying":"Door key, Bee smoker (lit), Catching basket (empty)","exits":["North to the kitchen","East through the orchard gate","Through the gap under the hedge"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"]},{"id":"gap","label":"Through the gap under the hedge","aliases":["gap","hedge","crawl","badger gap","through the hedge"]}],"storyActions":[{"id":"light","target":"smoker","preconditionsMet":false,"meaning":"Light the bee smoker from a fire."},{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":true,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":true,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"knownClues":["There is a badger gap low in the east hedge of the bee yard. The stragglers leave that way."],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["key","smoker","hive","box","bars","basket","balm","north","east","gap"]
+    attempt_action other fields: item=["key","smoker","hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","hive","box","bars","basket","balm"] | description
+
+  [model request 2] characters {"body":21049,"instructions":10700,"input":10135,"tools":2}
+    tools: none (final reply required)
+    previous call: attempt_action {"verb":"tell","target":"hive"}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed."],"facts":{"changed":["objective: \"Tell the bees\" → \"The bees were told\"","won: false → true"],"unchanged":["location: \"Bee yard\"","inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]"]},"warningsShownAfterReply":[],"remaining":{"actions":0,"reads":2},"stop":"finished"}
+    briefing fields that changed: {"objective":"The bees were told","storyActions":[{"id":"light","aliases":["light","light smoker","kindle"],"label":"light the smoker","meaning":"Light the bee smoker from a fire.","target":"smoker","preconditionsMet":false},{"id":"unbolt","aliases":["unbolt","open","slide","draw"],"label":"unbolt","meaning":"No target here.","preconditionsMet":false},{"id":"house","aliases":["house","pour","tip","house the bees","bring them home"],"label":"house the swarm in the straw hive","meaning":"Tip the carried swarm into the old straw hive.","target":"hive","argument":"item","preconditionsMet":false},{"id":"house-box","aliases":["rehouse","try the new house","use the new house"],"label":"house the swarm in the painted hive","meaning":"Tip the carried swarm into the new painted hive.","target":"box","argument":"item","preconditionsMet":false},{"id":"empty-box","aliases":["empty","shake out","turn out","empty painted hive"],"label":"shake the swarm back out of the painted hive","meaning":"Shake the swarm out of the painted hive and back into the catching basket.","target":"box","preconditionsMet":false},{"id":"knock","aliases":["knock","rap","knock on straw hive"],"label":"knock on the straw hive","meaning":"Knock once on the straw hive.","target":"hive","argument":"count","preconditionsMet":false},{"id":"tell","aliases":["tell","tell the bees","tell bees","tell them","break the news"],"label":"tell the bees","meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses.","target":"hive","preconditionsMet":false}]}
+
+  PLAYER READS: You tell them. The hum comes back and stays.
+  event: {"action":"tell","outcome":"succeeded","changed":["objective: \"Tell the bees\" → \"The bees were told\"","won: false → true","You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed."],"meaningful":true}
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (empty)"],"objective":"The bees were told","won":true}
+
+
+================ S7 first draft: a discovery held only in "fact"
+file: telling-the-bees.draft1.json
+state reached offline by: south
+
+--- PLAYER: Look closely at the old straw hive.
+
+  [model request 1] characters {"body":18203,"instructions":10700,"input":4323,"tools":2957}
+    opening keys: recent, briefing, text
+    recent: [{"input":"south","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg und …(+68)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.","carrying":"nothing","exits":["North to the kitchen","East through the orchard gate (blocked)"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."}],"storyActions":[{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":false,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"knownClues":[],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","basket","balm","north","east"]
+    attempt_action other fields: item=["hive","box","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","basket","balm"] | description
+
+  [model request 2] characters {"body":22927,"instructions":10700,"input":9035,"tools":2969}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["hive","box","basket","balm","north","east","gap"]
+    attempt_action other fields: item=["hive","box","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","hive","box","basket","balm"] | description
+    previous call: attempt_action {"verb":"examine","target":"hive"}
+    TOOL RESULT (without briefing): {"outcome":"observed","observations":["A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand."],"facts":{"changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]"],"unchanged":["location: \"Bee yard\"","inventory: []","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":4,"reads":2}}
+    briefing fields that changed: {"exits":["North to the kitchen","East through the orchard gate (blocked)","Through the gap under the hedge"],"objective":"Bring the swarm back from the orchard","knownClues":["Where the stragglers cross the east hedge, low down, the hawthorn has been pushed apart. It is a gap a badger made and Tam never mended."],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"],"blockedReason":"The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."},{"id":"gap","label":"Through the gap under the hedge","aliases":["gap","hedge","crawl","badger gap","through the hedge"]}],"focusObjectId":"hive"}
+
+  PLAYER READS: Dark straw, shiny with age, and T.W. cut into the stand.
+  event: {"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand."],"meaningful":true}
+  state: {"location":"Bee yard","inventory":[],"objective":"Bring the swarm back from the orchard","won":false}
+
+
+================ S8 counted action and an extra knock
+file: telling-the-bees.json
+state reached offline by: take key / take smoker / light smoker / south / take basket / examine straw hive / gap / smoke swarm / take swarm / unbolt gate / west / house the bees
+
+--- PLAYER: Knock on the hive with the key, and knock again.
+
+  [model request 1] characters {"body":19275,"instructions":10700,"input":5195,"tools":3157}
+    opening keys: recent, briefing, text
+    recent: [{"input":"unbolt gate","reply":"The bolt grinds back through its rust. The gate swings open toward the bee yard."},{"input":"west","reply":"A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemo …(+178)
+    briefing (selected): {"currentLocationFacts":"Location: Bee yard. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.","carrying":"Door key, Bee smoker (lit), Catching basket (empty)","exits":["North to the kitchen","East through the orchard gate","Through the gap under the hedge"],"routes":[{"id":"north","label":"North to the kitchen","aliases":["north","n","kitchen","inside"]},{"id":"east","label":"East through the orchard gate","aliases":["east","e","gate","orchard gate"]},{"id":"gap","label":"Through the gap under the hedge","aliases":["gap","hedge","crawl","badger gap","through the hedge"]}],"storyActions":[{"id":"light","target":"smoker","preconditionsMet":false,"meaning":"Light the bee smoker from a fire."},{"id":"unbolt","preconditionsMet":false,"meaning":"No target here."},{"id":"house","target":"hive","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the old straw hive."},{"id":"house-box","target":"box","argument":"item","preconditionsMet":false,"meaning":"Tip the carried swarm into the new painted hive."},{"id":"empty-box","target":"box","preconditionsMet":false,"meaning":"Shake the swarm out of the painted hive and back into the catching basket."},{"id":"knock","target":"hive","argument":"count","preconditionsMet":true,"meaning":"Knock once on the straw hive."},{"id":"tell","target":"hive","preconditionsMet":false,"meaning":"Tell the bees in the straw hive that Tam has died, in whatever words the player chooses."}],"knownClues":["There is a badger gap low in the east hedge of the bee yard. The stragglers leave that way."],"pendingChoices":[]}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["key","smoker","hive","box","bars","basket","balm","north","east","gap"]
+    attempt_action other fields: item=["key","smoker","hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","hive","box","bars","basket","balm"] | description
+
+  [model request 2] characters {"body":24350,"instructions":10700,"input":10270,"tools":3157}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["key","smoker","hive","box","bars","basket","balm","north","east","gap"]
+    attempt_action other fields: item=["key","smoker","hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","hive","box","bars","basket","balm"] | description
+    previous call: attempt_action {"verb":"knock","target":"hive","count":1}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"facts":{"changed":[],"unchanged":["location: \"Bee yard\"","inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Get the bees' attention, then tell them\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":4,"reads":2}}
+    briefing fields that changed: {}
+
+  [model request 3] characters {"body":29425,"instructions":10700,"input":15345,"tools":3157}
+    tools: attempt_action, inspect, game_control
+    attempt_action.verb enum: ["look","examine","take","drop","move","sit","stand","wait","light","unbolt","house","house-box","empty-box","knock","tell"]
+    attempt_action.target enum: ["key","smoker","hive","box","bars","basket","balm","north","east","gap"]
+    attempt_action other fields: item=["key","smoker","hive","box","bars","basket","balm"] | count | dropMethod=["drop","throw","send"] | destination=["here","unknown","key","smoker","hive","box","bars","basket","balm"] | description
+    previous call: attempt_action {"verb":"knock","target":"hive","count":1}
+    TOOL RESULT (without briefing): {"outcome":"succeeded","observations":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"facts":{"changed":[],"unchanged":["location: \"Bee yard\"","inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Get the bees' attention, then tell them\"","won: false"]},"warningsShownAfterReply":[],"remaining":{"actions":3,"reads":2}}
+    briefing fields that changed: {}
+
+  PLAYER READS: Two raps. The hum breaks off.
+  event: {"action":"sequence","outcome":"succeeded","changed":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"meaningful":true}
+  state: {"location":"Bee yard","inventory":["Door key","Bee smoker (lit)","Catching basket (empty)"],"objective":"Get the bees' attention, then tell them","won":false}

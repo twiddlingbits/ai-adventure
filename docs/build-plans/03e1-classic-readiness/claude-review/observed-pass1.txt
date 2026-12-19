@@ -1,0 +1,1084 @@
+
+
+######## 01 loads (expected: opening scene, won false)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+{
+  "location": "Tam's kitchen",
+  "description": "Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.",
+  "exits": [
+    "South to the bee yard"
+  ],
+  "inventory": [],
+  "objective": "Find Tam's bees and bring them home",
+  "won": false
+}
+[exit 0]
+
+
+######## 02 solution A, smoke (expected: won true)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› examine almanac
+Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand: When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else.
+› take key
+You take the door key.
+› take smoker
+You take the bee smoker.
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+› take basket
+You take the catching basket.
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+› take swarm
+You take the swarm.
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+› house the bees
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+› knock
+Iron raps on the hive stand once. The hive goes utterly silent. They are waiting.
+› tell the bees
+You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)",
+    "Catching basket (empty)"
+  ],
+  "objective": "The bees were told",
+  "won": true
+}
+[exit 0]
+
+
+######## 03 solution B, lemon balm, with a return trip for the key (expected: won true)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+› take basket
+You take the catching basket.
+› take balm
+You take the lemon balm.
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+› lure swarm
+You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum.
+› take swarm
+You take the swarm.
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open.
+› house the bees
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+› knock
+You rap the straw with your knuckles. It makes no sound worth the name, and the hum carries on over it.
+› north
+Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› examine almanac
+Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand: When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else.
+› take key
+You take the door key.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open.
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+› knock
+Iron raps on the hive stand once. The hive goes utterly silent. They are waiting.
+› tell the bees
+You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge"
+  ],
+  "inventory": [
+    "Door key",
+    "Catching basket (empty)",
+    "Lemon balm"
+  ],
+  "objective": "The bees were told",
+  "won": true
+}
+[exit 0]
+
+
+######## 04 visible blocked way and hidden way before discovery (expected: east blocked with reason, gap unknown)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":1,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› east
+The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it.
+{"step":2,"action":"move","outcome":"blocked","changed":[],"meaningful":false}
+› gap
+Nothing happens.
+{"step":3,"action":"unsupported","outcome":"no_action","changed":[],"meaningful":false}
+› examine painted hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":4,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":5,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› examine straw hive
+What do you want to examine here?
+{"step":6,"action":"examine","outcome":"clarify","changed":[],"meaningful":false}
+› gap
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":7,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+The walkthrough did not win. First blocked or unclear step 2.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate (blocked)",
+    "Through the gap under the hedge"
+  ],
+  "inventory": [],
+  "objective": "Bring the swarm back from the orchard",
+  "won": false
+}
+[exit 0]
+
+
+######## 05 premature actions (expected: each refused with a useful reason, nothing changes)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› tell the bees
+There is no hive here to tell. News like this is told at home.
+{"step":1,"action":"tell","outcome":"blocked","changed":[],"meaningful":false}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":2,"action":"light","outcome":"succeeded","changed":["You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":3,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› tell the bees
+There is nobody in the straw hive to tell.
+{"step":4,"action":"tell","outcome":"blocked","changed":[],"meaningful":false}
+› knock
+You knock. An empty hive answers like an empty house.
+{"step":5,"action":"knock","outcome":"blocked","changed":[],"meaningful":false}
+› light smoker
+Nothing happens.
+{"step":6,"action":"unsupported","outcome":"no_action","changed":[],"meaningful":false}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":7,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":8,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› take swarm
+The cluster roars and bristles as you reach up. Ten thousand opinions, all of them no. They want settling first.
+{"step":9,"action":"take","outcome":"blocked","changed":[],"meaningful":false}
+› smoke swarm
+You have nothing to make smoke with.
+{"step":10,"action":"smoke","outcome":"blocked","changed":[],"meaningful":false}
+› lure swarm
+You have nothing sweet to tempt them with.
+{"step":11,"action":"lure","outcome":"blocked","changed":[],"meaningful":false}
+› house the bees
+Nothing happens.
+{"step":12,"action":"unsupported","outcome":"no_action","changed":[],"meaningful":false}
+The walkthrough did not win. First blocked or unclear step 1.
+{
+  "location": "Old orchard",
+  "description": "Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.",
+  "exits": [
+    "West through the gate to the bee yard (blocked)",
+    "Back through the gap under the hedge"
+  ],
+  "inventory": [],
+  "objective": "Bring the swarm back from the orchard",
+  "won": false
+}
+[exit 0]
+
+
+######## 06 take conditions: settled but no basket, then basket (expected: bare hands refusal, then success)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take smoker
+You take the bee smoker.
+{"step":1,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Bee smoker (cold)\"]","Bee smoker added to inventory."],"meaningful":true}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":2,"action":"light","outcome":"succeeded","changed":["inventory: [\"Bee smoker (cold)\"] → [\"Bee smoker (lit)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":3,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":4,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":5,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+{"step":6,"action":"smoke","outcome":"succeeded","changed":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"meaningful":true}
+› take swarm
+You cannot carry a swarm in your bare hands. You need something to shake them into.
+{"step":7,"action":"take","outcome":"blocked","changed":[],"meaningful":false}
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+{"step":8,"action":"unbolt","outcome":"succeeded","changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard."],"meaningful":true}
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":9,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› take basket
+You take the catching basket.
+{"step":10,"action":"take","outcome":"succeeded","changed":["inventory: [\"Bee smoker (lit)\"] → [\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› east
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate stands open. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster hums low and easy.
+{"step":11,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate stands open.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster hums low and easy."],"meaningful":true}
+› take swarm
+You take the swarm.
+{"step":12,"action":"take","outcome":"succeeded","changed":["inventory: [\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge (blocked)\"]","Swarm added to inventory."],"meaningful":true}
+The walkthrough did not win. First blocked or unclear step 7.
+{
+  "location": "Old orchard",
+  "description": "Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate stands open.",
+  "exits": [
+    "West through the gate to the bee yard",
+    "Back through the gap under the hedge (blocked)"
+  ],
+  "inventory": [
+    "Bee smoker (lit)",
+    "Catching basket (heavy and humming)",
+    "Swarm (in the basket)"
+  ],
+  "objective": "Carry the swarm home",
+  "won": false
+}
+[exit 0]
+
+
+######## 07 repeated actions (expected: light, smoke, unbolt refuse a second time; fourth knock harmless)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› examine almanac
+Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand: When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else.
+{"step":1,"action":"examine","outcome":"observed","changed":["Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand:","When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else."],"meaningful":true}
+› examine almanac
+Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand: When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else.
+{"step":2,"action":"examine","outcome":"observed","changed":[],"meaningful":false}
+› take key
+You take the door key.
+{"step":3,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Door key\"]","Door key added to inventory."],"meaningful":true}
+› take smoker
+You take the bee smoker.
+{"step":4,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\"] → [\"Door key\",\"Bee smoker (cold)\"]","Bee smoker added to inventory."],"meaningful":true}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":5,"action":"light","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (cold)\"] → [\"Door key\",\"Bee smoker (lit)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› light smoker
+The smoker is already lit.
+{"step":6,"action":"light","outcome":"blocked","changed":[],"meaningful":false}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":7,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› take basket
+You take the catching basket.
+{"step":8,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":9,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":10,"action":"examine","outcome":"observed","changed":[],"meaningful":false}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":11,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+{"step":12,"action":"smoke","outcome":"succeeded","changed":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"meaningful":true}
+› smoke swarm
+They are quiet already. More smoke would only insult them.
+{"step":13,"action":"smoke","outcome":"blocked","changed":[],"meaningful":false}
+› take swarm
+You take the swarm.
+{"step":14,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge (blocked)\"]","Swarm added to inventory."],"meaningful":true}
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+{"step":15,"action":"unbolt","outcome":"succeeded","changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge (blocked)\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard."],"meaningful":true}
+› unbolt gate
+The gate is already unbolted.
+{"step":16,"action":"unbolt","outcome":"blocked","changed":[],"meaningful":false}
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{"step":17,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› house the bees
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+{"step":18,"action":"house","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Carry the swarm home\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","You tip the basket against the straw doorway. The bees pour in like dark water going home."],"meaningful":true}
+› house the bees
+You have no bees to give it.
+{"step":19,"action":"house","outcome":"blocked","changed":[],"meaningful":false}
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+{"step":20,"action":"knock","outcome":"succeeded","changed":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"meaningful":true}
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+{"step":21,"action":"knock","outcome":"succeeded","changed":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"meaningful":true}
+› knock
+Iron raps on the hive stand once. The hive goes utterly silent. They are waiting.
+{"step":22,"action":"knock","outcome":"succeeded","changed":["objective: \"Get the bees' attention, then tell them\" → \"Tell the bees\"","Iron raps on the hive stand once.","The hive goes utterly silent. They are waiting."],"meaningful":true}
+› knock
+Iron raps on the hive stand once. The hive is silent and waiting. It has been knocked enough.
+{"step":23,"action":"knock","outcome":"succeeded","changed":["Iron raps on the hive stand once.","The hive is silent and waiting. It has been knocked enough."],"meaningful":true}
+› tell the bees
+You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed.
+{"step":24,"action":"tell","outcome":"succeeded","changed":["objective: \"Tell the bees\" → \"The bees were told\"","won: false → true","You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed."],"meaningful":true}
+› tell the bees
+Walkthrough step 25 failed. The game already ended before tell the bees
+[exit 1]
+
+
+######## 08 gap is blocked while carrying the swarm (expected: blocked both ways, gate still works)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take key
+You take the door key.
+{"step":1,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Door key\"]","Door key added to inventory."],"meaningful":true}
+› take smoker
+You take the bee smoker.
+{"step":2,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\"] → [\"Door key\",\"Bee smoker (cold)\"]","Bee smoker added to inventory."],"meaningful":true}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":3,"action":"light","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (cold)\"] → [\"Door key\",\"Bee smoker (lit)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":4,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› take basket
+You take the catching basket.
+{"step":5,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":6,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":7,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+{"step":8,"action":"smoke","outcome":"succeeded","changed":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"meaningful":true}
+› take swarm
+You take the swarm.
+{"step":9,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge (blocked)\"]","Swarm added to inventory."],"meaningful":true}
+› gap
+The gap is barely wide enough for you. A basket full of bees would never fit through.
+{"step":10,"action":"move","outcome":"blocked","changed":[],"meaningful":false}
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+{"step":11,"action":"unbolt","outcome":"succeeded","changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge (blocked)\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard."],"meaningful":true}
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{"step":12,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› gap
+The gap is barely wide enough for you. A basket full of bees would never fit through.
+{"step":13,"action":"move","outcome":"blocked","changed":[],"meaningful":false}
+The walkthrough did not win. First blocked or unclear step 10.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge (blocked)"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)",
+    "Catching basket (heavy and humming)",
+    "Swarm (in the basket)"
+  ],
+  "objective": "Carry the swarm home",
+  "won": false
+}
+[exit 0]
+
+
+######## 09 ambiguous references (expected: a question, or at least a consistent choice)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":1,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› examine hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":2,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› examine new hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":3,"action":"examine","outcome":"observed","changed":[],"meaningful":false}
+› take basket
+You take the catching basket.
+{"step":4,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› examine basket
+A deep straw basket with a cloth to tie over the top. It is made for carrying a swarm.
+{"step":5,"action":"examine","outcome":"observed","changed":[],"meaningful":false}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":6,"action":"examine","outcome":"observed","changed":[],"meaningful":false}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":7,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› examine gate
+An iron gate in the wall. The bolt is on this side.
+{"step":8,"action":"examine","outcome":"observed","changed":[],"meaningful":false}
+› gate
+The gate is bolted shut.
+{"step":9,"action":"move","outcome":"blocked","changed":[],"meaningful":false}
+› open gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+{"step":10,"action":"unbolt","outcome":"succeeded","changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard."],"meaningful":true}
+› gate
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{"step":11,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+The walkthrough did not win. First blocked or unclear step 9.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge"
+  ],
+  "inventory": [
+    "Catching basket (empty)"
+  ],
+  "objective": "Bring the swarm back from the orchard",
+  "won": false
+}
+[exit 0]
+
+
+######## 10 recoverable mistake: wrong hive (expected: unease, tell refused, shake out, rehouse, win)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take key
+You take the door key.
+{"step":1,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Door key\"]","Door key added to inventory."],"meaningful":true}
+› take smoker
+You take the bee smoker.
+{"step":2,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\"] → [\"Door key\",\"Bee smoker (cold)\"]","Bee smoker added to inventory."],"meaningful":true}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":3,"action":"light","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (cold)\"] → [\"Door key\",\"Bee smoker (lit)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":4,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› take basket
+You take the catching basket.
+{"step":5,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":6,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":7,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+{"step":8,"action":"smoke","outcome":"succeeded","changed":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"meaningful":true}
+› take swarm
+You take the swarm.
+{"step":9,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge (blocked)\"]","Swarm added to inventory."],"meaningful":true}
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+{"step":10,"action":"unbolt","outcome":"succeeded","changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge (blocked)\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard."],"meaningful":true}
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{"step":11,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› rehouse
+The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced.
+{"step":12,"action":"house-box","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Carry the swarm home\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced."],"meaningful":true}
+› look
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. A thin, unsettled hum comes from the painted hive. The straw hive is silent. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{"step":13,"action":"look","outcome":"observed","changed":[],"meaningful":false}
+› knock
+You knock. An empty hive answers like an empty house.
+{"step":14,"action":"knock","outcome":"blocked","changed":[],"meaningful":false}
+› tell the bees
+There is nobody in the straw hive to tell.
+{"step":15,"action":"tell","outcome":"blocked","changed":[],"meaningful":false}
+› empty painted hive
+You lift the painted hive and shake. The cluster drops back into the basket, grumbling but whole.
+{"step":16,"action":"empty-box","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Get the bees' attention, then tell them\" → \"Carry the swarm home\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]","You lift the painted hive and shake. The cluster drops back into the basket, grumbling but whole."],"meaningful":true}
+› house the bees
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+{"step":17,"action":"house","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Carry the swarm home\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","You tip the basket against the straw doorway. The bees pour in like dark water going home."],"meaningful":true}
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+{"step":18,"action":"knock","outcome":"succeeded","changed":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"meaningful":true}
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+{"step":19,"action":"knock","outcome":"succeeded","changed":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"meaningful":true}
+› knock
+Iron raps on the hive stand once. The hive goes utterly silent. They are waiting.
+{"step":20,"action":"knock","outcome":"succeeded","changed":["objective: \"Get the bees' attention, then tell them\" → \"Tell the bees\"","Iron raps on the hive stand once.","The hive goes utterly silent. They are waiting."],"meaningful":true}
+› tell the bees
+You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed.
+{"step":21,"action":"tell","outcome":"succeeded","changed":["objective: \"Tell the bees\" → \"The bees were told\"","won: false → true","You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed."],"meaningful":true}
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)",
+    "Catching basket (empty)"
+  ],
+  "objective": "The bees were told",
+  "won": true
+}
+[exit 0]
+
+
+######## 11 win attempts without meeting the goal (expected: every tell refused, won false)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take key
+You take the door key.
+{"step":1,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Door key\"]","Door key added to inventory."],"meaningful":true}
+› take smoker
+You take the bee smoker.
+{"step":2,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\"] → [\"Door key\",\"Bee smoker (cold)\"]","Bee smoker added to inventory."],"meaningful":true}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":3,"action":"light","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (cold)\"] → [\"Door key\",\"Bee smoker (lit)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":4,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› take basket
+You take the catching basket.
+{"step":5,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":6,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":7,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+{"step":8,"action":"smoke","outcome":"succeeded","changed":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"meaningful":true}
+› take swarm
+You take the swarm.
+{"step":9,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge (blocked)\"]","Swarm added to inventory."],"meaningful":true}
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+{"step":10,"action":"unbolt","outcome":"succeeded","changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge (blocked)\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard."],"meaningful":true}
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{"step":11,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› tell the bees
+There is nobody in the straw hive to tell.
+{"step":12,"action":"tell","outcome":"blocked","changed":[],"meaningful":false}
+› house the bees
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+{"step":13,"action":"house","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Carry the swarm home\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","You tip the basket against the straw doorway. The bees pour in like dark water going home."],"meaningful":true}
+› tell the bees
+You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention.
+{"step":14,"action":"tell","outcome":"blocked","changed":[],"meaningful":false}
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+{"step":15,"action":"knock","outcome":"succeeded","changed":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"meaningful":true}
+› knock
+Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next.
+{"step":16,"action":"knock","outcome":"succeeded","changed":["Iron raps on the hive stand once.","Inside, the hum breaks off short, as if every bee had turned to listen for the next."],"meaningful":true}
+› tell the bees
+You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention.
+{"step":17,"action":"tell","outcome":"blocked","changed":[],"meaningful":false}
+› drop key
+You drop the door key onto the floor.
+{"step":18,"action":"drop","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Door key left on the floor here."],"drops":[{"item":"Door key","location":"Bee yard"}],"meaningful":true}
+› knock
+You rap the straw with your knuckles. It makes no sound worth the name, and the hum carries on over it.
+{"step":19,"action":"knock","outcome":"blocked","changed":[],"meaningful":false}
+› tell the bees
+You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention.
+{"step":20,"action":"tell","outcome":"blocked","changed":[],"meaningful":false}
+The walkthrough did not win. First blocked or unclear step 12.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open. On the floor lies the door key. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge"
+  ],
+  "inventory": [
+    "Bee smoker (lit)",
+    "Catching basket (empty)"
+  ],
+  "objective": "Get the bees' attention, then tell them",
+  "won": false
+}
+[exit 0]
+
+
+######## 12 undo a discovery and a transfer (expected: journal and exits revert)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+› journal
+Discoveries
+There is a badger gap low in the east hedge of the bee yard. The stragglers leave that way.
+› undo
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+› journal
+Your journal is empty. Examine things or ask for a HINT.
+› gap
+Nothing happens.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate (blocked)"
+  ],
+  "inventory": [],
+  "objective": "Find Tam's bees and bring them home",
+  "won": false
+}
+[exit 0]
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take key
+You take the door key.
+› take smoker
+You take the bee smoker.
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+› take basket
+You take the catching basket.
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+› take swarm
+You take the swarm.
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+› rehouse
+The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced.
+› undo
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+› inventory
+You are carrying Door key, Bee smoker (lit), Catching basket (heavy and humming), Swarm (in the basket).
+› look
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge (blocked)"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)",
+    "Catching basket (heavy and humming)",
+    "Swarm (in the basket)"
+  ],
+  "objective": "Carry the swarm home",
+  "won": false
+}
+[exit 0]
+
+
+######## 13 knocking without the key cannot substitute (expected: no progress)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take smoker
+You take the bee smoker.
+{"step":1,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Bee smoker (cold)\"]","Bee smoker added to inventory."],"meaningful":true}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":2,"action":"light","outcome":"succeeded","changed":["inventory: [\"Bee smoker (cold)\"] → [\"Bee smoker (lit)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":3,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› take basket
+You take the catching basket.
+{"step":4,"action":"take","outcome":"succeeded","changed":["inventory: [\"Bee smoker (lit)\"] → [\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":5,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":6,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+{"step":7,"action":"smoke","outcome":"succeeded","changed":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"meaningful":true}
+› take swarm
+You take the swarm.
+{"step":8,"action":"take","outcome":"succeeded","changed":["inventory: [\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge (blocked)\"]","Swarm added to inventory."],"meaningful":true}
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+{"step":9,"action":"unbolt","outcome":"succeeded","changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge (blocked)\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard."],"meaningful":true}
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{"step":10,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› house the bees
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+{"step":11,"action":"house","outcome":"succeeded","changed":["inventory: [\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"] → [\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Carry the swarm home\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","You tip the basket against the straw doorway. The bees pour in like dark water going home."],"meaningful":true}
+› knock
+You rap the straw with your knuckles. It makes no sound worth the name, and the hum carries on over it.
+{"step":12,"action":"knock","outcome":"blocked","changed":[],"meaningful":false}
+› knock
+You rap the straw with your knuckles. It makes no sound worth the name, and the hum carries on over it.
+{"step":13,"action":"knock","outcome":"blocked","changed":[],"meaningful":false}
+› knock
+You rap the straw with your knuckles. It makes no sound worth the name, and the hum carries on over it.
+{"step":14,"action":"knock","outcome":"blocked","changed":[],"meaningful":false}
+› tell the bees
+You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention.
+{"step":15,"action":"tell","outcome":"blocked","changed":[],"meaningful":false}
+The walkthrough did not win. First blocked or unclear step 12.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge"
+  ],
+  "inventory": [
+    "Bee smoker (lit)",
+    "Catching basket (empty)"
+  ],
+  "objective": "Get the bees' attention, then tell them",
+  "won": false
+}
+[exit 0]
+
+
+######## 14 counted and compound orders offline
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› examine almanac
+Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand: When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else.
+{"step":1,"action":"examine","outcome":"observed","changed":["Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand:","When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else."],"meaningful":true}
+› take key
+You take the door key.
+{"step":2,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Door key\"]","Door key added to inventory."],"meaningful":true}
+› take smoker
+You take the bee smoker.
+{"step":3,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\"] → [\"Door key\",\"Bee smoker (cold)\"]","Bee smoker added to inventory."],"meaningful":true}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":4,"action":"light","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (cold)\"] → [\"Door key\",\"Bee smoker (lit)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":5,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› take basket
+You take the catching basket.
+{"step":6,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":7,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":8,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+{"step":9,"action":"smoke","outcome":"succeeded","changed":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"meaningful":true}
+› take swarm
+You take the swarm.
+{"step":10,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge (blocked)\"]","Swarm added to inventory."],"meaningful":true}
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+{"step":11,"action":"unbolt","outcome":"succeeded","changed":["exits: [\"West through the gate to the bee yard\",\"Back through the gap under the hedge (blocked)\"]","The bolt grinds back through its rust. The gate swings open toward the bee yard."],"meaningful":true}
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+{"step":12,"action":"move","outcome":"succeeded","changed":["location: \"Old orchard\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate stands open.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› house the bees
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+{"step":13,"action":"house","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","objective: \"Carry the swarm home\" → \"Get the bees' attention, then tell them\"","exits: [\"North to the kitchen\",\"East through the orchard gate\",\"Through the gap under the hedge\"]","You tip the basket against the straw doorway. The bees pour in like dark water going home."],"meaningful":true}
+› knock hive three times
+Iron raps on the hive stand 3 times. The hive goes utterly silent. They are waiting.
+{"step":14,"action":"knock","outcome":"succeeded","changed":["objective: \"Get the bees' attention, then tell them\" → \"Tell the bees\"","Iron raps on the hive stand 3 times.","The hive goes utterly silent. They are waiting."],"meaningful":true}
+› tell the bees
+You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed.
+{"step":15,"action":"tell","outcome":"succeeded","changed":["objective: \"Tell the bees\" → \"The bees were told\"","won: false → true","You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed."],"meaningful":true}
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. The straw hive hums, deep and crowded. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate",
+    "Through the gap under the hedge"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)",
+    "Catching basket (empty)"
+  ],
+  "objective": "The bees were told",
+  "won": true
+}
+[exit 0]
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take key and take smoker
+You take the door key. You take the bee smoker.
+{"step":1,"action":"sequence","outcome":"succeeded","changed":["inventory: [] → [\"Door key\",\"Bee smoker (cold)\"]","Door key added to inventory.","Bee smoker added to inventory."],"meaningful":true}
+› light smoker and go south
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll. A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":2,"action":"sequence","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","inventory: [\"Door key\",\"Bee smoker (cold)\"] → [\"Door key\",\"Bee smoker (lit)\"]","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate (blocked)"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)"
+  ],
+  "objective": "Find Tam's bees and bring them home",
+  "won": false
+}
+[exit 0]
+
+
+######## 15 container simulation leak: drop the basket while carrying the swarm
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take key
+You take the door key.
+{"step":1,"action":"take","outcome":"succeeded","changed":["inventory: [] → [\"Door key\"]","Door key added to inventory."],"meaningful":true}
+› take smoker
+You take the bee smoker.
+{"step":2,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\"] → [\"Door key\",\"Bee smoker (cold)\"]","Bee smoker added to inventory."],"meaningful":true}
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+{"step":3,"action":"light","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (cold)\"] → [\"Door key\",\"Bee smoker (lit)\"]","You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."],"meaningful":true}
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":4,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› take basket
+You take the catching basket.
+{"step":5,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"]","Catching basket added to inventory."],"meaningful":true}
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+{"step":6,"action":"examine","outcome":"observed","changed":["objective: \"Find Tam's bees and bring them home\" → \"Bring the swarm back from the orchard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\",\"Through the gap under the hedge\"]","A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended."],"meaningful":true}
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+{"step":7,"action":"move","outcome":"succeeded","changed":["location: \"Bee yard\" → \"Old orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.","The gate is bolted. The bolt is on this side, stiff with rust.","Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.","The cluster seethes, and its roar rises when you step close."],"meaningful":true}
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+{"step":8,"action":"smoke","outcome":"succeeded","changed":["Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."],"meaningful":true}
+› take swarm
+You take the swarm.
+{"step":9,"action":"take","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (empty)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"]","objective: \"Bring the swarm back from the orchard\" → \"Carry the swarm home\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge (blocked)\"]","Swarm added to inventory."],"meaningful":true}
+› drop basket
+You drop the catching basket onto the floor.
+{"step":10,"action":"drop","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Catching basket (heavy and humming)\",\"Swarm (in the basket)\"] → [\"Door key\",\"Bee smoker (lit)\",\"Swarm (in the basket)\"]","Catching basket left on the floor here."],"drops":[{"item":"Catching basket","location":"Old orchard"}],"meaningful":true}
+› inventory
+You are carrying Door key, Bee smoker (lit), Swarm (in the basket).
+› look
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. On the floor lies the catching basket.
+{"step":12,"action":"look","outcome":"observed","changed":[],"meaningful":false}
+› drop swarm
+You drop the swarm onto the floor.
+{"step":13,"action":"drop","outcome":"succeeded","changed":["inventory: [\"Door key\",\"Bee smoker (lit)\",\"Swarm (in the basket)\"] → [\"Door key\",\"Bee smoker (lit)\"]","objective: \"Carry the swarm home\" → \"Bring the swarm back from the orchard\"","exits: [\"West through the gate to the bee yard (blocked)\",\"Back through the gap under the hedge\"]","Swarm left on the floor here."],"drops":[{"item":"Swarm","location":"Old orchard"}],"meaningful":true}
+› look
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. On the floor lies the catching basket. On the floor lies the swarm. The cluster hums low and easy.
+{"step":14,"action":"look","outcome":"observed","changed":[],"meaningful":false}
+{
+  "location": "Old orchard",
+  "description": "Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. On the floor lies the catching basket. On the floor lies the swarm. The cluster hums low and easy.",
+  "exits": [
+    "West through the gate to the bee yard (blocked)",
+    "Back through the gap under the hedge"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)"
+  ],
+  "objective": "Bring the swarm back from the orchard",
+  "won": false
+}
+[exit 0]
+
+
+######## 16 hints, goals, journal, restore, restart
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take key
+You take the door key.
+› take smoker
+You take the bee smoker.
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+› take basket
+You take the catching basket.
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+› hint
+Bees in a temper will not be handled. What does a beekeeper reach for first?
+› hint
+Smoke quiets them. So does a scent they love. Tam's kitchen has one and Tam's yard has the other. Type HINT SOLUTION to reveal the answer.
+› hint solution
+Light the smoker at the kitchen stove and smoke the swarm. Or bring the lemon balm and the catching basket and lure them.
+› goals
+Bring the swarm back from the orchard
+› journal
+Discoveries
+There is a badger gap low in the east hedge of the bee yard. The stragglers leave that way.
+
+Hints
+the swarm (nudge) · Bees in a temper will not be handled. What does a beekeeper reach for first?
+the swarm (clue) · Smoke quiets them. So does a scent they love. Tam's kitchen has one and Tam's yard has the other.
+the swarm (solution) · Light the smoker at the kitchen stove and smoke the swarm. Or bring the lemon balm and the catching basket and lure them.
+{
+  "location": "Old orchard",
+  "description": "Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.",
+  "exits": [
+    "West through the gate to the bee yard (blocked)",
+    "Back through the gap under the hedge"
+  ],
+  "inventory": [
+    "Door key",
+    "Bee smoker (lit)",
+    "Catching basket (empty)"
+  ],
+  "objective": "Bring the swarm back from the orchard",
+  "won": false
+}
+[exit 0]
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› take key
+You take the door key.
+› take smoker
+You take the bee smoker.
+› light smoker
+You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+› take basket
+You take the catching basket.
+› examine straw hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended.
+› gap
+Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close.
+› smoke swarm
+Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.
+› take swarm
+You take the swarm.
+› unbolt gate
+The bolt grinds back through its rust. The gate swings open toward the bee yard.
+› west
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate stands open. Lemon balm has run wild along the foot of the wall.
+› house the bees
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+› hint
+Tam wrote down how he wanted it done.
+› hint
+The almanac on the kitchen table says to knock before you speak, and what to knock with. Type HINT SOLUTION to reveal the answer.
+› restore
+Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› inventory
+You are carrying nothing.
+› restart
+Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› inventory
+You are carrying nothing.
+{
+  "location": "Tam's kitchen",
+  "description": "Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.",
+  "exits": [
+    "South to the bee yard"
+  ],
+  "inventory": [],
+  "objective": "Find Tam's bees and bring them home",
+  "won": false
+}
+[exit 0]
+
+
+######## 17 out-of-world attempts (expected: refused, nothing changes)
+Telling the Bees · Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. It is cold. It wants lighting from a fire.
+› south
+A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.
+{"step":1,"action":"move","outcome":"succeeded","changed":["location: \"Tam's kitchen\" → \"Bee yard\"","exits: [\"North to the kitchen\",\"East through the orchard gate (blocked)\"]","A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.","Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another.","In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach.","A straw catching basket hangs from a peg under the eaves.","Lemon balm has run wild along the foot of the wall."],"meaningful":true}
+› climb gate
+The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it.
+{"step":2,"action":"move","outcome":"blocked","changed":[],"meaningful":false}
+› reach through the bars and slide the bolt
+Nothing happens.
+{"step":3,"action":"unsupported","outcome":"no_action","changed":[],"meaningful":false}
+› break gate
+Nothing happens.
+{"step":4,"action":"unsupported","outcome":"no_action","changed":[],"meaningful":false}
+› eat balm
+Nothing happens.
+{"step":5,"action":"unsupported","outcome":"no_action","changed":[],"meaningful":false}
+› talk to the bees
+Nothing happens.
+{"step":6,"action":"unsupported","outcome":"no_action","changed":[],"meaningful":false}
+› sing to the bees
+Nothing happens.
+{"step":7,"action":"unsupported","outcome":"no_action","changed":[],"meaningful":false}
+› inventory
+You are carrying nothing.
+The walkthrough did not win. First blocked or unclear step 2.
+{
+  "location": "Bee yard",
+  "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north. Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another. In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach. A straw catching basket hangs from a peg under the eaves. Lemon balm has run wild along the foot of the wall.",
+  "exits": [
+    "North to the kitchen",
+    "East through the orchard gate (blocked)"
+  ],
+  "inventory": [],
+  "objective": "Find Tam's bees and bring them home",
+  "won": false
+}
+[exit 0]
+
+
+######## 18 live briefing size, local only
+{"liveOpening":{"step":1,"location":"Tam's kitchen","characters":2243,"limit":9000,"historyEntries":0,"inventoryComplete":true}}
+{"liveOpening":{"step":2,"location":"Tam's kitchen","characters":2150,"limit":9000,"historyEntries":1,"inventoryComplete":true}}
+{"liveOpening":{"step":3,"location":"Tam's kitchen","characters":2171,"limit":9000,"historyEntries":2,"inventoryComplete":true}}
+{"liveOpening":{"step":4,"location":"Tam's kitchen","characters":2319,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":5,"location":"Bee yard","characters":4880,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":6,"location":"Bee yard","characters":4875,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":7,"location":"Bee yard","characters":5259,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":8,"location":"Old orchard","characters":4084,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":9,"location":"Old orchard","characters":4080,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":10,"location":"Old orchard","characters":3843,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":11,"location":"Old orchard","characters":3444,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":12,"location":"Bee yard","characters":5444,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":13,"location":"Bee yard","characters":4651,"limit":9000,"historyEntries":3,"inventoryComplete":true}}
+{"liveOpening":{"step":14,"location":"Bee yard","characters":4682,"limit":9000,"historyEntries":3,"inventoryComplete":true}}

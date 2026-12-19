@@ -81,7 +81,7 @@ test("tool vocabulary exposes current targets and leaves future clues private", 
   assert.ok(targets(requests[0]).includes("east"));
   assert.ok(!targets(requests[0]).includes("box"));
   assert.ok(targets(requests[1]).includes("box"));
-  assert.match(evidence(requests[1]).briefing.locationDescription, /Location: Platform/);
+  assert.match(evidence(requests[1]).briefing.currentLocationFacts, /Location: Platform/);
   for (const request of requests) {
     assert.equal(request.generationConfig.thinkingConfig.thinkingLevel, "LOW");
     assert.doesNotMatch(JSON.stringify(request.contents), /One fare\. Two rings\.|"requires"|"effect"|"limit"/);
@@ -155,7 +155,7 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
   assert.match(shaft.reply, /bars/i);
   assert.equal(shaft.state.location, start.location);
   await run(start, "inspect the roof", { kind: "question", topic: "general" });
-  assert.match(calls[0].prompt.briefing.locationDescription, /roof/);
+  assert.match(calls[0].prompt.briefing.currentLocationFacts, /roof/);
   assert.equal(calls[0].prompt.outcome, "no_action");
   let state = start;
   for (const command of ["take notebook", "take lamp", "light lamp", "east"]) {
@@ -397,7 +397,7 @@ test("three long exchanges cannot crowd out the next command, posture or require
   for (const { prompt, wire } of calls) {
     assert.equal(prompt.text, text);
     assert.ok(prompt.recent.length < 3 && wire.length <= 9000);
-    assert.match(prompt.briefing.locationDescription, /sitting|seated/i);
+    assert.match(prompt.briefing.currentLocationFacts, /sitting|seated/i);
   }
   assert.equal(history.length, 3);
   await run(turn.state, "look", { kind: "action", verb: "look" }, { history });
@@ -420,7 +420,7 @@ test("each location fits even after every discovery and a long command", async (
   ];
   for (const route of routes) {
     const state = await setup(route);
-    state.clues = story.objects.filter((o) => o.fact || o.clue).map((o) => o.id);
+    state.clues = story.objects.filter((o) => o.discovery).map((o) => o.id);
     const input = briefing(story, state);
     input.pending = input.actions.map((a) => ({ kind: "action", verb: a.id, target: a.target }));
     serializePrompt({ text, briefing: interpretationBriefing(input) }, []);

@@ -1,0 +1,37 @@
+
+
+######## 1 delivered file: two objects share the word hive (expected: a question, or the painted hive)
+› examine new hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been 
+› examine painted hive
+A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been 
+› examine box
+A wooden box hive in fresh white paint. Tam built it last spring. Nothing has ever lived in it, and it smells of paint and nothing else.
+
+
+######## 2 variant A, shared word and shared verb (expected: the swarm goes into the painted hive)
+› put swarm in painted hive
+You cannot do that there.
+
+
+######## 3 variant B, unique object words, shared verb, first interaction's target (expected: into the straw hive)
+› put swarm in straw hive
+You tip the basket against the straw doorway. The bees pour in like dark water going home.
+
+
+######## 4 variant B, unique object words, shared verb, second interaction's target (expected: into the painted box)
+› put swarm in painted box
+You cannot do that there.
+
+
+######## 5 variant B, the second interaction's own alias (expected: into the painted box)
+› rehouse swarm in painted box
+The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced.
+
+
+######## 6 a shipped game: The Hollow That Answers, vault holds 'Stone slab' and a sunstone with alias 'stone' (expected: the slab cannot be taken)
+The slab answers in tune. The iron claws fold away and the sunstone shines free. The stonewings wheel back to the roost. You hear them settling in the passage.
+› take stone slab
+You take the sunstone.
+› inventory
+You are carrying Brass lamp (lit, 9/16 fuel), Sunstone (glowing, lights the way).

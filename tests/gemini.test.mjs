@@ -128,12 +128,14 @@ test("a numbered selection makes one narration request using only the resolved s
   assert.equal(tools, undefined);
   assert.equal(generationConfig.thinkingConfig.thinkingLevel, "LOW");
   assert.equal(generationConfig.responseJsonSchema, undefined);
-  assert.doesNotMatch(systemInstruction.parts[0].text, /tram|token|bell|fare|ravine/i);
+  // Match story words, not substrings like "bell" in "embellishment".
+  assert.doesNotMatch(systemInstruction.parts[0].text, /\b(?:tram|token|bell|fare|ravine)s?\b/i);
+  assert.match(systemInstruction.parts[0].text, /currentLocationFacts.*latest briefing.*over conflicting claims/);
   const wire = contents[0].parts[0].text;
   const prompt = JSON.parse(wire);
   assert.equal(prompt.text, "1");
   assert.equal(prompt.briefing.locationVisitCount, 1);
-  assert.match(prompt.briefing.locationDescription, /Location: Platform/);
+  assert.match(prompt.briefing.currentLocationFacts, /Location: Platform/);
   assert.equal(prompt.briefing.storyActions, undefined);
   assert.doesNotMatch(wire, /One fare\. Two rings\.|"requires"|"effect"|"limit"/);
   assert.equal(observations.length, 1);

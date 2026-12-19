@@ -66,7 +66,11 @@ type Turn = Resolution & {
 // Only critical warnings need exact delivery. The GM tells the rest in context.
 function report(turn: Turn, line: string) {
   const { warnings = [], invitation } = turn;
-  for (const warning of warnings) line = line.replaceAll(warning, '');
+  for (const warning of warnings) {
+    // Moving a warning to the end must leave every authored quotation intact.
+    const without = line.replaceAll(warning, '');
+    if ((turn.steps ?? [turn]).every(({ literal }) => !literal || without.includes(literal))) line = without;
+  }
   return [line.trim(), ...warnings].filter(Boolean).join(' ') + invitation;
 }
 
@@ -397,8 +401,8 @@ export async function play(
   changed.push(...(turn.notices ?? []));
   if (meaningful) changed.push(...turn.observations);
   if (turn.state.clues.length > state.clues.length) {
-    const evidence = turn.discovery?.observation ?? turn.literal;
-    if (evidence) changed.push(evidence);
+    if (turn.discovery) changed.push(turn.discovery.observation);
+    if (turn.literal) changed.push(turn.literal);
   }
   if (steps)
     for (const step of steps) {

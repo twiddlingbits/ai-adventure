@@ -123,7 +123,7 @@ The gate is a fixed object in the dunes. It begins shut. The name can change wit
 }
 ```
 
-Keep “a gate rattles” in the location description. Put “the bolt holds it shut” in a conditional detail. Otherwise the player may stand in front of an open gate and read that it is still bolted.
+Keep “a gate rattles” in the location description. Use a conditional detail to name the object and its current state, such as “A rusty bolt holds the gate shut” or “The gate stands open to the south.” Otherwise the player may stand in front of an open gate and read that it is still bolted.
 
 ### 3. Connect an action to a consequence
 
@@ -179,7 +179,7 @@ A lamp burning is an ordinary observation. An echo that answers with two short n
 }
 ```
 
-For an inscription whose **words** matter, use `{"type":"discover","literal":"One fare. Two rings."}` as the effect. If examining an object is enough, put `"clue": "One fare. Two rings."` on the object instead. Don't put the answer in the object's name, aliases or public description. The engine can protect a secret only if the author keeps it out of the opening scene.
+For an inscription whose **words** matter, use `{"type":"discover","literal":"One fare. Two rings."}` as the effect. If examining an object is enough, put `"discovery": {"text": "One fare. Two rings.", "verbatim": true}` on the object instead. Don't put the answer in the object's name, aliases or public description. The engine can protect a secret only if the author keeps it out of the opening scene.
 
 ## When the first action reveals the next
 

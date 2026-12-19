@@ -2,6 +2,8 @@
 
 Accepted. This replaces the temporary comparison and rollback arrangement in [007](007-callable-tools.md). The owner chose callable tools for continued development after the [paired trials](../build-plans/03c1-callable-tools/RESULTS.md). This decision authorizes no public release.
 
+**3E.2 amendment.** [Decision 013](013-author-testing.md) replaces the instruction below to retain the offline English interpreter. The live callable path and exact local shortcuts remain.
+
 The earlier model had to plan an entire command before it could see new exits. Allowing one operation at a time improved correct outcomes from 52 to 61 in 62 paired trials. Maintaining both live paths would double the places where we teach the model new mechanics and risk testing the wrong path. Recover the old experiment from Git if needed.
 
 - Gemini receives the whole instruction and chooses whether to ask for facts, attempt one operation or respond. Keep the scripted interpreter for offline testing. Never parse free-form live requests with it.

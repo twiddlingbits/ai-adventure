@@ -76,7 +76,7 @@ test("Responses tools keep a sealed jewel private and refresh targets after open
   assert.doesNotMatch(JSON.stringify(requests[0]), /ruby|facets/i);
   assert.ok(targets(requests[1]).includes("ruby"));
   assert.equal(toolResult(requests[1], "c1").outcome, "succeeded");
-  assert.match(toolResult(requests[1], "c1").briefing.locationDescription, /ruby/i);
+  assert.match(toolResult(requests[1], "c1").briefing.currentLocationFacts, /ruby/i);
   assert.equal(toolResult(requests[2], "c2").briefing.carrying, "Ruby");
 });
 
@@ -236,7 +236,7 @@ test("a short follow-up carries the latest exchange even when older history is t
 
 test("follow-up evals flag a generic reply even when no game state changes", async () => {
   const { cases } = await import("../scripts/tool-cases.mjs");
-  const samples = (await cases()).filter(sample => sample.coversTopic);
+  const samples = (await cases()).filter(sample => sample.id.startsWith("followup-") && sample.coversTopic);
   assert.equal(samples.length, 3);
   for (const sample of samples) {
     assert.equal(sample.correct({ state: initialState(sample.adventure) }), true);
@@ -253,5 +253,33 @@ test("invalid final prose makes a partially completed order visibly interrupted"
     assert.equal(turn.state.positions.ruby.kind, "inside");
     assert.match(turn.reply, /ruby.*interrupt/i);
     assert.deepEqual(counts(), [2, 1]);
+  }
+});
+
+test("current facts outrank stale narration in the live request and the eval rejects stale answers", async () => {
+  const { cases } = await import("../scripts/tool-cases.mjs");
+  const trials = (await cases()).filter(sample => sample.id.startsWith("facts-"));
+  assert.equal(trials.length, 4);
+  for (const sample of trials) {
+    const expected = sample.id.split("-").at(-1);
+    const stale = { blue: "yellow", yellow: "blue", open: "shut", shut: "open" }[expected];
+    assert.equal(sample.coversTopic(stale), false);
+    assert.equal(sample.coversTopic(expected + " or " + stale), false);
+    assert.equal(sample.coversTopic(expected), true);
+    const gm = callable({
+      model, history: sample.history, reserve: async () => {},
+      direct: async body => {
+        const { instructions, input } = JSON.parse(body);
+        const { briefing, recent } = JSON.parse(input[0].content);
+        assert.match(instructions, /currentLocationFacts.*latest briefing.*over conflicting claims/);
+        assert.match(briefing.currentLocationFacts, new RegExp("\\b" + expected + "\\b"));
+        assert.deepEqual(recent, sample.history);
+        assert.match(recent[0].reply, new RegExp(stale));
+        return completed(text(expected));
+      },
+    });
+    const result = await play(sample.adventure, sample.state, sample.text, gm);
+    assert.ok(sample.correct(result));
+    assert.ok(sample.coversTopic(result.reply));
   }
 });

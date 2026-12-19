@@ -2,7 +2,7 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · Classic is playable locally through [Step 3E.1](docs/build-plans/03e1-classic-readiness/RESULTS.md). Newcomer playtesting is pending before Adaptive. [Callable tools](docs/decisions/009-live-tools.md) are the sole live path. Terra is the live default. Nothing has been publicly released.
+**Current status** · Classic is playable locally through [Step 3E.1](docs/build-plans/03e1-classic-readiness/RESULTS.md). [Step 3E.2](docs/build-plans/03e2-classic-simplification/PLAN.md) is planned before Adaptive. Newcomer playtesting is pending. [Callable tools](docs/decisions/009-live-tools.md) are the sole live path. Terra is the live default. Nothing has been publicly released.
 
 The offline picker offers *The Hollow That Answers*, *The Last Tram*, *The Toll Bridge*, *The Customs Shed* and *The Night Ferry*. Live play adds *The Kite Line*. A seventh adventure, [One Night at the Cat Cinema](adventures/test/cat-cinema/adventure.json), tests the author guide through the local runner and evaluations.
 

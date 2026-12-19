@@ -5,7 +5,7 @@
       "text": "Take the brass token",
       "modelRequests": 2,
       "briefing": {
-        "locationDescription": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
+        "currentLocationFacts": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
         "carrying": "nothing",
         "storyActions": [
           {
@@ -99,7 +99,7 @@
       "text": "Read the lettering on the box",
       "modelRequests": 2,
       "briefing": {
-        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
         "carrying": "Brass token",
         "storyActions": [
           {
@@ -129,15 +129,18 @@
         "output": {
           "outcome": "observed",
           "observations": [
-            "A tiny tram emblem is stamped above the round brass slot. Below it, an inscription reads:"
+            "An inscription sits below the round brass slot."
           ],
+          "discovery": {
+            "observation": "A tiny tram emblem is stamped above the slot on the signal box."
+          },
           "literal": "One fare. Two rings.",
           "facts": {
             "changed": []
           }
         }
       },
-      "reply": "A tiny tram emblem is stamped above the slot. Below it, the inscription reads: “One fare. Two rings.”",
+      "reply": "The lettering below the slot reads: “One fare. Two rings.” A tiny tram emblem is stamped above the slot.",
       "tool": {
         "name": "attempt_action",
         "parameters": {
@@ -189,12 +192,26 @@
       "text": "Put my token in the slot",
       "modelRequests": 2,
       "briefing": {
-        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
         "carrying": "Brass token",
         "storyActions": [
           {
             "id": "insert",
-            "preconditionsMet": true
+            "preconditionsMet": true,
+            "aliases": [
+              "pay",
+              "insert",
+              "deposit",
+              "feed",
+              "slot",
+              "slide",
+              "put",
+              "slip"
+            ],
+            "label": "pay",
+            "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
+            "target": "box",
+            "argument": "item"
           },
           {
             "id": "ring",
@@ -229,7 +246,7 @@
           }
         }
       },
-      "reply": "The token slips into the slot and drops out of reach. Beside the box, the bell mechanism clicks free.",
+      "reply": "The brass token slips into the slot and drops out of reach. The bell mechanism clicks free.",
       "tool": {
         "name": "attempt_action",
         "parameters": {
@@ -281,7 +298,7 @@
       "text": "Ring the bell",
       "modelRequests": 2,
       "briefing": {
-        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
+        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
         "carrying": "nothing",
         "storyActions": [
           {
@@ -370,7 +387,7 @@
       "text": "Ring it again",
       "modelRequests": 2,
       "briefing": {
-        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
+        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
         "carrying": "nothing",
         "storyActions": [
           {
@@ -411,7 +428,7 @@
           }
         }
       },
-      "reply": "The bell rings once more. The tram glides across to the platform and opens its doors.",
+      "reply": "The bell rings once more. The tram glides up to the platform and opens its doors.",
       "tool": {
         "name": "attempt_action",
         "parameters": {
@@ -461,7 +478,7 @@
       "text": "Board the tram",
       "modelRequests": 2,
       "briefing": {
-        "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
         "carrying": "nothing",
         "storyActions": [
           {
@@ -501,7 +518,7 @@
           }
         }
       },
-      "reply": "You step aboard. The doors fold shut, and the tram carries you out over the ravine, toward home. Journey complete.",
+      "reply": "You step aboard, and the doors fold shut. The tram carries you out over the ravine toward home. Journey complete!",
       "tool": {
         "name": "attempt_action",
         "parameters": {

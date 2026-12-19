@@ -297,9 +297,9 @@ test("opening refreshes targets. A failed second operation preserves only the op
   const turn = await f.run(a, start.state, joined);
   const choices = f.requests.slice(0, 2).map((r) => r.tools[0].functionDeclarations[0].parameters.properties.target.enum);
   assert.deepEqual(choices, [["chest", "west"], ["chest", "ruby", "west"]]);
-  assert.match(result(f.requests[1]).briefing.locationDescription, /ruby/i);
+  assert.match(result(f.requests[1]).briefing.currentLocationFacts, /ruby/i);
   assert.equal(result(f.requests[2]).briefing.carrying, "Ruby");
-  assert.doesNotMatch(result(f.requests[2]).briefing.locationDescription, /ruby/i);
+  assert.doesNotMatch(result(f.requests[2]).briefing.currentLocationFacts, /ruby/i);
   const run = enter(a, start, joined, turn);
   const win = await play(a, run.state, "west", scriptedGM);
   assert.ok(win.state.won);
@@ -376,7 +376,7 @@ test("a visible obstacle without a route blocks the first step, including a forc
       const receipt = result(f.requests[1]);
       assert.equal(receipt.stop, "blocked");
       assert.equal(receipt.remaining.actions, 0);
-      assert.match(receipt.briefing.locationDescription, /rusty bolt/);
+      assert.match(receipt.briefing.currentLocationFacts, /rusty bolt/);
     }
   }
   await assert.rejects(fixture(action("move", "gate", { extra: "secret" })).run());

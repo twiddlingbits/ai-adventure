@@ -148,7 +148,7 @@
         "map"
       ],
       "examination": "The chart is folded to the size of a handkerchief.",
-      "clue": "A pencilled arrow marks service steps from the deck down to the landing."
+      "discovery": { "text": "A pencilled arrow marks service steps from the deck down to the landing.", "verbatim": true }
     },
     {
       "id": "bell",

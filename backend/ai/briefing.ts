@@ -25,7 +25,7 @@ function present(b: Briefing) {
     voice: b.voice,
     gameMasterName: b.gameMasterName,
     locationVisitCount: b.visit,
-    locationDescription: [`Location: ${location}.`, b.posture, description].filter(Boolean).join(" "),
+    currentLocationFacts: [`Location: ${location}.`, b.posture, description].filter(Boolean).join(" "),
     carrying: inventory.join(", ") || "nothing",
     exits,
     objective,

@@ -26,7 +26,7 @@
               "not": true
             }
           ],
-          "text": "A rusty bolt holds it shut."
+          "text": "A rusty bolt holds the gate shut."
         },
         {
           "if": [
@@ -34,7 +34,7 @@
               "switched": "gate"
             }
           ],
-          "text": "The way south is open."
+          "text": "The gate stands open to the south."
         }
       ],
       "routes": [

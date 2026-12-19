@@ -1,6 +1,7 @@
 import {
   acceptedItems,
   discoveryKey,
+  objectDiscoveries,
   validateAdventure,
   type Adventure,
   type AdventureObject,
@@ -484,7 +485,7 @@ function blocked(a: Adventure, s: GameState, action: Interaction) {
 export function discoveries(a: Adventure, s: GameState) {
   return s.clues.flatMap((key) => {
     const object = a.objects.find((o) => o.id === key);
-    if (object) return [object.fact, object.clue].filter((text): text is string => !!text);
+    if (object) return objectDiscoveries(object).map((entry) => entry.text);
     const effect = a.interactions.find((i) => discoveryKey(i.id) === key)?.effect;
     if (effect?.type !== 'discover') return [];
     return ['literal' in effect ? effect.literal : effect.observation];
@@ -766,7 +767,9 @@ export function resolve(
   function examine(object: AdventureObject) {
     if (!lit(a, s)) return answer('observed', status(a, s, object) ?? 'It is too dark to see any detail.');
     const cue = object.cue && !s.cues.includes(object.id) && details(a, s, [object.cue])[0];
-    const learned = (object.clue || object.fact) && !s.clues.includes(object.id);
+    const entries = objectDiscoveries(object);
+    const learned = entries.length > 0 && !s.clues.includes(object.id);
+    const observation = entries.filter((entry) => !entry.verbatim).map((entry) => entry.text).join(' ');
     const observations = [object.examination];
     const current = status(a, s, object);
     if (current) observations.push(current);
@@ -781,7 +784,10 @@ export function resolve(
         cues: cue ? [...s.cues, object.id] : s.cues,
         clues: learned ? [...s.clues, object.id] : s.clues,
       },
-      { literal: object.clue },
+      {
+        literal: entries.find((entry) => entry.verbatim)?.text,
+        ...(observation && { discovery: { observation } }),
+      },
     );
   }
 

@@ -1,0 +1,793 @@
+{
+  "formatVersion": 3,
+  "id": "telling-the-bees",
+  "contentVersion": 1,
+  "title": "Telling the Bees",
+  "duration": "5–10 min",
+  "mode": "Classic",
+  "gameMasterName": "Mrs. Pell",
+  "premise": "Old Tam Wray kept bees for sixty years and died in the night. Nobody told the bees. By morning his hive stood empty. Bring them home and break the news the way it has to be done.",
+  "voice": "A neighbour telling it over the garden wall: plain, dry, fond of the bees and unsentimental about death. Short sentences. Treat the old customs as ordinary good manners, never as magic. Let a silence do some of the work.",
+  "startingLocation": "kitchen",
+  "objectives": {
+    "start": "Find Tam's bees and bring them home",
+    "when": [
+      {
+        "if": [
+          {
+            "inside": "swarm",
+            "container": "hive"
+          },
+          {
+            "complete": "knocks"
+          }
+        ],
+        "text": "Tell the bees"
+      },
+      {
+        "if": [
+          {
+            "inside": "swarm",
+            "container": "hive"
+          }
+        ],
+        "text": "Get the bees' attention, then tell them"
+      },
+      {
+        "if": [
+          {
+            "inside": "swarm",
+            "container": "box"
+          }
+        ],
+        "text": "Get the bees' attention, then tell them"
+      },
+      {
+        "if": [
+          {
+            "held": "swarm"
+          }
+        ],
+        "text": "Carry the swarm home"
+      },
+      {
+        "if": [
+          {
+            "known": "hive"
+          }
+        ],
+        "text": "Bring the swarm back from the orchard"
+      }
+    ],
+    "won": "The bees were told"
+  },
+  "locations": [
+    {
+      "id": "kitchen",
+      "name": "Tam's kitchen",
+      "description": "Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south.",
+      "details": [],
+      "routes": [
+        {
+          "id": "south",
+          "to": "yard",
+          "label": "South to the bee yard",
+          "aliases": [
+            "south",
+            "s",
+            "yard",
+            "bee yard",
+            "outside"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yard",
+      "name": "Bee yard",
+      "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.",
+      "details": [
+        {
+          "if": [
+            {
+              "inside": "swarm",
+              "container": "hive"
+            }
+          ],
+          "text": "The straw hive hums, deep and crowded."
+        },
+        {
+          "if": [
+            {
+              "inside": "swarm",
+              "container": "box"
+            }
+          ],
+          "text": "A thin, unsettled hum comes from the painted hive. The straw hive is silent."
+        },
+        {
+          "if": [
+            {
+              "inside": "swarm",
+              "container": "hive",
+              "not": true
+            },
+            {
+              "inside": "swarm",
+              "container": "box",
+              "not": true
+            }
+          ],
+          "text": "Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another."
+        },
+        {
+          "if": [
+            {
+              "switched": "gate",
+              "not": true
+            }
+          ],
+          "text": "In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach."
+        },
+        {
+          "if": [
+            {
+              "switched": "gate"
+            }
+          ],
+          "text": "In the east wall the orchard gate stands open."
+        }
+      ],
+      "routes": [
+        {
+          "id": "north",
+          "to": "kitchen",
+          "label": "North to the kitchen",
+          "aliases": [
+            "north",
+            "n",
+            "kitchen",
+            "inside"
+          ]
+        },
+        {
+          "id": "east",
+          "to": "orchard",
+          "label": "East through the orchard gate",
+          "aliases": [
+            "east",
+            "e",
+            "gate",
+            "orchard gate"
+          ],
+          "requires": [
+            {
+              "if": {
+                "switched": "gate"
+              },
+              "otherwise": "The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."
+            }
+          ]
+        },
+        {
+          "id": "gap",
+          "to": "orchard",
+          "label": "Through the gap under the hedge",
+          "aliases": [
+            "gap",
+            "hedge",
+            "crawl",
+            "badger gap",
+            "through the hedge"
+          ],
+          "if": [
+            {
+              "known": "hive"
+            }
+          ],
+          "requires": [
+            {
+              "if": {
+                "held": "swarm",
+                "not": true
+              },
+              "otherwise": "The gap is barely wide enough for you. A basket full of bees would never fit through."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orchard",
+      "name": "Old orchard",
+      "description": "Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.",
+      "details": [
+        {
+          "if": [
+            {
+              "switched": "gate",
+              "not": true
+            }
+          ],
+          "text": "The gate is bolted. The bolt is on this side, stiff with rust."
+        },
+        {
+          "if": [
+            {
+              "switched": "gate"
+            }
+          ],
+          "text": "The gate stands open."
+        }
+      ],
+      "routes": [
+        {
+          "id": "west",
+          "to": "yard",
+          "label": "West through the gate to the bee yard",
+          "aliases": [
+            "west",
+            "w",
+            "gate",
+            "yard",
+            "bee yard"
+          ],
+          "requires": [
+            {
+              "if": {
+                "switched": "gate"
+              },
+              "otherwise": "The gate is bolted shut."
+            }
+          ]
+        },
+        {
+          "id": "gap",
+          "to": "yard",
+          "label": "Back through the gap under the hedge",
+          "aliases": [
+            "gap",
+            "hedge",
+            "crawl",
+            "through the hedge"
+          ],
+          "requires": [
+            {
+              "if": {
+                "held": "swarm",
+                "not": true
+              },
+              "otherwise": "The gap is barely wide enough for you. A basket full of bees would never fit through."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "almanac",
+      "name": "Tam's almanac",
+      "aliases": [
+        "almanac",
+        "book",
+        "table",
+        "page"
+      ],
+      "startingLocation": "kitchen",
+      "examination": "Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand:",
+      "clue": "When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else."
+    },
+    {
+      "id": "stove",
+      "name": "Stove",
+      "aliases": [
+        "embers",
+        "grate",
+        "fire",
+        "hob"
+      ],
+      "startingLocation": "kitchen",
+      "examination": "Black iron, still warm. Behind the grate a few embers glow, enough to light something from."
+    },
+    {
+      "id": "key",
+      "name": "Door key",
+      "aliases": [
+        "iron key",
+        "house key",
+        "key"
+      ],
+      "startingLocation": "kitchen",
+      "portable": true,
+      "initialDescription": "An iron door key hangs on a nail by the door.",
+      "examination": "A heavy iron key, worn bright where sixty years of thumbs have turned it."
+    },
+    {
+      "id": "smoker",
+      "name": "Bee smoker",
+      "aliases": [
+        "smoker",
+        "bellows"
+      ],
+      "startingLocation": "kitchen",
+      "portable": true,
+      "switch": false,
+      "initialDescription": "A bee smoker sits cold on the hob.",
+      "examination": "A tin can with a spout and a small leather bellows. It is packed with dry burlap.",
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "smoker"
+            }
+          ],
+          "text": "A thread of cool white smoke curls from the spout."
+        },
+        {
+          "text": "It is cold. It wants lighting from a fire."
+        }
+      ],
+      "inventory": [
+        {
+          "if": [
+            {
+              "switched": "smoker"
+            }
+          ],
+          "text": "lit"
+        },
+        {
+          "text": "cold"
+        }
+      ]
+    },
+    {
+      "id": "hive",
+      "name": "Straw hive",
+      "aliases": [
+        "hive",
+        "old hive",
+        "straw",
+        "doorway"
+      ],
+      "startingLocation": "yard",
+      "examination": "A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand.",
+      "fact": "Where the stragglers cross the east hedge, low down, the hawthorn has been pushed apart. It is a gap a badger made and Tam never mended."
+    },
+    {
+      "id": "box",
+      "name": "Painted hive",
+      "aliases": [
+        "hive",
+        "new hive",
+        "wooden hive",
+        "white hive",
+        "box"
+      ],
+      "startingLocation": "yard",
+      "examination": "A wooden box hive in fresh white paint. Tam built it last spring. Nothing has ever lived in it, and it smells of paint and nothing else."
+    },
+    {
+      "id": "basket",
+      "name": "Catching basket",
+      "aliases": [
+        "basket",
+        "swarm basket"
+      ],
+      "startingLocation": "yard",
+      "portable": true,
+      "initialDescription": "A straw catching basket hangs from a peg under the eaves.",
+      "examination": "A deep straw basket with a cloth to tie over the top. It is made for carrying a swarm.",
+      "inventory": [
+        {
+          "if": [
+            {
+              "held": "swarm"
+            }
+          ],
+          "text": "heavy and humming"
+        },
+        {
+          "text": "empty"
+        }
+      ]
+    },
+    {
+      "id": "balm",
+      "name": "Lemon balm",
+      "aliases": [
+        "balm",
+        "sprig",
+        "herb",
+        "leaves"
+      ],
+      "startingLocation": "yard",
+      "portable": true,
+      "initialDescription": "Lemon balm has run wild along the foot of the wall.",
+      "examination": "Soft green leaves. Crushed, they smell of lemon and honey. Bees have always loved it."
+    },
+    {
+      "id": "swarm",
+      "name": "Swarm",
+      "aliases": [
+        "bees",
+        "cluster",
+        "swarm of bees"
+      ],
+      "startingLocation": "orchard",
+      "portable": true,
+      "switch": false,
+      "initialDescription": "Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.",
+      "examination": "Ten thousand bees holding on to each other.",
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "swarm",
+              "not": true
+            }
+          ],
+          "text": "The cluster seethes, and its roar rises when you step close."
+        },
+        {
+          "text": "The cluster hums low and easy."
+        }
+      ],
+      "inventory": [
+        {
+          "text": "in the basket"
+        }
+      ],
+      "take": [
+        {
+          "if": {
+            "switched": "swarm"
+          },
+          "otherwise": "The cluster roars and bristles as you reach up. Ten thousand opinions, all of them no. They want settling first."
+        },
+        {
+          "if": {
+            "held": "basket"
+          },
+          "otherwise": "You cannot carry a swarm in your bare hands. You need something to shake them into."
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "Orchard gate",
+      "aliases": [
+        "gate",
+        "bolt"
+      ],
+      "startingLocation": "orchard",
+      "switch": false,
+      "examination": "An iron gate in the wall. The bolt is on this side."
+    }
+  ],
+  "counters": [
+    {
+      "id": "knocks",
+      "limit": 3
+    }
+  ],
+  "interactions": [
+    {
+      "id": "light",
+      "label": "light the smoker",
+      "target": "smoker",
+      "aliases": [
+        "light",
+        "light smoker",
+        "kindle"
+      ],
+      "meaning": "Light the bee smoker from a fire.",
+      "requires": [
+        {
+          "if": {
+            "switched": "smoker",
+            "not": true
+          },
+          "otherwise": "The smoker is already lit."
+        },
+        {
+          "if": {
+            "near": "stove"
+          },
+          "otherwise": "There is no fire here to light it from."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."
+      }
+    },
+    {
+      "id": "smoke",
+      "label": "smoke the swarm",
+      "target": "swarm",
+      "aliases": [
+        "smoke",
+        "puff",
+        "smoke the swarm",
+        "smoke the bees"
+      ],
+      "meaning": "Puff smoke from the bee smoker over the swarm to settle it.",
+      "requires": [
+        {
+          "if": {
+            "switched": "swarm",
+            "not": true
+          },
+          "otherwise": "They are quiet already. More smoke would only insult them."
+        },
+        {
+          "if": {
+            "held": "smoker"
+          },
+          "otherwise": "You have nothing to make smoke with."
+        },
+        {
+          "if": {
+            "switched": "smoker"
+          },
+          "otherwise": "You squeeze the bellows and nothing comes out. The smoker is cold."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."
+      }
+    },
+    {
+      "id": "lure",
+      "label": "scent the basket with lemon balm",
+      "target": "swarm",
+      "aliases": [
+        "lure",
+        "rub",
+        "scent",
+        "rub balm",
+        "lure the swarm",
+        "lure the bees"
+      ],
+      "meaning": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
+      "requires": [
+        {
+          "if": {
+            "switched": "swarm",
+            "not": true
+          },
+          "otherwise": "They are quiet already."
+        },
+        {
+          "if": {
+            "held": "balm"
+          },
+          "otherwise": "You have nothing sweet to tempt them with."
+        },
+        {
+          "if": {
+            "held": "basket"
+          },
+          "otherwise": "A handful of lemon balm is only a nice smell. It wants rubbing into something they could move into."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum."
+      }
+    },
+    {
+      "id": "unbolt",
+      "label": "unbolt the orchard gate",
+      "target": "gate",
+      "aliases": [
+        "unbolt",
+        "open",
+        "slide",
+        "draw"
+      ],
+      "meaning": "Draw back the bolt on the orchard gate.",
+      "requires": [
+        {
+          "if": {
+            "switched": "gate",
+            "not": true
+          },
+          "otherwise": "The gate is already unbolted."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
+      }
+    },
+    {
+      "id": "house",
+      "label": "house the swarm in the straw hive",
+      "target": "hive",
+      "aliases": [
+        "house",
+        "pour",
+        "tip",
+        "put swarm in straw hive",
+        "house swarm in straw hive"
+      ],
+      "meaning": "Tip the carried swarm into the old straw hive.",
+      "requires": [],
+      "effect": {
+        "type": "store",
+        "item": "swarm",
+        "implicit": [
+          "house swarm in straw hive",
+          "fill straw hive"
+        ],
+        "missing": "You have no bees to give it.",
+        "rejected": "The straw hive is for bees and nothing else.",
+        "success": "You tip the basket against the straw doorway. The bees pour in like dark water going home."
+      }
+    },
+    {
+      "id": "house-box",
+      "label": "house the swarm in the painted hive",
+      "target": "box",
+      "aliases": [
+        "house",
+        "pour",
+        "tip",
+        "put swarm in painted hive",
+        "house swarm in painted hive"
+      ],
+      "meaning": "Tip the carried swarm into the new painted hive.",
+      "requires": [],
+      "effect": {
+        "type": "store",
+        "item": "swarm",
+        "implicit": [
+          "house swarm in painted hive",
+          "fill painted hive"
+        ],
+        "missing": "You have no bees to give it.",
+        "rejected": "The painted hive is for bees and nothing else.",
+        "success": "The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced."
+      }
+    },
+    {
+      "id": "empty-box",
+      "label": "shake the swarm back out of the painted hive",
+      "target": "box",
+      "aliases": [
+        "empty",
+        "shake out",
+        "turn out",
+        "empty painted hive"
+      ],
+      "meaning": "Shake the swarm out of the painted hive and back into the catching basket.",
+      "requires": [
+        {
+          "if": {
+            "inside": "swarm",
+            "container": "box"
+          },
+          "otherwise": "The painted hive is empty."
+        },
+        {
+          "if": {
+            "held": "basket"
+          },
+          "otherwise": "You have nothing to catch them in."
+        }
+      ],
+      "effect": {
+        "type": "remove",
+        "item": "swarm",
+        "success": "You lift the painted hive and shake. The cluster drops back into the basket, grumbling but whole."
+      }
+    },
+    {
+      "id": "knock",
+      "label": "knock on the straw hive",
+      "target": "hive",
+      "aliases": [
+        "knock",
+        "rap",
+        "knock on straw hive"
+      ],
+      "meaning": "Knock once on the straw hive.",
+      "requires": [
+        {
+          "if": {
+            "inside": "swarm",
+            "container": "hive"
+          },
+          "otherwise": "You knock. An empty hive answers like an empty house."
+        },
+        {
+          "if": {
+            "held": "key"
+          },
+          "otherwise": "You rap the straw with your knuckles. It makes no sound worth the name, and the hum carries on over it."
+        }
+      ],
+      "effect": {
+        "type": "advance",
+        "counter": "knocks",
+        "event": "Iron raps on the hive stand",
+        "progress": "Inside, the hum breaks off short, as if every bee had turned to listen for the next.",
+        "complete": "The hive goes utterly silent. They are waiting.",
+        "repeat": "continue",
+        "after": "The hive is silent and waiting. It has been knocked enough."
+      }
+    },
+    {
+      "id": "tell",
+      "label": "tell the bees",
+      "target": "hive",
+      "aliases": [
+        "tell",
+        "tell the bees",
+        "tell bees",
+        "tell them",
+        "break the news"
+      ],
+      "meaning": "Tell the bees in the straw hive that Tam has died, in whatever words the player chooses.",
+      "remote": "There is no hive here to tell. News like this is told at home.",
+      "requires": [
+        {
+          "if": {
+            "inside": "swarm",
+            "container": "hive"
+          },
+          "otherwise": "There is nobody in the straw hive to tell."
+        },
+        {
+          "if": {
+            "complete": "knocks"
+          },
+          "otherwise": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
+        }
+      ],
+      "effect": {
+        "type": "finish",
+        "ending": "You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed."
+      }
+    }
+  ],
+  "hints": [
+    {
+      "id": "settle",
+      "topic": "the swarm",
+      "location": "orchard",
+      "if": [
+        {
+          "switched": "swarm",
+          "not": true
+        }
+      ],
+      "nudge": "Bees in a temper will not be handled. What does a beekeeper reach for first?",
+      "clue": "Smoke quiets them. So does a scent they love. Tam's kitchen has one and Tam's yard has the other.",
+      "solution": "Light the smoker at the kitchen stove and smoke the swarm. Or bring the lemon balm and the catching basket and lure them."
+    },
+    {
+      "id": "telling",
+      "topic": "telling",
+      "location": "yard",
+      "if": [
+        {
+          "inside": "swarm",
+          "container": "hive"
+        }
+      ],
+      "attempt": "tell",
+      "nudge": "Tam wrote down how he wanted it done.",
+      "clue": "The almanac on the kitchen table says to knock before you speak, and what to knock with.",
+      "solution": "Holding the door key, knock on the straw hive three times. Then tell the bees."
+    }
+  ]
+}

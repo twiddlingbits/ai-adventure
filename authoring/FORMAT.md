@@ -20,7 +20,7 @@ Use the [complete starter](templates/starter.json) as a skeleton. Delete unused 
 | Objectives | `start` and `won` as text, `when` as a list of details | None |
 | Location | `id`, `name`, `description`, `details`, `routes` | `approach`, `departed`, `dark`, `finish`, `guidance` |
 | Route | `id`, `to` (location ID), `label`, `aliases` | `if`, `requires` |
-| Object | `id`, `name`, one starting location (`startingLocation` or `inside`), `aliases`, `examination` | `portable`, `container`, `initialDescription`, `status`, `inventory`, `switch`, `take`, `light`, `touch`, `supply`, `seat`, `possibility`, `cue`, `clue`, `fact`, `guidance` |
+| Object | `id`, `name`, one starting location (`startingLocation` or `inside`), `aliases`, `examination` | `portable`, `container`, `initialDescription`, `status`, `inventory`, `switch`, `take`, `light`, `touch`, `supply`, `seat`, `possibility`, `cue`, `discovery`, `guidance` |
 | Counter | `id`, positive integer `limit` | None |
 | Interaction | `id`, `label`, `target` (object ID), `meaning`, `aliases`, `requires`, `effect` | `remote`, `guidance`, `cost` |
 
@@ -76,7 +76,27 @@ A local win alone cannot tell you whether every scene fits a live request. The o
 - Optionally choose a built-in cover and matching play screen with `"theme": "lantern"` or `"theme": "railway"`. Omit it for the default. Graphics and styles come from the client. A change to this field alone needs no new content version.
 - Start each location with a stable `description`. Add a `details` list. Every matching entry appears in order. A route names its destination with `to`. Its `label` and `aliases` should reveal only what a traveler can tell from this end. For a two-way obstruction, check the same fact at both ends.
 - An object's `initialDescription` disappears when it moves. Write `examination` for details that stay true and use `status` for changing evidence. The first matching status accompanies an examination. In a lit location view, status appears for loose portable objects, containers and fixtures with an initial description. A container lists visible contents by name. Examine an item inside to get its changing status. Its initial description does not appear in the container list. For a carried object, the first matching `inventory` text appears in parentheses. A fixed seat uses `seat` set to true.
-- Put an exact inscription in `clue` on an object. Examining the object reveals it. An optional `fact` carries a related observation forward. A conditional `cue` draws attention once. For evidence earned another way, give a successful interaction an effect like `{"type":"discover","observation":"The echo returns as two short notes and one long note.","guidance":"Make the echo feel mysterious and unnatural."}`. The Game Master receives this direction only on discovery. Only the observation enters the journal. Use `{"type":"discover","literal":"One fare. Two rings."}` if the words themselves matter. Keep hidden answers out of aliases, meanings, failure messages and guidance.
+- A conditional `cue` draws attention to a detail once.
+
+### What the player learns by examining an object
+
+Use `examination` for what the player notices up close. Add `discovery` for information the player learns on examination and can recall later. The engine adds the discovery to the journal and includes it in future Game Master briefings. Examining the same object again reveals the information again without duplicating the journal entry.
+
+```json
+{
+  "examination": "A greasy label is pasted onto the bottle.",
+  "discovery": {
+    "text": "Strength potion. One dose. Lift a ton before lunch!",
+    "verbatim": true
+  }
+}
+```
+
+- **Preserve the meaning.** Supply `text` alone, for example `"discovery": {"text": "The brass token bears a tiny tram emblem."}`. The Game Master can put it in its own words. This is the default, equivalent to `"verbatim": false`.
+- **Preserve the wording.** Set `"verbatim": true` when the player needs the exact text, including punctuation. The Game Master can write its own lead-in. If it omits or changes the quotation, the engine uses its own description with the original words.
+- **Reveal several details together.** Use a list of discovery entries on the same object. They share one `known` condition. At most one entry can require an exact quotation. [The signal box](TRAM.md#3-find-the-inscription) combines an emblem with an inscription.
+
+If the player must perform a different action, such as listening for an echo, use the [`discover` effect](#what-changes-the-world) on that interaction. Keep evidence out of public descriptions, aliases and guidance until the player can discover it.
 
 ### A chest and its contents
 
@@ -141,7 +161,7 @@ A list of conditions requires every entry to hold. Add `"not": true` to invert a
 
 Each interaction has a target, a short label, aliases, a meaning and a list of prerequisites called `requires`. A failed check returns its `otherwise` text and any separate `event`. A portable object's `take` list uses the same conditions. Put the full explanation for a failed take in `otherwise`. Only interactions report a separate `event`. An interaction normally appears only within reach. Use `remote` for a refusal when the target is out of reach. It can make the verb recognizable elsewhere without allowing the effect. For example, `"remote":"There’s no fare box here."` explains a failed attempt. Keep the verb itself free of secrets.
 
-Use `known` when a rule requires evidence. An object ID checks what the player learned by inspecting its `clue` or `fact`. Prefix an interaction ID with `action:` to check its `discover` result. For example, an archivist might need both `{"known":"log"}` and `{"known":"action:listen"}`. Reading the log twice cannot take the place of listening to the recording. Try the evidence in either order and rewind the second discovery. For the tram's incidental cue, `{"known":"box","not":true}` means the inscription is still unread.
+Use `known` when a rule requires evidence. An object ID checks whether the player learned its `discovery` by examining it. Prefix an interaction ID with `action:` to check its `discover` result. For example, an archivist might need both `{"known":"log"}` and `{"known":"action:listen"}`. Reading the log twice cannot take the place of listening to the recording. Try the evidence in either order and rewind the second discovery. For the tram's incidental cue, `{"known":"box","not":true}` means the inscription is still unread.
 
 | Effect | What to specify |
 | --- | --- |

@@ -1,0 +1,36 @@
+
+================ H1 the hidden route, named by its ID before it is discovered
+state reached offline by: south
+--- PLAYER: Crawl through the gap in the hedge.
+    substitute calls attempt_action {"verb":"move","target":"gap"}
+    model requests: 1
+    diagnostics: [{"stage":"arguments","toolPosition":1,"tool":"attempt_action","verb":"move","field":"args.target","received":"string","expected":"offered_value","reason":"not_offered","modelRequest":1,"acceptedActions":0,"recovery":"rejected"}]
+  TURN FAILED: InvalidProposal: Invalid operation for this scene. 
+  state changed: false (the caller keeps the previous state)
+
+================ H2 an object that does not exist
+state reached offline by: south
+--- PLAYER: Pick up a stick.
+    substitute calls attempt_action {"verb":"take","target":"stick"}
+    model requests: 1
+    diagnostics: [{"stage":"arguments","toolPosition":1,"tool":"attempt_action","verb":"take","field":"args.target","received":"string","expected":"offered_value","reason":"not_offered","modelRequest":1,"acceptedActions":0,"recovery":"rejected"}]
+  TURN FAILED: InvalidProposal: The Game Master returned an invalid interpretation. 
+  state changed: false (the caller keeps the previous state)
+
+================ H3 a story verb that is not offered in this location
+state reached offline by: (opening)
+--- PLAYER: Knock on the hive.
+    substitute calls attempt_action {"verb":"knock","target":"hive"}
+    model requests: 1
+    diagnostics: [{"stage":"arguments","toolPosition":1,"tool":"attempt_action","verb":"unknown","field":"args.verb","received":"string","expected":"offered_value","reason":"not_offered","modelRequest":1,"acceptedActions":0,"recovery":"rejected"}]
+  TURN FAILED: InvalidProposal: Invalid operation for this scene. 
+  state changed: false (the caller keeps the previous state)
+
+================ H4 an object that exists elsewhere
+state reached offline by: (opening)
+--- PLAYER: Take the catching basket.
+    substitute calls attempt_action {"verb":"take","target":"basket"}
+    model requests: 1
+    diagnostics: [{"stage":"arguments","toolPosition":1,"tool":"attempt_action","verb":"take","field":"args.target","received":"string","expected":"offered_value","reason":"not_offered","modelRequest":1,"acceptedActions":0,"recovery":"rejected"}]
+  TURN FAILED: InvalidProposal: Invalid operation for this scene. 
+  state changed: false (the caller keeps the previous state)

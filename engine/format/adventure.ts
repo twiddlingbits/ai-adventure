@@ -45,6 +45,15 @@ export interface Location {
   routes: Route[];
 }
 
+interface ObjectDiscovery {
+  text: string;
+  verbatim?: boolean;
+}
+
+export function objectDiscoveries({ discovery }: AdventureObject): ObjectDiscovery[] {
+  return Array.isArray(discovery) ? discovery : discovery ? [discovery] : [];
+}
+
 export interface AdventureObject extends Named {
   name: string;
   startingLocation?: string;
@@ -71,8 +80,7 @@ export interface AdventureObject extends Named {
   status?: Detail[];
   possibility?: Detail[];
   cue?: Detail;
-  clue?: string;
-  fact?: string;
+  discovery?: ObjectDiscovery | ObjectDiscovery[];
 }
 
 interface Requirement {
@@ -275,11 +283,30 @@ export function validateAdventure(a: Adventure): void {
   // Check object declarations before scenery or other rules rely on these facts.
   for (const obj of objects.values()) {
     const path = 'objects.' + obj.id;
+    for (const old of ['clue', 'fact'])
+      check(!(old in obj), path + '.' + old, 'use discovery with text' + (old === 'clue' ? ' and verbatim: true' : ''));
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable seat switch supply light touch inventory take initialDescription examination status possibility cue clue fact guidance',
+      'id name aliases startingLocation inside container portable seat switch supply light touch inventory take initialDescription examination status possibility cue discovery guidance',
     );
+    if (obj.discovery !== undefined) {
+      const here = path + '.discovery';
+      const entries = Array.isArray(obj.discovery) ? obj.discovery : [obj.discovery];
+      check(entries.length > 0, here, 'expected at least one discovery');
+      let quoted = false;
+      entries.forEach((entry, i) => {
+        const key = Array.isArray(obj.discovery) ? here + '[' + i + ']' : here;
+        fields(entry, key, 'text verbatim');
+        text(entry.text, key + '.text');
+        if (entry.verbatim !== undefined)
+          check(typeof entry.verbatim === 'boolean', key + '.verbatim', 'expected true or false without quotes');
+        if (entry.verbatim) {
+          check(!quoted, key + '.verbatim', 'combine exact wording into one quotation per object');
+          quoted = true;
+        }
+      });
+    }
     check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
     if (obj.switch !== undefined)
       check(typeof obj.switch === 'boolean', path + '.switch', 'expected a boolean such as false without quotes');
@@ -293,7 +320,7 @@ export function validateAdventure(a: Adventure): void {
     );
   }
   const discoveries = new Set([
-    ...a.objects.filter((o) => o.clue || o.fact).map((o) => o.id),
+    ...a.objects.filter((o) => o.discovery).map((o) => o.id),
     ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.id)),
   ]);
   check(locations.has(a.startingLocation), 'startingLocation', 'unknown location');
@@ -517,7 +544,7 @@ export function validateAdventure(a: Adventure): void {
     aliases(obj, path);
     text(obj.name, path + '.name');
     text(obj.examination, path + '.examination');
-    for (const key of ['initialDescription', 'clue', 'fact', 'touch'] as const)
+    for (const key of ['initialDescription', 'touch'] as const)
       if (obj[key] !== undefined) text(obj[key], path + '.' + key);
     for (const key of ['status', 'possibility', 'inventory'] as const)
       if (obj[key] !== undefined) details(obj[key], path + '.' + key);
@@ -760,7 +787,7 @@ export function validateAdventure(a: Adventure): void {
   }
   // Report malformed effect declarations before checking rules that reference them.
   for (const { clue, path } of clueChecks)
-    check(discoveries.has(clue), path, 'expected an object clue, fact or discover interaction');
+    check(discoveries.has(clue), path, 'expected an object with a discovery or a discover interaction');
   for (const { interaction, path } of storageChecks) {
     const effect = actions.get(interaction)?.effect;
     check(effect?.type === 'store' && !effect.landing, path, 'expected a storage interaction without a landing');

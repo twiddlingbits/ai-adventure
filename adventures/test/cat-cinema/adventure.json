@@ -36,7 +36,7 @@
     {
       "id": "poster", "name":"Poster", "startingLocation":"stalls", "aliases":["film poster"],
       "examination":"A gold laurel curls around a single red dot.",
-      "clue":"THE CHASE. One screening only at 00:15."
+      "discovery": { "text": "THE CHASE. One screening only at 00:15.", "verbatim": true }
     },
     {
       "id":"keypad", "name":"Keypad", "startingLocation":"booth", "aliases":["lock","padlock"],

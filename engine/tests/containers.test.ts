@@ -20,7 +20,7 @@ const gem = {
   inside: 'chest',
   portable: true,
   examination: 'The oval stone has a chipped edge.',
-  fact: 'The stone has a chipped edge.',
+  discovery: { text: 'The stone has a chipped edge.' },
 };
 const opening: Interaction = {
   id: 'open',
@@ -74,6 +74,17 @@ function shed(): Adventure {
 }
 
 const action = (verb: string, target = chest.id) => ({ kind: 'action' as const, verb, target });
+
+test('a warning cannot remove words from a discovery in the same turn', async () => {
+  const a = shed();
+  a.objects[0].discovery = { text: 'Beware! Low bridge.', verbatim: true };
+  const effect = a.interactions[0].effect;
+  assert.equal(effect.type, 'switch');
+  effect.firstUse = { text: 'Beware!', interrupt: true };
+  const turn = await play(a, initialState(a), 'examine chest and open chest', scriptedGM);
+  assert.equal(turn.state.switches.chest, true);
+  assert.match(turn.reply, /Beware! Low bridge\..*Beware!$/);
+});
 
 test('opaque contents, their interactions, focus and choices stay private until the lid opens', async () => {
   const full = shed();
@@ -172,7 +183,7 @@ test('visible glass contents can be examined while take and direct transfer both
   assert.deepEqual(placed.state.positions[gem.id], { kind: 'inside', container: 'plinth' });
   assert.equal(resolveProposal(a, placed.state, take).reply, 'That is out of reach.');
   assert.ok(!briefing(a, placed.state).objects.some(({ id }) => id === gem.id));
-  assert.deepEqual(briefing(a, placed.state).knownClues, [gem.fact]);
+  assert.deepEqual(briefing(a, placed.state).knownClues, [gem.discovery.text]);
 
   a.objects[0].container.access = 'never';
   const sealed = resolveProposal(a, initialState(a), action('open'));

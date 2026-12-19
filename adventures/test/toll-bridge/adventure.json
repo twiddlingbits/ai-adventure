@@ -75,7 +75,7 @@
       "id": "potion", "name": "Red bottle", "startingLocation": "bridge", "aliases": ["bottle", "potion", "label"], "portable": true, "switch": false,
       "initialDescription": "A red bottle with a grease-stained label sits on the booth shelf.",
       "examination": "A greasy label is pasted onto the bottle.",
-      "clue": "Strength potion. One dose. Lift a ton before lunch!",
+      "discovery": { "text": "Strength potion. One dose. Lift a ton before lunch!", "verbatim": true },
       "inventory": [{ "if": [{ "switched": "potion" }], "text": "empty" }],
       "status": [{ "if": [{ "switched": "potion" }], "text": "The bottle is empty." }]
     }

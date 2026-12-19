@@ -29,7 +29,7 @@ const location: Adventure = {
       aliases: ['latch'],
       startingLocation: 'workshop',
       examination: 'It is a tiny brass latch.',
-      fact: 'You saw a latch on the north wall.',
+      discovery: { text: 'You saw a latch on the north wall.' },
     },
   ],
   counters: [],
