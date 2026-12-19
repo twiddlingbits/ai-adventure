@@ -5,7 +5,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
 | 01 | The Last Tram | Complete locally | [Plan](01-the-last-tram/PLAN.md) · [Results](01-the-last-tram/RESULTS.md) · [e3b5c22](https://github.com/twiddlingbits/ai-adventure/commit/e3b5c22b767cee3528e0442b90d454cc9875cec8) |
-| 02 | Short cave | Plan in review | [Plan](02-short-cave/PLAN.md) |
+| 02 | Short cave | 2A ready to build | [Plan](02-short-cave/PLAN.md) |
 | 03 | The Hollow That Answers | Proposed | |
 | 04 | Short rescue | Proposed | |
 | 05 | A Matter of Some Gravity | Proposed | |

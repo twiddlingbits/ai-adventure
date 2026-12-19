@@ -1,12 +1,14 @@
 # Two Classic adventures, one engine
 
-**AI Adventure · Step 2 build plan · Review draft · 18 December 2026**
+**AI Adventure · Step 2 build plan · Step 2A ready to build · 18 December 2026**
 
 First play *The Last Tram* again. The player should still recognize the same puzzle and the same dry voice. Underneath, the station's rules now live in the adventure file. Then open *The Hollow That Answers*, a three-place cave where the most useful thing you can take underground is a sound you noticed on the way in.
 
-**Two playable checkpoints.** 2A is the proposed “Step 1b” and can be built and reviewed on its own. Stop there for a comparison with the original game. 2B adds the cave, a choice of adventures, light, discovery, resume and undo. Both are Classic. A new way of *saying* a solution should work. A new solution must follow an authored rule.
+**Two playable checkpoints.** 2A rebuilds the tram on the shared engine and can be tested on its own. Stop there for a comparison with the original game. 2B adds the cave, a choice of adventures, light, discovery, resume and undo. Both are Classic. A new way of *saying* a solution should work. A new solution must follow an authored rule.
 
-**Review first** · [The nine-turn playtest](#the-nine-turn-playtest) · [How a player finds the clue](#make-the-inscription-discoverable) · [The cave](#3-checkpoint-2b--the-hollow-that-answers) · [Narration evaluation](#7-game-master-evaluation)
+**Plan review complete.** Independent reviews covered the shared engine, recovery, clue discovery and narration. Before starting 2B, compare all three tram routes and the missed-clue branch with the expected outcomes. Resolve any regressions and record the results.
+
+**Key checks** · [The nine-turn playtest](#the-nine-turn-playtest) · [How a player finds the clue](#make-the-inscription-discoverable) · [The cave](#3-checkpoint-2b--the-hollow-that-answers) · [Narration evaluation](#7-game-master-evaluation)
 
 This is a plan only. It authorizes no implementation, paid service, deployment or production change. Follow the [Step 2 requirements](../../../GAME_REQUIREMENTS.md#step-2-short-cave), [architecture rules](../../architecture/README.md) and [engine independence decision](../../decisions/001-engine-independence.md). Specific story details, limits and evaluation targets below are proposals.
 
