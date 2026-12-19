@@ -72,8 +72,14 @@ function showMove(request: Request) {
 
 let historyIndex = 0;
 let draft = "";
+function visualTheme(value: unknown): "lantern" | "railway" | "" {
+  return value === "lantern" || value === "railway" ? value : "";
+}
 function render() {
   if (!game) return;
+  document.body.dataset.theme = visualTheme(
+    (game as Game & { theme?: unknown }).theme,
+  );
   const scene = game.scene;
   $("#location").textContent = scene.location;
   $("#traveler-name").textContent = `TRAVELER / ${game.playerName}`;
@@ -490,6 +496,7 @@ function renderCatalog() {
   if (!catalog) return;
   catalogView.hidden = false;
   storyView.hidden = true;
+  document.body.dataset.theme = "";
   $("#catalog-status").textContent = "";
   $<HTMLButtonElement>("#catalog-retry").hidden = true;
   $("#disclosure").textContent =
@@ -498,13 +505,15 @@ function renderCatalog() {
       : "Local scripted service. Saves expire after 30 days of inactivity in this browser.";
   const list = $("#catalog-list");
   list.replaceChildren();
-  catalog.stories.forEach((story, index) => {
+  catalog.stories.forEach((story) => {
     const card = document.createElement("article");
     card.className = "book";
-    const number = paragraph(
-      "book-number",
-      `AI ADVENTURE / ${String(index + 1).padStart(2, "0")}`,
+    card.dataset.theme = visualTheme(
+      (story as typeof story & { theme?: unknown }).theme,
     );
+    const art = document.createElement("div");
+    art.className = "book-art";
+    art.setAttribute("aria-hidden", "true");
     const heading = document.createElement("h2");
     heading.textContent = story.title;
     const premise = paragraph("book-premise", story.premise);
@@ -537,7 +546,7 @@ function renderCatalog() {
           : {}),
       });
     });
-    card.append(number, heading, premise, meta);
+    card.append(art, heading, premise, meta);
     if (story.updated) {
       card.append(
         paragraph(
