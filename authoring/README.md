@@ -76,6 +76,12 @@ Substitute your draft's path and moves. Use the file path alone to check that th
 node scripts/try-adventure.mjs authoring/templates/starter.json --trace "slide bolt" "slide bolt"
 ```
 
+To check how much room the Game Master needs for the scene, add `--check-live`. This runs locally without contacting a model. With `--trace`, you’ll see how many characters each briefing uses and whether a long inventory needed shortening.
+
+```sh
+node scripts/try-adventure.mjs authoring/templates/starter.json --check-live --trace "slide bolt" "slide bolt"
+```
+
 Look for `succeeded` after the first slide and `blocked` after the second. The gate should stay open. Both results appear in the `outcome` field.
 
 The `meaningful` flag tells you whether the move counts as progress. Reading a label that’s already visible can return `meaningful: false`. Learning a new clue for the journal counts as progress.

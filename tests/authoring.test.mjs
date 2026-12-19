@@ -78,13 +78,24 @@ test("the published tram playtest replays offline with the recorded Terra calls"
   const { model, moves } = JSON.parse(readFileSync("authoring/examples/tram.json", "utf8"));
   const excerpts = snippets("authoring/TRAM.md");
   let cursor = 0;
+  let previousChoices;
   const history = [];
   let state = initialState(story);
   for (const move of moves) {
     const { text, call, result, reply } = move;
     assert.partialDeepStrictEqual(story, excerpts[cursor++]);
     assert.partialDeepStrictEqual(move, excerpts[cursor++]);
+
     if (call) {
+      const choices = move.tool.parameters.properties;
+      if (!previousChoices) assert.deepEqual(move.tool, excerpts[cursor++]);
+      else {
+        assert.deepEqual(choices.verb, previousChoices.verb);
+        if (JSON.stringify(choices.target) !== JSON.stringify(previousChoices.target))
+          assert.deepEqual({ target: choices.target, item: choices.item }, excerpts[cursor++]);
+        else assert.deepEqual(choices.item, previousChoices.item);
+      }
+      previousChoices = choices;
       assert.deepEqual(call, excerpts[cursor++]);
       assert.deepEqual(result, excerpts[cursor++]);
     }
@@ -94,6 +105,12 @@ test("the published tram playtest replays offline with the recorded Terra calls"
       direct: async (body) => {
         const request = JSON.parse(body);
         assert.equal(request.model, model);
+        if (!calls.length) {
+          const actual = request.tools.find((t) => t.name === "attempt_action");
+          assert.partialDeepStrictEqual(actual, move.tool);
+          for (const key of ["verb", "target", "item"])
+            assert.deepEqual(actual.parameters.properties[key].enum, move.tool.parameters.properties[key].enum);
+        }
         calls.push(request.input);
         const part = calls.length === 1
           ? { ...call, call_id: "example", arguments: JSON.stringify(call.arguments) }
@@ -105,7 +122,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
     if (call) {
       const opening = JSON.parse(calls[0][0].content);
       assert.partialDeepStrictEqual(opening, { text, briefing: move.briefing, recent: history.slice(-3) });
-      assert.deepEqual(opening.briefing.storyActions.map((a) => a.id), move.actionIds);
+      assert.deepEqual(opening.briefing.storyActions.map(({ id, preconditionsMet }) => ({ id, preconditionsMet })), move.briefing.storyActions);
       const returned = calls[1].at(-1);
       assert.equal(returned.call_id, "example");
       assert.partialDeepStrictEqual({ ...returned, output: JSON.parse(returned.output) }, result);

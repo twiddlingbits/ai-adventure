@@ -310,6 +310,8 @@ export function validateAdventure(a: Adventure): void {
       (i) => i.effect?.type === 'store' && !i.effect.landing && i.target === container && acceptedItems(i.effect).includes(item),
     );
   }
+  const clueChecks: { clue: string; path: string }[] = [];
+  const storageChecks: { interaction: string; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
   const tests = ['inside', 'stored', 'complete', 'partial', 'near', 'known', 'switched', 'held', 'lost'];
   function condition(c: Condition, path: string) {
@@ -330,8 +332,7 @@ export function validateAdventure(a: Adventure): void {
       placements.push({ item: c.inside, container: c.container, path });
     } else if ('stored' in c) {
       fields(c, path, 'stored not');
-      const effect = actions.get(c.stored)?.effect;
-      check(effect?.type === 'store' && !effect.landing, path + '.stored', 'expected a storage interaction without a landing');
+      storageChecks.push({ interaction: c.stored, path: path + '.stored' });
     } else if ('switched' in c) {
       fields(c, path, 'switched not');
       check(typeof objects.get(c.switched)?.switch === 'boolean', path, 'unknown switch');
@@ -347,8 +348,7 @@ export function validateAdventure(a: Adventure): void {
     } else {
       fields(c, path, 'near' in c ? 'near not' : 'known not');
       if ('near' in c) check(objects.has(c.near), path + '.near', 'unknown object');
-      else
-        check(discoveries.has(c.known), path + '.known', 'expected an object clue, fact or discover interaction');
+      else clueChecks.push({ clue: c.known, path: path + '.known' });
     }
   }
   function conditions(entries: Condition[], path: string) {
@@ -757,7 +757,13 @@ export function validateAdventure(a: Adventure): void {
       'expected a scored return',
     );
   }
-  // Diagnose invalid store operations before reporting the conditions that depend on them.
+  // Report malformed effect declarations before checking rules that reference them.
+  for (const { clue, path } of clueChecks)
+    check(discoveries.has(clue), path, 'expected an object clue, fact or discover interaction');
+  for (const { interaction, path } of storageChecks) {
+    const effect = actions.get(interaction)?.effect;
+    check(effect?.type === 'store' && !effect.landing, path, 'expected a storage interaction without a landing');
+  }
   for (const { item, container, path } of placements)
     check(
       canContain(item, container),

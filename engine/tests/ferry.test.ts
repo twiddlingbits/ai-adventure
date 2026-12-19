@@ -97,3 +97,11 @@ test('route requirements reject event costs, non-storage and redirected storage'
   Object.assign(redirected.interactions[0].effect,{landing:{lost:true}});
   assert.throws(()=>initialState(redirected), /stored|landing/);
 });
+
+test('a malformed storage declaration takes precedence over its dependent objective', () => {
+  for (const effect of [undefined, null, {}, { type: 'staore' }]) {
+    const a = structuredClone(ferry);
+    Object.assign(a.interactions[0], { effect });
+    assert.throws(() => initialState(a), /interactions\.pay\.effect/);
+  }
+});

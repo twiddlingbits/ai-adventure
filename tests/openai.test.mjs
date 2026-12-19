@@ -244,3 +244,14 @@ test("follow-up evals flag a generic reply even when no game state changes", asy
   }
   assert.equal(samples.find(s => s.id === "followup-search").coversTopic("Try looking at the lid."), true);
 });
+
+test("invalid final prose makes a partially completed order visibly interrupted", async () => {
+  for (const reply of ["", "a".repeat(901)]) {
+    const { gm, counts } = fixture(open, text(reply));
+    const turn = await play(shed, initialState(shed), order, gm);
+    assert.equal(turn.state.switches.chest, true);
+    assert.equal(turn.state.positions.ruby.kind, "inside");
+    assert.match(turn.reply, /ruby.*interrupt/i);
+    assert.deepEqual(counts(), [2, 1]);
+  }
+});

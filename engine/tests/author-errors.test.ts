@@ -76,3 +76,9 @@ test('references, unknown fields and non-list values point to the faulty author 
   malformed(cinema, (draft) => { Object.assign(draft, { interactions: {} }); },
     /interactions: expected a list written as a JSON array/);
 });
+
+test('a missing discovery effect is reported before a hint referencing it', () => {
+  for (const id of ['call', 'backlight'])
+    malformed(cave, (draft) => { Reflect.deleteProperty(draft.interactions.find((i) => i.id === id)!, 'effect'); },
+      new RegExp('interactions[.]' + id + '[.]effect: required effect object'));
+});

@@ -63,7 +63,9 @@ Start with [The Kite Line](templates/starter.json). Take the kite, slide the bol
 
 To adapt it, change the setting, rename the objects and write a different ending. Keep the IDs stable while revising prose. To change the rules, follow each reference to the object or room it names. Use `node scripts/try-adventure.mjs path/to/adventure.json "look"` from the repository root with Node 24. The path is relative to that root. The local runner checks references, fields and supported operations when the draft loads. A valid file still needs a playthrough. Check reachability yourself. A prize in a locked box needs an actual way to unlock it.
 
-A local win also does not prove every scene fits a live request. The opening briefing, current command and recent exchanges share a 9,000-character limit after JSON encoding. Older exchanges can drop out and a large inventory can be abbreviated. If the required scene alone is too large, live play can fail. Test the busiest room with a full inventory, and avoid long descriptions that all apply at once. Adding a file never lists it on the website.
+Use `--check-live --trace` after the file path to measure the opening briefing before each move. It uses the live builder with the local player name Tester, the next command and up to three recent exchanges. For the last scene it uses a sample `look`. No data leaves your machine.
+
+A local win alone cannot tell you whether every scene fits a live request. The opening briefing, current command and recent exchanges share a 9,000-character limit after JSON encoding. Older exchanges can drop out and a large inventory can be abbreviated. If the required scene alone is too large, live play can fail. Test the busiest room with a full inventory, and avoid long descriptions that all apply at once. Adding a file never lists it on the website.
 
 ## What the player can discover
 
@@ -166,7 +168,9 @@ A transfer gives the item to the interaction's target. The target can be a dog, 
 }
 ```
 
-An explicit offer needs that item. If the player names no item, the engine can use the only matching item in hand. With both foods in hand, an unspecified offer prompts a choice. To prevent a second payment, require that neither food is already inside the dog.
+An explicit offer needs that item. If the player names no item, the engine can use the only matching item in hand. With both foods in hand, an unspecified offer prompts a choice. For an interaction named `feed`, require `{"stored":"feed","not":true}` to prevent a second payment.
+
+An alias identifies the action. A phrase in the effect’s `implicit` list lets the offline interpreter supply the item from the player’s bag or ask which one. In the ferry, try `pay ferryman` with a pear in hand. The shorter alias `pay` on its own lacks that permission.
 
 By default the player must hold the item. For a single item, `"source": "reachable"` permits one continuous motion, such as lifting a pebble and tossing it into a bucket. Supply both item and target in the action. The normal pickup checks still apply. An encounter, running supply cost or side quest tied to the pickup can require a separate take. For any other independent risk or decision, leave out `source` and explain the obstacle in `missing`. A refused transfer leaves the object where it was.
 

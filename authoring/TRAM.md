@@ -10,29 +10,13 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We played this route on the Step 3E.1 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed.
 
-## How a move becomes a reply
+## How to read the walkthrough
 
-Suppose a player types “Take the brass token.” You’ve put the token beneath a bench. How does the Game Master know it’s there, and who decides whether the player gets it?
+You write the **adventure file**. The **engine** uses it to keep track of the world and decide what happens when the player tries something. **Terra** reads the player’s words, asks the engine to act when needed and turns the outcome into a reply.
 
-**The engine sets the scene.** It reads your adventure file and the current game state to prepare a **briefing** for the Game Master. Think of it as a note for this moment in the story. The player is in the waiting room. The token is under the bench. The player’s pockets are empty. The engine leaves out secrets the player hasn’t discovered.
+Follow the token from beneath the bench into the player’s pocket. The first move shows the whole exchange. The second shows how the game handles a familiar shortcut. Later, watch how the same request to ring a bell produces two different results.
 
-**The Game Master asks to act.** Along with the player’s words and the briefing, the model gets a list of tools it can use. A tool is a function the game makes available to the model. To pick up the token, Terra sends back the name of a tool, `attempt_action`, and two details, the verb `take` and the target `token`. That request is a **tool call**. At this point the token is still under the bench.
-
-**The engine decides what happens.** It checks that the token is within reach and can be picked up. It moves the token into the player’s inventory and sends the result back to Terra. If the token were out of reach, the result would explain what prevented the pickup.
-
-**The Game Master takes it from there.** Terra can now describe the pickup or request another action if the player asked for more. For “Take the token and go east,” it could use the result of the pickup to decide what to do next. The game saves the completed actions and the reply together as one turn.
-
-The model gets instructions as well as facts. For instance, the instructions tell Terra to reproduce an inscription marked `literal` word for word. Other fields, such as `here`, carry their own context in plain English. A visible route or object gives the player something to try. Only the engine can confirm that an attempt succeeds.
-
-## How to read the examples
-
-Each move begins with a piece of **your adventure file**. That’s the part you write. The next three boxes follow the conversation between the game and Terra. We’ve left out call IDs and repeated details, and expanded the JSON text inside `arguments` and `output` so you can read it.
-
-1. **Briefing.** The engine describes the current scene in `locationDescription` and lists the player’s possessions in `carrying`. We’ve pulled the names of the story’s custom actions into a short list called `actionIds`. Built-in verbs such as `take` and `examine` are always part of the game’s vocabulary, so they don’t appear in that list.
-2. **Tool call.** Terra names a tool and supplies its arguments. It can ask to try an action even when a rule might block it.
-3. **Result.** The engine reports the outcome and any visible changes. Terra uses those facts to write the reply.
-
-A **model request** is a message from the game to Terra. A **tool call** goes the other way. On the first move the game contacts Terra twice, once to choose the action and again to describe the result. Compare that with the player’s next move, **east**.
+The JSON boxes show excerpts from your adventure file and the exchange between our game engine and the AI model, Terra in this case. We show the full verb list on the first move. Later moves show which choices changed. We’ve omitted call IDs, earlier dialogue, unchanged rules and parameters for unrelated actions. We’ve also expanded the JSON text in `arguments` and `output` for readability. You only need to write the adventure file.
 
 [Open the recorded examples as JSON](examples/tram.json)
 
@@ -40,9 +24,9 @@ A **model request** is a message from the game to Terra. A **tool call** goes th
 
 **Player** · Take the brass token
 
-The token starts on the floor. Once it is held, the room must stop describing it there.
-
 **Adventure file**
+
+You decide where the token starts and whether the player can take it. Here, `room` puts it in the waiting room and `portable` allows a pickup. The engine shows `initialDescription` while the token is still in its original place.
 
 ```json
 {
@@ -59,26 +43,66 @@ The token starts on the floor. Once it is held, the room must stop describing it
 
 **Briefing**
 
-The waiting room is empty except for the player. The token is visible under the bench, and the player is carrying nothing.
+Before the first model request, the game engine combines your adventure file with this player’s current game state. It prepares a **briefing**, a summary of what the player can perceive and do right now. The backend, the part of the game that runs on the server, sends that briefing to Terra alongside the player’s words and a list of tools.
+
+Terra reads the briefing to work out which object the player means. Here, `locationDescription` puts a brass token beneath the bench and `carrying` tells Terra the player has nothing in hand. If the player had already taken the token, those fields would tell a different story.
 
 ```json
 {
   "text": "Take the brass token",
   "briefing": {
     "locationDescription": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
-    "carrying": "nothing"
-  },
-  "actionIds": [
-    "insert",
-    "ring",
-    "board"
-  ]
+    "carrying": "nothing",
+    "storyActions": [
+      {"id": "insert", "preconditionsMet": false},
+      {"id": "ring", "preconditionsMet": false},
+      {"id": "board", "preconditionsMet": false}
+    ]
+  }
 }
 ```
 
+The `storyActions` list shows the three verbs you added for this adventure. The engine sets `preconditionsMet` to false for all three in the waiting room. Even when it’s true, the engine still checks the particular object the player chooses.
+
+**How Terra knows which verbs to use**
+
+The backend also sends Terra a definition for each tool. The definition of `attempt_action` lists the verbs and targets Terra can name. In the excerpt below, `enum` means “choose one of these values.”
+
+```json
+{
+  "name": "attempt_action",
+  "parameters": {
+    "properties": {
+      "verb": {
+        "type": "string",
+        "enum": ["look", "examine", "take", "drop", "move", "sit", "stand", "wait", "insert", "ring", "board"]
+      },
+      "target": {
+        "type": "string",
+        "enum": ["bench", "notice", "token", "east"]
+      },
+      "item": {
+        "type": "string",
+        "enum": ["bench", "notice", "token"]
+      },
+      "count": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}
+```
+
+The engine supplies the first eight verbs. Your tram adventure adds `insert`, `ring` and `board`. Targets include objects the player can refer to and routes the player can try. The `item` list contains only objects. The optional `count` lets a player request an action more than once.
+
+Terra can name the token and the east exit, but the bell is still out on the platform. Listing `ring` lets Terra recognize the request even here. It doesn’t give the player permission to ring a distant bell.
+
 **Tool call**
 
-Terra chooses the built-in verb `take` and identifies the token as its target.
+Once Terra understands the request, it decides whether it needs the engine’s help. If the player asks “What’s under the bench?”, the answer is in the briefing. Terra can reply directly. If it needs another public fact, it can ask the engine to look it up with `inspect`.
+
+“Take the brass token” asks for a change in the world. Before Terra can tell the player it happened, it must ask the engine to try the pickup. That request is a **tool call**. Terra sends the tool name, `attempt_action`, and the details the tool needs, `take` for the verb and `token` for the target. The token is still under the bench when Terra sends this message.
 
 ```json
 {
@@ -93,7 +117,7 @@ Terra chooses the built-in verb `take` and identifies the token as its target.
 
 **Result**
 
-The engine confirms the pickup. The change from an empty inventory to one brass token is the evidence Terra needs.
+The engine checks that the token is within reach and portable. It moves the token into the player’s inventory, then sends Terra the **result**. Terra reads `outcome` to learn whether the pickup worked and `facts.changed` to see exactly what changed. If the pickup had failed, Terra would receive the obstacle instead.
 
 ```json
 {
@@ -114,13 +138,17 @@ The engine confirms the pickup. The change from an empty inventory to one brass 
 
 **What the player saw**
 
+Terra now has everything it needs to answer. The backend saves the pickup and the reply together as one turn.
+
 > You pick up the brass token.
+
+This move took **two model requests and one tool call**. The backend first contacted Terra to interpret the player’s words. Terra called the tool. The backend then sent the engine’s result back to Terra for the reply. If the player had asked for another action in the same move, Terra could have used the updated briefing to choose the next tool call.
 
 ## 2. Walk east
 
 **Player** · east
 
-The exact word `east` selects one known route. The engine runs the movement rules and builds the scene. This move used zero model requests and zero tool calls.
+The engine recognizes `east` as a direction and finds one matching exit. It checks the route and describes the platform itself. The player still gets a complete turn. No briefing or list of tool choices goes to Terra for this move. Notice that the token stays in the bag for the next move.
 
 **Adventure file**
 
@@ -183,26 +211,43 @@ The player noticed a detail in the platform description and wants a closer look.
 
 **Briefing**
 
-The player has reached the platform with the token. The scene mentions tiny lettering but leaves its words for the player to discover.
+The engine prepares a fresh briefing for Terra. Compare `carrying` with the first move. The token has traveled with the player. The platform description mentions tiny lettering without giving away what it says.
 
 ```json
 {
   "text": "Read the lettering on the box",
   "briefing": {
     "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-    "carrying": "Brass token"
+    "carrying": "Brass token",
+    "storyActions": [
+      {"id": "insert", "preconditionsMet": true},
+      {"id": "ring", "preconditionsMet": false},
+      {"id": "board", "preconditionsMet": false}
+    ]
+  }
+}
+```
+
+**Tool choices**
+
+Now that the player has walked east, the engine includes the signal box, bell and tram among Terra’s targets. The token is here too because the player carried it onto the platform. The eleven verbs are unchanged.
+
+```json
+{
+  "target": {
+    "type": "string",
+    "enum": ["token", "box", "bell", "tram", "west"]
   },
-  "actionIds": [
-    "insert",
-    "ring",
-    "board"
-  ]
+  "item": {
+    "type": "string",
+    "enum": ["token", "box", "bell", "tram"]
+  }
 }
 ```
 
 **Tool call**
 
-Terra treats “read” as a request to examine the signal box.
+Terra calls `attempt_action` to examine the signal box. Reading can uncover a clue and add it to the journal. A simple lookup with `inspect` could only return information the player already has.
 
 ```json
 {
@@ -217,7 +262,7 @@ Terra treats “read” as a request to examine the signal box.
 
 **Result**
 
-The engine supplies the exact inscription in `literal`. The journal gains a clue even though the inventory and exits stay the same.
+The engine sends the inscription in `literal`. The Game Master’s instructions say to quote that field word for word. The discovery goes into the journal even though the inventory and exits stay the same.
 
 ```json
 {
@@ -237,7 +282,7 @@ The engine supplies the exact inscription in `literal`. The journal gains a clue
 
 **What the player saw**
 
-> A tiny tram emblem is stamped above the slot. Beneath it, the inscription reads: “One fare. Two rings.”
+> A tiny tram emblem is stamped above the slot. Below it, the inscription reads: “One fare. Two rings.”
 
 ## 4. Pay
 
@@ -280,15 +325,19 @@ The token is still in the player’s bag. The box is within reach.
   "text": "Put my token in the slot",
   "briefing": {
     "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-    "carrying": "Brass token"
-  },
-  "actionIds": [
-    "insert",
-    "ring",
-    "board"
-  ]
+    "carrying": "Brass token",
+    "storyActions": [
+      {"id": "insert", "preconditionsMet": true},
+      {"id": "ring", "preconditionsMet": false},
+      {"id": "board", "preconditionsMet": false}
+    ]
+  }
 }
 ```
+
+**Tool choices**
+
+The choices are the same as on the last move. This time Terra needs two object IDs. The box is the target and the token is the item being offered. The `item` list excludes west because an exit cannot be offered as payment.
 
 **Tool call**
 
@@ -329,7 +378,7 @@ The token leaves the inventory. The click tells the player that the bell is read
 
 **What the player saw**
 
-> The token slips into the slot and drops out of reach. The bell mechanism clicks free.
+> The token slips into the slot and drops out of reach. Beside the box, the bell mechanism clicks free.
 
 ## 5. Hear the first ring
 
@@ -374,13 +423,30 @@ The box has accepted the fare. The tram is still across the gorge.
   "text": "Ring the bell",
   "briefing": {
     "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
-    "carrying": "nothing"
+    "carrying": "nothing",
+    "storyActions": [
+      {"id": "insert", "preconditionsMet": false},
+      {"id": "ring", "preconditionsMet": true},
+      {"id": "board", "preconditionsMet": false}
+    ]
+  }
+}
+```
+
+**Tool choices**
+
+The token has disappeared from both lists. Terra can still name the `insert` action, but the box has already taken the fare. The bell is ready for the first ring.
+
+```json
+{
+  "target": {
+    "type": "string",
+    "enum": ["box", "bell", "tram", "west"]
   },
-  "actionIds": [
-    "insert",
-    "ring",
-    "board"
-  ]
+  "item": {
+    "type": "string",
+    "enum": ["box", "bell", "tram"]
+  }
 }
 ```
 
@@ -462,15 +528,19 @@ The player is still on the platform. The previous exchange gives “it” a clea
   "text": "Ring it again",
   "briefing": {
     "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
-    "carrying": "nothing"
-  },
-  "actionIds": [
-    "insert",
-    "ring",
-    "board"
-  ]
+    "carrying": "nothing",
+    "storyActions": [
+      {"id": "insert", "preconditionsMet": false},
+      {"id": "ring", "preconditionsMet": true},
+      {"id": "board", "preconditionsMet": false}
+    ]
+  }
 }
 ```
+
+**Tool choices**
+
+The verb, target and item lists are unchanged from the first ring. Terra sends the same tool call again. The engine remembers the earlier ring.
 
 **Tool call**
 
@@ -512,7 +582,7 @@ The tram arrives. The new objective tells the player what remains to be done.
 
 **What the player saw**
 
-> The bell rings once. The tram glides across to the platform and opens its doors.
+> The bell rings once more. The tram glides across to the platform and opens its doors.
 
 ## 7. Board
 
@@ -554,15 +624,19 @@ The tram is at the platform with its doors open.
   "text": "Board the tram",
   "briefing": {
     "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-    "carrying": "nothing"
-  },
-  "actionIds": [
-    "insert",
-    "ring",
-    "board"
-  ]
+    "carrying": "nothing",
+    "storyActions": [
+      {"id": "insert", "preconditionsMet": false},
+      {"id": "ring", "preconditionsMet": true},
+      {"id": "board", "preconditionsMet": true}
+    ]
+  }
 }
 ```
+
+**Tool choices**
+
+The verbs, targets and items are unchanged. What changed is the check on `board`. Compare its `preconditionsMet` value with the previous move. The tram was visible across the gorge all along, but only now can the player step aboard.
 
 **Tool call**
 
@@ -603,6 +677,6 @@ The engine confirms that the journey is complete. The final change to `won` ends
 
 **What the player saw**
 
-> You step aboard, and the doors fold shut. The tram carries you out over the ravine toward home. Journey complete.
+> You step aboard. The doors fold shut, and the tram carries you out over the ravine, toward home. Journey complete.
 
 Next, [follow the tool loop](ENGINE.md#when-the-first-action-reveals-the-next) when one command changes what the player can do next. The [format reference](FORMAT.md) describes each field.

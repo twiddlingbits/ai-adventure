@@ -6,13 +6,22 @@
       "modelRequests": 2,
       "briefing": {
         "locationDescription": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
-        "carrying": "nothing"
+        "carrying": "nothing",
+        "storyActions": [
+          {
+            "id": "insert",
+            "preconditionsMet": false
+          },
+          {
+            "id": "ring",
+            "preconditionsMet": false
+          },
+          {
+            "id": "board",
+            "preconditionsMet": false
+          }
+        ]
       },
-      "actionIds": [
-        "insert",
-        "ring",
-        "board"
-      ],
       "call": {
         "type": "function_call",
         "name": "attempt_action",
@@ -35,7 +44,51 @@
           }
         }
       },
-      "reply": "You pick up the brass token."
+      "reply": "You pick up the brass token.",
+      "tool": {
+        "name": "attempt_action",
+        "parameters": {
+          "properties": {
+            "verb": {
+              "type": "string",
+              "enum": [
+                "look",
+                "examine",
+                "take",
+                "drop",
+                "move",
+                "sit",
+                "stand",
+                "wait",
+                "insert",
+                "ring",
+                "board"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "bench",
+                "notice",
+                "token",
+                "east"
+              ]
+            },
+            "item": {
+              "type": "string",
+              "enum": [
+                "bench",
+                "notice",
+                "token"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
     },
     {
       "text": "east",
@@ -47,13 +100,22 @@
       "modelRequests": 2,
       "briefing": {
         "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-        "carrying": "Brass token"
+        "carrying": "Brass token",
+        "storyActions": [
+          {
+            "id": "insert",
+            "preconditionsMet": true
+          },
+          {
+            "id": "ring",
+            "preconditionsMet": false
+          },
+          {
+            "id": "board",
+            "preconditionsMet": false
+          }
+        ]
       },
-      "actionIds": [
-        "insert",
-        "ring",
-        "board"
-      ],
       "call": {
         "type": "function_call",
         "name": "attempt_action",
@@ -75,20 +137,75 @@
           }
         }
       },
-      "reply": "A tiny tram emblem is stamped above the slot. Beneath it, the inscription reads: “One fare. Two rings.”"
+      "reply": "A tiny tram emblem is stamped above the slot. Below it, the inscription reads: “One fare. Two rings.”",
+      "tool": {
+        "name": "attempt_action",
+        "parameters": {
+          "properties": {
+            "verb": {
+              "type": "string",
+              "enum": [
+                "look",
+                "examine",
+                "take",
+                "drop",
+                "move",
+                "sit",
+                "stand",
+                "wait",
+                "insert",
+                "ring",
+                "board"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "token",
+                "box",
+                "bell",
+                "tram",
+                "west"
+              ]
+            },
+            "item": {
+              "type": "string",
+              "enum": [
+                "token",
+                "box",
+                "bell",
+                "tram"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
     },
     {
       "text": "Put my token in the slot",
       "modelRequests": 2,
       "briefing": {
         "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-        "carrying": "Brass token"
+        "carrying": "Brass token",
+        "storyActions": [
+          {
+            "id": "insert",
+            "preconditionsMet": true
+          },
+          {
+            "id": "ring",
+            "preconditionsMet": false
+          },
+          {
+            "id": "board",
+            "preconditionsMet": false
+          }
+        ]
       },
-      "actionIds": [
-        "insert",
-        "ring",
-        "board"
-      ],
       "call": {
         "type": "function_call",
         "name": "attempt_action",
@@ -112,20 +229,75 @@
           }
         }
       },
-      "reply": "The token slips into the slot and drops out of reach. The bell mechanism clicks free."
+      "reply": "The token slips into the slot and drops out of reach. Beside the box, the bell mechanism clicks free.",
+      "tool": {
+        "name": "attempt_action",
+        "parameters": {
+          "properties": {
+            "verb": {
+              "type": "string",
+              "enum": [
+                "look",
+                "examine",
+                "take",
+                "drop",
+                "move",
+                "sit",
+                "stand",
+                "wait",
+                "insert",
+                "ring",
+                "board"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "token",
+                "box",
+                "bell",
+                "tram",
+                "west"
+              ]
+            },
+            "item": {
+              "type": "string",
+              "enum": [
+                "token",
+                "box",
+                "bell",
+                "tram"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
     },
     {
       "text": "Ring the bell",
       "modelRequests": 2,
       "briefing": {
         "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
-        "carrying": "nothing"
+        "carrying": "nothing",
+        "storyActions": [
+          {
+            "id": "insert",
+            "preconditionsMet": false
+          },
+          {
+            "id": "ring",
+            "preconditionsMet": true
+          },
+          {
+            "id": "board",
+            "preconditionsMet": false
+          }
+        ]
       },
-      "actionIds": [
-        "insert",
-        "ring",
-        "board"
-      ],
       "call": {
         "type": "function_call",
         "name": "attempt_action",
@@ -148,20 +320,73 @@
           }
         }
       },
-      "reply": "The bell rings once. Across the gorge, the tram remains still."
+      "reply": "The bell rings once. Across the gorge, the tram remains still.",
+      "tool": {
+        "name": "attempt_action",
+        "parameters": {
+          "properties": {
+            "verb": {
+              "type": "string",
+              "enum": [
+                "look",
+                "examine",
+                "take",
+                "drop",
+                "move",
+                "sit",
+                "stand",
+                "wait",
+                "insert",
+                "ring",
+                "board"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "box",
+                "bell",
+                "tram",
+                "west"
+              ]
+            },
+            "item": {
+              "type": "string",
+              "enum": [
+                "box",
+                "bell",
+                "tram"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
     },
     {
       "text": "Ring it again",
       "modelRequests": 2,
       "briefing": {
         "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
-        "carrying": "nothing"
+        "carrying": "nothing",
+        "storyActions": [
+          {
+            "id": "insert",
+            "preconditionsMet": false
+          },
+          {
+            "id": "ring",
+            "preconditionsMet": true
+          },
+          {
+            "id": "board",
+            "preconditionsMet": false
+          }
+        ]
       },
-      "actionIds": [
-        "insert",
-        "ring",
-        "board"
-      ],
       "call": {
         "type": "function_call",
         "name": "attempt_action",
@@ -186,20 +411,73 @@
           }
         }
       },
-      "reply": "The bell rings once. The tram glides across to the platform and opens its doors."
+      "reply": "The bell rings once more. The tram glides across to the platform and opens its doors.",
+      "tool": {
+        "name": "attempt_action",
+        "parameters": {
+          "properties": {
+            "verb": {
+              "type": "string",
+              "enum": [
+                "look",
+                "examine",
+                "take",
+                "drop",
+                "move",
+                "sit",
+                "stand",
+                "wait",
+                "insert",
+                "ring",
+                "board"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "box",
+                "bell",
+                "tram",
+                "west"
+              ]
+            },
+            "item": {
+              "type": "string",
+              "enum": [
+                "box",
+                "bell",
+                "tram"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
     },
     {
       "text": "Board the tram",
       "modelRequests": 2,
       "briefing": {
         "locationDescription": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
-        "carrying": "nothing"
+        "carrying": "nothing",
+        "storyActions": [
+          {
+            "id": "insert",
+            "preconditionsMet": false
+          },
+          {
+            "id": "ring",
+            "preconditionsMet": true
+          },
+          {
+            "id": "board",
+            "preconditionsMet": true
+          }
+        ]
       },
-      "actionIds": [
-        "insert",
-        "ring",
-        "board"
-      ],
       "call": {
         "type": "function_call",
         "name": "attempt_action",
@@ -223,7 +501,51 @@
           }
         }
       },
-      "reply": "You step aboard, and the doors fold shut. The tram carries you out over the ravine toward home. Journey complete."
+      "reply": "You step aboard. The doors fold shut, and the tram carries you out over the ravine, toward home. Journey complete.",
+      "tool": {
+        "name": "attempt_action",
+        "parameters": {
+          "properties": {
+            "verb": {
+              "type": "string",
+              "enum": [
+                "look",
+                "examine",
+                "take",
+                "drop",
+                "move",
+                "sit",
+                "stand",
+                "wait",
+                "insert",
+                "ring",
+                "board"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "box",
+                "bell",
+                "tram",
+                "west"
+              ]
+            },
+            "item": {
+              "type": "string",
+              "enum": [
+                "box",
+                "bell",
+                "tram"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
     }
   ]
 }
