@@ -15,14 +15,57 @@
           ><span>AI ADVENTURE<small>AN INTERACTIVE STORY</small></span></a
         >
         <div class="header-right">
-          <span class="mode"><i></i> CLASSIC MODE</span
+          <span class="mode"><i></i> MODE: CLASSIC</span
           ><button id="help" class="text-button" type="button">
-            HOW TO PLAY <span>↗</span>
+            <span aria-hidden="true">?</span> HOW TO PLAY
           </button>
         </div>
       </header>
       <section id="catalog" class="catalog">
         <div class="catalog-intro">
+          <svg
+            class="catalog-illustration"
+            viewBox="0 0 220 220"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle
+              cx="110"
+              cy="110"
+              r="98"
+              stroke="currentColor"
+              stroke-width="1"
+              stroke-dasharray="2 7"
+            />
+            <circle
+              cx="110"
+              cy="110"
+              r="78"
+              stroke="currentColor"
+              stroke-width="1"
+            />
+            <path
+              d="M110 13v18m0 158v18M13 110h18m158 0h18M42 42l13 13m110 110 13 13M178 42l-13 13M55 165l-13 13"
+              stroke="currentColor"
+              stroke-width="1"
+            />
+            <path
+              d="M110 40l9 59 59 11-59 11-9 59-10-59-58-11 58-11 10-59Z"
+              stroke="currentColor"
+              stroke-width="1.4"
+            />
+            <path
+              d="m110 76 5 29 29 5-29 5-5 29-5-29-29-5 29-5 5-29Z"
+              fill="currentColor"
+              fill-opacity=".14"
+              stroke="currentColor"
+            />
+            <circle cx="110" cy="110" r="4" fill="currentColor" />
+            <path
+              d="M61 146q-12 2-16 14m114-14q12 2 16 14M101 24h18m-9-9v18"
+              stroke="currentColor"
+            />
+          </svg>
           <div class="eyebrow">THE CLASSIC COLLECTION / 01—02</div>
           <h1>Choose your <em>adventure</em></h1>
           <p>Two stories. Your words. Wherever they take you.</p>
@@ -176,6 +219,12 @@
       <p>
         There is no timer. Your journey notes show what you can see and carry.
       </p>
+      <p>
+        <strong>Coming in the next chapter:</strong>
+        <strong>HINT</strong> offers a nudge, <strong>JOURNAL</strong> recalls
+        discoveries, <strong>GOALS</strong> shows your aims, and
+        <strong>EXITS</strong> lists ways onward.
+      </p>
       <button class="dialog-action close" type="button">
         BACK TO THE STORY ↗
       </button>
@@ -193,9 +242,9 @@
       </div>
       <h2 id="restore-title">Restore checkpoint?</h2>
       <p id="restore-description">
-        Until you win, restoring takes you back to the start. After you win,
-        it takes you to the moment before victory. You’ll lose later moves
-        and their replies.
+        Until you win, restoring takes you back to the start. After you win, it
+        takes you to the moment before victory. You’ll lose later moves and
+        their replies.
       </p>
       <div class="dialog-actions">
         <button class="close secondary" type="button">KEEP PLAYING</button
