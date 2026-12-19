@@ -11,7 +11,8 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03 | The Hollow That Answers | In stages | [Requirements](../../GAME_REQUIREMENTS.md#step-3-the-hollow-that-answers) |
 | 03A | Hints, journal and themes | Playable locally | [Plan](03a-hints-journal/PLAN.md) · [Results](03a-hints-journal/RESULTS.md) · `d199700` |
 | 03B | Ordered actions | Playable locally | [Plan](03b-ordered-actions/PLAN.md) · [Results](03b-ordered-actions/RESULTS.md) · `e087d28` |
-| 03C | The full expedition | In progress | [Plan](03c-expedition/PLAN.md) |
+| 03C | The full expedition | Playable locally, balance awaiting playtest | [Plan](03c-expedition/PLAN.md) · [Results](03c-expedition/RESULTS.md) · `24d98fe` |
+| 03D | Recovery and puzzles | Proposed | [Requirements](../../GAME_REQUIREMENTS.md#step-3-the-hollow-that-answers) |
 | 04 | Short rescue | Proposed | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
