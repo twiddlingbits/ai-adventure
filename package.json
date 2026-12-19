@@ -8,7 +8,7 @@
     "docs:build": "npm run docs:check && tzdocs build --source authoring --out dist/authoring --shell scripts/authoring/shell.html --stylesheet scripts/authoring/style.css --next-previous",
     "docs:preview": "vite preview --outDir ../dist/authoring --host 127.0.0.1 --port 5192 --strictPort",
     "dev": "node scripts/dev.mjs",
-    "dev:live": "node --env-file=deploy/.env scripts/dev.mjs --live",
+    "dev:live": "node scripts/dev.mjs --live",
     "dev:tools": "node scripts/dev.mjs --tools",
     "eval:tools": "node --env-file=backend/.env scripts/compare-tools.mjs",
     "check": "tsc --noEmit && tsc -p tsconfig.functions.json --noEmit",

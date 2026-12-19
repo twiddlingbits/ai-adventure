@@ -284,7 +284,8 @@ async function converse(
     current = briefing(a, state);
     const { outcome, observations, discovery, literal, notices, warnings } = turn;
     if (outcome === 'clarify' || outcome === 'cancelled') stop = 'control';
-    else if (state.won || state.lost) stop = 'finished';
+    else if (state.lost) stop = 'loss';
+    else if (state.won) stop = 'finished';
     else if (turn.interrupted) stop = 'interrupted';
     else if (outcome !== 'succeeded' && outcome !== 'observed') stop = 'blocked';
     else if (turns.length === 3) stop = 'limit';
@@ -380,10 +381,11 @@ export async function play(
     return { state: { ...state, pending: [] }, reply: 'Those choices have changed. What do you want to do now?' };
   const back =
     ['retreat', 'back'].includes(selection) && !command.includes('?') && before.routes.find((r) => r.wayBack);
+  const bearing = direction(command, before);
   const local =
     state.pending.length && selection === 'cancel'
       ? { kind: 'cancel' }
-      : (choice ?? (back ? { kind: 'action', verb: 'move', target: back.id } : direction(command, before)));
+      : (choice ?? (back ? { kind: 'action', verb: 'move', target: back.id } : bearing));
   let turn: Turn;
   if (!local && gm.converse) {
     const result = await converse(adventure, state, command, gm.converse);
@@ -393,9 +395,10 @@ export async function play(
     // and warning checks as the proposed-action path, without another call.
     gm = { ...gm, presentation: 'world', narrate: async () => ({ outcome: turn.outcome, line: result.line }) };
   } else {
+    if (!local && !gm.interpret) invalid();
     const request = validateProposal(
       adventure,
-      local ?? (await gm.interpret({ text: command, briefing: before })),
+      local ?? (await gm.interpret!({ text: command, briefing: before })),
     );
     if (request.kind === 'hint') return hint(adventure, state);
     turn = execute(adventure, state, request);
@@ -450,6 +453,8 @@ export async function play(
   const baseline = (gm.presentation ?? 'baseline') === 'baseline';
   if (
     !gm.narrate ||
+    // A bare compass shortcut already has the complete authored scene and notices.
+    (gm.converse && bearing && local === bearing && !turn.state.won) ||
     turn.state.lost ||
     (baseline && turn.direct) ||
     turn.outcome === 'clarify' ||

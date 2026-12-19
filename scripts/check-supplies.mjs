@@ -2,13 +2,10 @@
 // sending a long walk or a player's saved game to a provider.
 import assert from "node:assert/strict";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
-import { gemini } from "../backend/ai/gemini.ts";
+import { liveMaster } from "./live-master.mjs";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 
 const live = process.argv.includes("--live");
-const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY_URL: gateway } = process.env;
-if (live && (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai"))
-  throw Error("Live checks require a local test environment.");
 
 const lit = ["take lamp", "light lamp"];
 const ledge = [...lit, "east"];
@@ -44,12 +41,10 @@ for (const [start, path, text, offline, expected, ...checks] of samples) {
   const oracle = await play(story, s, offline, scriptedGM);
   const report = { text, metrics: [], fallback: false };
   const gm = live
-    ? gemini({
+    ? liveMaster({
         history,
-        token,
-        gateway,
         reserve: async () => {
-          if (++calls > samples.length * 2) throw Error("Call limit");
+          if (++calls > samples.length * 6) throw Error("Call limit");
         },
         observe: (metrics) => report.metrics.push(metrics),
         onFallback: () => {

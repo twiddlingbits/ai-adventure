@@ -2,7 +2,7 @@ import commands from "../adventures/test/the-last-tram/commands.json" with { typ
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TurnError } from "../backend/failure.ts";
-import { gemini } from "../backend/ai/gemini.ts";
+import { callable } from "../backend/ai/callable.ts";
 import { testAdventure } from "../backend/test-adventure.ts";
 import { gameHandler } from "../backend/game.ts";
 import { memoryStore } from "../backend/storage/index.ts";
@@ -13,6 +13,8 @@ const origin = "https://game.example";
 const invite = crypto.randomUUID();
 const start = { action: "start", invite };
 const ready = ["take token", "east", "pay"];
+const modelReply = (part) =>
+  Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }] });
 
 function client(options = {}) {
   const handle = gameHandler({
@@ -59,23 +61,20 @@ function client(options = {}) {
   return { send, command, run };
 }
 
-test("a cut-off interpretation retries in the same request and commits one move", async (t) => {
+test("a cut-off callable response retries in the same request and commits one move", async () => {
   const requests = [];
-  t.mock.method(globalThis, "fetch", async (_, init) => {
-    const body = JSON.parse(init.body);
-    requests.push(body);
+  const direct = async (body) => {
+    requests.push(JSON.parse(body));
     if (requests.length === 1) return Response.json({ candidates: [{ finishReason: "MAX_TOKENS" }] });
-    const answer = body.generationConfig.responseJsonSchema
-      ? { kind: "action", verb: "take", target: "token" }
-      : { outcome: "succeeded", line: "The token is yours." };
-    return Response.json({
-      candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(answer) }] } }],
-    });
-  });
+    const part = requests.length === 2
+      ? { functionCall: { name: "attempt_action", args: { verb: "take", target: "token" } } }
+      : { text: "The token is yours." };
+    return modelReply(part);
+  };
   const game = client({
     maxCalls: 3,
     master: (reserve, history) =>
-      gemini({ gateway: "https://example.invalid", token: "fake", reserve, history, retryInterpretation: true }),
+      callable({ direct, reserve, history, retryInterpretation: true }),
   });
   const start = await game.run([]);
   const request = game.command("pick up the coin");
@@ -85,9 +84,11 @@ test("a cut-off interpretation retries in the same request and commits one move"
   assert.equal(result.transcript[0].reply, "The token is yours.");
   assert.deepEqual(result.scene.inventory, ["Brass token"]);
   assert.deepEqual(await game.send(request), result);
+  assert.equal(requests.length, 3);
   await game.send(game.command("drop token"), 429);
   assert.equal(requests.length, 3);
   assert.deepEqual(requests[0], requests[1]);
+  assert.equal(requests[2].contents.at(-1).parts[0].functionResponse.response.outcome, "succeeded");
 });
 
 test("outdated test definitions require a fresh run before any new move", async () => {
@@ -275,6 +276,7 @@ test("turn seven failures preserve the request and recover exactly once", async 
     const store = memoryStore();
     let injected = false;
     let observations = 0;
+    let useCallable = false;
     const c = client({
       store: {
         ...store,
@@ -287,21 +289,29 @@ test("turn seven failures preserve the request and recover exactly once", async 
           return result;
         },
       },
-      master: () => ({
-        async interpret(input) {
-          if (input.text === "look arrond, is the tram moving?") {
+      maxCalls: 2,
+      master: (reserve, history) => {
+        if (!useCallable) return scriptedGM;
+        return callable({
+          reserve,
+          history,
+          async direct() {
             observations++;
             if (!injected && failure !== "lost_commit") {
               injected = true;
-              if (failure === "model_timeout" || failure === "reply_truncated") throw new TurnError(failure);
-              return { kind: "action", verb: "invented", won: true };
+              if (failure === "model_timeout")
+                throw new DOMException("private simulated timeout", "TimeoutError");
+              if (failure === "reply_truncated")
+                return Response.json({ candidates: [{ finishReason: "MAX_TOKENS" }] });
+              return modelReply({ functionCall: { name: "attempt_action", args: { verb: "invented", won: true } } });
             }
-          }
-          return scriptedGM.interpret(input);
-        },
-      }),
+            return modelReply({ text: "The tram is still across the ravine." });
+          },
+        });
+      },
     });
     const before = await c.run(commands.nine.slice(0, 6));
+    useCallable = true;
     const seventh = c.command(commands.nine[6]);
     const error = await c.send(seventh, 503);
     assert.equal(error.category, failure === "lost_commit" ? "uncertain_commit" : failure);
@@ -315,6 +325,7 @@ test("turn seven failures preserve the request and recover exactly once", async 
     assert.equal(recovered.scene.objective, before.scene.objective);
     assert.deepEqual(await c.send(seventh), recovered);
     assert.equal(observations, failure === "lost_commit" ? 1 : 2);
+    useCallable = false;
     const arrival = await c.send(c.command(commands.nine[7]));
     assert.equal(arrival.scene.objective, "Board the tram");
     const won = await c.send(c.command(commands.nine[8]));

@@ -2,14 +2,11 @@
 // Read replies for meaning, specificity and variety using authoring/PRINCIPLES.md.
 import assert from "node:assert/strict";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
-import { gemini } from "../backend/ai/gemini.ts";
+import { liveMaster } from "./live-master.mjs";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 
 const live = process.argv.includes("--live");
-const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY_URL: gateway } = process.env;
-if (live && (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai"))
-  throw Error("Local testing only.");
 
 const lit = ["take lamp", "light lamp"];
 const ledge = [...lit, "east"];
@@ -106,16 +103,14 @@ for (const [story, path, first, offline, require, repeat] of checks) {
     try {
       const expected = offline ? (await play(story, state, offline, scriptedGM)).state : state;
       const gm = live
-        ? gemini({
+        ? liveMaster({
             observe: ({ phase, ms }) => {
               report[phase] = ms;
             },
             retryInterpretation: true,
-            token,
-            gateway,
             history,
             reserve: async () => {
-              if (++calls > 2 * (checks.length + 1)) throw Error("Call limit");
+              if (++calls > 6 * (checks.length + 1)) throw Error("Call limit");
             },
             onFallback: () => {
               report.fallback = true;

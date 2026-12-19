@@ -3,7 +3,9 @@ export type GameRequest =
   | { action: "catalog"; invite?: string }
   | { action: "start"; storyId?: string; playerName?: string; invite?: string }
   | {
-      action: "submit" | "restart" | "refresh" | "undo" | "restore";
+      action: "submit" | "restart" | "refresh" | "undo" | "restore" | "save" | "restoreStart";
+      saveName?: string;
+      overwrite?: boolean;
       runId: string;
       revision: number;
       requestId: string;
@@ -34,6 +36,9 @@ export interface GameView {
   playerName: string;
   canUndo: boolean;
   canRestore: boolean;
+  undoCount: number;
+  saves: { name: string; location: string; turn: number }[];
+  safePoint: { location: string; turn: number };
   opening: string;
   runId: string;
   revision: number;

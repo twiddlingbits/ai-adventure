@@ -1,4 +1,4 @@
-// Private local transport only. Both adapters use the same model, billing
+// Private local transport only. All live evaluations share a model, billing
 // boundary and Priority PayGo headers. No gateway token or browser import.
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
@@ -16,7 +16,8 @@ const micros = (input, output, tier) =>
       : input * rates.input + output * rates.output,
   );
 
-export function vertex(env, directory = ".local-saves", limit = 5) {
+export const testingLimit = 10;
+export function vertex(env, directory = ".local-saves", limit = testingLimit) {
   const { GOOGLE_CLOUD_PROJECT: project, GEMINI_API_KEY: key } = env;
   if (
     !key ||
@@ -27,7 +28,7 @@ export function vertex(env, directory = ".local-saves", limit = 5) {
     env.VERTEX_AI_LLM_SHARED_REQUEST_TYPE !== "priority" ||
     !Number.isFinite(limit) ||
     limit <= 0 ||
-    limit > 5
+    limit > testingLimit
   )
     throw new Error("Check the private local Vertex settings.");
   const url =
@@ -97,5 +98,5 @@ export function vertex(env, directory = ".local-saves", limit = 5) {
       }
     };
   }
-  return { transport, total, close: () => db.close() };
+  return { transport, total, limit, close: () => db.close() };
 }

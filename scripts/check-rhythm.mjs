@@ -1,12 +1,9 @@
 // Synthetic requests only. Use the same vault with and without a discovered pattern.
-import { gemini } from "../backend/ai/gemini.ts";
+import { liveMaster } from "./live-master.mjs";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 import routes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
 
-const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY_URL: gateway } = process.env;
-if (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai")
-  throw Error("Local testing only.");
 const cases = [
   ["echo", routes.echo[7], true],
   ["notebook", routes.notebook[7], true],
@@ -43,25 +40,27 @@ for (const [route, text, expected, wrong] of cases) {
   }
   if (state.room !== "vault" || state.switches.slab) throw Error("Invalid starting position");
   const result = { route, text, expected };
-  const gm = gemini({
+  const gm = liveMaster({
     history,
-    token,
-    gateway,
     reserve: async () => {
-      if (++calls > cases.length) throw Error("Call limit");
+      if (++calls > 6 * cases.length) throw Error("Call limit");
     },
     observe: (metrics) => Object.assign(result, metrics),
   });
   try {
     const turn = await play(cave, state, text, {
-      interpret: async (input) => (result.proposal = await gm.interpret(input)),
+      ...gm,
+      converse: (input, perform) => gm.converse(input, (op) => {
+        if (op.beats) result.beats = op.beats;
+        return perform(op);
+      }),
     });
     const transcribed = expected ? ["short", "short", "long"] : wrong;
     // The interpreter can offer alternatives, but the harness must never
     // combine two answers joined by "or" into a winning performance.
     const alternative = /\bor\b/i.test(text);
     result.pass =
-      (alternative || JSON.stringify(result.proposal.beats) === JSON.stringify(transcribed)) &&
+      (alternative || JSON.stringify(result.beats) === JSON.stringify(transcribed)) &&
       turn.state.switches.slab === expected &&
       !turn.state.won &&
       turn.state.room === state.room &&

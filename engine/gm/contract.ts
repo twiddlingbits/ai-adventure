@@ -123,7 +123,7 @@ export interface NarrationInput {
 export type Evidence = {
   briefing: Briefing;
   remaining: { actions: number; reads: number };
-  stop?: 'blocked' | 'interrupted' | 'limit' | 'finished' | 'control';
+  stop?: 'blocked' | 'interrupted' | 'limit' | 'finished' | 'loss' | 'control';
   result?: Pick<
     NarrationInput,
     'outcome' | 'observations' | 'discovery' | 'literal' | 'notices' | 'warnings' | 'facts'
@@ -140,7 +140,7 @@ export interface GameMaster {
   converse?: Conversation;
   presentation?: 'baseline' | 'world' | 'guided';
   onFallback?(): void;
-  interpret(input: InterpretationInput): Promise<unknown>;
+  interpret?(input: InterpretationInput): Promise<unknown>;
   narrate?(input: NarrationInput): Promise<unknown>;
 }
 

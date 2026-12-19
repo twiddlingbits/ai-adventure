@@ -402,6 +402,11 @@ test("blocked attempts, darkness, loss and interrupting warnings stop writes, ad
     );
     const turn = await f.run(c.adventure, c.state, c.text);
     assert.ok(c.correct(turn), id);
+    if (id === "defeat") {
+      assert.deepEqual(f.stats(), [1, 0]);
+      assert.ok(turn.reply.includes(c.adventure.encounter.loss));
+      continue;
+    }
     if (id !== "advisory") assert.equal(f.requests[1].tools, undefined);
     for (const warning of result(f.requests[1]).warningsShownAfterReply ?? [])
       assert.equal(turn.reply.split(warning).length, 2);

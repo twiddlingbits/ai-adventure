@@ -81,7 +81,7 @@ export function control(a: Adventure, state: GameState, command: string) {
     case 'help':
       return {
         state,
-        reply: `${a.title} · Classic mode follows the adventure’s rules. Try LOOK or give up to three actions in order. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS shows your objective. HINT offers help in stages. JOURNAL recalls discoveries and hints. UNDO reverses your last move. RESTORE returns to a safe point. RESTART offers a new run.`,
+        reply: `${a.title} · Classic mode follows the adventure’s rules. Try LOOK or give up to three actions in order. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS shows your objective. HINT offers help in stages. JOURNAL recalls discoveries and hints. SAVE names a checkpoint. RESTORE lists saved turns. UNDO steps back one command at a time. RESTART offers a new run. QUIT returns home.`,
       };
     case 'journal':
       return { state, reply: [note, journal(a, state)].filter(Boolean).join('\n\n') };

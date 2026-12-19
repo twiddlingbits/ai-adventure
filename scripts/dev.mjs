@@ -4,7 +4,6 @@ import { privateStories } from "../backend/private-stories.ts";
 import { gameHandler } from "../backend/game.ts";
 import { localDatabase } from "./local-database.mjs";
 import { scriptedGM } from "../engine/index.ts";
-import { gemini } from "../backend/ai/gemini.ts";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { callable } from "../backend/ai/callable.ts";
@@ -12,27 +11,19 @@ import starter from "../authoring/templates/starter.json" with { type: "json" };
 import health from "../backend/functions/api/health.ts";
 
 // The default is always offline, even in a shell with a gateway credential.
-const direct = process.argv.includes("--tools");
-const live = process.argv.includes("--live");
-if (live && direct) throw Error("Choose a single provider.");
+const direct = process.argv.includes("--tools") || process.argv.includes("--live");
 // Read a server-only file explicitly. Never put the key in Vite's environment.
 const meter = direct
   ? (await import("./vertex.mjs")).vertex(
       parseEnv(readFileSync(new URL("../backend/.env", import.meta.url), "utf8")),
     )
   : undefined;
-const gateway = process.env.TURNZERO_CLOUD_GATEWAY_URL;
-const token = process.env.TURNZERO_CLOUD_APP_TOKEN;
-if (live && (gateway !== "https://turnzero.ai" || process.env.APP_ENVIRONMENT !== "local" || !token)) {
-  throw new Error("Live play requires a provisioned local Turn Zero environment.");
-}
-if (live) console.log("Local play only. Gemini calls use the account allowance.");
 if (meter)
-  console.log("Private Vertex AI play, Priority requested. Local $5 ledger, USD used:", meter.total());
-const port = Number(process.env.ADVENTURE_PORT ?? (direct ? 5175 : live ? 5174 : 5173));
+  console.log("Private Vertex AI play, Priority requested. Local $" + meter.limit + " ledger, USD used:", meter.total());
+const port = Number(process.env.ADVENTURE_PORT ?? (direct ? 5175 : 5173));
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid local port.");
 const { store, close } = await localDatabase(
-  direct ? ".local-saves/tools" : live ? ".local-saves/live" : ".local-saves/offline",
+  direct ? ".local-saves/tools" : ".local-saves/offline",
 );
 const server = await createServer({
   define: { "import.meta.env.VITE_DIRECT_VERTEX": JSON.stringify(direct) },
@@ -63,7 +54,7 @@ const server = await createServer({
               adventures: meter ? [...privateStories, starter] : privateStories,
               origin,
               store,
-              mode: live || meter ? "live" : "local",
+              mode: meter ? "live" : "local",
               cookieSuffix: meter ? "_tools" : undefined,
               maxCalls: meter ? 400 : 80,
               master: (reserve, history) =>
@@ -77,9 +68,7 @@ const server = await createServer({
                       history,
                       retryInterpretation: true,
                     })
-                  : live
-                    ? gemini({ gateway, token, reserve, history, retryInterpretation: true })
-                    : scriptedGM,
+                  : scriptedGM,
             });
             const result = req.url === "/api/game" ? await handler(request) : await health.fetch(request);
             res.writeHead(result.status, Object.fromEntries(result.headers));

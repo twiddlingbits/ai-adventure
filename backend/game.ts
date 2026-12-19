@@ -6,6 +6,7 @@ import {
   definition,
   fresh,
   restart,
+  save,
   rewind,
   same,
   view,
@@ -64,6 +65,8 @@ function parseCommand(value: Record<string, unknown>): Command {
       action !== "restart" &&
       action !== "refresh" &&
       action !== "undo" &&
+      action !== "save" &&
+      action !== "restoreStart" &&
       action !== "restore") ||
     typeof runId !== "string" ||
     !idPattern.test(runId) ||
@@ -77,8 +80,17 @@ function parseCommand(value: Record<string, unknown>): Command {
   ) {
     throw new Failure(400, "Send one command of up to 500 characters.");
   }
+  const saveName = typeof value.saveName === "string" ? value.saveName.trim() : "";
+  if (
+    ((action === "save" || "saveName" in value) &&
+      ((action !== "save" && action !== "restore") || !saveName || saveName.length > 32 ||
+        /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(saveName))) ||
+    ("overwrite" in value && (action !== "save" || typeof value.overwrite !== "boolean"))
+  ) throw new Failure(400, "Choose a save name of 1 to 32 characters.");
   return {
     action,
+    saveName: saveName || undefined,
+    overwrite: value.overwrite === true || undefined,
     runId,
     revision,
     requestId,
@@ -136,9 +148,15 @@ async function submit(settings: Settings, key: string, command: Command) {
     }
     if (run.runId !== command.runId || command.revision !== run.revision) throw conflict();
     if (command.action === "restart") return send(restart(adventure, run, command));
-    if (command.action === "undo" || command.action === "restore") {
+    if (command.action === "save") {
+      if (run.pending && run.pending.expires > now()) throw busy();
+      const next = save(adventure, run, command);
+      if (!next) throw new Failure(400, "Use a free slot or confirm which save to replace.");
+      return send(next);
+    }
+    if (command.action === "undo" || command.action === "restore" || command.action === "restoreStart") {
       const next = rewind(adventure, run, command);
-      if (!next) throw new Failure(400, "No earlier move is available.");
+      if (!next) throw new Failure(400, command.saveName ? "Save not found." : "No earlier move is available.");
       return send(next);
     }
     if (run.pending && run.pending.expires > now()) throw busy();
@@ -189,7 +207,7 @@ async function submit(settings: Settings, key: string, command: Command) {
         gm.converse &&
         ((input, perform) =>
           gm.converse!({ ...input, briefing: { ...input.briefing, playerName: player } }, perform)),
-      interpret: (input) => gm.interpret({ ...input, briefing: { ...input.briefing, playerName: player } }),
+      interpret: gm.interpret && ((input) => gm.interpret!({ ...input, briefing: { ...input.briefing, playerName: player } })),
       narrate:
         gm.narrate &&
         ((input) => gm.narrate!({ ...input, briefing: { ...input.briefing, playerName: player } })),

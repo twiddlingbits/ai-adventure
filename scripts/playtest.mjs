@@ -1,5 +1,5 @@
 // Explicit opt-in. Synthetic play only, never replay player transcripts.
-import { defaultPresentation, gemini } from "../backend/ai/gemini.ts";
+import { liveMaster } from "./live-master.mjs";
 import assert from "node:assert/strict";
 import { initialState, play, scene, scriptedGM } from "../engine/index.ts";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
@@ -91,73 +91,23 @@ const routes = {
 };
 const route = process.argv[2];
 const story = Object.hasOwn(caveRoutes, route) || route === "scenery" ? cave : tram;
-const path = process.argv[3] ?? defaultPresentation;
-const presentations = ["baseline", "world", "guided"];
-if (![...presentations, "hybrid", "selective"].includes(path))
-  throw new Error("Choose baseline, world, guided, hybrid or selective.");
-if (
-  !Object.hasOwn(routes, route) ||
-  process.env.APP_ENVIRONMENT !== "local" ||
-  !process.env.TURNZERO_CLOUD_APP_TOKEN ||
-  process.env.TURNZERO_CLOUD_GATEWAY_URL !== "https://turnzero.ai"
-) {
-  throw new Error(
-    "Use a provisioned local environment and choose echo, notebook, scenery, variety, direct, detour, nine, clue, continuity, blocked, talk or agency.",
-  );
-}
+if (!Object.hasOwn(routes, route) || process.argv[3])
+  throw Error("Choose one route: " + Object.keys(routes).join(", "));
 const history = [];
 let state = initialState(story);
 let reference = state;
-let calls = 0,
-  retries = 0;
+let calls = 0;
 for (const text of routes[route]) {
-  function attempt() {
-    const gm = gemini({
-      gateway: process.env.TURNZERO_CLOUD_GATEWAY_URL,
-      token: process.env.TURNZERO_CLOUD_APP_TOKEN,
-      reserve: async () => {
-        if (++calls > 2 * routes[route].length + 1) throw new Error("Call limit");
-      },
-      history,
-      presentation: presentations.includes(path) ? path : "baseline",
-      onFallback: () => console.log("fallback", history.length + 1),
-      observe: (measurement) => console.log(JSON.stringify(measurement)),
-    });
-    const selected = presentations.includes(path)
-      ? gm
-      : {
-          interpret: (input) =>
-            path === "selective" &&
-            /^(east|west|go east|take token|drop the token|ring once|read the box|take lamp|light lamp|take sunstone)$/i.test(
-              input.text,
-            )
-              ? scriptedGM.interpret(input)
-              : gm.interpret(input),
-          narrate: (input) => (input.conversational ? gm.narrate(input) : Promise.resolve(null)),
-        };
-    return play(story, state, text, {
-      ...selected,
-      narrate: async (input) => {
-        try {
-          return await selected.narrate(input);
-        } catch (error) {
-          console.log("narration-failure", history.length + 1, error.category ?? error.name);
-          throw error;
-        }
-      },
-    });
-  }
+  const gm = liveMaster({
+    history,
+    reserve: async () => {
+      if (++calls > 6 * routes[route].length) throw new Error("Call limit");
+    },
+    onFallback: () => console.log("fallback", history.length + 1),
+    observe: (measurement) => console.log(JSON.stringify(measurement)),
+  });
   const before = performance.now();
-  let turn;
-  try {
-    turn = await attempt();
-  } catch (error) {
-    // The comparison harness can replay one failed interpretation from the
-    // unchanged position. Never retry a resolved action or a storage failure.
-    if (error.category !== "model_timeout" || retries++ > 0) throw error;
-    console.log("retry-timeout", history.length + 1);
-    turn = await attempt();
-  }
+  const turn = await play(story, state, text, gm);
   console.log("turn-ms", Math.round(performance.now() - before));
   state = turn.state;
   history.push({ input: text, reply: turn.reply });

@@ -20,7 +20,12 @@ const inviteDialog = $<HTMLDialogElement>("#invite-dialog"),
   inviteCode = $<HTMLInputElement>("#invite-code");
 const help = $<HTMLDialogElement>("#help-dialog"),
   restart = $<HTMLDialogElement>("#restart-dialog"),
-  restoreDialog = $<HTMLDialogElement>("#restore-dialog");
+  restoreDialog = $<HTMLDialogElement>("#restore-dialog"),
+  saveDialog = $<HTMLDialogElement>("#save-dialog"),
+  savesDialog = $<HTMLDialogElement>("#saves-dialog"),
+  restoreChoiceDialog = $<HTMLDialogElement>("#restore-choice-dialog");
+let overwriteName: string | undefined;
+let restoreTarget: { action: "restore" | "restoreStart"; saveName?: string } | undefined;
 let game: Game | undefined,
   pending: Request | undefined,
   busy = false;
@@ -185,7 +190,7 @@ function setBusy(value: boolean) {
     });
   $<HTMLInputElement>("#player-name").disabled = value || !!pending;
   $<HTMLButtonElement>("#catalog-retry").disabled = value;
-  for (const id of ["#undo", "#restore", "#restart-button", "#back-catalog", "#ending-catalog"])
+  for (const id of ["#save", "#restore-list", "#undo", "#restore", "#restart-button", "#back-catalog", "#ending-catalog"])
     $<HTMLButtonElement>(id).disabled =
       value ||
       !!pending ||
@@ -297,7 +302,9 @@ async function dispatch(request: Request) {
     notice.textContent =
       request.action === "undo"
         ? "Last change undone."
-        : request.action === "restore"
+        : request.action === "save"
+          ? "Saved."
+        : request.action === "restore" || request.action === "restoreStart"
           ? "Checkpoint restored."
           : request.action === "start" && data.transcript.length && !data.scene.won && !data.scene.lost
             ? "Journey resumed."
@@ -393,9 +400,9 @@ function setGame(next: Game) {
   game = next;
 }
 function request(
-  action: "submit" | "restart" | "undo" | "restore",
+  action: "submit" | "restart" | "undo" | "restore" | "restoreStart" | "save",
   text?: string,
-): Request {
+): Extract<Request, { runId: string }> {
   return {
     action,
     runId: game!.runId,
@@ -438,20 +445,16 @@ form.addEventListener("submit", (event) => {
     notice.textContent = `Inventory: ${game.scene.inventory.join(", ") || "Empty"}.`;
     return;
   }
-  if (/^(undo|restore)$/i.test(text)) {
-    const action = text.toLowerCase() as "undo" | "restore";
-    if (
-      (action === "undo" && !game.canUndo) ||
-      (action === "restore" && !game.canRestore)
-    ) {
-      notice.textContent = "That action is not available.";
-      return;
-    }
+  if (/^undo$/i.test(text)) {
+    if (!game.canUndo) { notice.textContent = "There are no moves to undo."; return; }
     input.value = "";
-    if (action === "restore") restoreDialog.showModal();
-    else void dispatch(request(action));
+    void dispatch(request("undo"));
     return;
   }
+  if (/^restore$/i.test(text)) { input.value = ""; openSaves(); return; }
+  const saveCommand = /^save(?:\s+(.+))?$/i.exec(text);
+  if (saveCommand) { input.value = ""; openSave(saveCommand[1] ?? ""); return; }
+  if (/^quit$/i.test(text)) { input.value = ""; showCatalog(); return; }
   if (/^restart$/i.test(text)) {
     input.value = "";
     openRestart();
@@ -517,7 +520,6 @@ document
   .forEach((button) =>
     button.addEventListener("click", () => {
       button.closest("dialog")?.close();
-      input.focus();
     }),
   );
 function renderCatalog() {
@@ -622,6 +624,73 @@ $("#catalog-retry").addEventListener("click", () => {
 });
 $("#undo").addEventListener("click", () => {
   if (game?.canUndo) void dispatch(request("undo"));
+});
+function openSave(name = "") {
+  if (!game || busy || pending) return;
+  overwriteName = undefined;
+  const field = $<HTMLInputElement>("#save-name");
+  field.value = name;
+  field.setCustomValidity("");
+  $("#save-message").textContent = "Up to five named saves.";
+  $("#save-confirm").textContent = "SAVE ↗";
+  saveDialog.showModal();
+  field.focus();
+}
+$("#save").addEventListener("click", () => openSave());
+$("#save-name").addEventListener("input", () => {
+  overwriteName = undefined;
+  $<HTMLInputElement>("#save-name").setCustomValidity("");
+  $("#save-message").textContent = "Up to five named saves.";
+  $("#save-confirm").textContent = "SAVE ↗";
+});
+$("#save-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!game || busy || pending) return;
+  const field = $<HTMLInputElement>("#save-name");
+  const name = field.value.trim();
+  if (!name || /[\x00-\x1f\x7f]/.test(name)) {
+    field.setCustomValidity("Enter a name without control characters."); field.reportValidity(); return;
+  }
+  const existing = (game.saves ?? []).find((save) => save.name.toLowerCase() === name.toLowerCase());
+  if (existing && overwriteName !== existing.name) {
+    overwriteName = existing.name;
+    $("#save-message").textContent = `Replace “${existing.name}”? Select Replace save to confirm.`;
+    $("#save-confirm").textContent = "REPLACE SAVE ↗";
+    return;
+  }
+  if (!existing && (game.saves ?? []).length >= 5) {
+    $("#save-message").textContent = "All five slots are full. Enter an existing name to replace it."; return;
+  }
+  saveDialog.close();
+  void dispatch({ ...request("save"), saveName: name, ...(existing ? { overwrite: true } : {}) });
+});
+function openSaves() {
+  if (!game || busy || pending) return;
+  const list = $("#save-list");
+  list.replaceChildren();
+  const add = (label: string, target: { action: "restore" | "restoreStart"; saveName?: string }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      restoreTarget = target;
+      $("#restore-choice-description").textContent = label;
+      savesDialog.close();
+      restoreChoiceDialog.showModal();
+    });
+    list.append(button);
+  };
+  if (game.canRestore) add(`Last safe autosave · ${game.safePoint.location} · turn ${game.safePoint.turn}`, { action: "restore" });
+  add("Starting point", { action: "restoreStart" });
+  for (const save of game.saves ?? []) add(`${save.name} · ${save.location} · turn ${save.turn}`, { action: "restore", saveName: save.name });
+  savesDialog.showModal();
+}
+$("#restore-list").addEventListener("click", openSaves);
+$("#restore-choice-confirm").addEventListener("click", () => {
+  if (!restoreTarget || !game || busy || pending) return;
+  const target = restoreTarget;
+  restoreChoiceDialog.close();
+  void dispatch({ ...request(target.action), ...(target.saveName ? { saveName: target.saveName } : {}) });
 });
 $("#restore").addEventListener("click", () => {
   if (game?.canRestore && !busy && !pending) restoreDialog.showModal();

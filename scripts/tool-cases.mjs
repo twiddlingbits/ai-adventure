@@ -1,4 +1,4 @@
-// Synthetic paired inputs. The expected state comes from unambiguous, single
+// Synthetic inputs. The expected state comes from unambiguous, single
 // scripted steps, never from a model or from parsing the order being graded.
 import { isDeepStrictEqual } from "node:util";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
@@ -213,20 +213,22 @@ async function replay(adventure, commands, state = initialState(adventure)) {
 }
 
 export async function cases() {
-  const paired = [];
+  const samples = [];
   for (const [id, adventure, setup, text, steps, outcome, repeat] of trials) {
     const { state, history } = await replay(adventure, setup);
     const expected = await replay(adventure, steps, structuredClone(state));
     const final = (event) => event?.outcome ?? "control";
     if (outcome && final(expected.event) !== outcome) throw new Error("Check scripted expectation for " + id);
-    paired.push({
+    samples.push({
       id,
       adventure,
       state,
       history,
       text,
       repeat,
-      noAction: ["bargain", "joke", "shelf-question", "unsupported-use"].includes(id),
+      noAction: ["can", "would", "what-if", "mixed", "overlong", "quoted", "hypothetical",
+        "bargain", "joke", "shelf-question", "unsupported-use"].includes(id),
+      ...(id === "repeated" && { expectedActions: ["ring", "ring"] }),
       correct: (result) =>
         isDeepStrictEqual(result.state, expected.state) &&
         (outcome
@@ -237,7 +239,7 @@ export async function cases() {
 
   // An ambiguous order may ask a question. Only these two drop choices may be saved.
   const { state, history } = await replay(cave, ["take notebook", ...ledge, "look", "inv"]);
-  paired.push({
+  samples.push({
     id: "pronoun",
     adventure: cave,
     state,
@@ -261,7 +263,7 @@ export async function cases() {
   });
   const adventure = twoFoods();
   const food = await replay(adventure, ["take ration", "take meat"]);
-  paired.push({
+  samples.push({
     id: "food",
     adventure,
     ...food,
@@ -273,5 +275,5 @@ export async function cases() {
       state.pending.every((a) => a.verb === "feed") &&
       isDeepStrictEqual(state.pending.map((a) => a.item).sort(), ["meat", "ration"]),
   });
-  return paired;
+  return samples;
 }

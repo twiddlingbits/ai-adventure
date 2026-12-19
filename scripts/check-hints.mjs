@@ -1,12 +1,9 @@
 // Opt-in live tests. The initial state and all player inputs are synthetic.
 import assert from "node:assert/strict";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
-import { gemini } from "../backend/ai/gemini.ts";
+import { liveMaster } from "./live-master.mjs";
 import { privateStories } from "../backend/private-stories.ts";
 
-const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY_URL: gateway } = process.env;
-if (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai")
-  throw Error("Local testing only.");
 const cases = [
   ["the-hollow-that-answers", ["take lamp", "light lamp", "east", "east", "wait", "east"], "find-pattern"],
   ["the-hollow-that-answers", ["take lamp", "light lamp", "east", "shout", "east", "wait", "east"], "apply-pattern"],
@@ -34,23 +31,20 @@ for (const [id, path, topic] of cases) {
   ];
   for (const [text, expected] of steps) {
     const metrics = [];
-    let proposal;
-    const gm = gemini({
+    const actions = [];
+    const gm = liveMaster({
+      retryInterpretation: false,
       history,
-      token,
-      gateway,
       reserve: async () => {
         assert.notEqual(expected, "local");
         if (++calls > 12) throw Error("Call limit");
       },
+      trace: (name) => actions.push(name),
       observe: (m) => metrics.push(m),
     });
     const start = calls;
-    const { state: next, reply } = await play(story, state, text, {
-      interpret: async (input) => (proposal = await gm.interpret(input)),
-    });
-    if (expected === "local") assert.equal(proposal, undefined);
-    else assert.equal(proposal.kind, expected);
+    const { state: next, reply } = await play(story, state, text, gm);
+    assert.deepEqual(actions, expected === "hint" ? ["game_control"] : []);
     assert.equal(calls - start, expected === "local" ? 0 : 1);
     assert.deepEqual(next.positions, state.positions);
     assert.deepEqual(next.clues, state.clues);

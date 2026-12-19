@@ -218,7 +218,7 @@
             <button id="edit-move" type="button" hidden>EDIT MOVE</button>
           </div>
           <div class="journey-controls" id="journey-controls">
-            <button id="undo" type="button">↶ UNDO</button
+            <button id="save" type="button">SAVE</button><button id="restore-list" type="button">RESTORE</button><button id="undo" type="button">↶ UNDO</button
             ><button id="restore" type="button">
               ↺ RETURN TO LAST SAFE AUTOSAVE</button
             ><button id="restart-button" type="button">START AGAIN</button>
@@ -296,7 +296,7 @@
         <strong>HELP</strong>, <strong>INVENTORY</strong> or
         <strong>RESTART</strong>. <strong>INV</strong> and
         <strong>I</strong> also show what you carry. Type
-        <strong>UNDO</strong> or <strong>RESTORE</strong> to go back.
+        <strong>UNDO</strong> or <strong>RESTORE</strong> to go back. Type <strong>SAVE</strong> or <strong>SAVE name</strong> to bookmark your place, and <strong>QUIT</strong> to return home.
       </p>
       <p>
         You can give up to three actions in order. Try “look around and go
@@ -318,6 +318,23 @@
       <button class="dialog-action close" type="button">
         BACK TO THE STORY ↗
       </button>
+    </dialog>
+    <dialog id="save-dialog" aria-labelledby="save-title">
+      <div class="dialog-head"><span>BOOKMARK</span><button class="close" type="button" aria-label="Cancel save">×</button></div>
+      <h2 id="save-title">Save your place</h2>
+      <form id="save-form"><label for="save-name">SAVE NAME</label><input id="save-name" maxlength="32" required autocomplete="off" />
+        <p id="save-message" role="status">Up to five named saves.</p>
+        <div class="dialog-actions"><button class="close secondary" type="button">CANCEL</button><button id="save-confirm" class="dialog-action" type="submit">SAVE ↗</button></div>
+      </form>
+    </dialog>
+    <dialog id="saves-dialog" aria-labelledby="saves-title">
+      <div class="dialog-head"><span>YOUR SAVES</span><button class="close" type="button" aria-label="Cancel restore">×</button></div>
+      <h2 id="saves-title">Restore a journey</h2><p>Choose a save. You’ll confirm before later progress is discarded.</p>
+      <div id="save-list" class="save-list"></div><button class="close secondary" type="button">CANCEL</button>
+    </dialog>
+    <dialog id="restore-choice-dialog" aria-labelledby="restore-choice-title">
+      <h2 id="restore-choice-title">Restore this save?</h2><p id="restore-choice-description"></p><p>Later moves and their replies will be discarded.</p>
+      <div class="dialog-actions"><button class="close secondary" type="button">CANCEL</button><button id="restore-choice-confirm" class="dialog-action" type="button">RESTORE ↗</button></div>
     </dialog>
     <dialog
       id="restore-dialog"

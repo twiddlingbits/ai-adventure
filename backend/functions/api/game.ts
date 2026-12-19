@@ -1,6 +1,6 @@
 import { privateStories } from "../../private-stories.ts";
 import { gameHandler, type Session } from "../../game.ts";
-import { gemini } from "../../ai/gemini.ts";
+import { callable } from "../../ai/callable.ts";
 import { postgresStore } from "../../storage/postgres.ts";
 
 let handle: ReturnType<typeof gameHandler> | undefined;
@@ -16,6 +16,7 @@ export default {
       TURNZERO_CLOUD_GATEWAY_URL,
       TURNZERO_CLOUD_API,
       TRAM_INVITE,
+      TRAM_CALLABLE_ENABLED,
       TRAM_CALL_LIMIT,
     } = process.env;
     const gateway = TURNZERO_CLOUD_GATEWAY_URL || TURNZERO_CLOUD_API;
@@ -24,7 +25,9 @@ export default {
       APP_ENVIRONMENT !== "development" ||
       !APP_PUBLIC_HOST ||
       !APP_DATABASE_URL ||
+      TRAM_CALLABLE_ENABLED !== "true" ||
       !gateway ||
+      !gateway.startsWith("https://") ||
       !TURNZERO_CLOUD_APP_TOKEN ||
       !TRAM_INVITE ||
       TRAM_INVITE.length < 24 ||
@@ -42,7 +45,19 @@ export default {
       invitation: TRAM_INVITE,
       maxCalls: cap,
       master: (reserve, history) =>
-        gemini({ gateway, token: TURNZERO_CLOUD_APP_TOKEN, reserve, history, retryInterpretation: true }),
+        callable({
+          history,
+          reserve,
+          retryInterpretation: true,
+          direct: (body, signal) =>
+            fetch(new URL("/egress/v0/ai-allowance/v1beta/models/gemini-3.8-flash:generateContent", gateway), {
+              method: "POST",
+              redirect: "error",
+              headers: { "Content-Type": "application/json", Authorization: "Bearer " + TURNZERO_CLOUD_APP_TOKEN },
+              signal,
+              body,
+            }),
+        }),
     });
     return handle(request);
   },

@@ -1,10 +1,9 @@
 // Live regression check, synthetic text only. Use the scripted turn as a state oracle.
 import assert from "node:assert/strict";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
-import { gemini } from "../backend/ai/gemini.ts";
+import { liveMaster } from "./live-master.mjs";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
-const { APP_ENVIRONMENT, TURNZERO_CLOUD_APP_TOKEN: token, TURNZERO_CLOUD_GATEWAY_URL: gateway } = process.env;
 
 const ledge = ["take lamp", "light lamp", "east"];
 const platform = ["take token", "east"];
@@ -25,7 +24,7 @@ const orders = [
   [tram, platform, "Pay then ring twice and hop aboard", ["pay", "ring twice", "board"]],
   [tram, platform, "Pay and board", ["pay", "board"]],
   [tram, [...platform, "pay"], "Ring and ring", ["ring", "ring"]],
-  [tram, ["take token"], "Go east and examine the bell", ["east"]],
+  [tram, ["take token"], "Go east and examine the bell", ["east", "examine bell"]],
   [
     cave,
     ["take lamp", "light lamp"],
@@ -92,8 +91,6 @@ const sample = process.argv[2] ?? "offline";
 if (!["offline", "singles", "orders", "expedition", "local-expedition", "meaning"].includes(sample))
   throw Error("Choose offline, singles, meaning, orders, expedition or local-expedition.");
 const live = !["offline", "local-expedition"].includes(sample);
-if (live && (APP_ENVIRONMENT !== "local" || !token || gateway !== "https://turnzero.ai"))
-  throw Error("Local testing only.");
 const cases = sample === "meaning" ? meaning : sample === "singles" ? singles : sample.endsWith("expedition") ? expedition : orders;
 let calls = 0;
 for (const [story, path, text, expected, intent] of cases) {
@@ -110,15 +107,14 @@ for (const [story, path, text, expected, intent] of cases) {
     assert.ok(turn.event, command + " " + turn.reply);
     oracle = turn.state;
   }
-  const result = { text, metrics: [], fallback: false };
+  const result = { text, metrics: [], fallback: false, actions: [] };
   const gm = live
-    ? gemini({
+    ? liveMaster({
         history,
-        token,
-        gateway,
         reserve: async () => {
-          if (++calls > (cases === meaning ? 1 : 2) * cases.length) throw Error("Call limit");
+          if (++calls > 6 * cases.length) throw Error("Call limit");
         },
+        trace: (action) => result.actions.push(action),
         observe: (metrics) => result.metrics.push(metrics),
         onFallback: () => {
           result.fallback = true;
@@ -127,22 +123,19 @@ for (const [story, path, text, expected, intent] of cases) {
     : scriptedGM;
   const started = Date.now();
   try {
-    const turn = await play(story, state, text, {
-      ...gm,
-      narrate: cases === meaning || sample === "singles" ? undefined : gm.narrate,
-      interpret: async (input) => (result.proposal = await gm.interpret(input)),
-    });
+    const turn = await play(story, state, text, gm);
     result.reply = turn.reply;
     result.event = turn.event;
     // Questions can change the conversational focus without acting.
     const facts = ({ focus, ...other }) => other;
     assert.deepEqual(facts(turn.state), facts(oracle));
-    if (cases === orders && expected.length > 0) assert.equal(turn.event?.action, "sequence");
+    if (cases === orders && expected.length > 1) assert.equal(turn.event?.action, "sequence");
+    if (cases === orders && expected.length === 1) assert.equal(turn.event?.outcome, "blocked");
     if (cases === orders && !expected.length) assert.notEqual(turn.event?.outcome, "succeeded");
     if (intent) {
       assert.equal(turn.event?.outcome,intent.outcome);
-      if(intent.steps) assert.equal(result.proposal.steps.length,intent.steps);
-      if(intent.verb) assert.equal(result.proposal.verb,intent.verb);
+      if(intent.steps) assert.equal(result.actions.length,intent.steps);
+      if(intent.verb) assert.equal(result.actions[0],intent.verb);
     }
     result.pass = true;
   } catch (error) {

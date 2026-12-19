@@ -334,8 +334,8 @@ function single(text: string, briefing: Briefing): Action | undefined {
   return command(words, briefing);
 }
 
-export const scriptedGM: GameMaster = {
+export const scriptedGM = {
   async interpret({ text, briefing }) {
     return interpret(text, briefing);
   },
-};
+} satisfies GameMaster;

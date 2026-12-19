@@ -264,6 +264,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   assert.match(lifted.scene.exits.join(" "), /up|shaft/i);
   await a.start(tram);
   await a.move("sit on bench");
+  await a.send({ ...a.request("", "save"), saveName: "Waiting" });
   const prompt = await a.move("take token or go east");
   assert.match(prompt.transcript.at(-1).reply, /1\./);
   const cookie = a.cookie;
@@ -317,6 +318,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   assert.match((await b.move("light lamp")).scene.description, /latch/);
   assert.deepEqual((await b.control("undo")).scene, dark.scene);
   assert.deepEqual(await b.start(tram), prompt);
+  assert.equal(prompt.saves[0].name, "Waiting");
   assert.deepEqual((await b.move("1")).scene.inventory, ["Brass token"]);
   const seated = await b.control("undo");
   assert.equal(seated.transcript.length, 1);
@@ -331,7 +333,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   const back = await b.control("undo");
   assert.deepEqual(back.scene, lifted.scene);
   assert.deepEqual(back.transcript, lifted.transcript);
-  assert.equal(back.canUndo, false);
+  assert.ok(back.canUndo && back.undoCount > 0);
   assert.deepEqual((await b.move("climb shaft")).scene, returned.scene);
   assert.equal((await b.move("sign register")).scene.won, true);
 });
@@ -364,7 +366,7 @@ test("undo discards abandoned discoveries, model context and receipts without sp
   await a.move("look");
   assert.equal(logs.at(-1).input.briefing.playerName, "Sam");
   assert.doesNotMatch(JSON.stringify(logs.at(-1)), /One fare\. Two rings\.|read the box/);
-  await a.send(a.request("", "undo"), 400);
+  assert.equal((await a.control("undo")).transcript.length, 4);
 });
 
 test("late model replies cannot overwrite undo or a reclaimed reservation", async () => {
@@ -408,6 +410,98 @@ test("a retry after the visible window rolls still returns the exact original tr
   assert.equal(active.revision, 159);
   await a.move("look");
   await a.send(take, 409);
+});
+
+test("bookmarks preserve a branch across restart, isolate guests and never spend model calls", async () => {
+  let calls = 0;
+  const store = memoryStore();
+  const a = client({ store, master: () => { calls++; return scriptedGM; } });
+  const b = client({ store });
+  await a.start(tram, "Rose");
+  const first = await a.move("take token");
+  const save = { ...a.request("", "save"), saveName: " Fare " };
+  const saved = await a.send(save);
+  assert.deepEqual(saved.saves, [{ name: "Fare", location: first.scene.location, turn: 1 }]);
+  assert.deepEqual(await a.send(save), saved);
+  await a.send({ ...save, saveName: "Other" }, 409);
+  await a.send({ ...a.request("", "save"), saveName: "FARE" }, 400);
+  await a.send({ ...a.request("", "restore"), saveName: "" }, 400);
+  for (const saveName of ["\u200b", "\ud800", "X".repeat(33)])
+    await a.send({ ...a.request("", "save"), saveName }, 400);
+  await b.start(tram);
+  await b.send({ ...b.request("", "restore"), saveName: "Fare" }, 400);
+  await a.start(cave);
+  await a.send({ ...a.request("", "restore"), saveName: "Fare" }, 400);
+  await a.start(tram);
+  assert.equal(calls, 1);
+  const at = await a.move("east");
+  const replace = { ...a.request("", "save"), saveName: "fare", overwrite: true };
+  const updated = await a.send(replace);
+  assert.equal(updated.saves.length, 1);
+  assert.equal(updated.saves[0].turn, 2);
+  assert.deepEqual(await a.send(save), saved);
+  await a.start(tram);
+  for (const name of ["B", "C", "D", "E"])
+    await a.send({ ...a.request("", "save"), saveName: name });
+  await a.send({ ...a.request("", "save"), saveName: "F" }, 400);
+  const fresh = await a.send({ ...a.request("", "restart"), playerName: "Gray" });
+  assert.equal(fresh.saves.length, 5);
+  const restore = { ...a.request("", "restore"), saveName: "FARE" };
+  const recovered = await a.send(restore);
+  assert.deepEqual(recovered.transcript, at.transcript);
+  assert.deepEqual(recovered.scene, at.scene);
+  assert.equal(recovered.playerName, "Rose");
+  assert.equal(recovered.undoCount, 0);
+  assert.deepEqual(await a.send(restore), recovered);
+  await a.send(replace, 409);
+  assert.equal((await a.control("restoreStart")).transcript.length, 0);
+  assert.equal(calls, 2);
+});
+
+test("an old save after restart keeps its transcript window and the last 20 undo boundaries", async () => {
+  const a = client();
+  await a.start(tram);
+  for (let i = 0; i < 82; i++) await a.move("inv");
+  const long = await a.move("take token");
+  await a.send({ ...a.request("", "save"), saveName: "Long" });
+  await a.control("restart");
+  const restored = await a.send({ ...a.request("", "restore"), saveName: "Long" });
+  assert.equal(restored.offset, long.offset);
+  assert.deepEqual(restored.transcript, long.transcript);
+  for (let i = 0; i < 22; i++) await a.move(i % 2 ? "west" : "east");
+  const last = await a.move("journal");
+  assert.equal(last.undoCount, 20);
+  for (let i = 19; i >= 0; i--) {
+    const current = await a.control("undo");
+    assert.equal(current.undoCount, i);
+    assert.equal(current.transcript.length + current.offset, 85 + i);
+  }
+  await a.send(a.request("", "undo"), 400);
+});
+
+test("a named checkpoint mid-order restores the clarification and its original undo boundary", async () => {
+  const a = client();
+  await a.start(tram);
+  await a.move("take token");
+  const platform = await a.move("east");
+  await a.move("pay and examine");
+  await a.send({ ...a.request("", "save"), saveName: "Which" });
+  await a.control("restart");
+  for (const cancel of [false, true]) {
+    const pending = await a.send({ ...a.request("", "restore"), saveName: "Which" });
+    assert.equal(pending.undoCount, 1);
+    if (cancel) await a.move("cancel");
+    const original = await a.control("undo");
+    assert.deepEqual(original.scene, platform.scene);
+    assert.equal(original.undoCount, 0);
+  }
+  await a.send({ ...a.request("", "restore"), saveName: "Which" });
+  await a.move("journal");
+  await a.move("read box");
+  const before = await a.control("undo");
+  assert.deepEqual(before.scene, platform.scene);
+  assert.deepEqual(before.transcript, platform.transcript);
+  assert.equal(before.undoCount, 0);
 });
 
 test("long sessions roll forward and can still win or recover a distant undo point", async () => {
@@ -761,6 +855,7 @@ test("a loss freezes play until undo or the safe point before the first warning"
   assert.deepEqual(restored.scene, safe.scene);
   assert.deepEqual(restored.transcript, safe.transcript);
   assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /two short/);
+  assert.deepEqual((await a.control("restore")).transcript, safe.transcript);
   assert.match((await a.move("east")).transcript.at(-1).reply, /rustle/i);
   assert.equal((await a.move("wait then east")).scene.location, "Sunstone vault");
 });
