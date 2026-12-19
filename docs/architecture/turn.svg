@@ -74,10 +74,10 @@
   <text class="file" x="424" y="524">engine/index.ts · engine/core/game.ts</text>
   <path class="line" d="M424 545H776"/>
   <text class="body" x="424" y="577">1. Describe what the player can see.</text>
-  <text class="body" x="424" y="608">2. Ask what the player meant.</text>
-  <text class="body" x="424" y="639">3. Check the fare and count the rings.</text>
-  <text class="body" x="424" y="670">4. Return facts for the next action</text>
-  <text class="body" x="444" y="694">or a reply in the story’s voice.</text>
+  <text class="body" x="424" y="608">2. Offer visible targets and routes.</text>
+  <text class="body" x="424" y="639">3. Check one action and its cost.</text>
+  <text class="body" x="424" y="670">4. Refresh the facts and choices.</text>
+  <text class="body" x="444" y="694">Repeat or stop for a reply.</text>
 
   <rect class="node" x="860" y="460" width="300" height="235" rx="12"/>
   <text class="tag" x="882" y="493">INTERPRET + NARRATE</text>

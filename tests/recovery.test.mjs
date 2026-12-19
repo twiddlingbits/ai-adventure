@@ -1,3 +1,4 @@
+import { customs } from "../scripts/shed-cases.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -243,7 +244,7 @@ test("guest isolation, per-story versions, rolling expiry and no hidden catalog 
   const settings = { now, store: memoryStore(now), adventures };
   const a = client(settings),
     b = client(settings);
-  assert.deepEqual((await a.send(catalog)).stories.map((s) => s.id).sort(), [cave, tram, "toll-bridge"]);
+  assert.deepEqual((await a.send(catalog)).stories.map((s) => s.id).sort(), ["customs-shed", cave, tram, "toll-bridge"]);
   await a.send({ action: "start", storyId: "../unlisted" }, 404);
   await a.send({ action: "start", storyId: cave, playerName: "x".repeat(33) }, 400);
   await a.start(cave, "Pip");
@@ -965,4 +966,37 @@ test("score counts delivered treasures once, including after undo, retries and e
     assert.deepEqual((await a.move(path.at(-1))).scene, won.scene);
     assert.deepEqual((await a.control("undo")).scene, before.scene);
   }
+});
+
+test("a repeated alarm request returns the same receipt and undo rearms it", async () => {
+  const story = customs("alarm");
+  const a = client({ adventures: [story] });
+  const initial = await a.start(story.id);
+  const command = a.request("open chest and take ruby");
+  const interrupted = await a.send(command);
+  assert.deepEqual(await a.send(command), interrupted);
+  assert.equal(interrupted.transcript.length, 1);
+  assert.equal(interrupted.transcript[0].reply.match(/alarm bell/gi)?.length, 1);
+  assert.deepEqual(interrupted.scene.inventory, []);
+  assert.deepEqual((await a.control("undo")).scene, initial.scene);
+  assert.match((await a.move("open chest")).transcript.at(-1).reply, /alarm bell/i);
+});
+
+test("only a witnessed drop on the active timeline enters recent model history", async () => {
+  const history = [];
+  const a = client({ adventures: [starter], master: (_reserve, recent) => {
+    history.push(recent);
+    return scriptedGM;
+  } });
+  await a.start(starter.id);
+  await a.move("slide the bolt");
+  await a.move("take kite");
+  const arrival = await a.move("drop kite and go south");
+  assert.equal(arrival.scene.location, "Garden");
+  assert.ok(!("drops" in arrival.transcript.at(-1)));
+  await a.move("look");
+  assert.deepEqual(history.at(-1).at(-1).drops, [{ item: "Kite", location: "Dunes" }]);
+  await a.control("undo");
+  await a.move("look");
+  assert.ok(history.at(-1).every((entry) => !entry.drops));
 });

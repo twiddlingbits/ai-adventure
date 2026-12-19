@@ -24,6 +24,24 @@ In **Classic**, your file determines which actions can change the world. The eng
 
 The engine gives the Game Master a set of actions to choose from. The harness coordinates the turn, checks what Gemini requests and runs the corresponding operation. Gemini cannot edit the saved game or run arbitrary code. You can add an interaction using an existing effect without writing a tool.
 
+### How choices change during a turn
+
+Three tools cover live play. `inspect` reads facts the player already has access to. `attempt_action` tries one action, including an examination that could uncover a clue. `game_control` handles hints, a choice between actions or cancellation. Gemini can also answer directly without a call.
+
+For example, in The Customs Shed the player asks to open the chest and take a ruby. Here are selected values from the live tool schema before opening.
+
+```json
+{"target":{"type":"STRING","enum":["chest","west"]}}
+```
+
+The file has a ruby inside, but the player has only guessed. Gemini can call `attempt_action` with `{"verb":"open","target":"chest"}`. If the lid opens, the ruling reports what became visible. The next schema includes the new target.
+
+```json
+{"target":{"type":"STRING","enum":["chest","ruby","west"]}}
+```
+
+Gemini can now request `{"verb":"take","target":"ruby"}`. The engine checks reach and the pickup rule. A ruby visible behind glass may be a valid target for examination and still be out of reach. An interrupting alarm ends the order immediately, even if the lid opened and revealed the ruby.
+
 ## Inside a live turn
 
 Gemini can ask the engine to try an action, see the result and then decide whether to continue. The two branches show an initial attempt and a later repeat. The JSON boxes show selected fields. [Follow a longer request](#when-the-first-action-reveals-the-next) to see how a newly available exit changes the next call.

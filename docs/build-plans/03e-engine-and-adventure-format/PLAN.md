@@ -1,6 +1,6 @@
 # Step 3E · Engine and adventure format simplification
 
-**Design for discussion. No implementation approved.** [Requirements](../../../GAME_REQUIREMENTS.md#3e-engine-and-adventure-format-simplification) · [Callable results](../03c1-callable-tools/RESULTS.md) · [Recovery](../03d-recovery-and-puzzles/RESULTS.md) · [Architecture](../../architecture/)
+**Approved for private implementation.** [Requirements](../../../GAME_REQUIREMENTS.md#3e-engine-and-adventure-format-simplification) · [Callable results](../03c1-callable-tools/RESULTS.md) · [Recovery](../03d-recovery-and-puzzles/RESULTS.md) · [Architecture](../../architecture/)
 
 ## What should get easier
 
@@ -22,9 +22,9 @@ The change from `5b46bdb` to `529a82f` retired the second live path. Production 
 - [Format 2](../../../engine/format/adventure.ts) starts objects in rooms. Stored items normally leave ordinary reach. A take requirement alone would expose the jewel early. A named removal interaction risks advertising its contents. Making all storage reversible would refund the tram fare and return the dog's meal.
 - The [3D baseline](../03d-recovery-and-puzzles/RESULTS.md) includes five saves, 20 undo boundaries and 195 automated checks. Intermittent timeouts remain. Compare later changes against the current callable implementation. Keep the retired adapter in Git history.
 
-## Decisions to discuss before coding
+## Decisions
 
-These are recommendations. Record the owner's choices and amend this plan before implementation. Write a decision record and update the architecture guide and checks together if an accepted choice changes a lasting boundary.
+The owner accepted the recommended starting points. Use one typed switch for the lid and a checked first-use notice for an independent, one-time interruption. Keep a larger property system and freely composable effects as comparison designs. See the [authoring comparison](AUTHORING.md).
 
 | Question | Recommended starting point | Alternative and cost |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ These are recommendations. Record the owner's choices and amend this plan before
 
 **Unchanged boundaries.** [Live tools](../../decisions/009-live-tools.md) remain `inspect`, `attempt_action` and `game_control`. No model write to arbitrary state. Keep [implied handling](../../decisions/008-implied-pickup.md), exact local controls, no parsing of live English by the harness, private story selection and a single public turn protocol. A hint or read cannot satisfy a discovery requirement. Retry an eligible provider failure before a ruling at most once within the existing deadline. HTTP replay returns a receipt without running the action again.
 
-## Proposed build sequence after agreement
+## Build sequence
 
 Before changing any code, freeze the existing scenarios and collect the baseline described in section 2. Keep the first implementation change limited to diagnosing the rejection.
 
@@ -64,6 +64,7 @@ First record the current results and expected operation traces. Use synthetic co
 | Case | Evidence to preserve |
 | --- | --- |
 | Kite Line | Open the gate and go south without the kite. No victory. From the garden ask to go north, fetch the kite and return to the starting spot. Confirm movement, pickup, return and victory. One undo returns to the garden empty-handed with the gate open. |
+| Remembered placement | After dropping an item and crossing into another room, ask where it was left. Report the witnessed location without asserting the item is still there. Avoid repeating the same scenery on focused follow-ups. |
 | Changed reference | Change the compass directions and object names. “Here” still refers to the place where the request began. Ask whether the trip is possible and verify nothing moves. Interrupt after pickup and verify there is no invented return. |
 | Tram and cave | Compare two separate strikes with one counted action. Check intermediate clues, costs, exact inscriptions, an advisory and an interrupting warning, darkness, defeat, both cave solutions and the optional prize. |
 | Toll Bridge | Test an implied pickup, ambiguity, failed lift, direct throw and a timeout after a confirmed pickup. Preserve the held item. A retry cannot duplicate it. |

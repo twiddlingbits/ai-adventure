@@ -51,7 +51,7 @@ async function trial(sample, path, repeat) {
         room: state.room,
         won: state.won,
         changed: result.event?.changed,
-        correct: sample.correct ? sample.correct(result) : undefined,
+        correct: sample.correct ? sample.correct(result, index) : undefined,
         ...(sample.expectedActions && { appropriateTools: JSON.stringify(actions) === JSON.stringify(sample.expectedActions) }),
         ...(sample.noAction && { appropriateTools: actions.every((call) => call === "inspect") }),
       });

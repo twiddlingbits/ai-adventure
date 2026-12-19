@@ -60,3 +60,7 @@ The first file contains two objects, a fixed chest and one portable ruby. Its ru
 Both adventure and command files parsed as JSON. The new container implementation is not present in this worktree, so the revised data and listed playthroughs have not been validated or executed. The count excludes the prose correction and does not measure elapsed author time or model usage. A second jewel also requires an authored decision about whether the original ruby remains the only winning item. The revision does not prove ambiguity handling or glass visibility works.
 
 The local runner was attempted on the base route and stopped at validation with `objects.chest.container: unknown field`, as expected for the pre-implementation engine. Re-run it against the integrated implementation before calling the adventure playable.
+
+### Integrated checks
+
+After integration the three-command route succeeded. A newcomer also completed it by opening the chest, looking inside and combining pickup with travel. Opening, leaving and returning, and closing and reopening all preserved the correct contents. The automated variants cover two differently shaped rubies and a glass lid. Only the author decides which item wins. The sample uses the original ruby. The earlier estimates for the observatory and plaque remain paper comparisons.

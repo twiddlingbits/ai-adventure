@@ -159,7 +159,7 @@ function contentsDescription(a: Adventure, s: GameState, container: AdventureObj
     return position.kind === 'inside' && position.container === container.id;
   }).map(({ name }) => name);
   return names.length
-    ? `You see ${names.join(', ')} inside the ${container.name.toLowerCase()}.`
+    ? `Inside the ${container.name.toLowerCase()} — ${names.join(', ')}.`
     : `The ${container.name.toLowerCase()} is empty.`;
 }
 
@@ -341,7 +341,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
         scenery.push(`On the floor lies the ${o.name.toLowerCase()}.`);
         break;
     }
-    if (current && (o.initialDescription || o.portable)) scenery.push(current);
+    if (current && (o.initialDescription || o.portable || o.container)) scenery.push(current);
     const contents = contentsDescription(a, s, o);
     if (contents) scenery.push(contents);
   }
@@ -807,7 +807,8 @@ export function resolve(
         return answer('clarify', 'Which action do you want to try? Please describe just one.');
       return answer(
         'clarify',
-        `Which do you want to try first? ${labels.map((label, i) => `${i + 1}. ${label}`).join(' · ')}`,
+        (options.every((o) => o.verb === 'take') ? 'Which would you like to take? ' : 'Which do you want to try first? ') +
+          `${labels.map((label, i) => `${i + 1}. ${label}`).join(' · ')}`,
         { pending: options.map((option) => ({ ...option })) },
       );
     }

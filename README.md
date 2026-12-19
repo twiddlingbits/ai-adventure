@@ -2,7 +2,7 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · [Callable tools](docs/decisions/009-live-tools.md) are the only live play path. [Step 3D](docs/build-plans/03d-recovery-and-puzzles/PLAN.md) adds named saves, repeated undo and private word and item-loss puzzles. *The Hollow That Answers* is the first [catalog adventure](adventures/catalog/). *The Last Tram* and *The Toll Bridge* are [private test games](adventures/test/). All three are playable locally. No game has been publicly released.
+**Current status** · [Callable tools](docs/decisions/009-live-tools.md) are the only live play path. [Step 3E](docs/build-plans/03e-engine-and-adventure-format/PLAN.md) adds hidden contents, one-time warnings and a private test game. *The Hollow That Answers* is the first [catalog adventure](adventures/catalog/). *The Last Tram*, *The Toll Bridge* and *The Customs Shed* are [private test games](adventures/test/). All four are playable locally. No game has been publicly released.
 
 ## Find your way around
 

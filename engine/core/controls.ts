@@ -63,8 +63,11 @@ export function control(a: Adventure, state: GameState, command: string) {
   if (raw === 'hint solution' || raw === 'hint cancel') return hint(a, state, raw.slice(5));
   const words = raw.replace(/[.!?]+$/, '').trim();
   if (words === 'hint') return hint(a, state);
-  if (raw.startsWith('hint ') && a.hints?.some((h) => h.topic.toLowerCase() === raw.slice(5)))
-    return hint(a, state, raw.slice(5));
+  // A guessed topic must behave the same whether hidden or absent.
+  if (raw.startsWith('hint ') && raw !== 'hint please') {
+    const topic = raw.slice(5);
+    if (/^[\p{L}\p{N}-]+$/u.test(topic) || available(a, state).has(topic)) return hint(a, state, topic);
+  }
   if (words === 'hint solution' || words === 'hint cancel')
     return {
       state,

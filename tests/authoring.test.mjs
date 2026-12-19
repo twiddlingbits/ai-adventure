@@ -36,7 +36,8 @@ test("the draft player uses real undo and recovery even after winning", () => {
 
 test("guide examples parse as JSON and starter excerpts reflect the actual file", () => {
   const example = JSON.parse(readFileSync(starter, "utf8"));
-  const [before, proposal, after, world, gate, open, south, garden] = snippets("authoring/ENGINE.md");
+  const [before, proposal, after, world, gate, open, south, garden] =
+    snippets("authoring/ENGINE.md").filter((clip) => !clip.target?.enum);
   assert.deepEqual(proposal, { name: "attempt_action", args: { verb: open.id, target: gate.id } });
   assert.equal(before.briefing.actions[0].target, gate.id);
   assert.deepEqual(after.observations, [open.effect.success]);
@@ -50,6 +51,26 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   assert.deepEqual(example.rooms[0].routes[0], south);
   assert.deepEqual(example.rooms[1].finish, garden.finish);
   assert.ok(snippets("authoring/FORMAT.md").length >= 6);
+});
+
+test("both documented target lists come from the callable schema at that exact step", async () => {
+  const story = JSON.parse(readFileSync("adventures/test/the-customs-shed/adventure.json", "utf8"));
+  const excerpts = snippets("authoring/ENGINE.md").filter((clip) => clip.target?.enum);
+  const targets = [];
+  await play(story, initialState(story), "Open the chest", callable({
+    history: [], reserve: async () => {},
+    direct: async (body) => {
+      const schema = JSON.parse(body).tools[0].functionDeclarations[0].parameters;
+      const { type, enum: values } = schema.properties.target;
+      targets.push({ target: { type, enum: values } });
+      const part = targets.length === 1
+        ? { functionCall: { name: "attempt_action", args: { verb: "open", target: "chest" } } }
+        : { text: "The ruby glints inside." };
+      return Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }] });
+    },
+  }));
+  assert.equal(targets.length, 2);
+  assert.deepEqual(targets, excerpts);
 });
 
 test("the published tram playtest replays offline with the recorded Gemini calls", async () => {

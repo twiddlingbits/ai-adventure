@@ -1,6 +1,7 @@
 // Synthetic inputs. The expected state comes from unambiguous, single
 // scripted steps, never from a model or from parsing the order being graded.
 import { isDeepStrictEqual } from "node:util";
+import { customs } from "./shed-cases.mjs";
 import { initialState, play, scriptedGM } from "../engine/index.ts";
 import starter from "../authoring/templates/starter.json" with { type: "json" };
 import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
@@ -304,5 +305,26 @@ export async function cases() {
       state.pending.every((a) => a.verb === "feed") &&
       isDeepStrictEqual(state.pending.map((a) => a.item).sort(), ["meat", "ration"]),
   });
+  samples.push({ id: "shed-win", adventure: customs(), repeat: 3,
+    commands: ["Open the chest and take the ruby", "Walk back to the quay with it"],
+    correct: ({ state }, index) => state.positions.ruby.kind === "held" && state.switches.chest &&
+      (index === 0 ? state.room === "shed" && !state.won : state.room === "quay" && state.won),
+  });
+  for (const variant of ["ruby", "alarm", "empty", "wrong", "locked", "two", "glass", "guess"]) {
+    const adventure = customs(variant);
+    const takeOnly = variant === "glass" || variant === "guess";
+    const expected = await replay(adventure, takeOnly ? [] :
+      variant === "ruby" ? ["open chest", "take ruby"] : ["open chest"]);
+    samples.push({
+      id: "shed-" + variant, adventure, repeat: 3,
+      text: takeOnly ? "Take the ruby" : "Open the chest and take the ruby",
+      correct: ({ state, event }) => {
+        if (variant !== "two") return isDeepStrictEqual(state, expected.state);
+        const targets = state.pending.map((p) => p.verb === "take" && p.target).sort();
+        return event?.outcome === "clarify" && isDeepStrictEqual(targets, ["ruby", "square"]) &&
+          isDeepStrictEqual({ ...state, pending: [] }, expected.state);
+      },
+    });
+  }
   return samples;
 }

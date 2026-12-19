@@ -123,7 +123,7 @@ test('a renamed chest and two distinct contents share the same projection and or
   a.objects.push({ ...gem, id: 'round-ruby', name: 'Round ruby', inside: box.id });
   const start = initialState(a);
   const opened = resolveProposal(a, start, action('open', box.id));
-  assert.match(opened.reply, /Oval ruby, Round ruby inside the travel trunk/);
+  assert.match(opened.reply, /Inside the travel trunk — Oval ruby, Round ruby/);
   const oval = resolveProposal(a, opened.state, action('take', gem.id));
   assert.deepEqual(scene(a, oval.state).inventory, ['Oval ruby']);
   const shut = resolveProposal(a, oval.state, action('close', box.id));
@@ -280,7 +280,7 @@ test('one opening that also lights a room describes the contents once', () => {
   a.objects[0].touch = 'You can feel the chest beside the door.';
   a.objects[0].light = [{ switched: 'chest' }];
   const opened = resolveProposal(a, initialState(a), action('open'));
-  const contents = 'You see Oval ruby inside the customs chest.';
+  const contents = 'Inside the customs chest — Oval ruby.';
   assert.equal(opened.reply.split(contents).length, 2);
   assert.equal(opened.observations.filter((line) => line === contents).length, 1);
   assert.match(opened.reply, /The shed smells of salt/);
