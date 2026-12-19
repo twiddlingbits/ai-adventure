@@ -58,7 +58,8 @@ export interface InterpretationInput {
 
 export interface NarrationInput {
   request?: Proposal;
-  observations?: string[];
+  // Only observable facts. An empty list is meaningful even when a fallback exists.
+  observations: string[];
   literal?: string;
   guidance?: string[];
   direct?: boolean;

@@ -22,6 +22,8 @@ Put the general direction in the world description and voice. Add a local note o
 
 **Choose the freedom that matters.** Classic can insist on the cellar key and still let the innkeeper improvise. Adaptive might welcome a different way in while protecting an exact password elsewhere. Ask what a good unexpected solution should accomplish. Write that condition down when the method is negotiable.
 
+**Leave room for the player's verbs.** “You're aboard and the doors close” works for a traveler who leaps aboard or tiptoes in. “You step aboard” silently changes both performances. For a blocked crossing, give the observable obstacle. “The bridge is raised” lets the storyteller explain why this attempt fails without telling the player how to lower it. Try three unrelated impossible moves in a row and then a flamboyant legal move. Listen for recycled openings, invented reasons and lost expression.
+
 ## Decide what the next turn must remember
 
 - A joke about eating the fare can come back when the player pays. Don't make a heckler answer every question just because a voice is available. Try a quiet exchange immediately after a joke.

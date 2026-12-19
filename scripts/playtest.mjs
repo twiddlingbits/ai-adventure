@@ -1,11 +1,23 @@
 // Explicit opt-in. Synthetic play only, never replay player transcripts.
 import { defaultPresentation, gemini } from "../backend/ai/gemini.ts";
+import assert from "node:assert/strict";
 import { initialState, play, scene, scriptedGM } from "../engine/index.ts";
 import story from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 
 import commands from "../adventures/test/the-last-tram/commands.json" with { type: "json" };
 const { nine, direct } = commands;
 const routes = {
+  variety: [
+    "Are you running this game?",
+    "Head north.",
+    "Dive into the gorge from here.",
+    "Turn the bench into a boat.",
+    "Take the coin.",
+    "East.",
+    "Pay.",
+    "Ring twice.",
+    "Leap aboard the tram.",
+  ],
   nine,
   continuity: [
     "I settle on the bench.",
@@ -66,7 +78,7 @@ if (
   process.env.TURNZERO_CLOUD_GATEWAY_URL !== "https://turnzero.ai"
 ) {
   throw new Error(
-    "Use a provisioned local environment and choose direct, detour, nine, clue, continuity, blocked, talk or agency.",
+    "Use a provisioned local environment and choose variety, direct, detour, nine, clue, continuity, blocked, talk or agency.",
   );
 }
 const history = [];
@@ -110,6 +122,13 @@ for (const text of routes[route]) {
   state = turn.state;
   history.push({ input: text, reply: turn.reply });
   console.log(text, "→", turn.reply);
+  if (route === "variety" && history.length <= 4) {
+    assert.deepEqual(state, initialState(story), "An unsuccessful move changed the scene.");
+    const opening = (reply) => reply.toLowerCase().match(/[a-z]+/g)?.slice(0, 3).join(" ");
+    const starts = history.map(({ reply }) => opening(reply));
+    assert.equal(new Set(starts).size, starts.length, "Repeated opening. Review the sequence for stock replies.");
+    assert.doesNotMatch(turn.reply, /imaginative suggestion|one fare\. two rings\./i);
+  }
   if (route === "continuity") {
     const n = history.length;
     if (

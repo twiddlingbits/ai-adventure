@@ -50,6 +50,43 @@ function recording(t) {
 const sound = { kind: "action", verb: "ring", target: "bell" };
 const examine = (target) => ({ kind: "action", verb: "examine", target });
 
+test("unresolved requests get the scene and recent exchanges without a scripted reply", async (t) => {
+  const { run, calls } = recording(t);
+  const state = initialState(story);
+  const history = [0, 1, 2, 3].map((n) => ({ input: "try " + n, reply: "reply " + n }));
+  for (const [text, action] of [
+    ["Fly away", { kind: "unsupported" }],
+    ["Is anyone here?", { kind: "question", topic: "general" }],
+    ["I shout hello", { kind: "quote" }],
+  ]) {
+    for (const presentation of ["world", "guided", "baseline"]) {
+      const turn = await run(state, text, action, { history, presentation });
+      const { prompt, wire, system } = calls[1];
+      assert.deepEqual(prompt.recent, history.slice(-3));
+      assert.deepEqual(prompt.observations, []);
+      assert.equal(prompt.outcome, "no_action");
+      assert.equal(prompt.text, text);
+      assert.equal(prompt.consequence, undefined);
+      assert.match(system, /vary openings/i);
+      assert.doesNotMatch(wire, /imaginative suggestion|Nothing happens|look around or examine|There is no reply/i);
+      assert.deepEqual(turn.state, state);
+      // The recording provider echoes an empty observation list. Recovery is local.
+      assert.ok(turn.reply);
+    }
+  }
+});
+
+test("an obstacle and a victory describe what is true without coaching or choosing a gait", async (t) => {
+  const { run, calls } = recording(t);
+  const board = { kind: "action", verb: "board", target: "tram" };
+  await run(await setup(["east"]), "Board", board);
+  assert.deepEqual(calls[1].prompt.observations, ["The tram is still across the ravine."]);
+  const won = await run(await setup([...paid, "ring twice"]), "Leap aboard!", board);
+  assert.equal(won.state.won, true);
+  assert.equal(calls[1].prompt.text, "Leap aboard!");
+  assert.doesNotMatch(calls[1].wire, /step aboard/i);
+});
+
 test("world direction persists while place and interaction guidance follow the actual scene", async (t) => {
   const { run, calls } = recording(t);
   assert.ok(platform && ring);

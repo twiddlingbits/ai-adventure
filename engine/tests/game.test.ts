@@ -208,7 +208,7 @@ test('the local scripted route wins and the opening is reproduced on a fresh run
   }
   assert.equal(
     result?.reply,
-    'You step aboard. The doors fold shut and the tram carries you out over the ravine toward home.',
+    "You're aboard. The doors fold shut and the tram carries you out over the ravine toward home.",
   );
   assert.equal(scene(adventure, state).objective, 'Journey complete');
   assert.equal(state.won, true);

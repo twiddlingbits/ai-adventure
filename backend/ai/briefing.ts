@@ -40,14 +40,15 @@ export function narrationBriefing(input: NarrationInput, style: GameMaster["pres
     briefing: present(briefing),
     // Internal action availability can give away an undiscovered solution.
     // Send the confirmed observations, never the private reasoning behind them.
-    observations: observations?.length ? observations : [input.consequence],
+    observations,
     changed: input.facts.changed,
     unchanged: input.facts.unchanged,
     literal,
     conversational,
     banterVoice: conversational ? banter?.voice : undefined,
     guidance: style === "guided" ? guidance : undefined,
-    consequence: baseline ? input.consequence : undefined,
+    // Only the comparison mode adds a reaction to an already displayed line.
+    consequence: baseline && !(conversational && outcome === "no_action") ? input.consequence : undefined,
   };
 }
 

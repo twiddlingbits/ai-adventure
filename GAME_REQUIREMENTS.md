@@ -682,7 +682,7 @@ Consider a guard with a splendid mustache. The Game Master can make a joke about
   "recent": [
     { "input": "sit on bench", "reply": "You sit down on the bench." },
     { "input": "take token", "reply": "You take the brass token." },
-    { "input": "eat the token", "reply": "An imaginative suggestion. Nothing happens." }
+    { "input": "eat the token", "reply": "Nothing happens." }
   ]
 }
 ```
@@ -690,6 +690,8 @@ Consider a guard with a splendid mustache. The Game Master can make a joke about
 **What the player might read.** “There’s nowhere to pay in the waiting room. You still have the brass token.”
 
 Gemini can also pick up on the earlier joke. “There’s no fare box here. The brass token is still yours, and still inedible.” Either reply works. The two observations are essential. The joke is optional. The engine supplies the recent exchanges so the Game Master can decide when a reference feels natural.
+
+**An empty observation list is valid.** If an attempt has no effect, pass the outcome, the original words and the scene. Include a known obstacle when available. Keep generic offline replies and suggested commands out of the observations. A previously displayed fallback can still appear as history. Use the last three exchanges, space permitting, to vary phrasing and avoid repeating a joke. Preserve how the player acts when it fits the ruling. “You're aboard” leaves room for a leap. Test several different unsuccessful attempts in succession, then a successful move. Check both the conversation and the state.
 
 **Worked example for lighting in Step 2B.** The author describes a windowless room and a chest. An open chest emits a faint light. A closed chest blocks it. There is no other light.
 

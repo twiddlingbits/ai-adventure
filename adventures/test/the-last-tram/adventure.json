@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "id": "the-last-tram",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "title": "The Last Tram",
   "mode": "Classic",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
@@ -352,12 +352,12 @@
           "if": {
             "complete": "calls"
           },
-          "otherwise": "The tram is still across the ravine. You need it at the platform before you can board."
+          "otherwise": "The tram is still across the ravine."
         }
       ],
       "effect": {
         "type": "finish",
-        "ending": "You step aboard. The doors fold shut and the tram carries you out over the ravine toward home."
+        "ending": "You're aboard. The doors fold shut and the tram carries you out over the ravine toward home."
       }
     }
   ]

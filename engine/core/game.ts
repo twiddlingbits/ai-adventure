@@ -215,9 +215,10 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
     outcome: Resolution['outcome'],
     facts: string | string[],
     changes?: Partial<GameState>,
-    extra: Pick<Resolution, 'event' | 'literal' | 'reason'> & { direct?: boolean } = {},
+    extra: Pick<Resolution, 'event' | 'literal' | 'reason'> & { direct?: boolean; fallback?: string } = {},
   ): Resolution {
     const state = changes ? { ...s, ...changes } : s;
+    const { fallback, ...metadata } = extra;
     const observations = typeof facts === 'string' ? [facts] : facts;
     const place = a.rooms.find((r) => r.id === state.room)!;
     const subject = action ? a.objects.find((o) => o.id === action.target) : nearby;
@@ -234,10 +235,14 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
       guidance,
       reason: outcome === 'blocked' ? observations[0] : undefined,
       direct: action?.effect.type === 'advance',
-      ...extra,
-      reply: [...observations, extra.literal].filter(Boolean).join(' '),
+      ...metadata,
+      reply: fallback ?? [...observations, extra.literal].filter(Boolean).join(' '),
     };
   }
+
+  // No observable event to describe. The outcome and scene still constrain the
+  // narrator. Only offline play or a failed narration needs a default line.
+  const noAction = (fallback: string) => answer('no_action', [], undefined, { fallback });
 
   function examine(object: AdventureObject) {
     const cue = object.cue && !s.cues.includes(object.id) && details(a, s, [object.cue])[0];
@@ -288,7 +293,7 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
       return answer('cancelled', 'All right. What do you do?');
     case 'quote':
     case 'unsupported':
-      return answer('no_action', 'An imaginative suggestion. Nothing happens.');
+      return noAction(proposal.kind === 'quote' ? 'There is no reply.' : 'Nothing happens.');
     case 'question': {
       if (proposal.topic === 'location') {
         const seat = a.objects.find((o) => o.id === s.seatedOn);
@@ -305,18 +310,19 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
       if (proposal.topic === 'inspect') return answer('observed', scene(a, s).description);
       if (nearby && proposal.topic === 'visibility')
         return answer('observed', `You can see the ${nearby.name.toLowerCase()} here.`);
-      return answer('no_action', 'You can look around or examine something nearby.');
+      return noAction('You can look around or examine something nearby.');
     }
   }
   if (proposal.description && proposal.verb !== 'drop' && action?.effect.type !== 'store')
-    return answer('blocked', 'You cannot do that here.');
+    return answer('blocked', [], undefined, { reason: 'Unsupported method', fallback: 'You cannot do that here.' });
   switch (proposal.verb) {
     case 'look':
       return answer('observed', scene(a, s).description);
     case 'examine':
       return nearby ? examine(nearby) : answer('clarify', 'What do you want to examine here?');
     case 'sit': {
-      if (!nearby?.seat) return answer('blocked', 'You cannot sit there.');
+      if (!nearby) return answer('blocked', [], undefined, { reason: 'No seat selected', fallback: 'You cannot sit there.' });
+      if (!nearby.seat) return answer('blocked', `The ${nearby.name.toLowerCase()} is not a seat.`);
       if (s.seatedOn === nearby.id) return answer('observed', posture(a, s)!);
       return answer('succeeded', `You sit down on the ${nearby.name.toLowerCase()}.`, { seatedOn: nearby.id });
     }
@@ -374,7 +380,8 @@ export function resolve(a: Adventure, previous: GameState, proposal: Proposal): 
       event: failed.event ? { count: 0, description: failed.event } : undefined,
     });
   }
-  if (target && target.id !== focus) return answer('blocked', 'You cannot do that there.');
+  if (target && target.id !== focus)
+    return answer('blocked', [], undefined, { reason: 'Wrong target', fallback: 'You cannot do that there.' });
   switch (effect.type) {
     case 'store':
       if (
