@@ -71,3 +71,13 @@ Two live turns exhausted both 12-second attempts before a ruling. In isolation, 
 The callable preview now allows up to 17 seconds per request inside the same 25-second turn deadline. This leaves about eight seconds after a slow first attempt. A retry is still eligible only before the first accepted call. The local server logs timing, status and serving tier for slow responses when available. It omits player text and credentials.
 
 All 175 offline tests passed, including a simulated slow response and two timeouts sharing one deadline. A separate HTTP session completed the two opening turns in 3.4 and 4.0 seconds. Replaying each request returned the same revision. Those timings are a smoke check, not a new latency benchmark.
+
+## Follow-up after playing The Toll Bridge
+
+Implementation `f2d4175`. An order to use a reachable item can include taking it under the [ordinary pickup rules](../../decisions/008-implied-pickup.md). The Game Master sees the result before deciding whether to continue. Questions grant no such permission. A visible but unsuitable target now gets an in-world refusal. Hidden or invented targets still fail validation. The bridge author accepts rolling the boulder under the same strength rule as throwing it. No new tool or command parser was needed.
+
+The focused live run reached the expected outcome in 12 of 13 trials. Two used fallback narration, including the miss. In two of three shelf trials the Game Master took the bottle and drank from it. In the third, the next request timed out after pickup. The bottle remained in hand and the dose remained available. Preserve that distinction in the reply and verify recovery before promotion. The live run preceded a final prompt clarification about explicit pickup sequences. The earlier full comparison has not been repeated.
+
+The [offline recovery test](../../../tests/recovery.test.mjs) forces the second request to time out. The reply confirms only the pickup. Replaying the request returns the original receipt without contacting the model again. One undo restores the scene and transcript. Replaying the old request after undo returns HTTP 409.
+
+Type checks, 180 offline tests and the five-page author guide passed. Browser checks covered three wins and one defeat at 390 and 1280 pixels. The ending leaves the final turn readable. The player can return home or reveal recovery and replay choices. Checks covered keyboard navigation, expanding and collapsing the choices, canceling confirmations, resuming a finished run and undoing the last change.

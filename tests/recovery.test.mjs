@@ -8,6 +8,7 @@ import { gameHandler } from "../backend/game.ts";
 import { privateStories } from "../backend/private-stories.ts";
 import { memoryStore, SESSION_TTL_MS } from "../backend/storage/index.ts";
 import { localDatabase } from "../scripts/local-database.mjs";
+import { bridge } from "../engine/tests/bridge.ts";
 import { flashlight, chest } from "../engine/tests/lighting.ts";
 import { initialState, scriptedGM } from "../engine/index.ts";
 import { callable } from "../backend/ai/callable.ts";
@@ -123,6 +124,58 @@ test("a callable draft commits once across a lost reply, and expires as a unit",
   await a.send(a.request("open gate and go south"), 409);
   assert.equal(calls, 5);
   assert.deepEqual((await a.send(launch)).scene, original.scene);
+});
+
+test("a shelf pickup survives a callable timeout with one replayable receipt and one undo", async () => {
+  const adventure = bridge();
+  let useCallable = false;
+  let calls = 0;
+  const game = client({
+    adventures: [adventure],
+    mode: "live",
+    invitation: "test",
+    maxCalls: 10,
+    master: (reserve, history) =>
+      useCallable
+        ? callable({
+            reserve,
+            history,
+            retryInterpretation: true,
+            direct: async () => {
+              if (++calls > 1) throw new DOMException("synthetic timeout", "TimeoutError");
+              const parts = [
+                { functionCall: { name: "attempt_action", args: { verb: "take", target: "potion" } } },
+              ];
+              return Response.json({
+                candidates: [{ finishReason: "STOP", content: { role: "model", parts } }],
+              });
+            },
+          })
+        : scriptedGM,
+  });
+  await game.send({ action: "start", storyId: adventure.id, invite: "test" });
+  for (const step of ["take meat", "feed the dog", "north"]) await game.move(step);
+  const before = await game.move("examine potion");
+  useCallable = true;
+
+  const command = game.request("Down the strength potion");
+  const partial = await game.send(command);
+  assert.equal(partial.revision, before.revision + 1);
+  // Drinking the one dose would change this label to "Red bottle (empty)".
+  assert.deepEqual(partial.scene.inventory, ["Red bottle"]);
+  assert.equal(partial.transcript.length, before.transcript.length + 1);
+  const { reply } = partial.transcript.at(-1);
+  assert.match(reply, /take the red bottle/i);
+  assert.doesNotMatch(reply, /drain|strength surges|empty/i);
+  assert.equal(calls, 2);
+
+  assert.deepEqual(await game.send(command), partial);
+  assert.equal(calls, 2);
+  const undone = await game.control("undo");
+  assert.deepEqual(undone.scene, before.scene);
+  assert.deepEqual(undone.transcript, before.transcript);
+  await game.send(command, 409);
+  assert.equal(calls, 2);
 });
 
 test("a story can change covers without changing the game or accepting external styles", async () => {

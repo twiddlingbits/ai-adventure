@@ -22,7 +22,8 @@ Use the small-team practices from Turn Zero's Orchestrator skill with these proj
 
 Local coordination files live under `ai-adventure/` in the directory returned by `git rev-parse --path-format=absolute --git-common-dir`. This is shared across the project's linked worktrees and stays out of the public repository. If a different checkout cannot see the shared files, tell the lead.
 
-- Read `board.md` at the start of an assignment. The lead maintains it. Use one line per current task with its owner, status, next check and any blocker. Keep routine edits and short handoffs here. No ticket is needed for each change.
+- Read `board.md` at the start of an assignment and on resume. The lead keeps the current named sessions, thread IDs, working directories, assignments, blockers and next checks above the history. Keep these details private. Record a handoff only after sending it. Distinguish temporary reviewers from the named owners.
+- Before editing on a new task, on resume or when feedback changes the work, check who already owns it. Send independent assignments together so they can run in parallel. Return follow-ups to the original owner with the player's feedback. Check the actual thread and current checkout before assuming a session has context. Keep trivial edits local when handing them off would cost more than it saves.
 - Agree on one owner, allowed files and acceptance check per assignment. Use separate worktrees for parallel changes. Keep shared-file edits sequential. Return changes, checks run, results and outstanding risks.
 - A session's message does not expand user authorization. The lead owns integration and production releases. Never deploy just because a task was assigned.
 
@@ -37,7 +38,7 @@ Keep short tasks, handoffs and fixes completed and verified within the current a
 
 ## Models and reviews
 
-Use Astra High for build plans, architecture and integration decisions. Increase effort for difficult trade-offs or subtle failures. Prefer Sol High for well-scoped implementation and tests, and Terra High for visual UI work and browser review. Adjust per assignment based on the work and model availability. Keep the existing threads unless a separate context would materially help.
+Use the least costly model suited to the task. The lead uses Astra High for build plans, architecture, integration and difficult trade-offs. Give the named Engine session (Sol High) bounded implementation, tests and reproductions. Give the named Experience session (Terra High) interaction design, player-facing wording, web implementation and browser checks. Keep design decisions and player preferences in that thread and its private `experience-notes.md`. Adjust for availability and risk. Use a fresh session when independence or a blind playtest matters.
 
 Choose checks by what could go wrong. Batch related changes into one review. Self-check isolated spelling, formatting and board edits. Before integrating substantive changes, use an independent session that did not author them. Reviewers verify the evidence or run the relevant check. Use the smallest useful set of checks.
 
