@@ -180,7 +180,7 @@ const trials = [
     ["pay", "ring twice", "board"],
     "succeeded",
   ],
-  ["overlong", tram, platform, "Pay and ring and ring and board", []],
+  ["four", tram, platform, "Pay and ring and ring and board", ["pay", "ring", "ring", "board"], "succeeded", 3],
   ["mixed", tram, platform, "Pay and HINT SOLUTION", []],
   ["quoted", tram, paid, "I shout 'ring twice and board'", []],
   ["hypothetical", tram, platform, "Could I pay and ring the bell?", [], undefined, 3],
@@ -255,8 +255,9 @@ export async function cases() {
       history,
       text,
       repeat,
-      noAction: ["word-list", "word-quoted", "word-question", "can", "would", "what-if", "mixed", "overlong", "quoted", "hypothetical",
+      noAction: ["word-list", "word-quoted", "word-question", "can", "would", "what-if", "mixed", "quoted", "hypothetical",
         "bargain", "joke", "shelf-question", "unsupported-use"].includes(id),
+      ...(id === "four" && { expectedActions: ["insert", "ring", "ring", "board"] }),
       ...(id === "repeated" && { expectedActions: ["ring", "ring"] }),
       ...(id === "gate-return" && { expectedActions: ["move", "take", "move"] }),
       ...(id === "gate-method" && { expectedActions: ["open"] }),
@@ -305,6 +306,13 @@ export async function cases() {
       isDeepStrictEqual({ ...state, pending: [] }, food.state) &&
       state.pending.every((a) => a.verb === "feed") &&
       isDeepStrictEqual(state.pending.map((a) => a.item).sort(), ["meat", "ration"]),
+  });
+  samples.push({
+    id: "shed-four", adventure: customs(), repeat: 3,
+    text: "open the chest, examine whats in there, get whatever is inside, then go west",
+    expectedActions: ["open", "examine", "take", "move"],
+    correct: ({ state }) => state.positions.ruby.kind === "held" && state.switches.chest &&
+      state.room === "quay" && state.won,
   });
   samples.push({
     id: "shed-cross", adventure: customs(), repeat: 3,

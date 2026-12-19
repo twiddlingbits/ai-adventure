@@ -12,11 +12,12 @@ import type { GameState, Resolution } from './core/game.ts';
 import { afterMove, control, hint } from './core/controls.ts';
 import { questNote } from './core/quest.ts';
 import { standard, type Adventure } from './format/adventure.ts';
-import { validateProposal } from './gm/contract.ts';
+import { maxActions, validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal, NarrationInput, Evidence } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
 import { continuingMove, direction } from './core/shortcuts.ts';
 
+export { maxActions };
 export { briefing, initialState, scene } from './core/game.ts';
 export type { GameState, Resolution } from './core/game.ts';
 
@@ -97,7 +98,7 @@ function offered(b: Briefing, action: Action) {
 }
 
 const askOrder =
-  'Which action would you like to try first? Give up to three actions in order, with controls on their own.';
+  'Which action would you like to try first? Give the steps in order, with controls on their own.';
 
 function uncertain(state: GameState, request: Proposal): Turn {
   return {
@@ -119,7 +120,7 @@ function stoppingPoint(turn: Turn, count: number): Evidence['stop'] {
   if (turn.state.won) return 'finished';
   if (turn.interrupted) return 'interrupted';
   if (turn.outcome !== 'succeeded' && turn.outcome !== 'observed') return 'blocked';
-  if (count === 3) return 'limit';
+  if (count === maxActions) return 'limit';
 }
 
 // A move is one recovery boundary. Both callers accumulate the same public
@@ -234,7 +235,7 @@ async function converse(
   let stop: Evidence['stop'];
   let help: ReturnType<typeof hint> | undefined;
   let overrun = false;
-  const remaining = () => ({ actions: stop ? 0 : 3 - turns.length, reads: 2 - reads.size });
+  const remaining = () => ({ actions: stop ? 0 : maxActions - turns.length, reads: 2 - reads.size });
 
   function perform(value: unknown): Evidence {
     if (stop) {
@@ -321,7 +322,7 @@ async function converse(
     return { state: start, reply: line.trim() };
   }
   const turn = turns.length === 1 ? turns[0] : combine(a, turns);
-  if (overrun) turn.reply += ' That was three actions. What do you do next?';
+  if (overrun) turn.reply += ' The move stops here. What do you do next?';
   return { turn, line };
 }
 

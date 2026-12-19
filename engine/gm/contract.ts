@@ -1,5 +1,7 @@
 import { standard, type Adventure, type Beat, type Discovery } from '../format/adventure.ts';
 
+export const maxActions = 5;
+
 export interface Scene {
   location: string;
   description: string;
@@ -206,7 +208,7 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
           hasKeys(value, ['kind', 'steps']) &&
           Array.isArray(steps) &&
           steps.length >= 2 &&
-          steps.length <= 3 &&
+          steps.length <= maxActions &&
           Array.from(steps).every(
             (step, i) =>
               record(step) &&

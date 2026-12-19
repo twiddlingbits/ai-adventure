@@ -508,7 +508,7 @@ test("replaying an older receipt never rewinds the current model briefing", asyn
   assert.equal(last.duplicate, true);
   assert.equal(last.briefing.carrying, "nothing");
   assert.equal(last.originalReceipt.briefing.carrying, "Kite");
-  assert.equal(last.remaining.actions, 1);
+  assert.equal(last.remaining.actions, 2);
 });
 test("same ID returns its receipt once, distinct calls repeat, changed arguments do not", async () => {
   const { adventure, state, text } = (await cases()).find((c) => c.id === "paid-bell");
@@ -573,7 +573,14 @@ test("hints, cancellation, repeated reads, stops and retry policy are bounded", 
   assert.equal((await f.run()).state.won, true);
   assert.deepEqual(f.stats(), [6, 0]);
   assert.equal(f.requests.at(-1).tools, undefined);
-  assert.ok((await fixture(open, take, action("look"), south).run()).reply.includes("three actions"));
+  const four = fixture(open, take, action("look"), south, "You return with the kite.");
+  assert.equal((await four.run()).state.won, true);
+  assert.deepEqual(four.stats(), [5, 0]);
+  const five = fixture(open, take, action("look"), action("look"), action("look"), "The kite is yours.");
+  assert.equal((await five.run()).state.won, false);
+  assert.equal(result(five.requests.at(-1)).stop, "limit");
+  assert.equal(five.requests.at(-1).tools, undefined);
+  assert.deepEqual(five.stats(), [6, 0]);
 });
 
 test("the same three calls work with another destination, object and directions", async () => {
@@ -591,4 +598,18 @@ test("the same three calls work with another destination, object and directions"
   assert.equal(partial.state.room, "shed");
   assert.equal(partial.state.positions.ruby.kind, "held");
   assert.ok(!partial.state.won);
+});
+
+test("a retry, lookup and duplicate spend slots without repeating an action or extending a move", async () => {
+  const pickup = action("take", "kite", {}, "pickup");
+  const f = fixture(new TurnError("model_timeout"), read(), pickup, pickup, open, south);
+  const turn = await f.run(starter, initialState(starter), "get the kite, open up and go south");
+  assert.deepEqual(f.stats(), [6, 1]);
+  assert.equal(turn.state.switches.gate, true);
+  assert.equal(turn.state.positions.kite.kind, "held");
+  assert.equal(turn.state.won, false);
+  assert.equal(result(f.requests[4]).duplicate, true);
+  assert.deepEqual(result(f.requests[5]).remaining, { actions: 0, reads: 0 });
+  assert.equal(result(f.requests[5]).stop, "limit");
+  assert.equal(f.requests[5].tools, undefined);
 });

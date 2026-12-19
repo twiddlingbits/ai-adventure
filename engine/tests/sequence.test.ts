@@ -204,7 +204,7 @@ test('structural checks apply before effects and the offline adapter rejects mix
   const s = await run(tram, ready);
   for (const invalid of [
     sequence(pay),
-    sequence(pay, ring, pay, ring),
+    sequence(pay, ring, pay, ring, pay, ring),
     sequence(pay, { text: 'ring' }),
     sequence(pay, { ...ring, state: {} }),
     sequence(pay, { ...ring, action: { kind: 'hint' } }),
@@ -215,8 +215,11 @@ test('structural checks apply before effects and the offline adapter rejects mix
   const adjacent = await play(tram, s, 'Pay. Sound the signal.', proposed(sequence(pay, ring)));
   assert.equal(adjacent.state.counters.calls, 1);
   assert.equal(adjacent.state.positions.token.kind, 'inside');
+  for (const order of ['pay and ring and ring and board', 'look and pay and ring and ring and board']) {
+    assert.equal((await play(tram, s, order, scriptedGM)).state.won, true, order);
+  }
   for (const text of [
-    'pay and ring and ring and board',
+    'look and look and pay and ring and ring and board',
     'pay and HINT SOLUTION',
     'pay without the token and ring',
     'pay and ring?',

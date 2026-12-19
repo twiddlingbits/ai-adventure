@@ -1,4 +1,5 @@
 import type { Beat } from '../format/adventure.ts';
+import { maxActions } from './contract.ts';
 import type { Action, Briefing, GameMaster, Proposal } from './contract.ts';
 
 // Small, deterministic vocabulary for offline play and fixtures. Live interpretation
@@ -297,7 +298,7 @@ function interpret(text: string, briefing: Briefing): Proposal {
   )
     return { kind: 'unsupported' };
   if (parts.length < 2) return single(text, briefing) ?? scriptedAnswer(text, briefing, false) ?? { kind: 'unsupported' };
-  if (parts.length > 3 || parts.some((part) => !part.trim())) return { kind: 'unsupported' };
+  if (parts.length > maxActions || parts.some((part) => !part.trim())) return { kind: 'unsupported' };
   const options: (Action | undefined)[] = [];
   const alternatives = /\bor\b/i.test(text);
   let focus = briefing.focus;
@@ -313,7 +314,7 @@ function interpret(text: string, briefing: Briefing): Proposal {
   }
   if (alternatives) {
     const choices = options.filter((a): a is Action => !!a);
-    return choices.length === parts.length && new Set(choices.map((a) => JSON.stringify(a))).size === choices.length
+    return choices.length <= 3 && choices.length === parts.length && new Set(choices.map((a) => JSON.stringify(a))).size === choices.length
       ? { kind: 'clarify', options: choices }
       : { kind: 'unsupported' };
   }
