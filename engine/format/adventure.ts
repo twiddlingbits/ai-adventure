@@ -714,5 +714,9 @@ export function validateAdventure(a: Adventure): void {
   }
   // Diagnose invalid store operations before reporting the conditions that depend on them.
   for (const { item, container, path } of placements)
-    check(canContain(item, container), path, `missing matching storage operation or initial placement for ${item} in ${container}`);
+    check(
+      canContain(item, container),
+      path,
+      `missing matching storage operation for ${item} in ${container} (or matching initial placement)`,
+    );
 }
