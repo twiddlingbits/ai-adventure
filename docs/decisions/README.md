@@ -15,5 +15,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [009 · Use one live Game Master](009-live-tools.md) | Accepted. Retire structured interpretation. |
 | [010 · Separate placement, visibility and reach](010-visible-and-reachable.md) | Accepted for Classic play. |
 | [011 · One callable turn across providers](011-provider-turns.md) | Accepted. Update the live step budget and support OpenAI. |
+| [012 · Visibility, passage and alternative items](012-route-conditions.md) | Accepted for Classic. Extend 010 to exits. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

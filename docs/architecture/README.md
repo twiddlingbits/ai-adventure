@@ -42,6 +42,8 @@ Verify each ruling, the context provided before and after it, the displayed repl
 
 ## One engine and one record of the world
 
+[Decision 012](../decisions/012-route-conditions.md) applies the same principle to exits and payments. A route’s visibility and its passage checks answer separate questions. Derive both from the current state. Never keep a second paid flag when the location of the accepted item already determines payment.
+
 - [Shared rules](../decisions/003-shared-rules.md) keep Classic and future Adaptive rulings on the same checked operations. Replay a changed puzzle and renamed entities with the same engine.
 - [Playthrough state](../decisions/004-playthrough.md) governs what can happen. Verify state, response and receipt agree through retries, restart and eventually undo.
 - [Adventure data](../decisions/005-adventure-boundary.md) cannot grant permissions. Validate the definition and check the allowed games in each package. Preserve compatibility from the first customer release.
