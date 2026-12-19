@@ -1,6 +1,6 @@
 # AI Adventure
 
-**Game requirements · Review draft · 18 December 2026**
+**Game requirements · Review draft · 19 December 2026**
 
 ## What we are building
 
@@ -13,6 +13,8 @@ AI Adventure is a website where you can **play a built-in text adventure or brin
 ### The philosophy
 
 We want to **reimagine classic text adventures and tabletop role-playing for the AI era**. Keep the pleasure of a 1970s or 1980s adventure, where you build a mental map, spot a clue and suddenly realize what an odd object is for. Add the freedom to play a role, argue a case, earn a companion's trust or try a plan the author never imagined. The challenge should be figuring out what to do. The player should be able to say it in their own words. **We are building what the authors of those original text adventures wished they could make, but couldn't with the technology of the day.**
+
+**Make the harness as simple as possible, but no simpler. Give the AI excellent context, useful tools and responsibility for the things it does well.** Keep one authoritative record of each fact and one place to enforce each rule. Before adding an operation, show the player experience it would enable. Before removing one, prove that the same choices, consequences and recovery still work. Count the complexity an author or the Game Master must absorb, too.
 
 **Combine AI judgment with deterministic code.** Let the AI decide whether Pip believes your promise to get his job back. Let the engine remember that you made it, that Pip joined you and that the rope is now tied to the basket. Later, back at the inn, Pip can ask you to keep your word. You cannot use that same rope somewhere else unless you go back for it.
 
@@ -98,7 +100,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [2A. Rebuild the tram](#2a-rebuild-the-tram) | The same Classic puzzle on the shared engine, clearer clues and safe retry. |
 | [2A.1. Game Master refinement](#2a1-game-master-refinement) | Play the tram with better context, remembered posture and a comparison of complete Game Master replies. |
 | [2B. Short cave](#2b-short-cave) | Choose either game. Explore by lamplight, solve an echo puzzle, resume and undo. |
-| [3. Full cave](#step-3-the-hollow-that-answers) | Survival pressure, a dangerous flock and optional treasure. |
+| [3. Full cave](#step-3-the-hollow-that-answers) | Survival pressure, a dangerous flock and optional treasure, followed by recovery and a [hidden-object challenge](#3e-engine-and-adventure-format-simplification). |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -223,7 +225,8 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | 3B · Ordered actions | Pick up and use an item in one command. Resolve each part against the updated world and undo them together. |
 | 3C · The full expedition | Manage fuel, face the flock, choose whether to pursue the silver cricket and survive either route home. Include the score, both endings, defeat, warnings and return to safety. |
 | [3C.1 · A tool-using Game Master](#3c1-a-tool-using-game-master) | Follow a single instruction through a changing scene, such as opening a gate and walking through it. |
-| 3D · Recovery and puzzles | Name saves, undo repeatedly and retest all text controls. Demonstrate exact and conceptual word puzzles and the optional failure fixtures. |
+| [3D · Recovery and puzzles](#3d-recovery-and-puzzles) | Name saves, undo repeatedly and retest all text controls. Demonstrate exact and conceptual word puzzles and the optional failure fixtures. |
+| [3E · Engine and adventure format simplification](#3e-engine-and-adventure-format-simplification) | Ask to open a chest and take what's inside. The Game Master learns the contents when the player does. Complete a short Classic game using those discoveries. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -272,6 +275,20 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Play.** Save before a dangerous crossing. Try two moves, undo each and try another route. Restore the named save after restarting and return to the same place, inventory, resources, clues, pending question and transcript. A new branch has no undo into the discarded future. Keep the last 20 meaningful commands, an independent safe point and five named saves per guest and adventure version. Require confirmation for replacement and restore. Keep save names out of the Game Master’s briefing.
 
 **Prove.** Test a plaque that accepts WON but rejects ONE, a code that retains leading zeros and a riddle with author-approved alternatives. The model identifies the player's attempted answer. The engine checks the submitted words against the command and the private answer list. Questions about the riddle and lists of guesses must not solve it. For a thrown fare, compare an unsupported destination, a reachable landing, permanent loss with another way home and an authored defeat after the action's costs. Verify undo and safe restore. See the [recovery and puzzles plan](docs/build-plans/03d-recovery-and-puzzles/PLAN.md).
+
+#### 3E. Engine and adventure format simplification
+
+**First, make legitimate attempts safe to try.** “Go through the gate, then slide the bolt” starts with an impossible crossing. Explain the visible obstacle in character and stop there. Preserve the player's order, including after a typo or retry. A blocked action is a normal game result. If a model request fails validation, a developer must be able to tell which call, field and check failed from its reference without recording player text, secret values or model payloads.
+
+**Play.** In a short private Classic game, try “Open the chest and take the ruby.” Opening it can reveal one ruby, two distinguishable rubies, something else or nothing. Act only on the player's request and what the latest result establishes. If there are two, ask which one. A locked lid or interrupting danger stops the order. The player can inspect, leave, return, recover and finish. A single undo reverses the whole order, including a choice made to finish it.
+
+**Count changes in the world.** In The Kite Line, moving the bolt is how the gate opens. A request that describes this same operation twice can succeed once. If a different author makes unlocking and opening separate actions, preserve their order. Never collapse deliberate repetitions such as two separate bell strikes merely because the verbs match.
+
+**Keep the world consistent.** Distinguish what is visible, what is within reach and what the player previously learned. Never identify an unseen object just because the player guessed its name. After a pickup, closing and reopening the chest cannot recreate the item. Opening a container does not make every deposited object retrievable. A paid fare stays paid. Keep the panel, description, next briefing, saved state and ending consistent.
+
+**Simplify before Adaptive play.** Compare the current format, clearer authoring over existing rules and fewer reusable concepts against the same examples and revisions. Test the [flashlight](#independent-object-state), existing adventures and unrelated designs. Prefer facts derived from placement or other existing state. Measure author effort, duplicated decisions, mistakes and the cost of a turn separately. Retain specialized mechanics when they capture an important rule more clearly. The [3E plan](docs/build-plans/03e-engine-and-adventure-format/PLAN.md) proposes the choices for review.
+
+**Prove.** Live tools and offline tests must agree on the consequences of the same operations, including partial success, mandatory stops, clues, costs, replay and undo. A new story using the chosen mechanics should require only data and tests beyond explicit private selection. Keep Gemini responsible for free-form interpretation. Defer invented properties, social judgment and persistent improvisation to Step 4.
 
 ### Step 4. Short rescue
 
@@ -813,7 +830,7 @@ The last briefing might say “One successful ring. The tram was already here an
 
 ### A4. A small, dependable harness
 
-**From Step 1.** Keep the core loop narrow. Supply focused context, ask for an action or a clarification, validate it, run the operation, then narrate the verified result. “Narrator” means the same Game Master describing what happened after resolution. The first games use structured proposals. From 3C.1 apply the same checks through the callable interface below. There is no unrestricted state editor. Keep ordinary checks such as inventory and help available without a model round trip.
+**From Step 1.** Keep the core loop narrow. Supply focused context, ask for an action or a clarification, validate it, run the operation, then narrate the verified result. “Narrator” means the same Game Master describing what happened after resolution. The early games used structured proposals. [Decision 009](docs/decisions/009-live-tools.md) makes callable tools the only live path for free-form input. There is no unrestricted state editor. Keep ordinary checks such as inventory and help available without a model round trip.
 
 Follow the [language boundary](docs/architecture/README.md#the-game-master-interprets-player-language). Give the Game Master the entire sentence. A request to shout two short cries and one long cry is a single performance with three beats. A request to pick up the flask and go east is two actions. The engine checks the beat list against the hidden answer or resolves the pickup and movement separately. It must never use the number of conjunctions to decide which interpretation is valid.
 
