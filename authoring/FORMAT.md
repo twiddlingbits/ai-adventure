@@ -18,7 +18,7 @@ Use the [complete starter](templates/starter.json) as a skeleton. Delete unused 
 | Objectives | `start` and `won` as text, `when` as a list of details | None |
 | Room | `id`, `name`, `description`, `details`, `routes` | `approach`, `departed`, `dark`, `finish`, `guidance` |
 | Route | `id`, `to` (room ID), `label`, `aliases` | `if` |
-| Object | `id`, `name`, `room`, `aliases`, `examination` | `portable`, `initialDescription`, `status`, `inventory`, `switch`, `take`, `light`, `touch`, `supply`, `seat`, `possibility`, `cue`, `clue`, `fact`, `guidance` |
+| Object | `id`, `name`, one starting location (`room` or `inside`), `aliases`, `examination` | `portable`, `container`, `initialDescription`, `status`, `inventory`, `switch`, `take`, `light`, `touch`, `supply`, `seat`, `possibility`, `cue`, `clue`, `fact`, `guidance` |
 | Counter | `id`, positive integer `limit` | None |
 | Interaction | `id`, `label`, `target` (object ID), `meaning`, `aliases`, `requires`, `effect` | `remote`, `guidance`, `cost` |
 
@@ -42,6 +42,22 @@ To adapt it, change the setting, rename the objects and write a different ending
 - Start each room with a stable `description`. Add a `details` list. Every matching entry appears in order. A route names its destination with `to`. Its `label` and `aliases` should reveal only what a traveler can tell from this end. A conditional route uses `if`. For a two-way shortcut, check the same switch at both ends.
 - An object's `initialDescription` disappears when it moves. Write `examination` for details that stay true and use `status` for changing evidence. The first matching status accompanies an examination. It also accompanies a portable object or one with an initial description in a lit room view. For a carried object, the first matching `inventory` text appears in parentheses. A fixed seat uses `seat` set to true.
 - Put an exact inscription in `clue` on an object. Examining the object reveals it. An optional `fact` carries a related observation forward. A conditional `cue` draws attention once. For evidence earned another way, give a successful interaction an effect like `{"type":"discover","observation":"The echo returns as two short notes and one long note.","guidance":"Make the echo feel mysterious and unnatural."}`. The Game Master receives this direction only on discovery. Only the observation enters the journal. Use `{"type":"discover","literal":"One fare. Two rings."}` if the words themselves matter. Keep hidden answers out of aliases, meanings, failure messages and guidance.
+
+### A chest and its contents
+
+Give a fixed chest a room, an initial switch and a container policy. Give the jewel `inside` instead of a room. An ordinary switch interaction opens the lid and ordinary pickup takes a reachable jewel.
+
+```json
+{"id":"chest","name":"Chest","room":"shed","aliases":["lid"],"examination":"A hinged lid.","switch":false,"container":{"reveal":"open","access":"open"}}
+```
+
+```json
+{"id":"jewel","name":"Jewel","inside":"chest","portable":true,"aliases":[],"examination":"A red jewel."}
+```
+
+With `reveal: "open"`, a closed opaque chest does not reveal its contents. With `access: "open"`, the player can take them only while it is open. A glass case can use `reveal: "always"` and `access: "never"`: its contents are visible but cannot be taken. Visibility and reach are separate. Do not repeat the contents in the room description or announce a secret in an action label. A player may remember an item seen earlier without being able to reach it now. A receipt records what happened in its turn; it does not make an old view the current scene after closing or undo.
+
+For a one-time alarm, a switch effect can include `"firstUse":{"text":"An alarm sounds.","interrupt":true}`. It triggers once per interaction on a successful switch. An interruption stops the remaining ordered actions. Try opening and taking in one order, then inspect the result before taking separately. Undo the opening and check that the alarm can sound again.
 
 ## What changes the world
 

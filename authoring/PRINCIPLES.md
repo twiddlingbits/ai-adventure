@@ -34,6 +34,10 @@ Put essential style direction in `voice`. A discovery can carry `guidance` such 
 
 **Check what the player actually sees.** The early cave told the interpreter that claws gripped the stone. Players could arrive, sing and hear the claws retract without ever seeing them. Put an obstacle in the visible scene. Use examination for permanent close details and a condition for what changes. Try a look and an inspection before and after release. Check the same four views again after undo. Give a significant sound or contrast its own detail so the model can preserve it while varying the prose.
 
+**Separate sight, reach and memory.** A jewel behind glass can be seen without being taken. A closed opaque chest hides its contents, even when the player guesses what is inside. After opening and closing it, the player can remember what they saw without reaching through the lid. Compare a closed empty chest with a closed occupied one, then open each. Try taking through glass and check the inventory. After undo or restore, check the current scene as well as the remembered discovery. An old result records the earlier turn and must not replace the current view.
+
+**Respect the order the player gives.** “Open the chest and take the jewel” should reveal the actual contents after opening, then attempt the pickup. A locked lid or an interrupting alarm stops the later action. Try the actions separately and together, a wrong guess about the contents, and one undo of the combined order. Check the chest, inventory and narration at every stop.
+
 **Try a second story on paper.** “Mae lets me through when I hand over my badge. I can't use it twice.” A checked transfer to Mae and a condition on the doorway can express that rule. Try returning empty-handed. If Mae is supposed to change her mind after an argument, that is a different mechanic. Say so to the creator before promising it works.
 
 ## Decide what the next turn must remember

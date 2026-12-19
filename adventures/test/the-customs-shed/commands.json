@@ -1,0 +1,9 @@
+{
+  "direct": ["open chest", "take ruby", "west"],
+  "empty_visit": ["west", "east", "open chest", "take ruby", "west"],
+  "closed_guess": ["take ruby", "open chest", "take ruby", "west"],
+  "close_and_reopen": ["open chest", "close chest", "open chest", "take ruby", "west"],
+  "ordered": ["open chest and take ruby", "west"],
+  "undo_crossing": ["open chest", "take ruby", "west", "undo"],
+  "undo_order": ["open chest and take ruby", "undo", "open chest"]
+}
