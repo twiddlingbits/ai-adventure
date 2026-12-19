@@ -19,6 +19,7 @@ export interface CatalogView {
     premise: string;
     duration: string;
     mode: "Classic";
+    updated?: boolean;
     saved?: { location: string; playerName: string; runId: string; revision: number; won: boolean };
   }[];
 }

@@ -15,7 +15,7 @@ const ready = ["take token", "east", "pay"];
 
 function client(options = {}) {
   const handle = gameHandler({
-    adventure: testAdventure,
+    adventures: [testAdventure],
     mode: "live",
     origin,
     invitation: invite,
@@ -60,7 +60,7 @@ function client(options = {}) {
 
 test("outdated test definitions require a fresh run before any new move", async () => {
   const adventure = structuredClone(testAdventure);
-  const game = client({ adventure });
+  const game = client({ adventures: [adventure] });
   await game.run(["take token"]);
   adventure.contentVersion++;
   const result = await game.send(game.command("east"), 410);
@@ -136,7 +136,7 @@ test("only the loopback development origin can start live play without an invita
     ["http://127.0.0.1.example:5174", 401],
   ]) {
     const handle = gameHandler({
-      adventure: testAdventure,
+      adventures: [testAdventure],
       mode: "live",
       origin: address,
       master: () => scriptedGM,

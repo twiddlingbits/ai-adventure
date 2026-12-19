@@ -14,6 +14,10 @@ Each run starts from an adventure definition. The server owns the current snapsh
 
 A fresh model can pick up the story. The transcript cannot grant inventory or permissions. When undo and restore arrive, restore linked facts, discoveries and relevant history together while advancing the server revision. Never ask the model to recreate state.
 
+## Step 2B application
+
+Use a guest cookie to select a set of independent runs. Keep one undo point, a safe point and the active turn history. Read the story version before interpreting a command. Use one short database transaction to reserve a turn and another to commit it after inference. A rewind invalidates the former branch's receipts and any outstanding lease. Replay an intact receipt with the same visible transcript window, even if another command has since moved that window forward. An expired receipt or stale revision cannot apply a move a second time.
+
 ## Verification
 
 Test a lost reply after a transfer, a delayed result after restart and a seated player after recent dialogue expires. In 2B test stale requests after undo. Later verify that repairing a damaged latch and then undoing restores the damage and its restrictions.

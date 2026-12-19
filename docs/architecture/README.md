@@ -8,7 +8,7 @@ The backend supplies the adventure, current state and Game Master to the engine.
 
 ## The engine runs on its own
 
-The engine must be able to play an adventure without the website, Turn Zero, a database or a live model. An engine test supplies a story, scripted model responses and in-memory state. The local website and hosted backend share a PostgreSQL adapter. Locally the pool connects to a disposable PGlite socket. Hosted verification must still cover network, TLS, pooling and multiple workers.
+The engine must be able to play an adventure without the website, Turn Zero, a database or a live model. An engine test supplies a story, scripted model responses and in-memory state. The local website and hosted backend share a PostgreSQL adapter. The local preview connects to a disk-backed PGlite database over a loopback socket. Tests use a separate disposable database, including a temporary directory for process restart checks. Hosted verification must still cover network, TLS, pooling and multiple workers.
 
 | Component | Owns | Boundary |
 | --- | --- | --- |

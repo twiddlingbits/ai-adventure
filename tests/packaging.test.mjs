@@ -44,19 +44,22 @@ test("the compiled game handler is dormant outside configured development", asyn
   assert.equal(response.status, 503);
 });
 
-test("the private build selects one server-side definition and excludes walkthroughs and hidden rules from the client", async () => {
+test("the private build selects only the two server-side definitions and excludes walkthroughs and hidden rules from the client", async () => {
   const definitions = new URL("lib/adventures/", deploy);
   const files = await readdir(definitions, { recursive: true, withFileTypes: true });
   const paths = files
     .filter((f) => f.isFile())
     .map((f) => relative(fileURLToPath(definitions), resolve(f.parentPath, f.name)).split(sep).join("/"));
-  assert.deepEqual(paths, ["test/the-last-tram/adventure.json"]);
+  assert.deepEqual(paths.sort(), [
+    "catalog/the-hollow-that-answers/adventure.json",
+    "test/the-last-tram/adventure.json",
+  ]);
   const client = new URL("client/", deploy);
   for (const f of await readdir(client, { recursive: true, withFileTypes: true })) {
     if (f.isFile())
       assert.doesNotMatch(
         await readFile(resolve(f.parentPath, f.name), "utf8"),
-        /One fare\. Two rings\.|the-last-tram|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN/i,
+        /One fare\. Two rings\.|the-last-tram|the-hollow-that-answers|answer the hollow|two short notes|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN/i,
       );
   }
 });

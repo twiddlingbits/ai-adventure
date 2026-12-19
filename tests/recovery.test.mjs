@@ -1,0 +1,289 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { gameHandler } from "../backend/game.ts";
+import { privateStories } from "../backend/private-stories.ts";
+import { memoryStore, SESSION_TTL_MS } from "../backend/storage/index.ts";
+import { localDatabase } from "../scripts/local-database.mjs";
+import { flashlight, chest } from "../engine/tests/lighting.ts";
+import { scriptedGM } from "../engine/index.ts";
+import routes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
+
+const tram = "the-last-tram",
+  cave = "the-hollow-that-answers";
+const origin = "https://test.example";
+const catalog = { action: "catalog" };
+
+function client(options = {}) {
+  let cookie = "";
+  let game;
+  const handle = gameHandler({
+    origin,
+    mode: "local",
+    store: memoryStore(),
+    adventures: privateStories,
+    master: () => scriptedGM,
+    ...options,
+  });
+  const request = (text = "", action = "submit") => ({
+    runId: game.runId,
+    revision: game.revision,
+    requestId: crypto.randomUUID(),
+    action,
+    text,
+  });
+  async function send(body, status = 200) {
+    const response = await handle(
+      new Request(origin + "/api/game", {
+        method: "POST",
+        headers: { origin, cookie, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+    const data = await response.json();
+    assert.equal(response.status, status, JSON.stringify({ body, error: data.error }));
+    const header = response.headers.get("set-cookie");
+    if (header) {
+      assert.match(header, /HttpOnly; SameSite=Strict; Path=\/; Max-Age=2592000; Secure/);
+      cookie = header.split(";")[0];
+    }
+    if (data.runId) game = data;
+    return data;
+  }
+  return {
+    request,
+    send,
+    start: (storyId, playerName) => send({ action: "start", storyId, playerName }),
+    move: (text) => send(request(text)),
+    control: (action) => send(request("", action)),
+    get cookie() {
+      return cookie;
+    },
+    set cookie(value) {
+      cookie = value;
+    },
+  };
+}
+
+test("guest isolation, per-story versions, rolling expiry and no hidden catalog content", async () => {
+  let time = 1;
+  const now = () => time;
+  const adventures = structuredClone(privateStories);
+  const settings = { now, store: memoryStore(now), adventures };
+  const a = client(settings),
+    b = client(settings);
+  assert.deepEqual((await a.send(catalog)).stories.map((s) => s.id).sort(), [cave, tram]);
+  await a.send({ action: "start", storyId: "../unlisted" }, 404);
+  await a.send({ action: "start", storyId: cave, playerName: "x".repeat(33) }, 400);
+  await a.start(cave, "Pip");
+  const lamp = await a.move("take lamp");
+  const guessed = a.request("look");
+  await a.start(tram, "Rue");
+  const seated = await a.move("sit on bench");
+  assert.deepEqual(await a.start(cave), lamp);
+  const books = await a.send(catalog);
+  assert.equal(books.stories.find((s) => s.id === tram).saved.playerName, "Rue");
+  assert.doesNotMatch(
+    JSON.stringify(books),
+    /two short|two rings|switches|positions|transcript|lever|vault|receipts/i,
+  );
+  assert.ok((await b.send(catalog)).stories.every((s) => !s.saved));
+  await b.send(guessed, 409);
+  adventures.find((s) => s.id === cave).contentVersion++;
+  const changed = (await a.send(catalog)).stories.find((s) => s.id === cave);
+  assert.equal(changed.updated, true);
+  assert.equal(changed.saved, undefined);
+  await a.send(guessed, 410);
+  assert.equal((await a.start(cave)).revision, 0);
+  assert.deepEqual(await a.start(tram), seated);
+  time += SESSION_TTL_MS - 1;
+  assert.deepEqual(await a.start(tram), seated);
+  time += 100;
+  assert.ok((await a.send(catalog)).stories.some((s) => s.saved));
+  time += SESSION_TTL_MS;
+  await a.send(a.request("look"), 401);
+  assert.ok((await a.send(catalog)).stories.every((s) => !s.saved));
+});
+
+test("reopening a migrated disk database restores both games, the two-sided shortcut and a pending choice", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "adventure-"));
+  let db;
+  t.after(async () => {
+    await db?.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+  db = await localDatabase(dir);
+  await assert.rejects(localDatabase(dir), /already in use/);
+  const adventures = [...privateStories, flashlight, chest];
+  const a = client({ store: db.store, adventures });
+  await a.start(flashlight.id);
+  await a.move("take flashlight");
+  await a.move("take battery");
+  const inserted = await a.move("insert battery into flashlight");
+  assert.deepEqual(inserted.scene.inventory, ["Flashlight"]);
+  assert.doesNotMatch(inserted.scene.description, /latch/);
+  await a.start(cave);
+  let lifted;
+  for (const text of routes.echo.slice(0, -1)) lifted = await a.move(text);
+  assert.match(lifted.scene.exits.join(" "), /up|shaft/i);
+  await a.start(tram);
+  await a.move("sit on bench");
+  const prompt = await a.move("take token and go east");
+  assert.match(prompt.transcript.at(-1).reply, /1\./);
+  const cookie = a.cookie;
+  await db.close();
+  db = undefined;
+  // A fresh Node process must see the same saved run without any in-memory cache.
+  const reopened = execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import { localDatabase } from "./scripts/local-database.mjs";
+    import { gameHandler } from "./backend/game.ts";
+    import { privateStories } from "./backend/private-stories.ts";
+    import { scriptedGM } from "./engine/index.ts";
+    const db = await localDatabase(process.argv[1]);
+    try {
+      const origin = "https://test.example";
+      const handle = gameHandler({ origin, mode: "local", store: db.store, adventures: privateStories, master: () => scriptedGM });
+      const result = await handle(new Request(origin + "/api/game", {
+        method: "POST", headers: {origin, cookie: process.argv[2], "content-type": "application/json"},
+        body: JSON.stringify({action: "start", storyId: process.argv[3]}),
+      }));
+      process.stdout.write(await result.text());
+    } finally {
+      await db.close();
+    }
+  `,
+      dir,
+      cookie,
+      cave,
+    ],
+    { encoding: "utf8", timeout: 30000 },
+  );
+  assert.deepEqual(JSON.parse(reopened), lifted);
+  db = await localDatabase(dir);
+  const b = client({ store: db.store, adventures });
+  b.cookie = cookie;
+  assert.deepEqual(await b.start(flashlight.id), inserted);
+  assert.deepEqual((await b.control("undo")).scene.inventory, ["Flashlight", "Battery"]);
+  await b.move("insert battery");
+  assert.match((await b.move("turn on flashlight")).scene.description, /latch/);
+  await b.move("where am I?");
+  assert.deepEqual((await b.control("undo")).scene, inserted.scene);
+  await b.move("turn on flashlight");
+  assert.doesNotMatch((await b.move("remove battery")).scene.description, /latch/);
+  assert.match((await b.start(chest.id)).scene.description, /latch/);
+  const dark = await b.move("close chest");
+  assert.doesNotMatch(dark.scene.description, /latch/);
+  assert.match((await b.move("light lamp")).scene.description, /latch/);
+  assert.deepEqual((await b.control("undo")).scene, dark.scene);
+  assert.deepEqual(await b.start(tram), prompt);
+  assert.deepEqual((await b.move("1")).scene.inventory, ["Brass token"]);
+  const seated = await b.control("undo");
+  assert.equal(seated.transcript.length, 1);
+  assert.match((await b.move("where am I?")).transcript.at(-1).reply, /sitting.*bench/i);
+  assert.deepEqual(await b.start(cave), lifted);
+  const closed = await b.control("undo");
+  assert.doesNotMatch(closed.scene.exits.join(" "), /up|shaft/i);
+  await b.move("pull release");
+  const win = await b.move("climb shaft");
+  assert.equal(win.scene.won, true);
+  const back = await b.control("restore");
+  assert.deepEqual(back.scene, lifted.scene);
+  assert.deepEqual(back.transcript, lifted.transcript);
+  assert.equal(back.canUndo, false);
+  assert.equal((await b.move("climb shaft")).scene.won, true);
+});
+
+test("undo discards abandoned discoveries, model context and receipts without spending calls", async () => {
+  const logs = [];
+  const a = client({
+    master: (_reserve, history) => ({
+      async interpret(input) {
+        logs.push({ input, history });
+        return scriptedGM.interpret(input);
+      },
+    }),
+  });
+  await a.start(tram, "Sam");
+  for (const text of ["take token", "east", "pay", "ring"]) await a.move(text);
+  const inspect = a.request("examine bell");
+  assert.match((await a.send(inspect)).transcript.at(-1).reply, /glint/);
+  const undo = a.request("", "undo");
+  const rewind = await a.send(undo);
+  assert.equal(rewind.revision, 6);
+  assert.equal(rewind.transcript.length, 4);
+  assert.deepEqual(await a.send(undo), rewind);
+  await a.send(inspect, 409);
+  assert.equal(logs.length, 5);
+  assert.match((await a.move("examine bell")).transcript.at(-1).reply, /glint/);
+  await a.move("read the box");
+  await a.move("where am I?");
+  await a.control("undo");
+  await a.move("look");
+  assert.equal(logs.at(-1).input.briefing.playerName, "Sam");
+  assert.doesNotMatch(JSON.stringify(logs.at(-1)), /One fare\. Two rings\.|read the box/);
+  await a.send(a.request("", "undo"), 400);
+});
+
+test("late model replies cannot overwrite undo or a reclaimed reservation", async () => {
+  for (const action of ["undo", "reclaim"]) {
+    let time = 1;
+    const entered = Promise.withResolvers(),
+      gate = Promise.withResolvers();
+    const a = client({
+      now: () => time,
+      master: () => ({
+        async interpret(input) {
+          if (input.text === "east") {
+            entered.resolve();
+            await gate.promise;
+          }
+          return scriptedGM.interpret(input);
+        },
+      }),
+    });
+    await a.start(tram);
+    await a.move("take token");
+    const early = a.send(a.request("east"), 409);
+    await entered.promise;
+    time += action === "reclaim" ? 36_000 : 0;
+    const expected = action === "reclaim" ? await a.move("drop token") : await a.control("undo");
+    gate.resolve();
+    await early;
+    assert.deepEqual(await a.start(tram), expected);
+  }
+});
+
+test("a retry after the visible window rolls still returns the exact original transcript", async () => {
+  const a = client();
+  await a.start(tram);
+  for (let i = 0; i < 79; i++) await a.move("look");
+  const take = a.request("take token");
+  const original = await a.send(take);
+  for (let i = 0; i < 79; i++) await a.move("look");
+  assert.deepEqual(await a.send(take), original);
+  const active = await a.start(tram);
+  assert.equal(active.revision, 159);
+  await a.move("look");
+  await a.send(take, 409);
+});
+
+test("long sessions roll forward and can still win or recover a distant undo point", async () => {
+  const a = client();
+  await a.start(tram);
+  await a.move("take token");
+  for (let i = 0; i < 83; i++) await a.move("look");
+  const long = await a.start(tram);
+  assert.equal(long.offset, 4);
+  assert.equal(long.transcript.length, 80);
+  assert.equal((await a.control("undo")).transcript.length, 0);
+  for (const cmd of ["take token", "east", "pay", "ring twice"]) await a.move(cmd);
+  assert.equal((await a.move("board")).scene.won, true);
+});

@@ -5,6 +5,7 @@ dist/
 !.env.example
 *.log
 *.local
+.local-saves/
 .turnzero/
 .tzteam/
 deploy/functions/

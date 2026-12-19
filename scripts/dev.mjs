@@ -1,6 +1,6 @@
 import { createServer } from "vite";
 import { Readable } from "node:stream";
-import { testAdventure } from "../backend/test-adventure.ts";
+import { privateStories } from "../backend/private-stories.ts";
 import { gameHandler } from "../backend/game.ts";
 import { localDatabase } from "./local-database.mjs";
 import { scriptedGM } from "../engine/index.ts";
@@ -15,11 +15,13 @@ if (live && (gateway !== "https://turnzero.ai" || process.env.APP_ENVIRONMENT !=
   throw new Error("Live play requires a provisioned local Turn Zero environment.");
 }
 if (live) console.log("Local play only. Gemini calls use the account allowance.");
-const { store, close } = await localDatabase();
+const port = Number(process.env.ADVENTURE_PORT ?? (live ? 5174 : 5173));
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid local port.");
+const { store, close } = await localDatabase(live ? ".local-saves/live" : ".local-saves/offline");
 const server = await createServer({
   server: {
     host: "127.0.0.1",
-    port: live ? 5174 : 5173,
+    port,
     strictPort: true,
     fs: { allow: ["web", "node_modules"] },
   },
@@ -41,7 +43,7 @@ const server = await createServer({
               ...(["GET", "HEAD"].includes(req.method) ? {} : { body: Readable.toWeb(req), duplex: "half" }),
             });
             const handler = gameHandler({
-              adventure: testAdventure,
+              adventures: privateStories,
               origin,
               store,
               mode: live ? "live" : "local",

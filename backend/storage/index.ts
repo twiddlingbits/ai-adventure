@@ -6,7 +6,7 @@ export type Store<T> = {
   reserveCall(maxTotal: number): Promise<boolean>;
 };
 
-export const SESSION_TTL_MS = 90 * 60 * 1000;
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function memoryStore<T>(now: () => number = Date.now): Store<T> {
   const sessions = new Map<string, { json: string; expiresAt: number }>();

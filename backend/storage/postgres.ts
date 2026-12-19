@@ -47,7 +47,7 @@ export function postgresStore<T>(url: string): Store<T> & { close(): Promise<voi
           if (json !== previousJson) {
             await client.query(
               "UPDATE game_sessions SET value = $2::jsonb, " +
-                "expires_at = clock_timestamp() + $3::integer * interval '1 millisecond' " +
+                "expires_at = clock_timestamp() + $3::bigint * interval '1 millisecond' " +
                 "WHERE session_key = $1",
               [key, json, SESSION_TTL_MS],
             );

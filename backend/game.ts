@@ -1,43 +1,28 @@
-import {
-  initialState,
-  play,
-  scene,
-  type Adventure,
-  type GameMaster,
-  type GameState,
-} from "../engine/index.ts";
+import { play, scene, type Adventure, type GameMaster, type GameState } from "../engine/index.ts";
 import { TurnError } from "./failure.ts";
-import type { Store } from "./storage/index.ts";
-import type { GameRequest, GameView } from "../contracts/game.ts";
+import { SESSION_TTL_MS, type Store } from "./storage/index.ts";
+import {
+  advance,
+  definition,
+  fresh,
+  restart,
+  rewind,
+  same,
+  view,
+  type Command,
+  type Run,
+  type Session,
+  type Turn,
+} from "./run.ts";
+import type { CatalogView, GameView } from "../contracts/game.ts";
+
+export type { Session } from "./run.ts";
 
 const uuid = () => crypto.randomUUID();
 const idPattern = /^[a-zA-Z0-9_-]{1,80}$/;
 
-type Command = Required<Exclude<GameRequest, { action: "start" }>>;
-
-interface Turn {
-  input: string;
-  reply: string;
-}
-
-interface Receipt {
-  command: Command;
-  scene: ReturnType<typeof scene>;
-}
-
-export interface Session {
-  definition: string;
-  runId: string;
-  state: GameState;
-  transcript: Turn[];
-  receipts: Receipt[];
-  restart?: Command;
-  pending?: { lease: string; expires: number };
-  calls: number;
-}
-
 interface Settings {
-  adventure: Adventure;
+  adventures: Adventure[];
   store: Store<Session>;
   now?: () => number;
   origin: string;
@@ -63,11 +48,22 @@ const conflict = () => new Failure(409, "This game has changed. Refresh to see t
 const busy = () => new Failure(503, "The game is busy. Please retry this turn.");
 const unavailable = () => new Failure(429, "The model call limit has been reached. Live play is paused.");
 
+function name(value: unknown) {
+  if (value === undefined || value === "") return;
+  if (typeof value !== "string" || value.length > 32 || /[\u0000-\u001f\u007f]/.test(value))
+    throw new Failure(400, "Choose a name of up to 32 characters.");
+  return value.trim() || undefined;
+}
+
 function parseCommand(value: Record<string, unknown>): Command {
   const { action, runId, revision, requestId } = value;
   const text = typeof value.text === "string" ? value.text.trim() : "";
   if (
-    (action !== "submit" && action !== "restart" && action !== "refresh") ||
+    (action !== "submit" &&
+      action !== "restart" &&
+      action !== "refresh" &&
+      action !== "undo" &&
+      action !== "restore") ||
     typeof runId !== "string" ||
     !idPattern.test(runId) ||
     typeof requestId !== "string" ||
@@ -75,58 +71,38 @@ function parseCommand(value: Record<string, unknown>): Command {
     typeof revision !== "number" ||
     !Number.isSafeInteger(revision) ||
     revision < 0 ||
-    (action === "submit" && (!text || text.length > 500))
+    text.length > 500 ||
+    (action === "submit" && !text)
   ) {
     throw new Failure(400, "Send one command of up to 500 characters.");
   }
-  return { action, runId, revision, requestId, text };
-}
-
-function definition(adventure: Adventure) {
-  return JSON.stringify([adventure.id, adventure.formatVersion, adventure.contentVersion]);
-}
-
-function checkVersion(session: Session, adventure: Adventure) {
-  if (session.definition !== definition(adventure)) {
-    throw new Failure(410, "This test adventure has changed. Reload to start a fresh run.");
-  }
-}
-
-function fresh(adventure: Adventure): Session {
   return {
-    definition: definition(adventure),
-    runId: uuid(),
-    state: initialState(adventure),
-    transcript: [],
-    receipts: [],
-    calls: 0,
-  };
-}
-
-function view(adventure: Adventure, session: Session, revision = session.transcript.length) {
-  const opening = scene(adventure, initialState(adventure));
-  return {
-    runId: session.runId,
+    action,
+    runId,
     revision,
-    title: adventure.title,
-    opening: opening.description,
-    scene: revision ? session.receipts[revision - 1].scene : opening,
-    transcript: session.transcript.slice(0, revision),
+    requestId,
+    text,
+    playerName: action === "restart" ? name(value.playerName) : undefined,
   };
 }
 
-function same(a: Command, b: Command) {
-  return (
-    a.runId === b.runId &&
-    a.revision === b.revision &&
-    a.requestId === b.requestId &&
-    a.text === b.text &&
-    a.action === b.action
+function active(session: Session | null) {
+  if (!session) throw new Failure(401, "Session expired. Reload to start again.");
+  return session;
+}
+
+function findGame(session: Session, command: Command) {
+  const run = session.runs.find(
+    (r) =>
+      r.runId === command.runId ||
+      (command.action === "restart" && r.receipts.some(({ command: old }) => same(old, command))),
   );
+  if (!run) throw conflict();
+  return run;
 }
 
 async function submit(settings: Settings, key: string, command: Command) {
-  const { store, adventure, now = Date.now } = settings;
+  const { store, adventures, now = Date.now } = settings;
   const lease = uuid();
   const started = Date.now();
   // The browser sends a random UUID. Never log arbitrary caller-supplied text.
@@ -135,44 +111,58 @@ async function submit(settings: Settings, key: string, command: Command) {
     : uuid().slice(0, 8);
   const diagnostic = (phase: string, category: string, recovered = false) =>
     console.info(JSON.stringify({ reference, phase, elapsedMs: Date.now() - started, category, recovered }));
-  type Reserved = { ready: ReturnType<typeof view> } | { state: GameState; history: Turn[] };
 
-  // Hold a DB lock only for the reservation and commit, never during inference.
-  const reservation = await store.update<Reserved>(key, (current) => {
-    if (!current) throw new Failure(401, "Start a new session to continue.");
-    checkVersion(current, adventure);
-    const send = (value: Session, revision?: number) => ({
-      value,
-      result: { ready: view(adventure, value, revision) },
-    });
-    if (current.restart && same(current.restart, command)) return send(current, 0);
-    if (command.runId !== current.runId) throw conflict();
-    if (command.action === "refresh") return send(current);
-    const index = current.receipts.findIndex((r) => r.command.requestId === command.requestId);
-    if (index >= 0) {
-      if (!same(current.receipts[index].command, command)) throw conflict();
-      diagnostic("receipt", "recovered", true);
-      return send(current, index + 1);
-    }
-    if (current.transcript.length !== command.revision) throw conflict();
-    if (command.action === "restart")
-      return send({ ...fresh(adventure), restart: command, calls: current.calls });
-    if (current.pending && current.pending.expires > now()) throw busy();
-    if (current.state.won) return send(current);
-    if (current.transcript.length >= 80) throw new Failure(429, "Restart to begin a fresh playthrough.");
-    return {
-      value: { ...current, pending: { lease, expires: now() + 35_000 } },
-      result: { state: current.state, history: current.transcript.slice(-3) },
+  type Ready = ReturnType<typeof view>;
+  type Reserved =
+    { ready: Ready } | { state: GameState; history: Turn[]; player: string; adventure: Adventure };
+  const reservation = await store.update<Reserved>(key, (value) => {
+    const guest = active(value);
+    const run = findGame(guest, command);
+    const adventure = adventures.find((a) => a.id === run.storyId);
+    if (!adventure || run.definition !== definition(adventure))
+      throw new Failure(410, "This test adventure has changed. Reload to start a fresh run.");
+    guest.touched = now();
+    const send = (next: Run, ready = view(adventure, next)) => {
+      guest.runs[guest.runs.indexOf(run)] = next;
+      return { value: guest, result: { ready } };
     };
+    if (command.action === "refresh") return send(run);
+    const receipt = run.receipts.find((r) => r.command.requestId === command.requestId);
+    if (receipt) {
+      if (!same(receipt.command, command)) throw conflict();
+      diagnostic("receipt", "recovered", true);
+      return send(run, view(adventure, run, receipt));
+    }
+    if (run.runId !== command.runId || command.revision !== run.revision) throw conflict();
+    if (command.action === "restart") return send(restart(adventure, run, command));
+    if (command.action === "undo" || command.action === "restore") {
+      const next = rewind(adventure, run, command);
+      if (!next) throw new Failure(400, "No earlier move is available.");
+      return send(next);
+    }
+    if (run.pending && run.pending.expires > now()) throw busy();
+    if (run.state.won) return send(run);
+    run.pending = { lease, expires: now() + 35_000 };
+    const history = run.history.slice(-3).map(({ input, reply }) => ({ input, reply }));
+    return { value: guest, result: { state: run.state, history, player: run.playerName, adventure } };
   });
   if ("ready" in reservation) return reservation.ready;
+  const { adventure, player } = reservation;
+
+  function pending(guest: Session | null) {
+    const run = findGame(active(guest), command);
+    if (run.pending?.lease !== lease || run.pending.expires <= now() || run.revision !== command.revision)
+      throw conflict();
+    return run;
+  }
 
   const reserve = async () => {
     const cap = settings.maxCalls ?? 0;
     if (cap <= 0) throw unavailable();
     try {
       await store.update(key, (session) => {
-        if (session?.pending?.lease !== lease || session.pending.expires <= now()) throw conflict();
+        pending(session);
+        if (!session) throw conflict();
         if (session.calls >= 100) throw unavailable();
         return { value: { ...session, calls: session.calls + 1 }, result: null };
       });
@@ -194,30 +184,31 @@ async function submit(settings: Settings, key: string, command: Command) {
     const gm = settings.master(reserve, reservation.history);
     const turn = await play(adventure, reservation.state, command.text, {
       ...gm,
+      interpret: (input) => gm.interpret({ ...input, briefing: { ...input.briefing, playerName: player } }),
+      narrate:
+        gm.narrate &&
+        ((input) => gm.narrate!({ ...input, briefing: { ...input.briefing, playerName: player } })),
       onFallback: () => {
         diagnostic("narration", "fallback");
         gm.onFallback?.();
       },
     });
     phase = "commit";
-    return await store.update(key, (current) => {
-      if (current?.pending?.lease !== lease || current.pending.expires <= now()) throw conflict();
-      const next: Session = {
-        ...current,
-        state: turn.state,
-        pending: undefined,
-        transcript: [...current.transcript, { input: command.text, reply: turn.reply }],
-        receipts: [...current.receipts, { command, scene: scene(adventure, turn.state) }],
-      };
-      return { value: next, result: view(adventure, next) };
+    return await store.update(key, (value) => {
+      const guest = active(value);
+      const run = pending(guest);
+      const next = advance(adventure, run, command, turn);
+      guest.runs[guest.runs.indexOf(run)] = next;
+      guest.touched = now();
+      return { value: guest, result: view(adventure, next) };
     });
   } catch (error) {
-    // An uncertain commit may already have succeeded. Never replace its receipt.
     try {
-      await store.update(key, (current) => ({
-        value: current?.pending?.lease === lease ? { ...current, pending: undefined } : current,
-        result: null,
-      }));
+      await store.update(key, (value) => {
+        const run = value?.runs.find((r) => r.pending?.lease === lease);
+        if (run) delete run.pending;
+        return { value, result: null };
+      });
     } catch {
       diagnostic("cleanup", "storage");
       throw new Failure(
@@ -253,8 +244,8 @@ async function submit(settings: Settings, key: string, command: Command) {
 }
 
 export function gameHandler(settings: Settings) {
-  const { adventure } = settings;
-  const sessionCookie = "adventure_" + settings.mode;
+  const { adventures, now = Date.now } = settings;
+  const sessionCookie = "adventure_guest_" + settings.mode;
   // Only the local development server binds to IPv4 loopback. Hosted origins use HTTPS.
   const loopback = /^http:\/\/127\.0\.0\.1:\d+$/.test(settings.origin);
   return async (request: Request): Promise<Response> => {
@@ -292,39 +283,79 @@ export function gameHandler(settings: Settings) {
         .find((part) => part.startsWith(sessionCookie + "="))
         ?.split("=")[1];
       if (cookie && !/^[\da-f-]{36}$/.test(cookie)) throw new Failure(401, "Invalid session.");
-      let result;
-      if (body.action === "start") {
-        const existing =
-          cookie && (await settings.store.update(cookie, (current) => ({ value: current, result: current })));
-        if (existing) {
-          checkVersion(existing, adventure);
-          result = view(adventure, existing);
-        } else {
+      let key = cookie;
+      let result: Omit<GameView, "mode"> | Omit<CatalogView, "mode">;
+      if (body.action === "start" || body.action === "catalog") {
+        const open = (guest: Session) => {
+          guest.touched = now();
+          if (body.action === "catalog") {
+            const stories = adventures.map((a) => {
+              const previous = guest.runs.find((r) => r.storyId === a.id);
+              const run = previous?.definition === definition(a) ? previous : undefined;
+              const saved = run && {
+                runId: run.runId,
+                playerName: run.playerName,
+                revision: run.revision,
+                location: scene(a, run.state).location,
+                won: run.state.won,
+              };
+              return {
+                id: a.id,
+                title: a.title,
+                mode: a.mode,
+                premise: a.premise,
+                duration: a.duration ?? "3–5 min",
+                updated: previous && !run,
+                saved,
+              };
+            });
+            return { stories };
+          }
+          const adventure = adventures.find((a) => a.id === (body.storyId ?? adventures[0].id));
+          if (!adventure) throw new Failure(404, "Adventure unavailable.");
+          const version = definition(adventure);
+          // Replace an obsolete private save only when opening that title.
+          guest.runs = guest.runs.filter((r) => r.storyId !== adventure.id || r.definition === version);
+          let run = guest.runs.find((r) => r.storyId === adventure.id);
+          if (!run) {
+            run = fresh(adventure, name(body.playerName) ?? "Traveler");
+            guest.runs.push(run);
+          }
+          return view(adventure, run);
+        };
+        const existing = key
+          ? await settings.store.update(key, (value) => ({
+              value,
+              result: value ? open(value) : null,
+            }))
+          : null;
+        if (existing) result = existing;
+        else {
           if (
             settings.mode === "live" &&
             !loopback &&
             (!settings.invitation || body.invite !== settings.invitation)
-          ) {
+          )
             throw new Failure(401, "A private tester invitation is required.");
-          }
-          const key = uuid();
-          const session = fresh(adventure);
-          await settings.store.update(key, () => ({ value: session, result: null }));
-          headers.set(
-            "Set-Cookie",
-            sessionCookie +
-              "=" +
-              key +
-              "; HttpOnly; SameSite=Strict; Path=/; Max-Age=5400" +
-              (settings.origin.startsWith("https:") ? "; Secure" : ""),
-          );
-          result = view(adventure, session);
+          key = uuid();
+          const guest = { runs: [], calls: 0, touched: now() };
+          result = open(guest);
+          await settings.store.update(key, () => ({ value: guest, result: null }));
         }
       } else {
-        if (!cookie) throw new Failure(401, "Session expired. Reload to start again.");
-        result = await submit(settings, cookie, parseCommand(body));
+        if (!key) throw new Failure(401, "Session expired. Reload to start again.");
+        result = await submit(settings, key, parseCommand(body));
       }
-      return Response.json({ ...result, mode: settings.mode } satisfies GameView, { headers });
+      headers.set(
+        "Set-Cookie",
+        sessionCookie +
+          "=" +
+          key +
+          "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" +
+          SESSION_TTL_MS / 1000 +
+          (settings.origin.startsWith("https:") ? "; Secure" : ""),
+      );
+      return Response.json({ ...result, mode: settings.mode } satisfies GameView | CatalogView, { headers });
     } catch (error) {
       if (!(error instanceof Failure) && !(error instanceof SyntaxError)) {
         const reference = uuid().slice(0, 8);
@@ -352,14 +383,6 @@ export function gameHandler(settings: Settings) {
           : error instanceof SyntaxError
             ? new Failure(400, "Invalid request.")
             : busy();
-      if (failure.status === 410) {
-        headers.set(
-          "Set-Cookie",
-          sessionCookie +
-            "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" +
-            (settings.origin.startsWith("https:") ? "; Secure" : ""),
-        );
-      }
       return Response.json(
         {
           error: failure.message,
