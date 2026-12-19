@@ -8,6 +8,18 @@ Finish this sentence for the author. **“The moment I hope the player has is wh
 
 In a brief introduction, discovering that the bell is part of a signal may be enough. In a demanding mystery, piecing together three conflicting alibis may take an evening. Both can be fair. If difficulty comes from finding a tiny inscription, make searching an enjoyable, established part of play. If the challenge is interpreting the inscription, make the writing easy to find.
 
+### Decide what deserves a closer look
+
+Ask the creator which discoveries should reward deliberate investigation and which a character would naturally make while doing something else. The same physical detail can support either experience.
+
+| Player action | Classic tram in Step 2 | Possible Adaptive treatment |
+| --- | --- | --- |
+| Walk onto the platform | The player can see lettering beneath the slot. | The same distant view may be enough. |
+| Guide the token into the slot | Take payment. Leave the words for closer inspection. | If the words are plainly legible at arm's length, the player might read them while paying. If grime obscures them, mention the grime. |
+| “I crouch down to see what the scratches say.” | Reveal the exact inscription. This counts as examining the box. | Reveal the same words if visible. A covered inscription may require cleaning first. |
+
+**Reward attention without demanding a magic verb.** In a tabletop game, “I run a finger along the underside of the desk” is a better reason to discover a concealed catch than “I examine the room.” Let specific actions matter in either mode. An Adaptive character can still walk past a secret compartment. Decide whether the intended challenge is noticing, investigating or interpreting the clue. If an action reveals something useful, record the discovery before describing it and respect the author's protected conditions.
+
 ## 2. Give the player another way in
 
 For a discovery that blocks the whole story, imagine the player overlooks the most obvious clue. What can they still do? Give them another source of evidence, a useful experiment or another objective to pursue. Let them return when the significance of an earlier detail becomes clear.
