@@ -316,7 +316,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 [Build plan](docs/build-plans/03e2-classic-simplification/PLAN.md) · [Decision 013](docs/decisions/013-author-testing.md)
 
-**Status.** [Phase evidence and remaining checks](docs/build-plans/03e2-classic-simplification/RESULTS.md) cover the recorded runner, shorter requests, format trials and guide. Format 3 remains current. Keep substantial schema revisions for owner review and require newcomer playtests before Step 4.
+**Status.** [Phase evidence and remaining checks](docs/build-plans/03e2-classic-simplification/RESULTS.md) cover the recorded runner, shorter requests, format trials, independent guide audit and desktop and narrow-screen browser recovery checks. Format 3 remains current. Keep substantial schema revisions for owner review and require newcomer playtests before Step 4.
 
 **Play.** In *Telling the Bees*, find the missing swarm, calm it with smoke or lemon balm, bring it home and complete the keeper's ritual. Keep this a private regression adventure. A player can distinguish the two hives, notice the hidden route when earned, recover from choosing the wrong hive and tell how many knocks have sounded. The player can try a solution without first finding its hint. Classic checks the ritual. Judging the sincerity of the player's speech belongs to Adaptive.
 
@@ -332,7 +332,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Format.** Actively redesign the authoring format where it removes repeated logic, ambiguous names or dependencies on the former interpreter. Compare complete rewrites on unrelated puzzles. Favor a clean cutover over maintaining obsolete fields. Preserve the underlying game rules and the experience the author intended.
 
-**Prove.** Replay earlier games, measure the effects of shorter prompts and revised vocabulary, and compare any format proposal on unrelated puzzles before adoption. Require evidence that the change makes a real task easier without weakening another adventure. Have a new author build and revise a game using the guide and local tools. Record the remaining human play and browser recovery evidence from 3E.1. Review readiness explicitly before Step 4.
+**Prove.** Replay earlier games, measure the effects of shorter prompts and revised vocabulary, and compare any format proposal on unrelated puzzles before adoption. Require evidence that the change makes a real task easier without weakening another adventure. Have a new author build and revise a game using the guide and local tools. Keep the browser recovery checks from 3E.1 and record the remaining newcomer playtests. Review readiness explicitly before Step 4.
 
 ### Step 4. Short rescue
 
