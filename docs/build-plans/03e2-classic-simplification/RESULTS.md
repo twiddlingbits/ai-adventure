@@ -32,6 +32,16 @@ The lead ran the synthetic inputs through direct OpenAI Responses, GPT-6.1 Terra
 
 The full live wins preceded final edits to wording, the early nudge and pending-choice handling. We reran the affected scenarios separately and replayed the complete paths offline. These small samples support the specific changes. They cannot establish a general improvement in writing or speed.
 
+## Bee playtest follow-up
+
+The [argument correction decision](../../decisions/014-tool-corrections.md) was implemented in `6d64c9d` and `0350a95`. The initial log established only an invalid combination. Injecting an extra item alongside a count reproduced a failure before any ruling. The six offline cases in `31f5be2` failed on the previous version and passed on both provider adapters after the change. They cover a counted action, a refusal and one undo across a pickup and correction.
+
+Live Terra received a synthetic bad first call in two further trials. It corrected the arguments and earned exactly three knocks or the ordinary refusal, as appropriate. Separate natural-language trials succeeded without requiring a correction. Gemini was tested with recorded responses only. The model is instructed to keep technical feedback out of narration. As with other prose, this relies on model behavior.
+
+Before the change, a plural inspection prompted a choice and a broad search repeated the scene. With the revised instructions, three singular trials prompted a choice. A further three plural trials verified both target IDs and both descriptions. Three kitchen searches used the public scene, highlighted visible details and left discoveries untouched. These are small samples. Run `npm run eval:tools -- cases tools "^bees-" gpt-6.1-terra --serial` for the paid language checks. The offline suite exercises correction without depending on the model making a mistake.
+
+Type checks, 317 automated tests and the five-page guide build passed. The follow-up does not change the adventure format or the outstanding human checks below.
+
 ## Verification and remaining work
 
 - `npm run check` passed. `npm test` passed **306 tests**, including winning paths, blocked actions, replay after failure, stale revisions, isolation, saves and recovery. The order, expedition, discovery and supply scripts passed 63 offline scenarios. All 93 live evaluation starting states constructed successfully. Those 93 setups were not 93 live trials.
