@@ -20,7 +20,7 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
-**Format 18.** [Decision 030](../decisions/030-step-timing.md) advances each eligible `onStep` rule once per resolved action, including observations and blocked attempts. Controls, model lookups and retries never spend a step. Refresh the scene between actions.
+**Format 18.** [Decision 030](../decisions/030-step-timing.md) advances each eligible `onTurnStep` rule once per resolved action, including observations and blocked attempts. Controls, model lookups and retries never spend a step. A location can move a player who spends a step there. Skip arrivals and never chain moves. Keep visibility, physical reach and drop destination independent for sublocations. Refresh the scene between actions.
 
 **Format 17.** [Decision 029](../decisions/029-movement-and-consequences.md) keeps blocker previews read-only and commits the first refusal consequence only on an attempt. Resolve authored movement in the same step as other changes. Entry rules cannot trigger another move. Validate each alternative in its enclosing context. Movement changes placement once. Derive encounter location from the referenced object. Resolve new layers, costs, reactions and danger before results and endings. A portal never grants a return path.
 

@@ -283,7 +283,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 
 **Map.** Hut ↔ ledge ↔ roost ↔ vault. The pool branches off the roost. The vault connects to the hut once the release is pulled. Both ends of the shaft reflect the change.
 
-**Lamp rule.** Begin playtesting with 16 units of fuel and an emergency flask worth 6 more. A lit lamp burns one unit per action wherever it is, including the hut and when left on the ground. Looking, examining, waiting and blocked attempts each count. Reading the screen, thinking, checking the panel, asking for help and clarifying a command are free. Switching it on starts the next step lit. Switching it off uses the last lit step.
+**Lamp rule.** Supply 20 units of fuel and an emergency flask worth 6 more. A lit lamp burns one unit per action wherever it is, including the hut and when left on the ground. Looking, examining, waiting and blocked attempts each count. Reading the screen, thinking, checking the panel, asking for help and clarifying a command are free. Switching it on starts the next step lit. Switching it off uses the last lit step.
 
 Warn at four units and again at one. In this cave both readings are advisory. Losing the light stops further steps. An empty lamp can be refilled. The hut has a permanent supply. Tune the numbers so a thoughtful direct route has spare fuel, and the detour is a real decision. Make the fuel risk clear in the room before the player heads for the silver cricket. Label the exit “South to the pool.” The longer route burns oil at the ordinary rate.
 
@@ -433,7 +433,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Play.** Preserve the cave's oil, refills, warnings, darkness and undo. A traveler who arrives on the last drop sees the dark destination. A failed attempt can still cost time. A stopped clock must stay stopped. A boat that takes on water can be bailed out before it sinks.
 
-**Author.** Keep one number per quantity in `properties`. A label opts a value into a public gauge. Use bounded arithmetic for a fixed amount or a top-up. Put automatic local arithmetic in `onStep`. Use `onChange` for a message, an interruption or a local Boolean assignment when a number or Boolean changes to the specified value. Write a transition explicitly with `becomes`. In `onChange` combine one or more local transitions with ordinary conditions. A timer that reaches zero only sounds the alarm if still armed. Disarming on the last tick must work. A dry lamp can turn itself off after any step. An authored blocker refuses a later request to light it. Use ordinary endings for a bomb or sinking boat.
+**Author.** Keep one number per quantity in `properties`. A label opts a value into a public gauge. Use bounded arithmetic for a fixed amount or a top-up. Put automatic local arithmetic in `onTurnStep`. Use `onChange` for a message, an interruption or a local Boolean assignment when a number or Boolean changes to the specified value. Write a transition explicitly with `becomes`. In `onChange` combine one or more local transitions with ordinary conditions. A timer that reaches zero only sounds the alarm if still armed. Disarming on the last tick must work. A dry lamp can turn itself off after any step. An authored blocker refuses a later request to light it. Use ordinary endings for a bomb or sinking boat.
 
 **Engine.** Apply the requested effects once, then apply eligible step rules once, react once to the resulting property values and only then decide the ending and brief the model. Never ask the model to count, schedule effects or decide whether a warning was delivered. Keep `onSuccess` descriptive and free of writes. See [decision 025](docs/decisions/025-automatic-properties.md).
 
@@ -475,7 +475,7 @@ Move the flock and museum guards as ordinary objects. Location comes from placem
 
 #### 3E.15a. One tick per action
 
-“Look around, grab the rock, run west” spends three units of oil when the lamp stays lit. Resolve and report each step before the next. Internal reads, controls, invalid calls and retries never tick. Remove per-interaction costs. See [Decision 030](docs/decisions/030-step-timing.md).
+“Look around, grab the rock, run west” spends three units of oil when the lamp stays lit. Resolve and report each step before the next. Internal reads, controls, invalid calls and retries never tick. Remove per-interaction costs. A location may move the player after one action spent there. Jumping to a midair position leaves one action before the landing. Do not cascade moves. A child position can leave surrounding objects visible but out of reach and send dropped objects to the parent floor. A player in midair can see the coins below and drop a sword onto the floor, but cannot pick up those coins. See [Decision 030](docs/decisions/030-step-timing.md).
 
 ### Step 4. Short rescue
 
