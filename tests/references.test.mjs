@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { references } from "../scripts/references.mjs";
+
+const tramFile = "adventures/test/the-last-tram/adventure.json";
+const read = file => JSON.parse(readFileSync(file, "utf8"));
+const bees = read("adventures/test/telling-the-bees/adventure.json");
+const cave = read("adventures/catalog/the-hollow-that-answers/adventure.json");
+const lookup = (story, id) => references(story, id).matches[0];
+const run = (file, ...args) => spawnSync(process.execPath,
+  ["scripts/try-adventure.mjs", file, "--references", ...args], { encoding: "utf8" });
+
+test("the published local command separates exact counter links from clues and hints to reread", () => {
+  const result = run(tramFile, "calls");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, run(tramFile, "calls").stdout);
+  const { id, matches: [counter], note } = JSON.parse(result.stdout);
+  assert.equal(id, "calls");
+  assert.equal(counter.kind, "counter");
+  assert.equal(counter.definition, "counters[0]");
+  assert.deepEqual(counter.references, [
+    "objects[4].cue.if[0].partial", "objects[5].status[0].if[0].complete", "objects[5].status[1].if[0].complete",
+    "interactions[1].effect.counter", "interactions[2].requires[0].if[0].complete",
+    "hints[0].if[0].complete", "hints[1].if[0].partial",
+    "locations[0].details[0].if[0].complete", "locations[0].details[1].if[0].complete",
+    "locations[1].details[0].if[0].complete", "locations[1].details[1].if[0].complete",
+    "locations[1].details[3].if[1].complete", "objectives.when[0].if[0].complete",
+  ]);
+  assert.ok(counter.review.includes("objects[3].discovery"));
+  assert.equal(counter.excerpts["objects[3].discovery"][1].text, "One fare. Two rings.");
+  for (const i of [1, 2, 3]) {
+    assert.ok(counter.review.includes("hints[" + i + "]"));
+    assert.equal(counter.excerpts["hints[" + i + "]"].solution, read(tramFile).hints[i].solution);
+  }
+  assert.match(note, /unlinked prose.*test inputs.*assertions/);
+});
+
+test("follow a prerequisite through its transfer target even without another clue link or matching prose", () => {
+  const story = read(tramFile);
+  delete story.objects[4].cue;
+  story.interactions[1].effect.complete = "calls"; // legal prose, even though it matches an ID
+  story.objects[3].discovery[1].text = "A different inscription.";
+  story.counters[0].limit = 3;
+  const before = structuredClone(story);
+  const counter = lookup(story, "calls");
+  assert.ok(!counter.references.includes("interactions[1].effect.complete"));
+  assert.equal(counter.excerpts["objects[3].discovery"][1].text, "A different inscription.");
+  assert.ok(!counter.review.includes("objects[0]")); // the bench is only connected via the map
+  assert.deepEqual(story, before);
+});
+
+test("the same swarm leads to both hive transfers, distinct conditions and the removal", () => {
+  const swarm = lookup(bees, "swarm");
+  assert.deepEqual(swarm.references.filter(path => path.endsWith(".effect.item")),
+    ["interactions[4].effect.item", "interactions[5].effect.item", "interactions[6].effect.item"]);
+  for (const path of ["objects[4]", "objects[5]", "interactions[7]", "interactions[8]", "hints[2]"])
+    assert.ok(swarm.review.includes(path), path);
+  assert.deepEqual(lookup(bees, "house").references, [
+    "objects[4].status[0].if[0].stored", "objects[9].status[1].if[2].stored",
+    "interactions[7].requires[0].if[0].stored", "interactions[8].requires[0].if[0].stored",
+    "hints[1].if[0].stored", "hints[2].if[0].stored",
+    "locations[1].details[0].if[0].stored", "locations[1].details[2].if[0].stored",
+    "objectives.when[0].if[0].stored", "objectives.when[1].if[0].stored",
+  ]);
+  assert.deepEqual(lookup(bees, "house-box").references, [
+    "objects[5].status[0].if[0].stored", "objects[9].status[1].if[3].stored",
+    "interactions[6].requires[0].if[0].stored", "locations[1].details[1].if[0].stored",
+    "locations[1].details[2].if[1].stored", "objectives.when[2].if[0].stored",
+  ]);
+});
+
+test("repeated route IDs stay local and a hint ID cannot absorb an object's references", () => {
+  const [out, back] = references(bees, "gap").matches;
+  assert.deepEqual([out.kind, out.scope, out.definition], ["route", "yard", "locations[1].routes[2]"]);
+  assert.deepEqual([back.kind, back.scope, back.definition], ["route", "orchard", "locations[2].routes[1]"]);
+  assert.ok(out.review.includes("objects[4].discovery"));
+  assert.ok(!back.review.includes("objects[4].discovery"));
+  const [lamp, hint] = references(cave, "lamp").matches;
+  assert.equal(lamp.kind, "object");
+  assert.ok(lamp.references.includes("interactions[6].effect.device"));
+  assert.ok(lamp.references.includes("objects[0].inventoryDescription[0].if[0].switched"));
+  assert.equal(hint.kind, "hint");
+  assert.deepEqual(hint.references, []);
+});
+
+test("distinguish action discoveries, hint attempts, list items and specific placements", () => {
+  assert.deepEqual(lookup(cave, "call").references,
+    ["hints[1].if[3].known", "hints[2].if[0].known", "hints[4].if[3].known"]);
+  assert.deepEqual(lookup(cave, "perform").references, ["hints[4].attempt", "hints[5].attempt", "encounter.returnsOn"]);
+  const ferry = read("adventures/test/night-ferry/adventure.json");
+  assert.deepEqual(lookup(ferry, "bun").references, ["interactions[0].effect.item[1]"]);
+  const bridge = read("adventures/test/toll-bridge/adventure.json");
+  assert.ok(lookup(bridge, "dog").references.includes("locations[0].routes[0].if[0].inside"));
+  assert.ok(lookup(bridge, "meat").references.includes("locations[0].routes[0].if[0].item"));
+});
+
+test("validate before lookup, reject unknown IDs and keep reports separate from play and writes", () => {
+  const broken = read(tramFile);
+  broken.interactions[0].target = "missing";
+  assert.throws(() => references(broken, "unknown"), /unknown object ID "missing"/);
+  for (const [args, error] of [
+    [[], /--references <id>/], [["unknown"], /Unknown ID "unknown"/],
+    [["calls", "--trace"], /Usage/], [["calls", "--case", "missing.json"], /Usage/],
+    [["calls", "--append", "reply.json", "--out", "next.json"], /Usage/],
+  ]) {
+    const result = run(tramFile, ...args);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, error);
+  }
+});

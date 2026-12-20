@@ -1,0 +1,112 @@
+// Local author reports can contain puzzle answers. Never add these to a briefing.
+import { discoveryKey, validateAdventure } from "../engine/format/adventure.ts";
+
+const fields = {
+  startingLocation: "location", to: "location", location: "location", locations: "location",
+  home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction",
+  target: "object", inside: "object", item: "object", device: "object", counter: "counter",
+};
+const tests = {
+  complete: "counter", partial: "counter", stored: "interaction", known: "discovery",
+  near: "object", switched: "object", held: "object", lost: "object", item: "object", inside: "object",
+};
+
+// Only ID-bearing slots form edges. In particular an advance effect's "complete" is prose.
+function scan(value, path, link, condition = false) {
+  for (const [key, child] of Object.entries(value)) {
+    const field = path ? path + "." + key : key;
+    const kind = (condition ? tests : fields)[key];
+    const each = (entry, here) => {
+      if (kind && typeof entry === "string") {
+        link(kind, entry, here);
+      } else if (typeof entry === "object") {
+        scan(entry, here, link, ["if", "givesLightIf", "noisy"].includes(key));
+      }
+    };
+    if (Array.isArray(child)) child.forEach((entry, i) => each(entry, field + "[" + i + "]"));
+    else each(child, field);
+  }
+}
+
+function index(story) {
+  const records = [];
+  function add(kind, path, value, scope) {
+    records.push({ kind, path, value, scope, incoming: [], neighbors: new Set() });
+  }
+  add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
+  for (const kind of ["object", "counter", "interaction", "hint"]) {
+    const list = kind + "s";
+    story[list]?.forEach((entry, i) => add(kind, list + "[" + i + "]", entry));
+  }
+  story.locations.forEach(({ routes, details, ...room }, i) => {
+    const path = "locations[" + i + "]";
+    add("location", path, room);
+    routes.forEach((route, j) => add("route", path + ".routes[" + j + "]", route, room.id));
+    details?.forEach((detail, j) => add("detail", path + ".details[" + j + "]", detail));
+  });
+  story.objectives.when.forEach((goal, i) => add("objective", "objectives.when[" + i + "]", goal));
+  for (const key of ["quest", "encounter"]) if (story[key]) add(key, key, story[key]);
+
+  // Routes have room-local IDs and cannot be referenced by another record.
+  const targets = new Map();
+  for (const record of records) {
+    const { kind, value } = record;
+    if (value.id && kind !== "route") targets.set(kind + ":" + value.id, record);
+    if (value.discovery) targets.set("discovery:" + value.id, record);
+    if (value.effect?.type === "discover") targets.set("discovery:" + discoveryKey(value.id), record);
+  }
+  for (const source of records) {
+    scan(source.value, source.path, (kind, id, path) => {
+      const target = targets.get(kind + ":" + id);
+      target.incoming.push(path);
+      source.neighbors.add(target);
+      target.neighbors.add(source);
+      if (path === source.path + ".target") source.target = target;
+    });
+  }
+  return records;
+}
+
+function nearby(record) {
+  // Expand a second step through puzzle mechanics only. Never follow exits across the map.
+  const mechanics = ["object", "counter", "interaction"];
+  const seen = new Set([record, ...record.neighbors]);
+  if (!mechanics.includes(record.kind)) return seen;
+  for (const source of record.neighbors) {
+    if (!mechanics.includes(source.kind)) continue;
+    for (const neighbor of source.neighbors) {
+      seen.add(neighbor);
+      // A prerequisite transfer can lead to an inscription on its target.
+      if (neighbor.target) seen.add(neighbor.target);
+    }
+  }
+  return seen;
+}
+
+function describe(record) {
+  const review = [];
+  const excerpts = {};
+  for (const { path, value, kind } of nearby(record)) {
+    if (path !== record.path) review.push(path || "startingLocation");
+    if (value.discovery) {
+      review.push(path + ".discovery");
+      excerpts[path + ".discovery"] = value.discovery;
+    }
+    if (value.effect?.type === "discover") excerpts[path + ".effect.text"] = value.effect.text;
+    if (kind === "hint") excerpts[path] = { id: value.id, nudge: value.nudge, clue: value.clue, solution: value.solution };
+  }
+  return {
+    kind: record.kind, scope: record.scope, definition: record.path || "id",
+    references: record.incoming, review, excerpts,
+  };
+}
+
+export function references(story, id) {
+  validateAdventure(story);
+  const matches = index(story).filter(r => r.value.id === id).map(describe);
+  if (!matches.length) throw Error("Unknown ID " + JSON.stringify(id) + ". Use an exact id from this adventure.");
+  return {
+    id, matches,
+    note: "Only references are direct links. Review nearby records and excerpts for possible wording changes. Check unlinked prose, test inputs and assertions separately.",
+  };
+}

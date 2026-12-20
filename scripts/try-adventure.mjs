@@ -3,11 +3,13 @@ import { readFile, writeFile } from "node:fs/promises";
 import { briefing, scene } from "../engine/index.ts";
 import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../backend/ai/briefing.ts";
 import { recent, replay, requestCharacterLimit } from "./replay.mjs";
+import { references } from "./references.mjs";
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 
 const [file, ...moves] = process.argv.slice(2);
-const usage = "Usage: node scripts/try-adventure.mjs adventure.json [--case file.json] [--check-live] [--trace] [--next | --append reply.json --out next-case.json]";
+const usage = "Usage: node scripts/try-adventure.mjs adventure.json --references <id>\n" +
+  "   or: node scripts/try-adventure.mjs adventure.json [--case file.json] [--check-live] [--trace] [--next | --append reply.json --out next-case.json]";
 
 function coordinates(source, offset) {
   const lines = source.slice(0, offset).split(/\r\n|[\r\n]/);
@@ -111,16 +113,19 @@ try {
   while (moves.length) {
     const flag = moves.shift();
     if (options.has(flag)) throw Error(usage);
-    if (["--case", "--append", "--out"].includes(flag) && moves[0] && !moves[0].startsWith("--")) options.set(flag, moves.shift());
+    if (["--case", "--append", "--out", "--references"].includes(flag) && moves[0] && !moves[0].startsWith("--")) options.set(flag, moves.shift());
     else if (["--trace", "--check-live", "--next"].includes(flag)) options.set(flag, true);
     else throw Error(usage);
   }
   if (options.has("--append") !== options.has("--out")) throw Error(usage);
+  if (options.has("--references") && options.size !== 1) throw Error(usage);
   const trace = options.has("--trace");
   const checkLive = options.has("--check-live");
   const story = await readJson(file, 4_000_000);
   const draft = options.has("--case") ? await readJson(options.get("--case"), 1_000_000) : { version: 1, turns: [] };
-  if (options.has("--next") || options.has("--append")) {
+  if (options.has("--references")) {
+    console.log(JSON.stringify(references(story, options.get("--references")), null, 2));
+  } else if (options.has("--next") || options.has("--append")) {
     if (!options.has("--case") || trace || checkLive || (options.has("--next") && options.has("--append"))) throw Error(usage);
     await rehearse(story, draft, options.get("--append"), options.get("--out"));
   } else {
