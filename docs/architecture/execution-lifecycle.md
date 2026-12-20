@@ -68,7 +68,7 @@ There is no extra world step. A cabin that leaks on `onTurnStepEnd` loses three 
 
 **What the player learns.** Location timing messages use the player's position during that phase. Reactions use the position after travel. Messages and interruptions from a distant location or unreachable object stay private. A local alarm can report a remote danger. Entry and automatic movement require text. A property update can be silent. Guidance and interruptions require text. Among timing rules, only step end accepts `interrupt: true`. It stops later actions, never the current step's remaining consequences. An interrupting warning is delivered verbatim. The Game Master may describe automatic travel in its own words.
 
-## Movement in One Heartbeat
+## Movement in The Dragon's Small Lair
 
 The dragon is waking up. Entering the ledge gives you two steps before the dragon finds you. Jumping brings you beside its eye. The gold below is visible but out of reach. After one action in midair you land. The awake dragon catches anyone on the floor at the next turn start.
 

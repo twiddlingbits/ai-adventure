@@ -10,7 +10,6 @@ const pairs = {
   carrying: [{ carrying: 'kite' }, { notCarrying: 'kite' }],
   inside: [{ item: 'kite', inside: 'box' }, { item: 'kite', notInside: 'box' }],
   lost: [{ lost: 'kite' }, { notLost: 'kite' }],
-  stored: [{ stored: 'stow' }, { notStored: 'stow' }],
   reachable: [{ reachable: 'gate' }, { notReachable: 'gate' }],
   known: [{ known: 'kite' }, { notKnown: 'kite' }],
   complete: [{ 'gate.ringCount': { '>=': 'threshold' } }, { 'gate.ringCount': { '<': 'threshold' } }],
@@ -32,17 +31,14 @@ function draft(): Adventure {
     onSuccess: [{ if: partial, text: 'One ring.' }, { text: 'Done.' }],
   }, {
     verb: 'stow', targetId: 'box', gmActionMeaning: 'Put the kite in the box.',
-    onSuccess: 'Stowed.', effect: { type: 'store', item: 'kite', missing: 'Take the kite first.', rejected: 'Only the kite fits.' },
+    onSuccess: 'Stowed.', effect: { type: 'moveObject', objectId: 'kite', to: { inside: 'box' } },
   }, {
     verb: 'retrieve', targetId: 'box', gmActionMeaning: 'Remove the kite.',
-    onSuccess: 'Retrieved.', effect: { type: 'remove', item: 'kite' },
+    onSuccess: 'Retrieved.', effect: { type: 'moveObject', objectId: 'kite', from: { inside: 'box' }, to: 'inventory' },
   }, {
     verb: 'discard', targetId: 'gate', gmActionMeaning: 'Throw the kite over the gate.',
     onSuccess: 'The kite blows away.',
-    effect: {
-      type: 'store', item: 'kite', landing: { lost: true },
-      missing: 'Take the kite first.', rejected: 'You keep it.',
-    },
+    effect: { type: 'moveObject', objectId: 'kite', to: 'lost' },
   });
   return story;
 }
@@ -77,12 +73,12 @@ test('every named condition and its opposite follow the same recorded world fact
   perform('take', 'kite');
   perform('ring', 'gate');
   check('reachable', 'known', 'carrying', 'partial');
-  perform('stow', 'box', { item: 'kite' });
+  perform('stow', 'box');
   perform('ring', 'gate', { parameters: { count: 2 } });
-  check('reachable', 'known', 'inside', 'stored', 'complete');
+  check('reachable', 'known', 'inside', 'complete');
   perform('retrieve', 'box');
   check('reachable', 'known', 'carrying', 'complete');
-  perform('discard', 'gate', { item: 'kite' });
+  perform('discard', 'gate');
   perform('open', 'gate');
   check('reachable', 'property', 'known', 'lost', 'complete');
   perform('move', 'south');
@@ -92,7 +88,7 @@ test('every named condition and its opposite follow the same recorded world fact
 test('named negatives validate their own reference paths', () => {
   const inherited = Object.assign(Object.create({ inside: 'box' }), { notInside: 'missing', item: 'kite' });
   for (const condition of [
-    { notCarrying: 'missing' }, { notLost: 'missing' }, { notStored: 'missing' },
+    { notCarrying: 'missing' }, { notLost: 'missing' },
     { notReachable: 'missing' }, { notKnown: 'missing' }, { 'missing.complete': false }, { 'missing.partial': false },
     { notInside: 'missing', item: 'kite' },
     inherited,

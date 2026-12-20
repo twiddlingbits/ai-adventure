@@ -165,7 +165,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 22/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 23/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);

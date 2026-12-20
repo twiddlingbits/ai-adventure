@@ -33,11 +33,16 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
   a.interactions.push({
     verb: 'toss', targetId: 'ravine',
     aliases: ['throw token into ravine', 'throw the token into the ravine', 'throw the token over the railing into the ravine'],
-    gmActionMeaning: 'Throw a held object into the ravine.', blockers: [],
+    gmActionMeaning: 'Throw a held object into the ravine.',
+    parameters: { item: { type: 'object', required: true } },
+    blockers: [
+      { if: { 'parameters.item': { '!=': 'token' } }, text: 'Keep that.' },
+      { if: { notCarrying: 'token' }, text: 'You need the token.' },
+    ],
     onSuccess: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
     effect: {
-      type: 'store', item: 'token', missing: 'You need the token.', rejected: 'Keep that.',
-      landing: ledge ? { location: 'ledge' } : { lost: true },
+      type: 'moveObject', objectId: 'parameters.item',
+      to: ledge ? { location: 'ledge' } : 'lost',
     },
   });
   return a;

@@ -15,7 +15,7 @@ const west = ["west", action("move", "west")];
 const north = ["north", action("move", "north")];
 const drop = (target) => action("drop", target, { method: "drop", destination: "here" });
 const dropToken = ["drop token", drop("token")];
-const beside = ["put it beside the slot", action("insert", "box", { item: "token", description: "beside the slot" })];
+const beside = ["put it beside the slot", action("insert", "box", { parameters: { item: "token" }, description: "beside the slot" })];
 const examineNotebook = ["examine notebook", action("examine", "notebook")];
 const page = ["hold notebook to the lamp", action("backlight", "notebook")];
 

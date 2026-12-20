@@ -1,6 +1,6 @@
-import { isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
+import { isId, isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
 import { comparisons, propertyPath, writes, type Value, type Property, type Comparison } from './properties.ts';
-import { acceptsDeposits, recipient } from './containers.ts';
+import { acceptsDeposits, depositsInto } from './containers.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
 
@@ -23,11 +23,10 @@ const predicates = {
   carrying: 'carrying', notCarrying: 'carrying',
   lost: 'lost', notLost: 'lost',
   reachable: 'reachable', notReachable: 'reachable',
-  stored: 'stored', notStored: 'stored',
   known: 'known', notKnown: 'known',
 } as const;
 type Predicate = keyof typeof predicates;
-type ParameterTest = ParameterValue | { '!=': ParameterValue } | { in: ParameterValue[] } | { notIn: ParameterValue[] };
+type ParameterTest = ParameterValue | { '==': string | number } | { '!=': ParameterValue } | { in: ParameterValue[] } | { notIn: ParameterValue[] };
 export type Condition =
   | Record<`parameters.${string}`, ParameterTest>
   | { item: string; inside: string }
@@ -142,7 +141,13 @@ export interface AdventureObject extends Named, PropertyOwner {
   name: string;
   startingLocation?: string;
   inside?: string;
-  container?: { reveal?: 'open' | 'always'; access?: 'open' | 'never' };
+  container?: {
+    reveal?: 'open' | 'always';
+    access?: 'open' | 'never' | 'depositOnly';
+    capacity?: number;
+    accepts?: string[];
+    onSuccess?: string;
+  };
   portable?: boolean;
   touch?: string;
   givesLightIf?: Conditions;
@@ -172,17 +177,12 @@ export function isRemoteBlocker(rule: Blocker, target: string) {
   return tests.length === 1 && 'notReachable' in tests[0] && tests[0].notReachable === target;
 }
 
-export interface Store {
-  type: 'store';
-  item: string | string[];
-  source?: 'reachable';
-  landing?: { location: string } | { lost: true };
-  missing: string;
-  rejected: string;
-}
-
-export function acceptedItems(effect: Pick<Store, 'item'>): string[] {
-  return Array.isArray(effect.item) ? effect.item : [effect.item];
+type Placement = { location: string } | { inside: string };
+export interface ObjectMove {
+  type: 'moveObject';
+  objectId: string;
+  from?: 'inventory' | 'reachable' | Placement;
+  to: 'inventory' | 'lost' | 'consumed' | Placement;
 }
 
 export type Adjustment = { type: 'increment' | 'decrement'; property: string; amount?: number | 'max' };
@@ -192,7 +192,7 @@ export type RuleEffect =
   | { type: 'increment' | 'decrement'; property: string; amount: number };
 
 type Movement =
-  | { type: 'move'; objectId: string; to: string }
+  | ObjectMove
   | { type: 'movePlayer'; to: string };
 
 type Assignment = { type: 'set'; property: string } & (
@@ -203,7 +203,6 @@ type Assignment = { type: 'set'; property: string } & (
 type Change =
   | Adjustment
   | Movement
-  | { type: 'consume'; item: string | string[] }
   | Assignment;
 
 export interface Interaction {
@@ -216,16 +215,12 @@ export interface Interaction {
   blockers?: InteractionBlocker[];
   effects?: Change[];
   onSuccess?: string | Detail[];
-  missing?: string;
-  rejected?: string;
   effect?:
-    | Store
     | Adjustment
     | Movement
     | (Assignment & { firstUse?: { text: string; interrupt?: boolean } })
     | { type: 'discover'; text: string; verbatim?: false; gmNarrationGuidance?: string }
-    | { type: 'discover'; text: string; verbatim: true; gmNarrationGuidance?: never }
-    | { type: 'remove'; item: string };
+    | { type: 'discover'; text: string; verbatim: true; gmNarrationGuidance?: never };
 }
 
 export interface Hint {
@@ -255,7 +250,7 @@ export type Objective = { id: string; text: string } & (
 );
 
 export interface Adventure {
-  formatVersion: 22;
+  formatVersion: 23;
   id: string;
   contentVersion: number;
   title: string;
@@ -342,10 +337,6 @@ function list<T>(value: T[], path: string): T[] {
   return value;
 }
 
-function isId(value: unknown): value is string {
-  return typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value) && value !== 'constructor';
-}
-
 function propertyName(value: string, path: string) {
   check(typeof value === 'string' && /^[a-z][a-zA-Z0-9_-]{0,63}$/.test(value) && value !== 'constructor',
     path, 'invalid ID for a property');
@@ -399,6 +390,10 @@ function checkParameter(p: Parameter, path: string) {
   record(p, path);
   const common = 'type gmInputGuidance required default missing';
   switch (p.type) {
+    case 'object':
+      fields(p, path, common + ' inferFromInventory');
+      check(p.required === true, path + '.required', 'object parameters require required:true');
+      break;
     case 'integer':
       fields(p, path, common + ' min max');
       if (p.min !== undefined) integer(p.min, path + '.min');
@@ -430,7 +425,7 @@ function checkParameter(p: Parameter, path: string) {
       fields(p, path, common);
       break;
     default:
-      check(false, path + '.type', 'expected string, integer, boolean or array');
+      check(false, path + '.type', 'expected string, integer, boolean, array or object');
   }
   if (p.gmInputGuidance !== undefined) text(p.gmInputGuidance, path + '.gmInputGuidance', 220);
   if (p.required !== undefined) {
@@ -443,7 +438,12 @@ function checkParameter(p: Parameter, path: string) {
   }
 }
 
-function checkParameters(action: Interaction, path: string, types: Map<string, Parameter['type']>) {
+function checkParameters(
+  action: Interaction,
+  path: string,
+  types: Map<string, Parameter['type']>,
+  portableIds: (ids: string[], path: string) => void,
+) {
   if (action.parameters !== undefined) {
     check(Object.hasOwn(action, 'parameters'), path, 'expected own parameter declarations');
     const declarations = record(action.parameters, path);
@@ -460,6 +460,11 @@ function checkParameters(action: Interaction, path: string, types: Map<string, P
     const here = path + '.' + key;
     propertyName(key, here);
     checkParameter(p, here);
+    if (p.inferFromInventory !== undefined) {
+      const field = here + '.inferFromInventory';
+      portableIds(p.inferFromInventory, field);
+      check(p.inferFromInventory.length <= 3, field, 'expected at most three portable object IDs');
+    }
     check(!types.has(key) || types.get(key) === p.type, here + '.type', 'use the same type for this parameter across verbs');
     types.set(key, p.type);
   }
@@ -473,10 +478,14 @@ function parameterAt(action: Interaction, key: string, path: string): Parameter 
   return parameters[name];
 }
 
-function checkParameterTest(p: Parameter, expected: unknown, path: string) {
+function checkParameterTest(p: Parameter, expected: unknown, path: string, objects: Map<string, AdventureObject>) {
+  function operand(value: unknown, here: string) {
+    check(validInput(p, value), here, 'expected a value allowed by this parameter');
+    if (p.type === 'object')
+      check(typeof value === 'string' && objects.has(value), here, 'unknown object ID' + reference(value));
+  }
   if (typeof expected !== 'object' || Array.isArray(expected)) {
-    check(validInput(p, expected), path, 'expected a value allowed by this parameter');
-    return;
+    return operand(expected, path);
   }
   const tests = Object.entries(record(expected, path));
   check(tests.length === 1, path, 'expected one parameter comparison');
@@ -485,9 +494,9 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
   if (op === 'in' || op === 'notIn') {
     check(p.type !== 'array' && Array.isArray(value) && value.length >= 1 && value.length <= 16, here,
       'expected 1–16 alternatives for a scalar parameter');
-    value.forEach((v, i) => check(validInput(p, v), here + '[' + i + ']', 'expected a value allowed by this parameter'));
-  } else if (op === '!=' || (op === '==' && p.type === 'integer')) {
-    check(validInput(p, value), here, 'expected a value allowed by this parameter');
+    value.forEach((v, i) => operand(v, here + '[' + i + ']'));
+  } else if (op === '!=' || (op === '==' && (p.type === 'integer' || p.type === 'object'))) {
+    operand(value, here);
   } else {
     check(p.type === 'integer' && ['>', '>=', '<', '<='].includes(op), here, 'invalid parameter comparison');
     integer(value, here);
@@ -496,7 +505,7 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 22, 'formatVersion', 'expected format 22 with shared verbs');
+  check(a.formatVersion === 23, 'formatVersion', 'expected format 23 with object transfers');
   fields(
     a,
     'story',
@@ -541,7 +550,7 @@ export function validateAdventure(a: Adventure): void {
   for (const action of actions.values()) {
     const effects = Array.isArray(action.effects) ? action.effects : [action.effect];
     for (const effect of effects)
-      if (effect?.type === 'move') movedObjects.add(effect.objectId);
+      if (effect?.type === 'moveObject') movedObjects.add(effect.objectId);
   }
   for (const location of locations.values()) {
     if (location.parentLocation === undefined) continue;
@@ -565,7 +574,7 @@ export function validateAdventure(a: Adventure): void {
     check(
       !object.portable && !object.container && object.inside === undefined &&
         object.startingLocation !== undefined && locations.has(object.startingLocation) &&
-        roomOf(object.startingLocation) === object.startingLocation && !recipient(a, id),
+        roomOf(object.startingLocation) === object.startingLocation,
       path,
       'expected a nonportable fixture in a top-level location without storage',
     );
@@ -579,6 +588,11 @@ export function validateAdventure(a: Adventure): void {
       path + ' requires a portable item. Set "portable" to true or change the rule',
     );
     return object;
+  }
+  function portableIds(ids: string[], path: string) {
+    list(ids, path);
+    check(ids.length > 0 && new Set(ids).size === ids.length, path, 'expected distinct portable object IDs');
+    ids.forEach((id, i) => portableItem(id, path + '[' + i + ']'));
   }
   function declaredProperty(owner: PropertyDeclarations | undefined, ownerPath: string, key: string, path: string) {
     check(owner?.properties && Object.hasOwn(owner.properties, key), path,
@@ -689,13 +703,11 @@ export function validateAdventure(a: Adventure): void {
   check(locations.has(a.startingLocation), 'startingLocation', 'unknown location' + reference(a.startingLocation));
   function canContain(item: string, container: string) {
     const target = objects.get(container);
-    if (target && acceptsDeposits(a, target) && objects.get(item)?.portable && !recipient(a, item)) return true;
-    return objects.get(item)?.inside === container || a.interactions.some(
-      (i) => i.effect?.type === 'store' && !i.effect.landing && i.targetId === container && acceptedItems(i.effect).includes(item),
-    );
+    if (!target?.container || (target.container.accepts && !target.container.accepts.includes(item))) return false;
+    return objects.get(item)?.inside === container || acceptsDeposits(a, target) ||
+      a.interactions.some(i => depositsInto(i, container, item));
   }
   const clueChecks: { clue: string; path: string }[] = [];
-  const storageChecks: { interaction: string; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
   type ConditionScope = { writer?: Interaction | string; action?: Interaction; light?: boolean };
   function condition(c: Condition, path: string, { writer, action, light }: ConditionScope) {
@@ -720,7 +732,7 @@ export function validateAdventure(a: Adventure): void {
       const [[key, value]] = Object.entries(c);
       const here = path + '.' + key;
       check(action, here, 'parameters are only available in interaction blockers and onSuccess');
-      return checkParameterTest(parameterAt(action, key, here), value, here);
+      return checkParameterTest(parameterAt(action, key, here), value, here, objects);
     }
     const test = readCondition(c);
     const here = path + '.' + test.field;
@@ -759,7 +771,6 @@ export function validateAdventure(a: Adventure): void {
         check(id !== test.item, here, 'cannot be inside itself');
         placements.push({ item: test.item, container: id, path });
         break;
-      case 'stored': storageChecks.push({ interaction: id, path: here }); break;
       case 'lost':
       case 'carrying': portableItem(id, here); break;
       case 'unmoved':
@@ -955,7 +966,7 @@ export function validateAdventure(a: Adventure): void {
         record(rule.effect, here + '.effect');
         if (rule.effect.type === 'movePlayer') {
           check(phase === 'onTurnStepEnd', here + '.effect.type', 'movement requires onTurnStepEnd');
-          checkMovement(rule.effect, here + '.effect');
+          checkPlayerMove(rule.effect, here + '.effect');
           check(rule.effect.to !== location.id, here + '.effect.to', 'expected a different destination');
         } else {
           checkRuleEffect(rule.effect, here + '.effect', location);
@@ -1103,26 +1114,35 @@ export function validateAdventure(a: Adventure): void {
         path + '.inside',
         'expected a fixed location container' + reference(obj.inside),
       );
+      portableItem(obj.id, path + '.inside');
     }
     if (obj.container !== undefined) {
       const here = path + '.container';
-      fields(obj.container, here, 'reveal access');
+      fields(obj.container, here, 'reveal access capacity accepts onSuccess');
+      const { access, reveal, capacity, accepts, onSuccess } = obj.container;
       check(
         obj.startingLocation !== undefined && !obj.portable,
         here,
         'expected a fixed container in a location',
       );
-      booleanProperty(obj, path, 'open', path + '.properties.open');
-      check(
-        obj.container.reveal === undefined || obj.container.reveal === 'open' || obj.container.reveal === 'always',
-        here + '.reveal',
-        'expected open or always',
-      );
-      check(
-        obj.container.access === undefined || obj.container.access === 'open' || obj.container.access === 'never',
-        here + '.access',
-        'expected open or never',
-      );
+      if (access === 'depositOnly') {
+        check(obj.properties?.open === undefined, path + '.properties.open', 'a depositOnly container has no lid');
+        check(reveal === undefined, here + '.reveal', 'a depositOnly container cannot reveal contents');
+      } else {
+        check(access === undefined || access === 'open' || access === 'never', here + '.access',
+          'expected open, never or depositOnly');
+        booleanProperty(obj, path, 'open', path + '.properties.open');
+        check(reveal === undefined || reveal === 'open' || reveal === 'always', here + '.reveal', 'expected open or always');
+      }
+      if (onSuccess !== undefined) text(onSuccess, here + '.onSuccess');
+      if (accepts !== undefined) portableIds(accepts, here + '.accepts');
+      const initial = a.objects.filter(item => item.inside === obj.id);
+      if (capacity !== undefined) {
+        check(Number.isSafeInteger(capacity) && capacity > 0, here + '.capacity', 'expected a positive safe integer');
+        check(initial.length <= capacity, here + '.capacity', 'initial contents exceed capacity');
+      }
+      for (const item of initial)
+        check(!accepts || accepts.includes(item.id), 'objects.' + item.id + '.inside', 'item not accepted by ' + obj.id);
     }
     aliases(obj, path);
     text(obj.name, path + '.name');
@@ -1218,33 +1238,55 @@ export function validateAdventure(a: Adventure): void {
     }
   }
 
-  function checkMovement(effect: Movement, path: string): string {
-    fields(effect, path, effect.type === 'move' ? 'type objectId to' : 'type to');
-    check(locations.has(effect.to), path + '.to', 'unknown destination' + reference(effect.to));
-    check(roomOf(effect.to) === effect.to, path + '.to', 'expected a top-level destination');
-    if (effect.type === 'movePlayer') return 'player';
-    return freeStandingFixture(effect.objectId, path + '.objectId').id;
+  function checkLocation(place: string, path: string) {
+    check(locations.has(place), path, 'unknown destination' + reference(place));
+    check(roomOf(place) === place, path, 'expected a top-level destination');
   }
 
-  function checkItems(effect: Pick<Store, 'item'> & { type: 'consume' | 'store' }, here: string) {
-    const items = acceptedItems(effect);
-    check(
-      items.length > 0 && items.length <= 3 && items.length === new Set(items).size,
-      here + '.item',
-      'expected one to three distinct portable items',
-    );
-    items.forEach((item, i) =>
-      portableItem(item, Array.isArray(effect.item) ? `${here}.item[${i}]` : here + '.item'),
-    );
-    check(
-      items.length === 1 || !items.some((item) =>
-        a.objects.some((object) => object.container && canContain(item, object.id)),
-      ),
-      here + '.item',
-      (effect.type === 'store' ? 'multi-item storage' : 'consume alternatives') +
-        ' cannot include an item that can be concealed in a container',
-    );
-    return items;
+  function checkPlayerMove(effect: Extract<Movement, { type: 'movePlayer' }>, path: string) {
+    fields(effect, path, 'type to');
+    checkLocation(effect.to, path + '.to');
+    return 'player';
+  }
+
+  function checkMovement(effect: Movement, path: string, action: Interaction): string {
+    if (effect.type === 'movePlayer') return checkPlayerMove(effect, path);
+    fields(effect, path, 'type objectId from to');
+    const { objectId, from, to } = effect;
+    const field = path + '.objectId';
+    check(typeof objectId === 'string', field, 'expected an object ID or object parameter');
+    const parameter = objectId.startsWith('parameters.');
+    if (parameter) {
+      check(parameterAt(action, objectId, field).type === 'object', field, 'expected an object parameter');
+    } else if (!objectAt(objectId, field).portable) {
+      freeStandingFixture(objectId, field);
+      check(from === undefined, path + '.from', 'a fixed fixture moves from its current location');
+      fields(to, path + '.to', 'location');
+      check(typeof to === 'object' && 'location' in to, path + '.to', 'a fixture requires a location');
+      checkLocation(to.location, path + '.to.location');
+      return objectId;
+    }
+
+    function placement(place: Placement, side: 'from' | 'to') {
+      const here = path + '.' + side;
+      fields(place, here, 'location inside');
+      check(Object.keys(place).length === 1, here, 'expected one location or container');
+      if ('location' in place) return checkLocation(place.location, here + '.location');
+      const key = here + '.inside';
+      const container = objectAt(place.inside, key).container;
+      check(container && container.access !== 'never', key, 'expected an accessible fixed container');
+      if (!parameter && container.accepts)
+        check(container.accepts.includes(objectId), key, 'item not accepted by ' + place.inside);
+      if (side === 'from') {
+        if (container.access === 'depositOnly')
+          check(!parameter && action.targetId === place.inside, key, 'depositOnly recovery requires a fixed item and matching target');
+        if (!parameter) placements.push({ item: objectId, container: place.inside, path: key });
+      }
+    }
+    if (from === 'reachable') check(parameter, field, 'direct handling requires an explicit object parameter');
+    if (from !== undefined && from !== 'inventory' && from !== 'reachable') placement(from, 'from');
+    if (to !== 'inventory' && to !== 'lost' && to !== 'consumed') placement(to, 'to');
+    return objectId;
   }
 
   function checkResult(action: Interaction, path: string) {
@@ -1277,19 +1319,12 @@ export function validateAdventure(a: Adventure): void {
     check(changes.length, path + '.effects', 'expected at least one effect');
     const writes = new Set<string>();
     const moved = new Set<string>();
-    let spends = false;
     changes.forEach((change, i) => {
       const here = path + '.effects[' + i + ']';
       record(change, here);
-      if (change.type === 'consume') {
-        fields(change, here, 'type item');
-        check(!spends, here, 'only one item can be consumed per interaction');
-        const items = checkItems(change, here);
-        check(!items.some(item => recipient(a, item)), here + '.item', 'cannot consume a storage recipient');
-        spends = true;
-      } else if (change.type === 'move' || change.type === 'movePlayer') {
-        const subject = checkMovement(change, here);
-        const field = change.type === 'move' ? '.objectId' : '.type';
+      if (change.type === 'moveObject' || change.type === 'movePlayer') {
+        const subject = checkMovement(change, here, action);
+        const field = change.type === 'moveObject' ? '.objectId' : '.type';
         check(!moved.has(subject), here + field, 'duplicate move subject');
         moved.add(subject);
       } else {
@@ -1302,17 +1337,13 @@ export function validateAdventure(a: Adventure): void {
         writes.add(key);
       }
     });
-    for (const key of ['missing', 'rejected'] as const) if (action[key] !== undefined) {
-      check(spends, path + '.' + key, 'requires a consume effect');
-      text(action[key], path + '.' + key);
-    }
   }
 
   const parameterTypes = new Map<string, Parameter['type']>();
   for (const [ref, action] of actions) {
     const path = 'interactions.' + ref;
     const common = 'verb targetId gmActionMeaning aliases blockers gmNarrationGuidance onSuccess parameters';
-    fields(action, path, common + (action.effects !== undefined ? ' effects missing rejected' : ' effect'));
+    fields(action, path, common + (action.effects !== undefined ? ' effects' : ' effect'));
     const effect = action.effect;
     const here = path + '.effect';
     if (effect !== undefined) {
@@ -1329,7 +1360,7 @@ export function validateAdventure(a: Adventure): void {
     check(!standard.some((verb) => verb === action.verb), path, 'reserved verb');
     if (action.aliases !== undefined) aliases({ id: action.verb, aliases: action.aliases }, path);
     text(action.gmActionMeaning, path + '.gmActionMeaning');
-    checkParameters(action, path + '.parameters', parameterTypes);
+    checkParameters(action, path + '.parameters', parameterTypes, portableIds);
     if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action);
     if (action.effects !== undefined) checkGroup(action, target, path);
     if (effect === undefined) {
@@ -1337,44 +1368,9 @@ export function validateAdventure(a: Adventure): void {
       continue;
     }
     switch (effect.type) {
-      case 'move':
+      case 'moveObject':
       case 'movePlayer':
-        checkMovement(effect, here);
-        break;
-      case 'store':
-        fields(effect, here, 'type item source missing rejected landing');
-        if (effect.landing !== undefined) {
-          const landing = effect.landing;
-          const path = here + '.landing';
-          fields(landing, path, 'location lost');
-          if ('location' in landing) {
-            fields(landing, path, 'location');
-            check(locations.has(landing.location), path + '.location', 'unknown location' + reference(landing.location));
-            check(roomOf(landing.location) === landing.location, path + '.location', 'expected a top-level landing location');
-          } else {
-            check(landing.lost === true, path, 'expected a location or lost: true');
-          }
-        }
-        check(
-          effect.source === undefined || effect.source === 'reachable',
-          here + '.source',
-          'expected reachable',
-        );
-        const items = checkItems(effect, here);
-        check(!effect.source || items.length === 1, here + '.source', 'direct handling requires one defined item');
-        check(
-          effect.landing || objects.get(action.targetId)?.inside === undefined,
-          path + '.targetId',
-          'nested storage is not supported',
-        );
-        check(
-          !a.interactions.some(
-            (i) => i.effect?.type === 'store' && acceptedItems(i.effect).includes(action.targetId),
-          ),
-          path + '.targetId',
-          'nested storage is not supported',
-        );
-        for (const key of ['missing', 'rejected'] as const) text(effect[key], here + '.' + key);
+        checkMovement(effect, here, action);
         break;
       case 'increment':
       case 'decrement':
@@ -1397,11 +1393,6 @@ export function validateAdventure(a: Adventure): void {
           check(effect.gmNarrationGuidance === undefined, here + '.gmNarrationGuidance', 'only paraphrasable text can have gmNarrationGuidance');
         else validateNarrationGuidance(effect, here);
         break;
-      case 'remove':
-        fields(effect, here, 'type item');
-        portableItem(effect.item, here + '.item');
-        check(canContain(effect.item, action.targetId), here + '.item', 'missing matching storage operation or initial placement');
-        break;
       default:
         check(false, here + '.type', 'unsupported effect type');
     }
@@ -1414,11 +1405,8 @@ export function validateAdventure(a: Adventure): void {
       check(false, 'objects.' + clue + '.discovery', path + ' refers to "' + clue + '" but the object has no discovery');
     check(false, path, 'unknown discovery' + reference(clue) + '. Use an object with a discovery or a discover interaction');
   }
-  for (const { interaction, path } of storageChecks) {
-    const effect = actions.get(interaction)?.effect;
-    check(effect?.type === 'store' && !effect.landing, path,
-      'expected a storage interaction without a landing. Check interaction' + reference(interaction));
-  }
+  if (parameterTypes.has('item') && a.objects.some(target => acceptsDeposits(a, target)))
+    check(parameterTypes.get('item') === 'object', 'interactions.parameters.item', 'generated put requires an object parameter');
   for (const { item, container, path } of placements)
     check(
       canContain(item, container),

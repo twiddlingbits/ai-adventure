@@ -17,7 +17,7 @@ import shed from "../adventures/test/the-customs-shed/adventure.json" with { typ
 
 const story = name => JSON.parse(readFileSync("adventures/test/telling-the-bees/" + name + ".case.json", "utf8"));
 const call = (verb, targetId, item) => ({
-  call: { name: "attempt_action", arguments: { verb, targetId, ...(item && { item }) } },
+  call: { name: "attempt_action", arguments: { verb, targetId, ...(item && { parameters: { item } }) } },
 });
 const say = text => ({ text });
 const control = (control, slot) => ({ control, slot });
@@ -42,17 +42,21 @@ test("a public placement remains visible independently of another item at the sa
   const note = "On the straw hive: black crepe.";
   draft.objects.push({ id: "crepe", name: "Black crepe", aliases: ["cloth"], startingLocation: "yard",
     portable: true, examination: "A strip of mourning cloth." });
-  draft.interactions.push(
-    { verb: "drape", targetId: "straw-hive", gmActionMeaning: "Hang cloth on the hive.",
-      effect: { type: "store", item: "crepe", missing: "No cloth.", rejected: "Wrong item." }, onSuccess: note },
-    { verb: "untie", targetId: "straw-hive", gmActionMeaning: "Remove the cloth.",
-      effect: { type: "remove", item: "crepe" }, onSuccess: "The cloth comes free." },
-  );
-  draft.locations.find(l => l.id === "yard").details.push({ about: "straw-hive", if: [{ stored: "drape" }], text: note });
+  draft.objects.find(o => o.id === "straw-hive").container = {
+    access: "depositOnly", capacity: 2, accepts: ["swarm", "crepe"],
+  };
+  draft.interactions.push({
+    verb: "untie", targetId: "straw-hive", gmActionMeaning: "Remove the cloth.",
+    effect: { type: "moveObject", objectId: "crepe", from: { inside: "straw-hive" }, to: "inventory" },
+    onSuccess: "The cloth comes free.",
+  });
+  draft.locations.find(l => l.id === "yard").details.push({
+    about: "straw-hive", if: { item: "crepe", inside: "straw-hive" }, text: note,
+  });
   const path = [...story("wrongHive").turns.slice(0, 11),
     submit("house swarm", call("put", "straw-hive", "swarm"), say("Home.")),
     submit("take cloth", call("take", "crepe"), say("Taken."))];
-  const drape = target => submit("hang cloth", call("drape", target, "crepe"), say("You try the cloth."));
+  const drape = target => submit("hang cloth", call("put", target, "crepe"), say("You try the cloth."));
   const untie = submit("remove cloth", call("untie", "straw-hive"), say("It comes free."));
   const check = async (visible, ...steps) => {
     const { run } = await replay(draft, file(...path, ...steps));
@@ -159,7 +163,7 @@ test("the final goal names the news and a failed second transfer keeps the bees 
   assert.match(scene(bees, end.state).objective, /home to stay/i);
 });
 
-test("looking inside each hive follows the swarm through a mistaken placement and recovery", async () => {
+test("examining each hive follows the swarm through a mistaken placement and recovery", async () => {
   const { turns } = story("wrongHive");
   for (const [length, occupied] of [[4, null], [12, "painted-hive"], [16, null], [17, "straw-hive"]]) {
     const { run } = await replay(bees, file(...turns.slice(0, length)));
@@ -176,6 +180,27 @@ test("looking inside each hive follows the swarm through a mistaken placement an
   }
 });
 
+test("the painted hive keeps the swarm until the basket is back in hand", async () => {
+  const { turns } = story("wrongHive");
+  const drop = { steps: [{ verb: "drop", targetId: "basket", dropMethod: "drop", destination: "here" }] };
+  const empty = { verb: "empty-box", targetId: "painted-hive" };
+  const blocked = {
+    steps: [empty],
+    expect: {
+      outcome: "blocked", visible: ["You have nothing to catch them in."],
+      state: { positions: { swarm: { kind: "inside", container: "painted-hive" } } },
+    },
+  };
+  const take = { steps: [{ verb: "take", targetId: "basket" }] };
+  const recover = {
+    steps: [empty],
+    expect: { outcome: "succeeded", state: { positions: { swarm: { kind: "held" } } } },
+  };
+  const { run } = await replay(bees, file(...turns.slice(0, 12), drop, blocked, take, recover, control("undo")));
+  assert.deepEqual(run.state.positions.swarm, { kind: "inside", container: "painted-hive" });
+  assert.equal(run.state.positions.basket.kind, "held");
+});
+
 test("the two solutions and emptying the wrong hive reach home on both adapters", async () => {
   for (const provider of ["openai", "gemini"]) {
     for (const route of ["smoke", "balm", "wrongHive"]) {
@@ -185,17 +210,23 @@ test("the two solutions and emptying the wrong hive reach home on both adapters"
   }
 });
 
-test("one accepted-item edit allows a second fare without changing the ring or boarding rules", async () => {
+test("a second fare can be accepted without changing the ring or boarding rules", async () => {
   const tram = JSON.parse(readFileSync("adventures/test/the-last-tram/adventure.json", "utf8"));
   tram.objects.push({ id: "pass", name: "Pass", portable: true, aliases: [],
     examination: "A round pass.", startingLocation: tram.startingLocation });
-  tram.interactions.find(i => i.verb === "insert").effects[0].item = ["token", "pass"];
+  const insert = tram.interactions.find(i => i.verb === "insert");
+  const fares = ["token", "pass"];
+  insert.parameters.item.inferFromInventory = fares;
+  insert.blockers = insert.blockers.filter(rule => !("notCarrying" in rule.if));
+  insert.blockers.find(rule => "parameters.item" in rule.if).if = { "parameters.item": { notIn: fares } };
+  insert.onSuccess = "The fare drops out of reach. The bell mechanism clicks free.";
   for (const [first, second] of [["pass", "token"], ["token", "pass"]]) {
     const check = (verb, target, item) => submit(verb + " " + target, call(verb, target, item), say("Checked."));
     const duplicate = check("insert", "box", second);
     duplicate.expect = { outcome: "blocked", state: { positions: { [second]: { kind: "held" } } } };
     const { run } = await replay(tram, file(check("take", first), check("take", second), { text: "east" },
       check("insert", "box", first), duplicate, check("ring", "bell"), check("ring", "bell"), check("board", "tram")));
+    assert.equal(run.state.positions[first].kind, "consumed");
     assert.ok(run.state.won);
   }
 });

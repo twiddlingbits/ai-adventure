@@ -42,7 +42,7 @@ test("a counted ring spends one step, two rings spend two steps in one order", a
     onTurnStepEnd: [{ effect: { type: "increment", property: "steps", amount: 1 } }],
     onTurnEnd: [{ effect: { type: "increment", property: "orders", amount: 1 } }],
   };
-  const setup = turn(step("take", "token"), move("east"), step("insert", "box", { item: "token" }));
+  const setup = turn(step("take", "token"), move("east"), step("insert", "box", { parameters: { item: "token" } }));
   const ring = step("ring", "bell");
   for (const [actions, steps, counts] of [
     [[{ ...ring, parameters: { count: 2 } }], 4, [2]],

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 22,
+  "formatVersion": 23,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -14,7 +14,7 @@
       "text": "Board the night ferry",
       "when": [
         {
-          "if": {"stored": "pay"},
+          "if": {"ferryman.paid": true},
           "text": "Board the ferry and ring the departure bell"
         }
       ],
@@ -35,11 +35,11 @@
       "description": "The night ferry waits east. A ferryman stands beside the gangway under a sign: ONE SNACK PER PASSENGER.",
       "details": [
         {
-          "if": {"notStored": "pay"},
+          "if": {"ferryman.paid": false},
           "text": "A chain bars the east gangway."
         },
         {
-          "if": {"stored": "pay"},
+          "if": {"ferryman.paid": true},
           "text": "The chain hangs loose beside the east gangway."
         }
       ],
@@ -56,7 +56,7 @@
           ],
           "blockers": [
             {
-              "if": {"notStored": "pay"},
+              "if": {"ferryman.paid": false},
               "text": "The chain bars the gangway."
             }
           ]
@@ -97,6 +97,7 @@
     {
       "id": "ferryman",
       "name": "Ferryman",
+      "properties": {"paid": false},
       "startingLocation": "landing",
       "aliases": [
         "ferryman",
@@ -174,21 +175,36 @@
         "pay ferryman"
       ],
       "gmActionMeaning": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
+      "parameters": {
+        "item": {
+          "type": "object",
+          "required": true,
+          "inferFromInventory": ["pear", "bun"],
+          "missing": "You have no snack in hand."
+        }
+      },
       "blockers": [
         {
-          "if": {"stored": "pay"},
+          "if": {"ferryman.paid": true},
           "text": "The ferryman has already accepted a snack."
+        },
+        {
+          "if": {"parameters.item": {"notIn": ["pear", "bun"]}},
+          "text": "The ferryman considers it, then shakes his head."
+        },
+        {
+          "if": [{"parameters.item": "pear"}, {"notCarrying": "pear"}],
+          "text": "You have no pear in hand."
+        },
+        {
+          "if": [{"parameters.item": "bun"}, {"notCarrying": "bun"}],
+          "text": "You have no bun in hand."
         }
       ],
-      "effect": {
-        "type": "store",
-        "item": [
-          "pear",
-          "bun"
-        ],
-        "missing": "You have no snack in hand.",
-        "rejected": "The ferryman considers it, then shakes his head."
-      },
+      "effects": [
+        {"type": "moveObject", "objectId": "parameters.item", "to": "consumed"},
+        {"type": "set", "property": "paid", "value": true}
+      ],
       "onSuccess": "The ferryman accepts the snack with a solemn nod and unhooks the chain."
     },
     {

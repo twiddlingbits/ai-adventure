@@ -1,5 +1,5 @@
 {
-  "formatVersion": 22,
+  "formatVersion": 23,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -23,7 +23,7 @@
           "text": "Cross to the fair"
         },
         {
-          "if": {"inside": "dog", "item": "meat"},
+          "if": {"dog.fed": true},
           "text": "Get across the bridge"
         }
       ],
@@ -44,11 +44,11 @@
       "description": "A dog in a peaked cap guards the north turnstile. Pie smoke drifts off the far bank.",
       "details": [
         {
-          "if": {"item": "meat", "notInside": "dog"},
+          "if": {"dog.fed": false},
           "text": "The dog watches the lunch counter with professional interest."
         },
         {
-          "if": {"inside": "dog", "item": "meat"},
+          "if": {"dog.fed": true},
           "text": "The friendly dog waves you north with a paw."
         }
       ],
@@ -62,7 +62,7 @@
             "bridge"
           ],
           "label": "North onto the bridge",
-          "visibleIf": {"inside": "dog", "item": "meat"}
+          "visibleIf": {"dog.fed": true}
         }
       ]
     },
@@ -116,6 +116,7 @@
     {
       "id": "dog",
       "name": "Dog",
+      "properties": {"fed": false},
       "startingLocation": "approach",
       "aliases": [
         "dog",
@@ -215,12 +216,28 @@
         "give"
       ],
       "gmActionMeaning": "Offer food to the dog. Take the food first if necessary. Use the only food if unambiguous. Ask which if more than one.",
-      "effect": {
-        "type": "store",
-        "item": "meat",
-        "missing": "You have no food in hand.",
-        "rejected": "The dog sniffs the offering and turns away."
+      "parameters": {
+        "item": {
+          "type": "object",
+          "required": true,
+          "inferFromInventory": ["meat"],
+          "missing": "You have no food in hand."
+        }
       },
+      "blockers": [
+        {
+          "if": {"parameters.item": {"!=": "meat"}},
+          "text": "The dog sniffs the offering and turns away."
+        },
+        {
+          "if": {"notCarrying": "meat"},
+          "text": "You have no food in hand."
+        }
+      ],
+      "effects": [
+        {"type": "moveObject", "objectId": "parameters.item", "to": "consumed"},
+        {"type": "set", "property": "fed", "value": true}
+      ],
       "onSuccess": "The dog eats one serving, wags its tail and releases the north turnstile."
     },
     {
@@ -262,15 +279,20 @@
         "roll the boulder at the troll"
       ],
       "gmActionMeaning": "Send an object at the troll by throwing or rolling it. Both require moving the object. Preserve the chosen method.",
+      "parameters": {
+        "item": {"type": "object", "required": true, "missing": "Which item do you mean?"}
+      },
+      "blockers": [
+        {
+          "if": {"parameters.item": {"!=": "boulder"}},
+          "text": "That cannot reach its mark."
+        }
+      ],
       "effect": {
-        "type": "store",
-        "item": "boulder",
-        "source": "reachable",
-        "landing": {
-          "lost": true
-        },
-        "missing": "You need the boulder within reach.",
-        "rejected": "That cannot reach its mark."
+        "type": "moveObject",
+        "objectId": "parameters.item",
+        "from": "reachable",
+        "to": "lost"
       },
       "onSuccess": "The boulder strikes the troll. Both tumble into the river. The way north is clear."
     }

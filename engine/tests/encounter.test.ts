@@ -34,7 +34,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 22,
+    formatVersion: 23,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -93,10 +93,10 @@ function museum(charge = 30): Adventure {
         onPropertyChange: [{ if: { 'crown.lifted': { becomes: true } }, text: recallNotice, interrupt: true }], examination: 'Pure gold.' },
     ],
     interactions: [
-      interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'move', objectId: 'watch', to: 'dock' }, sent, [
+      interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'moveObject', objectId: 'watch', to: { location: 'dock' } }, sent, [
         { if: [{ notCarrying: 'coins' }], text: 'You need some coins.' },
       ]),
-      interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'move', objectId: 'watch', to: 'dock' }, sent),
+      interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'moveObject', objectId: 'watch', to: { location: 'dock' } }, sent),
       {
         ...interaction('pack', 'clock', 'pack', { type: 'set', property: 'packed', value: true }, 'The ticking is muffled.', [
           { if: [{ notCarrying: 'case' }], text: 'You need the case.' },
@@ -104,7 +104,7 @@ function museum(charge = 30): Adventure {
         aliases: ['pack', 'pack in the case'],
       },
       { verb: 'lift', targetId: 'crown', gmActionMeaning: 'Lift the crown.',
-        effects: [{ type: 'set', property: 'lifted', value: true }, { type: 'move', objectId: 'watch', to: 'gallery' }],
+        effects: [{ type: 'set', property: 'lifted', value: true }, { type: 'moveObject', objectId: 'watch', to: { location: 'gallery' } }],
         onSuccess: 'You lift the crown.' },
     ],
   };
@@ -409,7 +409,7 @@ test('relocation spends one tick and brings danger without granting a retreat ro
     a.objects[1].onTurnStepEnd![0].if = [{ 'torch.on': true }, { at: 'entry' }];
     a.objects.push({ id: 'switch', name: 'Switch', aliases: [], startingLocation: 'entry', examination: 'A switch.' });
     a.interactions.push(interaction('press', 'switch', 'press switch', player ? { type: 'movePlayer', to: 'gallery' }
-      : { type: 'move', objectId: 'watch', to: 'entry' }, 'The lift arrives.'));
+      : { type: 'moveObject', objectId: 'watch', to: { location: 'entry' } }, 'The lift arrives.'));
     const start = await run(a, fixtureTurn('take torch', op('take', 'torch')));
     const trip = await step(a, start, fixtureTurn('press switch', op('press', 'switch')));
     assert.equal(trip.event?.enteredDanger, true);

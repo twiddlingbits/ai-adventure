@@ -110,7 +110,7 @@ async function mechanicsTurn(story, state, steps, text, expect, report) {
   // Actual offering, reach and player evidence are checked at each ruling.
   const proposals = steps.map((step, index) => {
     const where = "Mechanics step " + (index + 1);
-    fields(step, ["verb", "targetId", "item", "parameters", "dropMethod", "destination", "description"], where);
+    fields(step, ["verb", "targetId", "parameters", "dropMethod", "destination", "description"], where);
     try {
       return validateProposal(story, operation({ name: "attempt_action", args: step }));
     } catch (error) {

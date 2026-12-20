@@ -136,12 +136,12 @@ test("a consume effect cannot expose a hidden adjustment in either order", () =>
   const a = structuredClone(shed);
   a.objects.find(o => o.id === "ruby").properties = { glow: { initial: 0, max: 2 } };
   a.objects.push({ id: "coin", name: "Coin", aliases: [], portable: true, startingLocation: "shed", examination: "Brass." });
-  const effects = [{ type: "consume", item: "coin" }, { type: "increment", property: "ruby.glow", amount: 1 }];
+  const effects = [{ type: "moveObject", objectId: "coin", to: "consumed" }, { type: "increment", property: "ruby.glow", amount: 1 }];
   a.interactions.push(command("charge", "chest", { effects }));
   for (let i = 0; i < 2; i++) {
     const s = step(a, initialState(a), "take", "coin").state;
     assert.ok(!briefing(a, s).actions.some(x => x.verb === "charge"));
-    const refused = step(a, s, "charge", "chest", { item: "coin" });
+    const refused = step(a, s, "charge", "chest");
     assert.deepEqual(refused.state, s);
     const opened = step(a, s, "open", "chest").state;
     assert.ok(briefing(a, opened).actions.some(x => x.verb === "charge"));
@@ -234,12 +234,12 @@ test("inactive local step rules allow a continuous transfer, active rules requir
   const a = structuredClone(starter);
   a.player = {properties:{time:2}};
   a.locations[0].onTurnStepEnd = [{if:{"gate.open":true},effect:{type:"decrement",property:"player.time",amount:1}}];
-  a.interactions.push(command("toss","gate",{effect:{type:"store",source:"reachable",item:"kite",
-    landing:{lost:true},missing:"No kite.",rejected:"Wrong item."}}));
+  a.interactions.push(command("toss","gate",{parameters:{item:{type:"object",required:true}},
+    effect:{type:"moveObject",from:"reachable",objectId:"parameters.item",to:"lost"}}));
   const s = initialState(a);
-  assert.equal(step(a,s,"toss","gate",{item:"kite"}).state.positions.kite.kind,"lost");
+  assert.equal(step(a,s,"toss","gate",{parameters:{item:"kite"}}).state.positions.kite.kind,"lost");
   a.locations[0].onTurnStepEnd[0].if = {carrying:"kite"};
-  const blocked = step(a,s,"toss","gate",{item:"kite"});
+  const blocked = step(a,s,"toss","gate",{parameters:{item:"kite"}});
   assert.equal(blocked.outcome,"blocked");
   assert.match(blocked.reply,/separately/);
 });

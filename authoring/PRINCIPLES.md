@@ -42,7 +42,7 @@ With the pear in hand, try “Hello, Ferryman,” then a follow-up such as “Wo
 
 **Let a small action be small.** Taking a familiar object can take a sentence. Save an elaborate reaction for a discovery, a changed situation or a moment the player lingers over. Try taking, dropping and retaking an ordinary item. Check that each reply confirms the outcome without repeating the same description or implying an unrequested next move.
 
-**Separate a spent item from a stored one.** A tram fare can consume a token and set a paid property in one checked action. A snack handed to a ferryman can remain physically with its recipient. Test the wrong item and empty hands, then undo a successful payment and check both the item and the lasting fact.
+**Separate a spent item from a stored one.** A tram fare can consume a token and set a paid property in one checked action. The ferry fare also consumes the chosen snack. A different story can place a gift inside a recipient container when it should remain there. Test the wrong item and empty hands, then undo a successful payment and check both the item and the lasting fact.
 
 **Give lasting changes the right owner.** A potion can leave a strong traveler and an empty bottle. Put strength on the player and the spent fact on the bottle. Test drinking, dropping the bottle, lifting, a refused second dose and undo. The strength should follow the traveler.
 
@@ -62,15 +62,17 @@ Choose a cover that promises the right atmosphere. A lantern over dark water inv
 
 For an important conversation, decide what a short instruction means in context. Try “talk to them” before the ceremony and again when everyone is listening. Then try a greeting, a different message and the intended news in the player’s own words. A model can recognize intent from the action’s meaning. If exact words determine victory, use a checked answer instead.
 
+**Describe each view where it belongs.** Put scenery that is always present in the location’s `description`. In *The Dragon's Small Lair*, only a player on the ledge sees the dragon searching the floor below. Put that view in the ledge description. Save conditional details for things that change there. Keep a clue in a separate detail when it should reach the Game Master as a distinct observation, like the sound of a distant drip in the cave. Look from the floor, the ledge and midair. Each view should show its own details once. Property timers have different scope. They run globally unless you give them a condition.
+
 **Separate sight, reach and memory.** A jewel behind glass can be seen without being taken. A closed opaque chest hides its contents, even when the player guesses what is inside. After opening and closing it, the player can remember what they saw without reaching through the lid. Compare a closed empty chest with a closed occupied one, then open each. Try taking through glass and check the inventory. After undo or restore, check the current scene as well as the remembered discovery. An old result records the earlier turn and must not replace the current view.
 
-**Show a lasting change on the next visit.** If the player drapes black crepe over a hive, a line in the success reply tells them it worked. Ask your assistant to add a [conditional detail](FORMAT.md#conditions-details-and-refusals) to the yard, such as `{"about":"straw-hive","if":{"stored":"drape"},"text":"Black crepe hangs from the straw hive."}`. The Game Master can draw on the fact when describing the yard or examining the hive. A player returning by a compass shortcut sees the line itself.
+**Show a lasting change on the next visit.** If the player drapes black crepe over a hive, a line in the success reply tells them it worked. Declare `draped` on the hive, set it when the player drapes the crepe, and ask your assistant to add a [conditional detail](FORMAT.md#conditions-details-and-refusals) to the yard, such as `{"about":"straw-hive","if":{"straw-hive.draped":true},"text":"Black crepe hangs from the straw hive."}`. The Game Master can draw on the fact when describing the yard or examining the hive. A player returning by a compass shortcut sees the line itself.
 
 Try it with the hive empty and with bees inside. Examine the other hive too. Take the cloth back, leave and return, then try undoing the removal in a separate run. For a closed container, check that the description reveals only what the player can see.
 
 **Let alternatives share a goal.** Either occupied hive can prompt the same next objective using `{"anyOf":[{"item":"swarm","inside":"straw-hive"},{"item":"swarm","inside":"painted-hive"}]}`. Test each solution separately and check that a later ritual still requires its own correct hive.
 
-**Keep a route and its visible state in agreement.** In The Night Ferry, the east route and the chain description both check `stored: "pay"`. Try crossing before paying. Pay, cross, undo the crossing and then undo the payment. Check the route and chain together at each point.
+**Keep a route and its visible state in agreement.** In The Night Ferry, the east route and the chain description both check `ferryman.paid`. Try crossing before paying. Pay, cross, undo the crossing and then undo the payment. Check the route and chain together at each point.
 
 **Respect the order the player gives.** “Open the chest and take the jewel” should reveal the actual contents after opening, then attempt the pickup. A locked lid or an interrupting alarm stops the later action. Try the actions separately and together, a wrong guess about the contents, and one undo of the combined order. Check the chest, inventory and narration at every stop.
 

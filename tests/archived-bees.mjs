@@ -6,7 +6,6 @@ export function updateConditions(entry) {
     if (entry[key] === "hive") entry[key] = "straw-hive";
     if (entry[key] === "box") entry[key] = "painted-hive";
   }
-  if (entry.id === "house" || entry.id === "house-box") entry.id = "put";
   const names = { smoker: "lit", swarm: "calm", gate: "open" };
   // Flip each archived prerequisite before translating the old "not"
   // spelling. Preserve misspelled fields for the diagnostic tests.
@@ -57,7 +56,7 @@ export function updateConditions(entry) {
     delete entry.container;
   }
   if ("not" in entry) {
-    const key = ["carrying", "known", "reachable", "inside", "complete", "partial", "lost", "stored"].find(k => k in entry);
+    const key = ["carrying", "known", "reachable", "inside", "complete", "partial", "lost"].find(k => k in entry);
     if (entry.not && key) {
       entry["not" + key[0].toUpperCase() + key.slice(1)] = entry[key];
       delete entry[key];

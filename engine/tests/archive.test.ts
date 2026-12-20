@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 22,
+  formatVersion: 23,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -49,7 +49,7 @@ const archive: Adventure = {
   ],
   objects: [
     { id: 'badge', name: 'Badge', aliases: [], startingLocation: 'lobby', portable: true, examination: 'A visitor pass.' },
-    { id: 'reader', name: 'Reader', aliases: [], startingLocation: 'lobby', examination: 'A badge slot.' },
+    { id: 'reader', name: 'Reader', aliases: [], startingLocation: 'lobby', examination: 'A badge slot.', container: { access: 'depositOnly', capacity: 1, accepts: ['badge'] } },
     {
       id: 'log',
       name: 'Log',
@@ -67,15 +67,13 @@ const archive: Adventure = {
       gmActionMeaning: 'Hand over a pass.',
       aliases: ['give'],
       targetId: 'reader',
-      blockers: [],
+      parameters: { item: { type: 'object', required: true } },
+      blockers: [
+        { if: { 'parameters.item': { '!=': 'badge' } }, text: 'Wrong pass.' },
+        { if: { notCarrying: 'badge' }, text: 'You need a pass.' },
+      ],
       onSuccess: 'The reader swallows the badge. The north door opens.',
-      effect: {
-        type: 'store',
-        item: 'badge',
-
-        missing: 'You need a pass.',
-        rejected: 'Wrong pass.',
-      },
+      effect: { type: 'moveObject', objectId: 'parameters.item', to: { inside: 'reader' } },
     },
     {
       verb: 'listen',
@@ -102,10 +100,10 @@ const move = (s: GameState, text: TestTurn) => playTurn(archive, s, text);
 test('the archive needs a badge for entry and two independent discoveries to file a charge', async () => {
   const start = initialState(archive);
   assert.deepEqual(scene(archive, start).exits, []);
-  assert.equal((await move(start, fixtureTurn('give badge', op("give", "reader", {"item":"badge"})))).state.location, 'lobby');
+  assert.equal((await move(start, fixtureTurn('give badge', op("give", "reader", { parameters: { item: 'badge' } })))).state.location, 'lobby');
   const held = (await move(start, fixtureTurn('take badge', op("take", "badge")))).state;
   assert.equal((await move(held, 'north')).state.location, 'lobby');
-  const paid = (await move(held, fixtureTurn('give badge to reader', op("give", "reader", {"item":"badge"})))).state;
+  const paid = (await move(held, fixtureTurn('give badge to reader', op("give", "reader", { parameters: { item: 'badge' } })))).state;
   assert.deepEqual(paid.positions.badge, { kind: 'inside', container: 'reader' });
   const inside = (await move(paid, 'north')).state;
   assert.equal(inside.location, 'archive');
@@ -131,7 +129,7 @@ test('interactions without aliases are still offered by verb and require the aut
   delete story.interactions.find((i) => i.verb === 'listen')!.aliases;
   delete story.interactions.find((i) => i.verb === 'accuse')!.aliases;
   let state = initialState(story);
-  for (const step of [fixtureTurn('take badge', op('take', 'badge')), fixtureTurn('give badge', op('give', 'reader', { item: 'badge' })), 'north', fixtureTurn('inspect log', op('examine', 'log'))])
+  for (const step of [fixtureTurn('take badge', op('take', 'badge')), fixtureTurn('give badge', op('give', 'reader', { parameters: { item: 'badge' } })), 'north', fixtureTurn('inspect log', op('examine', 'log'))])
     state = (await playTurn(story, state, step)).state;
   assert.deepEqual(state.clues, ['log']);
   assert.deepEqual(briefing(story, state).actions.find(({ verb }) => verb === 'listen')!.aliases, []);
@@ -210,7 +208,7 @@ const ask = (s: GameState, text: string, gm = offline) => play(mystery, s, text,
 const lobby = initialState(mystery);
 async function enter() {
   let state = lobby;
-  for (const step of [fixtureTurn('take badge', op('take', 'badge')), fixtureTurn('give badge', op('give', 'reader', { item: 'badge' })), 'north']) state = (await playTurn(mystery, state, step)).state;
+  for (const step of [fixtureTurn('take badge', op('take', 'badge')), fixtureTurn('give badge', op('give', 'reader', { parameters: { item: 'badge' } })), 'north']) state = (await playTurn(mystery, state, step)).state;
   return state;
 }
 

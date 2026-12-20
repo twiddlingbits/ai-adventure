@@ -55,7 +55,7 @@ test("the published local command separates exact counter links from clues and h
     'hints[0].if["bell.ringCount"]', 'hints[1].if[0]["bell.ringCount"]', 'hints[1].if[1]["bell.ringCount"]',
     'locations[0].details[0].if["bell.ringCount"]', 'locations[0].details[1].if["bell.ringCount"]',
     'locations[1].details[0].if["bell.ringCount"]', 'locations[1].details[1].if["bell.ringCount"]',
-    'locations[1].details[3].if[1]["bell.ringCount"]', 'objectives[0].when[0].if["bell.ringCount"]',
+    'locations[1].details[2].if[1]["bell.ringCount"]', 'objectives[0].when[0].if["bell.ringCount"]',
   ]);
   assert.ok(counter.review.includes("objects[3].discovery"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "One fare. Two rings.");
@@ -82,20 +82,20 @@ test("follow a prerequisite through its transfer target even without another clu
 
 test("the same swarm leads to both hive transfers, distinct conditions and the removal", () => {
   const swarm = lookup(bees, "swarm");
-  assert.deepEqual(swarm.references.filter(path => path.endsWith(".effect.item")),
-    ["interactions[4].effect.item", "interactions[5].effect.item", "interactions[6].effect.item"]);
-  for (const path of ["objects[4]", "objects[5]", "interactions[7]", "interactions[8]", "hints[2]"])
+  assert.deepEqual(swarm.references.filter(path => /container\.accepts|effect\.objectId/.test(path)),
+    ["objects[4].container.accepts[0]", "objects[5].container.accepts[0]", "interactions[4].effect.objectId"]);
+  for (const path of ["objects[4]", "objects[5]", "interactions[5]", "interactions[6]", "hints[2]"])
     assert.ok(swarm.review.includes(path), path);
   assert.deepEqual(lookup(bees, "straw-hive").references.filter(path => /\.(inside|notInside)$/.test(path)), [
     "objects[4].status[0].if.inside", "objects[9].status[1].if[2].notInside",
-    "interactions[7].blockers[0].if.notInside", "interactions[8].blockers[1].if.notInside",
+    "interactions[5].blockers[0].if.notInside", "interactions[6].blockers[1].if.notInside",
     "hints[1].if[0].inside", "hints[2].if.inside",
     "locations[1].details[0].if.inside", "locations[1].details[2].if[0].notInside",
     "objectives[0].when[0].if[0].inside", "objectives[0].when[1].if.anyOf[0].inside",
   ]);
   assert.deepEqual(lookup(bees, "painted-hive").references.filter(path => /\.(inside|notInside)$/.test(path)), [
     "objects[5].status[0].if.inside", "objects[9].status[1].if[3].notInside",
-    "interactions[6].blockers[0].if.notInside", "locations[1].details[1].if.inside",
+    "interactions[4].blockers[0].if.notInside", "interactions[4].effect.from.inside", "locations[1].details[1].if.inside",
     "locations[1].details[2].if[1].notInside", "objectives[0].when[1].if.anyOf[1].inside",
   ]);
 });
@@ -127,11 +127,14 @@ test("distinguish action discoveries, hint attempts, list items and specific pla
   assert.ok(lookup(press, "press.spoiled").references.includes("interactions[2].blockers[1].effect.property"));
   const ferry = read("adventures/test/night-ferry/adventure.json");
   assert.deepEqual(lookup(ferry, "bun").references, [
-    "objects[2].descriptions[0].if.unmoved", "interactions[0].effect.item[1]",
+    "objects[2].descriptions[0].if.unmoved", "interactions[0].parameters.item.inferFromInventory[1]",
+    'interactions[0].blockers[1].if["parameters.item"].notIn[1]',
+    'interactions[0].blockers[3].if[0]["parameters.item"]',
+    "interactions[0].blockers[3].if[1].notCarrying",
   ]);
   const bridge = read("adventures/test/toll-bridge/adventure.json");
-  assert.ok(lookup(bridge, "dog").references.includes("locations[0].routes[0].visibleIf.inside"));
-  assert.ok(lookup(bridge, "meat").references.includes("locations[0].routes[0].visibleIf.item"));
+  assert.ok(lookup(bridge, "dog.fed").references.includes('locations[0].routes[0].visibleIf["dog.fed"]'));
+  assert.ok(lookup(bridge, "meat").references.includes("interactions[0].parameters.item.inferFromInventory[0]"));
 });
 
 test("validate before lookup, reject unknown IDs and keep reports separate from play and writes", () => {
@@ -152,7 +155,7 @@ test("validate before lookup, reject unknown IDs and keep reports separate from 
 
 test("the payment report follows grouped writes and consumable IDs", () => {
   const story = read(tramFile);
-  assert.ok(lookup(story, "token").references.includes("interactions[0].effects[0].item"));
+  assert.ok(lookup(story, "token").references.includes("interactions[0].parameters.item.inferFromInventory[0]"));
   const paid = lookup(story, "box.paid");
   assert.ok(paid.references.includes("interactions[0].effects[1].property"));
   assert.ok(paid.references.includes('interactions[1].blockers[1].if["box.paid"]'));

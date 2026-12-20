@@ -1,5 +1,5 @@
 {
-  "formatVersion": 22,
+  "formatVersion": 23,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -117,7 +117,7 @@
     {
       "id": "waiting-room",
       "name": "Waiting room",
-      "description": "You're alone in the waiting room of a mountain tram station.",
+      "description": "You're alone in the waiting room of a mountain tram station. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM.",
       "details": [
         {
           "if": {"bell.ringCount": {"<": "threshold"}},
@@ -126,9 +126,6 @@
         {
           "if": {"bell.ringCount": {">=": "threshold"}},
           "text": "Outside, the last tram waits at the platform."
-        },
-        {
-          "text": "A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM."
         }
       ],
       "routes": [
@@ -156,7 +153,7 @@
     {
       "id": "platform",
       "name": "Platform",
-      "description": "The platform hangs over a steep ravine.",
+      "description": "The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it.",
       "details": [
         {
           "if": {"bell.ringCount": {"<": "threshold"}},
@@ -165,9 +162,6 @@
         {
           "if": {"bell.ringCount": {">=": "threshold"}},
           "text": "The last tram waits at the platform with its doors open."
-        },
-        {
-          "text": "A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it."
         },
         {
           "if": [
@@ -350,6 +344,14 @@
         "slip"
       ],
       "gmActionMeaning": "Offer an item to the slot. Plain payment uses the usual fare.",
+      "parameters": {
+        "item": {
+          "type": "object",
+          "required": true,
+          "inferFromInventory": ["token"],
+          "missing": "You have no fare to put in the slot."
+        }
+      },
       "blockers": [
         {
           "if": {"notReachable": "box"},
@@ -358,14 +360,20 @@
         {
           "if": {"box.paid": true},
           "text": "The signal box already holds your fare."
+        },
+        {
+          "if": {"parameters.item": {"!=": "token"}},
+          "text": "The signal box only has a round slot."
+        },
+        {
+          "if": {"notCarrying": "token"},
+          "text": "You have no fare to put in the slot."
         }
       ],
       "effects": [
-        {"type": "consume", "item": "token"},
+        {"type": "moveObject", "objectId": "parameters.item", "to": "consumed"},
         {"type": "set", "property": "paid", "value": true}
       ],
-      "missing": "You have no fare to put in the slot.",
-      "rejected": "The signal box only has a round slot.",
       "onSuccess": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
     },
     {

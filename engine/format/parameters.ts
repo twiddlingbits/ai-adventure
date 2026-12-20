@@ -5,7 +5,7 @@ export type Inputs = Record<string, ParameterValue>;
 export type Parameters = Record<string, Parameter>;
 
 export interface Parameter {
-  type: 'string' | 'integer' | 'boolean' | 'array';
+  type: 'string' | 'integer' | 'boolean' | 'array' | 'object';
   gmInputGuidance?: string;
   required?: true;
   missing?: string;
@@ -16,6 +16,11 @@ export interface Parameter {
   items?: { type: 'string'; enum: string[] };
   source?: 'player';
   match?: 'exact' | 'concept';
+  inferFromInventory?: string[];
+}
+
+export function isId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value) && value !== 'constructor';
 }
 
 // Only a single, counted increment has an implicit input. Its declaration
@@ -31,6 +36,8 @@ export function parametersFor(action: Interaction): Parameters | undefined {
 // A literal answer still needs evidence from the current command at play time.
 export function validInput(p: Parameter, v: unknown): v is ParameterValue {
   switch (p.type) {
+    case 'object':
+      return isId(v);
     case 'string':
       return typeof v === 'string' && !!v.trim() && v.length <= 80 && (!p.enum || p.enum.includes(v));
     case 'integer':

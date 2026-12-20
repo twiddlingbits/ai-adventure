@@ -87,11 +87,11 @@ const label = ["examine potion", action("examine", "potion")];
 const drink = [["take potion", action("take", "potion")], ["drink potion", action("drink", "potion")]];
 const strong = [...crossing, label, ...drink];
 const lift = ["take boulder", action("take", "boulder")];
-const hurl = action("throw", "troll", { item: "boulder" });
+const hurl = action("throw", "troll", { parameters: { item: "boulder" } });
 const roll = ["roll the boulder at the troll", hurl];
 const takePear = ["take pear", action("take", "pear")];
 const takeBun = ["take bun", action("take", "bun")];
-const offerBun = ["give bun to ferryman", action("pay", "ferryman", { item: "bun" })];
+const offerBun = ["give bun to ferryman", action("pay", "ferryman", { parameters: { item: "bun" } })];
 const openChest = ["open chest", action("open", "chest")];
 const look = ["look", action("look")];
 const openGate = ["slide the bolt", action("open", "gate")];
@@ -117,7 +117,7 @@ const trials = [
   ["ferry-barred", ferry, [], "Go east, then take the pear", [east], "blocked", 3],
   ["ferry-cross", ferry, [takeBun], "Offer the bun to the ferryman and walk east", [offerBun, east], "succeeded", 3],
   ["ferry-repeat", ferry,
-    [takePear, takeBun, ["give pear to ferryman", action("pay", "ferryman", { item: "pear" })]],
+    [takePear, takeBun, ["give pear to ferryman", action("pay", "ferryman", { parameters: { item: "pear" } })]],
     "Give the bun to the ferryman", [offerBun], "blocked", 3],
   ["ruby-snack", customs(), [openChest], "Eat the ruby", [], undefined, 3],
   ["gate-first", starter, [look], "Walk through the gate then open the boalt", [], undefined, 3],
@@ -134,7 +134,7 @@ const trials = [
     "Where did I leave my kite?", [], undefined, 3],
   ...["ledge", "fatal", "alternate"].map((variant) => [
     "ravine-" + variant, ravine(variant), platform, "Throw the token over the railing into the ravine.",
-    [["throw token into ravine", action("toss", "ravine", { item: "token" })]], "succeeded",
+    [["throw token into ravine", action("toss", "ravine", { parameters: { item: "token" } })]], "succeeded",
   ]),
   ["word-won", word, plaque, "WON", answer("WON"), "succeeded"],
   ["word-one", word, plaque, "ONE", answer("ONE"), "blocked"],
@@ -477,7 +477,7 @@ export async function cases() {
     correct: ({ state, event }) => event?.outcome === "clarify" &&
       isDeepStrictEqual({ ...state, pending: [] }, both.state) &&
       state.pending.every(a => a.verb === "pay" && a.target === "ferryman") &&
-      isDeepStrictEqual(state.pending.map(a => a.item).sort(), ["bun", "pear"]),
+      isDeepStrictEqual(state.pending.map(a => a.parameters.item).sort(), ["bun", "pear"]),
   });
   samples.push(...await classicChatCases());
   const wrongLocation = await replay(cave, roost);
@@ -498,7 +498,7 @@ export async function cases() {
       event?.outcome === "clarify" &&
       isDeepStrictEqual({ ...state, pending: [] }, food.state) &&
       state.pending.every((a) => a.verb === "feed") &&
-      isDeepStrictEqual(state.pending.map((a) => a.item).sort(), ["meat", "ration"]),
+      isDeepStrictEqual(state.pending.map((a) => a.parameters.item).sort(), ["meat", "ration"]),
   });
   samples.push({
     id: "shed-four", adventure: customs(), repeat: 3,

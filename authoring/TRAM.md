@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the seven recorded moves offline against format 21. The adventure excerpts and briefing shapes below are adapted for format 22. Every resolved action still counts as one step. The historical replies are unchanged and have not been re-recorded. We updated the recording’s field names and available choices to match this version, including `verb` and `targetId`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
+We replayed the seven recorded moves offline against format 23. The adventure excerpts and briefing shapes below are adapted for format 23. Every resolved action still counts as one step. The replies written by Terra are unchanged. The engine now describes the platform fixtures before the tram on the eastward move. We updated the recording’s field names and available choices to match this version, including `verb`, `targetId` and `parameters.item`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
 
 ## How to read the walkthrough
 
@@ -59,7 +59,7 @@ You can give Terra room to tell the story in its own voice. “A flash of brass 
 {
   "text": "Take the brass token",
   "briefing": {
-    "currentLocationFacts": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. Outside, the last tram sits across a ravine. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. A brass token glints beneath the bench. The platform door stands open to the east.",
+    "currentLocationFacts": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. Outside, the last tram sits across a ravine. A brass token glints beneath the bench. The platform door stands open to the east.",
     "carrying": "nothing",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": false},
@@ -90,17 +90,13 @@ The backend also sends Terra a definition for each tool. The definition of `atte
       "targetId": {
         "type": "string",
         "enum": ["bench", "notice", "token", "east", "sit"]
-      },
-      "item": {
-        "type": "string",
-        "enum": ["bench", "notice", "token"]
       }
     }
   }
 }
 ```
 
-The engine supplies the first six verbs. Your tram adventure adds `insert`, `ring` and `board`. The `item` list contains only objects. The bell is out of reach here. The tool will offer a repetition count once you reach the platform.
+The engine supplies the first six verbs. Your tram adventure adds `insert`, `ring` and `board`. The box and bell are out of reach here. On the platform the tool will add `parameters.item` for payment and `parameters.count` for repeated rings.
 
 All verbs share one `targetId` list. It includes `bench`, `east` and `sit` because the player can examine the bench, go east or move to the bench position. For `move`, Terra should choose a route such as `east`. The engine checks whether the player can actually go that way.
 
@@ -207,7 +203,7 @@ The bench position has its own `stand` route back to the waiting room. From the 
 
 **What the player saw**
 
-> The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.
+> The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west.
 
 ## 3. Find the inscription
 
@@ -241,7 +237,7 @@ The engine prepares a fresh briefing for Terra. Compare `carrying` with the firs
 {
   "text": "Read the lettering on the box",
   "briefing": {
-    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west.",
     "carrying": "Brass token",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": true},
@@ -262,10 +258,7 @@ Now that the player has walked east, the engine includes the signal box, bell an
     "type": "string",
     "enum": ["token", "box", "bell", "tram", "west"]
   },
-  "item": {
-    "type": "string",
-    "enum": ["token", "box", "bell", "tram"]
-  }
+  "parameters": {"type":"object","properties":{"item":{"type":"string","enum":["token","box","bell","tram"]}}}
 }
 ```
 
@@ -326,12 +319,17 @@ The box declares `"properties":{"paid":false}`. It accepts one particular object
       "verb": "insert",
       "gmActionMeaning": "Offer an item to the slot. Plain payment uses the usual fare.",
       "targetId": "box",
+      "parameters": {"item":{"type":"object","required":true,"inferFromInventory":["token"],"missing":"You have no fare to put in the slot."}},
+      "blockers": [
+        {"if":{"notReachable":"box"},"text":"There is nowhere to pay here."},
+        {"if":{"box.paid":true},"text":"The signal box already holds your fare."},
+        {"if":{"parameters.item":{"!=":"token"}},"text":"The signal box only has a round slot."},
+        {"if":{"notCarrying":"token"},"text":"You have no fare to put in the slot."}
+      ],
       "effects": [
-        {"type": "consume", "item": "token"},
+        {"type": "moveObject", "objectId": "parameters.item", "to": "consumed"},
         {"type": "set", "property": "paid", "value": true}
       ],
-      "missing": "You have no fare to put in the slot.",
-      "rejected": "The signal box only has a round slot.",
       "onSuccess": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
     }
   ]
@@ -346,7 +344,7 @@ The token is still in the player’s bag. The box is within reach. Compare your 
 {
   "text": "Put my token in the slot",
   "briefing": {
-    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west.",
     "carrying": "Brass token",
     "storyActions": [
       {
@@ -354,7 +352,7 @@ The token is still in the player’s bag. The box is within reach. Compare your 
         "aliases": ["pay", "insert", "deposit", "feed", "slot", "slide", "put", "slip"],
         "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
         "targetId": "box",
-        "argument": "item",
+        "parameterNames": ["item"],
         "preconditionsMet": true
       },
       {"verb": "ring", "parameterNames": ["count"], "preconditionsMet": false},
@@ -372,13 +370,13 @@ The full `insert` entry explains how Terra connects “Put my token in the slot�
 | --- | --- |
 | The meaning and aliases describe paying at the slot. | The action’s `verb` is `"insert"`. |
 | The signal box receives the payment. | The entry supplies `"targetId": "box"`. |
-| `argument` says this action takes an item. | Terra uses the player’s words and the list of objects to supply `"item": "token"`. |
+| `parameterNames` says this action takes an item. | Terra supplies `"parameters": {"item": "token"}` from the player’s words. |
 
-The engine has already checked that the box is within reach and the player holds a possible fare. That’s why `preconditionsMet` is true. This flag helps Terra understand the situation. It isn’t a parameter Terra sends back. The engine still has to check the particular item Terra offers.
+The engine reports the current state checks in `preconditionsMet`. Parameter-dependent checks still need the offered object. This flag helps Terra understand the situation. It isn’t a parameter Terra sends back. The engine still has to check the particular item Terra offers.
 
 **Tool choices**
 
-The choices are the same as on the last move. This time Terra needs two object IDs. The box is the target and the token is the item being offered. The `item` list excludes west because an exit cannot be offered as payment.
+The choices are the same as on the last move. This time Terra needs two object IDs. The box is the target and the token is the item being offered. The nested `item` list excludes west because an exit cannot be offered as payment.
 
 **Tool call**
 
@@ -391,7 +389,7 @@ Terra chooses `insert`, naming the box as the recipient and the token as the ite
   "arguments": {
     "verb": "insert",
     "targetId": "box",
-    "item": "token"
+    "parameters": {"item": "token"}
   }
 }
 ```
@@ -461,7 +459,7 @@ The box has accepted the fare. The `insert` action consumes the token and sets `
 {
   "text": "Ring the bell",
   "briefing": {
-    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
+    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
     "carrying": "nothing",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": false},
@@ -482,10 +480,7 @@ The token has disappeared from both lists. Terra can still name the `insert` act
     "type": "string",
     "enum": ["box", "bell", "tram", "west"]
   },
-  "item": {
-    "type": "string",
-    "enum": ["box", "bell", "tram"]
-  }
+  "parameters": {"type":"object","properties":{"item":{"type":"string","enum":["box","bell","tram"]}}}
 }
 ```
 
@@ -575,7 +570,7 @@ The previous exchange gives “it” a clear meaning. The local `ring` briefing 
 {
   "text": "Ring it again",
   "briefing": {
-    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram sits across the gorge. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
+    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
     "carrying": "nothing",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": false},
@@ -667,7 +662,7 @@ The tram is at the platform with its doors open.
 {
   "text": "Board the tram",
   "briefing": {
-    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. The last tram waits at the platform with its doors open. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The waiting room is west.",
+    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram waits at the platform with its doors open. The waiting room is west.",
     "carrying": "nothing",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": false},

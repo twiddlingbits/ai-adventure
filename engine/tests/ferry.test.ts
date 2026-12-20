@@ -9,19 +9,19 @@ const load = (file: string) => JSON.parse(readFileSync(new URL('../../adventures
 const paths = {
   direct_pear: [
     fixtureTurn("take pear", op("take", "pear")),
-    fixtureTurn("give pear to ferryman", op("pay", "ferryman", {"item":"pear"})),
+    fixtureTurn("give pear to ferryman", op("pay", "ferryman", { parameters: { item: 'pear' } })),
     "east",
     fixtureTurn("ring bell", op("depart", "bell")),
   ],
   direct_bun: [
     fixtureTurn("take bun", op("take", "bun")),
-    fixtureTurn("give bun to ferryman", op("pay", "ferryman", {"item":"bun"})),
+    fixtureTurn("give bun to ferryman", op("pay", "ferryman", { parameters: { item: 'bun' } })),
     "east",
     fixtureTurn("ring bell", op("depart", "bell")),
   ],
   discovery_return: [
     fixtureTurn("take pear", op("take", "pear")),
-    fixtureTurn("give pear to ferryman", op("pay", "ferryman", {"item":"pear"})),
+    fixtureTurn("give pear to ferryman", op("pay", "ferryman", { parameters: { item: 'pear' } })),
     "east",
     fixtureTurn("examine chart", op("examine", "chart")),
     "down",
@@ -40,8 +40,8 @@ const paths = {
   repeat_payment: [
     fixtureTurn("take pear", op("take", "pear")),
     fixtureTurn("take bun", op("take", "bun")),
-    fixtureTurn("give pear to ferryman", op("pay", "ferryman", {"item":"pear"})),
-    fixtureTurn("give bun to ferryman", op("pay", "ferryman", {"item":"bun"})),
+    fixtureTurn("give pear to ferryman", op("pay", "ferryman", { parameters: { item: 'pear' } })),
+    fixtureTurn("give bun to ferryman", op("pay", "ferryman", { parameters: { item: 'bun' } })),
   ],
 };
 const ferry: Adventure = load('adventure');
@@ -60,8 +60,9 @@ test('either fare wins and a detour never ends the crossing prematurely', async 
     assert.equal((await play(ferry, deck, 'ring bell', operations(op("depart", "bell")))).state.won, true);
   }
   const paid = await walk(paths.ambiguous);
-  assert.deepEqual(paid.positions.pear, { kind: 'inside', container: 'ferryman' });
+  assert.deepEqual(paid.positions.pear, { kind: 'consumed' });
   assert.equal(paid.positions.bun.kind, 'held');
+  assert.equal(paid.properties['ferryman.paid'], true);
   assert.deepEqual((await walk(paths.repeat_payment)).positions, paid.positions);
 });
 
@@ -94,7 +95,7 @@ test('both faces share the same current obstruction even when relocked in the da
   const deck = structuredClone((await play(a, paid, 'east', operations())).state);
   for (const [state, direction] of [[paid, 'east'], [deck, 'west']] as const) {
     assert.equal(briefing(a,state).routes[0].blocked, undefined);
-    state.positions.pear = { kind: 'held' };
+    state.properties['ferryman.paid'] = false;
     assert.match((await play(a, state, direction, {})).reply, /chain/);
   }
   a.locations[1].dark = 'The deck is dark.';
@@ -104,42 +105,56 @@ test('both faces share the same current obstruction even when relocked in the da
   assert.doesNotMatch(JSON.stringify(briefing(a,deck)) + dark.reply, /chain/);
 });
 
+test('an explicit unavailable bun does not spend a carried pear', async () => {
+  const state = await walk(paths.direct_pear.slice(0, 1));
+  const attempt = await play(ferry, state, 'Pay with a bun', operations(op('pay', 'ferryman', { parameters: { item: 'bun' } })));
+  assert.match(attempt.reply, /no bun in hand/);
+  assert.deepEqual(attempt.state.positions, state.positions);
+  assert.equal(attempt.state.properties['ferryman.paid'], false);
+
+  const paid = await walk(paths.direct_pear.slice(0, 2));
+  const repeat = await play(ferry, paid, 'Pay the fare again', operations(op('pay', 'ferryman')));
+  assert.match(repeat.reply, /already accepted a snack/);
+  assert.deepEqual(repeat.state.positions, paid.positions);
+});
+
 test('a recipe reads the actual bowl contents, including a newly accepted ingredient', async () => {
-  const a: Adventure = JSON.parse(JSON.stringify(ferry).replaceAll('ferryman','bowl')
-    .replaceAll('pear','lemon').replaceAll('bun','lime').replaceAll('pay','mix'));
-  a.objects.push({ id: 'orange', name: 'Orange', aliases: [], examination: 'Juicy.', portable: true, startingLocation: 'landing' });
-  const effect = a.interactions[0].effect;
-  if (effect?.type !== 'store') throw Error('Expected storage');
-  effect.item = ['lemon','lime','orange'];
-  const test = { stored: 'mix' };
-  for (const fruit of effect.item) {
-    const before = await walk([fixtureTurn('take ' + fruit, op('take', fruit))], a);
-    assert.equal(holds(a,before,test),false);
-    const mixed = (await play(a, before, 'give ' + fruit + ' to bowl', operations(op('mix', 'bowl', { item: fruit })))).state;
-    assert.equal(holds(a,mixed,test),true);
-    mixed.positions[fruit] = { kind: 'held' };
-    assert.equal(holds(a,mixed,test),false);
-  }
-});
-
-test('route blockers reject event costs, non-storage and redirected storage', () => {
-  for (const stored of ['absent','depart']) {
-    const a = structuredClone(ferry);
-    a.locations[0].routes[0].blockers![0].if = [{ notStored: stored }];
-    assert.throws(()=>initialState(a), /routes\.east\.blockers\[0\]\.if\[0\]\.notStored:/);
-  }
   const a = structuredClone(ferry);
-  Object.assign(a.locations[0].routes[0].blockers![0],{failureEvent:'A bell rings.'});
-  assert.throws(()=>initialState(a), /routes\.east\.blockers\[0\]\.failureEvent:/);
-  const redirected = structuredClone(ferry);
-  Object.assign(redirected.interactions[0].effect!,{landing:{lost:true}});
-  assert.throws(()=>initialState(redirected), /stored|landing/i);
+  const fruits = ['lemon', 'lime', 'orange'];
+  a.objects.push(
+    { id: 'bowl', name: 'Bowl', aliases: [], examination: 'A mixing bowl.', startingLocation: 'landing',
+      container: { access: 'depositOnly', accepts: fruits, capacity: 3 } },
+    ...fruits.map(id => ({ id, name: id, aliases: [], examination: 'Juicy.', portable: true, startingLocation: 'landing' })),
+  );
+  for (const fruit of fruits) {
+    const condition = { item: fruit, inside: 'bowl' };
+    const before = await walk([fixtureTurn('take ' + fruit, op('take', fruit))], a);
+    assert.equal(holds(a, before, condition), false);
+    const mixed = (await play(a, before, 'put ' + fruit + ' in bowl', operations(op('put', 'bowl', { parameters: { item: fruit } })))).state;
+    assert.equal(holds(a, mixed, condition), true);
+    mixed.positions[fruit] = { kind: 'held' };
+    assert.equal(holds(a, mixed, condition), false);
+  }
 });
 
-test('a malformed storage declaration takes precedence over its dependent objective', () => {
-  for (const effect of [undefined, null, {}, { type: 'staore' }]) {
+test('route blockers reject event costs and legacy storage predicates', () => {
+  const a = structuredClone(ferry);
+  Object.assign(a.locations[0].routes[0].blockers![0], { failureEvent: 'A bell rings.' });
+  assert.throws(() => initialState(a), /routes\.east\.blockers\[0\]\.failureEvent:/);
+
+  for (const predicate of ['stored', 'notStored']) {
+    const obsolete = structuredClone(ferry);
+    Object.assign(obsolete.locations[0].routes[0].blockers![0], { if: { [predicate]: 'pay' } });
+    assert.throws(() => initialState(obsolete), /routes\.east\.blockers\[0\]\.if/);
+  }
+});
+
+test('a malformed transfer declaration takes precedence over its dependent objective', () => {
+  for (const effect of [null, {}, { type: 'store', item: 'pear' }, { type: 'moveObject', objectId: 'parameters.item' }]) {
     const a = structuredClone(ferry);
-    Object.assign(a.interactions[0], { effect });
+    const pay = a.interactions.find(({ verb }) => verb === 'pay')!;
+    delete pay.effects;
+    Object.assign(pay, { effect });
     assert.throws(() => initialState(a), /interactions\.pay\.effect/);
   }
 });

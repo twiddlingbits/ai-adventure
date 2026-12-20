@@ -15,7 +15,7 @@ export const nine = [
   operations(take),
   {},
   { converse: async () => "Brass is hard on the teeth." },
-  operations(action("insert", "box", { item: "token" })),
+  operations(action("insert", "box", { parameters: { item: "token" } })),
   operations(ring),
   { converse: async ({ briefing }) => briefing.objects.find((o) => o.id === "tram").status },
   operations(ring),

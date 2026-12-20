@@ -46,6 +46,16 @@ function unlistedReference(args: Record<string, unknown>, scene: Briefing, field
       return unknown(key === "targetId" ? key : "other");
   }
   if (typeof args.item === "string" && !object(args.item)) return unknown("item");
+  // Check every public object role before reporting any correctable field.
+  // The action or target can itself be wrong, including in a later option.
+  if (args.parameters && typeof args.parameters === "object" && !Array.isArray(args.parameters)) {
+    for (const [name, value] of Object.entries(args.parameters)) {
+      if (typeof value !== "string" || object(value)) continue;
+      const role = scene.actions.find(a => Object.hasOwn(a.parameters ?? {}, name))?.parameters?.[name];
+      // A misplaced item can still be a guessed ID when no transfer is offered.
+      if (role?.type === "object" || (!role && name === "item")) return unknown("parameters");
+    }
+  }
   if (typeof args.destination === "string" && !["here", "unknown"].includes(args.destination) &&
       !object(args.destination)) return unknown("destination");
 }
@@ -80,7 +90,7 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
             expected: "absent", received: kind(args[key]) };
       }
     }
-    if (Object.hasOwn(args, "item") && action?.argument !== "item") {
+    if (Object.hasOwn(args, "item")) {
       const expected = action?.parameters ? "parameters" : "absent";
       return { reason: "unexpected_argument", field: field + ".item", expected, received: kind(args.item) };
     }
@@ -132,7 +142,9 @@ export function correctionFor({ reason, field, expected, received }: Detail,
     case "unexpected_target": return `Omit ${field} for this verb.`;
     case "missing": return `Supply the required field ${field}.`;
     case "wrong_type": return `Use type ${expected} for ${field}.`;
-    case "invalid_parameter": return `Check the ${expected} value in ${field} against the parameter rules for this verb and target. Never guess.`;
+    case "invalid_parameter":
+      if (expected === "object") return `Use a current object ID string in ${field} for this verb and target. Never guess.`;
+      return `Check the ${expected} value in ${field} against the parameter rules for this verb and target. Never guess.`;
     case "unknown_field": return "Remove undeclared fields. Use only the supplied tool parameters.";
     case "wrong_target_kind":
       if (received !== "unavailable") return `Use a listed ${expected} ID for ${field} if the player's target matches.`;

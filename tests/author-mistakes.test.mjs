@@ -13,7 +13,7 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 22;
+  story.formatVersion = 23;
   story.gmVoice = story.voice;
   delete story.voice;
   const { start, when, won } = story.objectives;
@@ -23,6 +23,12 @@ function translated(name) {
   hive.properties = { ...hive.properties, knockCount: { initial: 0, threshold: story.counters[0].limit } };
   delete story.counters;
   for (const object of story.objects) {
+    const deposit = story.interactions.find(i => i.target === object.id && i.effect.type === "store");
+    if (deposit) {
+      object.container = {
+        access: "depositOnly", capacity: 1, accepts: [deposit.effect.item], onSuccess: deposit.effect.success,
+      };
+    }
     if (object.initialDescription) {
       object.descriptions = [{ ...(object.portable && object.startingLocation && { if: { unmoved: object.id } }),
         text: object.initialDescription }];
@@ -35,6 +41,7 @@ function translated(name) {
     delete object.clue;
     delete object.fact;
   }
+  story.interactions = story.interactions.filter(i => i.effect.type !== "store");
   story.interactions = story.interactions.map(({id: verb, target: targetId, label, meaning, effect, ...rest}) => {
     if (effect.type === "finish") {
       story.endings = [{ outcome: "win", after: verb, text: effect.ending }];
@@ -53,6 +60,9 @@ function translated(name) {
     } else if (effect && "success" in effect) {
       rest.onSuccess = effect.success;
       delete effect.success;
+    }
+    if (effect?.type === "remove") {
+      effect = { type: "moveObject", objectId: effect.item, from: { inside: targetId }, to: "inventory" };
     }
     return { verb, targetId, ...rest, gmActionMeaning: meaning, effect };
   });
@@ -98,8 +108,8 @@ test("pickup rules reject a failure event that only interaction prerequisites ca
 
 test("removing a mistyped object names the offending ID before checking storage", () => {
   const story = translated("m08-not-portable.fixed");
-  story.interactions.find(i => i.effect?.type === "remove").effect.item = "swram";
-  assert.throws(() => initialState(story), /effect\.item: unknown object ID "swram"/);
+  story.interactions.find(i => i.verb === "empty-box").effect.objectId = "swram";
+  assert.throws(() => initialState(story), /effect\.objectId: unknown object ID "swram"/);
 });
 
 test("an inside condition distinguishes a fixed item, a misspelled item and a missing container", () => {

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 22,
+  "formatVersion": 23,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -295,6 +295,12 @@
     },
     {
       "id": "straw-hive",
+      "container": {
+        "access": "depositOnly",
+        "capacity": 1,
+        "accepts": ["swarm"],
+        "onSuccess": "The bees pour through the straw doorway like dark water going home."
+      },
       "properties": {"knockCount": {"initial": 0, "threshold": 3}},
       "name": "Straw hive",
       "aliases": [
@@ -322,6 +328,12 @@
     },
     {
       "id": "painted-hive",
+      "container": {
+        "access": "depositOnly",
+        "capacity": 1,
+        "accepts": ["swarm"],
+        "onSuccess": "The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced."
+      },
       "name": "Painted hive",
       "aliases": [
         "hive",
@@ -583,38 +595,6 @@
       "onSuccess": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
     },
     {
-      "verb": "put",
-      "targetId": "straw-hive",
-      "aliases": [
-        "straw hive",
-        "old hive"
-      ],
-      "gmActionMeaning": "Tip the carried swarm into the old straw hive.",
-      "effect": {
-        "type": "store",
-        "item": "swarm",
-        "missing": "You have no bees to give it.",
-        "rejected": "The straw hive is for bees and nothing else."
-      },
-      "onSuccess": "The bees pour through the straw doorway like dark water going home."
-    },
-    {
-      "verb": "put",
-      "targetId": "painted-hive",
-      "aliases": [
-        "painted hive",
-        "new hive"
-      ],
-      "gmActionMeaning": "Tip the carried swarm into the new painted hive.",
-      "effect": {
-        "type": "store",
-        "item": "swarm",
-        "missing": "You have no bees to give it.",
-        "rejected": "The painted hive is for bees and nothing else."
-      },
-      "onSuccess": "The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced."
-    },
-    {
       "verb": "empty-box",
       "targetId": "painted-hive",
       "aliases": [
@@ -635,8 +615,10 @@
         }
       ],
       "effect": {
-        "type": "remove",
-        "item": "swarm"
+        "type": "moveObject",
+        "objectId": "swarm",
+        "from": {"inside": "painted-hive"},
+        "to": "inventory"
       },
       "onSuccess": "You lift the painted hive and shake. The cluster drops back into the basket, grumbling but whole."
     },

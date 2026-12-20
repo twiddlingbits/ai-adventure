@@ -6,7 +6,7 @@ import { normalizeAnswer, suppliedAnswer } from './answers.ts';
 export function publicParameters(action: Interaction) {
   const definitions = parametersFor(action);
   if (!definitions) return;
-  return Object.fromEntries(Object.entries(definitions).map(([key, { missing, match, ...publicFields }]) =>
+  return Object.fromEntries(Object.entries(definitions).map(([key, { missing, match, inferFromInventory, ...publicFields }]) =>
     [key, structuredClone(publicFields)]));
 }
 

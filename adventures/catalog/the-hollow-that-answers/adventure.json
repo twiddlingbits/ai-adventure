@@ -1,5 +1,5 @@
 {
-  "formatVersion": 22,
+  "formatVersion": 23,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -969,7 +969,7 @@
       ],
       "effects": [
         {"type":"set","property":"open","value":true},
-        {"type":"move","objectId":"stonewings","to":"roost"}
+        {"type":"moveObject","objectId":"stonewings","to":{"location":"roost"}}
       ],
       "onSuccess": "The slab answers in tune. The iron claws fold away and the sunstone shines free. You hear the stonewings settling in the roost."
     },
@@ -1123,9 +1123,9 @@
         }
       ],
       "effect": {
-        "type": "move",
+        "type": "moveObject",
         "objectId": "stonewings",
-        "to": "pool"
+        "to": {"location": "pool"}
       },
       "onSuccess": "One pebble clatters down the tunnel. The stonewings rush after it toward the pool. You still have a handful."
     },
@@ -1147,9 +1147,9 @@
       ],
       "gmActionMeaning": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
       "effect": {
-        "type": "move",
+        "type": "moveObject",
         "objectId": "stonewings",
-        "to": "pool"
+        "to": {"location": "pool"}
       },
       "onSuccess": "The sound echoes louder from the pool than from the tunnel mouth. The stonewings fly south toward the louder sound."
     },

@@ -67,17 +67,17 @@ test("only the intended discovery and placement are referenced", () => {
   assert.deepEqual(gate.state.clues, ["action:listen@gate"]);
   assert.ok(resolveProposal(a, gate.state, action("listen", "chest")).state.won);
   const story = structuredClone(bees);
-  story.endings.unshift({ outcome: "win", if: { stored: "put@straw-hive" }, text: "Home." });
-  assert.equal(references(story, "put").matches.length, 2);
+  story.endings.unshift({ outcome: "win", if: { item: "swarm", inside: "straw-hive" }, text: "Home." });
+  assert.throws(() => references(story, "put"), /Unknown ID/);
   for (const hive of ["straw-hive", "painted-hive"]) {
     const state = initialState(story);
     state.location = "yard";
     state.positions.swarm = { kind: "held" };
-    const placed = resolveProposal(story, state, action("put", hive, { item: "swarm" }));
+    const placed = resolveProposal(story, state, action("put", hive, { parameters: { item: "swarm" } }));
     assert.deepEqual(placed.state.positions.swarm, { kind: "inside", container: hive });
     assert.equal(placed.state.won, hive === "straw-hive");
-    const [ref] = references(story, "put@" + hive).matches;
-    assert.equal(ref.references.includes("endings[0].if.stored"), hive === "straw-hive");
+    const [ref] = references(story, hive).matches;
+    assert.equal(ref.references.includes("endings[0].if.inside"), hive === "straw-hive");
   }
 });
 
@@ -126,6 +126,6 @@ test("a private rule and an unsupported pairing give the same public refusal", a
     effect: { type: "discover", text: "Posted." } });
   const absent = await attempt();
   a.interactions.push({ verb: "post", targetId: "gate", gmActionMeaning: "Post the gem.",
-    effect: { type: "store", item: "gem", missing: "No gem.", rejected: "Only gems." }, onSuccess: "Done." });
+    effect: { type: "moveObject", objectId: "gem", to: "consumed" }, onSuccess: "Done." });
   assert.deepEqual(await attempt(), absent);
 });

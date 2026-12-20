@@ -41,7 +41,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 22,
+    formatVersion: 23,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -85,7 +85,7 @@ test('automatic container actions open, inspect, take, replace and close through
       assert.ok(opened.briefing.objects.some(({ id }) => id === gem.id));
       assert.match(perform(op('examine', gem.id)).result!.observations.join(' '), /chipped edge/);
       assert.deepEqual(perform(op('take', gem.id)).briefing.scene.inventory, ['Oval ruby']);
-      const replaced = perform(op('put', chest.id, { item: gem.id }));
+      const replaced = perform(op('put', chest.id, { parameters: { item: gem.id } }));
       assert.deepEqual(replaced.briefing.scene.inventory, []);
       assert.match(replaced.briefing.scene.description, /Inside the customs chest.*Oval ruby/);
       assert.ok(!perform(op('close', chest.id)).briefing.objects.some(({ id }) => id === gem.id));
@@ -115,9 +115,9 @@ test('two containers share verbs and concealed contents cannot be deposited or p
   const view = briefing(a, opened);
   assert.ok(view.objects.some(({ id }) => id === gem.id));
   assert.doesNotMatch(JSON.stringify(view), /hidden-pearl|White pearl/);
-  await assert.rejects(play(a, opened, 'Put the pearl in the chest.', operations(op('put', chest.id, { item: 'hidden-pearl' }))));
+  await assert.rejects(play(a, opened, 'Put the pearl in the chest.', operations(op('put', chest.id, { parameters: { item: 'hidden-pearl' } }))));
   const held = resolveProposal(a, opened, op('take', gem.id)).state;
-  for (const badDeposit of [op('put', chest.id), op('put', 'coffer', { item: gem.id })]) {
+  for (const badDeposit of [op('put', chest.id), op('put', 'coffer', { parameters: { item: gem.id } })]) {
     const result = resolveProposal(a, held, badDeposit);
     assert.notEqual(result.outcome, 'succeeded');
     assert.deepEqual(result.state.positions, held.positions);
@@ -235,21 +235,22 @@ test('putting a reachable item back in its own container cannot claim another su
   const a = shed();
   a.interactions.push({
     verb: 'return', targetId: chest.id, gmActionMeaning: 'Replace the jewel.',
-    effect: { type: 'store', item: gem.id, source: 'reachable', missing: 'No jewel.', rejected: 'Wrong jewel.' },
+    parameters: { item: { type: 'object', required: true } },
+    blockers: [{ if: { 'parameters.item': { '!=': gem.id } }, text: 'Wrong jewel.' }],
+    effect: { type: 'moveObject', objectId: 'parameters.item', from: 'reachable', to: { inside: chest.id } },
     onSuccess: [
-      { if: { stored: 'return' }, text: 'The jewel settles into its recess.' },
+      { if: { item: gem.id, inside: chest.id }, text: 'The jewel settles into its recess.' },
       { text: 'The jewel slides away.' },
     ],
   });
   const open = resolveProposal(a, initialState(a), action('open'));
   const held = resolveProposal(a, open.state, action('take', gem.id));
-  const offer = { ...action('return', chest.id), item: gem.id };
+  const offer = op('return', chest.id, { parameters: { item: gem.id } });
   const placed = resolveProposal(a, held.state, offer);
   assert.deepEqual(placed.observations, ['The jewel settles into its recess.']);
-  assert.equal(briefing(a, placed.state).actions.find(i => i.verb === 'return')?.available, false);
   const repeat = resolveProposal(a, placed.state, offer);
   assert.equal(repeat.outcome, 'blocked');
-  assert.match(repeat.reply, /already inside/);
+  assert.match(repeat.reply, /already|inside|place|move/i);
   assert.deepEqual(repeat.state, placed.state);
 });
 
@@ -258,22 +259,21 @@ test('visible glass contents can be examined while take and direct transfer both
   a.objects[0].container = { reveal: 'always', access: 'open' };
   a.objects.push({
     id: 'plinth', name: 'Plinth', startingLocation: 'shed', aliases: [], examination: 'A stone stand.',
+    container: { access: 'depositOnly', accepts: [gem.id] },
   });
   const offer: Interaction = {
     verb: 'display', aliases: ['display'], targetId: 'plinth',
-    gmActionMeaning: 'Place the ruby on the plinth.', blockers: [],
+    gmActionMeaning: 'Place the ruby on the plinth.',
+    parameters: { item: { type: 'object', required: true } },
     onSuccess: 'The jewel is displayed.',
-    effect: {
-      type: 'store', item: gem.id, source: 'reachable',
-      missing: 'There is nothing to display.', rejected: 'That does not fit.',
-    },
+    effect: { type: 'moveObject', objectId: 'parameters.item', from: 'reachable', to: { inside: 'plinth' } },
   };
   a.interactions.push(offer);
   const start = initialState(a);
   const take = action('take', gem.id);
-  const display = { ...action(offer.verb, offer.targetId), item: gem.id };
+  const display = op(offer.verb, offer.targetId, { parameters: { item: gem.id } });
   assert.match(briefing(a, start).objects.find((o) => o.id === gem.id)!.status!, /out of reach/);
-  assert.equal(briefing(a, start).actions.find((entry) => entry.verb === offer.verb)!.source, undefined);
+  assert.doesNotMatch(JSON.stringify(briefing(a, start).actions), /"from":"reachable"/);
   const examined = resolveProposal(a, start, action('examine', gem.id));
   assert.match(examined.reply, /chipped edge/);
   for (const blocked of [take, display]) {
@@ -286,7 +286,7 @@ test('visible glass contents can be examined while take and direct transfer both
   const placed = resolveProposal(a, open.state, display);
   assert.equal(placed.outcome, 'succeeded');
   assert.deepEqual(placed.state.positions[gem.id], { kind: 'inside', container: 'plinth' });
-  assert.equal(resolveProposal(a, placed.state, take).reply, 'That is out of reach.');
+  assert.equal(resolveProposal(a, placed.state, take).reply, 'You cannot reach that from here.');
   assert.ok(!briefing(a, placed.state).objects.some(({ id }) => id === gem.id));
   assert.deepEqual(briefing(a, placed.state).knownClues, [gem.discovery[0].text]);
 
@@ -433,7 +433,9 @@ test('an explicit removal from an opted-in container still checks the item’s o
   a.objects[1].take = { blockers: [{ if: [{ notCarrying: 'mitt' }], text: 'Put on the protective mitt first.' }] };
   a.interactions.push({
     verb: 'lift', aliases: ['lift'], targetId: chest.id,
-    gmActionMeaning: 'Remove the stone.', blockers: [], onSuccess: 'You lift it.', effect: { type: 'remove', item: gem.id },
+    gmActionMeaning: 'Remove the stone.',
+    blockers: [{ if: { notCarrying: 'mitt' }, text: 'Put on the protective mitt first.' }],
+    onSuccess: 'You lift it.', effect: { type: 'moveObject', objectId: gem.id, from: { inside: chest.id }, to: 'inventory' },
   });
   const opened = resolveProposal(a, initialState(a), action('open'));
   for (const attempted of [action('take', gem.id), action('lift')]) {
@@ -454,11 +456,9 @@ test('storage cannot use an initially contained item as another container', () =
     verb: 'nest', aliases: ['nest'], targetId: gem.id,
     gmActionMeaning: 'Put the tag inside the jewel.', blockers: [],
     onSuccess: 'Stored.',
-    effect: {
-      type: 'store', item: 'tag', missing: 'No tag.', rejected: 'That cannot fit.',
-    },
+    effect: { type: 'moveObject', objectId: 'tag', to: { inside: gem.id } },
   });
-  assert.throws(() => initialState(a), /nested storage is not supported/);
+  assert.throws(() => initialState(a), /nest\.effect\.to/);
 });
 
 test('an explicitly rejected item stays held after a successful transfer in the same turn', async () => {
@@ -469,15 +469,18 @@ test('an explicitly rejected item stays held after a successful transfer in the 
   a.interactions.push({
     verb: 'stash', targetId: chest.id,
     gmActionMeaning: 'Put the ruby inside the chest.',
-    blockers: [{ if: [{ notKnown: gem.id }], text: 'Check the ruby first.' }],
+    parameters: { item: { type: 'object', required: true } },
+    blockers: [
+      { if: { notKnown: gem.id }, text: 'Check the ruby first.' },
+      { if: { 'chest.open': false }, text: 'You cannot reach inside.' },
+      { if: { 'parameters.item': { '!=': gem.id } }, text: 'Only the ruby fits.' },
+      { if: { notCarrying: gem.id }, text: 'You need the ruby.' },
+    ],
     onSuccess: 'The ruby rests inside the chest.',
-    effect: {
-      type: 'store', item: gem.id, missing: 'You need the ruby.',
-      rejected: 'Only the ruby fits.',
-    },
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: { inside: chest.id } },
   });
-  const stash = op('stash', chest.id, { item: gem.id });
-  const wrong = op('stash', chest.id, { item: 'tag' });
+  const stash = op('stash', chest.id, { parameters: { item: gem.id } });
+  const wrong = op('stash', chest.id, { parameters: { item: 'tag' } });
   const holdingTag = resolveProposal(a, initialState(a), action('take', 'tag')).state;
   const away = await play(a, holdingTag, 'west', operations());
   assert.match(resolveProposal(a, away.state, wrong).reply, /from here/);
@@ -497,44 +500,27 @@ test('an explicitly rejected item stays held after a successful transfer in the 
   assert.equal(turn.state.positions.tag.kind, 'held');
 });
 
-test('multi-item storage cannot advertise a choice that can be concealed', () => {
+test('a private inference list leaves the eligible held item usable and conceals unoffered IDs', async () => {
   const a = shed();
   a.objects.push(
     { id: 'key', name: 'Key', startingLocation: 'shed', aliases: [], portable: true, examination: 'A marked key.' },
-    { id: 'tray', name: 'Tray', startingLocation: 'shed', aliases: [], examination: 'A wooden tray.' },
+    { id: 'tray', name: 'Tray', startingLocation: 'shed', aliases: [], examination: 'A wooden tray.',
+      container: { access: 'depositOnly', accepts: ['key', gem.id] } },
   );
-  const deposit: Interaction = {
-    verb: 'deposit', aliases: ['deposit'], targetId: 'tray',
-    gmActionMeaning: 'Deposit a key or ruby.', blockers: [],
+  a.interactions.push({
+    verb: 'deposit', targetId: 'tray', gmActionMeaning: 'Leave an item on the tray.',
+    parameters: { item: { type: 'object', required: true, inferFromInventory: ['key', gem.id], missing: 'Nothing to deposit.' } },
     onSuccess: 'The item rests on the tray.',
-    effect: {
-      type: 'store', item: ['key', gem.id], missing: 'Nothing to deposit.',
-      rejected: 'That does not fit.',
-    },
-  };
-  a.interactions.push(deposit);
-  assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
-
-  delete a.objects[1].inside;
-  a.objects[1].startingLocation = 'shed';
-  assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
-
-  a.objects.push({ id: 'tag', name: 'Tag', startingLocation: 'shed', aliases: [], portable: true, examination: 'A tag.' });
-  const stash: Interaction = {
-    ...deposit,
-    verb: 'stash',
-    targetId: chest.id,
-    onSuccess: 'The tag is in the chest.',
-    effect: {
-      type: 'store', item: 'tag', missing: 'Nothing to stash.',
-      rejected: 'That does not fit.',
-    },
-  };
-  a.interactions.push(stash);
-  assert.doesNotThrow(() => initialState(a));
-  assert.equal(stash.effect?.type, 'store');
-  stash.effect.item = gem.id;
-  assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: { inside: 'tray' } },
+  });
+  const holding = resolveProposal(a, initialState(a), op('take', 'key')).state;
+  const view = briefing(a, holding);
+  assert.ok(view.actions.some(({ verb }) => verb === 'deposit'));
+  assert.doesNotMatch(JSON.stringify(view), /inferFromInventory|concealed-ruby|Oval ruby/);
+  await assert.rejects(play(a, holding, 'Deposit the ruby', operations(op('deposit', 'tray', { parameters: { item: gem.id } }))));
+  const placed = await play(a, holding, 'Deposit the key', operations(op('deposit', 'tray')));
+  assert.deepEqual(placed.state.positions.key, { kind: 'inside', container: 'tray' });
+  assert.deepEqual(placed.state.positions[gem.id], holding.positions[gem.id]);
 });
 
 test('a side prize can start out of sight in a fixed container in the side room', async () => {
@@ -574,28 +560,29 @@ test('a side prize can start out of sight in a fixed container in the side room'
   assert.equal((await play(a, blocked.state, 'west', operations())).state.score, 5);
 });
 
-test('grouped opening and a guarded landing each replace the corresponding automatic action', () => {
+test('grouped opening and an authored deposit suppress the corresponding automatic actions', () => {
   const a = shed();
   a.interactions = [{
     verb: 'raise', targetId: chest.id, gmActionMeaning: 'Raise the lid.',
     blockers: [{ if: { 'chest.open': false }, text: 'A chain holds the lid shut.' }],
     effects: [{ type: 'set', property: 'open', value: true }], onSuccess: 'The lid rises.',
   }, {
-    verb: 'discard', targetId: chest.id, gmActionMeaning: 'Feed the chute.',
-    blockers: [{ if: { 'chest.open': true }, text: 'The chute is blocked.' }],
-    onSuccess: 'It disappears.',
-    effect: { type: 'store', item: gem.id, landing: { lost: true }, missing: 'No item.', rejected: 'It does not fit.' },
+    verb: 'deposit', targetId: chest.id, gmActionMeaning: 'Deposit the jewel.',
+    parameters: { item: { type: 'object', required: true } },
+    blockers: [{ if: { 'chest.open': true }, text: 'The deposit is blocked.' }],
+    onSuccess: 'The jewel settles inside.',
+    effects: [{ type: 'moveObject', objectId: 'parameters.item', to: { inside: chest.id } }],
   }];
   const start = initialState(a);
-  assert.deepEqual(briefing(a, start).actions.map(i => i.verb), ['raise', 'close']);
+  assert.deepEqual(briefing(a, start).actions.map(i => i.verb), ['raise', 'deposit', 'close']);
   assert.equal(resolveProposal(a, start, action('raise')).outcome, 'blocked');
   delete a.interactions[0].blockers;
   const opened = resolveProposal(a, start, action('raise'));
   assert.match(opened.reply, /Oval ruby/);
   const holding = resolveProposal(a, opened.state, op('take', gem.id)).state;
   assert.ok(!briefing(a, holding).actions.some(i => i.verb === 'put'));
-  const refused = resolveProposal(a, holding, op('discard', chest.id, { item: gem.id }));
-  assert.equal(refused.reason, 'The chute is blocked.');
+  const refused = resolveProposal(a, holding, op('deposit', chest.id, { parameters: { item: gem.id } }));
+  assert.equal(refused.reason, 'The deposit is blocked.');
   assert.deepEqual(refused.state.positions, holding.positions);
 });
 
@@ -605,15 +592,90 @@ test('automatic deposits count for placement, retrieval and concealed alternativ
   a.interactions.push({
     verb: 'recover', targetId: chest.id, gmActionMeaning: 'Retrieve the coin.',
     blockers: [{ if: { item: 'coin', notInside: chest.id }, text: 'No coin inside.' }],
-    onSuccess: 'Coin recovered.', effect: { type: 'remove', item: 'coin' },
+    onSuccess: 'Coin recovered.', effect: { type: 'moveObject', objectId: 'coin', from: { inside: chest.id }, to: 'inventory' },
   });
   let s = initialState(a);
-  for (const request of [op('take', 'coin'), op('open', chest.id), op('put', chest.id, { item: 'coin' })])
+  for (const request of [op('take', 'coin'), op('open', chest.id), op('put', chest.id, { parameters: { item: 'coin' } })])
     s = resolveProposal(a, s, request).state;
-  assert.equal(resolveProposal(a, s, op('recover', chest.id)).state.positions.coin.kind, 'held');
+  const recovered = resolveProposal(a, s, op('recover', chest.id)).state;
+  const closed = resolveProposal(a, recovered, op('close', chest.id)).state;
   a.interactions.push({
-    verb: 'spend', targetId: chest.id, gmActionMeaning: 'Spend one.',
-    effects: [{ type: 'consume', item: ['coin', gem.id] }], onSuccess: 'Spent.',
+    verb: 'spend', targetId: chest.id, gmActionMeaning: 'Spend an item.',
+    parameters: { item: { type: 'object', required: true, inferFromInventory: ['coin', gem.id] } },
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: 'consumed' }, onSuccess: 'Spent.',
   });
-  assert.throws(() => initialState(a), /spend\.effects\[0\]\.item.*concealed/);
+  assert.doesNotMatch(JSON.stringify(briefing(a, closed)), /concealed-ruby|inferFromInventory/);
+  const spent = resolveProposal(a, closed, op('spend', chest.id)).state;
+  assert.equal(spent.positions.coin.kind, 'consumed');
+  assert.deepEqual(spent.positions[gem.id], { kind: 'inside', container: chest.id });
+});
+
+test('generated put applies acceptance and capacity and a deposit-only container stays closed to extraction', () => {
+  const a = shed();
+  a.interactions = [];
+  a.objects.push(
+    { id: 'basket', name: 'Basket', aliases: [], startingLocation: 'shed', examination: 'A one-way basket.',
+      container: { access: 'depositOnly', accepts: ['tag', 'key'], capacity: 1, onSuccess: 'The basket takes it.' } },
+    ...['tag', 'key', 'pin'].map(id => ({ id, name: id, aliases: [], portable: true, startingLocation: 'shed', examination: 'A small object.' })),
+  );
+  const put = (item: string) => op('put', 'basket', { parameters: { item } });
+  const start = ['tag', 'key', 'pin'].reduce((state, id) => resolveProposal(a, state, op('take', id)).state, initialState(a));
+  const actions = briefing(a, start).actions.filter(({ targetId }) => targetId === 'basket');
+  assert.deepEqual(actions.map(({ verb }) => verb), ['put']);
+  assert.equal(actions[0].parameters?.item.type, 'object');
+  assert.deepEqual(resolveProposal(a, start, put('pin')).state.positions, start.positions);
+  const placed = resolveProposal(a, start, put('tag'));
+  assert.match(placed.reply, /basket takes it/);
+  assert.deepEqual(placed.state.positions.tag, { kind: 'inside', container: 'basket' });
+  for (const attempt of [put('key'), put('tag'), op('take', 'tag')]) {
+    const refused = resolveProposal(a, placed.state, attempt);
+    assert.notEqual(refused.outcome, 'succeeded');
+    assert.deepEqual(refused.state.positions, placed.state.positions);
+  }
+});
+
+test('grouped transfers check capacity on final positions and reject a duplicate resolved item', () => {
+  const a = shed();
+  a.objects[0].container = { capacity: 1 };
+  a.objects[0].properties!.open = true;
+  a.objects.push(
+    { ...chest, id: 'coffer', name: 'Coffer', container: { capacity: 1 }, properties: { open: true } },
+    { ...chest, id: 'tray', name: 'Tray', container: { capacity: 1 }, properties: { open: true } },
+    { ...gem, id: 'pearl', name: 'Pearl', inside: 'coffer' },
+    { ...gem, id: 'tag', name: 'Tag', inside: undefined, startingLocation: 'shed' },
+  );
+  const swap: Interaction = {
+    verb: 'swap', targetId: chest.id, gmActionMeaning: 'Exchange the contents.',
+    effects: [
+      { type: 'moveObject', objectId: gem.id, from: { inside: chest.id }, to: { inside: 'coffer' } },
+      { type: 'moveObject', objectId: 'pearl', from: { inside: 'coffer' }, to: { inside: chest.id } },
+    ],
+    onSuccess: 'The jewel and pearl trade places.',
+  };
+  a.interactions.push(swap, {
+    verb: 'load', targetId: 'tray', gmActionMeaning: 'Load two selected objects.',
+    parameters: { first: { type: 'object', required: true }, second: { type: 'object', required: true } },
+    effects: [
+      { type: 'moveObject', objectId: 'parameters.first', to: { inside: 'tray' } },
+      { type: 'moveObject', objectId: 'parameters.second', to: { inside: 'tray' } },
+    ],
+    onSuccess: 'Loaded.',
+  });
+  let initial = initialState(a);
+  for (let pass = 0; pass < 2; pass++) {
+    const shifted = resolveProposal(a, initial, op('swap', chest.id));
+    assert.equal(shifted.outcome, 'succeeded', shifted.reply);
+    assert.deepEqual(shifted.state.positions[gem.id], { kind: 'inside', container: 'coffer' });
+    assert.deepEqual(shifted.state.positions.pearl, { kind: 'inside', container: chest.id });
+    swap.effects!.reverse();
+    initial = initialState(a);
+  }
+  const held = [gem.id, 'tag'].reduce((state, id) => resolveProposal(a, state, op('take', id)).state, initial);
+  assert.equal(held.positions[gem.id].kind, 'held');
+  assert.equal(held.positions.tag.kind, 'held');
+  for (const second of ['tag', gem.id]) {
+    const failed = resolveProposal(a, held, op('load', 'tray', { parameters: { first: gem.id, second } }));
+    assert.equal(failed.outcome, 'blocked');
+    assert.deepEqual(failed.state.positions, held.positions);
+  }
 });

@@ -13,8 +13,8 @@ function ready(story) {
   state.positions.swarm = {kind:'held'};
   return state;
 }
-const straw = action('put','straw-hive',{item:'swarm'});
-const painted = action('put','painted-hive',{item:'swarm'});
+const straw = action('put','straw-hive',{parameters:{item:'swarm'}});
+const painted = action('put','painted-hive',{parameters:{item:'swarm'}});
 
 test('hive choices stay distinct and a numbered answer uses one narration request', async () => {
   for (const reverse of [false,true]) {

@@ -5,29 +5,45 @@ import { caught, discoveryKey, interactionRef, readCondition, validateAdventure 
 const fields = {
   parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location",
   objectId: "object", attempt: "interaction", after: "interaction",
-  targetId: "object", inside: "object", item: "object", about: "object",
+  targetId: "object", inside: "object", accepts: "object", about: "object",
 };
 const tests = {
-  at: "location", stored: "interaction", known: "discovery",
+  at: "location", known: "discovery",
   unmoved: "object", reachable: "object", property: "property", carrying: "object", lost: "object", inside: "object",
 };
 
 // Only ID-bearing slots form edges. Never scan the contents of public prose.
-function scan(value, path, link, condition = false) {
+function scan(value, path, link, condition = false, parameters = value.parameters) {
   if (condition) {
     if (value.anyOf) {
-      value.anyOf.forEach((test, index) => scan(test, path + ".anyOf[" + index + "]", link, true));
+      value.anyOf.forEach((test, index) => scan(test, path + ".anyOf[" + index + "]", link, true, parameters));
       return;
     }
     const { kind, field, item, id } = readCondition(value);
-    if (kind === "property" && id.startsWith("parameters.")) return;
+    if (kind === "property" && id.startsWith("parameters.")) {
+      if (parameters?.[id.slice("parameters.".length)]?.type === "object") {
+        const part = path + "[" + JSON.stringify(field) + "]";
+        const v = value[field];
+        if (typeof v === "string") link("object", v, part);
+        else for (const [op, ref] of Object.entries(v)) {
+          if (Array.isArray(ref)) ref.forEach((key, i) => link("object", key, part + "." + op + "[" + i + "]"));
+          else link("object", ref, part + "." + op);
+        }
+      }
+      return;
+    }
     if (item) link("object", item, path + ".item");
     const suffix = kind === "property" ? "[" + JSON.stringify(field) + "]" : "." + field;
     link(tests[kind], id, path + suffix);
     return;
   }
   for (const [key, child] of Object.entries(value)) {
-    if (key === "properties" || key === "parameters") continue;
+    if (key === "parameters") {
+      for (const [role, input] of Object.entries(child))
+        input.inferFromInventory?.forEach((id, i) => link("object", id, path + ".parameters." + role + ".inferFromInventory[" + i + "]"));
+    }
+    if (key === "properties" || key === "parameters" || (key === "objectId" && child.startsWith("parameters.")) ||
+        (key === "to" && value.type === "moveObject" && typeof child === "string")) continue;
     if (key === "property" && /\.(?:onEnter|blockers)\[\d+\]\.effect$/.test(path))
       link("property", child, path + ".property");
     const field = path ? path + "." + key : key;
@@ -36,7 +52,7 @@ function scan(value, path, link, condition = false) {
       if (kind && typeof entry === "string") {
         if (key !== "after" || entry !== caught) link(kind, entry, here);
       } else if (typeof entry === "object") {
-        scan(entry, here, link, ["if", "visibleIf", "revealIf", "completedIf", "givesLightIf", "noisy"].includes(key));
+        scan(entry, here, link, ["if", "visibleIf", "revealIf", "completedIf", "givesLightIf", "noisy"].includes(key), parameters);
       }
     };
     if (Array.isArray(child)) child.forEach((entry, i) => each(entry, field + "[" + i + "]"));

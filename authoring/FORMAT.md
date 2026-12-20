@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 22 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 23 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":22, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":23, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `gmVoice` | Required text | The Game Master uses it throughout play. | `"gmVoice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -90,7 +90,7 @@ The engine checks for discoveries at the start and after each action, including 
 | `properties`, `onPropertyChange` | Optional property map and reactions | A location can own Boolean or integer facts and react to their changes, using the same declarations and reaction rules as objects. | `"properties":{"leaking":true}` |
 | Route `id`, `to` | Required ID and destination location ID | Rules select the path from the current location and place the player at the destination. | `"id":"east", "to":"deck"` |
 | Route `label`, `aliases` | Required text and list of text | The player sees the label. The Game Master sees it and the alternate names. Include each direction and abbreviation you want to work as a shortcut. | `"label":"East onto the ferry", "aliases":["east","e","gangway"]` |
-| Route `visibleIf`, `blockers` | Optional condition or list of conditions and blocker list, both empty by default | Rules use `visibleIf` for whether the exit appears and `blockers` for whether a crossing is allowed. The player can see a blocked route and its obstacle when they try it. The Game Master can see the obstacle in light before they try. | `"visibleIf":{"known":"chart"}, "blockers":[{"if":{"notStored":"pay"},"text":"The chain bars the gangway."}]` |
+| Route `visibleIf`, `blockers` | Optional condition or list of conditions and blocker list, both empty by default | Rules use `visibleIf` for whether the exit appears and `blockers` for whether a crossing is allowed. The player can see a blocked route and its obstacle when they try it. The Game Master can see the obstacle in light before they try. | `"visibleIf":{"known":"chart"}, "blockers":[{"if":{"ferryman.paid":false},"text":"The chain bars the gangway."}]` |
 
 **Direction shortcuts depend on aliases.** A bare `east` or `e` works locally when that exact alias matches one current route and no visible object or action shares it. The route ID alone is insufficient. Matching ignores case. The six directions are north, south, east, west, up and down, plus their first letters. A phrase like “go east” goes to the Game Master. In darkness the engine can also handle a bare direction with no match, so it can explain limited visibility.
 
@@ -130,11 +130,11 @@ A position is a location with `parentLocation` naming an existing top-level loca
 
 The bench remains an examinable object in the waiting room. `move` with `targetId:"sit"` enters the position. `move` with `targetId:"stand"` leaves it. While seated, the player can also take the parent's east route, subject to its own visibility and blockers. A failed route leaves the player in place. The player sees the combined surroundings without duplicate shared objects. A parent `at` condition, hint, light, time scope or hazard applies in its positions. A child `at` condition is exact. Local fixtures, hints and routes stay private to that position. Shared dark rooms follow the usual visibility and travel rules. Encounters use the parent map.
 
-By default, dropped items retain their exact position and are reachable from the parent and its positions. The engine names the position beside the item. If you supply a fallback description, keep it true wherever the item might land. For example, “on the floor” would be misleading on the bench. You can omit the fallback and let the engine show the placement. An object initially placed in a position remains local to it. Authored `landing.location` cannot name a position. Try sitting, dropping the token, standing and recovering it. Try east directly from the bench, a blocked route, darkness, undo and restore. For another story, check that a driver's controls do not appear outside the seat.
+By default, dropped items retain their exact position and are reachable from the parent and its positions. The engine names the position beside the item. If you supply a fallback description, keep it true wherever the item might land. For example, “on the floor” would be misleading on the bench. You can omit the fallback and let the engine show the placement. An object initially placed in a position remains local to it. An authored `moveObject` location destination cannot name a position. Try sitting, dropping the token, standing and recovering it. Try east directly from the bench, a blocked route, darkness, undo and restore. For another story, check that a driver's controls do not appear outside the seat.
 
 ### A position that lasts one action
 
-A bench shares the room’s objects. A high ledge can put them out of reach. In this excerpt from One Heartbeat the player can see the coins below, use a sword already in hand and reach an eye placed at the airborne position.
+A bench shares the room’s objects. A high ledge can put them out of reach. In this excerpt from The Dragon's Small Lair the player can see the coins below, use a sword already in hand and reach an eye placed at the airborne position.
 
 ```json
 {
@@ -195,15 +195,15 @@ For example, here is the turn-start rule on the dragon’s lair.
   "onTurnStart": [{
     "if": [{"dragon.awake":true},{"at":"lair"},{"notAt":"air"},{"notAt":"path"},{"notAt":"ledge"}],
     "effect": {"type":"set","property":"player.caught","value":true},
-    "text": "A claw pins you against the hoard.",
-    "gmNarrationGuidance": "Give the player a beat of relief before the claw comes down."
+    "text": "The clatter of coins gives you away. A claw pins you against the hoard. The dragon bats you between its paws for a moment.",
+    "gmNarrationGuidance": "Let the player think they survived the fall. Draw attention to the noise that betrays them. Play the dragon’s brief game of cat and mouse with dry humor before it swallows them."
   }]
 }
 ```
 
-Declare the two Boolean properties first. The first matching rule on that location applies one property effect. Property text is optional. If present, `gmNarrationGuidance` requires text. A changed value can trigger reactions and satisfy a state ending. This spends no extra step. In One Heartbeat, a loss ending tests `{"player.caught":true}`. Try grabbing the gold in midair. The grab fails, you land, and the dragon eats you before you can act again. Undo returns you to the air.
+Declare the two Boolean properties first. The first matching rule on that location applies one property effect. Property text is optional. If present, `gmNarrationGuidance` requires text. A changed value can trigger reactions and satisfy a state ending. This spends no extra step. In The Dragon's Small Lair, a loss ending tests `{"player.caught":true}`. Try grabbing the gold in midair. The grab fails, you land, and the dragon eats you before you can act again. Undo returns you to the air.
 
-Location property rules run globally. In *One Heartbeat*, the rule above belongs to `lair`, but its explicit conditions keep the dragon from catching a player outside the lair or at its `air`, `path` and `ledge` positions. The dragon can be awake while you are beside its eye.
+Location property rules run globally. In *The Dragon's Small Lair*, the rule above belongs to `lair`, but its explicit conditions keep the dragon from catching a player outside the lair or at its `air`, `path` and `ledge` positions. The dragon can be awake while you are beside its eye.
 
 | Position when the prompt is prepared | Does the lair’s rule run? |
 | --- | --- |
@@ -345,7 +345,6 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `at` / `notAt` | The player is at / is not at the named location. A parent check includes its positions, while a position check is exact. | `{"at":"garden"}`, `{"notAt":"garden"}` |
 | `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a declared container need light, an open lid and permission to reach inside. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
-| `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction verb with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
 | Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"==":1}}` |
 | Exact change | Use `becomes` in [automatic changes](#light-and-automatic-changes) or the writing action’s `onSuccess` to check that a Boolean or number changed to this value during one step. | `{"gate.open":{"becomes":true}}` |
@@ -362,7 +361,7 @@ Use `anyOf` when either condition should give exactly the same result. In *Telli
 
 `notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{">":0}},{"bell.ringCount":{"<":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
 
-For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notStored":"pay"}`. Then follow the [format 7 migration](#endings).
+For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notCarrying":"badge"}`. Then follow the [format 7 migration](#endings).
 
 An omitted or empty route `visibleIf` imposes no restriction. [Objective tests](#objectives) must be nonempty. An omitted `givesLightIf` gives no light, while an empty list always shines. A blocker needs at least one condition. `noisy` must include a positive `carrying` condition.
 
@@ -375,10 +374,10 @@ A **detail** has required `text` for the player and optional `if`, one condition
 **Show the same fact on closer inspection.** In a location’s `details` only, optional `about` names a fixed object in that location. A lit examination of that object includes every matching line in order, alongside the object’s own status. For example, this yard detail shows up on arrival and when the player examines the hive.
 
 ```json
-{"about":"straw-hive","if":{"stored":"drape"},"text":"Black crepe hangs from the straw hive."}
+{"about":"straw-hive","if":{"straw-hive.draped":true},"text":"Black crepe hangs from the straw hive."}
 ```
 
-Here `drape` is the verb of a `store` interaction that puts the cloth on the hive. Removing the cloth makes the line disappear. The detail is public as soon as its conditions hold. Put evidence that requires a closer look in `discovery` instead. Use `status` for alternatives such as an occupied or empty hive. Both versions can use the same cloth detail.
+Declare `draped` on the hive and set it when the cloth is draped. An interaction that removes the cloth can clear it again. The detail is public as soon as its conditions hold. Put evidence that requires a closer look in `discovery` instead. Use `status` for alternatives such as an occupied or empty hive. Both versions can use the same cloth detail.
 
 The player can see a location detail without ever examining its subject. Check the scene once before and once after the change.
 
@@ -427,7 +426,7 @@ An interaction is normally offered only within reach. A unique verb can have a l
 
 An object or route keeps its `id`. An interaction is identified by the pair `verb` and `targetId`, and multiple interactions may share a verb with distinct targets. A tool call uses that pair, never a qualified reference. An explicit target cannot fall through to another interaction. If the target is omitted, the engine uses the only public match or asks the player to clarify. A blocked but public target still counts as a candidate. Selecting a candidate does not authorize a transfer, movement or penalty the player did not request. Clarification spends no step. Test both names, a numbered selection, cancellation, reversed order, a wrong target and a concealed sibling.
 
-Other rules refer to a unique verb by itself. If a verb is shared, qualify the specific interaction as `verb@targetId`, as in `"after":"put@straw-hive"`. Only a rule with a `discover` effect creates a discovery. For example, if listening at the well reveals a clue and `listen` has several targets, check `{"known":"action:listen@well"}`. The qualifier is a reference in the adventure file, not a verb sent to the tool. Use the same form where an ending, hint, discovery, first use or storage reference needs one interaction. Search references by the bare verb or the qualified form. Generated container actions are not authored event references.
+Other rules refer to a unique verb by itself. If a verb is shared, qualify the specific interaction as `verb@targetId`, as in `"after":"put@straw-hive"`. Only a rule with a `discover` effect creates a discovery. For example, if listening at the well reveals a clue and `listen` has several targets, check `{"known":"action:listen@well"}`. The qualifier is a reference in the adventure file, not a verb sent to the tool. Use the same form where an ending, hint, discovery or first use needs one interaction. Search references by the bare verb or the qualified form. Generated container actions are not authored event references.
 
 These fragments share a verb. Give each its own `gmActionMeaning` and effect.
 
@@ -439,7 +438,7 @@ These fragments share a verb. Give each its own `gmActionMeaning` and effect.
 {"verb":"open","targetId":"chest","aliases":["open"]}
 ```
 
-Keep secret targets, numbers and answers out of public aliases and meanings. Distinct public objects, items or parameters help the player choose. A `store` interaction transfers only its accepted items to the recipient. It does not make that recipient a general container.
+Keep secret targets, numbers and answers out of public aliases and meanings. Distinct public objects, items or parameters help the player choose.
 
 Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, fixed adjustments and movement. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and movement have their own sections below.
 
@@ -447,20 +446,15 @@ Each effect needs a `type` string. Every authored state-changing interaction req
 | --- | --- | --- |
 | `set` | Required `property` names a property declared on the target or an explicitly qualified player or location property. Required `value` sets a fixed Boolean or nonnegative safe integer of the matching type. An unchanged property does not produce a success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
 | `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `gmNarrationGuidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","gmNarrationGuidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
-| `store` | Required `item` is a portable object ID or a list of one to three distinct portable IDs. Required `missing` and `rejected` text explain no valid item in hand and a mismatched offering. The interaction’s `onSuccess` describes the completed transfer. Rules put the item inside the target by default. | `{"effect":{"type":"store","item":["pear","bun"],"missing":"You have no fare in hand.","rejected":"The ferryman accepts only a snack."},"onSuccess":"The ferryman loosens the chain."}` |
-| `remove` | Required `item` ID names an item the target starts with or can receive through a matching storage action. The interaction’s `onSuccess` describes taking it into hand. A declared container still applies its access and pickup checks. | `{"effect":{"type":"remove","item":"cell"},"onSuccess":"The cell is back in hand."}` |
+| `moveObject` | Required `objectId` is a fixed object ID or an object parameter such as `parameters.item`. Required `to` is an author-chosen destination. Optional `from` controls the source. | `{"type":"moveObject","objectId":"token","to":"consumed"}` |
 
 ### Move a fixture or the player
 
-A successful interaction can relocate a free-standing, nonportable fixture to an authored top-level location. It must name an explicit interaction target. Use a guard or flock with its own object ID and starting location. Containers, storage recipients and portable items cannot be moved this way.
+`moveObject` moves a portable object or a fixed fixture. Its author-chosen `to` is `{"location":"dock"}`, `{"inside":"chest"}`, `"inventory"`, `"lost"` or `"consumed"`. Fixture movement uses a location, for example `{"type":"moveObject","objectId":"guards","to":{"location":"dock"}}`. Fixed scenery can move remotely when the authored interaction allows it. A no-op fixture relocation can be harmless in a group with another change.
 
-```json
-{"type":"move","objectId":"guards","to":"dock"}
-```
+A portable object normally comes from inventory. Use `"from":"reachable"` with an object parameter for direct handling of a loose object. The Game Master supplies the target and the loose object’s ID. Ordinary pickup checks still apply. Some pickup consequences require a separate take first. For explicit recovery, `"from":{"inside":"painted-hive"}` requires the actual placement and appropriate access. A location source can similarly be written `"from":{"location":"dock"}`. The engine checks sight, reach, pickup restrictions, access, capacity and acceptance. It cannot move an object out of lost or consumed.
 
-The object has one current position. Moving it to where it already is does nothing on its own, though it can be harmless in a group that changes something else. A group cannot move the same subject twice. Use a regular `store` for a portable item. Put changing scenery on the object so it follows the fixture, and keep a hidden destination out of public text until learned.
-
-A chute or portal can send the player to a top-level location. Use `{"type":"movePlayer","to":"cellar"}` in an interaction. The destination is authored, never chosen by the model. Arrival, step rules, light, objectives, danger and endings follow the same rules as travel, but a relocation does not teach a route or a way back. Only a traversed route records the path and its identifiable reverse. A route that loops back still counts as travel without re-entering the location. Seeing an exit can mark it as seen. A move can share an atomic group with property changes or spending an item. All checks use the original state, then the engine commits once and refreshes what the Game Master can try. Test wrong targets, arrival, a repeat, blocked actions, undo and retry.
+A chute or portal can send the player to a top-level location with `{"type":"movePlayer","to":"cellar"}`. This is different from moving an object and from the built-in `move` verb for a route. Arrival, step rules, light, objectives, danger and endings follow the travel rules. Only a traversed route records the path and its identifiable reverse. Test wrong targets, arrival, a repeat, blocked actions, undo and retry.
 
 ### Conditional action results
 
@@ -489,68 +483,33 @@ End every result list with one plain `{"text":"…"}`. It means “otherwise.”
 
 ### Spending an item and recording a change
 
-Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean or integer property on the target. A group can combine compatible moves, property writes, fixed adjustments and at most one `consume`. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
+Use `effects` instead of `effect` when one action makes several changes together. Each source is checked against the original state, and capacity against the resulting positions, before any change is committed. Two effects cannot move the same object, even through different parameters. Do not mix `effect` and `effects` or write a property twice.
 
 ```json
-{"verb":"insert","targetId":"box","gmActionMeaning":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
+{"verb":"insert","targetId":"box","gmActionMeaning":"Offer an item to the slot.","parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"Name the item offered."}},"blockers":[{"if":{"box.paid":true},"text":"You already paid."},{"if":{"parameters.item":{"!=":"token"}},"text":"The slot only takes a token."}],"effects":[{"type":"moveObject","objectId":"parameters.item","to":"consumed"},{"type":"set","property":"paid","value":true}],"onSuccess":"The token drops out of reach and the bell clicks free."}
 ```
 
-Declare `"paid":false` in the box's `properties`. The engine checks reach, blockers, the offered item and possession before applying the whole group. A consumed item has position `{"kind":"consumed"}`. It leaves play without triggering a `lost` condition. Undo restores both item and property. A property-only group that changes nothing does not complete the action. Test a correct fare, a wrong offer, an empty hand, a repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
-
-A single `consume` spends one held item. Give `item` one portable object ID or a list of up to three alternatives, such as `["token","pass"]`. The engine can infer the only accepted item in hand. With both in hand it asks the player to choose. Offering a credit card never spends the token. Keep items that can be concealed inside a container out of alternative lists. Use separate interactions instead. An object that receives items through a storage rule cannot itself be consumed or placed inside a container.
-
-For a format 8 draft, update `formatVersion` to 9 and start a fresh run. Ordinary fixed containers can use `container:{}` and `properties.open`; remove redundant authored lid and deposit actions only if they add no special rules. Keep real `store` transfers and their `stored` conditions. For a spent fare, replace storage with grouped `consume` and `set`, and check the new Boolean property wherever payment matters. Retest refusals, visibility, undo and the winning path, then follow the [format 11 migration](#integer-properties-and-public-progress).
+Declare `"paid":false` on the box. A consumed item has position `{"kind":"consumed"}` and does not satisfy `{"lost":"token"}`. Use `"lost"` for an identifiable item that has left play and can be tested for loss. Neither normally returns, but undo restores the earlier state. Check correct and wrong offers, empty hands, repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
 
 ### Offering an item
 
-To offer a snack to the ferryman, name the interaction as the verb, the ferryman as the target and the snack as the item. For ordinary storage the engine can infer a single matching held item. When two match, the player can choose. If the rule uses `landing` or `source: "reachable"`, the call must name both `targetId` and `item` even when only one item matches. Use `{"if":{"stored":"pay"},"text":"The ferryman has already accepted a snack."}` in the interaction's blockers to refuse a second payment.
+Declare an object input with `"parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"What is offered?"}}`. The Game Master supplies `{"verb":"pay","targetId":"ferryman","parameters":{"item":"pear"}}`. `targetId` is the recipient and `parameters.item` identifies the offered object. For several roles, declare separate object parameters such as `tool` and `surface`. For example, `{"parameters":{"tool":{"type":"object","required":true},"surface":{"type":"object","required":true}}}` lets a call name each role separately. Refer to them as `parameters.tool` and `parameters.surface`. Destinations are always fixed by the author, never selected by a parameter. Public guidance describes the requested input without disclosing private eligibility or solutions.
 
-The normal rule requires the item in hand. In a live order the Game Master can first ask the engine to take the item. Give a recorded case both calls to test that sequence. A failed pickup stops the offer. A failed offer after a successful pickup leaves the item in hand.
-
-For one continuous motion, such as lifting a pebble and tossing it into a bucket, give a single-item `store` effect the optional text field `"source":"reachable"`. Supply the item and target in the action. Normal pickup checks still apply. An encounter or active automatic step rule can require a separate pickup.
+Optional `inferFromInventory` on the object parameter lists candidate portable IDs for an omitted input. One carried candidate is filled in, two or three produce a choice, and none produces the ordinary missing-item refusal. An explicitly offered wrong item is never silently replaced. Use parameter comparisons in blockers to reject it, and `notCarrying` when a specific item must be held. For direct handling of a loose object, supply both target and item explicitly. Test both alternatives, an explicit wrong offer, empty hands and ambiguity.
 
 ### How a later rule checks a transfer
 
-A `store` effect moves an item to a recipient. In *Telling the Bees*, the player stands in the bee yard and says “Put the bees in the straw hive.” The Game Master calls `attempt_action` with `{"verb":"put","targetId":"straw-hive","item":"swarm"}`. The matching rule uses `{"type":"store","item":"swarm"}`. The swarm leaves the player’s inventory and `{"item":"swarm","inside":"straw-hive"}` becomes true. The player stays in the yard.
+In *Telling the Bees*, the hives are fixed containers: the generated `put` deposits the swarm, so `{"item":"swarm","inside":"straw-hive"}` becomes true. This tracks the actual position instead of a separate record of an interaction. The hive's deposit-only access accepts bees without granting ordinary retrieval. The painted hive has an authored recovery action, including its basket and placement checks.
 
-The hive is an object with a rule for receiving bees. It needs no `container` capability. The engine uses the same internal position field, `container`, for any recipient. That field alone grants no permission to open the hive, take the bees back or put a key inside.
-
-The `stored` condition names a rule (for example, `{"stored":"put@straw-hive"}`) and checks whether its target currently holds any accepted item. This is different from a lasting record of payment: in [The Last Tram](TRAM.md), payment consumes the token and sets `box.paid`; the bell checks `{"box.paid":true}`. Undo restores both changes.
-
-For one particular item, use `{"item":"ruby","inside":"chest"}`. Placement does not grant sight or reach. If you write a line about a ruby in an opaque chest, include both checks, `"if":[{"chest.open":true},{"item":"ruby","inside":"chest"}]`, so it cannot reveal the ruby while the lid is closed. In a case, check placement with `{"positions":{"ruby":{"kind":"inside","container":"chest"}}}`.
-
-For example, a library gate opens to donors. Define one interaction for the librarian and two portable items.
-
-```json
-{
-  "verb": "donate", "targetId": "librarian",
-  "gmActionMeaning": "Give the librarian an item for the collection.",
-  "effect": {
-    "type": "store", "item": ["scroll", "book"],
-    "missing": "You have nothing suitable in hand.",
-    "rejected": "The librarian declines that offering."
-  },
-  "onSuccess": "The librarian accepts your donation."
-}
-```
-
-Put this blocker on the route through the gate.
-
-```json
-{"blockers":[{"if":{"notStored":"donate"},"text":"The librarian needs a donation before you can pass."}]}
-```
-
-Either gift lets the player pass. If the librarian gives back the scroll but keeps the book, the gate still allows passage. Once both are returned, `{"notStored":"donate"}` holds even if the librarian has an unrelated item. This checks present possession. A story about **ever having donated** needs a lasting record instead.
+Placement does not grant sight or reach. If a line describes a ruby in an opaque chest, include both checks: `"if":[{"chest.open":true},{"item":"ruby","inside":"chest"}]`. In a case, check `{"positions":{"ruby":{"kind":"inside","container":"chest"}}}`. For a lasting payment fact, set a property such as `box.paid` instead of assuming the item remains inside.
 
 ## Optional mechanics
 
-Each of the following features works through the same conditions and interactions. An adventure needs only the ones its story uses.
+Each feature uses the same conditions and interactions. An adventure needs only the ones its story uses.
 
 ### Containers, landings and loss
 
-A chest can hold a jewel even when nobody can see it. The engine tracks where the jewel is, whether the player can see it and whether the player can reach it. Opening the chest changes the last two answers. Taking the jewel changes the first.
-
-A portable jewel may start `inside` a container. Set the container at a location, leave it fixed and declare its Boolean `open` property. The engine supplies ordinary open, close and put actions; examine and take work as usual.
+A fixed chest can hold a jewel. Opening the chest changes visibility and reach, while taking the jewel changes its position. Declare the lid and container on the fixed object and start the portable jewel inside it.
 
 ```json
 {"id":"chest","name":"Chest","startingLocation":"shed","aliases":["lid"],"examination":"A hinged lid.","properties":{"open":false},"container":{}}
@@ -560,57 +519,39 @@ A portable jewel may start `inside` a container. Set the container at a location
 {"id":"ruby","name":"Ruby","inside":"chest","portable":true,"aliases":["jewel"],"examination":"A red jewel."}
 ```
 
-If `container` is omitted, an object can still receive an item through a `store` interaction, such as paying a ferryman. The special lid and contents rules apply only to declared containers. Both policy fields are optional and default to `"open"`.
+| Field | Meaning |
+| --- | --- |
+| `reveal` | `"open"` by default, or `"always"` to show contents through glass. |
+| `access` | `"open"` by default, `"never"` for sealed contents, or `"depositOnly"` for a lidless recipient with no default opening, closing, looking inside or extraction. |
+| `capacity` | Optional positive integer limiting the number of contents, including those initially inside. Omit for no count limit. |
+| `accepts` | Optional distinct portable object IDs. Omit to allow any eligible portable object. |
+| `onSuccess` | Optional deposit observation. Otherwise a generic observation is used. |
 
-| Field | Type and default | Who uses it and why | Example |
-| --- | --- | --- | --- |
-| `container.reveal` | Optional text, `"open"` by default or `"always"` | Rules show names of contents to the player and Game Master in light, only while open or even when closed. | `"reveal":"always"` for a glass case |
-| `container.access` | Optional text, `"open"` by default or `"never"` | Rules allow contents to be reached while lit and open, or prevent reach entirely. | `"access":"never"` for a sealed display |
+A hive can hold the swarm without giving the player a way to open it. Add this field to the hive object.
 
-With these two objects and `"interactions":[]`, try opening the chest, taking the ruby, putting it back and closing the lid. The Game Master can call `attempt_action` with `{"verb":"put","targetId":"chest","item":"ruby"}` after a successful `take`. The engine lists the contents by checking each item's position. Automatic container actions use ordinary verbs such as `open` with the container’s `targetId`. An authored override for that target still takes precedence. For an ending, check `{"chest.open":true}` or author an explicit interaction instead.
+```json
+{"container":{"access":"depositOnly","capacity":1,"accepts":["swarm"],"onSuccess":"The bees settle."}}
+```
 
-An authored `set` of the lid in the same direction replaces that automatic action, even when its blockers refuse it. An authored `store` targeting the chest replaces automatic put. This lets a lock or restricted deposit enforce its rules. `access: "never"` suppresses all three defaults. Test a locked action, a rejected deposit, and any other container separately.
+The hive accepts only the swarm. An explicit recovery action can move a fixed object from the exact reachable hive after the author's checks. Never publish a concealed object ID as a public parameter.
 
-Give storage one level. An item that starts inside another object cannot receive stored items. Use separate store interactions for items that might be concealed in a declared container. A multi-item store cannot include them.
-
-The Game Master gets the ruby as a target after the opaque chest opens. With `reveal: "always"` and `access: "never"`, players can examine a jewel through glass and learn its discovery even though they cannot take it. Keep the item out of general scenery, public wording and hint topics until it can be discovered. Test opening, closing and reopening, plus pickup and undo.
+With the chest and ruby above and `"interactions":[]`, open the chest, take the ruby, put it back and close the lid. The generated put uses `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`. The engine derives contents from positions. An authored lid set in the same direction replaces the corresponding default. Any authored move into a container suppresses its generated put, even under another verb or in a group, so a lock cannot be bypassed. `access:"never"` suppresses the defaults. Containers cannot be nested. Test full and rejected deposits, visibility, recovery and undo.
 
 ### Where does the item land?
 
-| Field | Type and default | Who uses it and why | Example |
-| --- | --- | --- | --- |
-| `landing` on `store` | Optional record, store inside the target by default | Rules can put the item on the floor of a location or mark it lost. The player sees the interaction's selected `onSuccess` text. | `"landing":{"location":"ledge"}` or `"landing":{"lost":true}` |
-
-A `store` effect moves an item. By default the item goes inside the target. A `landing` says where it ends up instead. For this example, define a portable `token` and a fixed `railing` at the same location.
+For this example, define a portable token and a fixed railing at the same location.
 
 ```json
-{
-  "verb":"throw-token", "targetId":"railing", "aliases":["throw token over railing"],
-  "gmActionMeaning":"Throw the carried token over the railing.", "blockers":[],
-  "effect":{
-    "type":"store", "item":"token",
-    "missing":"You need the token in hand.",
-    "rejected":"That cannot be thrown over the railing.",
-    "landing":{"lost":true}
-  },
-  "onSuccess":"The token vanishes into the gorge."
-}
+{"verb":"throw-token","targetId":"railing","aliases":["throw token over railing"],"gmActionMeaning":"Throw the carried token over the railing.","effect":{"type":"moveObject","objectId":"token","to":"lost"},"onSuccess":"The token vanishes into the gorge."}
 ```
 
-Suppose the player types “Chuck my fare over the railing.” The Game Master can ask the engine to try the throw with this tool call.
+The Game Master requests the throw with this tool call.
 
 ```json
-{
-  "name": "attempt_action",
-  "arguments": {"verb": "throw-token", "targetId": "railing", "item": "token"}
-}
+{"name":"attempt_action","arguments":{"verb":"throw-token","targetId":"railing"}}
 ```
 
-1. The engine finds the interaction with that verb. It checks the railing is within reach and the player carries the token. The empty `blockers` list means the author added no extra checks. If the token is still on the ground, the throw fails and the token stays there.
-2. On success the engine applies the `store` effect. The destination `"landing":{"lost":true}` changes the token’s position from `{"kind":"held"}` to `{"kind":"lost"}`. The player can no longer retrieve it.
-3. After the move, `{"lost":"token"}` asks whether the token is gone. A separate ending can make that loss terminal. If another fare is available, add an appropriate condition or leave the game open.
-
-To let the player recover the token, try `"landing":{"location":"ledge"}` and provide a route to the ledge. Test the throw before and after pickup, then undo it. Check the token’s position and whether play can continue in each case.
+The engine checks the target and possession before applying the move. If the token is on the ground, it remains there. After success, `{"lost":"token"}` can trigger a separate defeat. To make the token retrievable instead, use `"to":{"location":"ledge"}` and provide a route to it. Test before and after pickup, the ending and undo.
 
 ### Endings
 
@@ -693,17 +634,18 @@ A single counted increment automatically supplies `parameters.count` as an integ
 }
 ```
 
-`set` uses a fixed author-supplied value or a checked parameter via `valueFrom`. An unqualified property belongs to the target. `player.propertyName` explicitly writes a player property, and a qualified location property such as `cabin.leaking` can also be written. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic, authored movement and at most one consume. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
+`set` uses a fixed author-supplied value or a checked parameter via `valueFrom`. An unqualified property belongs to the target. `player.propertyName` explicitly writes a player property, and a qualified location property such as `cabin.leaking` can also be written. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic and compatible object or player movement. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
 
 **Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker, then follow the [format 13 migration](#light-and-automatic-changes).
 
 ### Action parameters and puzzle answers
 
-An interaction may declare one to eight named `parameters`. Each declaration supplies a type and either `required:true` or a valid `default`. A required input can have private `missing` text for a clarification. A default cannot also have `required` or `missing`. Optional `gmInputGuidance` is public. Explain what the player means rather than exposing an answer. Parameter names use property-style spelling. The engine reserves `parameters` for action inputs. Use another name for an object ID.
+An interaction may declare one to eight named `parameters`. Each declaration supplies a type. Object parameters always require `required:true`. For other types, choose either `required:true` or a valid `default`. A required input can have private `missing` text for a clarification. A default cannot also have `required` or `missing`. Optional `gmInputGuidance` is public. Explain what the player means rather than exposing an answer. Parameter names use property-style spelling. The engine reserves `parameters` for action inputs. Use another name for an object ID.
 
 | Type | Constraints and examples |
 | --- | --- |
 | `string` | Up to 80 characters. An optional public `enum` has 1–16 unique values. For a literal puzzle answer use `source:"player"`, no enum or default, and require the input. `match:"exact"` is the default. `match:"concept"` also normalizes articles and repeated spaces. |
+| `object` | A public object ID. Set `required:true`. An optional private `inferFromInventory` list names one to three portable candidates for an omitted input. An explicit choice always stands. |
 | `integer` | A nonnegative safe integer. Optional `min` and `max` are inclusive. |
 | `boolean` | A true or false value. |
 | `array` | One to 32 ordered choices, declared with `items:{"type":"string","enum":[...]}`. Order and repeated entries matter. |
@@ -760,7 +702,7 @@ A player can supply a code in their own words. The Game Master copies the code i
 
 The tool call nests the value, for example `{"verb":"unlock","targetId":"keypad","parameters":{"answer":"0015"}}`. The engine checks target and reach, verifies that the literal answer came from the current player input, and then checks the blocker. A missing answer asks for clarification. An incorrect answer is a refusal. A malformed call needs correction. A question or bluff must not supply the code. The tool schema presents `gmInputGuidance` as a public description. Keep secret solutions in blockers, not input guidance or public enums. Only the appropriate refusal is revealed after an attempt.
 
-Use `parameters.name` only in that interaction's blockers or conditional `onSuccess`. Use direct equality for any type. For scalar values, `in` and `notIn` test membership in a list. For integers, use `>`, `>=`, `<` or `<=`. Use `!=` to test inequality, including ordered arrays. An ordered rhythm can use an array of public `short` and `long` choices with a private `!=` blocker. Inputs do not persist or cross between actions. The briefing lists each available action’s `parameterNames`. The standard tool schema describes the public inputs, including guidance under its `description` field. When interactions use the same input name, give it the same type in each. The tool combines their public ranges or choices, identifies the instructions for each action and target, and checks the selected pair’s limits. Availability checks use independent state blockers before the player supplies input. Test `15`, `0015`, a missing answer and a repeat, then try a wrong rhythm order and an extra beat. Check the actual calls, refusals and undo.
+Use `parameters.name` in that interaction’s blockers, conditional `onSuccess`, or an object reference in `moveObject`. Use direct equality for any type. For scalar values, `in` and `notIn` test membership in a list. For integers, use `>`, `>=`, `<` or `<=`. Use `!=` to test inequality, including ordered arrays. An ordered rhythm can use an array of public `short` and `long` choices with a private `!=` blocker. Inputs do not persist or cross between actions. The briefing lists each available action’s `parameterNames`. The standard tool schema describes the public inputs, including guidance under its `description` field. When interactions use the same input name, give it the same type in each. The tool combines their public ranges or choices, identifies the instructions for each action and target, and checks the selected pair’s limits. Availability checks use independent state blockers before the player supplies input. Test `15`, `0015`, a missing answer and a repeat, then try a wrong rhythm order and an extra beat. Check the actual calls, refusals and undo.
 
 A **parameter** is input for one action. A **property** is part of the saved adventure state and remains until an action or rule changes it, or the player undoes or restores. For example, `parameters.hour` is supplied for one attempt to set the clock. After a successful `valueFrom` write, `clock.hour` retains that value for later actions. A later call does not inherit the earlier parameter.
 
@@ -960,10 +902,10 @@ An optional top-level `encounter` defines one threat. With no record there is no
 | `arrival`, `noise` | Warning text or a record with required `text` and optional boolean `interrupt` | The player receives the first warning and the noise warning. They interrupt by default. |
 | `alert`, `wait` | Text | The player gets the final interrupting warning and the sign of cover from waiting. |
 
-Use an explicit targeted interaction with a `move` effect to send the threat away. Another interaction can move it back, including in a group with a property change. The cave's `perform` interaction targets the slab, opens it and returns the stonewings to the roost in one group:
+Use an explicit targeted interaction with a `moveObject` effect to send the threat away. Another interaction can move it back, including in a group with a property change. The cave's `perform` interaction targets the slab, opens it and returns the stonewings to the roost in one group:
 
 ```json
-{"effects":[{"type":"set","property":"open","value":true},{"type":"move","objectId":"stonewings","to":"roost"}]}
+{"effects":[{"type":"set","property":"open","value":true},{"type":"moveObject","objectId":"stonewings","to":{"location":"roost"}}]}
 ```
 
 Put the audible return in the interaction's `onSuccess`. A move to an already occupied destination does not repeat a standalone distraction. Test wrong targets, waiting, sound, a noisy pickup, retreat from each entry direction, darkness, capture, undo and retry. The crossing policy still handles warning, cover and recovery. It is not a general schedule for characters.
@@ -1005,7 +947,7 @@ Use `gmVoice` for the whole adventure. Use `gmActionMeaning` to explain when an 
 | Interaction | With the relevant local action or a successful relocation from a lit scene to another lit scene | Let the ride feel abrupt. |
 | Route | After traveling that route into a lit scene | Give the climb a slow rhythm. |
 | Location’s `onTurnStepEnd` rule | When the selected rule changes a property or moves the player and the resulting scene is lit | Describe the missed grab before the fall. |
-| Location’s `onTurnStart` or `onTurnEnd` rule | When the rule changes a value at a stop that still awaits narration | Allow a breath of relief before the claw descends. |
+| Location’s `onTurnStart` or `onTurnEnd` rule | When the rule changes a value at a stop that still awaits narration | Explain what gave the player away and linger briefly on the dragon’s game. |
 | A `discover` effect | In the discovery result when the text may be paraphrased | Let the valley fall quiet after the note. |
 
 The engine passes these author fields into the Game Master’s existing briefing and tool format. For example, the action meaning appears as `meaning`, parameter input guidance appears in the schema as `description`, and a narration note can appear in results as `guidance`. Never put puzzle solutions or private conditions in a note. Ordinary object `discovery` entries and verbatim effects have no narration guidance field. An engine-only reply, the opening scene or a fallback uses the public text directly. If the model has already replied when an order ends, the engine appends the next turn’s public result without another model request.
@@ -1013,6 +955,8 @@ The engine passes these author fields into the Game Master’s existing briefing
 **Moving from format 20.** Set `formatVersion` to 21. Rename the adventure’s `voice` to `gmVoice`, including `banter.voice` to `banter.gmVoice`. Rename each interaction’s `actionDescription` to `gmActionMeaning`, each parameter’s `inputGuidance` to `gmInputGuidance`, and each adventure `guidance` field to `gmNarrationGuidance`. Use the new names everywhere in the adventure file. Existing model briefings and tool schemas keep their own wire field names. Recheck a numbered choice, an action, a parameter and a narrated result.
 
 **Moving from format 21.** Set `formatVersion` to 22 and start a fresh run. Remove every `choiceText`. Interactions can share a verb when their targets differ. Update references to shared verbs to `verb@targetId` and convert each specific hive placement check to `item` with `inside` or `notInside`. Replace `lt`, `lte`, `gt`, `gte`, `eq` and `ne` with `<`, `<=`, `>`, `>=`, `==` and `!=`. Recheck named and ambiguous choices, hidden targets, refusals, undo and the winning path.
+
+**Moving from format 22.** Set `formatVersion` to 23 and start a fresh run. Replace `store`, `remove`, `consume` and fixture `move` effects with `moveObject` and an authored destination. Replace `stored` and `notStored` with placement tests or durable properties. Declare object parameters and move tool `item` into `parameters.item`. Convert receiving objects to containers when they hold items, choosing access, capacity and acceptance. Remove old transfer `landing`, `source`, `missing` and `rejected` fields. An object parameter may have its own `missing` message. Retest rejected and ambiguous offers, container access and capacity, retrieval, undo and each winning route.
 
 ## Review a change by ID
 

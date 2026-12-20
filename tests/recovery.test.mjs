@@ -43,7 +43,7 @@ const wrongBeat = action("perform", "slab", { parameters: { beats: ["long"] } })
 const rhythm = action("perform", "slab", { parameters: { beats: ["short", "short", "long"] } });
 const takeFlask = action("take", "flask");
 const pour = action("pour", "flask");
-const toss = action("toss", "ravine", { item: "token" });
+const toss = action("toss", "ravine", { parameters: { item: "token" } });
 const sign = action("sign", "register");
 const takeCricket = action("take", "cricket");
 const takeStone = action("take", "stone");
@@ -220,7 +220,7 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
   });
   await game.send({ action: "start", storyId: adventure.id, invite: "test" });
   await game.move("take meat", action("take", "meat"));
-  await game.move("feed the dog", action("feed", "dog", { item: "meat" }));
+  await game.move("feed the dog", action("feed", "dog", { parameters: { item: "meat" } }));
   await game.move("north");
   const before = await game.move("examine potion", action("examine", "potion"));
   useCallable = true;
@@ -268,7 +268,7 @@ test("a retry and a single undo preserve the link between the dose and player st
   const a = client({ adventures: [story] });
   await a.start(story.id);
   await a.move("take meat", action("take", "meat"));
-  await a.move("feed the dog", action("feed", "dog", { item: "meat" }));
+  await a.move("feed the dog", action("feed", "dog", { parameters: { item: "meat" } }));
   await a.move("north");
   const before = await a.move("take potion", action("take", "potion"));
   const drink = a.order("drink it", action("drink", "potion"));
@@ -413,7 +413,7 @@ test("a story can change covers without changing the game or accepting external 
   }
 });
 
-test("format 21 retries and bookmarks cannot resume a format 22 adventure", async () => {
+test("format 22 retries and bookmarks cannot resume a format 23 adventure", async () => {
   const story = structuredClone(starter);
   const store = memoryStore();
   let key;
@@ -424,7 +424,7 @@ test("format 21 retries and bookmarks cannot resume a format 22 adventure", asyn
   await a.send({ ...a.request("", "save"), saveName: "Original" });
   const restore = { ...a.request("", "restore"), saveName: "Original" };
   await store.update(key, guest => {
-    guest.runs[0].definition = JSON.stringify([story.id, 21, story.contentVersion]);
+    guest.runs[0].definition = JSON.stringify([story.id, 22, story.contentVersion]);
     return { value: guest };
   });
   await a.send(retry, 410);
@@ -484,10 +484,9 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   const adventures = [...privateStories, flashlight, chest];
   const a = client({ store: db.store, adventures });
   await a.start(flashlight.id);
-  await a.move("take flashlight", action("take", "flashlight"));
   await a.move("take battery", action("take", "battery"));
-  const inserted = await a.move("insert battery into flashlight", action("insert", "flashlight", { item: "battery" }));
-  assert.deepEqual(inserted.scene.inventory, ["Flashlight"]);
+  const inserted = await a.move("insert battery into flashlight", action("insert", "socket", { parameters: { item: "battery" } }));
+  assert.deepEqual(inserted.scene.inventory, []);
   assert.doesNotMatch(inserted.scene.description, /latch/);
   await a.start(cave);
   let lifted;
@@ -535,13 +534,13 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   const b = client({ store: db.store, adventures });
   b.cookie = cookie;
   assert.deepEqual(await b.start(flashlight.id), inserted);
-  assert.deepEqual((await b.control("undo")).scene.inventory, ["Flashlight", "Battery"]);
-  await b.move("insert battery", action("insert", "flashlight", { item: "battery" }));
+  assert.deepEqual((await b.control("undo")).scene.inventory, ["Battery"]);
+  await b.move("insert battery", action("insert", "socket", { parameters: { item: "battery" } }));
   assert.match((await b.move("turn on flashlight", action("on", "flashlight"))).scene.description, /latch/);
   await b.move("where am I?", describeLocation);
   assert.deepEqual((await b.control("undo")).scene, inserted.scene);
   await b.move("turn on flashlight", action("on", "flashlight"));
-  assert.doesNotMatch((await b.move("remove battery", action("remove", "flashlight"))).scene.description, /latch/);
+  assert.doesNotMatch((await b.move("remove battery", action("remove", "socket"))).scene.description, /latch/);
   assert.match((await b.start(chest.id)).scene.description, /latch/);
   const dark = await b.move("close chest", action("close", "chest"));
   assert.doesNotMatch(dark.scene.description, /latch/);

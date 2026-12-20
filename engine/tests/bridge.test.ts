@@ -14,22 +14,22 @@ const routes = {
     fixtureTurn("examine potion", op("examine", "potion")),
     fixtureTurn("take potion", op("take", "potion")),
     fixtureTurn("drink potion", op("drink", "potion")),
-    fixtureTurn("take boulder and throw it at the troll", op("take", "boulder"), op("throw", "troll", {"item":"boulder"})),
+    fixtureTurn("take boulder and throw it at the troll", op("take", "boulder"), op("throw", "troll", { parameters: { item: 'boulder' } })),
     "north",
   ],
   direct: [
     fixtureTurn("take meat and feed the dog", op("take", "meat"), op("feed", "dog")),
     "north",
-    fixtureTurn("throw the boulder at the troll", op("throw", "troll", {"item":"boulder"})),
+    fixtureTurn("throw the boulder at the troll", op("throw", "troll", { parameters: { item: 'boulder' } })),
     fixtureTurn("read label", op("examine", "potion")),
     fixtureTurn("take bottle and drink it", op("take", "potion"), op("drink", "potion")),
-    fixtureTurn("throw the boulder at the troll", op("throw", "troll", {"item":"boulder"})),
+    fixtureTurn("throw the boulder at the troll", op("throw", "troll", { parameters: { item: 'boulder' } })),
     "north",
   ],
 };
 const arrive = [fixtureTurn('take meat', op("take", "meat")), fixtureTurn('feed the dog', op("feed", "dog")), 'north'];
 const ready = [...arrive, fixtureTurn('take potion', op("take", "potion")), fixtureTurn('drink potion', op("drink", "potion"))];
-const toss = op('throw', 'troll', { item: 'boulder' });
+const toss = op('throw', 'troll', { parameters: { item: 'boulder' } });
 async function run(a: Adventure, commands: TestTurn[]) {
   let s = initialState(a);
   for (const command of commands) s = (await playTurn(a, s, command)).state;
@@ -45,7 +45,8 @@ test('both bridge routes charge one toll, spend one dose, clear the bridge and r
     assert.deepEqual(end.clues, ['potion']);
     assert.equal(end.properties['potion.drunk'], true);
     assert.equal(end.properties['player.strength'], 2);
-    assert.deepEqual(end.positions.meat, { kind: 'inside', container: 'dog' });
+    assert.deepEqual(end.positions.meat, { kind: 'consumed' });
+    assert.equal(end.properties['dog.fed'], true);
     assert.deepEqual(end.positions.boulder, { kind: 'lost' });
     assert.deepEqual(scene(a, end).inventory, ['Red bottle (empty)']);
   }
@@ -73,7 +74,7 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
   const a = bridge();
   const weak = await run(a, arrive);
   const direct = resolveProposal(a, weak, toss);
-  const explicit = await play(a, weak, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", {"item":"boulder"})));
+  const explicit = await play(a, weak, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", { parameters: { item: 'boulder' } })));
   assert.equal(direct.outcome, 'blocked');
   assert.equal(direct.reply, explicit.reply);
   assert.match(direct.reply, /lack the strength/);
@@ -82,7 +83,7 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
   assert.deepEqual(explicit.state, weak);
   const roll = 'roll the boulder at the troll';
   assert.equal((await play(a, weak, roll, operations(toss))).reply, direct.reply);
-  assert.equal(resolveProposal(a, weak, { ...toss, item: undefined }).reply, 'Which item do you mean?');
+  assert.equal(resolveProposal(a, weak, { ...toss, parameters: undefined }).reply, 'Which item do you mean?');
   assert.equal(resolveProposal(a, weak, { ...toss, target: undefined }).reply, 'Which target do you mean?');
   const strong = await run(a, ready);
   const thrown = resolveProposal(a, strong, toss);
@@ -93,15 +94,16 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
   assert.deepEqual(strong.positions.boulder, { kind: 'initial' });
   assert.deepEqual(resolveProposal(a, thrown.state, toss).state, thrown.state);
   for (const change of [
-    { item: 'potion' },
-    { item: undefined },
+    { parameters: { item: 'potion' } },
+    { parameters: undefined },
     { target: undefined },
     { target: 'dog' },
-    { destination: 'unknown', description: 'river' },
+    { description: 'river' },
   ]) {
     const result = resolveProposal(a, strong, { ...toss, ...change });
     assert.deepEqual(result.state, strong);
   }
+  assert.throws(() => resolveProposal(a, strong, { ...toss, destination: 'unknown' }));
   const far = {
     ...strong,
     positions: { ...strong.positions, boulder: { kind: 'floor' as const, location: 'approach' } },
@@ -114,15 +116,15 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
 test('a risky or costly pickup requires a separate instruction and a failed throw preserves possession', async () => {
   const a = bridge();
   const action = a.interactions.find((i) => i.verb === 'throw')!;
-  if (action.effect?.type !== 'store') throw new Error('Expected a transfer');
-  delete action.effect.source;
-  action.effect.missing = 'Lift it first. The gravel beneath it looks loose.';
+  if (action.effect?.type !== 'moveObject') throw new Error('Expected a transfer');
+  delete action.effect.from;
+  (action.blockers ??= []).unshift({ if: { notCarrying: 'boulder' }, text: 'Lift it first. The gravel beneath it looks loose.' });
   const strong = await run(a, ready);
   const cautious = resolveProposal(a, strong, toss);
   assert.match(cautious.reply, /gravel/);
   assert.deepEqual(cautious.state, strong);
   (action.blockers ??= []).push({ if: [{ notKnown: 'potion' }], text: 'The troll ducks.' });
-  const partial = await play(a, strong, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", {"item":"boulder"})));
+  const partial = await play(a, strong, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", { parameters: { item: 'boulder' } })));
   assert.match(partial.reply, /ducks/);
   assert.equal(partial.state.positions.boulder.kind, 'held');
   assert.equal(partial.event?.meaningful, true);
@@ -132,7 +134,7 @@ test('a risky or costly pickup requires a separate instruction and a failed thro
   const stopped = resolveProposal(timed, ticking, toss);
   assert.deepEqual(stopped.state, { ...ticking, properties: { ...ticking.properties, 'clock.ticks': Number(ticking.properties['clock.ticks']) - 1 } });
   assert.match(stopped.reply, /separately/);
-  const completed = await play(timed, ticking, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", {"item":"boulder"})));
+  const completed = await play(timed, ticking, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", { parameters: { item: 'boulder' } })));
   assert.equal(completed.state.properties['clock.ticks'], Number(ticking.properties['clock.ticks']) - 2);
   assert.equal(completed.state.positions.boulder.kind, 'lost');
 });
@@ -159,7 +161,7 @@ test('a timed story requires rulings for both a remote refusal and a risky shelf
 test('two possible tolls need a choice, never a substitution', async () => {
   const a = twoFoods();
   const meat = await run(a, [fixtureTurn('take meat', op("take", "meat"))]);
-  const wrong = resolveProposal(a, meat, { kind: 'action', verb: 'feed', target: 'dog', item: 'ration' });
+  const wrong = resolveProposal(a, meat, { kind: 'action', verb: 'feed', target: 'dog', parameters: { item: 'ration' } });
   assert.equal(wrong.outcome, 'blocked');
   assert.deepEqual(wrong.state, meat);
   const both = (await play(a, meat, 'take ration', operations(op("take", "ration")))).state;
@@ -168,7 +170,7 @@ test('two possible tolls need a choice, never a substitution', async () => {
   assert.match(choice.reply, /1.*dried meat.*2.*healing ration/i);
   const { pending } = choice.state;
   assert.deepEqual(
-    pending.map((p) => p.item),
+    pending.map((p) => p.parameters?.item),
     ['meat', 'ration'],
   );
   for (const word of ['ration', 'healing ration'])
@@ -180,24 +182,23 @@ test('two possible tolls need a choice, never a substitution', async () => {
   assert.deepEqual(cancel.state.pending, []);
   assert.deepEqual(cancel.state.positions, both.positions);
   const paid = (await play(a, choice.state, '2', operations())).state;
-  assert.equal(paid.positions.ration.kind, 'inside');
+  assert.equal(paid.positions.ration.kind, 'consumed');
+  assert.equal(paid.properties['dog.fed'], true);
   assert.equal(paid.positions.meat.kind, 'held');
   assert.deepEqual((await play(a, paid, 'feed dog', operations(op("feed", "dog")))).state, paid);
   assert.equal((await play(a, paid, 'north', operations())).state.location, 'bridge');
 });
 
-test('transfer policy rejects invalid sources and unsafe item lists at load time', () => {
-  for (const patch of [
-    { source: true },
-    { source: 'anywhere' },
-    { item: [] },
-    { item: ['meat', 'meat'] },
-    { item: ['meat', 'dog'] },
-    { item: ['meat', 'ration'], source: 'reachable' },
-  ]) {
+test('transfer policy rejects invalid sources and unsafe inference lists at load time', () => {
+  for (const from of [true, 'anywhere', { location: 'missing' }]) {
+    const a = bridge();
+    Object.assign(a.interactions.find(({ verb }) => verb === 'throw')!.effect!, { from });
+    assert.throws(() => initialState(a), /throw\.effect\.from/);
+  }
+  for (const inferFromInventory of [[], ['meat', 'meat'], ['meat', 'dog']]) {
     const a = twoFoods();
-    Object.assign(a.interactions[0].effect!, patch);
-    assert.throws(() => initialState(a), /feed.effect/);
+    Object.assign(a.interactions.find(({ verb }) => verb === 'feed')!.parameters!.item, { inferFromInventory });
+    assert.throws(() => initialState(a), /feed\.parameters\.item\.inferFromInventory/);
   }
 });
 
@@ -211,7 +212,7 @@ test('renamed objects, interactions and conditions retain the rules', async () =
       .replaceAll('drink', 'use'),
   );
   const start = await run(a, arrive);
-  const action = { kind: 'action', verb: 'discard', item: 'crate', target: 'chute' };
+  const action = { kind: 'action', verb: 'discard', target: 'chute', parameters: { item: 'crate' } };
   assert.equal(resolveProposal(a, start, action).outcome, 'blocked');
   const strong = await run(a, [...arrive, fixtureTurn('take tonic', op("take", "tonic")), fixtureTurn('use tonic', op("use", "tonic"))]);
   assert.deepEqual(resolveProposal(a, strong, action).state.positions.crate, {

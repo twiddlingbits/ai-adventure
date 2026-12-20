@@ -5,7 +5,7 @@ import { conditionList } from '../format/adventure.ts';
 import { action as op, operations } from './operations.ts';
 import { ravine } from './ravine.ts';
 
-const transfer = { kind: 'action', verb: 'toss', target: 'ravine', item: 'token' };
+const transfer = { kind: 'action', verb: 'toss', target: 'ravine', parameters: { item: 'token' } };
 
 test('a landing requires both ends and evaluates defeat after the final cost', async () => {
   const story = ravine('fatal');
@@ -21,7 +21,7 @@ test('a landing requires both ends and evaluates defeat after the final cost', a
   const taken = await play(story, initialState(story), 'take token', operations(op("take", "token")));
   const { state } = await play(story, taken.state, 'east', operations());
   assert.equal(state.properties['clock.ticks'], 1);
-  for (const partial of [{}, { item: 'token' }, { target: 'ravine' }]) {
+  for (const partial of [{}, { parameters: { item: 'token' } }, { target: 'ravine' }]) {
     const attempt = resolveProposal(story, state, { kind: 'action', verb: 'toss', ...partial });
     assert.equal(attempt.outcome, 'clarify');
     assert.deepEqual(attempt.state, state);
@@ -43,13 +43,14 @@ test('a single defeat condition has the same result as a one-entry list', async 
   assert.deepEqual(resolveProposal(story, state, transfer), single);
 });
 
-test('a landing must name an existing location or explicit loss, with defeat defined separately', () => {
+test('a portable transfer needs a fixed destination and a separate defeat rule', () => {
   const story = ravine('ledge');
   const effect = story.interactions.at(-1)!.effect;
-  assert.equal(effect?.type, 'store');
-  effect.landing = { location: 'missing' };
-  assert.throws(() => initialState(story), /unknown location/);
-  effect.landing = { lost: true };
-  Object.assign(effect.landing, { defeat: { if: [], text: 'Game over.' } });
-  assert.throws(() => initialState(story), /interactions\.toss\.effect\.landing\.defeat:/);
+  assert.equal(effect?.type, 'moveObject');
+  effect.to = { location: 'missing' };
+  assert.throws(() => initialState(story), /toss\.effect\.to/);
+  Object.assign(effect, { to: 'parameters.item' });
+  assert.throws(() => initialState(story), /toss\.effect\.to/);
+  Object.assign(effect, { to: { location: 'ledge', defeat: { if: [], text: 'Game over.' } } });
+  assert.throws(() => initialState(story), /toss\.effect\.to/);
 });

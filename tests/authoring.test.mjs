@@ -52,32 +52,23 @@ test("the reference compound case and both visits check arrival without the kite
   }
 });
 
-test("the guide's donation condition reads current possession of either accepted item", () => {
+test("the guide's hive admits the swarm and keeps it inside until an authored recovery", () => {
   const story = JSON.parse(readFileSync(starter, "utf8"));
-  const examples = snippets("authoring/FORMAT.md");
-  const donate = examples.find(clip => clip.verb === "donate");
-  const guard = examples.find(clip => clip.blockers?.[0]?.if?.notStored === "donate");
-  assert.ok(guard);
-  for (const id of ["scroll", "book", "librarian"]) {
-    story.objects.push({ id, name: id, startingLocation: "dunes", aliases: [],
-      portable: id !== "librarian", examination: "In the library." });
-  }
-  story.interactions.push(donate);
-  Object.assign(story.locations[0].routes[0], guard);
-  const state = initialState(story);
-  state.properties["gate.open"] = true;
-  const move = { kind: "action", verb: "move", target: "south" };
-  const admits = () => resolve(story, state, move).state.location === "garden";
-  const gift = { kind: "inside", container: "librarian" };
-  state.positions.kite = gift;
-  assert.equal(admits(), false);
-  state.positions.scroll = gift;
-  assert.equal(admits(), true);
-  state.positions.book = gift;
-  state.positions.scroll = { kind: "held" };
-  assert.equal(admits(), true);
-  state.positions.book = { kind: "held" };
-  assert.equal(admits(), false);
+  const hive = snippets("authoring/FORMAT.md").find(clip => clip.container?.access === "depositOnly");
+  assert.ok(hive);
+  for (const id of ["swarm", "hive"]) story.objects.push({
+    id, name: id, startingLocation: "dunes", aliases: [], examination: id,
+    ...(id === "hive" ? hive : { portable: true }),
+  });
+  const take = target => ({ kind: "action", verb: "take", target });
+  const put = item => ({ kind: "action", verb: "put", target: "hive", parameters: { item } });
+  const held = resolve(story, initialState(story), take("kite")).state;
+  assert.equal(resolve(story, held, put("kite")).state.positions.kite.kind, "held");
+  const swarm = resolve(story, held, take("swarm")).state;
+  const deposited = resolve(story, swarm, put("swarm"));
+  assert.equal(deposited.reply, hive.container.onSuccess);
+  const recovered = resolve(story, deposited.state, take("swarm"));
+  assert.deepEqual(recovered.state.positions.swarm, { kind: "inside", container: "hive" });
 });
 
 test("the guide's throw checks possession before applying loss and optional defeat", () => {
@@ -96,7 +87,7 @@ test("the guide's throw checks possession before applying loss and optional defe
   const toss = operation({ name: call.name, args: call.arguments });
   const rejected = resolve(story, start, toss);
   assert.deepEqual(rejected.state.positions.token, start.positions.token);
-  assert.equal(rejected.reply, rule.effect.missing);
+  assert.match(rejected.reply, /in hand/);
   const held = resolve(story, start, { kind: "action", verb: "take", target: "token" }).state;
   const end = resolve(story, held, toss).state;
   assert.equal(end.positions.token.kind, "lost");
@@ -190,8 +181,8 @@ test("the published tram playtest replays offline with the recorded Terra calls"
       else {
         assert.deepEqual(choices.verb, previousChoices.verb);
         if (JSON.stringify(choices.targetId) !== JSON.stringify(previousChoices.targetId))
-          assert.deepEqual({ targetId: choices.targetId, item: choices.item }, excerpts[cursor++]);
-        else assert.deepEqual(choices.item, previousChoices.item);
+          assert.partialDeepStrictEqual(choices, excerpts[cursor++]);
+        else assert.deepEqual(choices.parameters, previousChoices.parameters);
       }
       previousChoices = choices;
       assert.deepEqual(call, excerpts[cursor++]);
@@ -207,7 +198,10 @@ test("the published tram playtest replays offline with the recorded Terra calls"
         if (!calls.length) {
           const actual = request.tools.find((t) => t.name === "attempt_action");
           assert.partialDeepStrictEqual(actual, move.tool);
-          for (const key of ["verb", "targetId", "item"])
+          assert.equal("item" in actual.parameters.properties, false);
+          assert.deepEqual(actual.parameters.properties.parameters?.properties.item?.enum,
+            move.tool.parameters.properties.parameters?.properties.item?.enum);
+          for (const key of ["verb", "targetId"])
             assert.deepEqual(actual.parameters.properties[key].enum, move.tool.parameters.properties[key].enum);
         }
         calls.push(request.input);
@@ -225,7 +219,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
       for (const action of opening.briefing.storyActions) {
         assert.ok(properties.verb.enum.includes(action.verb));
         if (action.targetId) assert.ok(properties.targetId.enum.includes(action.targetId));
-        if (action.argument) assert.ok(properties[action.argument]);
+        assert.equal("argument" in action, false);
         for (const name of action.parameterNames ?? []) assert.ok(properties.parameters.properties[name]);
       }
       if (call.arguments.verb === "insert") {
@@ -234,7 +228,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
         const payment = story.interactions.find(a => a.verb === "insert");
         assert.equal("label" in entry, false);
         assert.equal(entry.meaning, payment.gmActionMeaning);
-        assert.deepEqual(call.arguments, { verb: entry.verb, targetId: entry.targetId, [entry.argument]: "token" });
+        assert.deepEqual(call.arguments, { verb: entry.verb, targetId: entry.targetId, parameters: { item: "token" } });
       }
       const returned = calls[1].at(-1);
       assert.equal(returned.call_id, "example");

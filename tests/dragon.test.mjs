@@ -176,3 +176,12 @@ test("the floor's turn-start rule stays dormant on an occupied ledge even when t
   assert.equal(landing.state.properties["player.caught"], true);
   assert.equal(landing.state.lost, true);
 });
+
+test("the view down from the ledge occurs once, only on the ledge", async () => {
+  let state = start();
+  for (const step of [null, climb, up, jump]) {
+    if (step) state = (await run(state, step)).state;
+    const text = briefing(dragon, state).scene.description;
+    assert.equal(text.split("searches the floor below you").length - 1, state.location === "ledge" ? 1 : 0);
+  }
+});

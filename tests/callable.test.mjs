@@ -130,7 +130,7 @@ test("an unsupported use keeps the item, even after a pickup or a failed narrati
     fixture("The ration remains untouched."),
     fixture(wrong, "The ration remains untouched."),
     fixture(wrong, new TurnError("model_timeout")),
-    fixture(wrong, action("feed", "dog", { item: "meat" })),
+    fixture(wrong, action("feed", "dog", { parameters: { item: "meat" } })),
   ]) {
     const turn = await f.run(c.adventure, c.state, c.text);
     assert.ok(c.correct(turn));
@@ -154,7 +154,7 @@ test("an implied pickup uses ordinary costs, stops and one undo for the whole re
     const c = samples.find((x) => x.id === id);
     const eat = id === "feed-counter";
     const pickup = action("take", eat ? "meat" : "potion");
-    const use = eat ? action("feed", "dog", { item: "meat" }) : action("drink", "potion");
+    const use = eat ? action("feed", "dog", { parameters: { item: "meat" } }) : action("drink", "potion");
     const f = fixture(pickup, use, "Done.");
     const start = { ...fresh(c.adventure, "Traveler"), state: c.state };
     const turn = await f.run(c.adventure, start.state, c.text);
@@ -197,14 +197,14 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   a.objects.find((o) => o.id === "meat").aliases.push("cancel");
   const start = fresh(a, "Traveler");
   start.state = (await play(a, start.state, "take ration", operations(step("take", "ration")))).state;
-  const items = ["meat", "ration"].map((item) => ({ verb: "feed", targetId: "dog", item }));
+  const items = ["meat", "ration"].map((item) => ({ verb: "feed", targetId: "dog", parameters: { item } }));
   const f = fixture(action("take", "meat"), control("clarify", items));
   const text = "Take meat and feed the dog";
   const asked = advance(a, start, { text }, await f.run(a, start.state, text));
   const implicit = await fixture(action("feed", "dog")).run(a, asked.state, "feed the dog");
   assert.equal(implicit.state.pending.length, 2);
   const stale = structuredClone(asked.state);
-  stale.positions.meat = { kind: "inside", container: "dog" };
+  stale.positions.meat = { kind: "consumed" };
   const rejected = await play(a, stale, "1", {});
   assert.deepEqual(rejected.state.pending, []);
   assert.deepEqual(rejected.state.positions, stale.positions);
@@ -212,11 +212,12 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   const no = fixture(action("drink", "meat"), "The ration is still in your hand.");
   const declined = advance(a, asked, { text: "chew" }, await no.run(a, asked.state, "chew"));
   const second = advance(a, declined, { text: "2" }, await play(a, declined.state, "2", {}));
-  assert.equal(second.state.positions.ration.kind, "inside");
+  assert.equal(second.state.positions.ration.kind, "consumed");
   assert.deepEqual(rewind(a, second, { action: "undo" }).state, start.state);
   for (const choice of ["ration", "2"]) {
     const chosen = advance(a, asked, { text: choice }, await play(a, asked.state, choice, {}));
-    assert.equal(chosen.state.positions.ration.kind, "inside");
+    assert.equal(chosen.state.positions.ration.kind, "consumed");
+    assert.equal(chosen.state.properties["dog.fed"], true);
     assert.deepEqual(rewind(a, chosen, { action: "undo" }).state, start.state);
   }
   const cancel = await fixture(control("cancel")).run(a, asked.state, "cancel");
@@ -615,6 +616,7 @@ test("a correctable mistake never hides an unlisted ID, even in a later option",
   for (const invalid of [
     action("move", "north", {count: 1}),
     action("take", "kite", {item: "hidden"}),
+    action("take", "kite", { parameters: { item: "hidden" } }),
     control("clarify", [{verb: "take", targetId: "kite", count: 2}, {verb: "move", targetId: "north"}]),
   ]) {
     const f = fixture(invalid, take);
@@ -839,14 +841,16 @@ test("an unmatched offer in a model call cannot spend the held token", async () 
   assert.equal(result(f.requests[1]).stop, "blocked");
   assert.equal(turn.state.positions.token.kind, "held");
   assert.equal(turn.state.properties["box.paid"], false);
-  assert.doesNotMatch(JSON.stringify(f.requests), /box\.paid|"effects"|type":"consume"/);
+  assert.doesNotMatch(JSON.stringify(f.requests), /box\.paid|"effects"|moveObject|inferFromInventory/);
 });
 
 test("a choice of two fares spends only the item selected and undo restores both", async () => {
   const a = structuredClone(tram);
   a.objects.push({ id: "pass", name: "Pass", startingLocation: a.startingLocation, portable: true,
     aliases: [], examination: "A spare pass." });
-  a.interactions[0].effects[0].item = ["token", "pass"];
+  const insert = a.interactions.find(action => action.verb === "insert");
+  insert.parameters.item.inferFromInventory = ["token", "pass"];
+  insert.blockers = [{ if: { "parameters.item": { notIn: ["token", "pass"] } }, text: "That won't fit." }];
   const run = fresh(a, "Traveler");
   const prepare = await play(a, run.state, "take both and go east",
     operations(step("take", "token"), step("take", "pass"), step("move", "east")));
@@ -891,11 +895,11 @@ test("a failed grab, the landing and the dragon's response reach the model in or
   assert.equal(wire.stop, "loss");
   assert.equal(wire.outcome, "blocked");
   assert.equal(wire.observations.length, 4);
-  assert.match(wire.observations.join(" "), /cannot reach.*hit the coins.*claw pins.*eats you/);
+  assert.match(wire.observations.join(" "), /cannot reach.*hit the coins.*clatter.*claw pins.*bats you.*eats you/);
   assert.match(wire.facts.changed.join(" "), /midair.*→.*dragon’s lair/);
   assert.match(wire.facts.unchanged.join(" "), /Sword/);
-  assert.match(wire.guidance.join(" "), /landing.*claw comes down/);
-  assert.doesNotMatch(JSON.stringify(f.requests[0]), /claw comes down|player.caught|dragon.awake/);
+  assert.match(wire.guidance.join(" "), /landing.*game of cat and mouse/);
+  assert.doesNotMatch(JSON.stringify(f.requests[0]), /game of cat and mouse|player.caught|dragon.awake/);
   assert.equal(miss.reply, story);
   assert.equal(miss.state.lost, true);
   const saved = enter(dragon, game, order, miss);

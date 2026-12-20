@@ -1,4 +1,4 @@
-import { playInteractions, takesItem } from '../format/containers.ts';
+import { playInteractions } from '../format/containers.ts';
 import { parametersFor, validInput, type Inputs, type Parameters } from '../format/parameters.ts';
 import { standard, type Adventure } from '../format/adventure.ts';
 
@@ -20,7 +20,6 @@ export interface Action {
   kind: 'action';
   verb: string;
   target?: string;
-  item?: string;
   parameters?: Inputs;
   method?: 'drop' | 'throw' | 'send';
   destination?: string; // 'here', 'unknown' or an object ID
@@ -62,7 +61,6 @@ export interface Briefing {
     meaning: string;
     aliases: string[];
     targetId?: string;
-    argument?: 'item';
     parameters?: Parameters;
     available: boolean;
     observedCount?: number;
@@ -152,6 +150,12 @@ export function parameterKey(inputs?: Inputs) {
   return JSON.stringify(Object.entries(inputs ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
 }
 
+// Resolve only declared object inputs. An ordinary string can resemble an ID.
+export function objectArguments(definitions: Parameters | undefined, values: Inputs | undefined): string[] {
+  return Object.entries(values ?? {}).flatMap(([key, value]) =>
+    definitions?.[key]?.type === 'object' && typeof value === 'string' ? [value] : []);
+}
+
 function validParameters(definitions: Parameters | undefined, values: unknown, choice: boolean) {
   if (values === undefined) return true;
   if (!definitions || !record(values)) return false;
@@ -181,20 +185,21 @@ function isAction(a: Adventure, value: unknown, choice = false, rules = playInte
       (value.verb === 'move'
         ? a.locations.some((location) => location.routes.some((exit) => exit.id === value.target))
         : value.verb !== 'look' && value.verb !== 'wait' && known(value.target))) &&
-    hasKeys(value, ['kind', 'verb', 'target', 'item', 'parameters', 'method', 'destination', 'description']) &&
+    hasKeys(value, ['kind', 'verb', 'target', 'parameters', 'method', 'destination', 'description']) &&
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&
     (value.destination === undefined ||
-      ((value.verb === 'drop' || candidates.some(takesItem)) &&
+      (value.verb === 'drop' &&
         (value.destination === 'here' || value.destination === 'unknown' || known(value.destination)))) &&
     (value.description === undefined ||
       (typeof value.description === 'string' &&
         value.description.trim().length > 0 &&
         value.description.length <= 80)) &&
-    (value.item === undefined || known(value.item)) &&
-    ((value.parameters === undefined && value.item === undefined && (value.destination === undefined || value.verb === 'drop')) ||
-      candidates.some(rule => ((value.item === undefined && value.destination === undefined) || takesItem(rule)) &&
-        (value.parameters === undefined || validParameters(parametersFor(rule), value.parameters, choice))))
+    (value.parameters === undefined || candidates.some(rule => {
+      const fields = parametersFor(rule);
+      return validParameters(fields, value.parameters, choice) &&
+        objectArguments(fields, value.parameters as Inputs).every(known);
+    }))
   );
 }
 
@@ -225,7 +230,6 @@ export function validateProposal(a: Adventure, value: unknown, rules = playInter
               JSON.stringify([
                 option.verb,
                 option.target,
-                option.item,
                 parameterKey(option.parameters),
                 option.method,
                 option.destination,

@@ -10,7 +10,7 @@ const samples = new Map((await cases())
 
 const prose = { text: "A recorded reply for the offline mechanics check." };
 const transfer = {
-  call: { name: "attempt_action", arguments: { verb: "pay", targetId: "ferryman", item: "bun" } },
+  call: { name: "attempt_action", arguments: { verb: "pay", targetId: "ferryman", parameters: { item: "bun" } } },
 };
 
 async function run(sample, ...replies) {
@@ -54,6 +54,8 @@ test("the dialogue oracle rejects payment for a question and requires it for giv
 
   const given = await run(give, transfer, prose);
   assert.ok(give.correct(given.result));
+  assert.equal(given.result.state.positions.bun.kind, "consumed");
+  assert.equal(given.result.state.properties["ferryman.paid"], true);
   assert.deepEqual(given.report.actions, give.expectedActions);
   assert.equal(give.checkTargets(["ferryman"]), true);
   assert.equal(give.checkTargets(["bun"]), false);

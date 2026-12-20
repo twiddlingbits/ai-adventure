@@ -97,10 +97,12 @@ test('an enclosed item uses the container listing and disappears from public fac
   story.interactions.push({
     verb: 'discard', targetId: 'gate', gmActionMeaning: 'Throw the kite away.',
     onSuccess: 'The kite blows away.',
-    effect: {
-      type: 'store', item: 'kite', landing: { lost: true },
-      missing: 'You need the kite first.', rejected: 'That cannot be discarded.',
-    },
+    parameters: { item: { type: 'object', required: true } },
+    blockers: [
+      { if: { 'parameters.item': { '!=': 'kite' } }, text: 'That cannot be discarded.' },
+      { if: { notCarrying: 'kite' }, text: 'You need the kite first.' },
+    ],
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: 'lost' },
   });
   const start = initialState(story);
   assert.ok(!checkView(story, start).objects.some(({ id }) => id === 'kite'));
@@ -108,7 +110,7 @@ test('an enclosed item uses the container listing and disappears from public fac
   assert.match(checkView(story, opened).scene.description, /Inside the gate.*Kite/);
   assert.match(resolveProposal(story, opened, action('examine', 'kite')).reply, /repaired with blue thread/);
   const taken = resolveProposal(story, opened, action('take', 'kite')).state;
-  const lost = resolveProposal(story, taken, action('discard', 'gate', { item: 'kite' })).state;
+  const lost = resolveProposal(story, taken, action('discard', 'gate', { parameters: { item: 'kite' } })).state;
   assert.deepEqual(lost.positions.kite, { kind: 'lost' });
   assert.ok(!checkView(story, lost).objects.some(({ id }) => id === 'kite'));
 });

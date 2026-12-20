@@ -60,14 +60,14 @@ function fixture(adventure, ...replies) {
 const tolls = [{
     adventure: ferry, food: "pear", label: "Pear",
     text: "Give the pear to the ferryman and go east",
-    offer: { verb: "pay", targetId: "ferryman", item: "pear" },
+    offer: { verb: "pay", targetId: "ferryman", parameters: { item: "pear" } },
     crossing: { verb: "move", targetId: "east" },
     fallback: /accepts the snack.*ferry rocks/i, destination: "Ferry deck",
   }, {
   adventure: bridge(),
   food: "meat", label: "Dried meat",
   text: "Feed the dog the meat and go north",
-  offer: { verb: "feed", targetId: "dog", item: "meat" },
+  offer: { verb: "feed", targetId: "dog", parameters: { item: "meat" } },
   crossing: { verb: "move", targetId: "north" },
   fallback: /dog eats one serving.*bridge shivers/i, destination: "Bridge",
 }];
@@ -213,14 +213,14 @@ for (const example of [
   {
     story: tram, prepare: "Take the token and walk east",
     first: [{ verb: "take", targetId: "token" }, { verb: "move", targetId: "east" }],
-    text: "Pay the fare", second: [{ verb: "insert", targetId: "box", item: "token" }],
+    text: "Pay the fare", second: [{ verb: "insert", targetId: "box", parameters: { item: "token" } }],
     follow: { verb: "ring", targetId: "bell", parameters: { count: 2 } }, check: /tram glides/i,
   },
   {
     story: customs(), prepare: "Open the chest and take the ruby",
     first: [{ verb: "open", targetId: "chest" }, { verb: "take", targetId: "ruby" }],
     text: "Put the ruby back and close the chest",
-    second: [{ verb: "put", targetId: "chest", item: "ruby" }, { verb: "close", targetId: "chest" }],
+    second: [{ verb: "put", targetId: "chest", parameters: { item: "ruby" } }, { verb: "close", targetId: "chest" }],
     follow: { verb: "open", targetId: "chest" }, check: /inside the chest.*ruby/i,
   },
 ]) test(example.story.title + " replays a receipt and restores possession after a grouped move", async () => {

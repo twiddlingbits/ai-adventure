@@ -53,7 +53,7 @@ test('the direct route preserves the opening, exact clue, arrival and ending', a
   assert.equal(opening.won, false);
 
   const { turns, state } = await trace(commands.direct, [
-    take, east, box, action('insert', 'box', { item: 'token' }), twice, boardTram,
+    take, east, box, action('insert', 'box', { parameters: { item: 'token' } }), twice, boardTram,
   ].map((step) => operations(step)));
   const [pickup, platform, clue, paid, arrived, won] = turns;
   assert.deepEqual(pickup.view.inventory, [token]);

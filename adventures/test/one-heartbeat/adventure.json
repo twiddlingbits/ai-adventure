@@ -1,8 +1,8 @@
 {
-  "formatVersion": 22,
+  "formatVersion": 23,
   "contentVersion": 1,
   "id": "one-heartbeat",
-  "title": "One Heartbeat",
+  "title": "The Dragon's Small Lair",
   "mode": "Classic",
   "duration": "2–4 min",
   "premise": "You wake up naked on a dragon’s hoard. One of you has armor. The other had better think fast.",
@@ -15,11 +15,10 @@
   "locations": [
     {
       "id":"lair","name":"The dragon’s lair",
-      "onTurnStart":[{"if":[{"at":"lair"},{"notAt":"air"},{"notAt":"path"},{"notAt":"ledge"},{"dragon.awake":true}],"effect":{"type":"set","property":"player.caught","value":true},"text":"A claw pins you against the hoard.","gmNarrationGuidance":"Give the player a beat of relief before the claw comes down."}],
+      "onTurnStart":[{"if":[{"at":"lair"},{"notAt":"air"},{"notAt":"path"},{"notAt":"ledge"},{"dragon.awake":true}],"effect":{"type":"set","property":"player.caught","value":true},"text":"The clatter of coins gives you away. A claw pins you against the hoard. The dragon bats you between its paws for a moment.","gmNarrationGuidance":"Let the player think they survived the fall. Draw attention to the noise that betrays them. Play the dragon’s brief game of cat and mouse with dry humor before it swallows them."}],
       "description":"A black dragon coils around a mountain of coins. A narrow path zigzags up the cave wall to a ledge.",
       "details":[
-        {"if":{"dragon.stirring":false},"text":"You have no clothes, no memory of getting here and a gold coin stuck to your cheek. The dragon snores."},
-        {"if":{"at":"ledge"},"text":"The dragon searches the floor below you. Its head swings close to the ledge."}
+        {"if":{"dragon.stirring":false},"text":"You have no clothes, no memory of getting here and a gold coin stuck to your cheek. The dragon snores."}
       ],
       "routes":[{"id":"climb","to":"path","label":"Climb the rocky path","aliases":["climb","up","rocky path"],"visibleIf":[{"notAt":"ledge"},{"notAt":"air"}]}]
     },
@@ -37,7 +36,7 @@
       "onPropertyChange":[{"if":{"ledge.timeLeft":{"becomes":1}},"text":"Its nostrils flare. One more heartbeat and it will have your scent."}],
       "onTurnStepEnd":[{"if":{"at":"ledge"},"effect":{"type":"decrement","property":"timeLeft","amount":1}}],
       "onEnter":[{"effect":{"type":"set","property":"ledge.timeLeft","value":2},"text":"The dragon turns away again."}],
-      "description":"Your toes curl over the lip of the ledge. A leap would bring you level with the dragon’s face.",
+      "description":"Your toes curl over the lip of the ledge. The dragon searches the floor below you. Its head swings close. A leap would bring you level with the dragon’s face.",
       "routes":[{"id":"jump","to":"air","gmNarrationGuidance":"End the leap with the world held still.","label":"Jump toward the dragon","aliases":["jump","leap","jump at the dragon"]}]
     },
     {

@@ -57,7 +57,7 @@ A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetI
 
 Sitting and standing can be ordinary routes. For example, `{"verb":"move","targetId":"sit"}` takes the traveler to the bench position, and a `stand` route takes them back. Both use the same movement checks as any other route.
 
-Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. They use the ordinary verb and container target together. An authored verb uses its `storyActions` verb, `targetId` and indicated extra argument. A transfer can use `item`. Other inputs belong in the nested `parameters` object, such as `{"parameters":{"count":2}}` for a counted action. An action can use both `item` and parameters. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows the input types and public `gmInputGuidance` as descriptions, with the relevant verb and target identified if guidance conflicts. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+Container actions also appear in `storyActions`: open and close target a container, and put names the container and a held object with `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`. An authored action uses its `verb`, `targetId` and nested `parameters` for extra inputs, such as `count`, `item`, or distinct object roles. There is no top-level tool `item`. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows public object IDs and input guidance without disclosing hidden eligibility. The engine checks the selected action and its arguments. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
 
 Two other tools handle information and choices.
 
@@ -148,7 +148,7 @@ Within a compound move the model sees the opening scene and every confirmed call
 
 ### What happens if a call is wrong?
 
-A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies an unsupported `item` alongside `parameters.count`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
+A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies an unsupported `parameters.item` alongside `parameters.count`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
 
 A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. A local blocker can also have an authored consequence, such as spoiling a sheet when a crooked press is pulled. The engine applies that change once, runs the step rules and reactions, and stops the order. Merely inspecting the press does not spoil anything.
 
@@ -273,7 +273,7 @@ Try **“Slide the bolt and go south.”** At first, the gate is shut. The brief
 
 ### When a failed action still changes the scene
 
-In One Heartbeat, the player tries to grab gold while falling past a dragon. The starting briefing marks the gold `outOfReach`. The Game Master calls `attempt_action` with `{"verb":"take","targetId":"gold"}`. The engine checks the pickup, moves the player to the floor and prepares the next turn. This excerpt from the tool result omits the refreshed scene, inventory, guidance and request limits.
+In The Dragon's Small Lair, the player tries to grab gold while falling past a dragon. The starting briefing marks the gold `outOfReach`. The Game Master calls `attempt_action` with `{"verb":"take","targetId":"gold"}`. The engine checks the pickup, moves the player to the floor and prepares the next turn. This excerpt from the tool result omits the refreshed scene, inventory, guidance and request limits.
 
 ```json
 {
@@ -281,7 +281,7 @@ In One Heartbeat, the player tries to grab gold while falling past a dragon. The
   "observations": [
     "You cannot reach that from here.",
     "You hit the coins, roll and get to your feet with a few bruises.",
-    "A claw pins you against the hoard.",
+    "The clatter of coins gives you away. A claw pins you against the hoard. The dragon bats you between its paws for a moment.",
     "The dragon eats you in one gulp."
   ],
   "stop": "loss"

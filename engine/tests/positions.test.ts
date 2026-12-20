@@ -10,7 +10,7 @@ const travel = (a: Adventure, s: GameState, id: string) => resolveProposal(a, s,
 
 function lair(): Adventure {
   return {
-    formatVersion: 22, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
+    formatVersion: 23, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
     premise: 'Find the dragon.', gmVoice: 'Quiet.', startingLocation: 'cavern',
     objectives: [{ id: 'find', text: 'Find the dragon.' }],
     locations: [
@@ -181,27 +181,28 @@ test('a shared item cannot skip a pickup cost that applies at the destination po
     examination: 'A silver lamp.', properties: { fuel: 1 },
     onTurnStepEnd: [{ if: [{ at: 'tail' }, { carrying: 'lamp' }], effect: { type: 'decrement', property: 'fuel' } }],
     onPropertyChange: [{ if: { 'lamp.fuel': { becomes: 0 } }, text: 'The lamp goes out.', interrupt: true }] });
-  const effect = { type: 'store' as const, item: 'lamp', source: 'reachable' as const,
-    landing: { lost: true as const }, missing: 'Take it first.', rejected: 'Wrong item.' };
+  const effect = { type: 'moveObject' as const, objectId: 'parameters.item', from: 'reachable' as const, to: 'lost' as const };
   a.interactions.push({ verb: 'throw', targetId: 'ice', aliases: ['throw'],
-    gmActionMeaning: 'Throw the lamp.', effect, onSuccess: 'It falls.' });
+    gmActionMeaning: 'Throw the lamp.', parameters: { item: { type: 'object', required: true } },
+    blockers: [{ if: { 'parameters.item': { '!=': 'lamp' } }, text: 'Wrong item.' }],
+    effect, onSuccess: 'It falls.' });
   const start = initialState(a);
   const held = resolveProposal(a, start, action('take', 'lamp')).state;
   for (const from of [held, travel(a, held, 'north')]) {
     const dropped = resolveProposal(a, from, action('drop', 'lamp', { method: 'drop', destination: 'here' })).state;
     const south = travel(a, dropped, 'south');
     assert.equal(south.properties['lamp.fuel'], 1);
-    const attempt = resolveProposal(a, south, action('throw', 'ice', { item: 'lamp' }));
+    const attempt = resolveProposal(a, south, action('throw', 'ice', { parameters: { item: 'lamp' } }));
     assert.equal(attempt.outcome, 'blocked');
     assert.deepEqual(attempt.state.positions.lamp, dropped.positions.lamp);
-    assert.equal(briefing(a, south).actions.find(x => x.verb === 'throw')?.source, undefined);
+    assert.doesNotMatch(JSON.stringify(briefing(a, south).actions), /inferFromInventory|"from":"reachable"/);
     const take = resolveProposal(a, south, action('take', 'lamp'));
     assert.equal(take.state.properties['lamp.fuel'], 0);
     assert.equal(take.interrupted, true);
     assert.match(scene(a, south).description, from === held ? /Lair.*Lamp/ : /North end.*Lamp/);
   }
-  Object.assign(effect, { landing: { location: 'tail' } });
-  assert.throws(() => initialState(a), /landing/);
+  Object.assign(effect, { to: { location: 'tail' } });
+  assert.throws(() => initialState(a), /effect\.to/);
 });
 
 test('a distant light illuminates a position without allowing remote pickup, removal or touch', () => {

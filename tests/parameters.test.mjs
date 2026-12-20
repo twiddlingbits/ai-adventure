@@ -27,6 +27,7 @@ function clock() {
 
 function guardedChest(multiple = false) {
   const story = structuredClone(shed);
+  const tickets = multiple ? ["gold", "silver"] : ["gold"];
   for (const id of ["gold", "silver"]) story.objects.push({
     id, name: id, aliases: [], startingLocation: "shed", portable: true, examination: "A ticket.",
   });
@@ -38,13 +39,17 @@ function guardedChest(multiple = false) {
   story.interactions = [{
     verb: "admit", targetId: "chest", gmActionMeaning: "Offer a ticket and password.",
     parameters: {
+      item: { type: "object", required: true, gmInputGuidance: "Which ticket?", inferFromInventory: tickets },
       password: { type: "string", source: "player", required: true, gmInputGuidance: "Copy their password.", missing: "Say the password." },
       unlock: { type: "boolean", default: true },
     },
-    blockers: [{ if: [{ "chest.open": false }, { "parameters.password": { notIn: ["marigold"] } }], text: "The slot snaps shut." }],
+    blockers: [
+      { if: { "parameters.item": { notIn: tickets } }, text: "The ticket doesn't fit." },
+      { if: [{ "chest.open": false }, { "parameters.password": { notIn: ["marigold"] } }], text: "The slot snaps shut." },
+    ],
     effects: [
       { type: "set", property: "open", valueFrom: "parameters.unlock" },
-      { type: "consume", item: multiple ? ["gold", "silver"] : "gold" },
+      { type: "moveObject", objectId: "parameters.item", to: "consumed" },
     ],
     onSuccess: "The ticket vanishes.",
   }];
@@ -93,14 +98,31 @@ for (const provider of ["gemini", "openai"]) {
     const held = resolveProposal(story, initialState(story), action("take", "gold")).state;
     const report = {};
     const bad = await play(story, held, "Use gold and say tulip", recordedMaster([
-      call("admit", "chest", { password: "tulip" }, { item: "gold" }), { text: "The slot stays shut." },
+      call("admit", "chest", { password: "tulip", item: "gold" }), { text: "The slot stays shut." },
     ], { provider, report }));
-    assert.doesNotMatch(JSON.stringify(report.requests), /marigold|Say the password/);
+    assert.doesNotMatch(JSON.stringify(report.requests), /marigold|Say the password|inferFromInventory|moveObject/);
     assert.equal(bad.state.positions.gold.kind, "held");
     assert.equal(bad.state.properties["chest.open"], false);
     const won = await play(story, held, "Use gold and say marigold", recordedMaster([
-      call("admit", "chest", { password: "marigold" }, { item: "gold" }), { text: "It opens." },
-    ], { provider }));
+      call("admit", "chest", { password: "marigold" }, { item: "gold" }),
+      call("admit", "chest", { password: "marigold", item: "gold" }), { text: "It opens." },
+    ], { provider, report }));
+    const [before, retry, after] = report.requests;
+    const schema = request => (request.tools[0].functionDeclarations ?? request.tools)
+      .find(tool => tool.name === "attempt_action").parameters.properties;
+    assert.ok(!Object.hasOwn(schema(before), "item"));
+    assert.match(before.instructions ?? before.systemInstruction.parts[0].text, /parameters\.item/);
+    const item = schema(before).parameters.properties.item;
+    assert.equal(item.type.toLowerCase(), "string");
+    assert.match(item.description, /Which ticket/);
+    assert.deepEqual(item.enum.toSorted(), ["chest", "gold", "silver"]);
+    assert.deepEqual(schema(after).parameters.properties.item.enum.toSorted(), ["chest", "ruby", "silver"]);
+    const correction = retry.input ? JSON.parse(retry.input.at(-1).output)
+      : retry.contents.at(-1).parts[0].functionResponse.response;
+    assert.equal(correction.actionPerformed, false);
+    assert.match(correction.reason, /parameters\.item/);
+    assert.doesNotMatch(correction.reason, /gold|silver|marigold|ruby/);
+    assert.deepEqual(report.actions, ["admit"]);
     assert.equal(won.state.positions.gold.kind, "consumed");
     assert.equal(won.state.properties["chest.open"], true);
   });
@@ -120,7 +142,7 @@ test("an authored lock excludes generated verbs and never saves literal guesses 
   assert.equal(ambiguous.outcome, "clarify");
   assert.deepEqual(ambiguous.state.pending, []);
   assert.throws(() => resolveProposal(a, s, { kind: "clarify", options: [proposal, action("look")] }), { name: "InvalidProposal" });
-  const fabricated = resolveProposal(a, s, { ...proposal, item: "gold" }, "guess");
+  const fabricated = resolveProposal(a, s, { ...proposal, parameters: { ...proposal.parameters, item: "gold" } }, "guess");
   assert.equal(fabricated.outcome, "clarify");
   assert.deepEqual(fabricated.state, s);
 });

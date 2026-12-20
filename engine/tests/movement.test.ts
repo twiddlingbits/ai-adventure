@@ -5,13 +5,13 @@ import { action, operations } from './operations.ts';
 
 const route = (id: string, to: string) => ({ id, to, aliases: [id], label: id });
 const send = action('send', 'panel');
-const ride = action('ride', 'panel', { item: 'pass' });
+const ride = action('ride', 'panel', { parameters: { item: 'pass' } });
 const take = action('take', 'pass');
 const climb = action('move', 'up');
 
 function yard(): Adventure {
   return {
-    formatVersion: 22, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
+    formatVersion: 23, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
     premise: 'Start the crane.', gmVoice: 'Brisk.', startingLocation: 'yard',
     objectives: [{ id: 'start', text: 'Start the crane.' }],
     player: {
@@ -38,10 +38,15 @@ function yard(): Adventure {
     ],
     interactions: [
       { verb: 'send', targetId: 'panel', gmActionMeaning: 'Send the crane.',
-        effect: { type: 'move', objectId: 'crane', to: 'bay' }, onSuccess: 'The crane rolls away.' },
+        effect: { type: 'moveObject', objectId: 'crane', to: { location: 'bay' } }, onSuccess: 'The crane rolls away.' },
       { verb: 'ride', targetId: 'panel', gmActionMeaning: 'Spend a pass to ride.',
-        effects: [{ type: 'movePlayer', to: 'bay' }, { type: 'move', objectId: 'crane', to: 'bay' },
-          { type: 'consume', item: 'pass' }],
+        parameters: { item: { type: 'object', required: true } },
+        blockers: [
+          { if: { 'parameters.item': { '!=': 'pass' } }, text: 'Wrong pass.' },
+          { if: { notCarrying: 'pass' }, text: 'No pass.' },
+        ],
+        effects: [{ type: 'movePlayer', to: 'bay' }, { type: 'moveObject', objectId: 'crane', to: { location: 'bay' } },
+          { type: 'moveObject', objectId: 'parameters.item', to: 'consumed' }],
         onSuccess: [{ if: { 'player.power': 5 }, text: 'Ride complete.' }, { text: 'Other reading.' }] },
     ],
   };
@@ -153,12 +158,13 @@ test('an implicit transfer cannot pay a pickup penalty and a held pass cannot in
   const a = yard();
   delete a.player!.onTurnStepEnd;
   a.interactions.push({ verb: 'toss', targetId: 'panel', gmActionMeaning: 'Toss a pass.',
-    effect: { type: 'store', item: 'pass', source: 'reachable', landing: { lost: true },
-      missing: 'No pass.', rejected: 'Wrong item.' }, onSuccess: 'Gone.' });
+    parameters: { item: { type: 'object', required: true } },
+    blockers: [{ if: { 'parameters.item': { '!=': 'pass' } }, text: 'Wrong item.' }],
+    effect: { type: 'moveObject', objectId: 'parameters.item', from: 'reachable', to: 'lost' }, onSuccess: 'Gone.' });
   a.objects[2].take = { blockers: [strike] };
   const start = initialState(a);
-  assert.equal(briefing(a, start).actions.find(x => x.verb === 'toss')?.source, undefined);
-  const transfer = resolveProposal(a, start, action('toss', 'panel', { item: 'pass' }));
+  assert.doesNotMatch(JSON.stringify(briefing(a, start).actions), /inferFromInventory|"from":"reachable"/);
+  const transfer = resolveProposal(a, start, action('toss', 'panel', { parameters: { item: 'pass' } }));
   assert.equal(transfer.outcome, 'blocked');
   assert.deepEqual(transfer.state, start);
   const held = { ...start, positions: { ...start.positions, pass: { kind: 'held' as const } } };
@@ -196,11 +202,11 @@ test('a mixed alternative counts only necessary guesses and respects the rest of
 
 test('movement, consequences and alternatives reject unsafe drafts at load time', () => {
   const invalid: [(a: Adventure) => void, RegExp][] = [
-    [a => Object.assign(a.interactions[0].effect!, { objectId: 'pass' }), /effect|portable/],
+    [a => Object.assign(a.interactions[0].effect!, { objectId: 'pass', from: 'reachable' }), /explicit object parameter/],
     [a => Object.assign(a.interactions[0].effect!, { objectId: 'player' }), /effect/],
     [a => Object.assign(a.interactions[0].effect!, { to: 'cab' }), /effect/],
     [a => a.interactions[0].effect = { type: 'movePlayer', to: 'missing' }, /effect/],
-    [a => a.interactions[1].effects!.push({ type: 'move', objectId: 'crane', to: 'yard' }), /effects/],
+    [a => a.interactions[1].effects!.push({ type: 'moveObject', objectId: 'crane', to: { location: 'yard' } }), /effects/],
     [a => a.interactions[1].effects!.push({ type: 'movePlayer', to: 'yard' }), /effects/],
     [a => a.interactions[0].blockers = [{ ...strike, if: { notReachable: 'panel' } }], /blockers/],
     [a => Object.assign(a.locations[1].onEnter![0], { effect: { type: 'movePlayer', to: 'yard' } }), /onEnter/],

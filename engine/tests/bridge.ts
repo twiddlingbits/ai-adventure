@@ -19,19 +19,16 @@ export function twoFoods() {
     examination: 'Your last healing ration.',
   });
   const feed = a.interactions.find((i) => i.verb === 'feed')!;
-  if (feed.effect?.type !== 'store') throw new Error('Missing offer');
-  feed.effect.item = ['meat', 'ration'];
-  // The same dog accepts either toll only once.
-  const paid = { stored: feed.verb };
-  const unpaid = { notStored: feed.verb };
-  feed.blockers = [{ if: [paid], text: 'The dog has had its lunch.' }];
-  const location = a.locations[0];
-  location.details![0].if = [unpaid];
-  location.details![1].if = [paid];
-  location.routes[0].visibleIf = [paid];
-  const main = a.objectives[0];
-  if (main.optional) throw new Error('Missing main objective');
-  main.when![1].if = [paid];
+  const foods = ['meat', 'ration'];
+  feed.parameters!.item.inferFromInventory = foods;
+  feed.blockers = [
+    { if: { 'dog.fed': true }, text: 'The dog has had its lunch.' },
+    { if: { 'parameters.item': { notIn: foods } }, text: 'The dog turns away.' },
+    ...foods.map(food => ({
+      if: [{ 'parameters.item': food }, { notCarrying: food }],
+      text: 'You have no such food in hand.',
+    })),
+  ];
   return a;
 }
 

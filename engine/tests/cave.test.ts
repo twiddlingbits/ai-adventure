@@ -220,7 +220,7 @@ test('the notebook method and lever use their explicit targets and current prere
 test('only a performed sequence frees the stone and a first guess works without either clue', async () => {
   const s = await run(vault);
   const rhythm = briefing(cave, s).actions.find(({ verb }) => verb === 'perform')!;
-  assert.equal(rhythm.argument, undefined);
+  assert.equal(Object.hasOwn(rhythm, 'argument'), false);
   assert.partialDeepStrictEqual(rhythm.parameters?.beats, {
     type: 'array', required: true, items: { type: 'string', enum: ['short', 'long'] },
   });
@@ -397,12 +397,12 @@ test('route labels are local and one lever opens both ends without a stone', asy
 });
 
 test('the flashlight depends independently on a battery and a switch', async () => {
-  const held = await run([fixtureTurn('take flashlight', op("take", "flashlight")), fixtureTurn('take battery', op("take", "battery"))], flashlight);
+  const held = await run([fixtureTurn('take battery', op("take", "battery"))], flashlight);
   const empty = await play(flashlight, held, 'turn on flashlight', operations(op("on", "flashlight")));
   assert.match(empty.reply, /springs back/);
   assert.equal(empty.state.properties['flashlight.on'], false);
-  const powered = restore(await run([fixtureTurn('insert battery into flashlight', op("insert", "flashlight", {"item":"battery"}))], flashlight, held));
-  assert.deepEqual(powered.positions.battery, { kind: 'inside', container: 'flashlight' });
+  const powered = restore(await run([fixtureTurn('insert battery into socket', op("insert", "socket", { parameters: { item: 'battery' } }))], flashlight, held));
+  assert.deepEqual(powered.positions.battery, { kind: 'inside', container: 'socket' });
   assert.equal(powered.properties['flashlight.on'], false);
   assert.doesNotMatch(JSON.stringify(briefing(flashlight, powered)), /latch/);
   assert.deepEqual(restore(held).positions.battery, { kind: 'held' });
@@ -411,7 +411,7 @@ test('the flashlight depends independently on a battery and a switch', async () 
   const off = await run([fixtureTurn('turn off flashlight', op("off", "flashlight"))], flashlight, lit);
   assert.deepEqual(off.positions, powered.positions);
   assert.equal(off.properties['flashlight.on'], false);
-  const removed = await run([fixtureTurn('remove battery', op("remove", "flashlight"))], flashlight, lit);
+  const removed = await run([fixtureTurn('remove battery from socket', op("remove", "socket"))], flashlight, lit);
   assert.equal(removed.positions.battery.kind, 'held');
   assert.doesNotMatch(scene(flashlight, removed).description, /latch/);
 });
@@ -485,7 +485,7 @@ test('the loader identifies invalid light dependencies, route conditions, parame
     [(a) => Object.assign(a.objectives[1], { completedIf: { carrying: 'absent' } }), /objectives.*completedIf/],
     [(a) => Object.assign(a.objectives[1], { points: -1 }), /objectives.*points:/],
     [(a) => Object.assign(a.endings!.find(rule => rule.outcome === 'win')!, { points: 1.5 }), /endings\[\d+\]\.points:/],
-    [(a) => { delete a.interactions[4].effects; a.interactions[4].effect = { type: 'remove', item: 'notebook' }; }, /perform.effect.item/],
+    [(a) => { delete a.interactions[4].effects; a.interactions[4].effect = { type: 'moveObject', objectId: 'notebook', from: { inside: 'chalk' }, to: 'inventory' }; }, /perform\.effect\.from/],
     [(a) => Object.assign(a.locations[0], { finish: { if: { at: 'hut' }, ending: 'Done.' } }), /hut\.finish:/],
     [(a) => a.endings!.push({ outcome: 'win', if: { carrying: 'ghost' }, text: 'Done.' }),
       /endings\[\d+\]\.if\.carrying:/],

@@ -14,7 +14,7 @@ import type { GameState, Resolution } from './core/game.ts';
 import { afterMove, control, hint } from './core/controls.ts';
 import { standard, type Adventure } from './format/adventure.ts';
 export { validInput, type Parameter } from './format/parameters.ts';
-import { maxActions, offeredInteraction, parameterKey, validateProposal } from './gm/contract.ts';
+import { maxActions, objectArguments, offeredInteraction, parameterKey, validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal, NarrationInput, Evidence } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
 import { direction } from './core/shortcuts.ts';
@@ -111,14 +111,14 @@ function enteredDanger(a: Adventure, before: GameState, after: GameState) {
 // Each operation must use the current public vocabulary.
 function offered(b: Briefing, action: Action, allowUnpaired = false) {
   const known = (id: string) => b.objects.some((o) => o.id === id);
-  const { verb, target, item, destination } = action;
+  const { verb, target, destination } = action;
+  const rows = b.actions.filter(row => row.verb === verb && (!target || target === row.targetId));
   return (
     (standard.some((v) => v === verb) || b.actions.some((a) => a.verb === verb)) &&
     (!target || allowUnpaired || standard.some(v => v === verb) || !!offeredInteraction(b, verb, target)) &&
-    (!action.parameters || !!offeredInteraction(b, verb, target)?.parameters ||
-      (!target && b.actions.some(a => a.verb === verb && a.parameters))) &&
+    (!action.parameters || rows.some(row => row.parameters &&
+      objectArguments(row.parameters, action.parameters).every(known))) &&
     (!target || (verb === 'move' ? b.routes.some((r) => r.id === target) : known(target))) &&
-    (!item || known(item)) &&
     (!destination || ['here', 'unknown'].includes(destination) || known(destination))
   );
 }
@@ -427,7 +427,6 @@ export async function play(
       (option) =>
         option.verb === proposal.verb &&
         option.target === proposal.target &&
-        option.item === proposal.item &&
         option.method === proposal.method &&
         option.destination === proposal.destination &&
         parameterKey(option.parameters) === parameterKey(proposal.parameters),

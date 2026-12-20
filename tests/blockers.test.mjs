@@ -39,9 +39,9 @@ test("the remote refusal exposes no local obstacle and permits no effect", () =>
 test("a remote refusal must be first and cannot trigger a failure event", () => {
   const a = structuredClone(tram);
   const { blockers } = a.interactions[0];
-  blockers.reverse();
+  [blockers[0], blockers[1]] = [blockers[1], blockers[0]];
   assert.throws(() => initialState(a), /insert\.blockers\[1\].*first/);
-  blockers.reverse();
+  [blockers[0], blockers[1]] = [blockers[1], blockers[0]];
   blockers[0].failureEvent = "A click.";
   assert.throws(() => initialState(a), /insert\.blockers\[0\]\.failureEvent/);
 });
@@ -63,7 +63,7 @@ test("the tram tests payment and refuses a second fare", () => {
   const start = initialState(tram);
   const carrying = attempt(tram, start, "take", "token").state;
   const platform = attempt(tram, carrying, "move", "east").state;
-  const paid = attempt(tram, platform, "insert", "box", { item: "token" }).state;
+  const paid = attempt(tram, platform, "insert", "box", { parameters: { item: "token" } }).state;
   for (const [state, expected] of [[platform, false], [paid, true]]) {
     assert.equal(holds(tram, state, { "box.paid": true }), expected);
     assert.equal(state.positions.token.kind, expected ? "consumed" : "held");

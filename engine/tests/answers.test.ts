@@ -9,7 +9,7 @@ test('exact answers retain spelling and leading zeros, and the inscription stays
   const a = puzzle('exact', ['WON'], exactRiddle);
   const start = initialState(a);
   const view = briefing(a, start);
-  assert.equal(view.actions[0].argument, undefined);
+  assert.equal(Object.hasOwn(view.actions[0], 'argument'), false);
   assert.equal(view.actions[0].parameters?.answer.type, 'string');
   assert.equal(view.actions[0].parameters?.answer.gmInputGuidance, 'Copy the answer exactly as the player gave it.');
   assert.doesNotMatch(JSON.stringify(view), /WON|The answer is|accepted|wrong|unclear|Give the plaque one answer|stays dark/);

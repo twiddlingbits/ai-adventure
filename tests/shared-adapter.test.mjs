@@ -43,7 +43,66 @@ function dials(reverse = false) {
   return story;
 }
 
+function linkedDials() {
+  const story = dials();
+  const timer = story.interactions.find(action => action.targetId === "timer");
+  timer.gmActionMeaning = "Set the timer to switch on a device using a cord.";
+  timer.parameters.device = { type: "object", required: true, gmInputGuidance: "Device to switch on." };
+  timer.parameters.cord = { type: "object", required: true, gmInputGuidance: "Cord used for the connection." };
+  timer.blockers = [
+    { if: { "parameters.device": { "!=": "radio" } }, text: "That device has no plug." },
+    { if: { "parameters.cord": { "!=": "kite" } }, text: "That cord won't fit." },
+  ];
+  return story;
+}
+
 for (const provider of ["openai", "gemini"]) {
+  test(provider + " sends current object IDs for two roles and corrects only the selected target", async () => {
+    const story = linkedDials();
+    const report = {};
+    const set = (target, cord) => attempt("adjust", target, { parameters: { value: 8, device: "radio", cord } });
+    const result = await play(story, initialState(story), "Use the kite cord to set the radio timer to eight.", recordedMaster([
+      set("radio", "kite"), set("timer", { id: "kite" }), set("timer", "kite"), { text: "The dial clicks." },
+    ], { provider, report }));
+    const [first, second, third] = report.requests;
+    const action = tools(first).find(t => t.name === "attempt_action").parameters;
+    const option = tools(first).find(t => t.name === "game_control").parameters.properties.options.items;
+    const fields = action.properties.parameters.properties;
+    assert.deepEqual(option, action);
+    for (const role of [fields.device, fields.cord]) {
+      assert.equal(role.type.toLowerCase(), "string");
+      assert.deepEqual(role.enum.toSorted(), ["gate", "kite", "radio", "timer"]);
+    }
+    assert.match(fields.device.description, /Device to switch on/);
+    assert.match(fields.cord.description, /Cord used for the connection/);
+    assert.equal(output(second).actionPerformed, false);
+    assert.match(output(third).reason, /object ID string/);
+    assert.deepEqual(report.diagnostics.map(d => d.reason), ["unknown_field", "invalid_parameter"]);
+    assert.doesNotMatch(JSON.stringify(report.diagnostics), /sprinkler|radio|kite|device|cord/);
+    assert.deepEqual(report.actions, ["adjust"]);
+    assert.equal(result.state.properties["timer.setting"], 8);
+    assert.equal(result.state.properties["player.steps"], 1);
+  });
+
+  test(provider + " never retries a guessed object role even after a correctable mistake in another option", async () => {
+    const story = linkedDials();
+    const guess = { verb: "adjust", targetId: "timer", parameters: { value: 8, device: "radio", cord: "sprinkler" } };
+    for (const invalid of [
+      call("attempt_action", guess),
+      call("game_control", { kind: "clarify", options: [dial("radio", 99), guess] }),
+    ]) {
+      const report = {};
+      await assert.rejects(play(story, initialState(story), "Set a timer.", recordedMaster([
+        invalid, { text: "Which one?" },
+      ], { provider, report })), { name: "InvalidProposal" });
+      assert.equal(report.requests.length, 1);
+      assert.equal(report.diagnostics[0].reason, "not_offered");
+      assert.doesNotMatch(JSON.stringify(report.diagnostics), /sprinkler|radio|kite|device|cord/);
+      assert.doesNotMatch(JSON.stringify(report.requests[0]), /sprinkler/);
+      assert.deepEqual(report.actions, []);
+    }
+  });
+
   test(provider + " advertises one verb and corrects only the selected dial's inputs in either order", async () => {
     for (const reverse of [false, true]) {
       const story = dials(reverse);
