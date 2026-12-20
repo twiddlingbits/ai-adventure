@@ -17,10 +17,10 @@ function malformed(
   assert.throws(() => initialState(draft), diagnostic);
 }
 
-test('a string switch is diagnosed at its declaration before location conditions', async () => {
+test('a string property value is diagnosed at its declaration before location conditions', async () => {
   malformed(starter, (draft) => {
-    Object.assign(draft.objects.find((object) => object.id === 'gate')!, { switch: 'false' });
-  }, /objects\.gate\.switch: expected a boolean such as false/);
+    Object.assign(draft.objects.find((object) => object.id === 'gate')!.properties!, { open: 'false' });
+  }, /objects\.gate\.properties\.open: expected a boolean such as false/);
   const corrected = structuredClone(starter) as Adventure;
   const opened = await play(corrected, initialState(corrected), 'open gate', operations(op("open", "gate")));
   const through = await play(corrected, opened.state, 'south', operations());
@@ -28,7 +28,7 @@ test('a string switch is diagnosed at its declaration before location conditions
 });
 
 test('an empty or mixed condition names the list entry and explains the list syntax', () => {
-  for (const invalid of [{}, { not: true }, { switched: 'gate', held: 'kite' }]) {
+  for (const invalid of [{}, { not: true }, { is: 'gate.open', carrying: 'kite' }]) {
     malformed(starter, (draft) => {
       Object.assign(draft.locations[0].details![0], { if: [invalid] });
     }, /locations\.dunes\.details\[0\]\.if\[0\]: expected one test.*optional not.*separate list entries/);
@@ -49,12 +49,12 @@ test('missing and malformed effects are diagnosed before encounter and score ref
   const ending = (draft: Adventure) => draft.interactions.find(({ effect }) => effect.type === 'finish')!;
   const cases: [(draft: Adventure) => void, RegExp][] = [
     [(draft) => { Reflect.deleteProperty(perform(draft), 'effect'); }, /interactions\.perform\.effect: required effect object/],
-    [(draft) => { Object.assign(perform(draft), { effect: "switch" }); }, /interactions\.perform\.effect: expected an object/],
+    [(draft) => { Object.assign(perform(draft), { effect: "set" }); }, /interactions\.perform\.effect: expected an object/],
     [(draft) => { Object.assign(perform(draft), { effect: [] }); }, /interactions\.perform\.effect: expected an object/],
     [(draft) => { Object.assign(perform(draft), { effect: {} }); }, /interactions\.perform\.effect\.type: required effect type/],
-    [(draft) => { Object.assign(perform(draft), { effect: { tyep: 'switch' } }); }, /interactions\.perform\.effect\.type: required effect type/],
+    [(draft) => { Object.assign(perform(draft), { effect: { tyep: 'set' } }); }, /interactions\.perform\.effect\.type: required effect type/],
     [(draft) => { Object.assign(perform(draft), { effect: { type: 7 } }); }, /interactions\.perform\.effect\.type: expected/],
-    [(draft) => { Object.assign(perform(draft), { effect: { type: "swich" } }); }, /interactions\.perform\.effect\.type: unsupported effect/],
+    [(draft) => { Object.assign(perform(draft), { effect: { type: "ste" } }); }, /interactions\.perform\.effect\.type: unsupported effect/],
     [(draft) => { Reflect.deleteProperty(perform(draft), 'target'); }, /interactions\.perform\.target: required object ID/],
     [(draft) => { Reflect.deleteProperty(draft.objects.find(({ id }) => id === 'cricket')!, 'startingLocation'); },
       /objects\.cricket: expected one initial placement.*startingLocation.*inside/],
@@ -84,7 +84,7 @@ test('a missing discovery effect is reported before a hint referencing it', () =
       new RegExp('interactions[.]' + id + '[.]effect: required effect object'));
 });
 
-test('format 4 rejects old drafts and old field names without guessing placements', () => {
-  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 4/);
+test('format 5 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 5/);
   malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
 });

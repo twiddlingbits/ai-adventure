@@ -43,7 +43,7 @@ test('both bridge routes charge one toll, spend one dose, clear the bridge and r
     assert.equal(end.won, true);
     assert.equal(end.location, 'bank');
     assert.deepEqual(end.clues, ['potion']);
-    assert.equal(end.switches.potion, true);
+    assert.equal(end.properties['potion.drunk'], true);
     assert.deepEqual(end.positions.meat, { kind: 'inside', container: 'dog' });
     assert.deepEqual(end.positions.boulder, { kind: 'lost' });
     assert.deepEqual(scene(a, end).inventory, ['Red bottle (empty)']);
@@ -135,7 +135,7 @@ test('a remote public verb can refuse freely, a risky shelf attempt needs its ow
   assert.equal(briefing(a, shelf).freeRefusals, undefined);
   const rattle = resolveProposal(a, shelf, { kind: 'action', verb: 'drink', target: 'potion' });
   assert.equal(rattle.state.supplies.clock, shelf.supplies.clock - 1);
-  assert.deepEqual(rattle.state.switches, shelf.switches);
+  assert.deepEqual(rattle.state.properties, shelf.properties);
   assert.match(rattle.reply, /rattle/);
 });
 

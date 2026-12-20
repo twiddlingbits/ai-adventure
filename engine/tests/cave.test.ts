@@ -48,7 +48,7 @@ const lit = [fixtureTurn('take lamp', op('take', 'lamp')), fixtureTurn('light la
 const crossing = ['east', fixtureTurn('wait', op("wait")), 'east'];
 const vault = [...lit, 'east', ...crossing];
 const walkHome = ['west', fixtureTurn('wait', op('wait')), 'west', 'west'];
-const noSpoiler = /two short|short.{0,10}short|"sequence"|beats":\s*\[|switches|requires|effect"/i;
+const noSpoiler = /two short|short.{0,10}short|"sequence"|beats":\s*\[|properties|slab\.open|lever\.pulled|requires|effect"/i;
 
 async function run(commands: TestTurn[], game = cave, state = initialState(game)) {
   for (const command of commands) state = (await playTurn(game, state, command)).state;
@@ -99,7 +99,7 @@ test('both routes return the stone to daylight with a single independent discove
     assert.equal(discovery, 1);
     assert.deepEqual(state.positions.stone, { kind: 'held' });
     assert.equal(state.location, 'hut');
-    assert.equal(state.switches.lever, route === 'echo');
+    assert.equal(state.properties['lever.pulled'], route === 'echo');
     assert.equal(state.won, true);
   }
 });
@@ -233,7 +233,7 @@ test('only a performed sequence frees the stone and a first guess works without 
   ]) {
     const beats = text === 'tap short long' ? ['short', 'long'] : text === '. - .' ? ['short', 'long', 'short'] : undefined;
     const turn = await play(cave, s, text, beats ? operations(op('perform', 'slab', { beats: beats as ('short' | 'long')[] })) : operations());
-    assert.equal(turn.state.switches.slab, false, text);
+    assert.equal(turn.state.properties['slab.open'], false, text);
     assert.deepEqual((await run([fixtureTurn('take sunstone', op("take", "stone"))], cave, turn.state)).positions.stone, { kind: 'initial' });
     assert.doesNotMatch(turn.reply, noSpoiler);
   }
@@ -253,10 +253,10 @@ test('only a performed sequence frees the stone and a first guess works without 
   }
   const alternate = structuredClone(cave);
   const effect = alternate.interactions.find((i) => i.id === 'perform')!.effect;
-  assert.ok(effect.type === 'switch' && effect.sequence);
+  assert.ok(effect.type === 'set' && effect.sequence);
   effect.sequence.beats = ['long', 'short'];
-  assert.equal((await run([fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]}))], alternate, s)).switches.slab, false);
-  assert.equal((await run([fixtureTurn('tap long short', op("perform", "slab", {"beats":["long","short"]}))], alternate, s)).switches.slab, true);
+  assert.equal((await run([fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]}))], alternate, s)).properties['slab.open'], false);
+  assert.equal((await run([fixtureTurn('tap long short', op("perform", "slab", {"beats":["long","short"]}))], alternate, s)).properties['slab.open'], true);
 });
 
 test('a partial local match cannot replace the interpreter’s ordered performance', async () => {
@@ -268,14 +268,14 @@ test('a partial local match cannot replace the interpreter’s ordered performan
     'I tap twice quickly, then sustain the last note',
     perform(['short', 'short', 'long']),
   );
-  assert.equal(right.state.switches.slab, true);
+  assert.equal(right.state.properties['slab.open'], true);
   const wrong = await play(
     cave,
     s,
     'tap two short then long then hold the final note again',
     perform(['short', 'short', 'long', 'long']),
   );
-  assert.equal(wrong.state.switches.slab, false);
+  assert.equal(wrong.state.properties['slab.open'], false);
   assert.match(wrong.reply, /thud/);
 });
 
@@ -354,7 +354,7 @@ test('light tracks the holder or floor, darkness hides unknown routes and permit
   assert.equal(glowing.won, true);
 });
 
-test('route labels are local and one reversible switch opens both ends without a stone', async () => {
+test('route labels are local and one lever opens both ends without a stone', async () => {
   const ledge = await run([...lit, 'east']);
   const choice = await play(cave, ledge, 'east or west', operations({ kind: "clarify", options: [op("move", "east"), op("move", "west")] }));
   assert.match(choice.reply, /1\. East through the low passage.*2\. West to the hut/);
@@ -377,17 +377,17 @@ test('the flashlight depends independently on a battery and a switch', async () 
   const held = await run([fixtureTurn('take flashlight', op("take", "flashlight")), fixtureTurn('take battery', op("take", "battery"))], flashlight);
   const empty = await play(flashlight, held, 'turn on flashlight', operations(op("on", "flashlight")));
   assert.match(empty.reply, /springs back/);
-  assert.equal(empty.state.switches.flashlight, false);
+  assert.equal(empty.state.properties['flashlight.on'], false);
   const powered = restore(await run([fixtureTurn('insert battery into flashlight', op("insert", "flashlight", {"item":"battery"}))], flashlight, held));
   assert.deepEqual(powered.positions.battery, { kind: 'inside', container: 'flashlight' });
-  assert.equal(powered.switches.flashlight, false);
+  assert.equal(powered.properties['flashlight.on'], false);
   assert.doesNotMatch(JSON.stringify(briefing(flashlight, powered)), /latch/);
   assert.deepEqual(restore(held).positions.battery, { kind: 'held' });
   const lit = await run([fixtureTurn('turn on flashlight', op("on", "flashlight")), 'where am I?'], flashlight, powered);
   assert.match(scene(flashlight, lit).description, /brass latch/);
   const off = await run([fixtureTurn('turn off flashlight', op("off", "flashlight"))], flashlight, lit);
   assert.deepEqual(off.positions, powered.positions);
-  assert.equal(off.switches.flashlight, false);
+  assert.equal(off.properties['flashlight.on'], false);
   const removed = await run([fixtureTurn('remove battery', op("remove", "flashlight"))], flashlight, lit);
   assert.equal(removed.positions.battery.kind, 'held');
   assert.doesNotMatch(scene(flashlight, removed).description, /latch/);
@@ -448,16 +448,16 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
       /lamp.givesLightIf.*missing matching storage operation for lamp in lever/,
     ],
     [(a) => (a.objects[0].givesLightIf = [{ near: 'lamp' }]), /lamp.givesLightIf.*visibility/],
-    [(a) => (a.objects[0].givesLightIf = [{ switched: 'stone' }]), /lamp.givesLightIf.*switch/],
-    [(a) => (a.locations[0].routes[0].if = [{ held: 'lever' }]), /routes.east.if.*portable/],
+    [(a) => (a.objects[0].givesLightIf = [{ is: 'stone.on' }]), /lamp\.givesLightIf\[0\]\.is:.*objects\.stone\.properties/],
+    [(a) => (a.locations[0].routes[0].visibleIf = [{ carrying: 'lever' }]), /routes.east.visibleIf.*portable/],
     [(a) => Object.assign(a.interactions[4].effect, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
-    [(a) => Object.assign(a.interactions[4], { target: 'chalk' }), /perform.target/],
+    [(a) => Object.assign(a.interactions[4], { target: 'chalk' }), /perform\.effect\.property:.*objects\.chalk\.properties/],
     [(a) => (a.quest!.location = 'hut'), /quest.location/],
     [(a) => (a.quest!.item = 'lamp'), /quest.item/],
     [(a) => (a.quest!.points = -1), /quest.points/],
     [(a) => Object.assign(a.interactions.at(-1)!.effect, { points: 1.5 }), /effect.points/],
     [(a) => Object.assign(a.interactions[4], { effect: { type: 'remove', item: 'notebook' } }), /perform.effect.item/],
-    [(a) => (a.locations[0].finish = { if: [{ held: 'ghost' }], ending: 'Done.' }), /hut.finish.if/],
+    [(a) => (a.locations[0].finish = { if: [{ carrying: 'ghost' }], ending: 'Done.' }), /hut.finish.if/],
   ];
   for (const [edit, expected] of invalid) {
     const story = structuredClone(cave);
@@ -499,7 +499,7 @@ test('looking into either end of the shaft shows the same bars and access as the
       assert.equal(turn.event?.outcome, 'observed', text);
       assert.ok(turn.reply.includes(status));
       assert.equal(turn.state.location, state.location);
-      assert.deepEqual(turn.state.switches, state.switches);
+      assert.deepEqual(turn.state.properties, state.properties);
       if (open) assert.match(turn.reply, new RegExp('climb ' + direction + '.*' + other, 'i'));
       else assert.doesNotMatch(turn.reply, /hut|vault|ladder/i);
     }
@@ -530,7 +530,7 @@ test('three wrong performances offer help once, outside narration, until the nex
         topic: 'music',
         location: 'vault',
         attempt: 'perform',
-        if: [{ switched: 'slab', not: true }],
+        if: [{ is: 'slab.open', not: true }],
         nudge: 'Private nudge.',
         clue: 'Private clue.',
         solution: 'Private solution.',

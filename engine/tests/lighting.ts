@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 4,
+  formatVersion: 5,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
@@ -65,8 +65,8 @@ export const flashlight: Adventure = {
     {
       ...object('flashlight', 'Flashlight'),
       portable: true,
-      switch: false,
-      givesLightIf: [inserted, { switched: 'flashlight' }],
+      properties: { on: false },
+      givesLightIf: [inserted, { is: 'flashlight.on' }],
     },
     { ...object('battery', 'Battery'), portable: true },
   ],
@@ -83,10 +83,10 @@ export const flashlight: Adventure = {
       item: 'battery',
       success: 'You remove the battery.',
     }),
-    action('on', 'flashlight', 'turn on', { type: 'switch', value: true, success: 'A narrow beam shines out.' }, [
+    action('on', 'flashlight', 'turn on', { type: 'set', property: 'on', value: true, success: 'A narrow beam shines out.' }, [
       { if: [inserted], otherwise: 'The switch springs back. The room stays dark.' },
     ]),
-    action('off', 'flashlight', 'turn off', { type: 'switch', value: false, success: 'The flashlight goes out.' }),
+    action('off', 'flashlight', 'turn off', { type: 'set', property: 'on', value: false, success: 'The flashlight goes out.' }),
   ],
 };
 
@@ -98,9 +98,9 @@ export const chest: Adventure = {
       ...location.locations[0],
       dark: 'The chest is closed. Its glow is gone.',
       details: [
-        { if: [{ switched: 'chest' }], text: 'An open chest glows faintly.' },
-        { if: [{ switched: 'chest', not: true }], text: 'The chest is closed.' },
-        { if: [{ switched: 'lamp' }], text: 'Your lamp illuminates the room.' },
+        { if: [{ is: 'chest.open' }], text: 'An open chest glows faintly.' },
+        { if: [{ is: 'chest.open', not: true }], text: 'The chest is closed.' },
+        { if: [{ is: 'lamp.on' }], text: 'Your lamp illuminates the room.' },
         ...location.locations[0].details,
       ],
     },
@@ -110,14 +110,14 @@ export const chest: Adventure = {
     {
       ...object('chest', 'Chest'),
       touch: 'You are beside the chest and can feel the lid.',
-      switch: true,
-      givesLightIf: [{ switched: 'chest' }],
+      properties: { open: true },
+      givesLightIf: [{ is: 'chest.open' }],
     },
-    { ...object('lamp', 'Lamp'), switch: false, givesLightIf: [{ switched: 'lamp' }] },
+    { ...object('lamp', 'Lamp'), properties: { on: false }, givesLightIf: [{ is: 'lamp.on' }] },
   ],
   interactions: [
-    action('close', 'chest', 'close chest', { type: 'switch', value: false, success: 'You close the lid.' }),
-    action('open', 'chest', 'open chest', { type: 'switch', value: true, success: 'The lid opens.' }),
-    action('light', 'lamp', 'light lamp', { type: 'switch', value: true, success: 'A flame catches.' }),
+    action('close', 'chest', 'close chest', { type: 'set', property: 'open', value: false, success: 'You close the lid.' }),
+    action('open', 'chest', 'open chest', { type: 'set', property: 'open', value: true, success: 'The lid opens.' }),
+    action('light', 'lamp', 'light lamp', { type: 'set', property: 'on', value: true, success: 'A flame catches.' }),
   ],
 };

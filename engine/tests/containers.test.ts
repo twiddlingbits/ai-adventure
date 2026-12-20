@@ -9,7 +9,7 @@ const chest = {
   name: 'Customs chest',
   aliases: ['chest'],
   startingLocation: 'shed',
-  switch: false,
+  properties: { open: false },
   container: { reveal: 'open', access: 'open' } as const,
   initialDescription: 'A chest stands beside the door.',
   examination: 'The lid has iron hinges.',
@@ -30,7 +30,7 @@ const opening: Interaction = {
   choiceText: 'open the chest',
   actionDescription: 'Lift the lid.',
   requires: [],
-  effect: { type: 'switch', value: true, success: 'You lift the lid.' },
+  effect: { type: 'set', property: 'open', value: true, success: 'You lift the lid.' },
 };
 const close: Interaction = {
   ...opening,
@@ -38,12 +38,12 @@ const close: Interaction = {
   aliases: ['close'],
   choiceText: 'close the chest',
   actionDescription: 'Lower the lid.',
-  effect: { type: 'switch', value: false, success: 'You lower the lid.' },
+  effect: { type: 'set', property: 'open', value: false, success: 'You lower the lid.' },
 };
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 4,
+    formatVersion: 5,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -80,10 +80,10 @@ test('a warning cannot remove words from a discovery in the same turn', async ()
   const a = shed();
   a.objects[0].discovery = [{ text: 'Beware! Low bridge.', verbatim: true }];
   const effect = a.interactions[0].effect;
-  assert.equal(effect.type, 'switch');
+  assert.equal(effect.type, 'set');
   effect.firstUse = { text: 'Beware!', interrupt: true };
   const turn = await play(a, initialState(a), 'examine chest and open chest', operations(op("examine", "chest"), op("open", "chest")));
-  assert.equal(turn.state.switches.chest, true);
+  assert.equal(turn.state.properties['chest.open'], true);
   assert.match(turn.reply, /Beware! Low bridge\..*Beware!$/);
 });
 
@@ -195,47 +195,47 @@ test('explicit unlocking leaves the lid shut and a failed attempt leaves the ala
   const a = shed();
   a.objects.push(
     { id: 'key', name: 'Key', startingLocation: 'shed', aliases: [], portable: true, examination: 'A small key.' },
-    { id: 'lock', name: 'Lock', startingLocation: 'shed', aliases: [], switch: true, examination: 'An iron lock.' },
+    { id: 'lock', name: 'Lock', startingLocation: 'shed', aliases: [], properties: { locked: true }, examination: 'An iron lock.' },
   );
   const open = a.interactions[0];
-  open.requires = [{ if: [{ switched: 'lock', not: true }], otherwise: 'The chest is locked.' }];
-  assert.equal(open.effect.type, 'switch');
+  open.requires = [{ if: [{ is: 'lock.locked', not: true }], otherwise: 'The chest is locked.' }];
+  assert.equal(open.effect.type, 'set');
   open.effect.firstUse = { text: 'A brass alarm rings.' };
   a.interactions.push({
     id: 'unlock', aliases: ['unlock'], target: 'lock', choiceText: 'unlock the chest',
     actionDescription: 'Unlock the chest with the key.',
-    requires: [{ if: [{ held: 'key' }], otherwise: 'You need the key.' }],
-    effect: { type: 'switch', value: false, success: 'The lock clicks.' },
+    requires: [{ if: [{ carrying: 'key' }], otherwise: 'You need the key.' }],
+    effect: { type: 'set', property: 'locked', value: false, success: 'The lock clicks.' },
   });
   const start = initialState(a);
   const locked = resolveProposal(a, start, action('open'));
   assert.equal(locked.reply, 'The chest is locked.');
-  assert.equal(locked.state.usedSwitchInteractions, undefined);
+  assert.equal(locked.state.usedSetInteractions, undefined);
   const unlock = action('unlock', 'lock');
   assert.equal(resolveProposal(a, locked.state, unlock).outcome, 'blocked');
   const key = await play(a, locked.state, 'take key', operations(op("take", "key")));
   const unlocked = resolveProposal(a, key.state, unlock);
-  assert.equal(unlocked.state.switches.lock, false);
-  assert.equal(unlocked.state.switches.chest, false);
+  assert.equal(unlocked.state.properties['lock.locked'], false);
+  assert.equal(unlocked.state.properties['chest.open'], false);
   assert.ok(!briefing(a, unlocked.state).objects.some(({ id }) => id === gem.id));
 
   const opened = resolveProposal(a, unlocked.state, action('open'));
-  assert.equal(opened.state.switches.chest, true);
-  assert.deepEqual(opened.state.usedSwitchInteractions, ['open']);
+  assert.equal(opened.state.properties['chest.open'], true);
+  assert.deepEqual(opened.state.usedSetInteractions, ['open']);
   assert.equal(opened.interrupted, true);
   assert.deepEqual(opened.warnings, ['A brass alarm rings.']);
   const shut = resolveProposal(a, opened.state, action('close'));
-  assert.deepEqual(shut.state.usedSwitchInteractions, ['open']);
+  assert.deepEqual(shut.state.usedSetInteractions, ['open']);
   const reopened = resolveProposal(a, shut.state, action('open'));
   assert.equal(reopened.interrupted, false);
   assert.deepEqual(reopened.warnings, []);
-  assert.deepEqual(unlocked.state.usedSwitchInteractions, undefined);
+  assert.deepEqual(unlocked.state.usedSetInteractions, undefined);
   assert.equal(resolveProposal(a, unlocked.state, action('open')).interrupted, true);
 });
 
-test('a first-use advisory only fires on that interaction’s first successful switch change', () => {
+test('a first-use advisory only fires on that interaction’s first successful property change', () => {
   const a = shed();
-  a.objects.push({ id: 'sign', name: 'Sign', startingLocation: 'shed', aliases: [], switch: true, examination: 'A signal sign.' });
+  a.objects.push({ id: 'sign', name: 'Sign', startingLocation: 'shed', aliases: [], properties: { on: true }, examination: 'A signal sign.' });
   a.interactions.push(
     {
       ...opening,
@@ -243,7 +243,7 @@ test('a first-use advisory only fires on that interaction’s first successful s
       choiceText: 'enable the sign',
       aliases: ['enable'],
       target: 'sign',
-      effect: { type: 'switch', value: true, success: 'The sign glows.', firstUse: {
+      effect: { type: 'set', property: 'on', value: true, success: 'The sign glows.', firstUse: {
         text: 'A small indicator flashes.', interrupt: false,
       } },
     },
@@ -253,14 +253,14 @@ test('a first-use advisory only fires on that interaction’s first successful s
       choiceText: 'disable the sign',
       aliases: ['disable'],
       target: 'sign',
-      effect: { type: 'switch', value: false, success: 'The sign goes dark.', firstUse: {
+      effect: { type: 'set', property: 'on', value: false, success: 'The sign goes dark.', firstUse: {
         text: 'The relay ticks.', interrupt: false,
       } },
     },
   );
   const start = initialState(a);
   const alreadyOn = resolveProposal(a, start, action('enable', 'sign'));
-  assert.equal(alreadyOn.state.usedSwitchInteractions, undefined);
+  assert.equal(alreadyOn.state.usedSetInteractions, undefined);
   const off = resolveProposal(a, alreadyOn.state, action('disable', 'sign'));
   assert.deepEqual(off.notices, ['The relay ticks.']);
   const on = resolveProposal(a, off.state, action('enable', 'sign'));
@@ -268,7 +268,7 @@ test('a first-use advisory only fires on that interaction’s first successful s
   assert.equal(on.interrupted, false);
   const offAgain = resolveProposal(a, on.state, action('disable', 'sign'));
   assert.equal(offAgain.notices, undefined);
-  assert.deepEqual(offAgain.state.usedSwitchInteractions, ['disable', 'enable']);
+  assert.deepEqual(offAgain.state.usedSetInteractions, ['disable', 'enable']);
 });
 
 test('darkness hides open contents without reporting emptiness', () => {
@@ -279,7 +279,7 @@ test('darkness hides open contents without reporting emptiness', () => {
   empty.objects.pop();
   const opened = resolveProposal(full, initialState(full), action('open'));
   const nothing = resolveProposal(empty, initialState(empty), action('open'));
-  assert.equal(opened.state.switches.chest, true);
+  assert.equal(opened.state.properties['chest.open'], true);
   assert.equal(opened.reply, nothing.reply);
   assert.doesNotMatch(opened.reply, /oval|ruby|empty/i);
   assert.deepEqual(briefing(full, opened.state), briefing(empty, nothing.state));
@@ -290,7 +290,7 @@ test('one opening that also lights a room describes the contents once', () => {
   const a = shed();
   a.locations[0].dark = 'The shed is dark.';
   a.objects[0].touch = 'You can feel the chest beside the door.';
-  a.objects[0].givesLightIf = [{ switched: 'chest' }];
+  a.objects[0].givesLightIf = [{ is: 'chest.open' }];
   const opened = resolveProposal(a, initialState(a), action('open'));
   const contents = 'Inside the customs chest — Oval ruby.';
   assert.equal(opened.reply.split(contents).length, 2);
@@ -298,13 +298,13 @@ test('one opening that also lights a room describes the contents once', () => {
   assert.match(opened.reply, /The shed smells of salt/);
 });
 
-test('adventure validation requires a single placement and a fixed, switchable container', () => {
+test('adventure validation requires a single placement and a fixed container with an open property', () => {
   const cases: [string, (a: Adventure) => void, RegExp][] = [
     ['two placements', (a) => { a.objects[1].startingLocation = 'shed'; }, /one initial placement/],
     ['missing container', (a) => { a.objects[1].inside = 'unknown'; }, /fixed location container/],
     ['inside itself', (a) => { delete a.objects[0].startingLocation; a.objects[0].inside = 'chest'; }, /fixed location container/],
-    ['portable container', (a) => { a.objects[0].portable = true; }, /fixed container with a switch/],
-    ['no lid switch', (a) => { delete a.objects[0].switch; }, /fixed container with a switch/],
+    ['portable container', (a) => { a.objects[0].portable = true; }, /chest\.container: expected a fixed container/],
+    ['no open property', (a) => { delete a.objects[0].properties; }, /chest\.properties\.open:/],
     ['invalid reveal', (a) => { Object.assign(a.objects[0].container!, { reveal: 'sometimes' }); }, /open or always/],
     ['invalid warning', (a) => { Object.assign(a.interactions[0].effect, { firstUse: { text: '' } }); }, /firstUse.text/],
   ];
@@ -328,7 +328,7 @@ test('inside conditions can refer to a declared initial placement without a stor
 test('an explicit removal from an opted-in container still checks the item’s ordinary pickup guard', () => {
   const a = shed();
   a.objects.push({ id: 'mitt', name: 'Mitt', startingLocation: 'shed', aliases: [], portable: true, examination: 'A mitt.' });
-  a.objects[1].take = [{ if: [{ held: 'mitt' }], otherwise: 'Put on the protective mitt first.' }];
+  a.objects[1].take = [{ if: [{ carrying: 'mitt' }], otherwise: 'Put on the protective mitt first.' }];
   a.interactions.push({
     id: 'lift', choiceText: 'lift the stone from the chest', aliases: ['lift'], target: chest.id,
     actionDescription: 'Remove the stone.', requires: [], effect: { type: 'remove', item: gem.id, success: 'You lift it.' },

@@ -21,7 +21,7 @@ const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 4,
+  formatVersion: 5,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -48,11 +48,11 @@ const depot: Adventure = {
       aliases: ['scanner'],
       startingLocation: 'dock',
       portable: true,
-      switch: false,
-      givesLightIf: [{ switched: 'scanner' }],
+      properties: { on: false },
+      givesLightIf: [{ is: 'scanner.on' }],
       examination: 'A rubber power key.',
       touch: 'You find the key.',
-      inventoryDescription: [{ if: [{ switched: 'scanner' }], text: 'on' }, { text: 'off' }],
+      inventoryDescription: [{ if: [{ is: 'scanner.on' }], text: 'on' }, { text: 'off' }],
       supply: {
         start: 8,
         capacity: 8,
@@ -72,24 +72,24 @@ const depot: Adventure = {
       aliases: [],
       startingLocation: 'aisle',
       portable: true,
-      switch: false,
+      properties: { spent: false },
       examination: 'A disposable cell.',
       touch: 'A spare pack.',
-      inventoryDescription: [{ if: [{ switched: 'pack' }], text: 'spent' }, { text: '3 pulses' }],
+      inventoryDescription: [{ if: [{ is: 'pack.spent' }], text: 'spent' }, { text: '3 pulses' }],
     },
     {
       id: 'radio',
       name: 'Radio',
       startingLocation: 'aisle',
       aliases: [],
-      switch: false,
+      properties: { sent: false },
       examination: 'A red button.',
       touch: 'The red button.',
     },
   ],
   interactions: [
-    action('on', 'scanner', 'start scanner', { type: 'switch', value: true, success: 'The beam shines.' }),
-    action('off', 'scanner', 'stop scanner', { type: 'switch', value: false, success: 'The beam fades.' }),
+    action('on', 'scanner', 'start scanner', { type: 'set', property: 'on', value: true, success: 'The beam shines.' }),
+    action('off', 'scanner', 'stop scanner', { type: 'set', property: 'on', value: false, success: 'The beam fades.' }),
     action('recharge', 'socket', 'recharge', { type: 'refill', device: 'scanner', success: 'Charged.' }),
     {
       ...action('spare', 'pack', 'use pack', {
@@ -99,7 +99,7 @@ const depot: Adventure = {
         once: true,
         success: 'You plug in the cell.',
       }),
-      requires: [{ if: [{ held: 'pack' }], otherwise: 'Take the pack first.' }],
+      requires: [{ if: [{ carrying: 'pack' }], otherwise: 'Take the pack first.' }],
     },
     action('readcode', 'radio', 'decode', { type: 'discover', verbatim: true, text: 'Parcel number 9.' }),
     action('contact', 'radio', 'call', { type: 'discover', text: 'The parcel is red.' }, 1),
@@ -108,14 +108,15 @@ const depot: Adventure = {
       'radio',
       'tap',
       {
-        type: 'switch',
+        type: 'set',
+        property: 'sent',
         value: true,
         success: 'Signal sent.',
         sequence: { beats: ['short'], wrong: 'No answer.', unclear: 'What duration?' },
       },
       1,
     ),
-    action('reset', 'radio', 'reset', { type: 'switch', value: false, success: 'Reset.' }, 0),
+    action('reset', 'radio', 'reset', { type: 'set', property: 'sent', value: false, success: 'Reset.' }, 0),
   ],
   hints: [
     {
@@ -139,7 +140,7 @@ const aisle = [...on, 'east'];
 const restore = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
 const charge = (s: GameState) => s.supplies.scanner;
 
-test('the device uses the arrival room, start switch and actual outcome of each step', async () => {
+test('the device uses the arrival room, initial power and actual outcome of each step', async () => {
   const start = await run([...on, fixtureTurn('wait', op("wait")), fixtureTurn('look', op("look"))]);
   assert.equal(charge(start), 8);
   const here = await run(['east'], start);
@@ -169,10 +170,10 @@ test('the device uses the arrival room, start switch and actual outcome of each 
   assert.deepEqual(free.clues, ['action:readcode']);
   const active = await run([fixtureTurn('tap short', op("signal", "radio", {"beats":["short"]})), fixtureTurn('reset', op("reset", "radio")), fixtureTurn('stop scanner', op("off", "scanner"))], free);
   assert.equal(charge(active), 5);
-  assert.equal(active.switches.scanner, false);
+  assert.equal(active.properties['scanner.on'], false);
   assert.equal(charge(await run([fixtureTurn('wait', op("wait")), fixtureTurn('start scanner', op("on", "scanner")), 'west'], active)), 5);
   const cutoff = await step(here, fixtureTurn('stop scanner and start scanner', op("off", "scanner"), op("on", "scanner")));
-  assert.equal(cutoff.state.switches.scanner, false);
+  assert.equal(cutoff.state.properties['scanner.on'], false);
   assert.match(cutoff.reply, /pitch dark/);
   assert.doesNotMatch(cutoff.reply, /haven't tried/);
 });
@@ -224,7 +225,7 @@ test('travel on the final unit succeeds and projects only the dark arrival', asy
   });
   assert.equal(arrival.state.location, 'bay');
   assert.equal(charge(arrival.state), 0);
-  assert.equal(arrival.state.switches.scanner, false);
+  assert.equal(arrival.state.properties['scanner.on'], false);
   assert.match(arrival.reply, /bay is pitch dark.*needs recharging/);
   assert.doesNotMatch(JSON.stringify(seen), /yellow stripe/);
   assert.deepEqual(seen!.briefing.scene.inventory, ['UV scanner (off, 0/8 charge)']);
@@ -247,11 +248,11 @@ test('a spent pack cannot refill twice, and refill is capped before an active st
   const full = await run(['west', fixtureTurn('recharge', op("recharge", "socket"))], loaded);
   const refusal = await step(full, fixtureTurn('use pack', op("spare", "pack")));
   assert.match(refusal.reply, /already full/);
-  assert.equal(refusal.state.switches.pack, false);
+  assert.equal(refusal.state.properties['pack.spent'], false);
   const flatBattery = await run(Array(6).fill(fixtureTurn('wait', op("wait"))), loaded);
   const recovery = await run([fixtureTurn('use pack', op("spare", "pack"))], restore(flatBattery));
   assert.equal(charge(recovery), 3);
-  assert.equal(recovery.switches.scanner, false);
+  assert.equal(recovery.properties['scanner.on'], false);
   assert.equal(charge(await run([fixtureTurn('start scanner', op("on", "scanner"))], recovery)), 3);
   assert.equal(charge(await run(['west', fixtureTurn('recharge', op("recharge", "socket")), 'east', 'west', fixtureTurn('recharge', op("recharge", "socket"))], recovery)), 8);
 });
@@ -267,13 +268,13 @@ test('a distant device drains silently only while both locations are in scope', 
   assert.equal(charge(expired.state), 0);
   assert.doesNotMatch(expired.reply, /pulse|scanner|haven't tried|recharging/i);
   const returned = await run(['west', fixtureTurn('take scanner', op("take", "scanner"))], expired.state);
-  assert.equal(returned.switches.scanner, false);
+  assert.equal(returned.properties['scanner.on'], false);
   assert.match(scene(depot, returned).inventory[0], /0\/8/);
   const out = await run([...aisle, fixtureTurn('take pack', op("take", "pack")), 'west', fixtureTurn('drop scanner', op("drop", "scanner", {"method":"drop","destination":"here"})), 'east', fixtureTurn('wait', op("wait"))]);
   assert.equal(charge(out), 6);
   const missing = resolveProposal(depot, out, op('spare', 'pack'));
   assert.match(missing.reply, /reach/);
-  assert.equal(missing.state.switches.pack, false);
+  assert.equal(missing.state.properties['pack.spent'], false);
 });
 
 test('definition errors identify bad supplies, warning amounts, sources and costs', () => {
@@ -282,9 +283,9 @@ test('definition errors identify bad supplies, warning amounts, sources and cost
     [(a) => Object.assign(a.objects[0].supply!, { empty: { text: flat, interrupt: 1 } }), /empty.interrupt/],
     [
       (a) => {
-        delete a.objects[0].switch;
+        delete a.objects[0].properties;
       },
-      /scanner.supply.*switch/,
+      /scanner\.properties\.on:/,
     ],
     [
       (a) => {
@@ -325,7 +326,7 @@ test('definition errors identify bad supplies, warning amounts, sources and cost
     [
       (a) => {
         a.objects[0].supply!.start = 0;
-        a.objects[0].switch = true;
+        a.objects[0].properties!.on = true;
       },
       /scanner.supply.start/,
     ],
@@ -333,14 +334,20 @@ test('definition errors identify bad supplies, warning amounts, sources and cost
     [(a) => Object.assign(a.interactions[2].effect, { device: 'missing' }), /recharge.effect.device/],
     [(a) => Object.assign(a.interactions[3].effect, { amount: 9 }), /spare.effect.amount/],
     [(a) => Object.assign(a.interactions[3], { cost: -1 }), /spare.cost/],
-    [(a) => Object.assign(a.objects[2], { supply: a.objects[0].supply }), /spare.target.*no supply/],
-    [(a) => Object.assign(a.interactions[1], { target: 'pack' }), /spare.target.*toggle/],
+    [(a) => Object.assign(a.objects[2], { properties: { on: false, spent: false }, supply: a.objects[0].supply }), /spare\.target:.*cannot have a supply/],
+    [
+      (a) => {
+        a.interactions[1].target = 'pack';
+        Object.assign(a.interactions[1].effect, { property: 'spent' });
+      },
+      /off\.effect\.property:.*spent/,
+    ],
     [(a) => Object.assign(a.interactions[2], { target: 'pack' }), /spare.target.*reusable/],
     [
       (a) => {
-        a.objects[2].switch = true;
+        a.objects[2].properties!.spent = true;
       },
-      /spare.target/,
+      /pack\.properties\.spent:.*false/,
     ],
   ];
   for (const [edit, expected] of invalid) {

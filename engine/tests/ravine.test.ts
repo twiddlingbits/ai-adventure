@@ -9,13 +9,13 @@ const transfer = { kind: 'action', verb: 'toss', target: 'ravine', item: 'token'
 test('a landing requires both ends and evaluates defeat after the final cost', async () => {
   const story = ravine('fatal');
   story.objects.push({
-    id: 'clock', name: 'Clock', startingLocation: 'platform', aliases: ['clock'], switch: true,
+    id: 'clock', name: 'Clock', startingLocation: 'platform', aliases: ['clock'], properties: { on: true },
     examination: 'A ticking clock.',
     supply: { start: 2, capacity: 2, label: 'ticks', locations: ['platform'], warnings: [], empty: 'Time is up.' },
   });
   const effect = story.interactions.at(-1)!.effect;
   assert.ok(effect.type === 'store' && effect.landing && 'lost' in effect.landing && effect.landing.defeat);
-  effect.landing.defeat.if.push({ switched: 'clock', not: true });
+  effect.landing.defeat.if.push({ is: 'clock.on', not: true });
   const taken = await play(story, initialState(story), 'take token', operations(op("take", "token")));
   const { state } = await play(story, taken.state, 'east', operations());
   assert.equal(state.supplies.clock, 1);

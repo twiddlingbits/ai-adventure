@@ -22,7 +22,8 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
     choiceText: 'answer the plaque',
     actionDescription: 'Offer a single answer to the plaque on the gate.',
     effect: {
-      type: 'switch',
+      type: 'set',
+      property: 'open',
       value: true,
       success: 'The plaque glows and the gate opens.',
       answer: { mode, accepted, wrong, unclear },
@@ -41,7 +42,7 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
     topic: 'plaque',
     location: 'dunes',
     attempt: 'answer',
-    if: [{ switched: 'gate', not: true }],
+    if: [{ is: 'gate.open', not: true }],
     nudge: 'Read the whole inscription.',
     clue: mode === 'concept' ? 'Think of flowing water.' : riddle === exactRiddle
       ? 'Listen for a word with the same sound.' : 'Keep every digit, including leading zeros.',

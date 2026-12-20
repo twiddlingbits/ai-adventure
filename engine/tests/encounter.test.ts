@@ -7,7 +7,7 @@ import type { Interaction } from '../format/adventure.ts';
 const guards = {
   home: 'gallery',
   distraction: 'dock',
-  noisy: [{ held: 'clock' }, { switched: 'clock', not: true }],
+  noisy: [{ carrying: 'clock' }, { is: 'clock.packed', not: true }],
   returnsOn: 'lift',
   arrival: 'You hear guards patrolling.',
   alert: 'A guard turns. One more step will get you arrested.',
@@ -34,7 +34,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 4,
+    formatVersion: 5,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -64,8 +64,8 @@ function museum(charge = 30): Adventure {
         portable: true,
         startingLocation: 'entry',
         examination: 'A small torch.',
-        switch: true,
-        givesLightIf: [{ switched: 'torch' }],
+        properties: { on: true },
+        givesLightIf: [{ is: 'torch.on' }],
         supply: {
           start: charge,
           capacity: 30,
@@ -83,24 +83,24 @@ function museum(charge = 30): Adventure {
         name: 'Clock',
         aliases: [],
         portable: true,
-        switch: false,
+        properties: { packed: false },
         startingLocation: 'dock',
         examination: 'A ticking clock.',
       },
-      { id: 'crown', name: 'Crown', aliases: [], switch: false, startingLocation: 'office', examination: 'Pure gold.' },
+      { id: 'crown', name: 'Crown', aliases: [], properties: { lifted: false }, startingLocation: 'office', examination: 'Pure gold.' },
     ],
     interactions: [
       interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'divert', success: sent }, [
-        { if: [{ held: 'coins' }], otherwise: 'You need some coins.' },
+        { if: [{ carrying: 'coins' }], otherwise: 'You need some coins.' },
       ]),
       interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'divert', success: sent }),
       {
-        ...interaction('pack', 'clock', 'pack', { type: 'switch', value: true, success: 'The ticking is muffled.' }, [
-          { if: [{ held: 'case' }], otherwise: 'You need the case.' },
+        ...interaction('pack', 'clock', 'pack', { type: 'set', property: 'packed', value: true, success: 'The ticking is muffled.' }, [
+          { if: [{ carrying: 'case' }], otherwise: 'You need the case.' },
         ]),
         aliases: ['pack', 'pack in the case'],
       },
-      interaction('lift', 'crown', 'lift crown', { type: 'switch', value: true, success: 'You lift the crown.' }),
+      interaction('lift', 'crown', 'lift crown', { type: 'set', property: 'lifted', value: true, success: 'You lift the crown.' }),
     ],
   };
 }
@@ -249,15 +249,15 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
       operations(op('pack', 'clock', { description: 'another tool' })),
     ]) {
       const wrong = await play(a, retreat.state, text, gm);
-      assert.equal(wrong.state.switches.clock, false, text);
+      assert.equal(wrong.state.properties['clock.packed'], false, text);
       assert.equal(wrong.state.supplies.torch, retreat.state.supplies.torch, text);
     }
   }
-  assert.equal((await step(a, retreat.state, fixtureTurn('pack clock in the case', op("pack", "clock")))).state.switches.clock, true);
-  assert.equal((await step(a, retreat.state, fixtureTurn('pack it in the case', op("pack", "clock")))).state.switches.clock, true);
+  assert.equal((await step(a, retreat.state, fixtureTurn('pack clock in the case', op("pack", "clock")))).state.properties['clock.packed'], true);
+  assert.equal((await step(a, retreat.state, fixtureTurn('pack it in the case', op("pack", "clock")))).state.properties['clock.packed'], true);
   const packed = await step(a, retreat.state, fixtureTurn('pack clock and south', op("pack", "clock"), op("move", "south")));
   assert.equal(packed.state.location, 'gallery');
-  assert.equal(packed.state.switches.clock, true);
+  assert.equal(packed.state.properties['clock.packed'], true);
   const office = await step(a, packed.state, 'east');
   const recall = await step(a, office.state, fixtureTurn('lift crown and west', op("lift", "crown"), op("move", "west")));
   once(recall.reply, guards.return);
@@ -311,7 +311,7 @@ test('invalid encounter references fail at load', () => {
     { returnsOn: 'pack' },
     { noisy: [] },
     { arrival: { text: 'A rustle.', interrupt: 'yes' } },
-    { noisy: [{ held: 'alarm' }] },
+    { noisy: [{ carrying: 'alarm' }] },
     { loss: '' },
   ]) {
     const a = museum();

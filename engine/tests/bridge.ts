@@ -27,7 +27,7 @@ export function twoFoods() {
   const location = a.locations[0];
   location.details![0].if = [unpaid];
   location.details![1].if = [paid];
-  location.routes[0].if = [paid];
+  location.routes[0].visibleIf = [paid];
   a.objectives.when[1].if = [paid];
   return a;
 }
@@ -39,7 +39,7 @@ export function costlyDrink() {
     startingLocation: 'bridge',
     name: 'Clock',
     aliases: ['clock'],
-    switch: true,
+    properties: { on: true },
     initialDescription: 'A clock ticks in the booth.',
     examination: 'A hand sweeps around the dial.',
     supply: { start: 10, capacity: 10, label: 'ticks', locations: ['bridge'], warnings: [], empty: 'The clock stops.' },

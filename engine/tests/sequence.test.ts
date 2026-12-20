@@ -27,7 +27,7 @@ test('a failed early route stops the order and a newly opened gate refreshes rou
   const open = action('open', 'gate');
   await assert.rejects(play(adventure, start, 'Go south, then open the gate', operations(action('move', 'south'), open)));
   const blocked = await play(adventure, start, 'Go south, then open the gate', operations(action('move'), open));
-  assert.equal(blocked.state.switches.gate, false);
+  assert.equal(blocked.state.properties['gate.open'], false);
   assert.equal(blocked.event?.outcome, 'blocked');
   const reached = await play(adventure, start, 'Open the gate, then go south', {
     async converse({ briefing: before }, perform) {
@@ -186,12 +186,12 @@ test('an explicit performance can reveal the stone and a missing rhythm stops fo
   const performed = await play(cave, vault, 'Tap short, short, long and take the stone', operations(
     action('perform', 'slab', { beats: ['short', 'short', 'long'] }), action('take', 'stone'),
   ));
-  assert.equal(performed.state.switches.slab, true);
+  assert.equal(performed.state.properties['slab.open'], true);
   assert.equal(performed.state.positions.stone.kind, 'held');
   const pending = await play(cave, vault, 'Pull the lever and tap', operations(action('pull', 'lever'), action('perform', 'slab')));
   assert.equal(pending.event?.awaiting, 'perform');
   assert.equal(pending.event?.meaningful, true);
-  assert.equal(pending.state.switches.lever, true);
+  assert.equal(pending.state.properties['lever.pulled'], true);
   assert.equal(pending.state.attempts, undefined);
 });
 

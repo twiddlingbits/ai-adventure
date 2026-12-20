@@ -14,9 +14,9 @@ test('exact answers retain spelling and leading zeros, and the inscription stays
   assert.ok(read.reply.includes(exactRiddle));
   const one = await play(a, read.state, 'ONE', operations(op("answer", "gate", {"answer":"ONE"})));
   assert.equal(one.reply, wrong);
-  assert.equal(one.state.switches.gate, false);
+  assert.equal(one.state.properties['gate.open'], false);
   const won = await play(a, one.state, 'WON', operations(op("answer", "gate", {"answer":"WON"})));
-  assert.equal(won.state.switches.gate, true);
+  assert.equal(won.state.properties['gate.open'], true);
   assert.equal(won.state.attempts, undefined);
   const pickup = await play(a, won.state, 'take kite', operations(op("take", "kite")));
   assert.equal((await play(a, pickup.state, 'south', operations())).state.won, true);
@@ -24,7 +24,7 @@ test('exact answers retain spelling and leading zeros, and the inscription stays
   const code = puzzle('exact', ['0042'], 'Enter all four digits.');
   const short = await play(code, initialState(code), 'enter code 42', operations(op("answer", "gate", {"answer":"42"})));
   assert.equal(short.reply, wrong);
-  assert.equal((await play(code, short.state, 'enter code 0042', operations(op("answer", "gate", {"answer":"0042"})))).state.switches.gate, true);
+  assert.equal((await play(code, short.state, 'enter code 0042', operations(op("answer", "gate", {"answer":"0042"})))).state.properties['gate.open'], true);
 });
 
 test('a concept accepts an authored alternative and stays solvable after leaving and returning', async () => {
@@ -41,19 +41,19 @@ test('a concept accepts an authored alternative and stays solvable after leaving
     'answer “”',
   ]) {
     const trial = await play(a, initial, input, operations());
-    assert.equal(trial.state.switches.gate, false, input);
+    assert.equal(trial.state.properties['gate.open'], false, input);
     assert.equal(trial.state.attempts, undefined, input);
   }
   const read = await play(a, initial, 'read the gate', operations(op("examine", "gate")));
   const away = await play(a, read.state, 'east', operations());
   assert.equal(away.state.location, 'shelter');
   assert.equal(briefing(a, away.state).actions.length, 0);
-  assert.equal((await play(a, away.state, 'Is it a river?', operations())).state.switches.gate, false);
+  assert.equal((await play(a, away.state, 'Is it a river?', operations())).state.properties['gate.open'], false);
   const returned = await play(a, away.state, 'west', operations());
   assert.deepEqual(returned.state.clues, read.state.clues);
   for (const [input, answer] of [['answer "  river  "', 'river'], ['Is it a river?', 'river'], ['I think it’s a stream.', 'stream']]) {
     const solved = await play(a, returned.state, input, operations(op('answer', 'gate', { answer })));
-    assert.equal(solved.state.switches.gate, true, input);
+    assert.equal(solved.state.properties['gate.open'], true, input);
   }
 });
 
@@ -77,20 +77,20 @@ test('a callable guess requires a verbatim, word-bounded span in the current com
     assert.equal(rejected.reply, unclear, input);
     assert.deepEqual(rejected.state, start, input);
   }
-  assert.equal((await attempt('Is it a river?', 'river')).state.switches.gate, true);
-  assert.equal((await attempt('Is it a RIVER?', 'RIVER')).state.switches.gate, true);
+  assert.equal((await attempt('Is it a river?', 'river')).state.properties['gate.open'], true);
+  assert.equal((await attempt('Is it a RIVER?', 'RIVER')).state.properties['gate.open'], true);
   assert.equal((await attempt('I’ll pencil river onto the plaque in my smallest handwriting.', 'river'))
-    .state.switches.gate, true);
+    .state.properties['gate.open'], true);
   assert.equal((await attempt('I’ll write riverbed; the answer I submit is river.', 'river'))
-    .state.switches.gate, true);
-  assert.equal((await attempt('My answer\nriver', 'river')).state.switches.gate, true);
-  assert.equal(resolveProposal(a, start, { ...offer, answer: 'river' }).state.switches.gate, false);
-  assert.equal((await attempt('Is it a stream?', 'river')).state.switches.gate, false);
+    .state.properties['gate.open'], true);
+  assert.equal((await attempt('My answer\nriver', 'river')).state.properties['gate.open'], true);
+  assert.equal(resolveProposal(a, start, { ...offer, answer: 'river' }).state.properties['gate.open'], false);
+  assert.equal((await attempt('Is it a stream?', 'river')).state.properties['gate.open'], false);
   const forgedSequence = await play(a, start, 'take kite and look', operations(
     op('take', 'kite'), op('answer', 'gate', { answer: 'river' }),
   ));
   assert.equal(forgedSequence.state.positions.kite.kind, 'held');
-  assert.equal(forgedSequence.state.switches.gate, false);
+  assert.equal(forgedSequence.state.properties['gate.open'], false);
   await assert.rejects(play(a, start, 'river or stream', {
     async converse(_input, perform) {
       perform({
@@ -139,14 +139,14 @@ test('failed guesses offer graduated hints without revealing or performing a sol
   assert.doesNotMatch(JSON.stringify(briefing(a, state)), /WON/);
   const solution = await play(a, state, 'hint solution', operations());
   assert.match(solution.reply, /WON/);
-  assert.equal(solution.state.switches.gate, false);
+  assert.equal(solution.state.properties['gate.open'], false);
   assert.match((await play(a, solution.state, 'journal', operations())).reply, /WON/);
 });
 
 test('authoring validation rejects conflicting answer rules and empty concept lists', () => {
   const both = puzzle('exact', ['WON'], exactRiddle);
   const effect = both.interactions[0].effect;
-  assert.equal(effect.type, 'switch');
+  assert.equal(effect.type, 'set');
   effect.sequence = { beats: ['short'], wrong, unclear };
   assert.throws(() => initialState(both), /cannot combine a word answer and a beat sequence/);
   assert.throws(() => initialState(puzzle('concept', [], conceptRiddle)), /expected one exact answer or 1–16/);

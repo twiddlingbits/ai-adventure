@@ -5,29 +5,29 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 4, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 5, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
       id: 'shop', name: 'Shop', description: 'Ink hangs in the air.',
       routes: [{
         id: 'out', to: 'street', label: 'Out', aliases: [],
-        requires: [{ if: [{ held: 'card' }, { complete: 'prints' }], otherwise: 'Print the card first.' }],
+        requires: [{ if: [{ carrying: 'card' }, { complete: 'prints' }], otherwise: 'Print the card first.' }],
       }],
     }, { id: 'street', name: 'Street', description: 'Daylight.', routes: [] }],
     objects: [{
       id: 'press', name: 'Press', startingLocation: 'shop', aliases: [], examination: 'Brass rollers.',
-      switch: true, container: { reveal: 'open', access: 'open' },
+      properties: { open: true }, container: { reveal: 'open', access: 'open' },
       discovery: [{ text: 'A worn handle.' }, { text: 'PULL', verbatim: true }],
     }, {
       id: 'card', name: 'Card', inside: 'press', portable: true, aliases: [], examination: 'Thick paper.',
-      take: [{ if: [{ switched: 'press' }, { known: 'press' }], otherwise: 'Check the rollers first.' }],
+      take: [{ if: [{ is: 'press.open' }, { known: 'press' }], otherwise: 'Check the rollers first.' }],
     }],
     counters: [{ id: 'prints', limit: 1 }],
     interactions: [{
       id: 'pull', target: 'press', choiceText: 'Pull the handle', actionDescription: 'Print a card.',
       requires: [
-        { if: [{ switched: 'press' }, { known: 'press' }], otherwise: 'Check the rollers.', failureEvent: 'Click.' },
+        { if: [{ is: 'press.open' }, { known: 'press' }], otherwise: 'Check the rollers.', failureEvent: 'Click.' },
         { if: [{ item: 'card', inside: 'press', not: true }], otherwise: 'Remove the sample card.' },
       ],
       effect: { type: 'advance', counter: 'prints', countPhrase: 'The press turns', progress: 'Turning.', complete: 'Printed.' },
@@ -59,7 +59,7 @@ test('examination includes all matching fixture details in order and none in the
   shop.details = [
     { text: 'Dust hangs in the air.' },
     { about: 'press', text: 'Blue paint.' },
-    { about: 'press', if: [{ switched: 'press' }], text: 'Brass catches the light.' },
+    { about: 'press', if: [{ is: 'press.open' }], text: 'Brass catches the light.' },
   ];
   a.objects[0].touch = 'Cold iron.';
   const inspect = () => resolveProposal(a, initialState(a), action('examine', 'press'));
@@ -154,17 +154,17 @@ test('obsolete or misplaced fields fail even alongside valid replacements', () =
 test('malformed lists and discoveries identify their declaration and index', () => {
   const a = workshop();
   const previous = workshop();
-  Object.assign(previous, { formatVersion: 3 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 4/);
+  Object.assign(previous, { formatVersion: 4 });
+  assert.throws(() => initialState(previous), /formatVersion: expected format 5/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.requires[0]', a.locations[0].routes[0].requires![0]],
     ['objects.card.take[0]', a.objects[1].take![0]],
     ['interactions.pull.requires[0]', a.interactions[0].requires![0]],
   ] as const) {
     const original = rule.if;
-    for (const invalid of [[], original[0], [original[0], { held: 'missing' }]]) {
+    for (const invalid of [[], original[0], [original[0], { carrying: 'missing' }]]) {
       Object.assign(rule, { if: invalid });
-      const suffix = Array.isArray(invalid) && invalid.length ? '.if[1].held:' : '.if:';
+      const suffix = Array.isArray(invalid) && invalid.length ? '.if[1].carrying:' : '.if:';
       assert.throws(() => initialState(a), (e: Error) => e.message.includes(path + suffix));
     }
     rule.if = original;
