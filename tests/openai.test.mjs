@@ -61,7 +61,7 @@ test("Responses tools keep a sealed jewel private and refresh targets after open
   const { gm, requests, counts } = fixture(open, take, text(final));
   const turn = await play(shed, initialState(shed), order, gm);
   assert.equal(turn.reply, final);
-  assert.equal(turn.state.switches.chest, true);
+  assert.equal(turn.state.properties["chest.open"], true);
   assert.equal(turn.state.positions.ruby.kind, "held");
   assert.deepEqual(counts(), [3, 0]);
   assert.equal(requests.length, 3);
@@ -96,11 +96,11 @@ test("a failed Responses follow-up preserves the confirmed opening only", async 
     const start = initialState(shed);
     const { gm, requests, counts } = fixture(open, failure);
     const turn = await play(shed, start, order, gm);
-    assert.equal(turn.state.switches.chest, true);
+    assert.equal(turn.state.properties["chest.open"], true);
     assert.deepEqual(turn.state.positions.ruby, { kind: "inside", container: "chest" });
     assert.match(turn.reply, /lid swings open/i);
     assert.doesNotMatch(turn.reply, /take the ruby|added to inventory/i);
-    assert.equal(start.switches.chest, false);
+    assert.equal(start.properties["chest.open"], false);
     assert.equal(toolResult(requests[1], "c1").outcome, "succeeded");
     assert.deepEqual(counts(), [2, 1]);
   }
@@ -249,7 +249,7 @@ test("invalid final prose makes a partially completed order visibly interrupted"
   for (const reply of ["", "a".repeat(901)]) {
     const { gm, counts } = fixture(open, text(reply));
     const turn = await play(shed, initialState(shed), order, gm);
-    assert.equal(turn.state.switches.chest, true);
+    assert.equal(turn.state.properties["chest.open"], true);
     assert.equal(turn.state.positions.ruby.kind, "inside");
     assert.match(turn.reply, /ruby.*interrupt/i);
     assert.deepEqual(counts(), [2, 1]);

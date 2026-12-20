@@ -20,6 +20,22 @@ test("a location detail can refer to a fixture independently of its condition", 
 const run = (file, ...args) => spawnSync(process.execPath,
   ["scripts/try-adventure.mjs", file, "--references", ...args], { encoding: "utf8" });
 
+test("an exact property report separates the lid from a second property and links action and exit", () => {
+  const file = "authoring/templates/starter.json";
+  const starter = read(file);
+  const gate = starter.objects.find(o => o.id === "gate");
+  gate.properties.locked = false;
+  const links = lookup(starter, "gate.open");
+  assert.equal(links.definition, "objects[1].properties.open");
+  assert.ok(links.references.includes("interactions[0].effect.property"));
+  assert.ok(links.references.includes("locations[0].routes[0].visibleIf[0].is"));
+  assert.ok(lookup(starter, "gate").references.includes("interactions[0].requires[0].if[0].is"));
+  assert.deepEqual(lookup(starter, "gate.locked").references, []);
+  assert.ok(lookup(starter, "kite").references.includes("locations[1].finish.if[0].carrying"));
+  assert.ok(lookup(cave, "flask.spent").references.some(p => p.endsWith(".effect.once")));
+  assert.deepEqual(JSON.parse(run(file, "gate.open").stdout).matches[0].references, links.references);
+});
+
 test("the published local command separates exact counter links from clues and hints to reread", () => {
   const result = run(tramFile, "calls");
   assert.equal(result.status, 0, result.stderr);
@@ -88,7 +104,7 @@ test("repeated route IDs stay local and a hint ID cannot absorb an object's refe
   const [lamp, hint] = references(cave, "lamp").matches;
   assert.equal(lamp.kind, "object");
   assert.ok(lamp.references.includes("interactions[6].effect.device"));
-  assert.ok(lamp.references.includes("objects[0].inventoryDescription[0].if[0].switched"));
+  assert.ok(lamp.references.includes("objects[0].inventoryDescription[0].if[0].is"));
   assert.equal(hint.kind, "hint");
   assert.deepEqual(hint.references, []);
 });
@@ -100,8 +116,8 @@ test("distinguish action discoveries, hint attempts, list items and specific pla
   const ferry = read("adventures/test/night-ferry/adventure.json");
   assert.deepEqual(lookup(ferry, "bun").references, ["interactions[0].effect.item[1]"]);
   const bridge = read("adventures/test/toll-bridge/adventure.json");
-  assert.ok(lookup(bridge, "dog").references.includes("locations[0].routes[0].if[0].inside"));
-  assert.ok(lookup(bridge, "meat").references.includes("locations[0].routes[0].if[0].item"));
+  assert.ok(lookup(bridge, "dog").references.includes("locations[0].routes[0].visibleIf[0].inside"));
+  assert.ok(lookup(bridge, "meat").references.includes("locations[0].routes[0].visibleIf[0].item"));
 });
 
 test("validate before lookup, reject unknown IDs and keep reports separate from play and writes", () => {

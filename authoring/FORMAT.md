@@ -47,7 +47,7 @@ An ID starts with a lowercase letter, followed by lowercase letters, digits, hyp
 
 In [The Night Ferry adventure](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json), the chart reveals the service steps. The gangway, on the other hand, is visible before payment. An attempted crossing explains the chain and stops the rest of the order.
 
-For a shared gate, give each side its own route and use the same condition, for example `{"is":"gate.open"}`, in both sets of crossing requirements. The opening interaction can target a bolt on just one side. Write the refusal from each side's point of view. Keep a hidden destination out of the route label and aliases until the route appears.
+For a shared gate, give each side its own route and use the same condition, for example `{"is":"gate.open"}`, in both sets of crossing requirements. If only one side has a bolt, place the gate on that side and give it the alias `bolt`. Target the gate to change `gate.open`. Write the refusal from each side's point of view. Keep a hidden destination out of the route label and aliases until the route appears.
 
 ## Objects and evidence
 
@@ -67,7 +67,7 @@ A loose portable object can be listed by name when `initialDescription` is absen
 
 The player's `INVENTORY` shows what they carry. A crowded live briefing can abbreviate the Game Master's inventory view. The Game Master can inspect the full list when needed.
 
-Declare each Boolean property before a rule reads or writes it. Property names follow the object ID rules and cannot contain dots. `{"is":"chest.locked","not":true}` checks that `locked` is false. A `set` effect changes one declared property on its own target. A name such as `locked` imposes no automatic lock; add a requirement to enforce it.
+Declare each Boolean property before a rule reads or writes it. Use the ID spelling rules for property names. Dots separate an object from its property. `{"is":"chest.locked","not":true}` checks that `locked` is false. A `set` effect changes one declared property on its own target. Add a requirement if a locked chest should refuse to open.
 
 Containers use `open`, supply devices use `on`, and once-only refill sources use `spent`. These names have engine behavior in those cases. A once-only source starts with `spent: false` and only successful consumption sets it. Other names have only the meaning your rules give them. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
 
@@ -243,7 +243,20 @@ A `store` effect moves an item. By default the item goes inside the target. A `l
 }
 ```
 
-The player asks to throw the token. The Game Master selects `throw-token`, the railing target and the token item. The engine checks reach, possession and the authored requirements. Only a successful action moves the item and applies the landing. Here `landing.lost: true` removes the token from reach. The separate condition `{"lost":"token"}` tests that fact, and the optional `defeat` ends this game when it holds. Losing an item does not end a game by itself. A reachable ledge can instead use `"landing":{"location":"ledge"}` with a route back to retrieve it. Test a missing token, a successful throw, an available replacement when the defeat conditions account for one, and undo or restore. A refused throw must leave the token where it was.
+Suppose the player types “Chuck my fare over the railing.” The Game Master can ask the engine to try the throw with this tool call.
+
+```json
+{
+  "name": "attempt_action",
+  "arguments": {"verb": "throw-token", "target": "railing", "item": "token"}
+}
+```
+
+1. The engine finds the interaction whose ID matches the verb. It checks the railing is within reach and the player carries the token. The empty `requires` list means the author added no extra checks. If the token is still on the ground, the throw fails and the token stays there.
+2. On success the engine applies the `store` effect. The destination `"landing":{"lost":true}` changes the token’s position from `{"kind":"held"}` to `{"kind":"lost"}`. The player can no longer retrieve it.
+3. After the move, `{"lost":"token"}` asks whether the token is gone. In this case the answer is yes, so the optional `defeat` rule ends the game. If the player could find another fare, omit that rule or add a condition that checks for an alternative.
+
+To let the player recover the token, try `"landing":{"location":"ledge"}` and provide a route to the ledge. Test the throw before and after pickup, then undo it. Check the token’s position and whether play can continue in each case.
 
 ### Counters and public progress
 

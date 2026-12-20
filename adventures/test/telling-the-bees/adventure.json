@@ -124,8 +124,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "gate.open"
+              "is": "gate.open",
+              "not": true
             }
           ],
           "text": "In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach."
@@ -187,8 +187,8 @@
             {
               "if": [
                 {
-                  "not": true,
-                  "carrying": "swarm"
+                  "carrying": "swarm",
+                  "not": true
                 }
               ],
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
@@ -210,8 +210,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "gate.open"
+              "is": "gate.open",
+              "not": true
             }
           ],
           "text": "The gate is bolted. The bolt is on this side, stiff with rust."
@@ -262,8 +262,8 @@
             {
               "if": [
                 {
-                  "not": true,
-                  "carrying": "swarm"
+                  "carrying": "swarm",
+                  "not": true
                 }
               ],
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
@@ -431,8 +431,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "gate.open"
+              "is": "gate.open",
+              "not": true
             }
           ],
           "text": "Through them you can see the bolt on the orchard side, a full arm and a half away."
@@ -484,8 +484,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "swarm.calm"
+              "is": "swarm.calm",
+              "not": true
             }
           ],
           "text": "The cluster seethes, and its roar rises when you step close."
@@ -496,8 +496,8 @@
               "carrying": "basket"
             },
             {
-              "not": true,
-              "carrying": "swarm"
+              "carrying": "swarm",
+              "not": true
             },
             {
               "stored": "house",
@@ -571,8 +571,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "smoker.lit"
+              "is": "smoker.lit",
+              "not": true
             }
           ],
           "otherwise": "The smoker is already lit."
@@ -588,9 +588,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "lit",
         "value": true,
-        "success": "You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.",
-        "property": "lit"
+        "success": "You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."
       }
     },
     {
@@ -608,8 +608,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "swarm.calm"
+              "is": "swarm.calm",
+              "not": true
             }
           ],
           "otherwise": "They are quiet already. More smoke would only insult them."
@@ -633,9 +633,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "calm",
         "value": true,
-        "success": "Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.",
-        "property": "calm"
+        "success": "Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."
       }
     },
     {
@@ -655,8 +655,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "swarm.calm"
+              "is": "swarm.calm",
+              "not": true
             }
           ],
           "otherwise": "They are quiet already."
@@ -680,9 +680,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "calm",
         "value": true,
-        "success": "You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum.",
-        "property": "calm"
+        "success": "You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum."
       }
     },
     {
@@ -701,8 +701,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "gate.open"
+              "is": "gate.open",
+              "not": true
             }
           ],
           "otherwise": "The gate is already unbolted."
@@ -710,9 +710,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "open",
         "value": true,
-        "success": "The bolt grinds back through its rust. The gate swings open toward the bee yard.",
-        "property": "open"
+        "success": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
       }
     },
     {
@@ -865,8 +865,8 @@
       "location": "orchard",
       "if": [
         {
-          "not": true,
-          "is": "swarm.calm"
+          "is": "swarm.calm",
+          "not": true
         }
       ],
       "nudge": "Bees in a temper will not be handled. What does a beekeeper reach for first?",
@@ -913,8 +913,8 @@
           "not": true
         },
         {
-          "not": true,
-          "is": "gate.open"
+          "is": "gate.open",
+          "not": true
         }
       ],
       "nudge": "Watch the stragglers. They are getting through somehow.",

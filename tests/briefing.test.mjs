@@ -219,19 +219,19 @@ test("rhythm tools accept ordered beats without supplying the solution", async (
   assert.ok(schema.properties.verb.enum.includes("perform"));
   assert.deepEqual(schema.properties.beats.items.enum, ["short", "long"]);
   assert.doesNotMatch(JSON.stringify(requests[0]), /two short|short.{1,8}short|sequence.{1,10}beats/i);
-  assert.equal(turn.state.switches.slab, true);
+  assert.equal(turn.state.properties["slab.open"], true);
   assert.match(evidence(requests[1]).observations.join(" "), /iron claws fold/i);
 
   const vague = await play(cave, state, "play a rhythm", recordCalls(toolAction("perform", "slab")).gm);
   assert.equal(vague.event.outcome, "clarify");
-  assert.equal(vague.state.switches.slab, false);
+  assert.equal(vague.state.properties["slab.open"], false);
   const options = [{ verb: "pull", target: "lever" }, { verb: "perform", target: "slab" }];
   const choice = await play(cave, state, "Pull the lever or play a rhythm", recordCalls(
     toolControl({ kind: "clarify", options }),
   ).gm);
   assert.deepEqual(choice.state.pending[1], { kind: "action", ...options[1] });
-  assert.equal(choice.state.switches.lever, false);
-  assert.equal(choice.state.switches.slab, false);
+  assert.equal(choice.state.properties["lever.pulled"], false);
+  assert.equal(choice.state.properties["slab.open"], false);
 });
 
 test("tool responses preserve a partial success with no future requirements", async () => {

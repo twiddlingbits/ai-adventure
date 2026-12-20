@@ -1,3 +1,4 @@
+import { updateConditions } from "./archived-bees.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -76,7 +77,7 @@ test("a public placement remains visible independently of another item at the sa
 
 test("closed containers disclose the same public facts whether empty or occupied", async () => {
   const draft = structuredClone(shed);
-  draft.locations[0].details = [{ about: "chest", if: [{ switched: "chest" }, { item: "ruby", inside: "chest" }],
+  draft.locations[0].details = [{ about: "chest", if: [{ is: "chest.open" }, { item: "ruby", inside: "chest" }],
     text: "A red glint shows under the lid." }];
   const { run } = await replay(draft, file());
   const empty = structuredClone(run.state);
@@ -86,7 +87,7 @@ test("closed containers disclose the same public facts whether empty or occupied
   const inspect = async state => (await evaluationSetup(draft, [["Inspect", { kind: "action", verb: "examine", target: "chest" }]], state)).history[0].reply;
   assert.equal(await inspect(empty), await inspect(run.state));
   assert.doesNotMatch(await inspect(run.state), /red glint/);
-  for (const state of [run.state, empty]) state.switches.chest = true;
+  for (const state of [run.state, empty]) state.properties["chest.open"] = true;
   assert.match(await inspect(run.state), /red glint/);
   assert.doesNotMatch(await inspect(empty), /red glint/);
   assert.match(scene(draft, run.state).description, /red glint/);
@@ -337,16 +338,7 @@ test("two hive knocks outlast conversation history without giving away the thres
 test("R4 preserves every ruling and only the latest scene in five-step narration", async () => {
   const padded = JSON.parse(readFileSync("docs/build-plans/03e1-classic-readiness/claude-review/limits/bees-padded.json", "utf8"));
   // Only the extra scenery from this archived adventure is under test.
-  for (const location of padded.locations) {
-    for (const route of location.routes) for (const rule of route.requires ?? []) rule.if = [rule.if];
-    for (const detail of location.details) for (const c of detail.if ?? []) {
-      if (c.container) {
-        c.item = c.inside;
-        c.inside = c.container;
-        delete c.container;
-      }
-    }
-  }
+  updateConditions(padded.locations);
   const { run } = await replay(bees, file(...story("wrongHive").turns.slice(0, 7)));
   const replies = [call("smoke", "swarm"), call("take", "swarm"), call("unbolt", "gate"),
     call("move", "west"), call("house", "hive", "swarm"), say("The bees go home into the straw.")];

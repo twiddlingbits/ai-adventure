@@ -157,7 +157,7 @@ test("a cut-off callable response retries in the same request and commits one mo
   assert.equal(requests[2].contents.at(-1).parts[0].functionResponse.response.outcome, "succeeded");
 });
 
-test("a format 3 save cannot replay a cached move against the updated definition", async () => {
+test("a format 4 save cannot replay a cached move against the updated definition", async () => {
   const store = memoryStore();
   let sessionKey;
   const update = store.update;
@@ -171,11 +171,13 @@ test("a format 3 save cannot replay a cached move against the updated definition
   await game.send(take);
   await update(sessionKey, current => {
     const previous = current.runs[0];
-    previous.definition = JSON.stringify([testAdventure.id, 3, testAdventure.contentVersion]);
+    previous.definition = JSON.stringify([testAdventure.id, 4, testAdventure.contentVersion]);
     return { value: current };
   });
   const result = await game.send(take, 410);
   assert.match(result.error, /fresh run/);
+  const obsolete = await game.send(game.command("", "restore"), 410);
+  assert.match(obsolete.error, /fresh run/);
   const fresh = await game.send(start);
   assert.deepEqual(fresh.scene.inventory, []);
   assert.notEqual(fresh.runId, take.runId);

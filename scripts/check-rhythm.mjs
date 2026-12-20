@@ -32,7 +32,7 @@ let calls = 0;
 for (const [route, text, expected, wrong] of cases) {
   const path = route === "blind" ? [...roost, wait, east] : cavePaths[route].slice(0, 7);
   const { state, history } = await replay(cave, path);
-  if (state.location !== "vault" || state.switches.slab) throw Error("Invalid starting position");
+  if (state.location !== "vault" || state.properties["slab.open"]) throw Error("Invalid starting position");
   const result = { route, text, expected };
   const gm = liveMaster({
     history,
@@ -55,7 +55,7 @@ for (const [route, text, expected, wrong] of cases) {
     const alternative = /\bor\b/i.test(text);
     result.pass =
       (alternative || JSON.stringify(result.beats) === JSON.stringify(transcribed)) &&
-      turn.state.switches.slab === expected &&
+      turn.state.properties["slab.open"] === expected &&
       !turn.state.won &&
       turn.state.location === state.location &&
       turn.state.positions.stone.kind === "initial";

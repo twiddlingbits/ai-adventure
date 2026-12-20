@@ -219,11 +219,11 @@ test("JSON syntax and draft validation fail cleanly while a blocked walkthrough 
     assert.doesNotMatch(result.stderr, new RegExp(privateMarker + "|\\n\\s+at "));
 
   const bad = structuredClone(starter);
-  bad.objects.find(({ id }) => id === "gate").switch = "false";
+  bad.objects.find(({ id }) => id === "gate").properties.open = "false";
   const draft = runDraft(bad, "--trace");
   assert.equal(draft.status, 1);
   assert.equal(draft.stdout, "");
-  assert.match(draft.stderr, /Invalid adventure at objects\.gate\.switch/);
+  assert.match(draft.stderr, /Invalid adventure at objects\.gate\.properties\.open/);
 
   const broken = structuredClone(shed);
   broken.interactions = broken.interactions.filter(({ id }) => id !== "open");

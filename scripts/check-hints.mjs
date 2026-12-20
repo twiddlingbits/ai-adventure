@@ -44,7 +44,7 @@ for (const [id, path, topic] of cases) {
     assert.equal(calls - start, expected === "local" ? 0 : 1);
     assert.deepEqual(next.positions, state.positions);
     assert.deepEqual(next.clues, state.clues);
-    assert.deepEqual(next.switches, state.switches);
+    assert.deepEqual(next.properties, state.properties);
     assert.deepEqual(next.counters, state.counters);
     if (expected === "quote") assert.deepEqual(next.advice, state.advice);
     if (expected === "hint") assert.ok(reply.includes(record.nudge));

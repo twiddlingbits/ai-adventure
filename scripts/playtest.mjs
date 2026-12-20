@@ -120,16 +120,16 @@ for (const text of routes[route]) {
     if ([1, 13, 16].includes(n)) assert.equal(state.focus, n === 1 ? "shaft-mouth" : "shaft-foot", text);
     if (n === 7) assert.ok(state.clues.includes("action:call"));
     if (n < 7) assert.deepEqual(state.clues, []);
-    assert.equal(state.switches.lamp, n >= 5, text);
-    assert.equal(state.switches.slab, n >= 12, text);
-    assert.equal(state.switches.lever, n >= 15, text);
+    assert.equal(state.properties["lamp.on"], n >= 5, text);
+    assert.equal(state.properties["slab.open"], n >= 12, text);
+    assert.equal(state.properties["lever.pulled"], n >= 15, text);
     assert.equal(state.won, n === routes[route].length, text);
   } else if (story === cave) {
     const n = history.length;
     // Compare physical outcomes with a separate recorded path by turn number.
     // Model wording and conversational focus can legitimately vary.
     reference = (await replay(story, [cavePaths[route][n - 1]], reference)).state;
-    for (const key of ["location", "switches", "supplies", "positions", "encounter", "quest", "won", "lost", "clues"])
+    for (const key of ["location", "properties", "supplies", "positions", "encounter", "quest", "won", "lost", "clues"])
       assert.deepEqual(state[key], reference[key], text + " · " + key);
     const echo = route === "echo";
     const clueTurn = route === "notebook" ? 3 : 4;

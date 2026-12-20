@@ -22,8 +22,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "guide.aligned"
+              "is": "guide.aligned",
+              "not": true
             }
           ],
           "text": "The paper guide sits crooked in its slot."
@@ -39,8 +39,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "block.inked"
+              "is": "block.inked",
+              "not": true
             }
           ],
           "text": "The whale on the block is bare wood."
@@ -150,8 +150,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "block.inked"
+              "is": "block.inked",
+              "not": true
             }
           ],
           "otherwise": "The whale already has an even coat of ink."
@@ -167,9 +167,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "inked",
         "value": true,
-        "success": "The roller hisses across the grain. The whale shines blue.",
-        "property": "inked"
+        "success": "The roller hisses across the grain. The whale shines blue."
       }
     },
     {
@@ -186,8 +186,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "guide.aligned"
+              "is": "guide.aligned",
+              "not": true
             }
           ],
           "otherwise": "The guide is already square."
@@ -195,9 +195,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "aligned",
         "value": true,
-        "success": "The guide clicks into line with the edge of the paper.",
-        "property": "aligned"
+        "success": "The guide clicks into line with the edge of the paper."
       }
     },
     {

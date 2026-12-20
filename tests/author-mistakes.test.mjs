@@ -1,3 +1,4 @@
+import { updateConditions } from "./archived-bees.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -10,22 +11,9 @@ import smoke from "../adventures/test/telling-the-bees/smoke.case.json" with { t
 
 const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/";
 
-// Adapt just the historical bee fixtures. Keep deliberate mistakes, including
-// the old requirement with an extra level of nesting, at their original sites.
-function updateConditions(entry) {
-  if (!entry || typeof entry !== "object") return;
-  if ("inside" in entry && "container" in entry) {
-    entry.item = entry.inside;
-    entry.inside = entry.container;
-    delete entry.container;
-  }
-  if ("otherwise" in entry || "otherwize" in entry) entry.if = [entry.if];
-  Object.values(entry).forEach(updateConditions);
-}
-
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 4;
+  story.formatVersion = 5;
   updateConditions(story);
   for (const object of story.objects) {
     if (object.inventory) object.inventoryDescription = object.inventory;
@@ -104,7 +92,7 @@ test("an inside condition distinguishes a fixed item, a misspelled item and a mi
 
 for (const [name, diagnostic] of [
   ["m02-route-typo", /locations\.yard\.routes\.gap\.to: unknown destination "orchrad"/],
-  ["m03-condition-typo", /objects\.swarm\.take\[1\]\.if\[0\]\.held: unknown object ID "baskt"/],
+  ["m03-condition-typo", /objects\.swarm\.take\[1\]\.if\[0\]\.carrying: unknown object ID "baskt"/],
   ["m04-if-shape-detail", /locations\.yard\.details\[4\]\.if: expected a list/],
   ["m05-if-shape-requires", /interactions\.tell\.requires\[1\]\.if\[0\]: expected an object/],
   ["m06-field-typo", /interactions\.knock\.requires\[1\]\.otherwize: unknown field/],

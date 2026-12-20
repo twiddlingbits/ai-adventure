@@ -64,7 +64,7 @@ test("the guide's donation condition reads current possession of either accepted
   story.interactions.push(donate);
   Object.assign(story.locations[0].routes[0], guard);
   const state = initialState(story);
-  state.switches.gate = true;
+  state.properties["gate.open"] = true;
   const move = { kind: "action", verb: "move", target: "south" };
   const admits = () => resolve(story, state, move).state.location === "garden";
   const gift = { kind: "inside", container: "librarian" };
@@ -79,6 +79,32 @@ test("the guide's donation condition reads current possession of either accepted
   assert.equal(admits(), false);
 });
 
+test("the guide's throw checks possession before applying loss and optional defeat", () => {
+  const story = JSON.parse(readFileSync(starter, "utf8"));
+  const clips = snippets("authoring/FORMAT.md");
+  const rule = clips.find(clip => clip.id === "throw-token");
+  const call = clips.find(clip => clip.arguments?.verb === rule.id);
+  assert.equal(call.name, "attempt_action");
+  story.interactions.push(rule);
+  for (const id of ["token", "railing"]) story.objects.push({
+    id, name: id, portable: id === "token", aliases: [], startingLocation: "dunes", examination: id,
+  });
+  const start = initialState(story);
+  const toss = { kind: "action", ...call.arguments };
+  const rejected = resolve(story, start, toss);
+  assert.deepEqual(rejected.state.positions.token, start.positions.token);
+  assert.equal(rejected.reply, rule.effect.missing);
+  const held = resolve(story, start, { kind: "action", verb: "take", target: "token" }).state;
+  const end = resolve(story, held, toss).state;
+  assert.equal(end.positions.token.kind, "lost");
+  assert.equal(end.lossText, rule.effect.landing.defeat.text);
+  assert.ok(end.lost);
+  delete rule.effect.landing.defeat;
+  const recoverable = resolve(story, held, toss).state;
+  assert.equal(recoverable.positions.token.kind, "lost");
+  assert.ok(!recoverable.lost);
+});
+
 test("the bee cases detect a successful action that left the gate shut", async () => {
   const folder = "adventures/test/telling-the-bees/";
   const read = name => JSON.parse(readFileSync(folder + name + ".json", "utf8"));
@@ -86,7 +112,7 @@ test("the bee cases detect a successful action that left the gate shut", async (
   story.interactions.find(i => i.id === "unbolt").effect =
     structuredClone(story.interactions.find(i => i.id === "knock").effect);
   for (const name of ["smoke", "balm", "wrongHive"]) {
-    await assert.rejects(replay(story, read(name + ".case")), /expect.state.switches.gate.*true.*false/);
+    await assert.rejects(replay(story, read(name + ".case")), /expect\.state\.properties\.gate\.open.*true.*false/);
   }
 });
 

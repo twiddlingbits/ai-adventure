@@ -115,8 +115,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "chest.open"
+              "is": "chest.open",
+              "not": true
             }
           ],
           "otherwise": "The lid is already open."
@@ -124,9 +124,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "open",
         "value": true,
-        "success": "The lid swings open.",
-        "property": "open"
+        "success": "The lid swings open."
       }
     },
     {
@@ -151,9 +151,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "open",
         "value": false,
-        "success": "The lid closes.",
-        "property": "open"
+        "success": "The lid closes."
       }
     }
   ]

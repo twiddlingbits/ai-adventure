@@ -14,8 +14,8 @@ export function customs(variant = "ruby") {
   }
   if (variant === "locked") {
     a.objects.push({ id: "lock", startingLocation: "shed", name: "Lock", aliases: ["padlock"],
-      switch: false, examination: "A padlock holds the lid down." });
-    (open.requires ??= []).unshift({ if: [{ switched: "lock" }], otherwise: "A padlock holds the lid down." });
+      properties: { unlocked: false }, examination: "A padlock holds the lid down." });
+    (open.requires ??= []).unshift({ if: [{ is: "lock.unlocked" }], otherwise: "A padlock holds the lid down." });
   }
   if (variant === "two") {
     ruby.name = "Oval ruby";

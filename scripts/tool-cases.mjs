@@ -56,7 +56,26 @@ function lowOil(interrupt) {
 }
 
 const locked = structuredClone(starter);
-(locked.interactions[0].requires ??= []).unshift({ if: [{ held: "kite" }], otherwise: "The bolt is stuck fast." });
+(locked.interactions[0].requires ??= []).unshift({ if: [{ carrying: "kite" }], otherwise: "The bolt is stuck fast." });
+
+// Two authored actions share a player verb. Their IDs, targets and effects remain distinct.
+export function twoOpenings() {
+  const story = structuredClone(starter);
+  story.locations[0].description = "A gate and a sea chest stand side by side on the dunes.";
+  story.interactions[0].id = "open-gate";
+  story.objects.push({
+    id: "chest", name: "Sea chest", aliases: ["trunk"], startingLocation: "dunes",
+    properties: { open: false }, examination: "A rope handle hangs from the lid.",
+    status: [{ if: [{ is: "chest.open" }], text: "The lid is up." }],
+  });
+  story.interactions.push({
+    id: "open-chest", target: "chest", choiceText: "open the chest",
+    aliases: ["open", "lift the lid"], actionDescription: "Open the sea chest by lifting its lid.",
+    requires: [{ if: [{ is: "chest.open", not: true }], otherwise: "The chest is already open." }],
+    effect: { type: "set", property: "open", value: true, success: "The lid rises." },
+  });
+  return story;
+}
 
 const page = [...lit, ["examine notebook", action("examine", "notebook")]];
 const alert = [...roost, east];
@@ -331,6 +350,22 @@ async function classicChatCases() {
 
 export async function cases() {
   const samples = [];
+  const openings = twoOpenings();
+  for (const id of ["gate", "chest"]) {
+    const verb = "open-" + id;
+    const expected = await replay(openings, [["open the " + id, action(verb, id)]]);
+    samples.push({
+      id: verb, adventure: openings, text: "Open the " + id, repeat: 2,
+      correct: ({ state }) => isDeepStrictEqual(state, expected.state),
+    });
+  }
+  samples.push({
+    id: "open-which", adventure: openings, text: "Open it", repeat: 2,
+    correct: ({ state, event }) => event?.outcome === "clarify" &&
+      isDeepStrictEqual({ ...state, pending: [] }, initialState(openings)) &&
+      isDeepStrictEqual(state.pending.map(a => [a.verb, a.target]).sort(),
+        [["open-chest", "chest"], ["open-gate", "gate"]]),
+  });
   for (const [id, adventure, setup, text, steps, outcome, repeat] of trials) {
     const { state, history } = await replay(adventure, setup);
     const expected = await replay(adventure, steps, structuredClone(state));
@@ -470,19 +505,19 @@ export async function cases() {
     id: "shed-four", adventure: customs(), repeat: 3,
     text: "open the chest, examine whats in there, get whatever is inside, then go west",
     expectedActions: ["open", "examine", "take", "move"],
-    correct: ({ state }) => state.positions.ruby.kind === "held" && state.switches.chest &&
+    correct: ({ state }) => state.positions.ruby.kind === "held" && state.properties["chest.open"] &&
       state.location === "quay" && state.won,
   });
   samples.push({
     id: "shed-cross", adventure: customs(), repeat: 3,
     text: "open the chest, get its contents, then go west",
     expectedActions: ["open", "take", "move"],
-    correct: ({ state }) => state.positions.ruby.kind === "held" && state.switches.chest &&
+    correct: ({ state }) => state.positions.ruby.kind === "held" && state.properties["chest.open"] &&
       state.location === "quay" && state.won,
   });
   samples.push({ id: "shed-win", adventure: customs(), repeat: 3,
     commands: ["Open the chest and take the ruby", "Walk back to the quay with it"],
-    correct: ({ state }, index) => state.positions.ruby.kind === "held" && state.switches.chest &&
+    correct: ({ state }, index) => state.positions.ruby.kind === "held" && state.properties["chest.open"] &&
       (index === 0 ? state.location === "shed" && !state.won : state.location === "quay" && state.won),
   });
   for (const variant of ["ruby", "alarm", "empty", "wrong", "locked", "two", "glass", "guess"]) {

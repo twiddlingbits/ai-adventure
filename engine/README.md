@@ -12,13 +12,15 @@ The `GameMaster.converse` callback receives the original input and a function th
 
 The [callable adapter](../backend/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
-## Adventure format 4
+## Adventure format 5
 
-The loader accepts format 4 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+The loader accepts format 5 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
 
 Each game supplies a premise and voice. Add short optional guidance to a location, object or interaction. Keep secrets out of guidance and aliases. The engine projects an interaction’s `choiceText` and `actionDescription` into the Game Master’s existing `label` and `meaning` fields. Use a fixed object with `seat: true` to support sitting. A seated character stays in the same location with the same reach.
 
 An object’s `discovery` list can include one exact inscription. A `discover` effect supplies a single observation. Both use `text` and optional `verbatim`. Only a paraphrasable effect can add guidance to its text. The journal remembers the original words. See the [format guide](../authoring/FORMAT.md).
+
+Declare independent Boolean properties on each object. An interaction can `set` a declared property on its target. Conditions read the exact name with `{"is":"gate.open"}`. Containers use `open`, powered supplies use `on` and a single-use refill source uses `spent`. A `carrying` test reads inventory. A route’s `visibleIf` decides whether it appears.
 
 A prerequisite for passage, pickup or interaction needs a nonempty `if` list. All tests must hold. The first failed prerequisite supplies its own refusal. An interaction can add a `failureEvent`, such as a click before an empty slot is noticed.
 

@@ -321,7 +321,7 @@ test("guest isolation, per-story versions, rolling expiry and no hidden catalog 
   assert.equal(books.stories.find((s) => s.id === tram).saved.playerName, "Rue");
   assert.doesNotMatch(
     JSON.stringify(books),
-    /two short|two rings|switches|positions|transcript|lever|vault|receipts/i,
+    /two short|two rings|properties|positions|transcript|lever|vault|receipts/i,
   );
   assert.ok((await b.send(catalog)).stories.every((s) => !s.saved));
   await b.send(guessed, 409);

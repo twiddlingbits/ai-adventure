@@ -278,8 +278,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "potion.drunk"
+              "is": "potion.drunk",
+              "not": true
             }
           ],
           "otherwise": "The bottle is empty."
@@ -287,9 +287,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "drunk",
         "value": true,
-        "success": "You drain the bottle. A great strength surges through your arms.",
-        "property": "drunk"
+        "success": "You drain the bottle. A great strength surges through your arms."
       }
     },
     {

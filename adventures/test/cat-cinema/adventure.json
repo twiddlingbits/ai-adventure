@@ -48,8 +48,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "keypad.unlocked"
+              "is": "keypad.unlocked",
+              "not": true
             }
           ],
           "text": "A red padlock glows on the keypad."
@@ -134,8 +134,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "keypad.unlocked"
+              "is": "keypad.unlocked",
+              "not": true
             }
           ],
           "otherwise": "The keypad is already unlocked."
@@ -143,6 +143,7 @@
       ],
       "effect": {
         "type": "set",
+        "property": "unlocked",
         "value": true,
         "success": "The padlock blinks out. The start button glows.",
         "answer": {
@@ -152,8 +153,7 @@
           ],
           "wrong": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME.",
           "unclear": "The keypad needs a single code."
-        },
-        "property": "unlocked"
+        }
       }
     },
     {

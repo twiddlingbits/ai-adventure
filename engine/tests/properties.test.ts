@@ -157,6 +157,8 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
   invalid(story => { story.objects[0].properties = Object.create({ open: false }); }, /chest\.properties.*own/);
+  invalid(story => Object.defineProperty(story.objects[0].properties!, 'open', { enumerable: false }),
+    /chest\.properties\.open.*enumerable/);
   invalid(story => { delete story.objects[0].properties!.open; story.objects[0].status = []; },
     /chest\.properties\.open.*declare/);
   invalid(story => Object.assign(story.locations[0].routes[0], { if: [] }), /routes\.west\.if.*visibleIf/);

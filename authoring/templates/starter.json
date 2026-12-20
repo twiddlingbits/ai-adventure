@@ -22,8 +22,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "gate.open"
+              "is": "gate.open",
+              "not": true
             }
           ],
           "text": "A rusty bolt holds the gate shut."
@@ -122,8 +122,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "gate.open"
+              "is": "gate.open",
+              "not": true
             }
           ],
           "otherwise": "The gate is already open."
@@ -131,9 +131,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "open",
         "value": true,
-        "success": "The bolt slides back. The gate swings open to the south.",
-        "property": "open"
+        "success": "The bolt slides back. The gate swings open to the south."
       }
     }
   ]

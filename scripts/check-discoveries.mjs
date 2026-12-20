@@ -117,12 +117,12 @@ for (const [story, path, first, steps, require, repeat] of checks) {
       const turn = await play(story, state, text, gm);
       report.reply = turn.reply;
       if (live || !steps) {
-        for (const key of ["clues", "location", "switches", "encounter", "supplies", "positions"])
+        for (const key of ["clues", "location", "properties", "encounter", "supplies", "positions"])
           assert.deepEqual(turn.state[key], expected[key], key);
       }
       const s = turn.state;
       const actual = {
-        lit: s.switches.lamp,
+        lit: s.properties["lamp.on"],
         clues: s.clues,
         flock: s.encounter?.place,
         location: s.location,

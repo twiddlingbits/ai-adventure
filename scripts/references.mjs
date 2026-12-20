@@ -8,7 +8,7 @@ const fields = {
 };
 const tests = {
   complete: "counter", partial: "counter", stored: "interaction", known: "discovery",
-  near: "object", switched: "object", held: "object", lost: "object", item: "object", inside: "object",
+  near: "object", is: "property", carrying: "object", lost: "object", item: "object", inside: "object",
 };
 
 // Only ID-bearing slots form edges. In particular an advance effect's "complete" is prose.
@@ -20,7 +20,7 @@ function scan(value, path, link, condition = false) {
       if (kind && typeof entry === "string") {
         link(kind, entry, here);
       } else if (typeof entry === "object") {
-        scan(entry, here, link, ["if", "givesLightIf", "noisy"].includes(key));
+        scan(entry, here, link, ["if", "visibleIf", "givesLightIf", "noisy"].includes(key));
       }
     };
     if (Array.isArray(child)) child.forEach((entry, i) => each(entry, field + "[" + i + "]"));
@@ -36,7 +36,12 @@ function index(story) {
   add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
   for (const kind of ["object", "counter", "interaction", "hint"]) {
     const list = kind + "s";
-    story[list]?.forEach((entry, i) => add(kind, list + "[" + i + "]", entry));
+    story[list]?.forEach((entry, i) => {
+      const path = list + "[" + i + "]";
+      add(kind, path, entry);
+      for (const name of Object.keys(entry.properties ?? {}))
+        add("property", path + ".properties." + name, { id: entry.id + "." + name });
+    });
   }
   story.locations.forEach(({ routes, details, ...room }, i) => {
     const path = "locations[" + i + "]";
@@ -56,13 +61,18 @@ function index(story) {
     if (value.effect?.type === "discover") targets.set("discovery:" + discoveryKey(value.id), record);
   }
   for (const source of records) {
-    scan(source.value, source.path, (kind, id, path) => {
+    function link(kind, id, path) {
       const target = targets.get(kind + ":" + id);
       target.incoming.push(path);
       source.neighbors.add(target);
       target.neighbors.add(source);
       if (path === source.path + ".target") source.target = target;
-    });
+      if (kind === "property") link("object", id.split(".")[0], path);
+    }
+    scan(source.value, source.path, link);
+    const { effect, target } = source.value;
+    if (effect?.type === "set") link("property", target + "." + effect.property, source.path + ".effect.property");
+    if (effect?.type === "refill" && effect.once) link("property", target + ".spent", source.path + ".effect.once");
   }
   return records;
 }

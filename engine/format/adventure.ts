@@ -348,9 +348,11 @@ export function validateAdventure(a: Adventure): void {
       const properties = record(obj.properties, here);
       const prototype = Object.getPrototypeOf(properties);
       check(prototype === Object.prototype || prototype === null, here, 'expected own property declarations');
-      for (const [key, value] of Object.entries(properties)) {
+      for (const key of Object.getOwnPropertyNames(properties)) {
         id(key, here + '.' + key);
-        check(typeof value === 'boolean', here + '.' + key, 'expected a boolean such as false without quotes');
+        const declaration = Object.getOwnPropertyDescriptor(properties, key);
+        check(declaration?.enumerable, here + '.' + key, 'expected an enumerable property');
+        check(typeof declaration?.value === 'boolean', here + '.' + key, 'expected a boolean such as false without quotes');
       }
     }
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');

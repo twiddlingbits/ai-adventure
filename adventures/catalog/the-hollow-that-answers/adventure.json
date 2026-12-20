@@ -45,12 +45,12 @@
           "near": "lamp"
         },
         {
-          "not": true,
-          "is": "lamp.on"
+          "is": "lamp.on",
+          "not": true
         },
         {
-          "not": true,
-          "is": "slab.open"
+          "is": "slab.open",
+          "not": true
         }
       ],
       "nudge": "What could bring a little of the hut’s daylight underground?",
@@ -77,8 +77,8 @@
           "not": true
         },
         {
-          "not": true,
-          "is": "slab.open"
+          "is": "slab.open",
+          "not": true
         }
       ],
       "nudge": "Some of the surveyor’s marks are easier to see from the other side.",
@@ -99,8 +99,8 @@
           "not": true
         },
         {
-          "not": true,
-          "is": "slab.open"
+          "is": "slab.open",
+          "not": true
         }
       ],
       "nudge": "Listen to what happens to the drip after it lands.",
@@ -113,8 +113,8 @@
       "location": "ledge",
       "if": [
         {
-          "not": true,
-          "is": "slab.open"
+          "is": "slab.open",
+          "not": true
         }
       ],
       "nudge": "You can carry a pattern without putting it in your bag.",
@@ -128,8 +128,8 @@
       "attempt": "perform",
       "if": [
         {
-          "not": true,
-          "is": "slab.open"
+          "is": "slab.open",
+          "not": true
         },
         {
           "near": "slab"
@@ -154,8 +154,8 @@
       "attempt": "perform",
       "if": [
         {
-          "not": true,
-          "is": "slab.open"
+          "is": "slab.open",
+          "not": true
         },
         {
           "near": "slab"
@@ -174,8 +174,8 @@
           "carrying": "stone"
         },
         {
-          "not": true,
-          "is": "lever.pulled"
+          "is": "lever.pulled",
+          "not": true
         }
       ],
       "nudge": "Look for a quicker way home than the route you took in.",
@@ -199,8 +199,8 @@
           "near": "cricket"
         },
         {
-          "not": true,
-          "is": "cricket.wrapped"
+          "is": "cricket.wrapped",
+          "not": true
         }
       ],
       "nudge": "Think about what the cricket sounds like on the move.",
@@ -216,8 +216,8 @@
           "near": "cricket"
         },
         {
-          "not": true,
-          "is": "cricket.wrapped"
+          "is": "cricket.wrapped",
+          "not": true
         }
       ],
       "nudge": "Think about what the cricket sounds like on the move.",
@@ -320,8 +320,8 @@
         {
           "if": [
             {
-              "not": true,
-              "carrying": "cricket"
+              "carrying": "cricket",
+              "not": true
             }
           ],
           "text": "A painted cricket points south. Getting to the pool and back will burn at least two measures of lamp oil with the lamp lit."
@@ -478,8 +478,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "lamp.on"
+              "is": "lamp.on",
+              "not": true
             }
           ],
           "text": "The brass lamp is unlit."
@@ -502,8 +502,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "lamp.on"
+              "is": "lamp.on",
+              "not": true
             }
           ],
           "text": "unlit"
@@ -552,8 +552,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "flask.spent"
+              "is": "flask.spent",
+              "not": true
             }
           ],
           "text": "It holds one refill of up to six units."
@@ -571,8 +571,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "flask.spent"
+              "is": "flask.spent",
+              "not": true
             }
           ],
           "text": "6 units, single use"
@@ -646,8 +646,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "slab.open"
+              "is": "slab.open",
+              "not": true
             }
           ],
           "text": "Iron claws grip the sunstone."
@@ -730,8 +730,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "lever.pulled"
+              "is": "lever.pulled",
+              "not": true
             }
           ],
           "text": "Iron bars block the way down. The far end is lost in darkness."
@@ -761,8 +761,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "lever.pulled"
+              "is": "lever.pulled",
+              "not": true
             }
           ],
           "text": "Iron bars block the way up. A chain runs from the bars to the release lever."
@@ -823,8 +823,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "cricket.wrapped"
+              "is": "cricket.wrapped",
+              "not": true
             }
           ],
           "text": "A touch sets its little bell rattling."
@@ -842,8 +842,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "cricket.wrapped"
+              "is": "cricket.wrapped",
+              "not": true
             }
           ],
           "text": "rattling"
@@ -893,8 +893,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "lamp.on"
+              "is": "lamp.on",
+              "not": true
             }
           ],
           "otherwise": "The lamp is already lit."
@@ -902,9 +902,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "on",
         "value": true,
-        "success": "The built-in striker lights the wick. The lamp gives amber light.",
-        "property": "on"
+        "success": "The built-in striker lights the wick. The lamp gives amber light."
       }
     },
     {
@@ -933,9 +933,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "on",
         "value": false,
-        "success": "The lamp goes out.",
-        "property": "on"
+        "success": "The lamp goes out."
       }
     },
     {
@@ -1022,8 +1022,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "slab.open"
+              "is": "slab.open",
+              "not": true
             }
           ],
           "otherwise": "The claws are already open."
@@ -1031,6 +1031,7 @@
       ],
       "effect": {
         "type": "set",
+        "property": "open",
         "value": true,
         "success": "The slab answers in tune. The iron claws fold away and the sunstone shines free.",
         "sequence": {
@@ -1041,8 +1042,7 @@
           ],
           "wrong": "The slab gives a hollow thud. A faint reply drifts in from the ledge.",
           "unclear": "How does your rhythm go? You can give the beats in words or use a dot for a short sound and a dash for a long one."
-        },
-        "property": "open"
+        }
       },
       "cost": 1
     },
@@ -1064,8 +1064,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "lever.pulled"
+              "is": "lever.pulled",
+              "not": true
             }
           ],
           "otherwise": "The shaft is already open."
@@ -1073,9 +1073,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "pulled",
         "value": true,
-        "success": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut.",
-        "property": "pulled"
+        "success": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut."
       }
     },
     {
@@ -1219,8 +1219,8 @@
         {
           "if": [
             {
-              "not": true,
-              "is": "cricket.wrapped"
+              "is": "cricket.wrapped",
+              "not": true
             }
           ],
           "otherwise": "The bell is already muffled."
@@ -1236,9 +1236,9 @@
       ],
       "effect": {
         "type": "set",
+        "property": "wrapped",
         "value": true,
-        "success": "The notebook cover muffles the rattle of the cricket's bell.",
-        "property": "wrapped"
+        "success": "The notebook cover muffles the rattle of the cricket's bell."
       }
     },
     {
@@ -1288,8 +1288,8 @@
         "carrying": "cricket"
       },
       {
-        "not": true,
-        "is": "cricket.wrapped"
+        "is": "cricket.wrapped",
+        "not": true
       }
     ],
     "returnsOn": "perform",
