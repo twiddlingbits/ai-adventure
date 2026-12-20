@@ -43,7 +43,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 5,
+    formatVersion: 6,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -198,7 +198,7 @@ test('explicit unlocking leaves the lid shut and a failed attempt leaves the ala
     { id: 'lock', name: 'Lock', startingLocation: 'shed', aliases: [], properties: { locked: true }, examination: 'An iron lock.' },
   );
   const open = a.interactions[0];
-  open.requires = [{ if: [{ is: 'lock.locked', not: true }], otherwise: 'The chest is locked.' }];
+  open.requires = [{ if: [{ 'lock.locked': false }], otherwise: 'The chest is locked.' }];
   assert.equal(open.effect.type, 'set');
   open.effect.firstUse = { text: 'A brass alarm rings.' };
   a.interactions.push({
@@ -290,7 +290,7 @@ test('one opening that also lights a room describes the contents once', () => {
   const a = shed();
   a.locations[0].dark = 'The shed is dark.';
   a.objects[0].touch = 'You can feel the chest beside the door.';
-  a.objects[0].givesLightIf = [{ is: 'chest.open' }];
+  a.objects[0].givesLightIf = [{ 'chest.open': true }];
   const opened = resolveProposal(a, initialState(a), action('open'));
   const contents = 'Inside the customs chest — Oval ruby.';
   assert.equal(opened.reply.split(contents).length, 2);

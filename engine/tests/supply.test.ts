@@ -21,7 +21,7 @@ const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 5,
+  formatVersion: 6,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -49,10 +49,10 @@ const depot: Adventure = {
       startingLocation: 'dock',
       portable: true,
       properties: { on: false },
-      givesLightIf: [{ is: 'scanner.on' }],
+      givesLightIf: [{ 'scanner.on': true }],
       examination: 'A rubber power key.',
       touch: 'You find the key.',
-      inventoryDescription: [{ if: [{ is: 'scanner.on' }], text: 'on' }, { text: 'off' }],
+      inventoryDescription: [{ if: [{ 'scanner.on': true }], text: 'on' }, { text: 'off' }],
       supply: {
         start: 8,
         capacity: 8,
@@ -75,7 +75,7 @@ const depot: Adventure = {
       properties: { spent: false },
       examination: 'A disposable cell.',
       touch: 'A spare pack.',
-      inventoryDescription: [{ if: [{ is: 'pack.spent' }], text: 'spent' }, { text: '3 pulses' }],
+      inventoryDescription: [{ if: [{ 'pack.spent': true }], text: 'spent' }, { text: '3 pulses' }],
     },
     {
       id: 'radio',

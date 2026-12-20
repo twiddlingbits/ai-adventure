@@ -15,7 +15,7 @@ test('a landing requires both ends and evaluates defeat after the final cost', a
   });
   const effect = story.interactions.at(-1)!.effect;
   assert.ok(effect.type === 'store' && effect.landing && 'lost' in effect.landing && effect.landing.defeat);
-  effect.landing.defeat.if.push({ is: 'clock.on', not: true });
+  effect.landing.defeat.if.push({ 'clock.on': false });
   const taken = await play(story, initialState(story), 'take token', operations(op("take", "token")));
   const { state } = await play(story, taken.state, 'east', operations());
   assert.equal(state.supplies.clock, 1);

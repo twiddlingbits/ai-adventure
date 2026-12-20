@@ -22,7 +22,7 @@ export function twoFoods() {
   feed.effect.item = ['meat', 'ration'];
   // The same dog accepts either toll only once.
   const paid = { stored: feed.id };
-  const unpaid = { ...paid, not: true };
+  const unpaid = { notStored: feed.id };
   feed.requires = [{ if: [unpaid], otherwise: 'The dog has had its lunch.' }];
   const location = a.locations[0];
   location.details![0].if = [unpaid];

@@ -7,7 +7,7 @@ import type { Interaction } from '../format/adventure.ts';
 const guards = {
   home: 'gallery',
   distraction: 'dock',
-  noisy: [{ carrying: 'clock' }, { is: 'clock.packed', not: true }],
+  noisy: [{ carrying: 'clock' }, { 'clock.packed': false }],
   returnsOn: 'lift',
   arrival: 'You hear guards patrolling.',
   alert: 'A guard turns. One more step will get you arrested.',
@@ -34,7 +34,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 5,
+    formatVersion: 6,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -65,7 +65,7 @@ function museum(charge = 30): Adventure {
         startingLocation: 'entry',
         examination: 'A small torch.',
         properties: { on: true },
-        givesLightIf: [{ is: 'torch.on' }],
+        givesLightIf: [{ 'torch.on': true }],
         supply: {
           start: charge,
           capacity: 30,

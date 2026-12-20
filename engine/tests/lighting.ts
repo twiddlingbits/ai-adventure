@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 5,
+  formatVersion: 6,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
@@ -66,7 +66,7 @@ export const flashlight: Adventure = {
       ...object('flashlight', 'Flashlight'),
       portable: true,
       properties: { on: false },
-      givesLightIf: [inserted, { is: 'flashlight.on' }],
+      givesLightIf: [inserted, { 'flashlight.on': true }],
     },
     { ...object('battery', 'Battery'), portable: true },
   ],
@@ -98,9 +98,9 @@ export const chest: Adventure = {
       ...location.locations[0],
       dark: 'The chest is closed. Its glow is gone.',
       details: [
-        { if: [{ is: 'chest.open' }], text: 'An open chest glows faintly.' },
-        { if: [{ is: 'chest.open', not: true }], text: 'The chest is closed.' },
-        { if: [{ is: 'lamp.on' }], text: 'Your lamp illuminates the room.' },
+        { if: [{ 'chest.open': true }], text: 'An open chest glows faintly.' },
+        { if: [{ 'chest.open': false }], text: 'The chest is closed.' },
+        { if: [{ 'lamp.on': true }], text: 'Your lamp illuminates the room.' },
         ...location.locations[0].details,
       ],
     },
@@ -111,9 +111,9 @@ export const chest: Adventure = {
       ...object('chest', 'Chest'),
       touch: 'You are beside the chest and can feel the lid.',
       properties: { open: true },
-      givesLightIf: [{ is: 'chest.open' }],
+      givesLightIf: [{ 'chest.open': true }],
     },
-    { ...object('lamp', 'Lamp'), properties: { on: false }, givesLightIf: [{ is: 'lamp.on' }] },
+    { ...object('lamp', 'Lamp'), properties: { on: false }, givesLightIf: [{ 'lamp.on': true }] },
   ],
   interactions: [
     action('close', 'chest', 'close chest', { type: 'set', property: 'open', value: false, success: 'You close the lid.' }),

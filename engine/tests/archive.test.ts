@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 5,
+  formatVersion: 6,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -197,7 +197,7 @@ const mystery: Adventure = {
       ...charge,
       id: 'voice',
       topic: 'Voice',
-      if: [{ known: 'action:listen', not: true }],
+      if: [{ notKnown: 'action:listen' }],
       nudge: 'Look for a voice.',
       clue: 'Sounds can survive.',
       solution: 'Play the recording.',

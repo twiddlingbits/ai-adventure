@@ -5,7 +5,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 5, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 6, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
@@ -21,14 +21,14 @@ function workshop(): Adventure {
       discovery: [{ text: 'A worn handle.' }, { text: 'PULL', verbatim: true }],
     }, {
       id: 'card', name: 'Card', inside: 'press', portable: true, aliases: [], examination: 'Thick paper.',
-      take: [{ if: [{ is: 'press.open' }, { known: 'press' }], otherwise: 'Check the rollers first.' }],
+      take: [{ if: [{ 'press.open': true }, { known: 'press' }], otherwise: 'Check the rollers first.' }],
     }],
     counters: [{ id: 'prints', limit: 1 }],
     interactions: [{
       id: 'pull', target: 'press', choiceText: 'Pull the handle', actionDescription: 'Print a card.',
       requires: [
-        { if: [{ is: 'press.open' }, { known: 'press' }], otherwise: 'Check the rollers.', failureEvent: 'Click.' },
-        { if: [{ item: 'card', inside: 'press', not: true }], otherwise: 'Remove the sample card.' },
+        { if: [{ 'press.open': true }, { known: 'press' }], otherwise: 'Check the rollers.', failureEvent: 'Click.' },
+        { if: [{ item: 'card', notInside: 'press' }], otherwise: 'Remove the sample card.' },
       ],
       effect: { type: 'advance', counter: 'prints', countPhrase: 'The press turns', progress: 'Turning.', complete: 'Printed.' },
     }, {
@@ -59,7 +59,7 @@ test('examination includes all matching fixture details in order and none in the
   shop.details = [
     { text: 'Dust hangs in the air.' },
     { about: 'press', text: 'Blue paint.' },
-    { about: 'press', if: [{ is: 'press.open' }], text: 'Brass catches the light.' },
+    { about: 'press', if: [{ 'press.open': true }], text: 'Brass catches the light.' },
   ];
   a.objects[0].touch = 'Cold iron.';
   const inspect = () => resolveProposal(a, initialState(a), action('examine', 'press'));
@@ -155,7 +155,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 5/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 6/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.requires[0]', a.locations[0].routes[0].requires![0]],
     ['objects.card.take[0]', a.objects[1].take![0]],

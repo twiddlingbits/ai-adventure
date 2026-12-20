@@ -22,7 +22,7 @@ function lockedChest() {
   story.objects.push(object('gate', { open: false }), { ...object('key', {}), portable: true });
   const open = story.interactions.find((entry) => entry.id === 'open')!;
   open.id = 'open-chest';
-  open.requires!.unshift({ if: [{ is: 'chest.locked', not: true }], otherwise: 'The chest is locked.' });
+  open.requires!.unshift({ if: [{ 'chest.locked': false }], otherwise: 'The chest is locked.' });
   assert.equal(open.effect.type, 'set');
   open.effect.firstUse = { text: 'The alarm rings.' };
   story.interactions.push(
@@ -82,7 +82,7 @@ test('light can reveal a sealed display without making its contents reachable', 
   const chest = story.objects[0];
   chest.touch = 'You feel the glass.';
   chest.container = { reveal: 'always', access: 'never' };
-  chest.givesLightIf = [{ is: 'chest.polished' }];
+  chest.givesLightIf = [{ 'chest.polished': true }];
   const start = initialState(story);
   assert.ok(!briefing(story, start).objects.some(({ id }) => id === 'ruby'));
 
@@ -133,7 +133,7 @@ test('keeps the on, spent and unrelated properties independent of fuel', () => {
 test('keeps hidden exits, passage requirements and carrying on arrival separate', () => {
   const story = structuredClone(starter) as Adventure;
   story.objects.find(({ id }) => id === 'gate')!.properties!.locked = true;
-  story.locations[0].routes[0].requires = [{ if: [{ is: 'gate.locked', not: true }], otherwise: 'The gate is locked.' }];
+  story.locations[0].routes[0].requires = [{ if: [{ 'gate.locked': false }], otherwise: 'The gate is locked.' }];
   story.interactions.push(set('unlock-gate', 'gate', 'locked', false));
   const start = initialState(story);
   assert.deepEqual(scene(story, start).exits, []);
@@ -152,7 +152,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 4 }), /formatVersion.*expected format 5/);
+  invalid(story => Object.assign(story, { formatVersion: 5 }), /formatVersion.*expected format 6/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -162,12 +162,10 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
   invalid(story => { delete story.objects[0].properties!.open; story.objects[0].status = []; },
     /chest\.properties\.open.*declare/);
   invalid(story => Object.assign(story.locations[0].routes[0], { if: [] }), /routes\.west\.if.*visibleIf/);
-  for (const reference of ['chest', 'chest.locked.extra', 'chest.constructor', 'chest.__proto__', 'chest.missing', 'absent.open', 1]) {
-    invalid(story => { story.locations[0].routes[0].visibleIf = [{ is: reference as string }]; },
-      /routes\.west\.visibleIf\[0\]\.is/);
+  for (const key of ['chest.locked.extra', 'chest.constructor', 'chest.__proto__', 'chest.missing', 'absent.open']) {
+    invalid(story => Object.assign(story.locations[0].routes[0], { visibleIf: [{ [key]: true }] }),
+      new RegExp('routes\\.west\\.visibleIf\\[0\\]\\.' + key.replaceAll('.', '\\.') + ':'));
   }
-  invalid(story => { story.locations[0].routes[0].visibleIf = [{ held: 'key' } as never]; }, /\.held.*use carrying/);
-  invalid(story => { story.locations[0].routes[0].visibleIf = [{ switched: 'chest' } as never]; }, /\.switched.*use is/);
   invalid(story => Object.assign(story.interactions[0].effect, { type: 'switch' }), /effect\.type.*use set/);
   invalid(story => Object.assign(story.interactions[0].effect, { property: 'gate.open' }), /effect\.property.*invalid ID/);
   invalid(story => Object.assign(story.interactions[0], { target: 'key' }), /effect\.property.*objects\.key\.properties/);

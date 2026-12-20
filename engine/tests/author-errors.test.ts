@@ -27,11 +27,21 @@ test('a string property value is diagnosed at its declaration before location co
   assert.equal(through.state.location, 'garden');
 });
 
-test('an empty or mixed condition names the list entry and explains the list syntax', () => {
-  for (const invalid of [{}, { not: true }, { is: 'gate.open', carrying: 'kite' }]) {
+test('an empty or mixed condition names the list entry', () => {
+  for (const invalid of [{}, { 'gate.open': true, carrying: 'kite' }, { carrying: 'kite', notCarrying: 'kite' }]) {
     malformed(starter, (draft) => {
       Object.assign(draft.locations[0].details![0], { if: [invalid] });
-    }, /locations\.dunes\.details\[0\]\.if\[0\]: expected one test.*optional not.*separate list entries/);
+    }, /locations\.dunes\.details\[0\]\.if\[0\]: expected one test/);
+  }
+});
+
+test('obsolete condition fields keep their own error paths alongside valid tests', () => {
+  for (const [field, value] of [['is', 'gate.open'], ['not', true], ['held', 'kite'], ['switched', 'gate']] as const) {
+    for (const condition of [{ [field]: value }, { 'gate.open': true, [field]: value }]) {
+      malformed(starter, (draft) => {
+        Object.assign(draft.locations[0].details![0], { if: [condition] });
+      }, new RegExp('locations\\.dunes\\.details\\[0\\]\\.if\\[0\\]\\.' + field + ':'));
+    }
   }
 });
 
@@ -84,7 +94,7 @@ test('a missing discovery effect is reported before a hint referencing it', () =
       new RegExp('interactions[.]' + id + '[.]effect: required effect object'));
 });
 
-test('format 5 rejects old drafts and old field names without guessing placements', () => {
-  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 5/);
+test('format 6 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 6/);
   malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
 });

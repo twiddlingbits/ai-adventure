@@ -42,7 +42,7 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
     topic: 'plaque',
     location: 'dunes',
     attempt: 'answer',
-    if: [{ is: 'gate.open', not: true }],
+    if: [{ 'gate.open': false }],
     nudge: 'Read the whole inscription.',
     clue: mode === 'concept' ? 'Think of flowing water.' : riddle === exactRiddle
       ? 'Listen for a word with the same sound.' : 'Keep every digit, including leading zeros.',
