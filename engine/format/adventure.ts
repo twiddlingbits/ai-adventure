@@ -765,6 +765,7 @@ export function validateAdventure(a: Adventure): void {
         break;
       case 'remove':
         fields(effect, here, 'type item success');
+        portableItem(effect.item, here + '.item');
         check(canContain(effect.item, action.target), here + '.item', 'missing matching storage operation or initial placement');
         text(effect.success, here + '.success');
         break;

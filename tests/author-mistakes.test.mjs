@@ -60,6 +60,12 @@ test("pickup rules reject a failure event that only interaction prerequisites ca
   initialState(story);
 });
 
+test("removing a mistyped object names the offending ID before checking storage", () => {
+  const story = translated("m08-not-portable.fixed");
+  story.interactions.find(i => i.effect.type === "remove").effect.item = "swram";
+  assert.throws(() => initialState(story), /effect\.item: unknown object ID "swram"/);
+});
+
 test("an inside condition distinguishes a fixed item, a misspelled item and a missing container", () => {
   const story = translated("m08-not-portable.fixed");
   const when = story.hints.find(hint => hint.id === "telling").if;
@@ -107,8 +113,6 @@ for (const name of [
 test("m13 loads but the smoke solution fails as soon as the gate refuses to open", async () => {
   const story = translated("m13-unwinnable-gate");
   initialState(story);
-  const attempt = structuredClone(route);
-  assert.equal(attempt.turns[9].text, "unbolt gate");
-  attempt.turns[9].expect = { outcome: "succeeded" };
-  await assert.rejects(replay(story, attempt), /step 10 failed.*expected "succeeded", got "blocked"/);
+  assert.equal(route.turns[9].text, "unbolt gate");
+  await assert.rejects(replay(story, route), /step 10 failed.*expected "succeeded", got "blocked"/);
 });

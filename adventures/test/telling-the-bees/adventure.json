@@ -1,7 +1,7 @@
 {
   "formatVersion": 3,
   "id": "telling-the-bees",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "title": "Telling the Bees",
   "duration": "5–10 min",
   "mode": "Classic",
@@ -15,8 +15,7 @@
       {
         "if": [
           {
-            "inside": "swarm",
-            "container": "hive"
+            "stored": "house"
           },
           {
             "complete": "knocks"
@@ -27,8 +26,7 @@
       {
         "if": [
           {
-            "inside": "swarm",
-            "container": "hive"
+            "stored": "house"
           }
         ],
         "text": "Get the bees' attention, then tell them"
@@ -36,8 +34,7 @@
       {
         "if": [
           {
-            "inside": "swarm",
-            "container": "box"
+            "stored": "house-box"
           }
         ],
         "text": "Get the bees' attention, then tell them"
@@ -90,17 +87,15 @@
         {
           "if": [
             {
-              "inside": "swarm",
-              "container": "hive"
+              "stored": "house"
             }
           ],
-          "text": "The straw hive hums, deep and crowded."
+          "text": "A crowd of bees fills the straw hive’s doorway."
         },
         {
           "if": [
             {
-              "inside": "swarm",
-              "container": "box"
+              "stored": "house-box"
             }
           ],
           "text": "A thin, unsettled hum comes from the painted hive. The straw hive is silent."
@@ -108,13 +103,11 @@
         {
           "if": [
             {
-              "inside": "swarm",
-              "container": "hive",
+              "stored": "house",
               "not": true
             },
             {
-              "inside": "swarm",
-              "container": "box",
+              "stored": "house-box",
               "not": true
             }
           ],
@@ -191,7 +184,7 @@
                 "held": "swarm",
                 "not": true
               },
-              "otherwise": "The gap is barely wide enough for you. A basket full of bees would never fit through."
+              "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ]
         }
@@ -257,7 +250,7 @@
                 "held": "swarm",
                 "not": true
               },
-              "otherwise": "The gap is barely wide enough for you. A basket full of bees would never fit through."
+              "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ]
         }
@@ -371,7 +364,7 @@
         "box"
       ],
       "startingLocation": "yard",
-      "examination": "A wooden box hive in fresh white paint. Tam built it last spring. Nothing has ever lived in it, and it smells of paint and nothing else."
+      "examination": "A wooden box hive in fresh white paint. Tam built it last spring. Pale drips have dried along the bottom board."
     },
     {
       "id": "bars",
@@ -409,20 +402,7 @@
       "startingLocation": "yard",
       "portable": true,
       "initialDescription": "A straw catching basket hangs from a peg under the eaves.",
-      "examination": "A deep straw basket with a cloth to tie over the top. It is made for carrying a swarm.",
-      "inventory": [
-        {
-          "if": [
-            {
-              "held": "swarm"
-            }
-          ],
-          "text": "heavy and humming"
-        },
-        {
-          "text": "empty"
-        }
-      ]
+      "examination": "A deep straw basket with a cloth to tie over the top. It is made for carrying a swarm."
     },
     {
       "id": "balm",
@@ -471,13 +451,11 @@
               "not": true
             },
             {
-              "inside": "swarm",
-              "container": "hive",
+              "stored": "house",
               "not": true
             },
             {
-              "inside": "swarm",
-              "container": "box",
+              "stored": "house-box",
               "not": true
             }
           ],
@@ -485,11 +463,6 @@
         },
         {
           "text": "The cluster hums low and easy."
-        }
-      ],
-      "inventory": [
-        {
-          "text": "in the basket"
         }
       ],
       "take": [
@@ -677,7 +650,7 @@
         "item": "swarm",
         "missing": "You have no bees to give it.",
         "rejected": "The straw hive is for bees and nothing else.",
-        "success": "You tip the basket against the straw doorway. The bees pour in like dark water going home."
+        "success": "The bees pour through the straw doorway like dark water going home."
       }
     },
     {
@@ -712,8 +685,7 @@
       "requires": [
         {
           "if": {
-            "inside": "swarm",
-            "container": "box"
+            "stored": "house-box"
           },
           "otherwise": "The painted hive is empty."
         },
@@ -743,8 +715,7 @@
       "requires": [
         {
           "if": {
-            "inside": "swarm",
-            "container": "hive"
+            "stored": "house"
           },
           "otherwise": "You knock. An empty hive answers like an empty house."
         },
@@ -781,8 +752,7 @@
       "requires": [
         {
           "if": {
-            "inside": "swarm",
-            "container": "hive"
+            "stored": "house"
           },
           "otherwise": "There is nobody in the straw hive to tell."
         },
@@ -820,8 +790,7 @@
       "location": "yard",
       "if": [
         {
-          "inside": "swarm",
-          "container": "hive"
+          "stored": "house"
         }
       ],
       "attempt": "tell",

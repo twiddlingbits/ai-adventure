@@ -68,8 +68,7 @@
       "location": "platform",
       "if": [
         {
-          "inside": "token",
-          "container": "box"
+          "stored": "insert"
         },
         {
           "known": "box",
@@ -87,8 +86,7 @@
       "location": "platform",
       "if": [
         {
-          "inside": "token",
-          "container": "box"
+          "stored": "insert"
         }
       ],
       "attempt": "board",
@@ -102,8 +100,7 @@
       "location": "platform",
       "if": [
         {
-          "inside": "token",
-          "container": "box",
+          "stored": "insert",
           "not": true
         }
       ],
@@ -210,8 +207,7 @@
         {
           "if": [
             {
-              "inside": "token",
-              "container": "box"
+              "stored": "insert"
             },
             {
               "complete": "calls",
@@ -389,8 +385,7 @@
       "requires": [
         {
           "if": {
-            "inside": "token",
-            "container": "box",
+            "stored": "insert",
             "not": true
           },
           "otherwise": "The signal box already holds your fare."
@@ -421,8 +416,7 @@
       "requires": [
         {
           "if": {
-            "inside": "token",
-            "container": "box"
+            "stored": "insert"
           },
           "event": "The bell gives a dry click.",
           "otherwise": "Beside it, the round brass slot is empty."

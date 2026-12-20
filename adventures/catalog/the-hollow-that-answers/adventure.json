@@ -925,7 +925,7 @@
       "id": "backlight",
       "label": "hold the page to the light",
       "target": "notebook",
-      "meaning": "Use the lamp to see through the page or inspect its tiny holes. Ordinary reading or looking uses examine.",
+      "meaning": "Hold the page to the light to see the pinpricks. This action includes handling the page in place. Ordinary reading uses examine.",
       "aliases": [
         "hold",
         "raise",

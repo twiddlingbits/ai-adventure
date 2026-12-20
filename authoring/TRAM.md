@@ -438,8 +438,7 @@ A paid ring advances the `calls` counter. The rule below describes what happens 
       "requires": [
         {
           "if": {
-            "inside": "token",
-            "container": "box"
+            "stored": "insert"
           },
           "event": "The bell gives a dry click.",
           "otherwise": "Beside it, the round brass slot is empty."

@@ -31,6 +31,48 @@ test("the two solutions and emptying the wrong hive reach home on both adapters"
   }
 });
 
+test("one accepted-item edit allows a second fare without changing the ring or boarding rules", async () => {
+  const tram = JSON.parse(readFileSync("adventures/test/the-last-tram/adventure.json", "utf8"));
+  tram.objects.push({ id: "pass", name: "Pass", portable: true, aliases: [],
+    examination: "A round pass.", startingLocation: tram.startingLocation });
+  tram.interactions.find(i => i.id === "insert").effect.item = ["token", "pass"];
+  for (const [first, second] of [["pass", "token"], ["token", "pass"]]) {
+    const check = (verb, target, item) => submit(verb + " " + target, call(verb, target, item), say("Checked."));
+    const duplicate = check("insert", "box", second);
+    duplicate.expect = { outcome: "blocked", state: { positions: { [second]: { kind: "held" } } } };
+    const { run } = await replay(tram, file(check("take", first), check("take", second), { text: "east" },
+      check("insert", "box", first), duplicate, check("ring", "bell"), check("ring", "bell"), check("board", "tram")));
+    assert.ok(run.state.won);
+  }
+});
+
+test("the basket is a gathering tool, not a portable container", async () => {
+  const { turns } = story("wrongHive");
+  const drop = submit("Drop basket", { call: { name: "attempt_action", arguments: {
+    verb: "drop", target: "basket", dropMethod: "drop", destination: "here",
+  } } }, say("The basket lies on the ground."));
+  const { run } = await replay(bees, file(...turns.slice(0, 11), drop));
+  assert.equal(run.state.positions.basket.kind, "floor");
+  assert.deepEqual(scene(bees, run.state).inventory, ["Door key", "Bee smoker (lit)", "Swarm"]);
+  const report = {};
+  const turn = await play(bees, run.state, "Put the bees in the straw hive",
+    recordedMaster([call("house", "hive", "swarm"), say("They settle into the straw.")], { report }));
+  assert.equal(turn.state.positions.swarm.container, "hive");
+  assert.doesNotMatch(JSON.stringify(report.results[0].result.observations), /basket/i);
+});
+
+test("the painted hive can have residents and the straw hive can fall silent", async () => {
+  const { turns } = story("wrongHive");
+  const { run } = await replay(bees, file(...turns.slice(0, 12)));
+  const report = {};
+  await play(bees, run.state, "Examine the painted hive",
+    recordedMaster([call("examine", "box"), say("White paint.")], { report }));
+  assert.doesNotMatch(JSON.stringify(report.results), /nothing has ever lived/i);
+  const quiet = await replay(bees, file(...turns.slice(0, 20)));
+  assert.equal(quiet.run.state.counters.knocks, 3);
+  assert.doesNotMatch(scene(bees, quiet.run.state).description, /hums|humming/i);
+});
+
 test("the badger gap is hidden, discovered and forgotten on undo", async () => {
   const { turns } = story("wrongHive");
   const ask = hidden => ({ ...submit("Which way?", say("Look around.")), expect: hidden ? { hidden: ["gap"] } : { offered: ["gap"] } });
