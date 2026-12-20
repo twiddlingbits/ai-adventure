@@ -74,7 +74,6 @@ export const flashlight: Adventure = {
     action('insert', 'flashlight', 'insert', {
       type: 'store',
       item: 'battery',
-      implicit: [],
       missing: 'You need a battery.',
       rejected: 'That does not fit.',
       success: 'The battery clicks into place.',

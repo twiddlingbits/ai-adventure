@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { briefing, initialState, play, resolveProposal, scene, scriptedGM, type Adventure } from '../index.ts';
+import { briefing, initialState, play, resolveProposal, scene, type Adventure } from '../index.ts';
+import { action as op, operations, playTurn, turn as fixtureTurn } from './operations.ts';
 import type { Interaction } from '../format/adventure.ts';
 
 const chest = {
@@ -81,7 +82,7 @@ test('a warning cannot remove words from a discovery in the same turn', async ()
   const effect = a.interactions[0].effect;
   assert.equal(effect.type, 'switch');
   effect.firstUse = { text: 'Beware!', interrupt: true };
-  const turn = await play(a, initialState(a), 'examine chest and open chest', scriptedGM);
+  const turn = await play(a, initialState(a), 'examine chest and open chest', operations(op("examine", "chest"), op("open", "chest")));
   assert.equal(turn.state.switches.chest, true);
   assert.match(turn.reply, /Beware! Low bridge\..*Beware!$/);
 });
@@ -100,24 +101,24 @@ test('opaque contents, their interactions, focus and choices stay private until 
   const stale = { ...start, focus: gem.id, pending: [action('take', gem.id), action('examine', chest.id)] };
   assert.deepEqual(briefing(full, stale), briefing(empty, emptyStart));
   assert.deepEqual(scene(full, start), scene(empty, emptyStart));
-  for (const command of ['take ruby', 'examine ruby', 'examine chest']) {
+  for (const command of ['take ruby', 'examine ruby', fixtureTurn('examine chest', op('examine', 'chest'))]) {
     assert.equal(
-      (await play(full, start, command, scriptedGM)).reply,
-      (await play(empty, emptyStart, command, scriptedGM)).reply,
-      command,
+      (await playTurn(full, start, command)).reply,
+      (await playTurn(empty, emptyStart, command)).reply,
+      typeof command === 'string' ? command : command.text,
     );
   }
   const hiddenAction = resolveProposal(full, start, action('weigh-secret-ruby', gem.id));
   assert.equal(hiddenAction.outcome, 'blocked');
   assert.doesNotMatch(hiddenAction.reply, /ruby|jewel/i);
 
-  const opened = await play(full, start, 'open chest', scriptedGM);
+  const opened = await play(full, start, 'open chest', operations(op("open", "chest")));
   assert.match(opened.reply, /Oval ruby/);
   assert.deepEqual(opened.state.positions[gem.id], { kind: 'inside', container: chest.id });
   assert.ok(briefing(full, opened.state).objects.some(({ id }) => id === gem.id));
   assert.ok(briefing(full, opened.state).actions.some(({ id }) => id === 'weigh-secret-ruby'));
-  assert.match((await play(full, opened.state, 'examine chest', scriptedGM)).reply, /Oval ruby/);
-  assert.match((await play(empty, emptyStart, 'open chest', scriptedGM)).reply, /empty/);
+  assert.match((await play(full, opened.state, 'examine chest', operations(op("examine", "chest")))).reply, /Oval ruby/);
+  assert.match((await play(empty, emptyStart, 'open chest', operations(op("open", "chest")))).reply, /empty/);
 });
 
 test('a renamed chest and two distinct contents share the same projection and ordinary pickup', async () => {
@@ -144,7 +145,7 @@ test('a renamed chest and two distinct contents share the same projection and or
   const round = resolveProposal(a, openAgain.state, action('take', 'round-ruby'));
   assert.deepEqual(scene(a, round.state).inventory, ['Oval ruby', 'Round ruby']);
   assert.match(scene(a, round.state).description, /travel trunk is empty/);
-  const away = await play(a, round.state, 'west', scriptedGM);
+  const away = await play(a, round.state, 'west', operations());
   assert.equal(away.state.location, 'quay');
   assert.deepEqual(scene(a, away.state).inventory, ['Oval ruby', 'Round ruby']);
 });
@@ -159,7 +160,7 @@ test('visible glass contents can be examined while take and direct transfer both
     id: 'display', label: 'display the ruby', aliases: ['display'], target: 'plinth',
     meaning: 'Place the ruby on the plinth.', requires: [],
     effect: {
-      type: 'store', item: gem.id, source: 'reachable', implicit: [],
+      type: 'store', item: gem.id, source: 'reachable',
       missing: 'There is nothing to display.', rejected: 'That does not fit.', success: 'The jewel is displayed.',
     },
   };
@@ -212,7 +213,7 @@ test('explicit unlocking leaves the lid shut and a failed attempt leaves the ala
   assert.equal(locked.state.usedSwitchInteractions, undefined);
   const unlock = action('unlock', 'lock');
   assert.equal(resolveProposal(a, locked.state, unlock).outcome, 'blocked');
-  const key = await play(a, locked.state, 'take key', scriptedGM);
+  const key = await play(a, locked.state, 'take key', operations(op("take", "key")));
   const unlocked = resolveProposal(a, key.state, unlock);
   assert.equal(unlocked.state.switches.lock, false);
   assert.equal(unlocked.state.switches.chest, false);
@@ -351,7 +352,7 @@ test('storage cannot use an initially contained item as another container', () =
     id: 'nest', label: 'nest the tag', aliases: ['nest'], target: gem.id,
     meaning: 'Put the tag inside the jewel.', requires: [],
     effect: {
-      type: 'store', item: 'tag', implicit: [], missing: 'No tag.', rejected: 'That cannot fit.', success: 'Stored.',
+      type: 'store', item: 'tag', missing: 'No tag.', rejected: 'That cannot fit.', success: 'Stored.',
     },
   });
   assert.throws(() => initialState(a), /nested storage is not supported/);
@@ -367,7 +368,7 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
     id: 'deposit', label: 'deposit a key or ruby', aliases: ['deposit'], target: 'tray',
     meaning: 'Deposit a key or ruby.', requires: [],
     effect: {
-      type: 'store', item: ['key', gem.id], implicit: [], missing: 'Nothing to deposit.',
+      type: 'store', item: ['key', gem.id], missing: 'Nothing to deposit.',
       rejected: 'That does not fit.', success: 'The item rests on the tray.',
     },
   };
@@ -382,7 +383,7 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
     id: 'stash',
     target: chest.id,
     effect: {
-      type: 'store', item: gem.id, implicit: [], missing: 'Nothing to stash.',
+      type: 'store', item: gem.id, missing: 'Nothing to stash.',
       rejected: 'That does not fit.', success: 'The jewel is in the chest.',
     },
   });
@@ -398,13 +399,13 @@ test('a side prize can start out of sight in a fixed container in the side room'
     objective: 'Recover the cargo', ending: 'Cargo recovered.',
   };
   const start = initialState(a);
-  const enter = (await play(a, start, 'east', scriptedGM)).state;
+  const enter = (await play(a, start, 'east', operations())).state;
   assert.equal(enter.quest, 'active');
   assert.doesNotMatch(JSON.stringify([scene(a, enter), briefing(a, enter)]), /ruby/i);
-  assert.equal((await play(a, enter, 'west', scriptedGM)).state.score, 5);
-  const open = (await play(a, enter, 'open chest', scriptedGM)).state;
-  const take = (await play(a, open, 'take ruby', scriptedGM)).state;
-  assert.equal((await play(a, take, 'west', scriptedGM)).state.score, 8);
+  assert.equal((await play(a, enter, 'west', operations())).state.score, 5);
+  const open = (await play(a, enter, 'open chest', operations(op("open", "chest")))).state;
+  const take = (await play(a, open, 'take ruby', operations(op("take", "concealed-ruby")))).state;
+  assert.equal((await play(a, take, 'west', operations())).state.score, 8);
   a.objects[0].container!.access = 'never';
   assert.throws(() => initialState(a), /retrievable/);
   a.objects[0].container!.access = 'open';

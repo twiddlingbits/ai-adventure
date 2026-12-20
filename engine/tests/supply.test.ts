@@ -3,13 +3,14 @@ import test from 'node:test';
 import {
   initialState,
   play,
+  resolveProposal,
   scene,
   briefing,
-  scriptedGM,
   type GameState,
   type Adventure,
-  type NarrationInput,
+  type Evidence,
 } from '../index.ts';
+import { action as op, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
 import type { Interaction } from '../format/adventure.ts';
 
 function action(id: string, target: string, label: string, effect: Interaction['effect'], cost?: 0 | 1): Interaction {
@@ -128,59 +129,59 @@ const depot: Adventure = {
     },
   ],
 };
-const step = (state: GameState, text: string) => play(depot, state, text, scriptedGM);
-async function run(commands: string[], state = initialState(depot)) {
+const step = (state: GameState, text: TestTurn) => playTurn(depot, state, text);
+async function run(commands: TestTurn[], state = initialState(depot)) {
   for (const command of commands) state = (await step(state, command)).state;
   return state;
 }
-const on = ['take scanner', 'start scanner'];
+const on = [fixtureTurn('take scanner', op('take', 'scanner')), fixtureTurn('start scanner', op('on', 'scanner'))];
 const aisle = [...on, 'east'];
 const restore = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
 const charge = (s: GameState) => s.supplies.scanner;
 
 test('the device uses the arrival room, start switch and actual outcome of each step', async () => {
-  const start = await run([...on, 'wait', 'look']);
+  const start = await run([...on, fixtureTurn('wait', op("wait")), fixtureTurn('look', op("look"))]);
   assert.equal(charge(start), 8);
   const here = await run(['east'], start);
   assert.deepEqual(scene(depot, here).inventory, ['UV scanner (on, 7/8 charge)']);
-  assert.match((await step(here, 'examine scanner')).reply, /7\/8 charge/);
+  assert.match((await step(here, fixtureTurn('examine scanner', op("examine", "scanner")))).reply, /7\/8 charge/);
   assert.match(briefing(depot, here).objects.find((o) => o.id === 'scanner')!.status!, /7\/8 charge/);
   const free = await run(
     [
-      'look',
-      'read radio',
-      'decode',
+      fixtureTurn('look', op("look")),
+      fixtureTurn('read radio', op("examine", "radio")),
+      fixtureTurn('decode', op("readcode", "radio")),
       'where am I?',
       'could I call?',
       'help',
       'journal',
       'hint',
-      'tap',
-      'take scanner',
-      'take radio',
-      'use pack',
-      'start scanner',
+      fixtureTurn('tap', op("signal", "radio")),
+      fixtureTurn('take scanner', op("take", "scanner")),
+      fixtureTurn('take radio', op("take", "radio")),
+      fixtureTurn('use pack', op("spare", "pack")),
+      fixtureTurn('start scanner', op("on", "scanner")),
       'nothing',
     ],
     here,
   );
   assert.equal(charge(free), 7);
   assert.deepEqual(free.clues, ['action:readcode']);
-  const active = await run(['tap short', 'reset', 'stop scanner'], free);
+  const active = await run([fixtureTurn('tap short', op("signal", "radio", {"beats":["short"]})), fixtureTurn('reset', op("reset", "radio")), fixtureTurn('stop scanner', op("off", "scanner"))], free);
   assert.equal(charge(active), 5);
   assert.equal(active.switches.scanner, false);
-  assert.equal(charge(await run(['wait', 'start scanner', 'west'], active)), 5);
-  const cutoff = await step(here, 'stop scanner and start scanner');
+  assert.equal(charge(await run([fixtureTurn('wait', op("wait")), fixtureTurn('start scanner', op("on", "scanner")), 'west'], active)), 5);
+  const cutoff = await step(here, fixtureTurn('stop scanner and start scanner', op("off", "scanner"), op("on", "scanner")));
   assert.equal(cutoff.state.switches.scanner, false);
   assert.match(cutoff.reply, /pitch dark/);
   assert.doesNotMatch(cutoff.reply, /haven't tried/);
 });
 
 test('a failed performance or repeated call spends charge, preserves undo evidence and interrupts only at a threshold', async () => {
-  const four = await run([...aisle, 'call', 'call', 'tap long']);
+  const four = await run([...aisle, fixtureTurn('call', op("contact", "radio")), fixtureTurn('call', op("contact", "radio")), fixtureTurn('tap long', op("signal", "radio", {"beats":["long"]}))]);
   assert.equal(charge(four), 4);
   assert.equal(four.attempts?.count, 1);
-  const failed = await step(four, 'tap long');
+  const failed = await step(four, fixtureTurn('tap long', op("signal", "radio", {"beats":["long"]})));
   assert.equal(failed.event!.outcome, 'blocked');
   assert.equal(failed.event!.meaningful, true);
   assert.equal(failed.state.attempts?.count, 2);
@@ -188,20 +189,20 @@ test('a failed performance or repeated call spends charge, preserves undo eviden
   assert.equal(failed.reply.split(low).length, 2);
   assert.equal(restore(four).attempts?.count, 1);
   assert.equal(charge(restore(four)), 4);
-  const repeated = await step(four, 'call and wait');
+  const repeated = await step(four, fixtureTurn('call and wait', op("contact", "radio"), op("wait")));
   assert.equal(repeated.event!.meaningful, true);
   assert.deepEqual(repeated.state.clues, four.clues);
   assert.match(repeated.reply, /parcel is red.*Three pulses/i);
   assert.equal(charge(repeated.state), 3);
-  assert.equal(charge((await step(repeated.state, 'wait and wait and wait')).state), 1);
-  const prior = await run([...aisle, 'wait', 'wait', 'wait']);
+  assert.equal(charge((await step(repeated.state, fixtureTurn('wait and wait and wait', op("wait"), op("wait"), op("wait")))).state), 1);
+  const prior = await run([...aisle, fixtureTurn('wait', op("wait")), fixtureTurn('wait', op("wait")), fixtureTurn('wait', op("wait"))]);
   for (const timeout of [false, true]) {
     const turn = await play(depot, prior, 'call and take pack', {
-      ...scriptedGM,
-      presentation: 'world',
-      async narrate(input) {
+      async converse(_input, perform) {
+        const result = perform(op('contact', 'radio'));
+        assert.equal(result.stop, 'interrupted');
         if (timeout) throw new Error('timeout');
-        return { outcome: input.outcome, line: input.steps![0].discovery!.observation + ' ' + low };
+        return result.result!.discovery!.observation + ' ' + low;
       },
     });
     assert.equal(turn.reply.split(low).length, 2);
@@ -212,13 +213,12 @@ test('a failed performance or repeated call spends charge, preserves undo eviden
 });
 
 test('travel on the final unit succeeds and projects only the dark arrival', async () => {
-  const one = await run([...aisle, ...Array(6).fill('wait')]);
-  let seen: NarrationInput | undefined;
+  const one = await run([...aisle, ...Array(6).fill(fixtureTurn('wait', op("wait")))]);
+  let seen: Evidence | undefined;
   const arrival = await play(depot, one, 'east and west', {
-    ...scriptedGM,
-    presentation: 'world',
-    async narrate(input) {
-      seen = input;
+    async converse(_input, perform) {
+      seen = perform(op('move', 'east'));
+      assert.equal(seen.stop, 'interrupted');
       throw new Error('offline');
     },
   });
@@ -226,53 +226,52 @@ test('travel on the final unit succeeds and projects only the dark arrival', asy
   assert.equal(charge(arrival.state), 0);
   assert.equal(arrival.state.switches.scanner, false);
   assert.match(arrival.reply, /bay is pitch dark.*needs recharging/);
-  assert.deepEqual(seen!.unattempted, ['west']);
   assert.doesNotMatch(JSON.stringify(seen), /yellow stripe/);
   assert.deepEqual(seen!.briefing.scene.inventory, ['UV scanner (off, 0/8 charge)']);
-  assert.equal((await step(arrival.state, 'start scanner')).reply, flat);
+  assert.equal((await step(arrival.state, fixtureTurn('start scanner', op("on", "scanner")))).reply, flat);
   assert.equal((await run(['west', 'west'], arrival.state)).location, 'dock');
 });
 
 test('a spent pack cannot refill twice, and refill is capped before an active step consumes power', async () => {
-  const loaded = await run([...aisle, 'take pack']);
+  const loaded = await run([...aisle, fixtureTurn('take pack', op("take", "pack"))]);
   assert.equal(charge(loaded), 6);
   for (const text of ['use pack as a weapon', 'use pack with water', 'use pack on the radio'])
     assert.deepEqual((await step(loaded, text)).state, loaded, text);
-  const topped = await step(loaded, 'use pack');
+  const topped = await step(loaded, fixtureTurn('use pack', op("spare", "pack")));
   assert.equal(charge(topped.state), 7);
   assert.deepEqual(scene(depot, topped.state).inventory, ['UV scanner (on, 7/8 charge)', 'Pack (spent)']);
-  const retaken = await run(['drop pack', 'take pack'], restore(topped.state));
-  const spent = await step(retaken, 'use pack');
+  const retaken = await run([fixtureTurn('drop pack', op("drop", "pack", {"method":"drop","destination":"here"})), fixtureTurn('take pack', op("take", "pack"))], restore(topped.state));
+  const spent = await step(retaken, fixtureTurn('use pack', op("spare", "pack")));
   assert.equal(spent.event!.outcome, 'blocked');
   assert.equal(charge(spent.state), charge(retaken));
-  const full = await run(['west', 'recharge'], loaded);
-  const refusal = await step(full, 'use pack');
+  const full = await run(['west', fixtureTurn('recharge', op("recharge", "socket"))], loaded);
+  const refusal = await step(full, fixtureTurn('use pack', op("spare", "pack")));
   assert.match(refusal.reply, /already full/);
   assert.equal(refusal.state.switches.pack, false);
-  const flatBattery = await run(Array(6).fill('wait'), loaded);
-  const recovery = await run(['use pack'], restore(flatBattery));
+  const flatBattery = await run(Array(6).fill(fixtureTurn('wait', op("wait"))), loaded);
+  const recovery = await run([fixtureTurn('use pack', op("spare", "pack"))], restore(flatBattery));
   assert.equal(charge(recovery), 3);
   assert.equal(recovery.switches.scanner, false);
-  assert.equal(charge(await run(['start scanner'], recovery)), 3);
-  assert.equal(charge(await run(['west', 'recharge', 'east', 'west', 'recharge'], recovery)), 8);
+  assert.equal(charge(await run([fixtureTurn('start scanner', op("on", "scanner"))], recovery)), 3);
+  assert.equal(charge(await run(['west', fixtureTurn('recharge', op("recharge", "socket")), 'east', 'west', fixtureTurn('recharge', op("recharge", "socket"))], recovery)), 8);
 });
 
 test('a distant device drains silently only while both locations are in scope', async () => {
-  const start = await run([...aisle, 'east', 'west', 'drop scanner']);
+  const start = await run([...aisle, 'east', 'west', fixtureTurn('drop scanner', op("drop", "scanner", {"method":"drop","destination":"here"}))]);
   assert.equal(charge(start), 4);
   const away = await step(start, 'east');
   assert.equal(charge(away.state), 3);
   assert.doesNotMatch(away.reply, /pulses|scanner|haven't tried/i);
   assert.deepEqual((await step(away.state, 'use pack')).state, away.state);
-  const expired = await step(away.state, 'wait and wait and wait');
+  const expired = await step(away.state, fixtureTurn('wait and wait and wait', op("wait"), op("wait"), op("wait")));
   assert.equal(charge(expired.state), 0);
   assert.doesNotMatch(expired.reply, /pulse|scanner|haven't tried|recharging/i);
-  const returned = await run(['west', 'take scanner'], expired.state);
+  const returned = await run(['west', fixtureTurn('take scanner', op("take", "scanner"))], expired.state);
   assert.equal(returned.switches.scanner, false);
   assert.match(scene(depot, returned).inventory[0], /0\/8/);
-  const out = await run([...aisle, 'take pack', 'west', 'drop scanner', 'east', 'wait']);
+  const out = await run([...aisle, fixtureTurn('take pack', op("take", "pack")), 'west', fixtureTurn('drop scanner', op("drop", "scanner", {"method":"drop","destination":"here"})), 'east', fixtureTurn('wait', op("wait"))]);
   assert.equal(charge(out), 6);
-  const missing = await step(out, 'use pack');
+  const missing = resolveProposal(depot, out, op('spare', 'pack'));
   assert.match(missing.reply, /reach/);
   assert.equal(missing.state.switches.pack, false);
 });

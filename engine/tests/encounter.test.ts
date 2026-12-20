@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { briefing, initialState, play, scene, scriptedGM, type Adventure, type GameState } from '../index.ts';
+import { briefing, initialState, play, scene, resolveProposal, type Adventure, type GameState } from '../index.ts';
+import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
 import type { Interaction } from '../format/adventure.ts';
 
 const guards = {
@@ -104,8 +105,8 @@ function museum(charge = 30): Adventure {
   };
 }
 
-const step = (a: Adventure, s: GameState, text: string) => play(a, s, text, scriptedGM);
-async function run(a: Adventure, ...commands: string[]) {
+const step = (a: Adventure, s: GameState, text: TestTurn) => playTurn(a, s, text);
+async function run(a: Adventure, ...commands: TestTurn[]) {
   let s = initialState(a);
   for (const text of commands) s = (await step(a, s, text)).state;
   return s;
@@ -115,17 +116,15 @@ const once = (line: string, signal: string) => assert.equal(line.split(signal).l
 test('entry and a risky crossing interrupt orders, preserve both warnings and charge exactly once', async () => {
   const a = museum(2);
   const start = initialState(a);
-  let skipped: string[] | undefined;
   const entry = await play(a, start, 'take torch and east and wait', {
-    ...scriptedGM,
-    presentation: 'world',
-    async narrate({ outcome, unattempted }) {
-      skipped = unattempted;
-      return { outcome, line: [guards.arrival, guards.arrival, low].join(' ') };
+    async converse(_input, perform) {
+      perform(op('take', 'torch'));
+      const entered = perform(op('move', 'east'));
+      assert.equal(entered.stop, 'interrupted');
+      return [guards.arrival, guards.arrival, low].join(' ');
     },
   });
   assert.equal(entry.event?.enteredDanger, true);
-  assert.deepEqual(skipped, ['wait']);
   assert.equal(entry.state.location, 'gallery');
   assert.equal(entry.state.supplies.torch, 1);
   assert.equal(entry.state.encounter?.covered, undefined);
@@ -134,8 +133,8 @@ test('entry and a risky crossing interrupt orders, preserve both warnings and ch
   once(entry.reply, low);
   assert.doesNotMatch(entry.reply, /haven't tried/);
   const blocked = await play(a, entry.state, 'east and wait', {
-    ...scriptedGM,
-    async narrate() {
+    async converse(_input, perform) {
+      assert.equal(perform(op('move', 'east')).stop, 'interrupted');
       throw new Error('offline');
     },
   });
@@ -148,7 +147,7 @@ test('entry and a risky crossing interrupt orders, preserve both warnings and ch
   once(blocked.reply, empty);
   assert.match(blocked.reply, /It is dark/);
   assert.doesNotMatch(blocked.reply, /haven't tried/);
-  const unknown = await step(a, blocked.state, 'go east');
+  const unknown = await step(a, blocked.state, fixtureTurn('go east', op("move", "east")));
   assert.equal(unknown.event?.meaningful, false);
   assert.equal(unknown.state.lost, undefined);
   assert.equal((await step(a, unknown.state, 'west')).state.location, 'entry');
@@ -156,19 +155,19 @@ test('entry and a risky crossing interrupt orders, preserve both warnings and ch
 
 test('free observations preserve cover, physical steps spend it, retreat resets the warning', async () => {
   const a = museum();
-  const active = await run(a, 'take torch', 'take coins', 'east');
-  const first = await step(a, active, 'go south');
+  const active = await run(a, fixtureTurn('take torch', op("take", "torch")), fixtureTurn('take coins', op("take", "coins")), 'east');
+  const first = await step(a, active, fixtureTurn('go south', op("move")));
   assert.equal(first.event?.meaningful, false);
   const paused = await step(a, active, 'east');
   assert.equal(paused.state.encounter?.stage, 'alert');
-  const wait = await step(a, paused.state, 'wait for a shift change');
+  const wait = await step(a, paused.state, fixtureTurn('wait for a shift change', op("wait")));
   assert.equal(wait.reply, guards.wait);
   let s = wait.state;
   for (const text of ['look', 'examine alarm', 'what is the alarm?', 'inventory', 'journal', 'help'])
     s = (await step(a, s, text)).state;
   assert.equal(s.supplies.torch, wait.state.supplies.torch);
   assert.equal((await step(a, s, 'east')).state.location, 'office');
-  const spent = await step(a, paused.state, 'wait and drop coins and east');
+  const spent = await step(a, paused.state, fixtureTurn('wait and drop coins and east', op("wait"), op("drop", "coins", {"method":"drop","destination":"here"}), op("move", "east")));
   once(spent.reply, guards.alert);
   assert.equal(spent.state.location, 'gallery');
   assert.equal(spent.state.lost, undefined);
@@ -177,7 +176,7 @@ test('free observations preserve cover, physical steps spend it, retreat resets 
   const retreated = await step(a, spent.state, 'west');
   assert.equal(retreated.state.encounter?.stage, 'quiet');
   assert.equal((await step(a, retreated.state, 'east')).event?.enteredDanger, true);
-  const lost = await step(a, spent.state, 'east and wait');
+  const lost = await step(a, spent.state, fixtureTurn('east and wait', op("move", "east"), op("wait")));
   assert.equal(lost.state.lost, true);
   assert.equal(lost.state.location, 'gallery');
   assert.equal(lost.reply, guards.loss);
@@ -185,7 +184,7 @@ test('free observations preserve cover, physical steps spend it, retreat resets 
   assert.deepEqual(scene(a, lost.state).exits, []);
   for (const text of ['west', 'hint', 'wait']) {
     const frozen = await play(a, lost.state, text, {
-      async interpret() {
+      async converse() {
         throw new Error('ended');
       },
     });
@@ -196,11 +195,11 @@ test('free observations preserve cover, physical steps spend it, retreat resets 
 
 test('the guards can be signalled two ways, never by ordinary transfers, a wrong aim or quoted speech', async () => {
   const a = museum();
-  const throwCoin = 'throw a coin at the alarm';
-  const noCoins = await run(a, 'take torch', 'east');
-  assert.match((await step(a, noCoins, throwCoin)).reply, /need some coins/);
-  const ready = await run(a, 'take torch', 'take coins');
-  assert.deepEqual((await step(a, ready, throwCoin)).state.encounter, ready.encounter);
+  const throwCoin = fixtureTurn('throw a coin at the alarm', op('throw', 'alarm'));
+  const noCoins = await run(a, fixtureTurn('take torch', op("take", "torch")), 'east');
+  assert.match(resolveProposal(a, noCoins, op('throw', 'alarm')).reply, /need some coins/);
+  const ready = await run(a, fixtureTurn('take torch', op("take", "torch")), fixtureTurn('take coins', op("take", "coins")));
+  assert.deepEqual(resolveProposal(a, ready, op('throw', 'alarm')).state.encounter, ready.encounter);
   const here = (await step(a, ready, 'east')).state;
   for (const text of [
     'throw a coin',
@@ -213,13 +212,11 @@ test('the guards can be signalled two ways, never by ordinary transfers, a wrong
     assert.equal(wrong.state.positions.coins.kind, 'held');
     assert.deepEqual(wrong.state.encounter, here.encounter);
     const badModel = await play(a, here, text, {
-      async interpret() {
-        return { kind: 'action', verb: 'throw' };
-      },
+      ...operations(op('throw')),
     });
     assert.deepEqual(badModel.state.encounter, here.encounter, text);
   }
-  for (const text of [throwCoin, 'whistle at the alarm']) {
+  for (const text of [throwCoin, fixtureTurn('whistle at the alarm', op('whistle', 'alarm'))]) {
     const clear = await step(a, here, text);
     assert.equal(clear.reply, sent);
     assert.equal(clear.state.encounter?.place, 'dock');
@@ -233,14 +230,14 @@ test('the guards can be signalled two ways, never by ordinary transfers, a wrong
 
 test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a case permits retreat', async () => {
   const a = museum();
-  const dock = await run(a, 'take torch', 'take case', 'east', 'whistle at the alarm', 'north');
+  const dock = await run(a, fixtureTurn('take torch', op("take", "torch")), fixtureTurn('take case', op("take", "case")), 'east', fixtureTurn('whistle at the alarm', op("whistle", "alarm")), 'north');
   assert.equal(dock.encounter?.stage, 'listening');
-  const took = await step(a, dock, 'take clock and south');
+  const took = await step(a, dock, fixtureTurn('take clock and south', op("take", "clock"), op("move", "south")));
   assert.equal(took.state.location, 'dock');
   once(took.reply, guards.alert);
   once(took.reply, guards.noise);
   assert.equal(took.state.location, 'dock');
-  const wait = await step(a, took.state, 'wait');
+  const wait = await step(a, took.state, fixtureTurn('wait', op("wait")));
   once(wait.reply, guards.noise);
   const retreat = await step(a, wait.state, 'south');
   assert.equal(retreat.state.location, 'dock');
@@ -248,43 +245,39 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
   once(retreat.reply, guards.noise);
   for (const text of ['pack clock without the case', 'pack clock in paper', 'pack clock by smashing it']) {
     for (const gm of [
-      scriptedGM,
-      {
-        async interpret() {
-          return { kind: 'action', verb: 'pack', target: 'clock', description: 'another tool' };
-        },
-      },
+      operations(),
+      operations(op('pack', 'clock', { description: 'another tool' })),
     ]) {
       const wrong = await play(a, retreat.state, text, gm);
       assert.equal(wrong.state.switches.clock, false, text);
       assert.equal(wrong.state.supplies.torch, retreat.state.supplies.torch, text);
     }
   }
-  assert.equal((await step(a, retreat.state, 'pack clock in the case')).state.switches.clock, true);
-  assert.equal((await step(a, retreat.state, 'pack it in the case')).state.switches.clock, true);
-  const packed = await step(a, retreat.state, 'pack clock and south');
+  assert.equal((await step(a, retreat.state, fixtureTurn('pack clock in the case', op("pack", "clock")))).state.switches.clock, true);
+  assert.equal((await step(a, retreat.state, fixtureTurn('pack it in the case', op("pack", "clock")))).state.switches.clock, true);
+  const packed = await step(a, retreat.state, fixtureTurn('pack clock and south', op("pack", "clock"), op("move", "south")));
   assert.equal(packed.state.location, 'gallery');
   assert.equal(packed.state.switches.clock, true);
   const office = await step(a, packed.state, 'east');
-  const recall = await step(a, office.state, 'lift crown and west');
+  const recall = await step(a, office.state, fixtureTurn('lift crown and west', op("lift", "crown"), op("move", "west")));
   once(recall.reply, guards.return);
   assert.equal(recall.state.encounter?.place, 'gallery');
   const back = await step(a, recall.state, 'west');
   assert.equal(back.event?.enteredDanger, true);
   assert.equal(back.state.encounter?.from, 'office');
-  assert.equal((await step(a, back.state, 'wait and west')).state.location, 'entry');
+  assert.equal((await step(a, back.state, fixtureTurn('wait and west', op("wait"), op("move", "west")))).state.location, 'entry');
 });
 
 test('darkness permits dropping a noisy load. Previously explored routes still involve risk without a running device', async () => {
   const a = museum(4);
-  const dark = await run(a, 'take torch', 'east', 'whistle at the alarm', 'north', 'take clock');
+  const dark = await run(a, fixtureTurn('take torch', op("take", "torch")), 'east', fixtureTurn('whistle at the alarm', op("whistle", "alarm")), 'north', fixtureTurn('take clock', op("take", "clock")));
   assert.equal(dark.supplies.torch, 0);
   assert.equal(dark.encounter?.stage, 'alert');
-  const safe = await step(a, dark, 'drop clock and south');
+  const safe = await step(a, dark, fixtureTurn('drop clock and south', op("drop", "clock", {"method":"drop","destination":"here"}), op("move", "south")));
   assert.equal(safe.state.location, 'gallery');
   assert.deepEqual(safe.state.positions.clock, { kind: 'floor', location: 'dock' });
   const b = museum(3);
-  const returned = await run(b, 'take torch', 'east', 'wait', 'east');
+  const returned = await run(b, fixtureTurn('take torch', op("take", "torch")), 'east', fixtureTurn('wait', op("wait")), 'east');
   assert.equal(returned.supplies.torch, 0);
   const back = await step(b, returned, 'west');
   once(back.reply, guards.arrival);
@@ -299,8 +292,8 @@ test('darkness permits dropping a noisy load. Previously explored routes still i
 test('an advisory arrival can continue, and the next alarm still protects the player and the safe point', async () => {
   const a = museum();
   a.encounter!.arrival = { text: guards.arrival, interrupt: false };
-  const start = await run(a, 'take torch');
-  const turn = await step(a, start, 'east then east then east');
+  const start = await run(a, fixtureTurn('take torch', op("take", "torch")));
+  const turn = await step(a, start, fixtureTurn('east then east then east', op("move", "east"), op("move", "east"), op("move", "east")));
   assert.equal(turn.event?.enteredDanger, true);
   assert.equal(turn.state.location, 'gallery');
   assert.equal(turn.state.encounter?.stage, 'alert');

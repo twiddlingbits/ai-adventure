@@ -1,16 +1,54 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { briefing, initialState, play, scene, scriptedGM, type Adventure } from '../index.ts';
+import { briefing, initialState, play, scene, type Adventure } from '../index.ts';
+import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
 import { holds } from '../core/game.ts';
 
 const load = (file: string) => JSON.parse(readFileSync(new URL('../../adventures/test/night-ferry/' + file + '.json', import.meta.url), 'utf8'));
-const paths: Record<string, string[]> = load('commands');
+const paths = {
+  direct_pear: [
+    fixtureTurn("take pear", op("take", "pear")),
+    fixtureTurn("give pear to ferryman", op("pay", "ferryman", {"item":"pear"})),
+    "east",
+    fixtureTurn("ring bell", op("depart", "bell")),
+  ],
+  direct_bun: [
+    fixtureTurn("take bun", op("take", "bun")),
+    fixtureTurn("give bun to ferryman", op("pay", "ferryman", {"item":"bun"})),
+    "east",
+    fixtureTurn("ring bell", op("depart", "bell")),
+  ],
+  discovery_return: [
+    fixtureTurn("take pear", op("take", "pear")),
+    fixtureTurn("give pear to ferryman", op("pay", "ferryman", {"item":"pear"})),
+    "east",
+    fixtureTurn("examine chart", op("examine", "chart")),
+    "down",
+    "east",
+    fixtureTurn("ring bell", op("depart", "bell")),
+  ],
+  blocked: [
+    "east",
+  ],
+  ambiguous: [
+    fixtureTurn("take pear", op("take", "pear")),
+    fixtureTurn("take bun", op("take", "bun")),
+    fixtureTurn("offer snack", op("pay", "ferryman")),
+    "1",
+  ],
+  repeat_payment: [
+    fixtureTurn("take pear", op("take", "pear")),
+    fixtureTurn("take bun", op("take", "bun")),
+    fixtureTurn("give pear to ferryman", op("pay", "ferryman", {"item":"pear"})),
+    fixtureTurn("give bun to ferryman", op("pay", "ferryman", {"item":"bun"})),
+  ],
+};
 const ferry: Adventure = load('adventure');
 
-async function walk(commands: string[], a = ferry) {
+async function walk(commands: TestTurn[], a = ferry) {
   let state = initialState(a);
-  for (const text of commands) state = (await play(a, state, text, scriptedGM)).state;
+  for (const text of commands) state = (await playTurn(a, state, text)).state;
   return state;
 }
 
@@ -19,7 +57,7 @@ test('either fare wins and a detour never ends the crossing prematurely', async 
     const deck = await walk(path.slice(0,-1));
     assert.equal(deck.location, 'deck');
     assert.equal(deck.won, false);
-    assert.equal((await play(ferry, deck, 'ring bell', scriptedGM)).state.won, true);
+    assert.equal((await play(ferry, deck, 'ring bell', operations(op("depart", "bell")))).state.won, true);
   }
   const paid = await walk(paths.ambiguous);
   assert.deepEqual(paid.positions.pear, { kind: 'inside', container: 'ferryman' });
@@ -41,27 +79,27 @@ test('a visible blocked exit stops an order, a secret route stays out of the bri
     },
   });
   assert.deepEqual(blocked.state, start);
-  assert.match((await play(ferry, start, paths.blocked[0], scriptedGM)).reply, /chain/);
+  assert.match((await playTurn(ferry, start, paths.blocked[0])).reply, /chain/);
   const deck = await walk(paths.discovery_return.slice(0,3));
   assert.doesNotMatch(JSON.stringify(briefing(ferry, deck)), /service steps|shortcut/);
-  const read = await play(ferry, deck, 'examine chart', scriptedGM);
+  const read = await play(ferry, deck, 'examine chart', operations(op("examine", "chart")));
   assert.deepEqual(briefing(ferry,read.state).routes.map(r=>r.id), ['west','shortcut']);
-  assert.equal((await play(ferry, read.state, 'down', scriptedGM)).state.location, 'landing');
+  assert.equal((await play(ferry, read.state, 'down', operations())).state.location, 'landing');
 });
 
 test('both faces share the same current obstruction even when relocked in the dark', async () => {
   const a = structuredClone(ferry);
   a.locations[1].routes[0].requires = a.locations[0].routes[0].requires;
   const paid = await walk(paths.direct_pear.slice(0,2), a);
-  const deck = structuredClone((await play(a, paid, 'east', scriptedGM)).state);
+  const deck = structuredClone((await play(a, paid, 'east', operations())).state);
   for (const [state, direction] of [[paid, 'east'], [deck, 'west']] as const) {
     assert.equal(briefing(a,state).routes[0].blocked, undefined);
     state.positions.pear = { kind: 'held' };
-    assert.match((await play(a,state,direction,scriptedGM)).reply, /chain/);
+    assert.match((await play(a, state, direction, {})).reply, /chain/);
   }
   a.locations[1].dark = 'The deck is dark.';
   deck.paths = { deck: { west: 'traveled' } };
-  const dark = await play(a, deck, 'west', scriptedGM);
+  const dark = await play(a, deck, 'west', operations());
   assert.equal(dark.state.location, 'deck');
   assert.doesNotMatch(JSON.stringify(briefing(a,deck)) + dark.reply, /chain/);
 });
@@ -75,9 +113,9 @@ test('a recipe reads the actual bowl contents, including a newly accepted ingred
   effect.item = ['lemon','lime','orange'];
   const test = { stored: 'mix' };
   for (const fruit of effect.item) {
-    const before = await walk(['take ' + fruit],a);
+    const before = await walk([fixtureTurn('take ' + fruit, op('take', fruit))], a);
     assert.equal(holds(a,before,test),false);
-    const mixed = (await play(a,before,'give ' + fruit + ' to bowl',scriptedGM)).state;
+    const mixed = (await play(a, before, 'give ' + fruit + ' to bowl', operations(op('mix', 'bowl', { item: fruit })))).state;
     assert.equal(holds(a,mixed,test),true);
     mixed.positions[fruit] = { kind: 'held' };
     assert.equal(holds(a,mixed,test),false);

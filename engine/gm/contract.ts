@@ -31,13 +31,7 @@ export interface Action {
   description?: string; // Unmatched player wording, never a reference.
 }
 
-export interface Sequence {
-  kind: 'sequence';
-  steps: { text: string; action?: Action; choice?: Extract<Proposal, { kind: 'clarify' }> }[];
-}
-
 export type Proposal =
-  | Sequence
   | Action
   | { kind: 'hint' }
   | { kind: 'quote' }
@@ -79,8 +73,6 @@ export interface Briefing {
     source?: 'reachable';
   }[];
   freeRefusals?: Record<string, string>;
-  exactAliases?: string[];
-  implicitPhrases?: Record<string, string[]>;
   visit: number;
   routes: { id: string; label: string; aliases: string[]; blocked?: string; wayBack?: boolean }[];
   focus: string | null;
@@ -144,7 +136,6 @@ export interface GameMaster {
   converse?: Conversation;
   presentation?: 'baseline' | 'world' | 'guided';
   onFallback?(): void;
-  interpret?(input: InterpretationInput): Promise<unknown>;
   narrate?(input: NarrationInput): Promise<unknown>;
 }
 
@@ -203,32 +194,6 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
   if (isAction(a, value)) return value;
   if (record(value)) {
     switch (value.kind) {
-      case 'sequence': {
-        const steps = value.steps;
-        if (
-          hasKeys(value, ['kind', 'steps']) &&
-          Array.isArray(steps) &&
-          steps.length >= 2 &&
-          steps.length <= maxActions &&
-          Array.from(steps).every(
-            (step, i) =>
-              record(step) &&
-              hasKeys(step, ['text', 'action', 'choice']) &&
-              typeof step.text === 'string' &&
-              step.text.trim() &&
-              step.text.length <= 500 &&
-              (step.choice !== undefined
-                ? step.action === undefined &&
-                  record(step.choice) &&
-                  step.choice.kind === 'clarify' &&
-                  validateProposal(a, step.choice).kind === 'clarify'
-                : isAction(a, step.action) ||
-                  (step.action === undefined && i === steps.length - 1 && steps[i - 1]?.action?.verb === 'move')),
-          )
-        )
-          return { kind: 'sequence', steps };
-        break;
-      }
       case 'question':
         if (
           hasKeys(value, ['kind', 'target', 'topic']) &&

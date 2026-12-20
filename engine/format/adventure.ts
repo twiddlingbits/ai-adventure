@@ -98,7 +98,6 @@ export interface Store {
   item: string | string[];
   source?: 'reachable';
   landing?: { location: string } | { lost: true; defeat?: { if: Condition[]; text: string } };
-  implicit: string[];
   missing: string;
   rejected: string;
   success: string;
@@ -108,7 +107,9 @@ export function acceptedItems(effect: Store): string[] {
   return Array.isArray(effect.item) ? effect.item : [effect.item];
 }
 
-export interface Interaction extends Named {
+export interface Interaction {
+  id: string;
+  aliases?: string[];
   label: string;
   target: string;
   meaning: string;
@@ -566,7 +567,7 @@ export function validateAdventure(a: Adventure): void {
     if (action.remote !== undefined) text(action.remote, path + '.remote');
     guidance(action, path);
     check(!standard.some((verb) => verb === action.id), path, 'reserved action ID');
-    aliases(action, path);
+    if (action.aliases !== undefined) aliases({ id: action.id, aliases: action.aliases }, path);
     for (const key of ['label', 'meaning'] as const) text(action[key], path + '.' + key);
     requirements(action.requires, path + '.requires');
     switch (effect.type) {
@@ -618,7 +619,7 @@ export function validateAdventure(a: Adventure): void {
         break;
       }
       case 'store':
-        fields(effect, here, 'type item source implicit missing rejected success landing');
+        fields(effect, here, 'type item source missing rejected success landing');
         if (effect.landing !== undefined) {
           const landing = effect.landing;
           const path = here + '.landing';
@@ -641,7 +642,6 @@ export function validateAdventure(a: Adventure): void {
           here + '.source',
           'expected reachable',
         );
-        list(effect.implicit, here + '.implicit').forEach((phrase) => text(phrase, here + '.implicit'));
         const items = acceptedItems(effect);
         check(
           items.length > 0 &&

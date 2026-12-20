@@ -15,7 +15,7 @@ import { standard, type Adventure } from './format/adventure.ts';
 import { maxActions, validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal, NarrationInput, Evidence } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
-import { continuingMove, direction } from './core/shortcuts.ts';
+import { direction } from './core/shortcuts.ts';
 
 export { maxActions };
 export { briefing, initialState, scene } from './core/game.ts';
@@ -52,13 +52,11 @@ export type {
   Proposal,
   Scene,
 } from './gm/contract.ts';
-export { scriptedGM } from './gm/scripted.ts';
 
 type Turn = Resolution & {
   invitation: string;
   drops?: { item: string; location: string }[];
   steps?: NarrationInput['steps'];
-  unattempted?: string[];
   meaningful: boolean;
   enteredDanger?: boolean;
 };
@@ -89,7 +87,7 @@ function enteredDanger(before: GameState, after: GameState) {
   return before.location !== after.location && after.encounter?.stage === 'listening';
 }
 
-// A fixed proposal uses the opening vocabulary. A conversation refreshes it.
+// Each operation must use the current public vocabulary.
 function offered(b: Briefing, action: Action) {
   const known = (id: string) => b.objects.some((o) => o.id === id);
   const { verb, target, item, destination } = action;
@@ -101,23 +99,6 @@ function offered(b: Briefing, action: Action) {
   );
 }
 
-const askOrder =
-  'Which action would you like to try first? Give the steps in order, with controls on their own.';
-
-function uncertain(state: GameState, request: Proposal): Turn {
-  return {
-    state,
-    request,
-    outcome: 'clarify',
-    observations: [],
-    guidance: [],
-    direct: true,
-    meaningful: false,
-    invitation: '',
-    reply: askOrder,
-  };
-}
-
 function stoppingPoint(turn: Turn, count: number): Evidence['stop'] {
   if (turn.outcome === 'clarify' || turn.outcome === 'cancelled') return 'control';
   if (turn.state.lost) return 'loss';
@@ -127,7 +108,7 @@ function stoppingPoint(turn: Turn, count: number): Evidence['stop'] {
   if (count === maxActions) return 'limit';
 }
 
-// A move is one recovery boundary. Both callers accumulate the same public
+// A move is one recovery boundary. Collect the same public
 // evidence and fallback, even if the last step failed or raised a question.
 function combine(a: Adventure, turns: Turn[], last = turns.at(-1)!): Turn {
   const firstNotice = turns.find((t) => t.notices?.length);
@@ -155,69 +136,16 @@ function combine(a: Adventure, turns: Turn[], last = turns.at(-1)!): Turn {
 }
 
 function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { kind: 'hint' }>, text: string): Turn {
-  if (request.kind !== 'sequence') {
-    const turn = resolve(a, state, request, text);
-    return {
-      ...turn,
-      ...(request.kind === 'action' && request.verb === 'drop' && turn.outcome === 'succeeded' && {
-        drops: [{ item: a.objects.find((o) => o.id === request.target)!.name, location: a.locations.find((r) => r.id === state.location)!.name }],
-      }),
-      meaningful: progressed(state, turn),
-      invitation: afterMove(a, state, turn),
-      enteredDanger: enteredDanger(state, turn.state),
-    };
-  }
-  const before = briefing(a, state);
-  if (
-    request.steps.some(
-      ({ action, choice }) =>
-        (action && !offered(before, action)) || choice?.options.some((o) => !offered(before, o)),
-    )
-  )
-    return uncertain(state, request);
-  const turns: Turn[] = [];
-  let current = state;
-  let last = uncertain(state, request);
-  for (const [i, { action, choice }] of request.steps.entries()) {
-    if (choice) {
-      last = { ...resolve(a, current, choice), meaningful: false, invitation: '' };
-      break;
-    }
-    if (!action) {
-      last = uncertain(current, request);
-      last.invitation = ' What would you like to do here?';
-      break;
-    }
-    const move =
-      action.verb === 'move' && current.location !== state.location
-        ? continuingMove(action, before, briefing(a, current))
-        : action;
-    last = execute(a, current, move, text);
-    current = last.state;
-    // Only the final location gets a full scene. Earlier travel remains an event.
-    if (
-      action.verb === 'move' &&
-      last.outcome === 'succeeded' &&
-      !current.won &&
-      !last.interrupted &&
-      request.steps[i + 1]?.action
-    ) {
-      const arrival = `You reach the ${scene(a, current).location.toLowerCase()}.`;
-      last.reply = [arrival, ...(last.notices ?? [])].join(' ');
-      last.observations = [`Arrival at ${scene(a, current).location}.`];
-    }
-    turns.push(last);
-    if (stoppingPoint(last, turns.length)) break;
-  }
-  const remaining = request.steps.slice(turns.length);
-  const combined = combine(a, turns, last);
-  combined.request = request;
-  if (remaining.length) combined.unattempted = remaining.map((step) => step.text);
-  if (last !== turns.at(-1) && remaining[0]?.choice) combined.reply = [combined.reply, last.reply].filter(Boolean).join(' ');
-  if (remaining[0]?.action?.verb === 'move' && current.location === state.location &&
-      !current.won && !current.lost && last.outcome !== 'clarify')
-    combined.reply += ` You're still at the ${scene(a, current).location.toLowerCase()}.`;
-  return combined;
+  const turn = resolve(a, state, request, text);
+  return {
+    ...turn,
+    ...(request.kind === 'action' && request.verb === 'drop' && turn.outcome === 'succeeded' && {
+      drops: [{ item: a.objects.find((o) => o.id === request.target)!.name, location: a.locations.find((r) => r.id === state.location)!.name }],
+    }),
+    meaningful: progressed(state, turn),
+    invitation: afterMove(a, state, turn),
+    enteredDanger: enteredDanger(state, turn.state),
+  };
 }
 
 function invalid(): never {
@@ -369,10 +297,11 @@ export async function play(
   const bearing = direction(command, before);
   const local =
     state.pending.length && selection === 'cancel'
-      ? { kind: 'cancel' }
+      ? { kind: 'cancel' as const }
       : (choice ?? (back ? { kind: 'action', verb: 'move', target: back.id } : bearing));
   let turn: Turn;
-  if (!local && gm.converse) {
+  if (!local) {
+    if (!gm.converse) invalid();
     const result = await converse(adventure, state, command, gm.converse);
     if (!('turn' in result)) return result;
     turn = result.turn;
@@ -380,13 +309,7 @@ export async function play(
     // and warning checks as the proposed-action path, without another call.
     gm = { ...gm, presentation: 'world', narrate: async () => ({ outcome: turn.outcome, line: result.line }) };
   } else {
-    if (!local && !gm.interpret) invalid();
-    const request = validateProposal(
-      adventure,
-      local ?? (await gm.interpret!({ text: command, briefing: before })),
-    );
-    if (request.kind === 'hint') return hint(adventure, state);
-    turn = execute(adventure, state, request, command);
+    turn = execute(adventure, state, local, command);
   }
   const proposal = turn.request;
   turn.state = rememberExits(adventure, turn.state);
@@ -451,7 +374,6 @@ export async function play(
   const reply = await narrate(gm, {
     warnings: turn.warnings,
     notices: turn.notices,
-    unattempted: turn.unattempted,
     request: turn.request,
     steps,
     observations: turn.observations,

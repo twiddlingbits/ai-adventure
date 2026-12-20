@@ -5,11 +5,11 @@ import {
   initialState,
   play,
   scene,
-  scriptedGM,
   type Adventure,
   type GameMaster,
   type GameState,
 } from '../index.ts';
+import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
@@ -72,7 +72,7 @@ const archive: Adventure = {
       effect: {
         type: 'store',
         item: 'badge',
-        implicit: [],
+
         missing: 'You need a pass.',
         rejected: 'Wrong pass.',
         success: 'The reader swallows the badge. The north door opens.',
@@ -101,51 +101,48 @@ const archive: Adventure = {
     },
   ],
 };
-const move = (s: GameState, text: string) => play(archive, s, text, scriptedGM);
+const move = (s: GameState, text: TestTurn) => playTurn(archive, s, text);
 
 test('the archive needs a badge for entry and two independent discoveries to file a charge', async () => {
   const start = initialState(archive);
   assert.deepEqual(scene(archive, start).exits, []);
-  assert.equal((await move(start, 'give badge')).state.location, 'lobby');
-  const held = (await move(start, 'take badge')).state;
+  assert.equal((await move(start, fixtureTurn('give badge', op("give", "reader", {"item":"badge"})))).state.location, 'lobby');
+  const held = (await move(start, fixtureTurn('take badge', op("take", "badge")))).state;
   assert.equal((await move(held, 'north')).state.location, 'lobby');
-  const paid = (await move(held, 'give badge to reader')).state;
+  const paid = (await move(held, fixtureTurn('give badge to reader', op("give", "reader", {"item":"badge"})))).state;
   assert.deepEqual(paid.positions.badge, { kind: 'inside', container: 'reader' });
   const inside = (await move(paid, 'north')).state;
   assert.equal(inside.location, 'archive');
   assert.doesNotMatch(JSON.stringify(briefing(archive, inside)), /00:15|key 17|action:listen/i);
-  assert.equal((await move(inside, 'accuse')).state.won, false);
+  assert.equal((await move(inside, fixtureTurn('accuse', op("accuse", "desk")))).state.won, false);
   for (const [first, second] of [
-    ['inspect log', 'listen'],
-    ['listen', 'inspect log'],
+    [fixtureTurn('inspect log', op('examine', 'log')), fixtureTurn('listen', op('listen', 'recorder'))],
+    [fixtureTurn('listen', op('listen', 'recorder')), fixtureTurn('inspect log', op('examine', 'log'))],
   ]) {
     const one = (await move(inside, first)).state;
     const repeated = (await move(one, first)).state;
     assert.deepEqual(repeated.clues, one.clues);
-    assert.equal((await move(repeated, 'accuse')).event?.outcome, 'blocked');
+    assert.equal((await move(repeated, fixtureTurn('accuse', op("accuse", "desk")))).event?.outcome, 'blocked');
     const both = (await move(one, second)).state;
     assert.deepEqual([...both.clues].sort(), ['action:listen', 'log']);
-    assert.equal((await move(both, 'accuse')).state.won, true);
-    assert.equal((await move(one, 'accuse')).state.won, false);
+    assert.equal((await move(both, fixtureTurn('accuse', op("accuse", "desk")))).state.won, true);
+    assert.equal((await move(one, fixtureTurn('accuse', op("accuse", "desk")))).state.won, false);
   }
 });
 
-test('offline verbs do not silently act on an unrelated noun and explicit phrases can override a built-in verb', async () => {
+test('interactions without aliases are still offered by ID and require the authored evidence', async () => {
   const story = structuredClone(archive);
-  story.interactions.find((i) => i.id === 'listen')!.aliases = ['tilt'];
-  story.interactions.find((i) => i.id === 'accuse')!.aliases = ['file', 'send warning'];
+  delete story.interactions.find((i) => i.id === 'listen')!.aliases;
+  delete story.interactions.find((i) => i.id === 'accuse')!.aliases;
   let state = initialState(story);
-  for (const text of ['take badge', 'give badge to reader', 'north', 'inspect log', 'tilt head'])
-    state = (await play(story, state, text, scriptedGM)).state;
+  for (const step of [fixtureTurn('take badge', op('take', 'badge')), fixtureTurn('give badge', op('give', 'reader', { item: 'badge' })), 'north', fixtureTurn('inspect log', op('examine', 'log'))])
+    state = (await playTurn(story, state, step)).state;
   assert.deepEqual(state.clues, ['log']);
-  for (const text of ['tilt it', 'tilt this hat']) {
-    assert.deepEqual((await play(story, state, text, scriptedGM)).state.clues, ['log']);
-  }
-  state = (await play(story, state, 'tilt recorder', scriptedGM)).state;
+  assert.deepEqual(briefing(story, state).actions.find(({ id }) => id === 'listen')!.aliases, []);
+  state = (await play(story, state, 'tilt recorder', operations(op("listen", "recorder")))).state;
   assert.ok(state.clues.includes('action:listen'));
-  for (const text of ['file taxes', 'file it'])
-    assert.equal((await play(story, state, text, scriptedGM)).state.won, false);
-  assert.equal((await play(story, state, 'send warning', scriptedGM)).state.won, true);
+
+  assert.equal((await play(story, state, 'send warning', operations(op("accuse", "desk")))).state.won, true);
 });
 
 test('known accepts only genuine discoveries, even with matching object and interaction IDs', () => {
@@ -208,9 +205,7 @@ const mystery: Adventure = {
   ],
 };
 const offline: GameMaster = {
-  async interpret() {
-    throw new Error('Unexpected interpretation');
-  },
+  ...operations(),
   async narrate() {
     throw new Error('Unexpected narration');
   },
@@ -219,7 +214,7 @@ const ask = (s: GameState, text: string, gm = offline) => play(mystery, s, text,
 const lobby = initialState(mystery);
 async function enter() {
   let state = lobby;
-  for (const text of ['take badge', 'give badge', 'north']) state = (await ask(state, text, scriptedGM)).state;
+  for (const step of [fixtureTurn('take badge', op('take', 'badge')), fixtureTurn('give badge', op('give', 'reader', { item: 'badge' })), 'north']) state = (await playTurn(mystery, state, step)).state;
   return state;
 }
 
@@ -229,7 +224,7 @@ test('only a current literal offer reveals a solution, including after resume an
   assert.equal((await ask(lobby, 'GOALS')).reply, mystery.objectives.start);
   assert.match((await ask(lobby, 'HELP')).reply, /LOOK.*HINT.*JOURNAL/);
   for (const text of ['hINt?!', 'please hint', 'hint please', 'Hint, please.', 'Could I have a hint?', 'Give me a hint!']) {
-    const first = await ask(lobby, text, scriptedGM);
+    const first = await ask(lobby, text, operations({ kind: 'hint' }));
     assert.equal(first.reply, door.nudge);
     assert.equal(first.event, undefined);
     assert.doesNotMatch((await ask(first.state, 'HINT SOLUTION')).reply, /Give the badge/);
@@ -241,12 +236,7 @@ test('only a current literal offer reveals a solution, including after resume an
   assert.match(second.reply, /HINT SOLUTION/);
   assert.doesNotMatch(second.reply, /CANCEL/);
   const offered: GameState = JSON.parse(JSON.stringify(second.state));
-  const indirect = {
-    ...offline,
-    async interpret() {
-      return { kind: 'hint' };
-    },
-  };
+  const indirect = operations({ kind: 'hint' });
   assert.equal((await ask(lobby, 'I’m stuck on a puzzle', indirect)).reply, door.nudge);
   for (const text of [
     'HINT SOLUTION?',
@@ -263,15 +253,16 @@ test('only a current literal offer reveals a solution, including after resume an
   }
   await assert.rejects(
     ask(offered, 'yes', {
-      async interpret() {
-        return { kind: 'hint', confirm: true };
+      async converse(_input, perform) {
+        perform({ kind: 'hint', confirm: true });
+        return '';
       },
     }),
     /invalid interpretation/,
   );
   assert.doesNotMatch((await ask(offered, 'HINT CANCEL?')).reply, /HINT SOLUTION/);
   const declined = await ask(offered, 'HINT CANCEL');
-  const moved = await ask(offered, 'take badge', scriptedGM);
+  const moved = await ask(offered, 'take badge', operations(op("take", "badge")));
   for (const stale of [declined.state, moved.state, { ...offered, location: 'archive' }]) {
     assert.doesNotMatch((await ask(stale, 'HINT SOLUTION')).reply, /Give the badge/);
   }
@@ -296,9 +287,9 @@ test('topic choices follow author order and journal records earned evidence in d
   assert.equal(first.reply, charge.nudge);
   const other = await ask(first.state, 'hint VOICE');
   assert.match(other.reply, /Look for a voice/);
-  const listened = await ask(other.state, 'listen', scriptedGM);
+  const listened = await ask(other.state, 'listen', operations(op("listen", "recorder")));
   assert.ok((await ask(listened.state, 'HINT')).reply.includes(charge.clue));
-  const read = await ask(listened.state, 'inspect log', scriptedGM);
+  const read = await ask(listened.state, 'inspect log', operations(op("examine", "log")));
   const journal = await ask(read.state, 'journal');
   assert.match(journal.reply, /Discoveries.*clerk says.*Key 17 entered.*Hints.*Verify.*Look for a voice/s);
   assert.doesNotMatch(journal.reply, /circled|Play the recording/);
@@ -308,7 +299,7 @@ test('topic choices follow author order and journal records earned evidence in d
 });
 
 test('information and declining the solution leave numbered actions intact', async () => {
-  const { state: pending } = await ask(lobby, 'take badge or inspect reader', scriptedGM);
+  const { state: pending } = await ask(lobby, 'take badge or inspect reader', operations({ kind: "clarify", options: [op("take", "badge"), op("examine", "reader")] }));
   assert.equal(pending.pending.length, 2);
   let state = pending;
   for (const text of ['hint', 'inventory', 'hint', 'goals', 'exits', 'journal', 'hint cancel']) {

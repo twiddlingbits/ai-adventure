@@ -2,13 +2,13 @@
 
 The TypeScript engine takes an adventure definition, current state, player input and a Game Master adapter. It checks actions and produces the next state and reply. The caller owns sessions, persistence and retry handling.
 
-Import `initialState`, `scene` and `play` from `index.ts`. The scripted Game Master covers the local demo's common commands and paraphrases. Run `node --test engine/tests/*.test.ts` from the repository root with Node 24 to exercise both routes and the modified adventure fixture.
+Import `initialState`, `scene` and `play` from `index.ts`. Use explicit operations through `GameMaster.converse` for deterministic play tests. Run `node --test engine/tests/*.test.ts` from the repository root with Node 24 to exercise routes and adventure fixtures.
 
 The [architecture rules](../docs/architecture/) keep the engine usable in local tests and future authoring tools. Extension work is deferred until [after Step 9](../GAME_REQUIREMENTS.md#appendix-b-adventure-extensions).
 
 ## Choosing actions during a turn
 
-The live `GameMaster.converse` callback receives the original input and a function that checks one public operation. An `inspect` read leaves the turn alone. Each attempted action runs through the same resolver as an offline proposal. The returned `Evidence` contains the current briefing, remaining limits and any mandatory stop. A transport failure before a ruling leaves the save untouched. After a ruling, the engine can return the confirmed steps with a factual reply. The caller checks its lease before committing.
+The `GameMaster.converse` callback receives the original input and a function that checks one public operation. An `inspect` read leaves the turn alone. Live and deterministic tests go through the same operation checks. The returned `Evidence` contains the current briefing, remaining limits and any mandatory stop. A transport failure before a ruling leaves the save untouched. After a ruling, the engine can return the confirmed steps with a factual reply. The caller checks its lease before committing.
 
 The [Gemini adapter](../backend/ai/callable.ts) handles Gemini messages and matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 

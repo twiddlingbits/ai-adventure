@@ -504,9 +504,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       seat: o.seat,
       status: status(a, s, o),
     }));
-  const exactAliases: string[] = [];
   const freeRefusals: Record<string, string> = {};
-  const implicitPhrases: Record<string, string[]> = {};
   const actions: Briefing['actions'] = a.interactions
     .filter((action) => (action.remote || reachable(a, s, action.target)) && !usesHiddenContents(a, s, action))
     .map((action) => {
@@ -520,8 +518,6 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         if (effect.answer) argument = 'answer';
         else if (effect.sequence) argument = 'beats';
       }
-      if (effect.type === 'refill' || effect.type === 'divert') exactAliases.push(id);
-      if (effect.type === 'store') implicitPhrases[id] = [...effect.implicit];
       // A remote action cannot run its effect. Don't skip failure tracking,
       // close an outstanding question or dismiss a hint without a ruling.
       if (
@@ -538,7 +534,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         freeRefusals[id] = action.remote;
       return {
         id,
-        aliases: [...aliases],
+        aliases: [...(aliases ?? [])],
         available: !blocked(a, s, action),
         ...(local &&
           effect.type === 'store' &&
@@ -562,8 +558,6 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     objects,
     actions,
     ...(Object.keys(freeRefusals).length && { freeRefusals }),
-    ...(exactAliases.length && { exactAliases }),
-    ...(Object.keys(implicitPhrases).length && { implicitPhrases }),
     visit: s.visits[s.location],
     routes: routes(a, s).map((route) => {
       const { id, label, aliases, to } = route;
@@ -639,7 +633,7 @@ export function compatibleTarget(a: Adventure, action: Action) {
 export function resolve(
   a: Adventure,
   previous: GameState,
-  proposal: Exclude<Proposal, { kind: 'hint' | 'sequence' }>,
+  proposal: Exclude<Proposal, { kind: 'hint' }>,
   playerText = '',
 ): Resolution {
   const s: GameState = { ...previous, pending: [] };

@@ -19,15 +19,6 @@ function bearingsOf(route: Pick<Route, 'aliases'>) {
   return bearings.filter((word) => route.aliases.some((alias) => [word, word[0]].includes(alias.toLowerCase())));
 }
 
-// Room-local IDs and labels like “shaft” may point in opposite directions.
-// Only a unique shared bearing can carry a planned move into the next location.
-export function continuingMove(action: Action, before: Briefing, now: Briefing): Action {
-  const original = before.routes.find((r) => r.id === action.target);
-  const from = original && bearingsOf(original);
-  const matches = from?.length === 1 ? now.routes.filter((r) => bearingsOf(r).includes(from[0])) : [];
-  return { ...action, target: matches.length === 1 ? matches[0].id : undefined };
-}
-
 // Several routes can lead to the same destination. Only learn the way back
 // when the topology identifies it unambiguously.
 export function returnRoute(inbound: Route, candidates: Route[]) {

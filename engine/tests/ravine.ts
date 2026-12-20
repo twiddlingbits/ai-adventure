@@ -31,7 +31,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     label: 'throw into the ravine',
     meaning: 'Throw a held object into the ravine.', requires: [],
     effect: {
-      type: 'store', item: 'token', implicit: [], missing: 'You need the token.', rejected: 'Keep that.',
+      type: 'store', item: 'token', missing: 'You need the token.', rejected: 'Keep that.',
       success: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
       landing: ledge ? { location: 'ledge' } : {
         lost: true,

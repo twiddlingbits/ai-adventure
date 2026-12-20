@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initialState, play, resolveProposal, scriptedGM } from '../index.ts';
+import { initialState, play, resolveProposal } from '../index.ts';
+import { action as op, operations } from './operations.ts';
 import { ravine } from './ravine.ts';
 
 const transfer = { kind: 'action', verb: 'toss', target: 'ravine', item: 'token' };
@@ -15,8 +16,8 @@ test('a landing requires both ends and evaluates defeat after the final cost', a
   const effect = story.interactions.at(-1)!.effect;
   assert.ok(effect.type === 'store' && effect.landing && 'lost' in effect.landing && effect.landing.defeat);
   effect.landing.defeat.if.push({ switched: 'clock', not: true });
-  const taken = await play(story, initialState(story), 'take token', scriptedGM);
-  const { state } = await play(story, taken.state, 'east', scriptedGM);
+  const taken = await play(story, initialState(story), 'take token', operations(op("take", "token")));
+  const { state } = await play(story, taken.state, 'east', operations());
   assert.equal(state.supplies.clock, 1);
   for (const partial of [{}, { item: 'token' }, { target: 'ravine' }]) {
     const attempt = resolveProposal(story, state, { kind: 'action', verb: 'toss', ...partial });

@@ -4,7 +4,8 @@ import starter from '../../authoring/templates/starter.json' with { type: 'json'
 import tram from '../../adventures/test/the-last-tram/adventure.json' with { type: 'json' };
 import cave from '../../adventures/catalog/the-hollow-that-answers/adventure.json' with { type: 'json' };
 import cinema from '../../adventures/test/cat-cinema/adventure.json' with { type: 'json' };
-import { initialState, play, scriptedGM, type Adventure } from '../index.ts';
+import { initialState, play, type Adventure } from '../index.ts';
+import { action as op, operations } from './operations.ts';
 
 function malformed(
   source: object,
@@ -21,8 +22,8 @@ test('a string switch is diagnosed at its declaration before location conditions
     Object.assign(draft.objects.find((object) => object.id === 'gate')!, { switch: 'false' });
   }, /objects\.gate\.switch: expected a boolean such as false/);
   const corrected = structuredClone(starter) as Adventure;
-  const opened = await play(corrected, initialState(corrected), 'open gate', scriptedGM);
-  const through = await play(corrected, opened.state, 'south', scriptedGM);
+  const opened = await play(corrected, initialState(corrected), 'open gate', operations(op("open", "gate")));
+  const through = await play(corrected, opened.state, 'south', operations());
   assert.equal(through.state.location, 'garden');
 });
 
