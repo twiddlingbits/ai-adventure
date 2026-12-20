@@ -427,7 +427,7 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
 }
 
 // Availability and attempted actions use the same prerequisites, including after completion.
-function blocked(a: Adventure, s: GameState, action: Interaction) {
+function blocked(a: Adventure, s: GameState, action: Interaction, wrongStoreItem = false) {
   if (s.won) return { reason: 'Your journey is complete.' };
   if (s.lost) return { reason: s.lossText ?? a.encounter!.loss };
   if (!reachable(a, s, action.target)) return { reason: action.remote ?? "You can't do that from here." };
@@ -450,6 +450,7 @@ function blocked(a: Adventure, s: GameState, action: Interaction) {
     const target = a.objects.find((o) => o.id === action.target)!;
     if (!effect.landing && target.container && !canReachContents(a, s, target))
       return { reason: 'You cannot reach inside from here.' };
+    if (wrongStoreItem) return { reason: effect.rejected };
     const items = acceptedItems(effect);
     if (items.some((id) => s.positions[id].kind === 'held')) return;
     const item = items[0];
@@ -989,6 +990,8 @@ export function resolve(
   const { effect, target: focus } = action;
   if (usesHiddenContents(a, s, action))
     return answer('blocked', 'You cannot do that from here.');
+  const wrongStoreItem = effect.type === 'store' && proposal.item !== undefined &&
+    !acceptedItems(effect).includes(proposal.item);
   // An implied lift or transfer beyond reach must name both ends. Check the offer before a pickup
   // failure can reveal facts about an item the player never mentioned.
   if (effect.type === 'store' && (effect.source || effect.landing) && reachable(a, s, focus)) {
@@ -998,7 +1001,7 @@ export function resolve(
     if (
       proposal.description ||
       proposal.target !== focus ||
-      !acceptedItems(effect).includes(proposal.item) ||
+      wrongStoreItem ||
       (proposal.destination && proposal.destination !== focus)
     )
       return answer('blocked', retained(effect.rejected, proposal.item));
@@ -1012,7 +1015,7 @@ export function resolve(
     (!proposal.answer || !suppliedAnswer(playerText, proposal.answer))
   )
     return answer('clarify', effect.answer.unclear);
-  const failed = blocked(a, s, action);
+  const failed = blocked(a, s, action, wrongStoreItem);
   if (failed) {
     const observations =
       effect.type === 'store'
@@ -1042,11 +1045,7 @@ export function resolve(
     }
     case 'store': {
       const accepted = acceptedItems(effect);
-      if (
-        proposal.description ||
-        (proposal.item && !accepted.includes(proposal.item)) ||
-        (proposal.destination && proposal.destination !== focus)
-      )
+      if (proposal.description || (proposal.destination && proposal.destination !== focus))
         return answer('blocked', retained(effect.rejected, proposal.item ?? accepted[0]));
       const held = accepted.filter((id) => s.positions[id].kind === 'held');
       if (!proposal.item && held.length > 1)

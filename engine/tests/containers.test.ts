@@ -358,6 +358,40 @@ test('storage cannot use an initially contained item as another container', () =
   assert.throws(() => initialState(a), /nested storage is not supported/);
 });
 
+test('an explicitly rejected item stays held after a successful transfer in the same turn', async () => {
+  const a = shed();
+  delete a.objects[1].inside;
+  a.objects[1].startingLocation = 'shed';
+  a.objects.push({ id: 'tag', name: 'Tag', startingLocation: 'shed', aliases: [], portable: true, examination: 'A tag.' });
+  a.interactions.push({
+    id: 'stash', label: 'stash the ruby', target: chest.id,
+    meaning: 'Put the ruby inside the chest.',
+    requires: [{ if: { known: gem.id }, otherwise: 'Check the ruby first.' }],
+    effect: {
+      type: 'store', item: gem.id, missing: 'You need the ruby.',
+      rejected: 'Only the ruby fits.', success: 'The ruby rests inside the chest.',
+    },
+  });
+  const stash = op('stash', chest.id, { item: gem.id });
+  const wrong = op('stash', chest.id, { item: 'tag' });
+  const holdingTag = resolveProposal(a, initialState(a), action('take', 'tag')).state;
+  const away = await play(a, holdingTag, 'west', operations());
+  assert.match(resolveProposal(a, away.state, wrong).reply, /from here/);
+  assert.match(resolveProposal(a, holdingTag, wrong).reply, /Check the ruby first/);
+
+  const checked = resolveProposal(a, holdingTag, action('examine', gem.id)).state;
+  assert.match(resolveProposal(a, checked, wrong).reply, /cannot reach inside/);
+  const opened = resolveProposal(a, checked, action('open')).state;
+  assert.equal(resolveProposal(a, opened, stash).reply, 'You need the ruby.');
+  assert.equal(resolveProposal(a, opened, wrong).reply, 'Only the ruby fits. You still have the tag.');
+
+  const ready = resolveProposal(a, opened, action('take', gem.id)).state;
+  const turn = await play(a, ready, 'Stash the ruby, then the tag', operations(stash, wrong));
+  assert.equal(turn.reply, 'The ruby rests inside the chest. Only the ruby fits. You still have the tag.');
+  assert.deepEqual(turn.state.positions[gem.id], { kind: 'inside', container: chest.id });
+  assert.equal(turn.state.positions.tag.kind, 'held');
+});
+
 test('multi-item storage cannot advertise a choice that can be concealed', () => {
   const a = shed();
   a.objects.push(
