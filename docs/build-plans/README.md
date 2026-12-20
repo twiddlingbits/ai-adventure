@@ -26,7 +26,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.9 | Integer properties and comparisons | Format 11 implemented locally in `736b694` | [Plan](03e9-integer-properties/PLAN.md) · [Results](03e9-integer-properties/RESULTS.md) |
 | 03E.10 | Automatic property changes | Format 13 implemented locally in `b38225b` | [Plan](03e10-automatic-properties/PLAN.md) · [Results](03e10-automatic-properties/RESULTS.md) |
 | 03E.11 | Action parameters | Format 14 implemented locally in `d2e5259` | [Plan](03e11-action-parameters/PLAN.md) · [Results](03e11-action-parameters/RESULTS.md) |
-| 03E.12 | Objectives | Planned | [Plan](03e12-objectives/PLAN.md) |
+| 03E.12 | Objectives | Format 15 implemented locally in `b6c57fe` | [Plan](03e12-objectives/PLAN.md) · [Results](03e12-objectives/RESULTS.md) |
 | 04 | Short rescue | Proposed after 3E.12 and newcomer playtests | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
