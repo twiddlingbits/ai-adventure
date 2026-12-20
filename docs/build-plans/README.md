@@ -27,7 +27,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.10 | Automatic property changes | Format 13 implemented locally in `b38225b` | [Plan](03e10-automatic-properties/PLAN.md) · [Results](03e10-automatic-properties/RESULTS.md) |
 | 03E.11 | Action parameters | Format 14 implemented locally in `d2e5259` | [Plan](03e11-action-parameters/PLAN.md) · [Results](03e11-action-parameters/RESULTS.md) |
 | 03E.12 | Objectives | Format 15 implemented locally in `b6c57fe` | [Plan](03e12-objectives/PLAN.md) · [Results](03e12-objectives/RESULTS.md) |
-| 03E.13 | Player properties and sublocations | Planned | [Plan](03e13-player-and-position/PLAN.md) |
+| 03E.13 | Player properties and sublocations | Format 16 implemented locally in `9abc7f1` | [Plan](03e13-player-and-position/PLAN.md) · [Results](03e13-player-and-position/RESULTS.md) |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
