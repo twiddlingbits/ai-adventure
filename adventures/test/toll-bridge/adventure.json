@@ -1,5 +1,5 @@
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -152,12 +152,14 @@
         {"if": {"unmoved": "boulder"}, "text": "A round boulder rests in a sling of old netting."}
       ],
       "examination": "A ball of river granite, polished smooth by the current.",
-      "take": [
-        {
-          "if": {"potion.drunk": true},
-          "otherwise": "The boulder will not budge. You lack the strength to move it."
-        }
-      ]
+      "take": {
+        "blockers": [
+          {
+            "if": {"potion.drunk": false},
+            "text": "The boulder will not budge. You lack the strength to move it."
+          }
+        ]
+      }
     },
     {
       "id": "potion",
@@ -224,15 +226,18 @@
         "swallow"
       ],
       "actionDescription": "Drink from the bottle. You must hold it to drink.",
-      "outOfReach": "You are not carrying a potion.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"carrying": "potion"},
-          "otherwise": "The bottle is not in your hand."
+          "if": {"notReachable": "potion"},
+          "text": "You are not carrying a potion."
         },
         {
-          "if": {"potion.drunk": false},
-          "otherwise": "The bottle is empty."
+          "if": {"notCarrying": "potion"},
+          "text": "The bottle is not in your hand."
+        },
+        {
+          "if": {"potion.drunk": true},
+          "text": "The bottle is empty."
         }
       ],
       "effect": {

@@ -29,7 +29,7 @@ const opening: Interaction = {
   target: chest.id,
   choiceText: 'open the chest',
   actionDescription: 'Lift the lid.',
-  requires: [],
+  blockers: [],
   effect: { type: 'set', property: 'open', value: true, success: 'You lift the lid.' },
 };
 const close: Interaction = {
@@ -43,7 +43,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 7,
+    formatVersion: 8,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -95,8 +95,9 @@ test('opaque contents, their interactions, focus and choices stay private until 
   const emptyStart = initialState(empty);
   full.interactions.push({
     id: 'weigh-secret-ruby', aliases: ['weigh the ruby'], choiceText: 'weigh the ruby',
-    target: gem.id, actionDescription: 'Weigh the oval ruby.', outOfReach: 'The ruby is too far away.',
-    requires: [], effect: { type: 'discover', text: 'The scale settles.' },
+    target: gem.id, actionDescription: 'Weigh the oval ruby.',
+    blockers: [{ if: { notReachable: gem.id }, text: 'The ruby is too far away.' }],
+    effect: { type: 'discover', text: 'The scale settles.' },
   });
   const stale = { ...start, focus: gem.id, pending: [action('take', gem.id), action('examine', chest.id)] };
   assert.deepEqual(briefing(full, stale), briefing(empty, emptyStart));
@@ -158,7 +159,7 @@ test('visible glass contents can be examined while take and direct transfer both
   });
   const offer: Interaction = {
     id: 'display', choiceText: 'display the ruby', aliases: ['display'], target: 'plinth',
-    actionDescription: 'Place the ruby on the plinth.', requires: [],
+    actionDescription: 'Place the ruby on the plinth.', blockers: [],
     effect: {
       type: 'store', item: gem.id, source: 'reachable',
       missing: 'There is nothing to display.', rejected: 'That does not fit.', success: 'The jewel is displayed.',
@@ -198,13 +199,13 @@ test('explicit unlocking leaves the lid shut and a failed attempt leaves the ala
     { id: 'lock', name: 'Lock', startingLocation: 'shed', aliases: [], properties: { locked: true }, examination: 'An iron lock.' },
   );
   const open = a.interactions[0];
-  open.requires = [{ if: [{ 'lock.locked': false }], otherwise: 'The chest is locked.' }];
+  open.blockers = [{ if: [{ 'lock.locked': true }], text: 'The chest is locked.' }];
   assert.equal(open.effect?.type, 'set');
   open.effect.firstUse = { text: 'A brass alarm rings.' };
   a.interactions.push({
     id: 'unlock', aliases: ['unlock'], target: 'lock', choiceText: 'unlock the chest',
     actionDescription: 'Unlock the chest with the key.',
-    requires: [{ if: [{ carrying: 'key' }], otherwise: 'You need the key.' }],
+    blockers: [{ if: [{ notCarrying: 'key' }], text: 'You need the key.' }],
     effect: { type: 'set', property: 'locked', value: false, success: 'The lock clicks.' },
   });
   const start = initialState(a);
@@ -318,7 +319,7 @@ test('adventure validation requires a single placement and a fixed container wit
 test('inside conditions can refer to a declared initial placement without a storage action', () => {
   const a = shed();
   const close = a.interactions[1];
-  close.requires = [{ if: [{ item: gem.id, inside: chest.id }], otherwise: 'Leave the empty chest open.' }];
+  close.blockers = [{ if: [{ item: gem.id, notInside: chest.id }], text: 'Leave the empty chest open.' }];
   const opened = resolveProposal(a, initialState(a), action('open'));
   assert.equal(resolveProposal(a, opened.state, action('close')).outcome, 'succeeded');
   const taken = resolveProposal(a, opened.state, action('take', gem.id));
@@ -328,10 +329,10 @@ test('inside conditions can refer to a declared initial placement without a stor
 test('an explicit removal from an opted-in container still checks the item’s ordinary pickup guard', () => {
   const a = shed();
   a.objects.push({ id: 'mitt', name: 'Mitt', startingLocation: 'shed', aliases: [], portable: true, examination: 'A mitt.' });
-  a.objects[1].take = [{ if: [{ carrying: 'mitt' }], otherwise: 'Put on the protective mitt first.' }];
+  a.objects[1].take = { blockers: [{ if: [{ notCarrying: 'mitt' }], text: 'Put on the protective mitt first.' }] };
   a.interactions.push({
     id: 'lift', choiceText: 'lift the stone from the chest', aliases: ['lift'], target: chest.id,
-    actionDescription: 'Remove the stone.', requires: [], effect: { type: 'remove', item: gem.id, success: 'You lift it.' },
+    actionDescription: 'Remove the stone.', blockers: [], effect: { type: 'remove', item: gem.id, success: 'You lift it.' },
   });
   const opened = resolveProposal(a, initialState(a), action('open'));
   for (const attempted of [action('take', gem.id), action('lift')]) {
@@ -350,7 +351,7 @@ test('storage cannot use an initially contained item as another container', () =
   a.objects.push({ id: 'tag', name: 'Tag', startingLocation: 'shed', aliases: [], portable: true, examination: 'A tag.' });
   a.interactions.push({
     id: 'nest', choiceText: 'nest the tag', aliases: ['nest'], target: gem.id,
-    actionDescription: 'Put the tag inside the jewel.', requires: [],
+    actionDescription: 'Put the tag inside the jewel.', blockers: [],
     effect: {
       type: 'store', item: 'tag', missing: 'No tag.', rejected: 'That cannot fit.', success: 'Stored.',
     },
@@ -366,7 +367,7 @@ test('an explicitly rejected item stays held after a successful transfer in the 
   a.interactions.push({
     id: 'stash', choiceText: 'stash the ruby', target: chest.id,
     actionDescription: 'Put the ruby inside the chest.',
-    requires: [{ if: [{ known: gem.id }], otherwise: 'Check the ruby first.' }],
+    blockers: [{ if: [{ notKnown: gem.id }], text: 'Check the ruby first.' }],
     effect: {
       type: 'store', item: gem.id, missing: 'You need the ruby.',
       rejected: 'Only the ruby fits.', success: 'The ruby rests inside the chest.',
@@ -400,7 +401,7 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
   );
   const deposit: Interaction = {
     id: 'deposit', choiceText: 'deposit a key or ruby', aliases: ['deposit'], target: 'tray',
-    actionDescription: 'Deposit a key or ruby.', requires: [],
+    actionDescription: 'Deposit a key or ruby.', blockers: [],
     effect: {
       type: 'store', item: ['key', gem.id], missing: 'Nothing to deposit.',
       rejected: 'That does not fit.', success: 'The item rests on the tray.',

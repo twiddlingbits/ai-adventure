@@ -8,7 +8,7 @@ const fields = {
 };
 const tests = {
   at: "location", complete: "counter", partial: "counter", stored: "interaction", known: "discovery",
-  unmoved: "object", near: "object", property: "property", carrying: "object", lost: "object", inside: "object",
+  unmoved: "object", reachable: "object", property: "property", carrying: "object", lost: "object", inside: "object",
 };
 
 // Only ID-bearing slots form edges. In particular an advance effect's "complete" is prose.

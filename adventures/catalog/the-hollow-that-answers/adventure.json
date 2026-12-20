@@ -1,5 +1,5 @@
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -19,7 +19,7 @@
             "carrying": "stone"
           },
           {
-            "near": "register"
+            "reachable": "register"
           }
         ],
         "text": "Sign the register to finish, or keep exploring"
@@ -38,7 +38,7 @@
       "location": "hut",
       "if": [
         {
-          "near": "lamp"
+          "reachable": "lamp"
         },
         {
           "lamp.on": false
@@ -57,10 +57,10 @@
       "location": "hut",
       "if": [
         {
-          "near": "lamp"
+          "reachable": "lamp"
         },
         {
-          "near": "notebook"
+          "reachable": "notebook"
         },
         {
           "notKnown": "action:backlight"
@@ -114,7 +114,7 @@
           "slab.open": false
         },
         {
-          "near": "slab"
+          "reachable": "slab"
         },
         {
           "notKnown": "action:backlight"
@@ -137,7 +137,7 @@
           "slab.open": false
         },
         {
-          "near": "slab"
+          "reachable": "slab"
         }
       ],
       "nudge": "You already found a pattern. What could the humming slab hear?",
@@ -174,7 +174,7 @@
       "location": "pool",
       "if": [
         {
-          "near": "cricket"
+          "reachable": "cricket"
         },
         {
           "cricket.wrapped": false
@@ -190,7 +190,7 @@
       "location": "roost",
       "if": [
         {
-          "near": "cricket"
+          "reachable": "cricket"
         },
         {
           "cricket.wrapped": false
@@ -601,12 +601,14 @@
           "text": "Warm light pours from the loose sunstone."
         }
       ],
-      "take": [
-        {
-          "if": {"slab.open": true},
-          "otherwise": "Iron claws hold the sunstone fast."
-        }
-      ],
+      "take": {
+        "blockers": [
+          {
+            "if": {"slab.open": false},
+            "text": "Iron claws hold the sunstone fast."
+          }
+        ]
+      },
       "givesLightIf": {"slab.open": true},
       "inventoryDescription": [
         {
@@ -794,10 +796,10 @@
         "turn the lamp on"
       ],
       "actionDescription": "Ignite the lamp, by touch if necessary.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"lamp.on": false},
-          "otherwise": "The lamp is already lit."
+          "if": {"lamp.on": true},
+          "text": "The lamp is already lit."
         }
       ],
       "effect": {
@@ -821,10 +823,10 @@
         "turn the lamp off"
       ],
       "actionDescription": "Extinguish the lamp.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"lamp.on": true},
-          "otherwise": "The lamp is already out."
+          "if": {"lamp.on": false},
+          "text": "The lamp is already out."
         }
       ],
       "effect": {
@@ -848,14 +850,14 @@
         "read the notebook by lamplight"
       ],
       "actionDescription": "Hold the page to the light to see the pinpricks. This action includes handling the page in place. Ordinary reading uses examine.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"near": "lamp"},
-          "otherwise": "There is no lamp here."
+          "if": {"notReachable": "lamp"},
+          "text": "There is no lamp here."
         },
         {
-          "if": {"lamp.on": true},
-          "otherwise": "The lamp is out."
+          "if": {"lamp.on": false},
+          "text": "The lamp is out."
         }
       ],
       "effect": {
@@ -906,10 +908,10 @@
         "clap"
       ],
       "actionDescription": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"slab.open": false},
-          "otherwise": "The claws are already open."
+          "if": {"slab.open": true},
+          "text": "The claws are already open."
         }
       ],
       "effect": {
@@ -943,10 +945,10 @@
         "yank"
       ],
       "actionDescription": "Pull the release lever by the shaft.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"lever.pulled": false},
-          "otherwise": "The shaft is already open."
+          "if": {"lever.pulled": true},
+          "text": "The shaft is already open."
         }
       ],
       "effect": {
@@ -1007,10 +1009,10 @@
         "refill the lamp with the flask"
       ],
       "actionDescription": "Empty the carried flask into the lamp, only for an oil refill. Never substitute the flask for another source.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"carrying": "flask"},
-          "otherwise": "You need the flask in hand."
+          "if": {"notCarrying": "flask"},
+          "text": "You need the flask in hand."
         }
       ],
       "effect": {
@@ -1036,10 +1038,10 @@
         "toss a pebble down the tunnel"
       ],
       "actionDescription": "Aim a pebble down the tunnel toward the pool.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"carrying": "pebbles"},
-          "otherwise": "You have no pebbles in hand."
+          "if": {"notCarrying": "pebbles"},
+          "text": "You have no pebbles in hand."
         }
       ],
       "effect": {
@@ -1085,14 +1087,14 @@
         "muffle the cricket with the notebook cover"
       ],
       "actionDescription": "Silence the cricket's bell with the notebook's loose cloth cover.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"cricket.wrapped": false},
-          "otherwise": "The bell is already muffled."
+          "if": {"cricket.wrapped": true},
+          "text": "The bell is already muffled."
         },
         {
-          "if": {"carrying": "notebook"},
-          "otherwise": "You need some soft cloth to muffle that bell."
+          "if": {"notCarrying": "notebook"},
+          "text": "You need some soft cloth to muffle that bell."
         }
       ],
       "effect": {
@@ -1116,10 +1118,10 @@
         "turn in sunstone"
       ],
       "actionDescription": "Explicitly sign the register, turn in the sunstone, or finish the expedition. Merely returning or refilling does not end it.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"carrying": "stone"},
-          "otherwise": "The register needs the sunstone in hand before signing."
+          "if": {"notCarrying": "stone"},
+          "text": "The register needs the sunstone in hand before signing."
         }
       ]
     }

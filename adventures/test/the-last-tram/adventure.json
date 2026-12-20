@@ -1,5 +1,5 @@
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -104,7 +104,7 @@
       "id": "start",
       "topic": "signal",
       "location": "waiting-room",
-      "if": {"near": "token"},
+      "if": {"reachable": "token"},
       "nudge": "Look for something that might buy you a ride.",
       "clue": "Look for a glint of brass in the waiting room.",
       "solution": "Take the token and go east to the platform."
@@ -242,7 +242,7 @@
       ],
       "possibility": [
         {
-          "if": {"near": "box"},
+          "if": {"reachable": "box"},
           "text": "The slot and token look about the same size."
         }
       ]
@@ -272,7 +272,7 @@
       ],
       "possibility": [
         {
-          "if": {"near": "token"},
+          "if": {"reachable": "token"},
           "text": "The slot and token look about the same size."
         }
       ]
@@ -337,11 +337,14 @@
         "slip"
       ],
       "actionDescription": "Offer an item to the slot. Plain payment uses the usual fare.",
-      "outOfReach": "There is nowhere to pay here.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"notStored": "insert"},
-          "otherwise": "The signal box already holds your fare."
+          "if": {"notReachable": "box"},
+          "text": "There is nowhere to pay here."
+        },
+        {
+          "if": {"stored": "insert"},
+          "text": "The signal box already holds your fare."
         }
       ],
       "effect": {
@@ -365,12 +368,15 @@
         "give it one more ding"
       ],
       "actionDescription": "Sound the bell. Count only the strikes requested now.",
-      "outOfReach": "There is nothing you can ring there.",
       "guidance": "Let the valley go quiet after the sound. Leave the traveler to draw conclusions.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"stored": "insert"},
-          "otherwise": "Beside it, the round brass slot is empty.",
+          "if": {"notReachable": "bell"},
+          "text": "There is nothing you can ring there."
+        },
+        {
+          "if": {"notStored": "insert"},
+          "text": "Beside it, the round brass slot is empty.",
           "failureEvent": "The bell gives a dry click."
         }
       ],
@@ -400,11 +406,14 @@
         "embark"
       ],
       "actionDescription": "Get aboard the tram.",
-      "outOfReach": "There is nothing you can board here.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"complete": "calls"},
-          "otherwise": "The tram is still across the ravine."
+          "if": {"notReachable": "tram"},
+          "text": "There is nothing you can board here."
+        },
+        {
+          "if": {"notComplete": "calls"},
+          "text": "The tram is still across the ravine."
         }
       ]
     }

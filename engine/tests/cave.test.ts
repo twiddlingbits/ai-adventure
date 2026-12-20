@@ -48,7 +48,7 @@ const lit = [fixtureTurn('take lamp', op('take', 'lamp')), fixtureTurn('light la
 const crossing = ['east', fixtureTurn('wait', op("wait")), 'east'];
 const vault = [...lit, 'east', ...crossing];
 const walkHome = ['west', fixtureTurn('wait', op('wait')), 'west', 'west'];
-const noSpoiler = /two short|short.{0,10}short|"sequence"|beats":\s*\[|properties|slab\.open|lever\.pulled|requires|effect"/i;
+const noSpoiler = /two short|short.{0,10}short|"sequence"|beats":\s*\[|properties|slab\.open|lever\.pulled|blockers|effect"/i;
 
 async function run(commands: TestTurn[], game = cave, state = initialState(game)) {
   for (const command of commands) state = (await playTurn(game, state, command)).state;
@@ -447,8 +447,8 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
       (a) => (a.objects[0].givesLightIf = [{ item: 'lamp', inside: 'lever' }]),
       /lamp.givesLightIf.*missing matching storage operation for lamp in lever/,
     ],
-    [(a) => (a.objects[0].givesLightIf = [{ near: 'lamp' }]), /lamp.givesLightIf.*visibility/],
-    [(a) => (a.objects[0].givesLightIf = [{ notNear: 'lamp' }]), /lamp.givesLightIf.*notNear/],
+    [(a) => (a.objects[0].givesLightIf = [{ reachable: 'lamp' }]), /lamp.givesLightIf.*visibility/],
+    [(a) => (a.objects[0].givesLightIf = [{ notReachable: 'lamp' }]), /lamp.givesLightIf.*notReachable/],
     [(a) => (a.objects[0].givesLightIf = [{ 'stone.on': true }]), /lamp\.givesLightIf\[0\]\.stone\.on:.*objects\.stone\.properties/],
     [(a) => (a.locations[0].routes[0].visibleIf = [{ carrying: 'lever' }]), /routes.east.visibleIf.*portable/],
     [(a) => Object.assign(a.interactions[4].effect!, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],

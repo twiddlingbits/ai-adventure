@@ -102,6 +102,8 @@ Test the cost of a clever solution elsewhere. Drawing guards toward a loading do
 
 ## Decide where an object can go
 
+**Separate what is inside from what the player can see and reach.** Try examining a jewel behind glass and then taking it. A sealed case should let the player see the jewel and explain why it stays put. For an opaque chest, try the same moves before opening it and after closing it again. Keep clues about the contents out of public refusals. Write each blocker as the obstacle itself, such as `{"if":{"chest.locked":true},"text":"The lock holds the lid shut."}` when lifting a lid. When two obstacles apply, test that the first one gives the player a useful next step.
+
 Give an irreversible move a destination and a consequence. A fare thrown over a railing might land on a reachable ledge, disappear while a footpath remains, or leave the traveler stranded. Check that the panel reveals the remaining route, or that a defeat explains the loss. Undo should restore the fare. When the adventure has no such destination or action, an attempted throw should leave the item in hand.
 
 A ravine in the view can be scenery. Throwing the fare over the railing needn't mean the bottom is a playable location. Decide what you want to allow.

@@ -92,7 +92,7 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
 **Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
@@ -112,6 +112,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.3. Revise a puzzle without breaking its story](#3e3-revise-a-puzzle-without-breaking-its-story) | Use one authoring format, trace the effects of a rule change and replay the edited puzzle. |
 | [3E.4. Name object properties](#3e4-name-object-properties) | Unlock a chest, open it and close it again without relocking it. Distinguish hidden routes from blocked ones. |
 | [3E.5. Define endings together](#3e5-define-endings-together) | Win by returning with a prize, completing an action or changing the world anywhere. |
+| [3E.6. Write the obstacle directly](#3e6-write-the-obstacle-directly) | See what blocks the action and try again after changing the situation. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -245,6 +246,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.3 · Authoring cleanup](docs/build-plans/03e3-authoring/PLAN.md) | Keep the story consistent across a late puzzle revision. |
 | [3E.4 · Named properties](docs/build-plans/03e4-named-properties/PLAN.md) | Use readable conditions and change one declared property without disturbing another. |
 | [3E.5 · Endings](docs/build-plans/03e5-endings/PLAN.md) | Choose the first matching outcome after a step and stop the order. |
+| [3E.6 · Blockers](docs/build-plans/03e6-blockers/PLAN.md) | Read refusals in the same direction as descriptions. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -314,7 +316,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Play.** Use a short private Classic game to make a blocked route understandable and accept either of two authored solutions. A visible barred gate stays visible with a reason crossing fails. A secret passage stays undisclosed. A player who has both acceptable items chooses which to give up. Payment occurs once. Return, save, restore, retry and undo must agree with the map and narration.
 
-**Author.** A malformed draft should identify the faulty declaration and suggest a correction. Distinguish invalid data, valid but untested playability, and scenes too large for the current live briefing. Validate the example commands and explain which fields reach the live Game Master. Keep the smallest representation that survives adding a third solution without duplicating game logic. The adventure file uses `locations` for the map and `startingLocation` for the initial location of the player or an object. Objects can instead start `inside` a container. The engine tracks current `location` separately. Use `stored` to test whether a recipient currently has an accepted item. Use route `visibleIf` to control visibility and `requires` to govern passage. Keep a blocked exit addressable and explain why the player stayed put.
+**Author.** A malformed draft should identify the faulty declaration and suggest a correction. Distinguish invalid data, valid but untested playability, and scenes too large for the current live briefing. Validate the example commands and explain which fields reach the live Game Master. Keep the smallest representation that survives adding a third solution without duplicating game logic. The adventure file uses `locations` for the map and `startingLocation` for the initial location of the player or an object. Objects can instead start `inside` a container. The engine tracks current `location` separately. Use `stored` to test whether a recipient currently has an accepted item. Use route `visibleIf` to control visibility and `blockers` to prevent passage. Keep a blocked exit addressable and explain why the player stayed put.
 
 **Prove.** Repeat the Classic routes, interrupted orders and short conversational follow-ups. A failure before any ruling leaves the world alone. After partial success, show what happened and that play stopped. Retry must never duplicate a consequence. A single undo reverses the order. After undo or restore, an old request from the abandoned timeline must be rejected. Check the cave's fairness with a fresh player. Record unresolved limitations and separate optional-provider reliability from the default path. Start Adaptive only after reviewing these results.
 
@@ -362,7 +364,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Author.** Declare independent true or false values in an object's `properties`. Write `{"chest.locked":false}` to require an unlocked chest. Prefer one object for a single check. A list of checks requires every one to pass. Keep both spellings valid in all condition fields. Use one check per object, with names that read directly, such as `{"notCarrying":"key"}` or `{"item":"token","notInside":"box"}`. A checked action can `set` one named target property. Rules describe the consequences of locking or damage. A generic name alone does not impose them. Classic accepts only declared facts and authored changes. Keep the Game Master's public briefing and action parameters free of private conditions and state writes.
 
-**Read a route.** A secret passage uses `visibleIf`. A visible but bolted gate uses `requires` with an obstacle. Use an ending with `at` and `carrying` for victory in the garden from 3E.5 onward. Carrying means anywhere in inventory. Keep `if` on non-route conditions and within individual requirements.
+**Read a route.** A secret passage uses `visibleIf`. A visible but bolted gate uses `blockers` for passage. Use an ending with `at` and `carrying` for victory in the garden from 3E.5 onward. Carrying means anywhere in inventory. Keep `if` on non-route conditions and within individual blockers.
 
 **Prove.** Migrate the games and starter together. Verify independent changes, concealment, first-use warnings, single-use supplies, light loss, puzzle answers and recorded play. Recognize malformed references before starting. Reject obsolete formats and incompatible saves. Keep the remaining cave and Bees human checks before Adaptive.
 
@@ -375,6 +377,14 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Engine.** Evaluate after each game action and its consequences, including costs, before another action can run. First match ends play. An unsuccessful attempt cannot satisfy an action ending. A failed attempt with a real cost can still change the world. Capture causes immediate defeat. Preserve the confirmed action, closing facts, score and stop even when narration fails. Give the Game Master only the selected outcome and public facts. Check retry, undo and recovery. See [Decision 019](docs/decisions/019-endings.md).
 
 **Object descriptions.** For the same format 7 cutover, let authors describe a visible object according to its surroundings and current state. Select the first matching line in `descriptions`. A final line without a condition covers other situations. On the dunes the kite can flutter in grass. Elsewhere it can lie with a loose ribbon. A dropped fare in its original location must not magically reappear under the bench. Use the existing placement to distinguish an unmoved item. Keep carried items, darkness, enclosed objects, examination and discoveries subject to their own visibility rules. Confirm the scene and Game Master's facts always agree.
+
+#### 3E.6. Write the obstacle directly
+
+**Author.** A true condition selects the accompanying text. Use ordered `blockers` on routes and interactions and `take.blockers` on objects. The first matching obstacle wins. A closed gate can block a visible path. A missing fare can make the bell click without sounding. Retain the optional failure event for local interactions.
+
+**Engine.** Determine reach from actual placement, light, touch and container access. Expose the same check as `reachable` and `notReachable`. Seeing an item behind glass does not let a player take it. A public refusal may explain that there is nowhere to pay without revealing a distant target. Keep all other target rules private until applicable. Use current placement for payment and other deposits. See [decision 021](docs/decisions/021-blockers.md).
+
+**Prove** the same moves still yield the same outcomes, including implicit pickups, attempts from another location, duplicate payment and blocked travel. Reject older drafts and start fresh saves.
 
 ### Step 4. Short rescue
 

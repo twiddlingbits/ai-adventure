@@ -2,6 +2,28 @@
 export function updateConditions(entry) {
   if (!entry || typeof entry !== "object") return;
   const names = { smoker: "lit", swarm: "calm", gate: "open" };
+  // Flip each archived prerequisite before translating the old "not"
+  // spelling. Preserve misspelled fields for the diagnostic tests.
+  for (const key of ["requires", "take"]) if (Array.isArray(entry[key])) {
+    const blockers = entry[key].flatMap(({ if: condition, otherwise, ...rest }) =>
+      [condition].flat().map(test => {
+        test.not = !test.not;
+        return { if: Array.isArray(condition) ? [test] : test, ...rest, text: otherwise };
+      }));
+    if (key === "take") entry.take = { blockers };
+    else {
+      entry.blockers = blockers;
+      delete entry.requires;
+    }
+  }
+  if (entry.remote) {
+    (entry.blockers ??= []).unshift({ if: { notReachable: entry.target }, text: entry.remote });
+    delete entry.remote;
+  }
+  if ("near" in entry) {
+    entry.reachable = entry.near;
+    delete entry.near;
+  }
   if ("switched" in entry) {
     entry[entry.switched + "." + names[entry.switched]] = !entry.not;
     delete entry.switched;
@@ -29,7 +51,7 @@ export function updateConditions(entry) {
     delete entry.container;
   }
   if ("not" in entry) {
-    const key = ["carrying", "known", "near", "inside", "complete", "partial", "lost", "stored"].find(k => k in entry);
+    const key = ["carrying", "known", "reachable", "inside", "complete", "partial", "lost", "stored"].find(k => k in entry);
     if (entry.not && key) {
       entry["not" + key[0].toUpperCase() + key.slice(1)] = entry[key];
       delete entry[key];

@@ -29,7 +29,7 @@ test("an exact property report separates the lid from a second property and link
   assert.equal(links.definition, "objects[1].properties.open");
   assert.ok(links.references.includes("interactions[0].effect.property"));
   assert.ok(links.references.includes("locations[0].routes[0].visibleIf[\"gate.open\"]"));
-  assert.ok(lookup(starter, "gate").references.includes("interactions[0].requires[0].if[\"gate.open\"]"));
+  assert.ok(lookup(starter, "gate").references.includes("interactions[0].blockers[0].if[\"gate.open\"]"));
   assert.deepEqual(lookup(starter, "gate.locked").references, []);
   assert.ok(lookup(starter, "kite").references.includes("endings[0].if[1].carrying"));
   assert.ok(lookup(starter, "dunes").references.includes("objects[0].descriptions[0].if.at"));
@@ -49,7 +49,7 @@ test("the published local command separates exact counter links from clues and h
   assert.equal(counter.definition, "counters[0]");
   assert.deepEqual(counter.references, [
     "objects[4].cue.if[0].partial", "objects[5].status[0].if.complete", "objects[5].status[1].if.notComplete",
-    "interactions[1].effect.counter", "interactions[2].requires[0].if.complete",
+    "interactions[1].effect.counter", "interactions[2].blockers[1].if.notComplete",
     "hints[0].if.complete", "hints[1].if[0].partial",
     "locations[0].details[0].if.notComplete", "locations[0].details[1].if.complete",
     "locations[1].details[0].if.notComplete", "locations[1].details[1].if.complete",
@@ -86,14 +86,14 @@ test("the same swarm leads to both hive transfers, distinct conditions and the r
     assert.ok(swarm.review.includes(path), path);
   assert.deepEqual(lookup(bees, "house").references, [
     "objects[4].status[0].if.stored", "objects[9].status[1].if[2].notStored",
-    "interactions[7].requires[0].if.stored", "interactions[8].requires[0].if.stored",
+    "interactions[7].blockers[0].if.notStored", "interactions[8].blockers[1].if.notStored",
     "hints[1].if[0].stored", "hints[2].if.stored",
     "locations[1].details[0].if.stored", "locations[1].details[2].if[0].notStored",
     "objectives.when[0].if[0].stored", "objectives.when[1].if.stored",
   ]);
   assert.deepEqual(lookup(bees, "house-box").references, [
     "objects[5].status[0].if.stored", "objects[9].status[1].if[3].notStored",
-    "interactions[6].requires[0].if.stored", "locations[1].details[1].if.stored",
+    "interactions[6].blockers[0].if.notStored", "locations[1].details[1].if.stored",
     "locations[1].details[2].if[1].notStored", "objectives.when[2].if.stored",
   ]);
 });

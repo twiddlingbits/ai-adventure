@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Adventure } from '../index.ts';
+import { conditionList } from '../format/adventure.ts';
 
 export function bridge(): Adventure {
   return JSON.parse(readFileSync(new URL('../../adventures/test/toll-bridge/adventure.json', import.meta.url), 'utf8'));
@@ -23,7 +24,7 @@ export function twoFoods() {
   // The same dog accepts either toll only once.
   const paid = { stored: feed.id };
   const unpaid = { notStored: feed.id };
-  feed.requires = [{ if: [unpaid], otherwise: 'The dog has had its lunch.' }];
+  feed.blockers = [{ if: [paid], text: 'The dog has had its lunch.' }];
   const location = a.locations[0];
   location.details![0].if = [unpaid];
   location.details![1].if = [paid];
@@ -46,6 +47,7 @@ export function costlyDrink() {
   });
   const drink = a.interactions.find((i) => i.id === 'drink')!;
   drink.cost = 1;
-  drink.requires![0].failureEvent = 'You rattle the shelf.';
+  drink.blockers!.find(rule =>
+    conditionList(rule.if).some(condition => 'notCarrying' in condition))!.failureEvent = 'You rattle the shelf.';
   return a;
 }

@@ -24,5 +24,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [018 · Write a single condition directly](018-single-condition.md) | Accepted. One object or an all-of list in format 6. |
 | [019 · Resolve endings after each game action](019-endings.md) | Accepted. Format 7 ordered endings. |
 | [020 · Describe a visible object where it is](020-object-descriptions.md) | Accepted. Format 7 object scenery. |
+| [021 · Write the obstacle directly](021-blockers.md) | Accepted. Format 8 reach and ordered refusals. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

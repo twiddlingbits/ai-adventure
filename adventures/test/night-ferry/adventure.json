@@ -1,5 +1,5 @@
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -51,10 +51,10 @@
             "gangway",
             "ferry"
           ],
-          "requires": [
+          "blockers": [
             {
-              "if": {"stored": "pay"},
-              "otherwise": "The chain bars the gangway."
+              "if": {"notStored": "pay"},
+              "text": "The chain bars the gangway."
             }
           ]
         }
@@ -173,10 +173,10 @@
         "pay ferryman"
       ],
       "actionDescription": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"notStored": "pay"},
-          "otherwise": "The ferryman has already accepted a snack."
+          "if": {"stored": "pay"},
+          "text": "The ferryman has already accepted a snack."
         }
       ],
       "effect": {

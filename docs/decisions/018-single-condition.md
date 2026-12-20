@@ -1,5 +1,7 @@
 # 018 · Write a single condition directly
 
+See [021](021-blockers.md) for format 8 and the current refusal and reach syntax.
+
 Accepted as a format 6 shorthand in Step 3E.4. Extends [017](017-condition-syntax.md) and supersedes the list-only rule in [015](015-authoring-rules.md).
 
 Lists made several checks easy to combine. For the common case of a single check, the extra brackets separated the condition from the line it controls. Prefer `{"if":{"gate.open":false},"text":"A rusty bolt holds the gate shut."}`. The one-element list remains valid. Keep `text` and other results beside the condition.

@@ -56,7 +56,7 @@ function lowOil(interrupt) {
 }
 
 const locked = structuredClone(starter);
-(locked.interactions[0].requires ??= []).unshift({ if: { carrying: "kite" }, otherwise: "The bolt is stuck fast." });
+(locked.interactions[0].blockers ??= []).unshift({ if: { notCarrying: "kite" }, text: "The bolt is stuck fast." });
 
 // Two authored actions share a player verb. Their IDs, targets and effects remain distinct.
 export function twoOpenings() {
@@ -71,7 +71,7 @@ export function twoOpenings() {
   story.interactions.push({
     id: "open-chest", target: "chest", choiceText: "open the chest",
     aliases: ["open", "lift the lid"], actionDescription: "Open the sea chest by lifting its lid.",
-    requires: [{ if: { "chest.open": false }, otherwise: "The chest is already open." }],
+    blockers: [{ if: { "chest.open": true }, text: "The chest is already open." }],
     effect: { type: "set", property: "open", value: true, success: "The lid rises." },
   });
   return story;

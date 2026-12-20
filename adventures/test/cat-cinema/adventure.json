@@ -1,5 +1,5 @@
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -124,10 +124,10 @@
         "answer"
       ],
       "actionDescription": "Enter a numerical code on the keypad.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"keypad.unlocked": false},
-          "otherwise": "The keypad is already unlocked."
+          "if": {"keypad.unlocked": true},
+          "text": "The keypad is already unlocked."
         }
       ],
       "effect": {
@@ -155,10 +155,10 @@
         "play"
       ],
       "actionDescription": "Start the projector by pressing its green button.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"keypad.unlocked": true},
-          "otherwise": "The button clicks uselessly. A red padlock flashes on the keypad."
+          "if": {"keypad.unlocked": false},
+          "text": "The button clicks uselessly. A red padlock flashes on the keypad."
         }
       ]
     }

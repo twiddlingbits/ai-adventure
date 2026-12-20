@@ -34,7 +34,7 @@ test("the published reference command separates tram rules from nearby clues", (
   const [counter] = report.matches;
   assert.equal(counter.definition, "counters[0]");
   assert.ok(counter.references.includes("interactions[1].effect.counter"));
-  assert.ok(counter.references.includes("interactions[2].requires[0].if.complete"));
+  assert.ok(counter.references.includes("interactions[2].blockers[1].if.notComplete"));
   assert.ok(counter.review.some(path => path.startsWith("objects[3].discovery")));
   assert.ok(counter.review.some(path => path.startsWith("hints[")));
 });
@@ -55,7 +55,7 @@ test("the guide's donation condition reads current possession of either accepted
   const story = JSON.parse(readFileSync(starter, "utf8"));
   const examples = snippets("authoring/FORMAT.md");
   const donate = examples.find(clip => clip.id === "donate");
-  const guard = examples.find(clip => clip.requires?.[0]?.if?.stored === "donate");
+  const guard = examples.find(clip => clip.blockers?.[0]?.if?.notStored === "donate");
   assert.ok(guard);
   for (const id of ["scroll", "book", "librarian"]) {
     story.objects.push({ id, name: id, startingLocation: "dunes", aliases: [],

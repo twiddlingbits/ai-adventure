@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use Format 7 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use Format 8 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":7, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":8, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -41,13 +41,13 @@ An ID starts with a lowercase letter, followed by lowercase letters, digits, hyp
 | `routes` | Required list of route records | Rules use these paths out of this location. | `"routes":[]` |
 | Route `id`, `to` | Required ID and destination location ID | Rules select the path from the current location and place the player at the destination. | `"id":"east", "to":"deck"` |
 | Route `label`, `aliases` | Required text and list of text | The player sees the label. The Game Master sees it and the alternate names. Include each direction and abbreviation you want to work as a shortcut. | `"label":"East onto the ferry", "aliases":["east","e","gangway"]` |
-| Route `visibleIf`, `requires` | Optional condition or list of conditions and requirement list, both empty by default | Rules use `visibleIf` for whether the exit appears and `requires` for whether a crossing is allowed. The player can see a blocked route and its obstacle when they try it. The Game Master can see the obstacle in light before they try. | `"visibleIf":{"known":"chart"}, "requires":[{"if":{"stored":"pay"},"otherwise":"The chain bars the gangway."}]` |
+| Route `visibleIf`, `blockers` | Optional condition or list of conditions and blocker list, both empty by default | Rules use `visibleIf` for whether the exit appears and `blockers` for whether a crossing is allowed. The player can see a blocked route and its obstacle when they try it. The Game Master can see the obstacle in light before they try. | `"visibleIf":{"known":"chart"}, "blockers":[{"if":{"notStored":"pay"},"text":"The chain bars the gangway."}]` |
 
 **Direction shortcuts depend on aliases.** A bare `east` or `e` works locally when that exact alias matches one current route and no visible object or action shares it. The route ID alone is insufficient. Matching ignores case. The six directions are north, south, east, west, up and down, plus their first letters. A phrase like “go east” goes to the Game Master. In darkness the engine can also handle a bare direction with no match, so it can explain limited visibility.
 
 In [The Night Ferry adventure](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json), the chart reveals the service steps. The gangway, on the other hand, is visible before payment. An attempted crossing explains the chain and stops the rest of the order.
 
-For a shared gate, give each side its own route and use the same condition, for example `{"gate.open":true}`, in both sets of crossing requirements. If only one side has a bolt, place the gate on that side and give it the alias `bolt`. Target the gate to change `gate.open`. Write the refusal from each side's point of view. Keep a hidden destination out of the route label and aliases until the route appears.
+For a shared gate, give each side its own route and use the same blocking condition, for example `{"gate.open":false}`, on both routes. If only one side has a bolt, place the gate on that side and give it the alias `bolt`. Target the gate to change `gate.open`. Write the refusal from each side's point of view. Keep a hidden destination out of the route label and aliases until the route appears.
 
 ## Objects and evidence
 
@@ -57,7 +57,7 @@ For a shared gate, give each side its own route and use the same condition, for 
 | `startingLocation` or `inside` | Exactly one required ID | Rules place the object at a location or inside a fixed container. | `"startingLocation":"dunes"` or `"inside":"chest"` |
 | `portable`, `seat` | Optional booleans, both false by default | Rules allow pickup for portable objects or sitting on a fixed seat. | `"portable":true` or `"seat":true` |
 | `properties` | Optional map of property names to Boolean initial values, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
-| `take` | Optional list of requirements, empty by default | Rules check extra pickup restrictions on a portable object. Put the whole refusal in `otherwise`. | `"take":[{"if":{"trap.armed":false},"otherwise":"The spring pins the coin down."}]` |
+| `take` | Optional record with a `blockers` list, absent by default | Rules check extra pickup restrictions on a portable object. Put the whole refusal in `text`. | `"take":{"blockers":[{"if":{"trap.armed":true},"text":"The spring pins the coin down."}]}` |
 | `descriptions`, `examination` | Optional nonempty list of details and required text | In light, the first matching description shows an object at its location. The examination appears on closer inspection. | `"descriptions":[{"if":{"at":"dunes"},"text":"A red kite flutters in the grass."},{"text":"A red kite lies here, its ribbon trailing loose."}], "examination":"The kite is patched with blue silk."` |
 | `status`, `inventoryDescription` | Optional lists of details, no added text by default | The first matching status accompanies examination. It can also appear in lit scenery for containers, loose portable objects and fixtures with a matching description. The first matching inventory detail goes beside the carried item's name. | `"status":[{"if":{"gate.open":true},"text":"The bolt is drawn."}], "inventoryDescription":[{"text":"blue silk patch"}]` |
 | `cue` | Optional single detail | The player gets this observation on the first examination that meets its conditions. | `"cue":{"if":{"gate.open":false},"text":"The bolt can slide sideways."}` |
@@ -67,7 +67,7 @@ An optional `descriptions` list must be nonempty. The first matching detail desc
 
 The player's `INVENTORY` shows what they carry. A crowded live briefing can abbreviate the Game Master's inventory view. The Game Master can inspect the full list when needed.
 
-Declare each Boolean property before a rule reads or writes it. Use the ID spelling rules for property names. Dots separate an object from its property. `{"chest.locked":false}` checks that `locked` is false. A `set` effect changes one declared property on its own target. Add a requirement if a locked chest should refuse to open.
+Declare each Boolean property before a rule reads or writes it. Use the ID spelling rules for property names. Dots separate an object from its property. `{"chest.locked":false}` checks that `locked` is false. A `set` effect changes one declared property on its own target. Add a blocker if a locked chest should refuse to open.
 
 Containers use `open`, supply devices use `on`, and once-only refill sources use `spent`. These names have engine behavior in those cases. A once-only source starts with `spent: false` and only successful consumption sets it. Other names have only the meaning your rules give them. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
 
@@ -84,7 +84,7 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `unmoved` / `moved` | The item has never left its original placement / has moved at least once. These tests require a portable object with `startingLocation`. | `{"unmoved":"token"}`, `{"moved":"token"}` |
 | `lost` / `notLost` | The portable item has been lost from play / has not. | `{"lost":"token"}`, `{"notLost":"token"}` |
 | `at` / `notAt` | The player is at / is not at the named location. | `{"at":"garden"}`, `{"notAt":"garden"}` |
-| `near` / `notNear` | The object is reachable / is not reachable. | `{"near":"bell"}`, `{"notNear":"bell"}` |
+| `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a declared container need light, an open lid and permission to reach inside. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
 | `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction ID with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
@@ -95,7 +95,7 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 
 For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notStored":"pay"}`. Then follow the [format 7 migration](#endings).
 
-An omitted or empty optional `if` or `visibleIf` imposes no restriction. An omitted `givesLightIf` gives no light, while an empty list always shines. A requirement needs at least one condition. `noisy` must include a positive `carrying` condition.
+An omitted or empty optional `if` or `visibleIf` imposes no restriction. An omitted `givesLightIf` gives no light, while an empty list always shines. A blocker needs at least one condition. `noisy` must include a positive `carrying` condition.
 
 Validation and reference reports point to the shape you wrote. A single condition appears at its field path without an added list index.
 
@@ -113,18 +113,23 @@ Here `drape` is the ID of a `store` interaction that puts the cloth on the hive.
 
 The player can see a location detail without ever examining its subject. Check the scene once before and once after the change.
 
-A **requirement** needs at least one condition in `if` and a refusal in `otherwise`. The surrounding `requires` field remains a list of requirements, even when it contains one. Group conditions that share a refusal. Give different refusals their own entries. The first failed requirement decides the reply. Only an interaction requirement can add `failureEvent`, optional text describing what the player notices when the attempt fails.
+A **blocker** has a nonempty `if` condition or list and a refusal in `text`. `blockers` is an ordered list, even for one blocker. The first matching blocker stops the action and supplies its refusal. Only local interaction blockers may add `failureEvent` to describe what the player notices.
 
-Here the badge must be in hand and the reader powered for the first check to pass. The player hears about the voiceprint only after meeting both conditions.
+Here the badge and the reader's power are checked separately. The first matching refusal wins. The voiceprint is checked only when both earlier blockers do not match.
 
 ```json
 {
-  "requires": [
-    {"if":[{"carrying":"badge"},{"reader.on":true}],"otherwise":"The reader needs power and a badge in hand.","failureEvent":"The latch stays shut."},
-    {"if":{"known":"action:listen"},"otherwise":"The voiceprint is missing."}
+  "blockers": [
+    {"if":{"notCarrying":"badge"},"text":"You need the badge in hand.","failureEvent":"The latch stays shut."},
+    {"if":{"reader.on":false},"text":"The reader has no power.","failureEvent":"The latch stays shut."},
+    {"if":{"notKnown":"action:listen"},"text":"The voiceprint is missing."}
   ]
 }
 ```
+
+A condition list inside a blocker means all its tests must hold to block. To require both A and B, use separate blockers for not A and not B. Test each missing fact alone and together. Check the first refusal and repeat after undo.
+
+For a format 7 draft, rename `near` and `notNear` to `reachable` and `notReachable`. Replace `requires` with `blockers`. Reverse each condition, rename `otherwise` to `text` and keep the original order. A permission requiring A and B needs a blocker for not A followed by one for not B. Put pickup blockers inside `take: {"blockers":[...]}`. Replace `outOfReach` with the first blocker described below. Update the version to 8 and start a fresh run.
 
 ## What changes the world
 
@@ -133,10 +138,11 @@ An interaction gives the player a new action with a rule for what happens. Use t
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `id`, `target` | Required interaction ID and object ID | Rules use the interaction ID as the action verb and apply it to the target. The Game Master can select the pair. | `"id":"unbolt", "target":"gate"` |
-| `choiceText`, `actionDescription` | Required text | The player can see `choiceText` in choices. `actionDescription` tells the Game Master when this action fits. For a target in reach, the briefing calls these fields `label` and `meaning`. If `outOfReach` keeps the action available elsewhere, the briefing uses the action ID and “No target here.” | `"choiceText":"slide the garden bolt", "actionDescription":"Draw back the bolt on the garden gate."` |
+| `choiceText`, `actionDescription` | Required text | The player can see `choiceText` in choices. `actionDescription` tells the Game Master when this action fits. For a target in reach, the briefing calls these fields `label` and `meaning`. If a first remote blocker keeps the action available elsewhere, the briefing uses the action ID and “No target here.” | `"choiceText":"slide the garden bolt", "actionDescription":"Draw back the bolt on the garden gate."` |
 | `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the ID. | `"aliases":["unlatch","slide the bolt"]` |
-| `requires`, `effect` | Optional requirement list and an effect record unless an [ending](#endings) always follows this interaction | Rules test each requirement before applying the effect. Omit `requires` when there are no extra checks. | `"effect":{"type":"set","property":"open","value":true,"success":"The bolt slides back."}` |
-| `outOfReach` | Optional text, action normally offered only within reach | Gives the player a specific refusal elsewhere and lets the Game Master recognize the public verb there. The effect still requires reach. | `"outOfReach":"There is no fare box here."` |
+| `blockers`, `effect` | Optional blocker list and an effect record unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying the effect. Omit `blockers` when there are no extra checks. | `"effect":{"type":"set","property":"open","value":true,"success":"The bolt slides back."}` |
+
+An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first blocker cannot have `failureEvent`. Later blockers apply only locally. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
 
 Give each target its own interaction ID. For example, `open-gate` and `open-chest` may both list `open` as an alias, with distinct `choiceText` values “open the gate” and “open the chest.” The Game Master selects the ID and target or asks which one. Test the named targets, an ambiguous request, both selections and a mismatched ID and target.
 
@@ -163,7 +169,7 @@ Each effect needs a `type` string. The rules apply the effect and the player and
 
 ### Offering an item
 
-To offer a snack to the ferryman, name the interaction as the verb, the ferryman as the target and the snack as the item. For ordinary storage the engine can infer a single matching held item. When two match, the player can choose. If the rule uses `landing` or `source: "reachable"`, the call must name both `target` and `item` even when only one item matches. Use `{"if":{"notStored":"pay"},"otherwise":"The ferryman has already accepted a snack."}` in the interaction's requirements to refuse a second payment.
+To offer a snack to the ferryman, name the interaction as the verb, the ferryman as the target and the snack as the item. For ordinary storage the engine can infer a single matching held item. When two match, the player can choose. If the rule uses `landing` or `source: "reachable"`, the call must name both `target` and `item` even when only one item matches. Use `{"if":{"stored":"pay"},"text":"The ferryman has already accepted a snack."}` in the interaction's blockers to refuse a second payment.
 
 The normal rule requires the item in hand. In a live order the Game Master can first ask the engine to take the item. Give a recorded case both calls to test that sequence. A failed pickup stops the offer. A failed offer after a successful pickup leaves the item in hand.
 
@@ -197,10 +203,10 @@ For example, a library gate opens to donors. Define one interaction for the libr
 }
 ```
 
-Put this requirement on the route through the gate.
+Put this blocker on the route through the gate.
 
 ```json
-{"requires":[{"if":{"stored":"donate"},"otherwise":"The librarian needs a donation before you can pass."}]}
+{"blockers":[{"if":{"notStored":"donate"},"text":"The librarian needs a donation before you can pass."}]}
 ```
 
 Either gift lets the player pass. If the librarian gives back the scroll but keeps the book, the gate still allows passage. Once both are returned, `{"notStored":"donate"}` holds even if the librarian has an unrelated item. This checks present possession. A story about **ever having donated** needs a lasting record instead.
@@ -210,6 +216,8 @@ Either gift lets the player pass. If the librarian gives back the scroll but kee
 Each of the following features works through the same conditions and interactions. An adventure needs only the ones its story uses.
 
 ### Containers, landings and loss
+
+A chest can hold a jewel even when nobody can see it. The engine tracks where the jewel is, whether the player can see it and whether the player can reach it. Opening the chest changes the last two answers. Taking the jewel changes the first.
 
 A portable jewel may start `inside` a container. Set the container at a location, leave it fixed and declare its Boolean `open` property. A `set` effect can then open or close it.
 
@@ -244,7 +252,7 @@ A `store` effect moves an item. By default the item goes inside the target. A `l
 {
   "id":"throw-token", "choiceText":"throw the token over the railing",
   "target":"railing", "aliases":["throw token over railing"],
-  "actionDescription":"Throw the carried token over the railing.", "requires":[],
+  "actionDescription":"Throw the carried token over the railing.", "blockers":[],
   "effect":{
     "type":"store", "item":"token",
     "missing":"You need the token in hand.",
@@ -264,7 +272,7 @@ Suppose the player types “Chuck my fare over the railing.” The Game Master c
 }
 ```
 
-1. The engine finds the interaction whose ID matches the verb. It checks the railing is within reach and the player carries the token. The empty `requires` list means the author added no extra checks. If the token is still on the ground, the throw fails and the token stays there.
+1. The engine finds the interaction whose ID matches the verb. It checks the railing is within reach and the player carries the token. The empty `blockers` list means the author added no extra checks. If the token is still on the ground, the throw fails and the token stays there.
 2. On success the engine applies the `store` effect. The destination `"landing":{"lost":true}` changes the token’s position from `{"kind":"held"}` to `{"kind":"lost"}`. The player can no longer retrieve it.
 3. After the move, `{"lost":"token"}` asks whether the token is gone. A separate ending can make that loss terminal. If another fare is available, add an appropriate condition or leave the game open.
 
@@ -303,7 +311,7 @@ Only wins can have `points`. Give the total as a positive integer. List the spec
 
 New evidence from an examination can end play immediately. A completed discovery counts for `after` even when it costs nothing. A blocked action cannot trigger its own `after` rule, but if it burns the last of your fuel, the resulting state can still match `if`. Looking around, asking for help and restoring a save do not run the rules again. [Capture](#a-guarded-passage) always ends in defeat, even if another condition also holds.
 
-**Moving from format 6.** Set `formatVersion` to 7. Replace each `initialDescription` with a `descriptions` list. For a loose item in a hiding place, use a line such as `{"if":{"unmoved":"token"},"text":"A brass token glints beneath the bench."}` so dropping it does not recreate its hiding place. Put any fallback last.
+**Moving from format 6.** Apply these changes and then [convert the refusal rules to format 8](#conditions-details-and-refusals). Replace each `initialDescription` with a `descriptions` list. For a loose item in a hiding place, use a line such as `{"if":{"unmoved":"token"},"text":"A brass token glints beneath the bench."}` so dropping it does not recreate its hiding place. Put any fallback last.
 
 Move each location’s `finish` into a win with `at` and its other conditions. This now works even if you pick up the prize after arriving. Replace each `finish` effect with a win using `after`. Change `ending` to `text`. Move any `landing.defeat` to a loss, keeping the transfer ID in `after` if only that throw counts. Move `quest.points` and `quest.ending` into a more specific win with the combined score. Move `encounter.loss` to the capture rule below. Test every route to victory or defeat, then check undo and restore.
 
@@ -352,10 +360,10 @@ In *One Night at the Cat Cinema* a poster gives the screening time as 00:15. The
     "answer"
   ],
   "actionDescription": "Enter a numerical code on the keypad.",
-  "requires": [
+  "blockers": [
     {
-      "if": {"keypad.unlocked":false},
-      "otherwise": "The keypad is already unlocked."
+      "if": {"keypad.unlocked":true},
+      "text": "The keypad is already unlocked."
     }
   ],
   "effect": {
@@ -375,19 +383,19 @@ In *One Night at the Cat Cinema* a poster gives the screening time as 00:15. The
 }
 ```
 
-Try `15` first, then `0015`, then repeat the right answer. An exact answer test supplies the digits as typed. The requirement supplies the already-unlocked refusal. Test a wrong rhythm order and an extra beat separately. Undo a first-use change to verify that its warning can happen again.
+Try `15` first, then `0015`, then repeat the right answer. An exact answer test supplies the digits as typed. The blocker supplies the already-unlocked refusal. Test a wrong rhythm order and an extra beat separately. Undo a first-use change to verify that its warning can happen again.
 
 ### Light, battery life and other limited supplies
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | Location `dark` | Optional text, always lit if omitted | Player and Game Master get this description instead of the ordinary view when no local light shines. | `"dark":"Water drips somewhere ahead."` |
-| Object `touch`, `givesLightIf` | Optional text and condition or list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all its conditions hold. An empty list always shines. Omit both `near` and `notNear` because reach can depend on the light. | `"touch":"A rough rope brushes your hand.", "givesLightIf":{"lamp.on":true}` |
+| Object `touch`, `givesLightIf` | Optional text and condition or list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all its conditions hold. An empty list always shines. Omit both `reachable` and `notReachable` because reach can depend on the light. | `"touch":"A rough rope brushes your hand.", "givesLightIf":{"lamp.on":true}` |
 | Object `supply` | Optional record, no spending or gauge by default | Rules track charge or fuel on an object with a Boolean `on` property. Player and Game Master can see the gauge on examination and in inventory. | Use the example below. |
 | `supply.start`, `capacity`, `label` | Required integers and text | Rules start from zero to capacity and cap refills at the positive capacity. An empty device starts off. The gauge uses the label, up to 40 characters. | `"start":8,"capacity":8,"label":"charge"` |
 | `supply.locations`, `warnings`, `empty` | Required nonempty list of location IDs, list of warnings, and an empty warning | Rules spend supply in the listed area. Each threshold warning has a distinct positive integer `at` below capacity and required `text` for the player. `empty` can be text or a record with `text`. Both accept optional boolean `interrupt`, false by default when using a record. The empty message is also used if someone tries to start the device empty. | Use the example below. |
 | `refill.device`, `success`, `amount`, `once` | Required device ID and text, optional positive integer and boolean | Give a `"type":"refill"` effect to the source interaction and name a different, reachable object with a supply. Set `amount` from 1 through the device capacity. Refilling stops at capacity. Omit `amount` to fill the device. `once` defaults to false. When true, the source declares `"properties":{"spent":false}`, has no supply, and the engine marks it spent on use. Give it no action that sets `spent` or reusable refill action. The player sees `success`. | `{"type":"refill","device":"lamp","amount":2,"once":true,"success":"You pour the last of the flask into the lamp."}` |
-| Interaction `cost` | Optional number, `0` or `1` | Rules normally charge successful physical changes and waiting. Use 0 to make a costly interaction free, or 1 to charge attempts such as a discovery, a wrong answer or a failed requirement with a `failureEvent`. Looking, examining and ordinary advice are free. | `"cost":1` on a noisy discovery or a badge reader that buzzes when refused |
+| Interaction `cost` | Optional number, `0` or `1` | Rules normally charge successful physical changes and waiting. Use 0 to make a costly interaction free, or 1 to charge attempts such as a discovery, a wrong answer or a matching local blocker with a `failureEvent`. Looking, examining and ordinary advice are free. | `"cost":1` on a noisy discovery or a badge reader that buzzes when refused |
 
 ```json
 {
@@ -479,7 +487,7 @@ For [the tram example](./#find-the-clues-affected-by-a-change), look up `calls`.
 | --- | --- |
 | `kind`, `scope` | Check which record the ID identifies. For example, the two `gap` routes in *Telling the Bees* have different source locations. |
 | `definition` | Open `counters[0]` to see the current limit. |
-| `references` | These paths name the ID directly. The `ring` action advances the counter at `interactions[1].effect.counter`. The `board` action checks it at `interactions[2].requires[0].if[0].complete`. |
+| `references` | These paths name the ID directly. The `ring` action advances the counter at `interactions[1].effect.counter`. The `board` action checks it at `interactions[2].blockers[1].if.notComplete`. |
 | `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery and the hints in the excerpts keyed by path. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
 
 The report follows a limited number of links through actions and targets. In *Telling the Bees*, a search for the counter `knocks` can lead you to the hive. Tam’s almanac spells out how many times to knock without referring to the counter by ID. Read that entry separately.

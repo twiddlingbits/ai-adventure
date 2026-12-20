@@ -12,9 +12,9 @@ The `GameMaster.converse` callback receives the original input and a function th
 
 The [callable adapter](../backend/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
-## Adventure format 7
+## Adventure format 8
 
-The loader accepts format 7 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+The loader accepts format 8 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
 
 Put wins, losses and total scores in the ordered `endings` list. Test the resulting world with `if` or a just-completed interaction with `after`, or combine them. A terminal interaction such as boarding the tram can omit its effect when an unconditional ending covers it.
 
@@ -26,7 +26,7 @@ Give a visible object an optional ordered `descriptions` list. Use the first mat
 
 Declare independent Boolean properties on each object. An interaction can `set` a declared property on its target. Conditions read the exact name with `{"gate.open":true}`. Containers use `open`, powered supplies use `on` and a single-use refill source uses `spent`. Use paired tests such as `carrying` and `notCarrying` to check inventory. A route’s `visibleIf` decides whether it appears.
 
-A prerequisite for passage, pickup or interaction needs an `if` object or a nonempty list of them. All tests must hold. Use a single object for one check, such as `"if":{"gate.open":false}`, and a list for multiple checks. The same shorthand works for `visibleIf`, `givesLightIf` and `noisy`. The first failed prerequisite supplies its own refusal. An interaction can add a `failureEvent`, such as a click before an empty slot is noticed.
+Put ordered `blockers` on a route or interaction and `take.blockers` on an object. Each blocker needs `if` and `text`. The first match supplies the refusal. A list of conditions within one rule means every test must hold. An interaction can add a local `failureEvent`, such as a bell clicking. The engine always checks reach. See [decision 021](../docs/decisions/021-blockers.md) for public remote refusals and the distinction between storage and reach.
 
 An `advance` effect supplies a `countPhrase` such as “The bell rings”. The engine adds the requested count. Completion blocks further attempts unless `onRepeat` describes what happens on later attempts.
 

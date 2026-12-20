@@ -11,7 +11,7 @@ const pairs = {
   inside: [{ item: 'kite', inside: 'box' }, { item: 'kite', notInside: 'box' }],
   lost: [{ lost: 'kite' }, { notLost: 'kite' }],
   stored: [{ stored: 'stow' }, { notStored: 'stow' }],
-  near: [{ near: 'gate' }, { notNear: 'gate' }],
+  reachable: [{ reachable: 'gate' }, { notReachable: 'gate' }],
   known: [{ known: 'kite' }, { notKnown: 'kite' }],
   complete: [{ complete: 'rings' }, { notComplete: 'rings' }],
   partial: [{ partial: 'rings' }, { notPartial: 'rings' }],
@@ -64,19 +64,19 @@ test('every named condition and its opposite follow the same recorded world fact
     state = turn.state;
   };
 
-  check('near');
+  check('reachable');
   perform('examine', 'kite');
   perform('take', 'kite');
   perform('ring', 'gate');
-  check('near', 'known', 'carrying', 'partial');
+  check('reachable', 'known', 'carrying', 'partial');
   perform('stow', 'box', { item: 'kite' });
   perform('ring', 'gate', { count: 2 });
-  check('near', 'known', 'inside', 'stored', 'complete');
+  check('reachable', 'known', 'inside', 'stored', 'complete');
   perform('retrieve', 'box');
-  check('near', 'known', 'carrying', 'complete');
+  check('reachable', 'known', 'carrying', 'complete');
   perform('discard', 'gate', { item: 'kite' });
   perform('open', 'gate');
-  check('near', 'property', 'known', 'lost', 'complete');
+  check('reachable', 'property', 'known', 'lost', 'complete');
   perform('move', 'south');
   check('property', 'known', 'lost', 'complete');
 });
@@ -85,7 +85,7 @@ test('named negatives validate their own reference paths', () => {
   const inherited = Object.assign(Object.create({ inside: 'box' }), { notInside: 'missing', item: 'kite' });
   for (const condition of [
     { notCarrying: 'missing' }, { notLost: 'missing' }, { notStored: 'missing' },
-    { notNear: 'missing' }, { notKnown: 'missing' }, { notComplete: 'missing' }, { notPartial: 'missing' },
+    { notReachable: 'missing' }, { notKnown: 'missing' }, { notComplete: 'missing' }, { notPartial: 'missing' },
     { notInside: 'missing', item: 'kite' },
     inherited,
   ]) {

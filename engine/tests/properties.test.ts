@@ -22,13 +22,13 @@ function lockedChest() {
   story.objects.push(object('gate', { open: false }), { ...object('key', {}), portable: true });
   const open = story.interactions.find((entry) => entry.id === 'open')!;
   open.id = 'open-chest';
-  open.requires!.unshift({ if: [{ 'chest.locked': false }], otherwise: 'The chest is locked.' });
+  open.blockers!.unshift({ if: [{ 'chest.locked': true }], text: 'The chest is locked.' });
   assert.equal(open.effect?.type, 'set');
   open.effect.firstUse = { text: 'The alarm rings.' };
   story.interactions.push(
     { ...set('open-gate', 'gate', 'open', true), aliases: ['open'] },
     { ...set('unlock-chest', 'chest', 'locked', false),
-      requires: [{ if: [{ carrying: 'key' }], otherwise: 'You need the key.' }] },
+      blockers: [{ if: [{ notCarrying: 'key' }], text: 'You need the key.' }] },
     set('polish-chest', 'chest', 'polished', true),
   );
   return story;
@@ -133,7 +133,7 @@ test('keeps the on, spent and unrelated properties independent of fuel', () => {
 test('keeps hidden exits, passage requirements and carrying on arrival separate', () => {
   const story = structuredClone(starter) as Adventure;
   story.objects.find(({ id }) => id === 'gate')!.properties!.locked = true;
-  story.locations[0].routes[0].requires = [{ if: [{ 'gate.locked': false }], otherwise: 'The gate is locked.' }];
+  story.locations[0].routes[0].blockers = [{ if: [{ 'gate.locked': true }], text: 'The gate is locked.' }];
   story.interactions.push(set('unlock-gate', 'gate', 'locked', false));
   const start = initialState(story);
   assert.deepEqual(scene(story, start).exits, []);
@@ -152,7 +152,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 6 }), /formatVersion.*expected format 7/);
+  invalid(story => Object.assign(story, { formatVersion: 7 }), /formatVersion.*expected format 8/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);

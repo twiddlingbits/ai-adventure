@@ -13,7 +13,7 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 7;
+  story.formatVersion = 8;
   updateConditions(story);
   for (const object of story.objects) {
     if (object.initialDescription) {
@@ -28,7 +28,7 @@ function translated(name) {
     delete object.clue;
     delete object.fact;
   }
-  story.interactions = story.interactions.map(({label, meaning, remote, effect, ...rest}) => {
+  story.interactions = story.interactions.map(({label, meaning, effect, ...rest}) => {
     if (effect.type === "finish") {
       story.endings = [{ outcome: "win", after: rest.id, text: effect.ending }];
       effect = undefined;
@@ -37,7 +37,7 @@ function translated(name) {
       const {event, repeat, after, ...fields} = effect;
       effect = { ...fields, countPhrase: event, ...(repeat === "continue" && {onRepeat: after}) };
     }
-    return { ...rest, choiceText: label, actionDescription: meaning, ...(remote && {outOfReach: remote}), effect };
+    return { ...rest, choiceText: label, actionDescription: meaning, effect };
   });
   return story;
 }
@@ -72,10 +72,10 @@ test("array and object diagnostics skip comma-like text and escaped quotes insid
 test("pickup rules reject a failure event that only interaction prerequisites can deliver", () => {
   const story = translated("m08-not-portable.fixed");
   const swarm = story.objects.find(object => object.id === "swarm");
-  swarm.take[0].event = "The swarm buzzes.";
-  assert.throws(() => initialState(story), /objects\.swarm\.take\[0\]\.event: unknown field/);
-  delete swarm.take[0].event;
-  story.interactions.find(action => action.id === "tell").requires[0].failureEvent = "The hive falls quiet.";
+  swarm.take.blockers[0].event = "The swarm buzzes.";
+  assert.throws(() => initialState(story), /objects\.swarm\.take\.blockers\[0\]\.event: unknown field/);
+  delete swarm.take.blockers[0].event;
+  story.interactions.find(action => action.id === "tell").blockers[1].failureEvent = "The hive falls quiet.";
   initialState(story);
 });
 
@@ -100,13 +100,13 @@ test("an inside condition distinguishes a fixed item, a misspelled item and a mi
 
 for (const [name, diagnostic] of [
   ["m02-route-typo", /locations\.yard\.routes\.gap\.to: unknown destination "orchrad"/],
-  ["m03-condition-typo", /objects\.swarm\.take\[1\]\.if\.carrying: unknown object ID "baskt"/],
-  ["m06-field-typo", /interactions\.knock\.requires\[1\]\.otherwize: unknown field/],
+  ["m03-condition-typo", /objects\.swarm\.take\.blockers\[1\]\.if\.notCarrying: unknown object ID "baskt"/],
+  ["m06-field-typo", /interactions\.knock\.blockers\[1\]\.otherwize: unknown field/],
   ["m07-optional-field-typo", /objects\.key\.initalDescription: unknown field/],
   ["m08-not-portable", /objects\.swarm\.portable: .*true/],
   ["m09-known-without-fact", /objects\.hive\.discovery: .*\.known.*"hive"/],
   ["m11-builtin-name", /interactions\.take: reserved action ID/],
-  ["m12-counter-typo", /interactions\.tell\.requires\[1\]\.if\.complete: unknown counter "knock"/],
+  ["m12-counter-typo", /interactions\.tell\.blockers\[2\]\.if\.notComplete: unknown counter "knock"/],
   ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID hive/],
   ["m15-text-too-long", /endings\[0\]\.text: expected at most 500 characters/],
 ]) {

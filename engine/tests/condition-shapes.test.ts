@@ -16,9 +16,9 @@ async function playthrough(wrap: (condition: Condition) => Conditions) {
   dunes.dark = 'The dunes are dark.';
   dunes.details = [{ if: wrap(open), text: 'A path winds into the garden.' }];
   dunes.routes[0].visibleIf = wrap(open);
-  dunes.routes[0].requires = [{ if: wrap(carrying), otherwise: 'Bring the kite first.' }];
+  dunes.routes[0].blockers = [{ if: wrap({ notCarrying: 'kite' }), text: 'Bring the kite first.' }];
   story.endings = [{ outcome: 'win', if: wrap({ at: 'garden' }), text: 'You bring the kite home.' }];
-  story.interactions[0].requires![0].if = wrap({ 'gate.open': false });
+  story.interactions[0].blockers![0].if = wrap(open);
   story.objectives.when = [{ if: wrap(open), text: 'Remember to take the kite.' }];
   story.hints = [{
     id: 'kite', topic: 'kite', if: wrap(open),
@@ -28,7 +28,7 @@ async function playthrough(wrap: (condition: Condition) => Conditions) {
   gate.givesLightIf = wrap(open);
   gate.discovery = [{ text: 'The gate has a ribbon catch.' }];
   gate.cue = { if: wrap(open), text: 'The catch has a brass edge.' };
-  kite.take = [{ if: wrap({ known: 'gate' }), otherwise: 'Check what holds the ribbon first.' }];
+  kite.take = { blockers: [{ if: wrap({ notKnown: 'gate' }), text: 'Check what holds the ribbon first.' }] };
   kite.inventoryDescription = [{ if: wrap(carrying), text: 'ribbon loose' }];
 
   const start = initialState(story);
@@ -62,7 +62,7 @@ test('condition diagnostics preserve singleton and list paths', () => {
     ['locations.dunes.details[0].if', story => story.locations[0].details![0], 'if'],
     ['locations.dunes.routes.south.visibleIf', story => story.locations[0].routes[0], 'visibleIf'],
     ['objects.gate.givesLightIf', story => story.objects.find(({ id }) => id === 'gate')!, 'givesLightIf'],
-    ['interactions.open.requires[0].if', story => story.interactions[0].requires![0], 'if'],
+    ['interactions.open.blockers[0].if', story => story.interactions[0].blockers![0], 'if'],
     ['endings[0].if', story => story.endings![0], 'if'],
   ];
   for (const [path, select, field] of slots) {
@@ -82,7 +82,7 @@ test('condition diagnostics preserve singleton and list paths', () => {
   }
 });
 
-test('conditional fields keep their existing empty-list behavior and requires stays a list', () => {
+test('conditional fields keep their existing empty-list behavior and blockers stays a list', () => {
   const story = draft();
   const [dunes] = story.locations;
   const gate = story.objects.find(({ id }) => id === 'gate')!;
@@ -94,6 +94,6 @@ test('conditional fields keep their existing empty-list behavior and requires st
   const start = initialState(story);
   assert.match(scene(story, start).description, /The way is clear/);
   assert.equal(resolveProposal(story, start, action('move', 'south')).state.won, true);
-  Object.assign(dunes.routes[0], { requires: { if: carrying, otherwise: 'Bring the kite.' } });
-  assert.throws(() => initialState(story), /routes\.south\.requires: expected a list/);
+  Object.assign(dunes.routes[0], { blockers: { if: { notCarrying: 'kite' }, text: 'Bring the kite.' } });
+  assert.throws(() => initialState(story), /routes\.south\.blockers: expected a list/);
 });

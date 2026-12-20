@@ -74,7 +74,7 @@ The Game Master can ask the engine to try an action, see the result and then dec
 
 ### 1. Interpret the request
 
-The first briefing includes what the player can see, the objects in reach, known clues and possible actions. Here the gate is in reach, so the engine passes your interaction’s `actionDescription` as `meaning` and `choiceText` as `label`. When an action has `outOfReach` and its target is elsewhere, the model sees the action ID as the label and “No target here.” as the meaning.
+The first briefing includes what the player can see, the objects in reach, known clues and possible actions. Here the gate is in reach, so the engine passes your interaction’s `actionDescription` as `meaning` and `choiceText` as `label`. When an action has a first remote blocker and its target is elsewhere, the model sees the action ID as the label and “No target here.” as the meaning.
 
 ```json
 {
@@ -195,8 +195,8 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
   "id": "open", "choiceText": "open the gate", "target": "gate",
   "aliases": ["open", "slide", "unbolt"],
   "actionDescription": "Open the garden gate by sliding the bolt.",
-  "requires": [
-    {"if": {"gate.open":false}, "otherwise": "The gate is already open."}
+  "blockers": [
+    {"if": {"gate.open":true}, "text": "The gate is already open."}
   ],
   "effect": {"type": "set", "property": "open", "value": true, "success": "The bolt slides back. The gate swings open to the south."}
 }

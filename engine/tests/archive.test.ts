@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 7,
+  formatVersion: 8,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -69,7 +69,7 @@ const archive: Adventure = {
       actionDescription: 'Hand over a pass.',
       aliases: ['give'],
       target: 'reader',
-      requires: [],
+      blockers: [],
       effect: {
         type: 'store',
         item: 'badge',
@@ -85,7 +85,7 @@ const archive: Adventure = {
       actionDescription: 'Play the recording.',
       aliases: ['listen'],
       target: 'recorder',
-      requires: [],
+      blockers: [],
       effect: { type: 'discover', text: 'The clerk says she alone carries key 17.' },
     },
     {
@@ -94,9 +94,9 @@ const archive: Adventure = {
       actionDescription: 'File a charge.',
       aliases: ['accuse'],
       target: 'desk',
-      requires: [
-        { if: [{ known: 'log' }], otherwise: 'The form needs a time.' },
-        { if: [{ known: 'action:listen' }], otherwise: 'The form needs a name.' },
+      blockers: [
+        { if: [{ notKnown: 'log' }], text: 'The form needs a time.' },
+        { if: [{ notKnown: 'action:listen' }], text: 'The form needs a name.' },
       ],
     },
   ],
@@ -148,12 +148,12 @@ test('interactions without aliases are still offered by ID and require the autho
 test('known accepts only genuine discoveries, even with matching object and interaction IDs', () => {
   for (const known of ['recorder', 'listen', 'action:log', 'action:give', 'action:missing']) {
     const story = structuredClone(archive);
-    story.interactions[2].requires![0].if = [{ known }];
-    assert.throws(() => initialState(story), /accuse.requires.*known/);
+    story.interactions[2].blockers![0].if = [{ notKnown: known }];
+    assert.throws(() => initialState(story), /accuse\.blockers\[0\]\.if\[0\]\.notKnown(?: refers to|: unknown discovery)/);
   }
   const story = structuredClone(archive);
   story.interactions[1].id = 'log';
-  story.interactions[2].requires![1].if = [{ known: 'action:log' }];
+  story.interactions[2].blockers![1].if = [{ notKnown: 'action:log' }];
   const s = { ...initialState(story), location: 'archive', visits: { archive: 1 } };
   const available = (clues: string[]) =>
     briefing(story, { ...s, clues }).actions.find((a) => a.id === 'accuse')!.available;

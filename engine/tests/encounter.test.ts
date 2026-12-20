@@ -25,16 +25,16 @@ function interaction(
   target: string,
   phrase: string,
   effect: Interaction['effect'],
-  requires: Interaction['requires'] = [],
+  blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { id, target, choiceText: phrase, aliases: [phrase], actionDescription: phrase, requires, effect };
+  return { id, target, choiceText: phrase, aliases: [phrase], actionDescription: phrase, blockers, effect };
 }
 
 function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 7,
+    formatVersion: 8,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -92,12 +92,12 @@ function museum(charge = 30): Adventure {
     ],
     interactions: [
       interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'divert', success: sent }, [
-        { if: [{ carrying: 'coins' }], otherwise: 'You need some coins.' },
+        { if: [{ notCarrying: 'coins' }], text: 'You need some coins.' },
       ]),
       interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'divert', success: sent }),
       {
         ...interaction('pack', 'clock', 'pack', { type: 'set', property: 'packed', value: true, success: 'The ticking is muffled.' }, [
-          { if: [{ carrying: 'case' }], otherwise: 'You need the case.' },
+          { if: [{ notCarrying: 'case' }], text: 'You need the case.' },
         ]),
         aliases: ['pack', 'pack in the case'],
       },

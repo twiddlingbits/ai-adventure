@@ -6,7 +6,7 @@ interface Named {
 }
 export type Beat = 'short' | 'long';
 export interface Route extends Named {
-  requires?: Pick<Requirement, 'if' | 'otherwise'>[];
+  blockers?: Blocker[];
   visibleIf?: Conditions;
   to: string;
   label: string;
@@ -18,7 +18,7 @@ const predicates = {
   unmoved: 'unmoved', moved: 'unmoved',
   carrying: 'carrying', notCarrying: 'carrying',
   lost: 'lost', notLost: 'lost',
-  near: 'near', notNear: 'near',
+  reachable: 'reachable', notReachable: 'reachable',
   stored: 'stored', notStored: 'stored',
   known: 'known', notKnown: 'known',
   complete: 'complete', notComplete: 'complete',
@@ -101,7 +101,7 @@ export interface AdventureObject extends Named {
   };
   givesLightIf?: Conditions;
   inventoryDescription?: Detail[];
-  take?: Pick<Requirement, 'if' | 'otherwise'>[];
+  take?: { blockers: Blocker[] };
   seat?: boolean;
   guidance?: string;
   descriptions?: Detail[];
@@ -112,10 +112,19 @@ export interface AdventureObject extends Named {
   discovery?: DiscoveryText[];
 }
 
-export interface Requirement {
+export interface Blocker {
   if: Conditions;
-  otherwise: string;
+  text: string;
+}
+
+interface InteractionBlocker extends Blocker {
   failureEvent?: string;
+}
+
+// Only this explicit, unconditional reach refusal can be made public away from the target.
+export function isRemoteBlocker(rule: Blocker, target: string) {
+  const tests = conditionList(rule.if);
+  return tests.length === 1 && 'notReachable' in tests[0] && tests[0].notReachable === target;
 }
 
 export interface Store {
@@ -138,9 +147,8 @@ export interface Interaction {
   choiceText: string;
   target: string;
   actionDescription: string;
-  outOfReach?: string;
   guidance?: string;
-  requires?: Requirement[];
+  blockers?: InteractionBlocker[];
   cost?: 0 | 1;
   effect?:
     | { type: 'divert'; success: string }
@@ -190,7 +198,7 @@ export interface Ending {
 }
 
 export interface Adventure {
-  formatVersion: 7;
+  formatVersion: 8;
   id: string;
   contentVersion: number;
   title: string;
@@ -302,7 +310,7 @@ function aliases(entry: Named, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 7, 'formatVersion', 'expected format 7 with top-level endings');
+  check(a.formatVersion === 8, 'formatVersion', 'expected format 8 with ordered blockers');
   fields(
     a,
     'story',
@@ -468,7 +476,7 @@ export function validateAdventure(a: Adventure): void {
         check(portableItem(id, here).startingLocation, here, 'expected a portable object with a startingLocation');
         break;
       case 'at': check(locations.has(id), here, 'unknown location' + reference(id)); break;
-      case 'near': objectAt(id, here); break;
+      case 'reachable': objectAt(id, here); break;
       case 'known': clueChecks.push({ clue: id, path: here }); break;
     }
   }
@@ -477,13 +485,17 @@ export function validateAdventure(a: Adventure): void {
     checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path));
     return checks;
   }
-  function requirements(entries: Requirement[], path: string, allowEvent = true) {
+  function blockers(entries: InteractionBlocker[], path: string, target?: string) {
     list(entries, path).forEach((rule, i) => {
       const here = `${path}[${i}]`;
-      fields(rule, here, allowEvent ? 'if otherwise failureEvent' : 'if otherwise');
+      fields(rule, here, target ? 'if text failureEvent' : 'if text');
       if (rule.failureEvent !== undefined) text(rule.failureEvent, here + '.failureEvent');
       check(conditions(rule.if, here + '.if').length > 0, here + '.if', 'expected at least one condition');
-      text(rule.otherwise, here + '.otherwise');
+      text(rule.text, here + '.text');
+      if (target && isRemoteBlocker(rule, target)) {
+        check(i === 0, here, 'put the unreachable target refusal first');
+        check(rule.failureEvent === undefined, here + '.failureEvent', 'a remote refusal cannot cause an event');
+      }
     });
   }
   function detail(entry: LocationDetail, path: string, location?: string) {
@@ -579,9 +591,9 @@ export function validateAdventure(a: Adventure): void {
     if (location.details !== undefined) details(location.details, path + '.details', location.id);
     for (const exit of index(location.routes, path + '.routes').values()) {
       const here = path + '.routes.' + exit.id;
-      check(!('if' in exit), here + '.if', 'use visibleIf for route visibility or requires for a blocked route');
-      fields(exit, here, 'id to label aliases visibleIf requires');
-      if (exit.requires !== undefined) requirements(exit.requires, here + '.requires', false);
+      check(!('if' in exit), here + '.if', 'use visibleIf for route visibility or blockers for a blocked route');
+      fields(exit, here, 'id to label aliases visibleIf blockers');
+      if (exit.blockers !== undefined) blockers(exit.blockers, here + '.blockers');
       if (exit.visibleIf !== undefined) conditions(exit.visibleIf, here + '.visibleIf');
       check(locations.has(exit.to), here + '.to', 'unknown destination' + reference(exit.to));
       aliases(exit, here);
@@ -625,10 +637,13 @@ export function validateAdventure(a: Adventure): void {
     }
     if (obj.givesLightIf !== undefined) {
       const light = conditions(obj.givesLightIf, path + '.givesLightIf');
-      check(!light.some((c) => readCondition(c).kind === 'near'),
-        path + '.givesLightIf', 'light must not depend on visibility through near or notNear');
+      check(!light.some((c) => readCondition(c).kind === 'reachable'),
+        path + '.givesLightIf', 'light must not depend on visibility through reachable or notReachable');
     }
-    if (obj.take !== undefined) requirements(obj.take, path + '.take', false);
+    if (obj.take !== undefined) {
+      fields(obj.take, path + '.take', 'blockers');
+      blockers(obj.take.blockers, path + '.take.blockers');
+    }
     if (obj.startingLocation !== undefined)
       check(locations.has(obj.startingLocation), path + '.startingLocation',
         'unknown initial placement' + reference(obj.startingLocation));
@@ -677,7 +692,7 @@ export function validateAdventure(a: Adventure): void {
   }
   for (const action of actions.values()) {
     const path = 'interactions.' + action.id;
-    fields(action, path, 'id choiceText target actionDescription aliases outOfReach requires effect guidance cost');
+    fields(action, path, 'id choiceText target actionDescription aliases blockers effect guidance cost');
     const effect = action.effect;
     const here = path + '.effect';
     if (effect !== undefined) {
@@ -692,12 +707,11 @@ export function validateAdventure(a: Adventure): void {
     id(action.target, path + '.target');
     const target = objectAt(action.target, path + '.target');
     check(action.cost === undefined || action.cost === 0 || action.cost === 1, path + '.cost', 'expected 0 or 1');
-    if (action.outOfReach !== undefined) text(action.outOfReach, path + '.outOfReach');
     guidance(action, path);
     check(!standard.some((verb) => verb === action.id), path, 'reserved action ID');
     if (action.aliases !== undefined) aliases({ id: action.id, aliases: action.aliases }, path);
     for (const key of ['choiceText', 'actionDescription'] as const) text(action[key], path + '.' + key);
-    if (action.requires !== undefined) requirements(action.requires, path + '.requires');
+    if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action.target);
     if (effect === undefined) continue;
     switch (effect.type) {
       case 'divert': {

@@ -10,7 +10,8 @@ import {
   type Conditions,
   type Condition,
   type Detail,
-  type Requirement,
+  type Blocker,
+  isRemoteBlocker,
   type Interaction,
   type Warning,
   type Route,
@@ -199,12 +200,17 @@ function routes(a: Adventure, s: GameState) {
   );
 }
 
-function firstFailure(a: Adventure, s: GameState, rules?: Requirement[]) {
-  return rules?.find((rule) => !holds(a, s, rule.if));
+function firstBlocker<T extends Blocker>(a: Adventure, s: GameState, rules?: T[]) {
+  return rules?.find((rule) => holds(a, s, rule.if));
+}
+
+function remoteRefusal(action: Interaction) {
+  const first = action.blockers?.[0];
+  return first && isRemoteBlocker(first, action.target) ? first.text : undefined;
 }
 
 function routeObstacle(a: Adventure, s: GameState, route: Route) {
-  return firstFailure(a, s, route.requires)?.otherwise;
+  return firstBlocker(a, s, route.blockers)?.text;
 }
 
 function needsLight(a: Adventure, s: GameState, route: Route) {
@@ -242,7 +248,7 @@ function holdsOne(a: Adventure, s: GameState, c: Condition) {
     case 'partial': return (s.counters[id] > 0 && s.counters[id] < limit(a, id)) === expected;
     case 'carrying': return (s.positions[id].kind === 'held') === expected;
     case 'lost': return (s.positions[id].kind === 'lost') === expected;
-    case 'near': return reachable(a, s, id) === expected;
+    case 'reachable': return reachable(a, s, id) === expected;
     case 'known': return s.clues.includes(id) === expected;
   }
 }
@@ -420,8 +426,8 @@ function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
     }
     return 'You cannot reach that from here.';
   }
-  const failed = firstFailure(a, s, object.take);
-  if (failed) return failed.otherwise;
+  const failed = firstBlocker(a, s, object.take?.blockers);
+  if (failed) return failed.text;
   if (!object.portable) return `The ${object.name.toLowerCase()} stays where it is.`;
   if (p.kind === 'held') return `You already have the ${object.name.toLowerCase()}.`;
 }
@@ -444,9 +450,9 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
 function blocked(a: Adventure, s: GameState, action: Interaction, wrongStoreItem = false) {
   if (s.won) return { reason: 'Your journey is complete.' };
   if (s.lost) return { reason: s.lossText! };
-  if (!reachable(a, s, action.target)) return { reason: action.outOfReach ?? "You can't do that from here." };
-  const failed = firstFailure(a, s, action.requires);
-  if (failed) return { reason: failed.otherwise, event: failed.failureEvent };
+  if (!reachable(a, s, action.target)) return { reason: remoteRefusal(action) ?? "You can't do that from here." };
+  const failed = firstBlocker(a, s, action.blockers);
+  if (failed) return { reason: failed.text, event: failed.failureEvent };
   const { effect } = action;
   if (effect?.type === 'divert' && s.location !== s.encounter?.place)
     return { reason: 'There is nothing here to distract.' };
@@ -521,11 +527,12 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     }));
   const freeRefusals: Record<string, string> = {};
   const actions: Briefing['actions'] = a.interactions
-    .filter((action) => (action.outOfReach || reachable(a, s, action.target)) && !usesHiddenContents(a, s, action))
+    .filter((action) => (remoteRefusal(action) || reachable(a, s, action.target)) && !usesHiddenContents(a, s, action))
     .map((action) => {
       const { id, aliases, choiceText, target, actionDescription, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, target);
+      const refusal = remoteRefusal(action);
       let argument: Briefing['actions'][number]['argument'];
       if (effect?.type === 'store') argument = 'item';
       else if (effect?.type === 'advance') argument = 'count';
@@ -537,7 +544,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       // close an outstanding question or dismiss a hint without a ruling.
       if (
         !local &&
-        action.outOfReach &&
+        refusal &&
         !objects.some((o) => o.held) &&
         !s.attempts &&
         !s.hintOffer &&
@@ -546,7 +553,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         !s.won &&
         !s.lost
       )
-        freeRefusals[id] = action.outOfReach;
+        freeRefusals[id] = refusal;
       return {
         id,
         aliases: [...(aliases ?? [])],
@@ -825,7 +832,7 @@ export function resolve(
           const custom = a.interactions.find((i) => i.id === option.verb);
           if (!compatibleTarget(a, option)) return true;
           if (custom && usesHiddenContents(a, s, custom)) return true;
-          if (custom && !custom.outOfReach && !reachable(a, s, custom.target)) return true;
+          if (custom && !remoteRefusal(custom) && !reachable(a, s, custom.target)) return true;
           if (option.item && !reachable(a, s, option.item)) return true;
           if (
             option.destination &&
@@ -886,10 +893,14 @@ export function resolve(
       return noAction('You can look around or examine something nearby.');
     }
   }
-  if (action?.effect?.type === 'divert' && !proposal.target)
+  if (action && usesHiddenContents(a, s, action))
+    return answer('blocked', 'You cannot do that from here.');
+  if (action?.effect?.type === 'divert' && !proposal.target && reachable(a, s, action.target))
     return answer('clarify', 'Where do you want to direct the distraction?');
-  if (proposal.description && !proposal.target && action?.outOfReach && !reachable(a, s, action.target))
-    return answer('blocked', action.outOfReach);
+  if (proposal.description && !proposal.target && action && !reachable(a, s, action.target)) {
+    const refusal = remoteRefusal(action);
+    if (refusal) return answer('blocked', refusal);
+  }
   if (proposal.description && proposal.verb !== 'drop' && action?.effect?.type !== 'store')
     return answer('blocked', [], undefined, {
       reason: 'Unsupported method',
@@ -1001,8 +1012,6 @@ export function resolve(
 
   if (!action) throw new Error('Unknown action.');
   const { effect, target: focus } = action;
-  if (usesHiddenContents(a, s, action))
-    return answer('blocked', 'You cannot do that from here.');
   const wrongStoreItem = effect?.type === 'store' && proposal.item !== undefined &&
     !acceptedItems(effect).includes(proposal.item);
   // An implied lift or transfer beyond reach must name both ends. Check the offer before a pickup

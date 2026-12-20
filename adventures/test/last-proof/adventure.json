@@ -1,5 +1,5 @@
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -137,14 +137,14 @@
         "coat"
       ],
       "actionDescription": "Roll ink onto the carved whale.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"block.inked": false},
-          "otherwise": "The whale already has an even coat of ink."
+          "if": {"block.inked": true},
+          "text": "The whale already has an even coat of ink."
         },
         {
-          "if": {"carrying": "roller"},
-          "otherwise": "You need a roller in hand to spread the ink."
+          "if": {"notCarrying": "roller"},
+          "text": "You need a roller in hand to spread the ink."
         }
       ],
       "effect": {
@@ -164,10 +164,10 @@
         "line up"
       ],
       "actionDescription": "Set the paper guide square with the stack.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"guide.aligned": false},
-          "otherwise": "The guide is already square."
+          "if": {"guide.aligned": true},
+          "text": "The guide is already square."
         }
       ],
       "effect": {
@@ -187,14 +187,14 @@
         "run the press"
       ],
       "actionDescription": "Operate the press by pulling its lever to make a print.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"block.inked": true},
-          "otherwise": "A blank sheet slides out. The whale on the block has no ink."
+          "if": {"block.inked": false},
+          "text": "A blank sheet slides out. The whale on the block has no ink."
         },
         {
-          "if": {"guide.aligned": true},
-          "otherwise": "Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked."
+          "if": {"guide.aligned": false},
+          "text": "Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked."
         }
       ]
     }

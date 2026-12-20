@@ -1,5 +1,5 @@
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -106,10 +106,10 @@
         "lift lid"
       ],
       "actionDescription": "Open the chest by raising its lid.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"chest.open": false},
-          "otherwise": "The lid is already open."
+          "if": {"chest.open": true},
+          "text": "The lid is already open."
         }
       ],
       "effect": {
@@ -129,10 +129,10 @@
         "shut lid"
       ],
       "actionDescription": "Close the lid of the chest.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"chest.open": true},
-          "otherwise": "The lid is already closed."
+          "if": {"chest.open": false},
+          "text": "The lid is already closed."
         }
       ],
       "effect": {

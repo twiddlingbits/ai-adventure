@@ -6,14 +6,17 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 7, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 8, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
       id: 'shop', name: 'Shop', description: 'Ink hangs in the air.',
       routes: [{
         id: 'out', to: 'street', label: 'Out', aliases: [],
-        requires: [{ if: [{ carrying: 'card' }, { complete: 'prints' }], otherwise: 'Print the card first.' }],
+        blockers: [
+          { if: { notCarrying: 'card' }, text: 'Print the card first.' },
+          { if: { notComplete: 'prints' }, text: 'Print the card first.' },
+        ],
       }],
     }, { id: 'street', name: 'Street', description: 'Daylight.', routes: [] }],
     objects: [{
@@ -22,14 +25,18 @@ function workshop(): Adventure {
       discovery: [{ text: 'A worn handle.' }, { text: 'PULL', verbatim: true }],
     }, {
       id: 'card', name: 'Card', inside: 'press', portable: true, aliases: [], examination: 'Thick paper.',
-      take: [{ if: [{ 'press.open': true }, { known: 'press' }], otherwise: 'Check the rollers first.' }],
+      take: { blockers: [
+        { if: { 'press.open': false }, text: 'Check the rollers first.' },
+        { if: { notKnown: 'press' }, text: 'Check the rollers first.' },
+      ] },
     }],
     counters: [{ id: 'prints', limit: 1 }],
     interactions: [{
       id: 'pull', target: 'press', choiceText: 'Pull the handle', actionDescription: 'Print a card.',
-      requires: [
-        { if: [{ 'press.open': true }, { known: 'press' }], otherwise: 'Check the rollers.', failureEvent: 'Click.' },
-        { if: [{ item: 'card', notInside: 'press' }], otherwise: 'Remove the sample card.' },
+      blockers: [
+        { if: { 'press.open': false }, text: 'Check the rollers.', failureEvent: 'Click.' },
+        { if: { notKnown: 'press' }, text: 'Check the rollers.', failureEvent: 'Click.' },
+        { if: [{ item: 'card', inside: 'press' }], text: 'Remove the sample card.' },
       ],
       effect: { type: 'advance', counter: 'prints', countPhrase: 'The press turns', progress: 'Turning.', complete: 'Printed.' },
     }, {
@@ -74,7 +81,7 @@ test('examination includes all matching fixture details in order and none in the
   assert.doesNotMatch(briefing(a, initialState(a)).scene.description, /Blue paint|Brass/);
 });
 
-test('all conditions must hold for pickup, passage and interaction, with ordered refusals', () => {
+test('pickup, passage and interaction use the first matching blocker', () => {
   const a = workshop();
   const start = initialState(a);
   const pull = action('pull', 'press');
@@ -104,10 +111,23 @@ test('all conditions must hold for pickup, passage and interaction, with ordered
   assert.equal(resolveProposal(a, printed.state, pull).outcome, 'blocked');
 });
 
+test('a blocker list of checks matches only when every check holds', () => {
+  const a = workshop();
+  a.interactions[0].blockers = [
+    { if: [{ notCarrying: 'card' }, { notKnown: 'press' }], text: 'Check the press and bring the card.' },
+    { if: { item: 'card', inside: 'press' }, text: 'Remove the sample card.' },
+  ];
+  const start = initialState(a);
+  const pull = action('pull', 'press');
+  assert.equal(resolveProposal(a, start, pull).reply, 'Check the press and bring the card.');
+  const read = resolveProposal(a, start, action('examine', 'press'));
+  assert.equal(resolveProposal(a, read.state, pull).reply, 'Remove the sample card.');
+});
+
 test('onRepeat keeps counting without repeating the completion observation', () => {
   const a = workshop();
   const pull = a.interactions[0];
-  delete pull.requires;
+  delete pull.blockers;
   assert.ok(pull.effect?.type === 'advance');
   pull.effect.onRepeat = 'Only ink remains.';
   const once = resolveProposal(a, initialState(a), action('pull', 'press'));
@@ -136,10 +156,10 @@ test('obsolete or misplaced fields fail even alongside valid replacements', () =
     ['locations.shop', a => a.locations[0], ['approach', 'departed']],
     ['objects.press', a => a.objects[0], ['light', 'inventory']],
     ['interactions.pull', a => a.interactions[0], ['label', 'meaning', 'remote']],
-    ['locations.shop.routes.out.requires[0]', a => a.locations[0].routes[0].requires![0], ['failureEvent']],
-    ['objects.card.take[0]', a => a.objects[1].take![0], ['failureEvent']],
-    ['interactions.pull.requires[0]', a => a.interactions[0].requires![0], ['event']],
-    ['interactions.pull.requires[1].if[0]', a => conditionList(a.interactions[0].requires![1].if)[0], ['container']],
+    ['locations.shop.routes.out.blockers[0]', a => a.locations[0].routes[0].blockers![0], ['failureEvent']],
+    ['objects.card.take.blockers[0]', a => a.objects[1].take!.blockers![0], ['failureEvent']],
+    ['interactions.pull.blockers[0]', a => a.interactions[0].blockers![0], ['event']],
+    ['interactions.pull.blockers[2].if[0]', a => conditionList(a.interactions[0].blockers![2].if)[0], ['container']],
     ['interactions.pull.effect', a => a.interactions[0].effect!, ['event', 'repeat', 'after']],
     ['interactions.listen.effect', a => a.interactions[1].effect!, ['observation', 'literal']],
   ];
@@ -152,21 +172,38 @@ test('obsolete or misplaced fields fail even alongside valid replacements', () =
   }
 });
 
+test('format 8 rejects retired reach and refusal fields at their authored paths', () => {
+  const old: [string, (a: Adventure) => void][] = [
+    ['locations.shop.routes.out.requires', a => Object.assign(a.locations[0].routes[0], { requires: [] })],
+    ['interactions.pull.requires', a => Object.assign(a.interactions[0], { requires: [] })],
+    ['interactions.pull.outOfReach', a => Object.assign(a.interactions[0], { outOfReach: 'Go to the shop.' })],
+    ['interactions.pull.blockers[0].otherwise', a => Object.assign(a.interactions[0].blockers![0], { otherwise: 'It stops.' })],
+    ['objects.card.take', a => Object.assign(a.objects[1], { take: [] })],
+    ['interactions.pull.blockers[0].if.near', a => Object.assign(a.interactions[0].blockers![0], { if: { near: 'press' } })],
+    ['interactions.pull.blockers[0].if.notNear', a => Object.assign(a.interactions[0].blockers![0], { if: { notNear: 'press' } })],
+  ];
+  for (const [path, edit] of old) {
+    const a = workshop();
+    edit(a);
+    assert.throws(() => initialState(a), (error: Error) => error.message.startsWith(`Invalid adventure at ${path}:`));
+  }
+});
+
 test('malformed lists and discoveries identify their declaration and index', () => {
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 7/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 8/);
   for (const [path, rule] of [
-    ['locations.shop.routes.out.requires[0]', a.locations[0].routes[0].requires![0]],
-    ['objects.card.take[0]', a.objects[1].take![0]],
-    ['interactions.pull.requires[0]', a.interactions[0].requires![0]],
+    ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
+    ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],
+    ['interactions.pull.blockers[0]', a.interactions[0].blockers![0]],
   ] as const) {
     const original = rule.if;
     const [first] = conditionList(original);
-    for (const invalid of [[], 'missing', [first, { carrying: 'missing' }]]) {
+    for (const invalid of [null, 'missing', [first, { notCarrying: 'missing' }]]) {
       Object.assign(rule, { if: invalid });
-      const suffix = Array.isArray(invalid) && invalid.length ? '.if[1].carrying:' : '.if:';
+      const suffix = Array.isArray(invalid) ? '.if[1].notCarrying:' : '.if:';
       assert.throws(() => initialState(a), (e: Error) => e.message.includes(path + suffix));
     }
     rule.if = original;

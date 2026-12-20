@@ -374,7 +374,7 @@ test('the public briefing follows travel, visits and discovered clues', async ()
   const platform = await progress(['east'], adventure, held);
   const before = briefing(adventure, platform);
   assert.equal(before.visit, 1);
-  assert.doesNotMatch(JSON.stringify(before), /One fare\. Two rings\.|"requires"|"effect"/);
+  assert.doesNotMatch(JSON.stringify(before), /One fare\. Two rings\.|"blockers"|"effect"/);
   const read = await progress([fixtureTurn('read box', op('examine', 'box'))], adventure, platform);
   const back = await progress(['west', 'east'], adventure, read);
   const after = briefing(adventure, back);
@@ -481,9 +481,9 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.interactions[2].requires![0].if = [{ complete: 'missing' }];
+        a.interactions[2].blockers![1].if = [{ notComplete: 'missing' }];
       },
-      /board.requires/,
+      /board\.blockers\[1\]/,
     ],
     [
       (a) => {
@@ -493,7 +493,7 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.locations[1].details![0].if = [{ near: 'unknown' }];
+        a.locations[1].details![0].if = [{ reachable: 'unknown' }];
       },
       /platform.details/,
     ],
@@ -593,7 +593,7 @@ test('ruling evidence reports relevant observations without private rules or an 
       perform(op('insert', 'box'));
       const evidence = perform(op('ring', 'bell', { count: 1 }));
       assert.match(evidence.result!.observations.join(' '), /bell rings once.*hasn't moved/);
-      assert.doesNotMatch(JSON.stringify(evidence), /One fare|two rings|"limit"|"effect"|"requires"/i);
+      assert.doesNotMatch(JSON.stringify(evidence), /One fare|two rings|"limit"|"effect"|"blockers"/i);
       return '';
     },
   });

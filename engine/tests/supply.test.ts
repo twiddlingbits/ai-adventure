@@ -14,14 +14,14 @@ import { action as op, playTurn, turn as fixtureTurn, type TestTurn } from './op
 import type { Interaction } from '../format/adventure.ts';
 
 function action(id: string, target: string, label: string, effect: Interaction['effect'], cost?: 0 | 1): Interaction {
-  return { id, target, choiceText: label, actionDescription: label, aliases: [label], requires: [], effect, cost };
+  return { id, target, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, cost };
 }
 
 const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 7,
+  formatVersion: 8,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -99,7 +99,7 @@ const depot: Adventure = {
         once: true,
         success: 'You plug in the cell.',
       }),
-      requires: [{ if: [{ carrying: 'pack' }], otherwise: 'Take the pack first.' }],
+      blockers: [{ if: [{ notCarrying: 'pack' }], text: 'Take the pack first.' }],
     },
     action('readcode', 'radio', 'decode', { type: 'discover', verbatim: true, text: 'Parcel number 9.' }),
     action('contact', 'radio', 'call', { type: 'discover', text: 'The parcel is red.' }, 1),

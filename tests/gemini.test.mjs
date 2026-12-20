@@ -137,7 +137,7 @@ test("a numbered selection makes one narration request using only the resolved s
   assert.equal(prompt.briefing.locationVisitCount, 1);
   assert.match(prompt.briefing.currentLocationFacts, /Location: Platform/);
   assert.equal(prompt.briefing.storyActions, undefined);
-  assert.doesNotMatch(wire, /One fare\. Two rings\.|"requires"|"effect"|"limit"/);
+  assert.doesNotMatch(wire, /One fare\. Two rings\.|"blockers"|"effect"|"limit"/);
   assert.equal(observations.length, 1);
   const { ms, ...usage } = observations[0];
   assert.ok(ms >= 0);

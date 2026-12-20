@@ -1,5 +1,7 @@
 # 019 · Resolve endings after each game action
 
+See [021](021-blockers.md) for format 8 and the current refusal and reach syntax.
+
 Accepted for Step 3E.5. Format 7 replaces the version in [017](017-condition-syntax.md) and retains [018](018-single-condition.md). It applies [002](002-action-results.md) and [004](004-playthrough.md) to the end of play.
 
 ## Why

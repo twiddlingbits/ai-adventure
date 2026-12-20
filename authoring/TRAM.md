@@ -8,7 +8,7 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 The last tram waits across a ravine. How do you call it back? The player starts in the waiting room. On the platform to the east, a signal box takes the fare and a bell signals the tram.
 
-We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use Format 7. The recorded exchange still uses the same public tool and briefing fields.
+We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use Format 8. The recorded exchange still uses the same public tool and briefing fields.
 
 ## How to read the walkthrough
 
@@ -428,7 +428,7 @@ The token leaves the inventory. The click tells the player that the bell is read
 
 **Player** · Ring the bell
 
-A paid ring advances the `calls` counter. Before payment the `failureEvent` describes the click and `otherwise` explains the obstacle. After payment the engine adds “once” or “twice” to the `countPhrase` for one or two strikes.
+A paid ring advances the `calls` counter. Before payment the `failureEvent` describes the click and `text` explains the obstacle. After payment the engine adds “once” or “twice” to the `countPhrase` for one or two strikes.
 
 **Adventure file**
 
@@ -437,11 +437,12 @@ A paid ring advances the `calls` counter. Before payment the `failureEvent` desc
   "interactions": [
     {
       "id": "ring",
-      "requires": [
+      "blockers": [
+        {"if":{"notReachable":"bell"},"text":"There is nothing you can ring there."},
         {
-          "if": {"stored": "insert"},
+          "if": {"notStored": "insert"},
           "failureEvent": "The bell gives a dry click.",
-          "otherwise": "Beside it, the round brass slot is empty."
+          "text": "Beside it, the round brass slot is empty."
         }
       ],
       "effect": {
@@ -638,10 +639,11 @@ Boarding checks that the tram has arrived. Once the `calls` counter is complete,
     {
       "id": "board",
       "target": "tram",
-      "requires": [
+      "blockers": [
+        {"if":{"notReachable":"tram"},"text":"There is nothing you can board here."},
         {
-          "if": {"complete": "calls"},
-          "otherwise": "The tram is still across the ravine."
+          "if": {"notComplete": "calls"},
+          "text": "The tram is still across the ravine."
         }
       ]
     }

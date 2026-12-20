@@ -1,5 +1,5 @@
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -128,10 +128,10 @@
             "gate",
             "orchard gate"
           ],
-          "requires": [
+          "blockers": [
             {
-              "if": {"gate.open": true},
-              "otherwise": "The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."
+              "if": {"gate.open": false},
+              "text": "The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."
             }
           ]
         },
@@ -146,10 +146,10 @@
             "badger gap",
             "through the hedge"
           ],
-          "requires": [
+          "blockers": [
             {
-              "if": {"notCarrying": "swarm"},
-              "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
+              "if": {"carrying": "swarm"},
+              "text": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ],
           "visibleIf": {"known": "hive"}
@@ -182,10 +182,10 @@
             "yard",
             "bee yard"
           ],
-          "requires": [
+          "blockers": [
             {
-              "if": {"gate.open": true},
-              "otherwise": "The gate is bolted shut."
+              "if": {"gate.open": false},
+              "text": "The gate is bolted shut."
             }
           ]
         },
@@ -199,10 +199,10 @@
             "crawl",
             "through the hedge"
           ],
-          "requires": [
+          "blockers": [
             {
-              "if": {"notCarrying": "swarm"},
-              "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
+              "if": {"carrying": "swarm"},
+              "text": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ]
         }
@@ -434,16 +434,18 @@
           "text": "The cluster hums low and easy."
         }
       ],
-      "take": [
-        {
-          "if": {"swarm.calm": true},
-          "otherwise": "The cluster roars and bristles as you reach up. Ten thousand opinions, all of them no. They want settling first."
-        },
-        {
-          "if": {"carrying": "basket"},
-          "otherwise": "You cannot carry a swarm in your bare hands. You need something to shake them into."
-        }
-      ],
+      "take": {
+        "blockers": [
+          {
+            "if": {"swarm.calm": false},
+            "text": "The cluster roars and bristles as you reach up. Ten thousand opinions, all of them no. They want settling first."
+          },
+          {
+            "if": {"notCarrying": "basket"},
+            "text": "You cannot carry a swarm in your bare hands. You need something to shake them into."
+          }
+        ]
+      },
       "properties": {
         "calm": false
       }
@@ -479,14 +481,14 @@
         "kindle"
       ],
       "actionDescription": "Light the bee smoker from a fire.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"smoker.lit": false},
-          "otherwise": "The smoker is already lit."
+          "if": {"smoker.lit": true},
+          "text": "The smoker is already lit."
         },
         {
-          "if": {"near": "stove"},
-          "otherwise": "There is no fire here to light it from."
+          "if": {"notReachable": "stove"},
+          "text": "There is no fire here to light it from."
         }
       ],
       "effect": {
@@ -507,18 +509,18 @@
         "smoke the bees"
       ],
       "actionDescription": "Puff smoke from the bee smoker over the swarm to settle it.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"swarm.calm": false},
-          "otherwise": "They are quiet already. More smoke would only insult them."
+          "if": {"swarm.calm": true},
+          "text": "They are quiet already. More smoke would only insult them."
         },
         {
-          "if": {"carrying": "smoker"},
-          "otherwise": "You have nothing to make smoke with."
+          "if": {"notCarrying": "smoker"},
+          "text": "You have nothing to make smoke with."
         },
         {
-          "if": {"smoker.lit": true},
-          "otherwise": "You squeeze the bellows and nothing comes out. The smoker is cold."
+          "if": {"smoker.lit": false},
+          "text": "You squeeze the bellows and nothing comes out. The smoker is cold."
         }
       ],
       "effect": {
@@ -541,18 +543,18 @@
         "lure the bees"
       ],
       "actionDescription": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"swarm.calm": false},
-          "otherwise": "They are quiet already."
+          "if": {"swarm.calm": true},
+          "text": "They are quiet already."
         },
         {
-          "if": {"carrying": "balm"},
-          "otherwise": "You have nothing sweet to tempt them with."
+          "if": {"notCarrying": "balm"},
+          "text": "You have nothing sweet to tempt them with."
         },
         {
-          "if": {"carrying": "basket"},
-          "otherwise": "A handful of lemon balm is only a nice smell. It wants rubbing into something they could move into."
+          "if": {"notCarrying": "basket"},
+          "text": "A handful of lemon balm is only a nice smell. It wants rubbing into something they could move into."
         }
       ],
       "effect": {
@@ -573,11 +575,14 @@
         "draw"
       ],
       "actionDescription": "Draw back the bolt on the orchard gate.",
-      "outOfReach": "The bolt is on the orchard side of the gate. You cannot reach it from here.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"gate.open": false},
-          "otherwise": "The gate is already unbolted."
+          "if": {"notReachable": "gate"},
+          "text": "The bolt is on the orchard side of the gate. You cannot reach it from here."
+        },
+        {
+          "if": {"gate.open": true},
+          "text": "The gate is already unbolted."
         }
       ],
       "effect": {
@@ -632,14 +637,14 @@
         "empty painted hive"
       ],
       "actionDescription": "Shake the swarm out of the painted hive and back into the catching basket.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"stored": "house-box"},
-          "otherwise": "The painted hive is empty."
+          "if": {"notStored": "house-box"},
+          "text": "The painted hive is empty."
         },
         {
-          "if": {"carrying": "basket"},
-          "otherwise": "You have nothing to catch them in."
+          "if": {"notCarrying": "basket"},
+          "text": "You have nothing to catch them in."
         }
       ],
       "effect": {
@@ -658,14 +663,14 @@
         "knock on straw hive"
       ],
       "actionDescription": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"stored": "house"},
-          "otherwise": "You knock. An empty hive answers like an empty house."
+          "if": {"notStored": "house"},
+          "text": "You knock. An empty hive answers like an empty house."
         },
         {
-          "if": {"carrying": "key"},
-          "otherwise": "You rap the straw with your knuckles. It makes no sound worth the name."
+          "if": {"notCarrying": "key"},
+          "text": "You rap the straw with your knuckles. It makes no sound worth the name."
         }
       ],
       "effect": {
@@ -689,15 +694,18 @@
         "break the news"
       ],
       "actionDescription": "Tell the bees that Tam has died. After the ritual knocks, a simple request to speak to them conveys this news. A different message, a greeting or a question does not.",
-      "outOfReach": "There is no hive here to tell. News like this is told at home.",
-      "requires": [
+      "blockers": [
         {
-          "if": {"stored": "house"},
-          "otherwise": "There is nobody in the straw hive to tell."
+          "if": {"notReachable": "hive"},
+          "text": "There is no hive here to tell. News like this is told at home."
         },
         {
-          "if": {"complete": "knocks"},
-          "otherwise": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
+          "if": {"notStored": "house"},
+          "text": "There is nobody in the straw hive to tell."
+        },
+        {
+          "if": {"notComplete": "knocks"},
+          "text": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
         }
       ]
     }

@@ -89,7 +89,7 @@ test('a visible blocked exit stops an order, a secret route stays out of the bri
 
 test('both faces share the same current obstruction even when relocked in the dark', async () => {
   const a = structuredClone(ferry);
-  a.locations[1].routes[0].requires = a.locations[0].routes[0].requires;
+  a.locations[1].routes[0].blockers = a.locations[0].routes[0].blockers;
   const paid = await walk(paths.direct_pear.slice(0,2), a);
   const deck = structuredClone((await play(a, paid, 'east', operations())).state);
   for (const [state, direction] of [[paid, 'east'], [deck, 'west']] as const) {
@@ -122,18 +122,18 @@ test('a recipe reads the actual bowl contents, including a newly accepted ingred
   }
 });
 
-test('route requirements reject event costs, non-storage and redirected storage', () => {
+test('route blockers reject event costs, non-storage and redirected storage', () => {
   for (const stored of ['absent','depart']) {
     const a = structuredClone(ferry);
-    a.locations[0].routes[0].requires![0].if = [{ stored }];
-    assert.throws(()=>initialState(a), /routes.east.requires\[0\].if\[0\].stored/);
+    a.locations[0].routes[0].blockers![0].if = [{ notStored: stored }];
+    assert.throws(()=>initialState(a), /routes\.east\.blockers\[0\]\.if\[0\]\.notStored:/);
   }
   const a = structuredClone(ferry);
-  Object.assign(a.locations[0].routes[0].requires![0],{event:'A bell rings.'});
-  assert.throws(()=>initialState(a), /event/);
+  Object.assign(a.locations[0].routes[0].blockers![0],{failureEvent:'A bell rings.'});
+  assert.throws(()=>initialState(a), /routes\.east\.blockers\[0\]\.failureEvent:/);
   const redirected = structuredClone(ferry);
   Object.assign(redirected.interactions[0].effect!,{landing:{lost:true}});
-  assert.throws(()=>initialState(redirected), /stored|landing/);
+  assert.throws(()=>initialState(redirected), /stored|landing/i);
 });
 
 test('a malformed storage declaration takes precedence over its dependent objective', () => {

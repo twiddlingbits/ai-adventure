@@ -114,7 +114,7 @@ test("tool vocabulary exposes current targets and leaves future clues private", 
   assert.match(evidence(requests[1]).briefing.currentLocationFacts, /Location: Platform/);
   for (const request of requests) {
     assert.equal(request.generationConfig.thinkingConfig.thinkingLevel, "LOW");
-    assert.doesNotMatch(JSON.stringify(request.contents), /One fare\. Two rings\.|"requires"|"effect"|"limit"/);
+    assert.doesNotMatch(JSON.stringify(request.contents), /One fare\. Two rings\.|"blockers"|"effect"|"limit"/);
   }
 });
 
@@ -344,7 +344,7 @@ test("world direction persists while place and interaction guidance follow the a
     const [after] = calls;
     for (const { wire, prompt } of calls) {
       assert.equal(prompt.briefing.voice, story.voice);
-      assert.doesNotMatch(wire, /One fare\. Two rings\.|"requires"|"effect"|"counter"|"limit"/);
+      assert.doesNotMatch(wire, /One fare\. Two rings\.|"blockers"|"effect"|"counter"|"limit"/);
     }
     assert.equal(after.wire.includes(platform), presentation === "guided");
     assert.equal(after.wire.includes(ring), presentation === "guided");

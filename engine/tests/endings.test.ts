@@ -95,7 +95,7 @@ test('a blocked action can spend the last tick without satisfying its own after 
     properties: { on: true }, supply: { start: 1, capacity: 1, label: 'time', locations: ['dunes'], warnings: [], empty: 'Time up.' } });
   const gate = a.interactions[0];
   gate.cost = 1;
-  gate.requires = [{ if: { carrying: 'kite' }, otherwise: 'No kite.', failureEvent: 'Click.' }];
+  gate.blockers = [{ if: { notCarrying: 'kite' }, text: 'No kite.', failureEvent: 'Click.' }];
   a.endings = [
     { after: 'open', outcome: 'win', text: 'Free.' },
     { if: { 'clock.on': false }, outcome: 'lose', text: 'Too late.' },
