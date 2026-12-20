@@ -103,10 +103,10 @@ The engine validates the request, checks that the gate is in reach and applies t
 
 | Before the attempt | Result | What the player can do next |
 | --- | --- | --- |
-| Gate shut | `succeeded`. Set the gate switch to `true`. | Go south or stay to pick up the kite. |
-| Gate already open | `blocked`. Leave the switch alone. | The south exit remains open. |
+| Gate shut | `succeeded`. Set the gate property to `true`. | Go south or stay to pick up the kite. |
+| Gate already open | `blocked`. Leave the property alone. | The south exit remains open. |
 
-The gate, its description and the exit all read the same switch. Neither attempt moves the kite. An unsupported request cannot grant a shortcut. If interpretation fails before the first ruling, the move makes no change. A later failure can leave earlier steps complete.
+The gate, its description and the exit all read the same property. Neither attempt moves the kite. An unsupported request cannot grant a shortcut. If interpretation fails before the first ruling, the move makes no change. A later failure can leave earlier steps complete.
 
 ### 3. Describe and save the result
 
@@ -163,7 +163,7 @@ The gate is a fixed object in the dunes. It begins shut. The name can change wit
 ```json
 {
   "id": "gate", "name": "Gate", "startingLocation": "dunes",
-  "aliases": ["bolt"], "switch": false,
+  "aliases": ["bolt"], "properties": {"open": false},
   "examination": "The bolt slides sideways."
 }
 ```
@@ -180,9 +180,9 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
   "aliases": ["open", "slide", "unbolt"],
   "actionDescription": "Open the garden gate by sliding the bolt.",
   "requires": [
-    {"if": [{"switched": "gate", "not": true}], "otherwise": "The gate is already open."}
+    {"if": [{"is":"gate.open", "not": true}], "otherwise": "The gate is already open."}
   ],
-  "effect": {"type": "switch", "value": true, "success": "The bolt slides back. The gate swings open to the south."}
+  "effect": {"type": "set", "property": "open", "value": true, "success": "The bolt slides back. The gate swings open to the south."}
 }
 ```
 
@@ -190,12 +190,12 @@ The words in `actionDescription` help the Game Master recognize the intention. T
 
 ### 4. Let the world react
 
-This route belongs in the dunes location's `routes` list. It reads the switch that the action just changed.
+This route belongs in the dunes location's `routes` list. It reads the property that the action just changed.
 
 ```json
 {
   "id": "south", "to": "garden", "label": "South to the garden",
-  "aliases": ["south", "s", "garden"], "if": [{"switched": "gate"}]
+  "aliases": ["south", "s", "garden"], "visibleIf": [{"is":"gate.open"}]
 }
 ```
 
@@ -204,7 +204,7 @@ Give the garden its own route north. Travel is one-way unless you write the retu
 ```json
 {
   "finish": {
-    "if": [{"held": "kite"}],
+    "if": [{"carrying": "kite"}],
     "ending": "You bring the kite into the garden. A small hand reaches for the string."
   }
 }
@@ -244,7 +244,7 @@ Here is the gate example with selected fields from the exchange. The first call 
 {"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}
 ```
 
-The engine checks the bolt, changes the switch and rebuilds the visible routes. The garden now has a way in.
+The engine checks the bolt, changes the property and rebuilds the visible routes. The garden now has a way in.
 
 ```json
 {

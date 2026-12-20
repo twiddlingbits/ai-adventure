@@ -118,7 +118,7 @@ node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json -
 node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json --case adventures/test/telling-the-bees/wrongHive.case.json
 ```
 
-Each path should win. In the smoke case, find the `unbolt gate` turn. Its case checks both that the action succeeded and that `state.switches.gate` became `true`, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json).
+Each path should win. In the smoke case, find the `unbolt gate` turn. Its case checks both that the action succeeded and that `state.properties["gate.open"]` became `true`, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json).
 
 **Test the consequence.** An action can succeed without delivering what the player expected. Reaching the garden without the kite and never leaving the dunes both give `won: false`. The [visit case](templates/visit.case.json) also checks that the player is in the garden and the kite is still on the dunes. See [how to write a test case](FORMAT.md#how-to-write-a-test-case) for shortcuts, reply types and assertions.
 

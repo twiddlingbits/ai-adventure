@@ -8,7 +8,7 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 The last tram waits across a ravine. How do you call it back? The player starts in the waiting room. On the platform to the east, a signal box takes the fare and a bell signals the tram.
 
-We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use Format 4. The recorded exchange still uses the same public tool and briefing fields.
+We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use Format 5. The recorded exchange still uses the same public tool and briefing fields.
 
 ## How to read the walkthrough
 
