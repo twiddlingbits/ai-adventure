@@ -1,5 +1,7 @@
 # 012 · Visibility, passage and alternative items
 
+[022](022-containers-and-effects.md) updates container actions and distinguishes spending a fare from storing an item in format 9.
+
 See [021](021-blockers.md) for format 8 and the current refusal and reach syntax.
 
 Accepted for Classic in Step 3E.1. [016](016-named-properties.md) renames route visibility to `visibleIf`. [015](015-authoring-rules.md) supersedes the format version and placement test syntax. Extends [010](010-visible-and-reachable.md).

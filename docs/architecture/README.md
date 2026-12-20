@@ -20,7 +20,9 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
-**Format 8.** [Decision 021](../decisions/021-blockers.md) uses the first matching blocker on an interaction, route or pickup. Keep mandatory reach checks independent of author text. Only an explicit first blocker for an unreachable target can advertise a remote refusal. Never expose concealed contents or evaluate private local obstacles from afar.
+**Format 9.** [Decision 022](../decisions/022-containers-and-effects.md) derives container contents from placement. Use the same action checks for generated operations and authored rules. Suppress defaults when an author provides a replacement. Validate every effect before applying a group, then resolve costs, endings and observations once. Spending an item preserves its identity and undo history.
+
+**Blockers.** [Decision 021](../decisions/021-blockers.md) uses the first matching blocker on an interaction, route or pickup. Keep mandatory reach checks independent of author text. Only an explicit first blocker for an unreachable target can advertise a remote refusal. Never expose concealed contents or evaluate private local obstacles from afar.
 
 **Endings and scenery.** [Decision 019](../decisions/019-endings.md) centralizes victory, defeat and scoring. Resolve endings after each step and its costs, before accepting another operation. A successful interaction ID is local to that step. Never expose unused endings. [Decision 020](../decisions/020-object-descriptions.md) selects a single visible description after placement and light checks. Use the same public facts in the scene and the briefing.
 
@@ -52,7 +54,7 @@ Verify each ruling, the context provided before and after it, the displayed repl
 
 ## One engine and one record of the world
 
-[Decision 012](../decisions/012-route-conditions.md) applies the same principle to exits and payments. A route’s visibility and its passage checks answer separate questions. Derive both from the current state. Never keep a second paid flag when the location of the accepted item already determines payment.
+[Decision 012](../decisions/012-route-conditions.md) applies the same principle to exits and payments. A route’s visibility and its passage checks answer separate questions. Derive both from the current state. Use current possession for recoverable transfers. For a spent fare use an explicit paid property and consume the item in the same ruling.
 
 - [Shared rules](../decisions/003-shared-rules.md) keep Classic and future Adaptive rulings on the same checked operations. Replay a changed puzzle and renamed entities with the same engine.
 - [Playthrough state](../decisions/004-playthrough.md) governs what can happen. Verify state, response and receipt agree through retries, restart and eventually undo.

@@ -92,7 +92,7 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
 **Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
@@ -113,6 +113,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.4. Name object properties](#3e4-name-object-properties) | Unlock a chest, open it and close it again without relocking it. Distinguish hidden routes from blocked ones. |
 | [3E.5. Define endings together](#3e5-define-endings-together) | Win by returning with a prize, completing an action or changing the world anywhere. |
 | [3E.6. Write the obstacle directly](#3e6-write-the-obstacle-directly) | See what blocks the action and try again after changing the situation. |
+| [3E.7. Containers and atomic effects](#3e7-containers-and-atomic-effects) | Retrieve and replace a jewel. Spend a fare and unlock the bell in one action. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -143,7 +144,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | Explore | East leads to the platform, west returns to the waiting room. The bench and notice stay in the waiting room. The platform description draws attention to a signal box with a round brass slot and a bell. The box and bell are fixed. |
 | Examine | The token and box bear matching emblems. Reading or examining the box reveals **“One fare. Two rings.”** Preserve that wording. Answers to questions such as “Could the token fit?” do not insert it. |
 | Take or drop | There is exactly one token. It starts under the bench. The player can take it when accessible and drop or recover it in either room. Descriptions follow its actual location. A claim of ownership grants nothing. |
-| Pay | Only a player on the platform holding the token can insert it. Move it into the box and enable the bell. The token stays there. No second payment or retrieval. |
+| Pay | Only a player on the platform holding the token can insert it. Spend it and enable the bell in one action. No second payment or retrieval. |
 | Ring | The player must be on the platform. Without payment, a click draws attention to the slot and the count stays zero. After payment, one ring echoes. The second brings the tram. Accept two rings in one instruction or separate commands. The count survives travel, stops at two and cannot summon a second tram. |
 | Board | Boarding from the platform after arrival is the only win. An early attempt explains what is missing without giving the solution. Narrate the departure, show victory and offer restart. No further actions change a finished run. |
 | Restart | After confirmation during play, return to the original room, token position, empty bag, zero rings and absent tram. Clear the prior transcript, references and pending question. |
@@ -247,6 +248,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.4 · Named properties](docs/build-plans/03e4-named-properties/PLAN.md) | Use readable conditions and change one declared property without disturbing another. |
 | [3E.5 · Endings](docs/build-plans/03e5-endings/PLAN.md) | Choose the first matching outcome after a step and stop the order. |
 | [3E.6 · Blockers](docs/build-plans/03e6-blockers/PLAN.md) | Read refusals in the same direction as descriptions. |
+| [3E.7 · Containers and atomic effects](docs/build-plans/03e7-containers/PLAN.md) | Keep contents in one place and commit related changes together. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -385,6 +387,14 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Engine.** Determine reach from actual placement, light, touch and container access. Expose the same check as `reachable` and `notReachable`. Seeing an item behind glass does not let a player take it. A public refusal may explain that there is nowhere to pay without revealing a distant target. Keep all other target rules private until applicable. Use current placement for payment and other deposits. See [decision 021](docs/decisions/021-blockers.md).
 
 **Prove** the same moves still yield the same outcomes, including implicit pickups, attempts from another location, duplicate payment and blocked travel. Reject older drafts and start fresh saves.
+
+#### 3E.7. Containers and atomic effects
+
+**Play.** Open a chest, examine its contents, take a ruby, put it back and close the lid. The ruby disappears from sight and remains in the chest. Glass can permit sight without access. A locked lid must resist every way of opening it. Undo and restore preserve the original placement and lid state.
+
+**Author.** Give a fixed object a container capability and an open property. Derive contents from each item's position. Supply common actions automatically, with authored exceptions for puzzle rules. Keep storage one level deep. For one action with several consequences, support a list of target property changes and spending one item. Keep the simpler single effect form.
+
+**Engine.** Reject an unavailable or wrong item without applying any of the effects. Spend the token and mark payment together. Ordinary spending cannot trigger an ending for a lost token. Evaluate costs and endings once against the final state. Preserve the public action protocol and undo boundary. Verify remote attempts, concealed contents, implied handling, duplicate payment, recovery and conditional endings. See [decision 022](docs/decisions/022-containers-and-effects.md).
 
 ### Step 4. Short rescue
 
@@ -926,7 +936,7 @@ Bound the briefing after serialization. Trim optional conversation first. Test t
 
 ### A3. A worked turn
 
-**Step 1.** The player is on the platform. The token is inside the box, the bell is enabled, the ring count is zero and the tram is across the ravine.
+**Step 1.** The player is on the platform. The fare has been paid, the bell is enabled, the ring count is zero and the tram is across the ravine.
 
 1. **Interpret.** “Give it two dings” can become an illustrative request such as `ring(target: bell, count: 2)`. Supply the relevant targets, aliases and argument types. If “it” is genuinely ambiguous, ask before changing anything.
 2. **Check.** Verify the session and expected version, target, reach, count and payment. The request names an action. It cannot assign a new count or declare victory.
@@ -979,7 +989,7 @@ Follow the [language boundary](docs/architecture/README.md#the-game-master-inter
 - **Handle retries.** Use a distinct run identity, a request ID and an expected revision. The revision increases independently of the game clock, even when undo rewinds time. Restart creates a new run identity. Keep outcomes across serverless requests. Commit state and result together after validating the revision. A duplicate returns its original result without reapplying it. The browser ignores superseded results. Race two submissions against the same revision and check only one takes effect. Avoid holding database locks during a model call.
 - **Recover cleanly.** Invalid or timed-out interpretation before any ruling changes nothing. Allow [bounded argument correction](docs/decisions/014-tool-corrections.md) even after earlier successes. If recovery fails, stop, keep resolved effects and report them once. Keep a draft private until the whole command commits. An expired or discarded draft cannot become a second result. A valid in-world failure may consume time if the adventure says so. Bound tool loops and model output. Keep the panel and exact values grounded in state. If narration fails, omits a required literal or has a detectable conflict with the outcome, return the confirmed facts. Never replay the action for better prose.
 
-**Shared interactions from Step 2A.** An action such as `useItem(item, target)` can express many interactions. The harness knows which checks to run from the operation and the interaction the author attached to the target. For the fare box, the transfer requires possession of the offered item and access to the box. The adventure says the box accepts the brass token once. A token already in the box means the fare is paid. On success, move it there and derive bell readiness. On rejection, explain the observable obstacle and leave the token where it was. Never substitute an available token when the player offered a credit card.
+**Shared interactions from Step 2A.** An action such as `useItem(item, target)` can express many interactions. The harness knows which checks to run from the operation and the interaction the author attached to the target. For the fare box, require possession of the offered item and access to the box. The box accepts the brass token once. From 3E.7, consume the token and set `box.paid` together. The bell checks that property. On rejection, explain the observable obstacle and leave the token where it was. Never substitute an available token when the player offered a credit card.
 
 | Author's interaction | Shared checks and effects |
 | --- | --- |

@@ -1,5 +1,7 @@
 # 021 · Write the obstacle directly
 
+[022](022-containers-and-effects.md) updates container actions and distinguishes spending a fare from storing an item in format 9.
+
 Accepted for Step 3E.6. Format 8 supersedes the refusal syntax in [012](012-route-conditions.md), the reach names in [017](017-condition-syntax.md) and the version in [019](019-endings.md). Keep [single conditions and lists](018-single-condition.md).
 
 ## Why
