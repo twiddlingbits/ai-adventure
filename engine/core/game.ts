@@ -694,6 +694,8 @@ type Placement = { positions?: GameState['positions']; reason?: string };
 function planObjects(a: Adventure, s: GameState, action: Interaction, inputs?: ActionInputs): Placement {
   const moved = new Set<string>();
   const deposits = new Map<string, number>();
+  const previewDelta = new Map<string, number>();
+  let unboundPickups = 0;
   let positions: GameState['positions'] | undefined;
   for (const move of movements(action)) {
     const { from, to, objectId } = move;
@@ -706,7 +708,12 @@ function planObjects(a: Adventure, s: GameState, action: Interaction, inputs?: A
       if (box.container?.capacity) deposits.set(box.id, box.container.capacity);
     }
     if (typeof id !== 'string') {
-      // Previews can rule out an empty inventory without guessing an input.
+      // Only a preview can lack these IDs. Count the declared places needed,
+      // without guessing identities or publishing acceptance restrictions.
+      if (from === 'reachable') unboundPickups++;
+      if (box) previewDelta.set(box.id, (previewDelta.get(box.id) ?? 0) + 1);
+      if (typeof from === 'object' && 'inside' in from)
+        previewDelta.set(from.inside, (previewDelta.get(from.inside) ?? 0) - 1);
       if (!from || from === 'inventory') {
         const eligible = Object.keys(s.positions);
         if (!eligible.some(key => s.positions[key].kind === 'held')) return { reason: 'You have nothing suitable in hand.' };
@@ -762,9 +769,13 @@ function planObjects(a: Adventure, s: GameState, action: Interaction, inputs?: A
   }
   for (const [id, capacity] of deposits) {
     const count = Object.values(positions ?? s.positions).filter(p => p.kind === 'inside' && p.container === id).length;
-    const mayWithdraw = !inputs && movements(action).some(move =>
-      typeof move.from === 'object' && 'inside' in move.from && move.from.inside === id);
-    if (!mayWithdraw && (count > capacity || (!inputs && !positions && count === capacity))) return { reason: 'There is no more room inside.' };
+    const overflow = count + (previewDelta.get(id) ?? 0) - capacity;
+    if (overflow <= 0) continue;
+    // Before the call, reachable inputs could free space in an open container.
+    // At execution all inputs are bound, so every excess object is rejected.
+    if (overflow > unboundPickups || !canReachContents(a, s, a.objects.find(o => o.id === id)!))
+      return { reason: 'There is no more room inside.' };
+    unboundPickups -= overflow;
   }
   return { positions };
 }

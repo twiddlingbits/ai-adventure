@@ -27,18 +27,20 @@ function held(story) {
 
 test("capacity uses final positions in either order, sources use the original positions", () => {
   const deposit = move("parameters.item", inside);
-  const withdraw = move("parameters.tool", "inventory", inside);
-  for (const effects of [[deposit, withdraw], [withdraw, deposit]]) {
-    const a = draft(effects);
-    const s = held(a);
-    s.positions.coin = { kind: "inside", container: "box" };
-    assert.ok(briefing(a, s).actions.find(i => i.verb === "trade").available);
-    const turn = resolve(a, s, call("kite", "coin"));
-    assert.equal(turn.outcome, "succeeded");
-    assert.deepEqual(turn.state.positions.kite, s.positions.coin);
-    assert.equal(turn.state.positions.coin.kind, "held");
-    assert.equal(s.positions.kite.kind, "held");
-    assert.equal(resolve(a, s, call("kite", "kite")).outcome, "blocked");
+  for (const source of [inside, "reachable"]) {
+    const withdraw = move("parameters.tool", "inventory", source);
+    for (const effects of [[deposit, withdraw], [withdraw, deposit]]) {
+      const a = draft(effects);
+      const s = held(a);
+      s.positions.coin = { kind: "inside", container: "box" };
+      assert.ok(briefing(a, s).actions.find(i => i.verb === "trade").available);
+      const turn = resolve(a, s, call("kite", "coin"));
+      assert.equal(turn.outcome, "succeeded");
+      assert.deepEqual(turn.state.positions.kite, s.positions.coin);
+      assert.equal(turn.state.positions.coin.kind, "held");
+      assert.equal(s.positions.kite.kind, "held");
+      assert.equal(resolve(a, s, call("kite", "kite")).outcome, "blocked");
+    }
   }
 });
 
@@ -98,4 +100,30 @@ test("only declared object arguments can move loose objects and destinations are
   const a = draft([{ type: "set", property: "open", value: true }]);
   const state = held(a);
   assert.throws(() => resolve(a, state, { ...call("coin", "kite"), destination: "jar" }), { name: "InvalidProposal" });
+});
+
+test("a fixed withdrawal cannot hide two simultaneous deposits from the capacity check", () => {
+  const a = draft([move("stamp", "inventory", inside), move("coin", inside), move("kite", inside)]);
+  delete a.interactions.at(-1).parameters;
+  a.objects.push({ id: "stamp", name: "Stamp", portable: true, aliases: [], inside: "box", examination: "Rare." });
+  const s = held(a);
+  const result = resolve(a, s, action("trade", "gate"));
+  assert.equal(result.outcome, "blocked");
+  assert.deepEqual(result.state.positions, s.positions);
+});
+
+test("a fixed location source cannot substitute inventory or a container at the same location", () => {
+  const a = draft([move("coin", { location: "garden" }, { location: "dunes" })], {});
+  delete a.interactions.at(-1).parameters;
+  const send = action("trade", "gate");
+  const carried = held(a);
+  const stored = resolve(a, carried, put("box", "coin")).state;
+  for (const s of [carried, stored]) {
+    const result = resolve(a, s, send);
+    assert.equal(result.outcome, "blocked");
+    assert.deepEqual(result.state.positions, s.positions);
+  }
+  const moved = resolve(a, initialState(a), send);
+  assert.deepEqual(moved.state.positions.coin, { kind: "floor", location: "garden" });
+  assert.equal(resolve(a, moved.state, send).outcome, "blocked");
 });
