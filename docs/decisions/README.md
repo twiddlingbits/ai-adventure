@@ -33,5 +33,7 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [027 · Objectives](027-objectives.md) | Accepted. Format 15 combines main and optional goals. |
 | [028 · Player and position](028-player-and-position.md) | Accepted. Format 16 shares property rules and location scope. |
 | [029 · Movement and consequences](029-movement-and-consequences.md) | Format 17 extends effects, blockers and conditions. |
+| [030 · Step timing](030-step-timing.md) | One tick per action. Timing refined in 031. |
+| [031 · Execution lifecycle](031-execution-lifecycle.md) | Format 19 defines phase order and single movement. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

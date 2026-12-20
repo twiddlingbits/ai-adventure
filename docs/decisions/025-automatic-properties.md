@@ -1,5 +1,7 @@
 # 025 · Automatic property changes
 
+[031](031-execution-lifecycle.md) supersedes the timing and event names for format 19.
+
 Accepted for 3E.10. Extends [024](024-integer-properties.md) and [023](023-conditional-results.md). Format 13 replaces the supply fields and refill effect. Earlier builds remain in Git.
 
 ## Why

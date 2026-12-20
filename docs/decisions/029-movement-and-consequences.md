@@ -1,5 +1,7 @@
 # 029 · Movement and consequences
 
+[031](031-execution-lifecycle.md) supersedes the timing and event names for format 19.
+
 Classic format 17 extends [blockers](021-blockers.md), [atomic groups](022-containers-and-effects.md), [automatic changes](025-automatic-properties.md) and [position](028-player-and-position.md). See the [build plan](../03e14-movement-and-consequences/PLAN.md).
 
 ## Decision
