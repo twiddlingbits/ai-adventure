@@ -178,6 +178,7 @@ async function converse(
   let state = start;
   let current = briefing(a, start);
   const turns: Turn[] = [];
+  const earlierScenes: Briefing[] = [];
   const reads = new Set<string>();
   let stop: Evidence['stop'];
   let help: ReturnType<typeof hint> | undefined;
@@ -213,22 +214,27 @@ async function converse(
     if (request.kind !== 'action' && request.kind !== 'clarify' && request.kind !== 'cancel') invalid();
     if (request.kind === 'cancel' && (turns.length || !state.pending.length)) invalid();
     const options = request.kind === 'clarify' ? request.options : request.kind === 'action' ? [request] : [];
-    if (options.some((action) => !offered(current, action))) invalid();
+    // A target from an earlier scene in this order can go out of reach.
+    // Refuse the whole step without running its guards or confirming guessed IDs.
+    const unavailable = options.some(action => !offered(current, action));
+    if (unavailable && (request.kind !== 'action' || !earlierScenes.some(scene => offered(scene, request)))) invalid();
     if (request.kind === 'clarify' && options.some((action) => !compatibleTarget(a, action))) invalid();
     // Separate enums allow a visible object to be paired with the wrong verb.
     // Stop without running that verb's guards, charging time or revealing its real target.
+    const refusal = unavailable ? 'That is no longer available from here.'
+      : request.kind === 'action' && !compatibleTarget(a, request) ? "You can't do that with it." : undefined;
     const turn: Turn =
-      request.kind === 'action' && !compatibleTarget(a, request)
+      refusal
         ? {
             state,
             request: { kind: 'unsupported' },
-            outcome: 'no_action',
-            observations: ['That action does not apply to the chosen target. Nothing changed in this step.'],
+            outcome: unavailable ? 'blocked' : 'no_action',
+            observations: [unavailable ? refusal : 'That action does not apply to the chosen target. Nothing changed in this step.'],
             guidance: [],
             direct: false,
             meaningful: false,
             invitation: '',
-            reply: "You can't do that with it.",
+            reply: refusal,
           }
         : execute(a, state, request, text);
     if (request.kind === 'action' && request.verb === 'move' && !current.routes.length &&
@@ -237,6 +243,7 @@ async function converse(
     state = turn.state = rememberExits(a, turn.state);
     turns.push(turn);
     const before = current;
+    earlierScenes.push(before);
     current = briefing(a, state);
     const { outcome, observations, discovery, literal, notices, warnings } = turn;
     stop = stoppingPoint(turn, turns.length);

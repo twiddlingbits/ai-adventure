@@ -293,6 +293,35 @@ function fixture(...responses) {
   };
 }
 const result = (request) => request.contents.at(-1).parts[0].functionResponse.response;
+test("transport refreshes reach before the next step and preserves the first step on refusal", async () => {
+  const a = structuredClone(starter);
+  a.interactions.push({
+    verb: "press", targetId: "gate", choiceText: "press button", actionDescription: "Press the transport button.",
+    effect: { type: "movePlayer", to: "garden" }, onSuccess: "You arrive in the garden.",
+  });
+  const start = initialState(a);
+  const press = action("press", "gate");
+  const order = "Press the transport button and grab the kite in this room";
+  const reply = "You're in the garden. The kite is back on the dunes.";
+  const f = fixture(press, take, reply);
+  const turn = await f.run(a, start, order);
+  assert.equal(turn.state.location, "garden");
+  assert.equal(turn.state.won, false);
+  assert.deepEqual(turn.state.positions.kite, start.positions.kite);
+  assert.equal(result(f.requests[2]).stop, "blocked");
+  assert.equal(turn.reply, reply);
+  const fallback = await fixture(press, take, new Error("offline")).run(a, start, order);
+  assert.deepEqual(fallback.state, turn.state);
+  assert.match(fallback.reply, /arrive in the garden.*no longer available/i);
+  assert.doesNotMatch(fallback.reply, /interrupted/i);
+  // With the item at the destination instead, the same order works.
+  a.objects.find(o => o.id === "kite").startingLocation = "garden";
+  const arrival = initialState(a);
+  const won = await fixture(press, take, "You take the kite in the garden.").run(a, arrival, order);
+  assert.equal(won.state.won, true);
+  assert.equal(won.state.positions.kite.kind, "held");
+});
+
 const lift = action("open", "chest");
 const ruby = action("take", "ruby");
 const joined = "Open the chest and take the ruby";
