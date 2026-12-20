@@ -272,6 +272,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.16 · Game execution lifecycle](docs/build-plans/03e16-lifecycle/PLAN.md) | Specify and verify phase order across all play paths. |
 | [3E.17 · Global timing](docs/build-plans/03e17-global-timing/PLAN.md) | Give locations properties and let the author distinguish turns from steps. |
 | [3E.18 · Architecture review](docs/build-plans/03e18-architecture-review/PLAN.md) | Identify duplicate paths and clarify which fields instruct the Game Master. |
+| [3E.18a · Simpler authoring](docs/build-plans/03e18a-shared-verbs/PLAN.md) | Use shared verbs, public choices, comparison symbols and compact test cases. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -502,6 +503,12 @@ Use [Decision 032](docs/decisions/032-global-timing.md). Setup prepares the firs
 [Review scope](docs/build-plans/03e18-architecture-review/PLAN.md). Compare the authoring effort, execution rules and Game Master interface with simpler alternatives. Use the independent author trial, late edits and offline replays. Review significant changes with the project owner before implementation.
 
 **Approved naming change.** In format 21, use `gmVoice` for the adventure’s voice, `gmActionMeaning` to explain the intent of an interaction, `gmInputGuidance` for parameter instructions and `gmNarrationGuidance` for storytelling advice. These instructions can reach the model. Keep secrets in rules. Keep `gameMasterName` as the public identity, `choiceText` as the player’s choice label and `aliases` as shared vocabulary. Preserve the existing Game Master briefing, tool schema and turn behavior. Migrate every game and the starter. Reject previous formats and begin fresh runs.
+
+#### 3E.18a. Shared verbs and author tests
+
+In format 22 an author can use `put` for two hives. Match the verb and target together. “Put the bees in the straw hive” requests `{"verb":"put","item":"swarm","targetId":"straw-hive"}`. A successful `store` moves the item inside that recipient. Check where it is with `{"item":"swarm","inside":"straw-hive"}`. A separate container capability allows general storage. Use qualified references when another rule needs one of several interactions sharing a verb. See [decision 033](docs/decisions/033-shared-verbs.md).
+
+Remove `choiceText` entirely. A player can choose a clearly identified public target or item by name or number without supplying a verb ID. Ask for clarification when no unambiguous choice can be shown. Use mathematical comparison symbols in property and parameter tests. Let authors supply actions and expected outcomes in a compact local case without scripting a conversation. A compound command still has one undo boundary. Keep recorded cases for testing the actual tool exchange. Verify the old and new paths in [the plan](docs/build-plans/03e18a-shared-verbs/PLAN.md).
 
 ### Step 4. Short rescue
 
