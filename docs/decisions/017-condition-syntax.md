@@ -1,5 +1,7 @@
 # 017 · Read each condition directly
 
+[023](023-conditional-results.md) replaces the counter predicates with read-only properties in format 10.
+
 See [021](021-blockers.md) for format 8 and the current refusal and reach syntax.
 
 [019](019-endings.md) supersedes the format number only.

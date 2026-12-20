@@ -4,7 +4,7 @@ Accepted for Step 3E.8. Format 10 supersedes the success wording in [022](022-co
 
 ## Why
 
-The bell has two different jobs. It increments a counter, then reports what the player hears or sees. For the second and third rings, the tram is at the platform in both cases. Only the second ring brings it in. A room description can check `complete` on every visit, but that check alone cannot describe the arrival.
+The bell has two different jobs. It increments a counter, then reports what the player hears or sees. For the second and third rings, the tram is at the platform in both cases. Only the second ring brings it in. A room description can check `{"bell-rings.complete":true}` on every visit, but that check alone cannot describe the arrival.
 
 ## Decision
 
@@ -16,7 +16,7 @@ Use ordinary conditions over the resulting state. Only in the results of an `adv
 {
   "effect": {"type": "advance", "counter": "bell-rings"},
   "onSuccess": [
-    {"if": {"partial": "bell-rings"}, "text": "The bell rings. The tram hasn't moved."},
+    {"if": {"bell-rings.partial": true}, "text": "The bell rings. The tram hasn't moved."},
     {"if": {"justCompleted": "bell-rings"}, "text": "The tram glides up to the platform and opens its doors."},
     {"text": "The tram stays at the platform. Its doors stay open."}
   ]
@@ -24,6 +24,12 @@ Use ordinary conditions over the resulting state. Only in the results of an `adv
 ```
 
 Blocked attempts, requests for clarification and unchanged properties never earn success text. Discoveries retain their own evidence and journal semantics. A terminal action with only an ending needs no additional result. Generated actions continue through the same rule checks. Keep exact inscriptions, warnings and endings separate.
+
+## Read-only counter properties
+
+Use the same dotted spelling for state comparisons on objects and counters. A counter and an object cannot share an ID. Resolve the owner before interpreting the property name. An object's declared Boolean `complete` or `value` remains an ordinary object fact. A counter exposes exactly three computed reads. `value` tests an exact nonnegative safe integer, `partial` tests whether the count lies strictly between zero and the limit and `complete` tests whether it reached or passed the limit. A Boolean comparison with `false` replaces a negative predicate. Zero is neither partial nor complete.
+
+Keep the count as the only saved quantity. Only `advance` changes it. Do not expose private thresholds or add counter setters. Unlike a lasting property, `justCompleted` needs two states, so it remains an action-local test. This replaces the four older counter condition names from [017](017-condition-syntax.md).
 
 ## Verification
 
