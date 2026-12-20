@@ -329,12 +329,6 @@ The box accepts one particular object. The engine moves it out of inventory befo
       "effect": {
         "type": "store",
         "item": "token",
-        "implicit": [
-          "pay",
-          "pay now",
-          "pay the fare",
-          "pay my fare"
-        ],
         "missing": "You have no fare to put in the slot.",
         "rejected": "The signal box only has a round slot.",
         "success": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."

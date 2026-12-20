@@ -61,7 +61,7 @@ const server = await createServer({
               cookieSuffix: openai ? "_openai" : meter ? "_tools" : undefined,
               // Loopback play already has a persistent dollar meter and server cap.
               guestCallLimit: meter ? 400 : undefined,
-              maxCalls: meter ? 400 : 80,
+              maxCalls: meter ? 400 : 0,
               master: (reserve, history, diagnose) =>
                 meter
                   ? callable({
@@ -75,7 +75,7 @@ const server = await createServer({
                       history,
                       retryInterpretation: true,
                     })
-                  : rehearsalMaster(recordedMaster, reserve, history),
+                  : rehearsalMaster(recordedMaster, history),
             });
             const result = req.url === "/api/game" ? await handler(request) : await health.fetch(request);
             let body = Buffer.from(await result.arrayBuffer());

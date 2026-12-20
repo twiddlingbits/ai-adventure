@@ -229,7 +229,6 @@ async function submit(settings: Settings, key: string, command: Command) {
         gm.converse &&
         ((input, perform) =>
           gm.converse!({ ...input, briefing: { ...input.briefing, playerName: player } }, perform)),
-      interpret: gm.interpret && ((input) => gm.interpret!({ ...input, briefing: { ...input.briefing, playerName: player } })),
       narrate:
         gm.narrate &&
         ((input) => gm.narrate!({ ...input, briefing: { ...input.briefing, playerName: player } })),

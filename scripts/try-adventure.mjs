@@ -1,11 +1,13 @@
 // Local disposable play. Read JSON as data. No model, server or saved sessions.
-import { readFile } from "node:fs/promises";
-import { briefing, scene, play, scriptedGM } from "../engine/index.ts";
+import { readFile, writeFile } from "node:fs/promises";
+import { briefing, scene } from "../engine/index.ts";
 import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../backend/ai/briefing.ts";
-import { advance, fresh, restart, rewind } from "../backend/run.ts";
+import { recent, replay } from "./replay.mjs";
+import { createHash } from "node:crypto";
+import { stat } from "node:fs/promises";
 
 const [file, ...moves] = process.argv.slice(2);
-const usage = 'Usage: node scripts/try-adventure.mjs adventure.json [--check-live] [--trace] "take kite" "slide bolt" south';
+const usage = "Usage: node scripts/try-adventure.mjs adventure.json [--case file.json] [--check-live] [--trace] [--next | --append reply.json --out next-case.json]";
 
 function parseDraft(source) {
   try {
@@ -27,9 +29,7 @@ function checkOpening(story, run, nextMove, step, trace) {
     text: nextMove === undefined ? "look" : nextMove.trim(),
     briefing: { ...briefing(story, run.state), playerName: run.playerName },
   };
-  const history = run.history.slice(-3).map(({ input, reply, event }) => ({
-    input, reply, ...(event?.drops && { drops: event.drops }),
-  }));
+  const history = recent(run);
   const location = input.briefing.scene.location;
   const when = nextMove === undefined ? (step === 1 ? "at the opening" : `after step ${step - 1}`) : `before step ${step}`;
   let prompt;
@@ -51,57 +51,83 @@ function checkOpening(story, run, nextMove, step, trace) {
   }
 }
 
-let walkthroughStep;
+async function readJson(path, limit) {
+  if ((await stat(path)).size > limit) throw Error("File exceeds " + limit + " bytes");
+  return parseDraft((await readFile(path, "utf8")).replace(/^\uFEFF/, ""));
+}
+
+async function rehearse(story, draft, appendPath, outputPath) {
+  const { pending, step, number } = await replay(story, draft, { rehearse: true });
+  if (!pending) {
+    if (appendPath) throw Error("Case is already complete");
+    console.log(JSON.stringify({ complete: true }));
+    return;
+  }
+  // Bind replies to this local edit, including prior actions that have rolled out of history.
+  const key = createHash("sha256").update(JSON.stringify([story, draft, step, number, pending])).digest("hex");
+  if (!appendPath) {
+    console.log(JSON.stringify({ key, step, number, request: pending }));
+    return;
+  }
+  const answer = await readJson(appendPath, 16384);
+  if (answer?.key !== key || !answer.reply) throw Error("Stale or missing reply. Run --next again.");
+  (draft.turns[step - 1].replies ??= []).push(answer.reply);
+  draft.revision = (draft.revision ?? 0) + 1;
+  const next = await replay(story, draft, { rehearse: true });
+  const data = JSON.stringify(draft, null, 2) + "\n";
+  if (Buffer.byteLength(data) > 1_000_000) throw Error("Case too large");
+  await writeFile(outputPath, data, {flag: "wx"});
+  console.log(JSON.stringify({ complete: !next.pending }));
+}
+
 try {
   if (!file) throw Error(usage);
-  const flags = new Set();
-  while (moves[0]?.startsWith("--")) {
+  const options = new Map();
+  while (moves.length) {
     const flag = moves.shift();
-    if (flag === "--") break;
-    if (flag !== "--trace" && flag !== "--check-live") throw Error(usage);
-    flags.add(flag);
+    if (options.has(flag)) throw Error(usage);
+    if (["--case", "--append", "--out"].includes(flag) && moves[0] && !moves[0].startsWith("--")) options.set(flag, moves.shift());
+    else if (["--trace", "--check-live", "--next"].includes(flag)) options.set(flag, true);
+    else throw Error(usage);
   }
-  const trace = flags.has("--trace");
-  const checkLive = flags.has("--check-live");
-  const story = parseDraft((await readFile(file, "utf8")).replace(/^\uFEFF/, ""));
-  let run = fresh(story, "Tester");
-  let firstBlocked;
-  for (let index = 0; index <= moves.length; index++) {
-    const text = moves[index];
-    walkthroughStep = undefined;
-    if (checkLive) checkOpening(story, run, text, index + 1, trace);
-    if (index === 0) console.log(story.title, "·", scene(story, run.state).description);
-    if (text === undefined) break;
-    walkthroughStep = index + 1;
-    const key = text.trim().toLowerCase();
-    const action = ["undo", "restore", "restart"].includes(key) ? key : "submit";
-    const command = {
-      action,
-      text,
-      revision: run.revision,
-      runId: run.runId,
-      requestId: crypto.randomUUID(),
+  if (options.has("--append") !== options.has("--out")) throw Error(usage);
+  const trace = options.has("--trace");
+  const checkLive = options.has("--check-live");
+  const story = await readJson(file, 4_000_000);
+  const draft = options.has("--case") ? await readJson(options.get("--case"), 1_000_000) : { version: 1, turns: [] };
+  if (options.has("--next") || options.has("--append")) {
+    if (!options.has("--case") || trace || checkLive || (options.has("--next") && options.has("--append"))) throw Error(usage);
+    await rehearse(story, draft, options.get("--append"), options.get("--out"));
+  } else {
+    let firstBlocked;
+    let output = 0;
+    const print = line => {
+      output += line.length;
+      if (output > 4_000_000) throw Error("Output too large. Shorten the case or omit --trace.");
+      console.log(line);
     };
-    console.log("›", text);
-    if (action !== "submit") {
-      const next = action === "restart" ? restart(story, run, command) : rewind(story, run, command);
-      if (!next) throw Error("No point available for " + key);
-      run = next;
-      console.log(scene(story, run.state).description);
-      continue;
-    }
-    if (run.state.won || run.state.lost) throw Error("The game already ended before " + text);
-    const turn = await play(story, run.state, text, scriptedGM);
-    run = advance(story, run, command, turn);
-    console.log(turn.reply);
-    if (trace && turn.event) console.log(JSON.stringify({ step: walkthroughStep, ...turn.event }));
-    if (["blocked", "clarify"].includes(turn.event?.outcome)) firstBlocked ??= walkthroughStep;
+    const { run } = await replay(story, draft, {
+      before(run, text, step) {
+        if (checkLive) checkOpening(story, run, text, step, trace);
+        if (step === 1) print(story.title + " · " + scene(story, run.state).description);
+      },
+      after({ step, turn, result, report }) {
+        print("› " + (turn.text ?? turn.control) + " [wording not checked]");
+        print(result.reply);
+        if (trace) {
+          print(JSON.stringify({ step, ...result.event, sizes: report.sizes }));
+          print(JSON.stringify({ modelRequests: report.requests, recordedReplies: turn.replies ?? [],
+            stop: report.stop ?? report.results.at(-1)?.stop, diagnostics: report.diagnostics }));
+        }
+        if (["blocked", "clarify"].includes(result.event?.outcome)) firstBlocked ??= step;
+      },
+    });
+    if (trace && !run.state.won && firstBlocked !== undefined)
+      print("The walkthrough did not win. First blocked or unclear step " + firstBlocked + ".");
+    if (checkLive) print("Live opening checks passed for " + (draft.turns.length + 1) + " states.");
+    print(JSON.stringify(scene(story, run.state), null, 2));
   }
-  if (trace && !run.state.won && firstBlocked !== undefined)
-    console.log(`The walkthrough did not win. First blocked or unclear step ${firstBlocked}.`);
-  if (checkLive) console.log(`Live opening checks passed for ${moves.length + 1} states.`);
-  console.log(JSON.stringify(scene(story, run.state), null, 2));
 } catch (error) {
-  console.error(walkthroughStep === undefined ? error.message : `Walkthrough step ${walkthroughStep} failed. ${error.message}`);
+  console.error(error.message);
   process.exitCode = 1;
 }

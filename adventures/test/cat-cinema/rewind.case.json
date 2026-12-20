@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"examine poster","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"examine","target":"poster"}}},{"text":"A gold laurel curls around a single red dot. THE CHASE. One screening only at 00:15."}]},
+    {"text":"journal"},
+    {"control":"undo"},
+    {"text":"journal"},
+    {"text":"up"},
+    {"text":"enter 0015","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unlock","target":"keypad","answer":"0015"}}},{"text":"The lock accepts the code."}]},
+    {"control":"undo"},
+    {"text":"start projector","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"start","target":"projector"}}},{"text":"Four empty digit windows. The projector stays off."}],"expect":{"state":{"won":false}}}
+  ]
+}

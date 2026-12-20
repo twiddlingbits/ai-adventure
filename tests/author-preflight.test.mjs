@@ -21,10 +21,17 @@ function runDraft(source, ...moves) {
   const file = join(directory, "adventure.json");
   try {
     writeFileSync(file, typeof source === "string" ? source : JSON.stringify(source));
-    const result = spawnSync(process.execPath, ["scripts/try-adventure.mjs", file, ...moves], { encoding: "utf8" });
+    const args = moves.filter(m => typeof m === "string");
+    const turns = moves.filter(m => typeof m === "object");
+    if (turns.length) {
+      writeFileSync(join(directory,"case.json"),JSON.stringify({version:1,turns}));
+      args.push("--case", join(directory,"case.json"));
+    }
+    const result = spawnSync(process.execPath, ["scripts/try-adventure.mjs", file, ...args], { encoding: "utf8" });
     if (result.error) throw result.error;
     return result;
   } finally {
+    if (moves.some(m => typeof m === "object")) unlinkSync(join(directory,"case.json"));
     unlinkSync(file);
     rmdirSync(directory);
   }
@@ -45,7 +52,9 @@ test("local preflight diagnoses initial and mid-walk live opening overflow witho
 
   const later = structuredClone(starter);
   later.locations[1].details = sizedDetails();
-  const reached = runDraft(later, "--trace", "--check-live", "slide bolt", "south", "look");
+  const reached = runDraft(later, "--trace", "--check-live", {text:"slide bolt", replies:[
+    {call:{name:"attempt_action",arguments:{verb:"open",target:"gate"}}},{text:"The bolt slides back."}]},
+    {text:"south"},{text:"look"});
   assert.equal(reached.status, 1);
   assert.match(reached.stderr, /Live opening in "Garden" before step 3 needs (\d+) characters.*limit 9000/);
   assert.match(reached.stderr, /Shorten the location description or reduce the details/);
@@ -56,7 +65,8 @@ test("local preflight diagnoses initial and mid-walk live opening overflow witho
 
 test("trace uses the actual next command and current history, then look at the last state", () => {
   const initial = initialState(starter);
-  const result = runDraft(starter, "--check-live", "--trace", "  wait for the wind  ");
+  const result = runDraft(starter, "--check-live", "--trace", {text:"  wait for the wind  ", replies:[
+    {call:{name:"attempt_action",arguments:{verb:"wait"}}},{text:"You wait a moment."}]});
   assert.equal(result.status, 0, result.stderr);
   const checks = traceLines(result.stdout).filter(({ liveOpening }) => liveOpening).map(({ liveOpening }) => liveOpening);
   assert.equal(checks.length, 2);
@@ -153,13 +163,14 @@ test("JSON syntax and draft validation fail cleanly while a blocked walkthrough 
 
   const broken = structuredClone(shed);
   broken.interactions = broken.interactions.filter(({ id }) => id !== "open");
-  const walk = runDraft(broken, "--trace", "take ruby", "west");
+  const walk = runDraft(broken, "--trace", {text:"take chest", replies:[
+    {call:{name:"attempt_action",arguments:{verb:"take",target:"chest"}}},{text:"The chest is fixed."}]}, {text:"west"});
   assert.equal(walk.status, 0, walk.stderr);
   assert.match(walk.stdout, /"won": false/);
   assert.match(walk.stdout, /First blocked or unclear step 1/);
   assert.equal(traceLines(walk.stdout)[0].step, 1);
 
-  const invalidMove = runDraft(starter, "--trace", "undo");
+  const invalidMove = runDraft(starter, "--trace", {control:"undo"});
   assert.equal(invalidMove.status, 1);
   assert.match(invalidMove.stderr, /^Walkthrough step 1 failed\. No point available/);
 });

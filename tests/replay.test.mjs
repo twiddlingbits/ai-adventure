@@ -1,0 +1,175 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { replay, recordedMaster } from "../scripts/replay.mjs";
+import { play, scene } from "../engine/index.ts";
+import { replay as evaluationSetup } from "../scripts/eval-replay.mjs";
+import kite from "../authoring/templates/starter.json" with { type: "json" };
+import win from "../authoring/templates/win.case.json" with { type: "json" };
+import bees from "../adventures/test/telling-the-bees/adventure.json" with { type: "json" };
+import shed from "../adventures/test/the-customs-shed/adventure.json" with { type: "json" };
+
+const story = name => JSON.parse(readFileSync("adventures/test/telling-the-bees/" + name + ".case.json", "utf8"));
+const call = (verb, target, item) => ({
+  call: { name: "attempt_action", arguments: { verb, target, ...(item && { item }) } },
+});
+const say = text => ({ text });
+const control = (control, slot) => ({ control, slot });
+const file = (...turns) => ({ version: 1, turns });
+const submit = (text, ...replies) => ({ text, replies });
+
+test("the two solutions and emptying the wrong hive reach home on both adapters", async () => {
+  for (const provider of ["openai", "gemini"]) {
+    for (const route of ["smoke", "balm", "wrongHive"]) {
+      const { run } = await replay(bees, { ...story(route), provider });
+      assert.equal(run.state.won, true);
+    }
+  }
+});
+
+test("the badger gap is hidden, discovered and forgotten on undo", async () => {
+  const { turns } = story("wrongHive");
+  const ask = hidden => ({ ...submit("Which way?", say("Look around.")), expect: hidden ? { hidden: ["gap"] } : { offered: ["gap"] } });
+  const examine = turns[5];
+  const journal = hidden => ({ text: "journal", expect: hidden ? { absent: ["badger gap"] } : { visible: ["badger gap"] } });
+  const path = file(...turns.slice(0, 5), ask(true), journal(true), examine, ask(false), journal(false),
+    control("undo"), ask(true), journal(true));
+  await replay(bees, path, { after({ run, turn, result, report }) {
+    if (turn.text !== "Which way?") return;
+    const area = scene(bees, run.state);
+    const player = JSON.stringify([area.description, area.exits, result.reply]);
+    const model = JSON.stringify(report.requests);
+    for (const view of [player, model]) {
+      if (turn.expect.offered) assert.match(view, /badger gap|gap under the hedge/i);
+      else assert.doesNotMatch(view, /badger gap|gap under the hedge/i);
+    }
+  } });
+});
+
+test("an invalid later call cannot silently become an evaluation's expected state", async () => {
+  await assert.rejects(evaluationSetup(shed, [["open and take",
+    { kind: "action", verb: "open", target: "chest" },
+    { kind: "action", verb: "take", target: "ghost" },
+  ]]), /invalid/i);
+});
+
+test("a clarification ends with an engine question and 2 uses the separate narration request", async () => {
+  const turns = story("wrongHive").turns.slice(0, 11);
+  const options = [call("house", "hive", "swarm"), call("house-box", "box", "swarm")].map(r => r.call.arguments);
+  const question = submit("Put the bees in the hive", {
+    call: { name: "game_control", arguments: { kind: "clarify", options } },
+  });
+  question.expect = { stop: "control", visible: ["1.", "2."] };
+  const answer = submit("2", { narration: { outcome: "succeeded", line: "They settle in the painted box." } });
+  answer.expect = { state: { positions: { swarm: { kind: "inside", container: "box" } } }, visible: ["painted box"] };
+  for (const provider of ["openai", "gemini"]) {
+    await replay(bees, { ...file(...turns, question, answer), provider });
+    await assert.rejects(replay(bees, { ...file(...turns, question, submit("2", say("Done"))), provider }), /structured narration/);
+  }
+});
+
+test("no skipped or malformed reply can be masked by a recovered first action", async () => {
+  const partial = submit("Open it and take whatever is inside", call("open", "chest"));
+  await assert.rejects(replay(shed, file(partial)), /Missing reply 2/);
+  const next = await replay(shed, file(partial), { rehearse: true });
+  assert.deepEqual(next, await replay(shed, file(partial), { rehearse: true }));
+  assert.equal(next.number, 2);
+  assert.ok(next.pending.tools[0].parameters.properties.target.enum.includes("ruby"));
+  assert.equal(next.run, undefined);
+  const invalid = submit(partial.text, ...partial.replies, call("take", "diamond"));
+  await assert.rejects(replay(shed, file(invalid)), /Unexpected.*Offered targets:.*ruby/);
+  const good = submit(partial.text, ...partial.replies, call("take", "ruby"), say("You take the ruby."));
+  good.expect = { hidden: ["ruby"], actions: ["open", "take"], state: { positions: { ruby: { kind: "held" } } } };
+  const { run } = await replay(shed, file(good, control("undo")));
+  assert.deepEqual(run.state, (await replay(shed, file())).run.state);
+  await assert.rejects(replay(shed, file(submit("look", say("Yes"), say("Again")))), /Unused reply/);
+  await assert.rejects(replay(shed, file({ ...good, expect: { outcome: "blocked" } })), /expected "blocked"/);
+});
+
+test("recovery controls use the real undo point, autosave, saved slot and fresh start", async () => {
+  for (const recovery of ["undo", "restore"]) {
+    const { run } = await replay(kite, file(...win.turns, control(recovery)));
+    assert.equal(run.state.won, false);
+    assert.equal(run.state.location, "dunes");
+    assert.equal(run.state.positions.kite.kind, "held");
+  }
+  const { run } = await replay(kite, file(win.turns[0], control("save","first"), control("restart"), control("restore","first")));
+  assert.equal(run.state.positions.kite.kind, "held");
+  assert.equal((await replay(kite, file(...win.turns, control("restart")))).run.state.positions.kite.kind, "initial");
+});
+
+test("R4 distinguishes an unsent narration request from a legitimate five-step win", async () => {
+  const padded = JSON.parse(readFileSync("docs/build-plans/03e1-classic-readiness/claude-review/limits/bees-padded.json", "utf8"));
+  const { run } = await replay(bees, file(...story("wrongHive").turns.slice(0, 7)));
+  const replies = [call("smoke", "swarm"), call("take", "swarm"), call("unbolt", "gate"),
+    call("move", "west"), call("house", "hive", "swarm"), say("The bees go home into the straw.")];
+  for (const locations of [bees.locations, padded.locations]) {
+    const report = {};
+    const result = await play({ ...bees, locations }, run.state,
+      "Smoke the bees, shake them into the basket, unbolt the gate, carry them home through it and tip them into the old straw hive.",
+      recordedMaster(replies, { report }));
+    assert.equal(report.sizes.length, 6);
+    assert.deepEqual(report.actions, ["smoke", "take", "unbolt", "move", "house"]);
+    assert.equal(result.state.positions.swarm.container, "hive");
+    if (locations === padded.locations) {
+      assert.ok(report.sizes.at(-1) > 60000);
+      assert.equal(report.requests.length, 5);
+      assert.notEqual(result.reply, replies.at(-1).text);
+    } else {
+      assert.equal(report.requests.length, 6);
+      assert.equal(result.reply, replies.at(-1).text);
+    }
+  }
+});
+
+test("the provider budget stops a turn after two reads and three actions", async () => {
+  const read = subject => ({ call: { name: "inspect", arguments: { subject } } });
+  const turn = submit("Check the shed, collect and examine the jewel",
+    read("scene"), read("inventory"), call("open", "chest"), call("take", "ruby"), call("examine", "ruby"),
+    say("The jewel is a ruby."));
+  await replay(shed, file({ ...turn, expect: { stop: "limit" } }));
+});
+
+test("an expected invalid ID has no turn of its own and a later error preserves one undo", async () => {
+  const wrong = call("take", "ghost");
+  const attempt = { ...submit("Try it", wrong), expect: { diagnostic: "not_offered", state: { won: false } } };
+  const { run } = await replay(shed, file(attempt));
+  assert.equal(run.history.length, 0);
+  const late = { ...attempt, replies: [call("open", "chest"), wrong] };
+  const recovered = await replay(shed, file(late, control("undo")));
+  assert.deepEqual(recovered.run.state, run.state);
+  await assert.rejects(replay(shed, file({ ...attempt, expect: {} })), /not_offered/);
+});
+
+test("assistant output excludes expectations, replay rejects stale replies and never rewrites a case", t => {
+  const dir = mkdtempSync(join(tmpdir(), "replay-"));
+  t.after(() => rmSync(dir, {recursive:true,force:true}));
+  const draft = join(dir,"case.json"), reply = join(dir,"reply.json"), next = join(dir,"next.json");
+  const invoke = (path,...args) => execFileSync(process.execPath,
+    ["scripts/try-adventure.mjs", "authoring/templates/starter.json", "--case", path, ...args],
+    {encoding:"utf8",stdio:"pipe"});
+  const source = file({text:"take the kite",expect:{absent:["PRIVATE_EXPECTATION"]}});
+  writeFileSync(draft,JSON.stringify(source));
+  const request = invoke(draft,"--next");
+  assert.doesNotMatch(request,/PRIVATE_EXPECTATION/);
+  const key = JSON.parse(request).key;
+  writeFileSync(reply,JSON.stringify({key,reply:call("take","kite")}));
+  const args = ["--append",reply,"--out",next];
+  assert.equal(JSON.parse(invoke(draft,...args)).complete,false);
+  assert.throws(() => invoke(next,...args),/Stale/);
+  assert.throws(() => invoke(draft,...args),/EEXIST/);
+  writeFileSync(draft,JSON.stringify({...source,revision:2}));
+  assert.throws(() => invoke(draft,...args),/Stale/);
+  writeFileSync(draft,JSON.stringify(file({ ...submit("Hello",say("Welcome.")), expect:{visible:["PRIVATE_EXPECTATION"]} })));
+  assert.throws(() => invoke(draft,"--next"),error => !error.stderr.includes("PRIVATE_EXPECTATION") && error.stderr.includes("Rehearsal stopped"));
+});
+
+test("the English interpreter is absent from the engine and case runner", async () => {
+  assert.equal("scriptedGM" in await import("../engine/index.ts"), false);
+  assert.doesNotMatch(readFileSync("engine/gm/contract.ts","utf8"),/\binterpret\??\s*\(/);
+  await assert.rejects(play(shed, (await replay(shed,file())).run.state, "open chest", {}));
+});

@@ -28,13 +28,13 @@ export function rehearsalNext(history) {
   const index = rehearsalIndex(history);
   return index < 0 ? null : rehearsalCase.turns[index]?.text ?? null;
 }
-export function rehearsalMaster(recordedMaster, reserve, history) {
+export function rehearsalMaster(recordedMaster, history) {
   const index = rehearsalIndex(history);
   const next = rehearsalCase.turns[index];
   return {
     async converse(input, perform) {
       if (!next) return 'This rehearsal has left its recorded path. Start again to replay it. Wording was not checked.';
-      return recordedMaster(next.replies, {reserve, history}).converse(input, perform);
+      return recordedMaster(next.replies, {history}).converse(input, perform);
     },
   };
 }

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "text": "slide bolt",
+      "replies": [
+        {
+          "call": {
+            "name": "attempt_action",
+            "arguments": {
+              "verb": "open",
+              "target": "gate"
+            }
+          }
+        },
+        {
+          "text": "The gate opens."
+        }
+      ],
+      "expect": {
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "text": "south",
+      "expect": {
+        "state": {
+          "won": false
+        }
+      }
+    }
+  ]
+}

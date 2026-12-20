@@ -87,7 +87,7 @@
       "meaning": "Offer food to the dog. Take the food first if necessary. Use the only food if unambiguous. Ask which if more than one.",
       "requires": [],
       "effect": {
-        "type": "store", "item": "meat", "implicit": ["feed dog", "feed the dog"],
+        "type": "store", "item": "meat",
         "missing": "You have no food in hand.", "rejected": "The dog sniffs the offering and turns away.",
         "success": "The dog eats one serving, wags its tail and releases the north turnstile."
       }
@@ -106,7 +106,7 @@
       "meaning": "Send an object at the troll by throwing or rolling it. Both require moving the object. Preserve the chosen method.",
       "requires": [],
       "effect": {
-        "type": "store", "item": "boulder", "source": "reachable", "landing": { "lost": true }, "implicit": [],
+        "type": "store", "item": "boulder", "source": "reachable", "landing": { "lost": true },
         "missing": "You need the boulder within reach.", "rejected": "That cannot reach its mark.",
         "success": "The boulder strikes the troll. Both tumble into the river. The way north is clear."
       }

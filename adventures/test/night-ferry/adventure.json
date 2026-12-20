@@ -192,13 +192,6 @@
           "pear",
           "bun"
         ],
-        "implicit": [
-          "offer snack",
-          "offer a snack",
-          "give snack",
-          "give a snack",
-          "pay ferryman"
-        ],
         "missing": "You have no snack in hand.",
         "rejected": "The ferryman considers it, then shakes his head.",
         "success": "The ferryman accepts the snack with a solemn nod and unhooks the chain."

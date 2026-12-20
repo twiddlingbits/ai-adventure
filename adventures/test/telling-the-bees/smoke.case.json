@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"examine almanac","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"examine","target":"almanac"}}},{"text":"Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand: When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else."}]},
+    {"text":"take key","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"take","target":"key"}}},{"text":"You take the door key."}]},
+    {"text":"take smoker","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"take","target":"smoker"}}},{"text":"You take the bee smoker."}]},
+    {"text":"light smoker","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"light","target":"smoker"}}},{"text":"You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."}]},
+    {"text":"south"},
+    {"text":"take basket","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"take","target":"basket"}}},{"text":"You take the catching basket."}]},
+    {"text":"examine straw hive","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"examine","target":"hive"}}},{"text":"A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye. Where they cross the east hedge, low down, the hawthorn has been pushed apart: a gap a badger made and Tam never mended. There is a badger gap low in the east hedge of the bee yard. The stragglers leave that way."}]},
+    {"text":"gap","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"move","target":"gap"}}},{"text":"Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard. The gate is bolted. The bolt is on this side, stiff with rust. Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle. The cluster seethes, and its roar rises when you step close."}]},
+    {"text":"smoke swarm","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"smoke","target":"swarm"}}},{"text":"Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."}]},
+    {"text":"take swarm","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"take","target":"swarm"}}},{"text":"You take the swarm."}]},
+    {"text":"unbolt gate","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unbolt","target":"gate"}}},{"text":"The bolt grinds back through its rust. The gate swings open toward the bee yard."}]},
+    {"text":"west"},
+    {"text":"house the bees","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"house","target":"hive","item":"swarm"}}},{"text":"You tip the basket against the straw doorway. The bees pour in like dark water going home."}]},
+    {"text":"knock","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"knock","target":"hive"}}},{"text":"Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next."}]},
+    {"text":"knock","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"knock","target":"hive"}}},{"text":"Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next."}]},
+    {"text":"knock","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"knock","target":"hive"}}},{"text":"Iron raps on the hive stand once. The hive goes utterly silent. They are waiting."}]},
+    {"text":"tell the bees","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"tell","target":"hive"}}},{"text":"You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed."}],"expect":{"state":{"won":true}}}
+  ]
+}

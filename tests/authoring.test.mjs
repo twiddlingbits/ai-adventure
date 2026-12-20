@@ -11,27 +11,15 @@ const snippets = (file) =>
   );
 
 const starter = "authoring/templates/starter.json";
-function draft(...moves) {
-  return execFileSync(process.execPath, ["scripts/try-adventure.mjs", starter, ...moves], {
-    encoding: "utf8",
-  });
+function draft(route) {
+  return execFileSync(process.execPath, ["scripts/try-adventure.mjs", starter,
+    "--case", "authoring/templates/" + route + ".case.json"], { encoding: "utf8" });
 }
 
 test("the three guide routes win, leave a way back and recover", () => {
-  assert.match(draft("take kite", "slide bolt", "south"), /"won": true/);
-  assert.match(draft("slide bolt", "south"), /"won": false/);
-  assert.match(draft("slide bolt", "south", "north", "take kite", "south"), /"won": true/);
-});
-
-test("the draft player uses real undo and recovery even after winning", () => {
-  const win = ["take kite", "slide bolt", "south"];
-  for (const control of ["undo", "restore"]) {
-    const after = draft(...win, control);
-    assert.match(after, /"location": "Dunes"/);
-    assert.match(after, /"won": false/);
-    assert.match(after, /"Kite"/);
-  }
-  assert.match(draft(...win, "restart"), /"inventory": \[\]/);
+  assert.match(draft("win"), /"won": true/);
+  assert.match(draft("visit"), /"won": false/);
+  assert.match(draft("return"), /"won": true/);
 });
 
 test("guide examples parse as JSON and starter excerpts reflect the actual file", () => {
@@ -148,17 +136,16 @@ test("the published tram playtest replays offline with the recorded Terra calls"
 
 test("the independent cinema draft supports a direct win, a wrong code, a retry and undo", () => {
   const root = "adventures/test/cat-cinema/";
-  const routes = JSON.parse(readFileSync(root + "commands.json", "utf8"));
-  const run = moves => execFileSync(process.execPath,
-    ["scripts/try-adventure.mjs", root + "adventure.json", "--trace", ...moves], { encoding: "utf8" });
-  const direct = run(routes.direct);
+  const run = name => execFileSync(process.execPath,
+    ["scripts/try-adventure.mjs", root + "adventure.json", "--trace", "--case", root + name + ".case.json"], { encoding: "utf8" });
+  const direct = run("direct");
   assert.match(direct, /"won": true/);
   assert.match(direct, /SHOWTIME \(HHMM\)/);
-  const recovery = run(routes.recover);
+  const recovery = run("recover");
   assert.match(recovery, /"won": true/);
   assert.match(recovery, /Four empty digit windows/);
   assert.match(recovery, /already unlocked/);
-  const rewind = run(routes.rewind);
+  const rewind = run("rewind");
   assert.match(rewind, /"won": false/);
   assert.match(rewind, /"action":"start","outcome":"blocked"/);
   const book = JSON.parse(readFileSync(root + "adventure.json", "utf8"));

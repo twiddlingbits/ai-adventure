@@ -93,7 +93,7 @@ The opening briefing can include up to three recent exchanges. It drops the olde
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
 - **A request can contain several actions.** Live play has room for up to five tool calls before the final reply. At most two of those calls can be read-only lookups. A model retry also uses a slot. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
-- **Offline testing** uses a limited interpreter and factual replies. It rejects orders longer than five steps as a whole. Try dependent actions live too.
+- **Offline testing** supplies recorded calls and replies. The engine refreshes the available actions after each call. Use live play to judge how the Game Master interprets the order.
 
 ## How the file fits together
 
@@ -141,7 +141,7 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
 }
 ```
 
-The words in `meaning` help the Game Master recognize the intention. The actual change comes from `effect`. The aliases help with wording and offline tests. A player using the live Game Master can say it another way. Try a wrong target too. “Slide the kite” must never open the gate.
+The words in `meaning` help the Game Master recognize the intention. The actual change comes from `effect`. Optional aliases suggest other natural wording. A player using the live Game Master can say it another way. Try a wrong target too. “Slide the kite” must never open the gate.
 
 ### 4. Let the world react
 

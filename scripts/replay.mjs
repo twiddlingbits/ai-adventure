@@ -1,0 +1,204 @@
+// Disposable author checks. Nothing here loads credentials or creates a provider transport.
+import { isDeepStrictEqual } from "node:util";
+import { callable } from "../backend/ai/callable.ts";
+import { defaultModel } from "../backend/ai/openai.ts";
+import { advance, fresh, restart, rewind, save } from "../backend/run.ts";
+import { play, scene } from "../engine/index.ts";
+
+function fields(value, allowed, path) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error(path + " must be an object");
+  for (const key of Object.keys(value))
+    if (!allowed.includes(key)) throw Error(path + ": unknown field " + key);
+}
+
+function providerReply(reply, number, json, openai) {
+  const where = "reply " + number;
+  fields(reply, ["call", "text", "narration"], where);
+  if (Object.keys(reply).length !== 1 || json !== ("narration" in reply))
+    throw Error(where + (json ? " needs structured narration" : " needs one call or text"));
+  if (json) {
+    fields(reply.narration, ["outcome", "line"], where + ".narration");
+    if (typeof reply.narration.line !== "string" || typeof reply.narration.outcome !== "string")
+      throw Error(where + " needs narration.outcome and narration.line");
+  } else if ("call" in reply) {
+    fields(reply.call, ["name", "arguments"], where + ".call");
+    const args = reply.call.arguments;
+    if (typeof reply.call.name !== "string" || !args || typeof args !== "object" || Array.isArray(args))
+      throw Error(where + " needs call.name and call.arguments");
+  } else if (typeof reply.text !== "string" || !reply.text.trim()) throw Error(where + " needs text");
+  const text = json ? JSON.stringify(reply.narration) : reply.text;
+  const call = reply.call;
+  const id = "call_" + number;
+  if (openai) {
+    const part = call
+      ? { type: "function_call", call_id: id, name: call.name, arguments: JSON.stringify(call.arguments) }
+      : { type: "message", role: "assistant", content: [{ type: "output_text", text }] };
+    return Response.json({ status: "completed", model: "recorded", output: [part] });
+  }
+  const part = call ? { functionCall: { id, name: call.name, args: call.arguments } } : { text };
+  return Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }] });
+}
+
+export function recordedMaster(replies, {
+  history = [], provider = "openai", report = {}, playerName,
+} = {}) {
+  if (!Array.isArray(replies) || replies.length > 6) throw Error("Expected up to six replies per turn");
+  if (!["openai", "gemini"].includes(provider)) throw Error("Unknown case provider");
+  const openai = provider === "openai";
+  Object.assign(report, { requests: [], sizes: [], results: [], diagnostics: [], actions: [] });
+  const gm = callable({
+    model: openai ? defaultModel : undefined, history, reserve: async () => {},
+    onRequestSize: size => report.sizes.push(size),
+    trace: action => report.actions.push(action),
+    diagnose: detail => report.diagnostics.push(detail),
+    onFallback: () => { report.fallback = true; },
+    direct: async body => {
+      const request = JSON.parse(body);
+      // The adapter can withdraw tools after a read uses the last action slot.
+      const output = openai ? request.input.at(-1) : request.contents.at(-1).parts[0];
+      if (output.type === "function_call_output") report.stop = JSON.parse(output.output).stop;
+      if (output.functionResponse) report.stop = output.functionResponse.response.stop;
+      const number = report.requests.push(request);
+      if (report.sizes.length < number) report.sizes.push(body.length); // Shortcut narration.
+      const reply = replies[number - 1];
+      if (reply === undefined) {
+        report.pending = request;
+        throw Error("Missing recorded reply");
+      }
+      const json = openai ? !!request.text : request.generationConfig.responseMimeType === "application/json";
+      try {
+        return providerReply(reply, number, json, openai);
+      } catch (error) {
+        report.invalid = error.message;
+        throw error;
+      }
+    },
+  });
+  const named = input => playerName ? { ...input, briefing: { ...input.briefing, playerName } } : input;
+  return {
+    ...gm,
+    narrate: input => gm.narrate(named(input)),
+    converse: (input, perform) => gm.converse(named(input), operation => {
+      const evidence = perform(operation);
+      report.results.push(evidence);
+      return evidence;
+    }),
+  };
+}
+
+function compare(expected, actual, path) {
+  if (expected && typeof expected === "object" && !Array.isArray(expected)) {
+    if (!actual || typeof actual !== "object") throw Error(path + " missing");
+    for (const [key, child] of Object.entries(expected)) {
+      if (!Object.hasOwn(actual, key)) throw Error(path + "." + key + " missing");
+      compare(child, actual[key], path + "." + key);
+    }
+  } else if (!isDeepStrictEqual(expected, actual)) {
+    throw Error(path + ": expected " + JSON.stringify(expected) + ", got " + JSON.stringify(actual));
+  }
+}
+
+function offered(request) {
+  const tools = request?.tools ?? [];
+  const declarations = tools[0]?.functionDeclarations ?? tools;
+  const parameters = declarations.find(tool => tool.name === "attempt_action")?.parameters;
+  return parameters?.properties.target?.enum ?? [];
+}
+
+function verify(expect, run, result, report) {
+  fields(expect, ["outcome", "stop", "state", "actions", "visible", "absent", "offered", "hidden", "diagnostic"], "expect");
+  const { visible, absent, offered: shown, hidden, diagnostic, ...checks } = expect;
+  const failure = report.diagnostics.find(d => d.stage !== "ruling");
+  const problem = report.sizes.length > report.requests.length ? "request_size"
+    : failure?.reason ?? (report.fallback ? "fallback" : undefined);
+  if (problem || diagnostic !== undefined) {
+    if (!diagnostic || !expect.state || !Object.keys(expect.state).length) throw Error("Unexpected " + problem);
+    compare(diagnostic, problem, "diagnostic");
+  }
+  compare(checks, {
+    state: run.state, actions: report.actions, outcome: result.event?.outcome ?? "control",
+    stop: report.stop ?? report.results.at(-1)?.stop ?? null,
+  }, "expect");
+  const targets = offered(report.requests[0]);
+  for (const [label, list, value, wanted] of [
+    ["visible", visible, result.reply, true], ["absent", absent, result.reply, false],
+    ["offered", shown, targets, true], ["hidden", hidden, targets, false],
+  ]) {
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || !list.length || list.some(s => typeof s !== "string" || !s))
+      throw Error(label + " requires a nonempty string list");
+    if (value === targets && !report.requests.length) throw Error("No model request to check for offered IDs");
+    for (const needle of list) if (value.includes(needle) !== wanted)
+      throw Error("Expected " + label + " " + JSON.stringify(needle));
+  }
+}
+
+export function recent(run) {
+  return run.history.slice(-3).map(({ input, reply, event }) => ({
+    input, reply, ...(event?.drops && { drops: event.drops }),
+  }));
+}
+
+export async function replay(story, file, { before, after, rehearse = false } = {}) {
+  fields(file, ["version", "revision", "provider", "turns"], "case");
+  if (file.version !== 1 || !Array.isArray(file.turns) || file.turns.length > 200)
+    throw Error("Expected case version 1 and an array of up to 200 turns");
+  if (!Number.isSafeInteger(file.revision ?? 0) || (file.revision ?? 0) < 0) throw Error("Invalid case revision");
+  let run = fresh(story, "Tester");
+  for (const [index, turn] of file.turns.entries()) {
+    const step = index + 1;
+    const report = {};
+    before?.(run, turn?.text, step);
+    try {
+      fields(turn, ["text", "replies", "expect", "control", "slot"], "turn");
+      const { text, control, slot, replies = [], expect = {} } = turn;
+      if (control !== undefined && !["undo", "restart", "save", "restore"].includes(control))
+        throw Error("Unknown control");
+      if (control ? text !== undefined : typeof text !== "string" || !text.trim() || text.length > 1000)
+        throw Error("Supply player text or one recovery control");
+      if ((control === "save" || slot !== undefined) &&
+          (!["save", "restore"].includes(control) || typeof slot !== "string" || !slot.trim()))
+        throw Error("Use a named slot for save or restore");
+      const command = { action: control ?? "submit", text, saveName: slot, revision: run.revision,
+        runId: run.runId, requestId: "test-" + step };
+      const gm = recordedMaster(replies, { history: recent(run), playerName: run.playerName, provider: file.provider, report });
+      let result;
+      if (control) {
+        const change = control === "restart" ? restart : control === "save" ? save : rewind;
+        const next = change(story, run, command);
+        if (!next) throw Error("No point available for " + control);
+        run = next;
+        result = { reply: scene(story, run.state).description };
+      } else {
+        if (run.state.lost || run.state.won) throw Error("Game ended before this turn");
+        let failure;
+        try { result = await play(story, run.state, text, gm); } catch (error) { failure = error; }
+        // The production loop can recover from a bad response after a successful action.
+        // Never let that fallback make a broken or unfinished recording pass.
+        if (report.invalid) throw Error(report.invalid);
+        if (report.pending) {
+          if (rehearse) return { pending: report.pending, step, number: report.requests.length };
+          throw Error("Missing reply " + report.requests.length);
+        }
+        if (failure) {
+          const rejected = report.diagnostics.find(d => d.stage === "arguments" && d.recovery === "rejected");
+          if (!rejected || rejected.reason !== expect?.diagnostic || report.results.length) throw failure;
+          // Rejection returns no turn and leaves history, revision and undo untouched.
+          result = { reply: "" };
+        } else run = advance(story, run, command, result);
+      }
+      if (replies.length > report.requests.length) throw Error("Unused reply " + (report.requests.length + 1));
+      verify(expect, run, result, report);
+      after?.({ step, turn, result, report, run });
+    } catch (error) {
+      if (rehearse) throw Error("Rehearsal stopped at step " + step + ". Run the author check separately.");
+      const request = report.requests?.at(-1);
+      const detail = report.diagnostics?.find(d => d.stage !== "ruling");
+      const context = request ? " Request " + report.requests.length + ". Offered targets: " +
+        (offered(request).join(", ") || "none") + (detail ? ". " + detail.reason : "") : "";
+      throw Error("Walkthrough step " + step + " failed. " + error.message + context, { cause: error });
+    }
+  }
+  before?.(run, undefined, file.turns.length + 1);
+  return { run };
+}

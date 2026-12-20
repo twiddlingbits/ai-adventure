@@ -105,7 +105,7 @@ function render() {
   rehearsal.hidden = game.mode !== "local" || !!scene.won || !!scene.lost;
   if (!rehearsal.hidden) {
     rehearsal.textContent = game.rehearsalNext
-      ? `Next recorded line: ${game.rehearsalNext}. Sending plays this line; edits are not interpreted.`
+      ? "Recorded walkthrough. Press Enter or Send to play the next line."
       : "This rehearsal has left its recorded path. Start again to replay it.";
   }
   $("#service").textContent =
@@ -114,8 +114,8 @@ function render() {
     "TURN " + String(game.offset + game.transcript.length).padStart(2, "0");
   historyIndex = game.transcript.length;
   draft = "";
-  if (game.mode === "local" && game.rehearsalNext)
-    input.value = game.rehearsalNext;
+  input.readOnly = game.mode === "local";
+  if (input.readOnly) input.value = game.rehearsalNext ?? "";
   if (transcript.getAttribute("data-run") !== game.runId) {
     document.title = game.title + " · AI Adventure";
     const title = game.title.split(" ");
@@ -327,8 +327,6 @@ async function dispatch(request: Request) {
     if (request.action === "submit" || request.action === "restart")
       input.value = "";
     render();
-    if (data.mode === "local" && data.rehearsalNext && request.action === "submit")
-      input.value = data.rehearsalNext;
   } catch {
     pending = request;
     retryArea.hidden = false;
@@ -427,6 +425,7 @@ function request(
 inviteCode.addEventListener("input", () => inviteCode.setCustomValidity(""));
 input.addEventListener("keydown", (event) => {
   if (
+    input.readOnly ||
     !game ||
     event.isComposing ||
     !["ArrowUp", "ArrowDown"].includes(event.key)

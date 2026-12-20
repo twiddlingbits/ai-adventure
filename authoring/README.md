@@ -58,37 +58,36 @@ Ask “Who are you?” and “Can you hand me the treasure?” A named narrator 
 
 A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like. Saving a draft does not list it on the website.
 
-## Play the draft locally
+## Test the draft locally
 
-An assistant with access to the project and Node 24 can run these commands from the repository root. You can also run them yourself. Each command starts a fresh, disposable game. The local interpreter recognizes a limited vocabulary. These tests use no account, hosting or live model.
+Ask your assistant to create a separate case file with the player’s words, the tool calls and replies it wants to try, and the outcome each turn should produce. It can replay the same case whenever you change a rule. The runner needs Node 24 and local access to this project. These checks use no account, hosting or live model.
 
-```sh
-node scripts/try-adventure.mjs authoring/templates/starter.json "take kite" "slide bolt" south
-node scripts/try-adventure.mjs authoring/templates/starter.json "slide bolt" south
-node scripts/try-adventure.mjs authoring/templates/starter.json "slide bolt" south north "take kite" south
-```
-
-The first run should end with `"won": true`. The second should end in the garden with `"won": false` and a route north. The third should win after the return trip. All three commands can exit successfully, so check the final scene.
-
-Substitute your draft's path and moves. Use the file path alone to check that the draft loads. To see the action, outcome and changes for moves that produce a game event, put `--trace` immediately after the path.
+Start with [a winning case](templates/win.case.json). The first turn says “take kite” and supplies the pickup call. The engine checks that the kite is within reach and can be carried. Try changing the target to the gate while keeping the expected success. The runner should flag the mismatch.
 
 ```sh
-node scripts/try-adventure.mjs authoring/templates/starter.json --trace "slide bolt" "slide bolt"
+node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring/templates/win.case.json
+node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring/templates/visit.case.json
+node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring/templates/return.case.json
 ```
 
-To check how much room the Game Master needs for the scene, add `--check-live`. This runs locally without contacting a model. With `--trace`, you’ll see how many characters each briefing uses and whether a long inventory needed shortening.
+The first case wins. The second reaches the garden without the kite. The third returns for it and wins. Each command starts fresh. Run just the adventure path to check that the file loads.
 
-```sh
-node scripts/try-adventure.mjs authoring/templates/starter.json --check-live --trace "slide bolt" "slide bolt"
-```
+**What does “wording not checked” mean?** The test supplies the decision. A script can pair “take gate” with a call to take the kite and still pass. Use the live Game Master separately to find out whether it understands the player’s words. Ask a new player whether the puzzle feels fair.
 
-Look for `succeeded` after the first slide and `blocked` after the second. The gate should stay open. Both results appear in the `outcome` field.
+Add `--trace` to inspect each request, the recorded replies and the result. A trace can reveal answers. Add `--check-live` for a local estimate of whether the opening briefing fits. A long sequence may still exceed the request limit later in the turn.
 
-The `meaningful` flag tells you whether the move counts as progress. Reading a label that’s already visible can return `meaningful: false`. Learning a new clue for the journal counts as progress.
+A turn can also be a control. Use `{"control":"undo"}` to rewind one decision, `{"control":"restore"}` for the latest safe point or `{"control":"restart"}` for a fresh game. Give `save` and `restore` the same `slot` name to try a named save.
 
-To test recovery, append `undo` to rewind one decision at a time, up to 20. Try inspecting a clue, checking `journal`, undoing the discovery and checking the journal again.
+### Let your assistant try the Game Master's role
 
-Use `restore` to return to the most recent safe point, or the start if there isn’t one. The game can mark a safe point just before danger, an item loss or a win. Use `restart` for a fresh game. Named saves are available on the website.
+Start a separate case with `{"version":1,"turns":[{"text":"Open the gate and go south."}]}`. An assistant with local tools can run the following steps. The runner stays offline, although the assistant's own service may charge for its work.
+
+1. Run `node scripts/try-adventure.mjs authoring/templates/starter.json --case case.json --next`. Give the acting Game Master only the returned `request`. Keep the answer key and assertions separate.
+2. Save the returned key and one model reply in `reply.json`. For example, use `{"key":"…","reply":{"call":{"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}}}`. Replace the ellipsis with the actual key.
+3. Replace `--next` with `--append reply.json --out next-case.json`. The runner writes a new case without displaying the answer key. Choose a fresh output path for each step. Repeat with that file. The new request shows whether the move south is possible.
+4. Finish with a text reply such as `{"text":"You slide the bolt and step into the garden."}` only if both actions succeeded. A numbered choice may instead ask for `{"narration":{"outcome":"succeeded","line":"…"}}`. When the runner reports completion, replay without `--next` to read the player transcript.
+
+Advance `revision` by one when manually editing or rewinding a case. The append command advances it automatically. A fresh assistant that has never seen your draft makes a better test of the briefing. Repeat the same words with the intended live model before judging the dialogue.
 
 ## Decide what to revise
 

@@ -30,10 +30,10 @@ test('recorded position checks outcomes, not a count or player wording', () => {
   assert.equal(rehearsalIndex([{input:'a typo',reply}]), 1);
   assert.equal(rehearsalIndex([{input:'same length',reply:'Something else happened.'}]), -1);
 });
-test('recorded route survives typo, retry, stale tabs, undo and reset', async () => {
-  const handler = gameHandler({origin, mode:'local', maxCalls:80, store:memoryStore(),
+test('recorded route with zero model budget survives typo, retry, stale tabs, undo and reset', async () => {
+  const handler = gameHandler({origin, mode:'local', maxCalls:0, store:memoryStore(),
     adventures:privateStories.filter(s => s.id === 'the-last-tram'),
-    master:(reserve,history) => rehearsalMaster(recordedMaster,reserve,history)});
+    master:(reserve,history) => rehearsalMaster(recordedMaster,history)});
   const a=client(handler), b=client(handler);
   const start=await a.send({action:'start',storyId:'the-last-tram'});
   const other=await b.send({action:'start',storyId:'the-last-tram'});

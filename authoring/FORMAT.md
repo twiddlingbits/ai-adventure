@@ -22,7 +22,7 @@ Use the [complete starter](templates/starter.json) as a skeleton. Delete unused 
 | Route | `id`, `to` (location ID), `label`, `aliases` | `if`, `requires` |
 | Object | `id`, `name`, one starting location (`startingLocation` or `inside`), `aliases`, `examination` | `portable`, `container`, `initialDescription`, `status`, `inventory`, `switch`, `take`, `light`, `touch`, `supply`, `seat`, `possibility`, `cue`, `discovery`, `guidance` |
 | Counter | `id`, positive integer `limit` | None |
-| Interaction | `id`, `label`, `target` (object ID), `meaning`, `aliases`, `requires`, `effect` | `remote`, `guidance`, `cost` |
+| Interaction | `id`, `label`, `target` (object ID), `meaning`, `requires`, `effect` | `aliases`, `remote`, `guidance`, `cost` |
 
 Use lists for locations, objects, counters, interactions, routes, aliases, requirements and hints.
 
@@ -52,7 +52,7 @@ Some fields are accepted for other ways of running the game. You can leave them 
 | Field | Where it works |
 | --- | --- |
 | Location, object or interaction `guidance` | The separate narration step can use it. Ordinary live tool replies omit it. |
-| Object `possibility` | The offline question handler can use the first matching detail when there is no current status. It is absent from the ordinary live briefing. |
+| Object `possibility` | Reserved for a direct engine question. The live Game Master cannot see it in the ordinary briefing. Use a visible detail for information a player needs. |
 | Top-level `banter` | A separate narration mode can use `{"voice":"Dry and distant","prefix":"A distant voice calls back"}` for a spoken aside. Ordinary live conversation uses `voice` and the optional `gameMasterName`. |
 
 ### Name actions and place objects
@@ -116,7 +116,7 @@ For a one-time alarm, a switch effect can include `"firstUse":{"text":"An alarm 
 
 Use one level of storage. The container stays in its location. An item that starts inside cannot itself receive stored items. A transfer that can accept several items cannot include one that may be hidden in a container. Give such items separate interactions so the available choices never give away a secret.
 
-For offline tests use separate commands such as `open chest`, `take ruby`, then `west`. The offline interpreter chooses its actions from the opening scene. In live play the Game Master sees the updated options after opening, so it can handle “open the chest and take the ruby” in a single turn.
+In one turn, try opening the chest, taking the ruby and leaving. The first result should add the ruby to the available targets. Before that, its ID must stay hidden.
 
 ## What changes the world
 
@@ -157,9 +157,9 @@ A route can have both checks. Its `if` controls visibility first. Each entry in 
 
 A list of conditions requires every entry to hold. Add `"not": true` to invert a condition. For example, `{"switched":"gate","not":true}` describes the closed gate. Use `held` for possession, `near` for a reachable object (including a held item or accessible contents), `inside` with `container` for storage, and `partial` or `complete` for a counter. Partial means greater than zero and below the limit. Complete means at the limit. Use `{"inside":"cell","container":"radio"}` for storage and `{"held":"cell"}` for the same item in hand. The first matching entry in `objectives.when` replaces the starting goal.
 
-**Offline vocabulary.** Use lowercase aliases. Include complete phrases for risky actions like `file report` or `send warning`. An exact multiword action alias takes priority over a generic transfer. The offline interpreter also recognizes many short verbs with a named target. Test false friends like “file taxes” and “press the wrong button”. For a radio with several controls, keep “press the transmit key” distinct from “press the power switch”. A list of every part of the radio as aliases of the radio cannot tell those parts apart. If two actions share a verb, prefer distinct full phrases for the offline checks. Test natural paraphrases separately with the live Game Master.
+**Action vocabulary.** Give an interaction a concise meaning. Add natural aliases only if they help a player refer to it. A case uses its ID. Test competing interpretations with the live model.
 
-Each interaction has a target, a short label, aliases, a meaning and a list of prerequisites called `requires`. A failed check returns its `otherwise` text and any separate `event`. A portable object's `take` list uses the same conditions. Put the full explanation for a failed take in `otherwise`. Only interactions report a separate `event`. An interaction normally appears only within reach. Use `remote` for a refusal when the target is out of reach. It can make the verb recognizable elsewhere without allowing the effect. For example, `"remote":"There’s no fare box here."` explains a failed attempt. Keep the verb itself free of secrets.
+Each interaction has a target, a short label, optional aliases, a meaning and a list of prerequisites called `requires`. A failed check returns its `otherwise` text and any separate `event`. A portable object's `take` list uses the same conditions. Put the full explanation for a failed take in `otherwise`. Only interactions report a separate `event`. An interaction normally appears only within reach. Use `remote` for a refusal when the target is out of reach. It can make the verb recognizable elsewhere without allowing the effect. For example, `"remote":"There’s no fare box here."` explains a failed attempt. Keep the verb itself free of secrets.
 
 Use `known` when a rule requires evidence. An object ID checks whether the player learned its `discovery` by examining it. Prefix an interaction ID with `action:` to check its `discover` result. For example, an archivist might need both `{"known":"log"}` and `{"known":"action:listen"}`. Reading the log twice cannot take the place of listening to the recording. Try the evidence in either order and rewind the second discovery. For the tram's incidental cue, `{"known":"box","not":true}` means the inscription is still unread.
 
@@ -167,7 +167,7 @@ Use `known` when a rule requires evidence. An object ID checks whether the playe
 | --- | --- |
 | `switch` | Give the target an initial boolean `switch`. Supply the new `value` and a `success` observation. A protected switch can require a `sequence` of 1–32 `short` or `long` beats plus `wrong` and `unclear` feedback. Test a changed order and an extra beat separately. |
 | `discover` | Use `observation` for essential evidence with optional `guidance`, or `literal` for exact text. Choose one. Test discovery, repetition and rewind. |
-| `store` | Name a portable `item` or a list of up to three distinct portable item IDs. Supply `missing`, `rejected` and `success` text. Always include `implicit`. List exact offline phrases that can leave the item unnamed, or use `[]` for none. Explain any default item in `meaning` for live play. Containers cannot be nested. If you offer multiple items, none may start inside or be storable in an object with a `container` policy. |
+| `store` | Name a portable `item` or a list of up to three distinct portable item IDs. Supply `missing`, `rejected` and `success` text. |
 | `remove` | Name an item initially inside this target or accepted by a matching storage interaction. Supply a `success` observation. Use this for a distinct action such as ejecting a cell. Ordinary pickup already works inside a lit, open, accessible container. |
 | `advance` | Name a counter with a positive limit. Supply the `event` before its count, plus `progress` and `complete` observations. Set `repeat` to `stop`, or use `continue` with an `after` observation for later successes. |
 | `finish` | Provide an `ending` and optional positive integer `points`. To win on arrival instead, give the destination location a `finish` with `if` conditions and an `ending`. |
@@ -183,7 +183,6 @@ A transfer gives the item to the interaction's target. The target can be a dog, 
 ```json
 {
   "type": "store", "item": ["scraps", "ration"],
-  "implicit": ["feed dog", "feed the dog"],
   "missing": "You have no food in hand.",
   "rejected": "The dog turns up its nose.",
   "success": "The dog eats one portion and waves you through."
@@ -192,7 +191,7 @@ A transfer gives the item to the interaction's target. The target can be a dog, 
 
 An explicit offer needs that item. If the player names no item, the engine can use the only matching item in hand. With both foods in hand, an unspecified offer prompts a choice. For an interaction named `feed`, require `{"stored":"feed","not":true}` to prevent a second payment.
 
-An alias identifies the action. A phrase in the effect’s `implicit` list lets the offline interpreter supply the item from the player’s bag or ask which one. In the ferry, try `pay ferryman` with a pear in hand. The shorter alias `pay` on its own lacks that permission.
+For a specific offer, send the interaction ID as `verb`, the recipient as `target` and the chosen object as `item`. Check a missing item, the wrong item and an ambiguous offer separately.
 
 By default the player must hold the item. For a single item, `"source": "reachable"` permits one continuous motion, such as lifting a pebble and tossing it into a bucket. Supply both item and target in the action. The normal pickup checks still apply. An encounter, running supply cost or side quest tied to the pickup can require a separate take. For any other independent risk or decision, leave out `source` and explain the obstacle in `missing`. A refused transfer leaves the object where it was.
 
@@ -204,7 +203,7 @@ If the token was the only fare and there is no way home, use this effect.
 
 ```json
 {
-  "type":"store", "item":"token", "implicit":[],
+  "type":"store", "item":"token",
   "missing":"You need the token.", "rejected":"Keep that.",
   "success":"Your token disappears into the gorge.",
   "landing":{"lost":true,"defeat":{
@@ -272,7 +271,7 @@ Here is the complete interaction from *One Night at the Cat Cinema*. The fixed o
 }
 ```
 
-In the booth, try `enter 15`, then `enter 0015`, then repeat the correct code. Expect a reminder about the four windows, a green light and an already-unlocked reply. The alias `enter` lets the offline player supply just the digits after the verb. The lock accepts a correct guess even if the player skipped the poster. Require a discovery separately only when finding that evidence matters to the story.
+In the booth, test `enter 15`, then `enter 0015`, then repeat the correct code. Expect a reminder about the four windows, a green light and an already-unlocked reply. In a test call, pass the digits exactly as entered in `answer`.
 
 ## Three small effects
 
@@ -282,13 +281,13 @@ Each example replaces the `effect` field of an interaction. The surrounding inte
 
 ```json
 {
-  "type":"store", "item":"cell", "implicit":[],
+  "type":"store", "item":"cell",
   "missing":"The cell is not in hand.", "rejected":"The slot takes a single cell.",
   "success":"The cell clicks into the radio."
 }
 ```
 
-**Count pulls.** Add `{"id":"pulls","limit":2}` to `counters`. Test zero, one, two and three pulls. For an interaction with alias `pull` on a chain, try `pull chain twice` for the count and final result. Start over and try `pull chain and pull chain` for two steps, including the intermediate observation. The offline interpreter expects the target for this verb. Avoid a required clue that appears only at the intermediate count. Gate a route with `"if":[{"complete":"pulls"}]`.
+**Count pulls.** Add `{"id":"pulls","limit":2}` to `counters`. Check zero, one, two and three pulls. Compare a single call with `count: 2` to two successive pulls. Check that one undo reverses the entire turn.
 
 ```json
 {

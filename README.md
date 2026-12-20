@@ -4,7 +4,7 @@ AI Adventure reimagines classic text adventures and tabletop role-playing for th
 
 **Current status** · Classic is playable locally through [Step 3E.1](docs/build-plans/03e1-classic-readiness/RESULTS.md). [Step 3E.2](docs/build-plans/03e2-classic-simplification/PLAN.md) is planned before Adaptive. Newcomer playtesting is pending. [Callable tools](docs/decisions/009-live-tools.md) are the sole live path. Terra is the live default. Nothing has been publicly released.
 
-The offline picker offers *The Hollow That Answers*, *The Last Tram*, *The Toll Bridge*, *The Customs Shed* and *The Night Ferry*. Live play adds *The Kite Line*. A seventh adventure, [One Night at the Cat Cinema](adventures/test/cat-cinema/adventure.json), tests the author guide through the local runner and evaluations.
+The offline preview rehearses a recorded Tram case. Live play uses the selected Game Master. [The starter cases](authoring/templates/) and [Telling the Bees](adventures/test/telling-the-bees/) exercise the local author runner without a provider.
 
 ## Find your way around
 
@@ -33,7 +33,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local game](http://127.0.0.1:5173/) on the same machine. Choose a story and try `look`. The offline Game Master recognizes a limited set of phrases. Try `help` or `inventory`. Use `exits` and `goals` for orientation, `journal` to recall discoveries and `hint` to ask for help one level at a time. A full solution requires explicit confirmation.
+Open [the local rehearsal](http://127.0.0.1:5173/) for developer browser checks. Use `node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring/templates/win.case.json` for a deterministic walkthrough. See [local testing](authoring/README.md#test-the-draft-locally). Free-form English play requires explicit live selection.
 
 Try several actions together, such as `take the lamp and light it`. An ordinary fuel warning lets you continue. An obstacle, darkness or an interrupting warning gives you the next decision. In danger, `retreat` tries the way you came in. Change focus with `back to main quest` or `resume side quest` without moving. Use `undo` up to 20 times to revisit choices. A whole order takes one undo. `save` opens a dialog for up to five named saves per adventure and guest, each up to 32 characters. `restore` offers your bookmarks, the starting point and the available safe autosave. `restart` keeps named saves for this story version. `quit` returns home with your game intact.
 

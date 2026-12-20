@@ -158,7 +158,14 @@ function feedback({ briefing, remaining, result, read, stop }: Evidence) {
   return { ...facts, read, warningsShownAfterReply: warnings, briefing: callableBriefing(briefing), remaining, stop };
 }
 
-type Settings = Options & { diagnose?: Diagnose; direct: Direct; compact?: boolean; trace?: (name: string) => void };
+type Settings = Options & {
+  diagnose?: Diagnose;
+  direct: Direct;
+  compact?: boolean;
+  trace?: (name: string) => void;
+  // Include requests rejected before transport without exposing their contents.
+  onRequestSize?: (characters: number) => void;
+};
 
 export function callable(settings: Settings): GameMaster {
   // A numbered selection may still need the Game Master to tell its outcome.
@@ -186,6 +193,7 @@ export function callable(settings: Settings): GameMaster {
           ...(!final && { tools: [{ functionDeclarations: tools }] }),
           generationConfig: { maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: "LOW" } },
         });
+        settings.onRequestSize?.(body.length);
         if (body.length > 60_000) invalid();
         if (Date.now() >= deadline) throw new TurnError("model_timeout");
         await settings.reserve();

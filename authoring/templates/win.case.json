@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "text": "take kite",
+      "replies": [
+        {
+          "call": {
+            "name": "attempt_action",
+            "arguments": {
+              "verb": "take",
+              "target": "kite"
+            }
+          }
+        },
+        {
+          "text": "You gather up the kite."
+        }
+      ],
+      "expect": {
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "text": "slide bolt",
+      "replies": [
+        {
+          "call": {
+            "name": "attempt_action",
+            "arguments": {
+              "verb": "open",
+              "target": "gate"
+            }
+          }
+        },
+        {
+          "text": "The gate opens."
+        }
+      ],
+      "expect": {
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "text": "south",
+      "replies": [
+        {
+          "narration": {
+            "outcome": "succeeded",
+            "line": "You bring the kite safely into the garden."
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": true
+        }
+      }
+    }
+  ]
+}

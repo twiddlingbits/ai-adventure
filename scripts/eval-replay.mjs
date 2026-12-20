@@ -7,7 +7,17 @@ export async function replay(adventure, path, state = initialState(adventure)) {
   const history = [];
   let event;
   for (const [input, ...steps] of path) {
-    const turn = await play(adventure, state, input, steps.length ? operations(...steps) : {});
+    // A live turn preserves earlier actions if a later call is invalid. Never
+    // adopt that partial state as the reference answer for an evaluation.
+    let rejected;
+    const master = operations(...steps);
+    const turn = await play(adventure, state, input, steps.length ? {
+      converse: (request, perform) => master.converse(request, step => {
+        try { return perform(step); }
+        catch (error) { rejected = error; throw error; }
+      }),
+    } : {});
+    if (rejected) throw rejected;
     state = turn.state;
     event = turn.event;
     history.push({ input, reply: turn.reply, drops: event?.drops });
