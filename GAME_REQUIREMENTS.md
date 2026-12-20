@@ -338,7 +338,9 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 #### 3E.3. Revise a puzzle without breaking its story
 
-[Build plan](docs/build-plans/03e3-authoring/PLAN.md) · [Decision 015](docs/decisions/015-authoring-rules.md)
+[Build plan](docs/build-plans/03e3-authoring/PLAN.md) · [Results](docs/build-plans/03e3-authoring/RESULTS.md) · [Decision 015](docs/decisions/015-authoring-rules.md)
+
+**Status.** Implemented locally through `3b36b5b`. Author trials, live placement comparisons and independent reviews are complete. Fresh human playtests remain before Step 4.
 
 **Goal.** Let a creator ask for a change in English and have an assistant locate the rules, clues, descriptions, goals, hints and tests that may need revision. Give the assistant a read-only local report of structural references and nearby material for editorial review. It must distinguish exact links from possible implications. Tests prove which behavior changed. A short file or a clean validation result alone proves neither playability nor consistency.
 
