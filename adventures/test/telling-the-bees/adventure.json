@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -102,12 +102,10 @@
         {
           "if": [
             {
-              "stored": "house",
-              "not": true
+              "notStored": "house"
             },
             {
-              "stored": "house-box",
-              "not": true
+              "notStored": "house-box"
             }
           ],
           "text": "Neither hive makes a sound."
@@ -115,8 +113,7 @@
         {
           "if": [
             {
-              "known": "hive",
-              "not": true
+              "notKnown": "hive"
             }
           ],
           "text": "A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another."
@@ -124,8 +121,7 @@
         {
           "if": [
             {
-              "is": "gate.open",
-              "not": true
+              "gate.open": false
             }
           ],
           "text": "In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach."
@@ -133,7 +129,7 @@
         {
           "if": [
             {
-              "is": "gate.open"
+              "gate.open": true
             }
           ],
           "text": "In the east wall the orchard gate stands open."
@@ -165,7 +161,7 @@
             {
               "if": [
                 {
-                  "is": "gate.open"
+                  "gate.open": true
                 }
               ],
               "otherwise": "The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."
@@ -187,8 +183,7 @@
             {
               "if": [
                 {
-                  "carrying": "swarm",
-                  "not": true
+                  "notCarrying": "swarm"
                 }
               ],
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
@@ -210,8 +205,7 @@
         {
           "if": [
             {
-              "is": "gate.open",
-              "not": true
+              "gate.open": false
             }
           ],
           "text": "The gate is bolted. The bolt is on this side, stiff with rust."
@@ -219,7 +213,7 @@
         {
           "if": [
             {
-              "is": "gate.open"
+              "gate.open": true
             }
           ],
           "text": "The gate stands open."
@@ -241,7 +235,7 @@
             {
               "if": [
                 {
-                  "is": "gate.open"
+                  "gate.open": true
                 }
               ],
               "otherwise": "The gate is bolted shut."
@@ -262,8 +256,7 @@
             {
               "if": [
                 {
-                  "carrying": "swarm",
-                  "not": true
+                  "notCarrying": "swarm"
                 }
               ],
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
@@ -334,7 +327,7 @@
         {
           "if": [
             {
-              "is": "smoker.lit"
+              "smoker.lit": true
             }
           ],
           "text": "A thread of cool white smoke curls from the spout."
@@ -347,7 +340,7 @@
         {
           "if": [
             {
-              "is": "smoker.lit"
+              "smoker.lit": true
             }
           ],
           "text": "lit"
@@ -431,8 +424,7 @@
         {
           "if": [
             {
-              "is": "gate.open",
-              "not": true
+              "gate.open": false
             }
           ],
           "text": "Through them you can see the bolt on the orchard side, a full arm and a half away."
@@ -484,8 +476,7 @@
         {
           "if": [
             {
-              "is": "swarm.calm",
-              "not": true
+              "swarm.calm": false
             }
           ],
           "text": "The cluster seethes, and its roar rises when you step close."
@@ -496,16 +487,13 @@
               "carrying": "basket"
             },
             {
-              "carrying": "swarm",
-              "not": true
+              "notCarrying": "swarm"
             },
             {
-              "stored": "house",
-              "not": true
+              "notStored": "house"
             },
             {
-              "stored": "house-box",
-              "not": true
+              "notStored": "house-box"
             }
           ],
           "text": "The swarm is calm enough to gather into the catching basket."
@@ -518,7 +506,7 @@
         {
           "if": [
             {
-              "is": "swarm.calm"
+              "swarm.calm": true
             }
           ],
           "otherwise": "The cluster roars and bristles as you reach up. Ten thousand opinions, all of them no. They want settling first."
@@ -571,8 +559,7 @@
         {
           "if": [
             {
-              "is": "smoker.lit",
-              "not": true
+              "smoker.lit": false
             }
           ],
           "otherwise": "The smoker is already lit."
@@ -608,8 +595,7 @@
         {
           "if": [
             {
-              "is": "swarm.calm",
-              "not": true
+              "swarm.calm": false
             }
           ],
           "otherwise": "They are quiet already. More smoke would only insult them."
@@ -625,7 +611,7 @@
         {
           "if": [
             {
-              "is": "smoker.lit"
+              "smoker.lit": true
             }
           ],
           "otherwise": "You squeeze the bellows and nothing comes out. The smoker is cold."
@@ -655,8 +641,7 @@
         {
           "if": [
             {
-              "is": "swarm.calm",
-              "not": true
+              "swarm.calm": false
             }
           ],
           "otherwise": "They are quiet already."
@@ -701,8 +686,7 @@
         {
           "if": [
             {
-              "is": "gate.open",
-              "not": true
+              "gate.open": false
             }
           ],
           "otherwise": "The gate is already unbolted."
@@ -865,8 +849,7 @@
       "location": "orchard",
       "if": [
         {
-          "is": "swarm.calm",
-          "not": true
+          "swarm.calm": false
         }
       ],
       "nudge": "Bees in a temper will not be handled. What does a beekeeper reach for first?",
@@ -909,12 +892,10 @@
       "location": "yard",
       "if": [
         {
-          "known": "hive",
-          "not": true
+          "notKnown": "hive"
         },
         {
-          "is": "gate.open",
-          "not": true
+          "gate.open": false
         }
       ],
       "nudge": "Watch the stragglers. They are getting through somehow.",

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -14,7 +14,7 @@
       {
         "if": [
           {
-            "is": "keypad.unlocked"
+            "keypad.unlocked": true
           }
         ],
         "text": "Start the projector"
@@ -48,8 +48,7 @@
         {
           "if": [
             {
-              "is": "keypad.unlocked",
-              "not": true
+              "keypad.unlocked": false
             }
           ],
           "text": "A red padlock glows on the keypad."
@@ -57,7 +56,7 @@
         {
           "if": [
             {
-              "is": "keypad.unlocked"
+              "keypad.unlocked": true
             }
           ],
           "text": "The padlock is dark. The start button glows."
@@ -134,8 +133,7 @@
         {
           "if": [
             {
-              "is": "keypad.unlocked",
-              "not": true
+              "keypad.unlocked": false
             }
           ],
           "otherwise": "The keypad is already unlocked."
@@ -170,7 +168,7 @@
         {
           "if": [
             {
-              "is": "keypad.unlocked"
+              "keypad.unlocked": true
             }
           ],
           "otherwise": "The button clicks uselessly. A red padlock flashes on the keypad."

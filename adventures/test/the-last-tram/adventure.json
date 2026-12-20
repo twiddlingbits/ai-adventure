@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -71,8 +71,7 @@
           "stored": "insert"
         },
         {
-          "known": "box",
-          "not": true
+          "notKnown": "box"
         }
       ],
       "attempt": "board",
@@ -100,8 +99,7 @@
       "location": "platform",
       "if": [
         {
-          "stored": "insert",
-          "not": true
+          "notStored": "insert"
         }
       ],
       "attempt": "ring",
@@ -145,8 +143,7 @@
         {
           "if": [
             {
-              "complete": "calls",
-              "not": true
+              "notComplete": "calls"
             }
           ],
           "text": "Outside, the last tram sits across a ravine."
@@ -187,8 +184,7 @@
         {
           "if": [
             {
-              "complete": "calls",
-              "not": true
+              "notComplete": "calls"
             }
           ],
           "text": "The last tram sits across the gorge."
@@ -210,8 +206,7 @@
               "stored": "insert"
             },
             {
-              "complete": "calls",
-              "not": true
+              "notComplete": "calls"
             }
           ],
           "text": "The signal box has accepted the fare and the bell is ready."
@@ -335,8 +330,7 @@
             "partial": "calls"
           },
           {
-            "known": "box",
-            "not": true
+            "notKnown": "box"
           }
         ],
         "text": "A glint catches your eye on the tiny lettering beneath the slot."
@@ -365,8 +359,7 @@
         {
           "if": [
             {
-              "complete": "calls",
-              "not": true
+              "notComplete": "calls"
             }
           ],
           "text": "The tram is stationary on the far side of the gorge."
@@ -395,8 +388,7 @@
         {
           "if": [
             {
-              "stored": "insert",
-              "not": true
+              "notStored": "insert"
             }
           ],
           "otherwise": "The signal box already holds your fare."

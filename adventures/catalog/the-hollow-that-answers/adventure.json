@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -45,12 +45,10 @@
           "near": "lamp"
         },
         {
-          "is": "lamp.on",
-          "not": true
+          "lamp.on": false
         },
         {
-          "is": "slab.open",
-          "not": true
+          "slab.open": false
         }
       ],
       "nudge": "What could bring a little of the hut’s daylight underground?",
@@ -69,16 +67,13 @@
           "near": "notebook"
         },
         {
-          "known": "action:backlight",
-          "not": true
+          "notKnown": "action:backlight"
         },
         {
-          "known": "action:call",
-          "not": true
+          "notKnown": "action:call"
         },
         {
-          "is": "slab.open",
-          "not": true
+          "slab.open": false
         }
       ],
       "nudge": "Some of the surveyor’s marks are easier to see from the other side.",
@@ -91,16 +86,13 @@
       "location": "ledge",
       "if": [
         {
-          "known": "action:call",
-          "not": true
+          "notKnown": "action:call"
         },
         {
-          "known": "action:backlight",
-          "not": true
+          "notKnown": "action:backlight"
         },
         {
-          "is": "slab.open",
-          "not": true
+          "slab.open": false
         }
       ],
       "nudge": "Listen to what happens to the drip after it lands.",
@@ -113,8 +105,7 @@
       "location": "ledge",
       "if": [
         {
-          "is": "slab.open",
-          "not": true
+          "slab.open": false
         }
       ],
       "nudge": "You can carry a pattern without putting it in your bag.",
@@ -128,19 +119,16 @@
       "attempt": "perform",
       "if": [
         {
-          "is": "slab.open",
-          "not": true
+          "slab.open": false
         },
         {
           "near": "slab"
         },
         {
-          "known": "action:backlight",
-          "not": true
+          "notKnown": "action:backlight"
         },
         {
-          "known": "action:call",
-          "not": true
+          "notKnown": "action:call"
         }
       ],
       "nudge": "Before you can answer the hollow, you might need to hear it speak.",
@@ -154,8 +142,7 @@
       "attempt": "perform",
       "if": [
         {
-          "is": "slab.open",
-          "not": true
+          "slab.open": false
         },
         {
           "near": "slab"
@@ -174,8 +161,7 @@
           "carrying": "stone"
         },
         {
-          "is": "lever.pulled",
-          "not": true
+          "lever.pulled": false
         }
       ],
       "nudge": "Look for a quicker way home than the route you took in.",
@@ -199,8 +185,7 @@
           "near": "cricket"
         },
         {
-          "is": "cricket.wrapped",
-          "not": true
+          "cricket.wrapped": false
         }
       ],
       "nudge": "Think about what the cricket sounds like on the move.",
@@ -216,8 +201,7 @@
           "near": "cricket"
         },
         {
-          "is": "cricket.wrapped",
-          "not": true
+          "cricket.wrapped": false
         }
       ],
       "nudge": "Think about what the cricket sounds like on the move.",
@@ -264,7 +248,7 @@
           ],
           "visibleIf": [
             {
-              "is": "lever.pulled"
+              "lever.pulled": true
             }
           ]
         }
@@ -320,8 +304,7 @@
         {
           "if": [
             {
-              "carrying": "cricket",
-              "not": true
+              "notCarrying": "cricket"
             }
           ],
           "text": "A painted cricket points south. Getting to the pool and back will burn at least two measures of lamp oil with the lamp lit."
@@ -420,7 +403,7 @@
           ],
           "visibleIf": [
             {
-              "is": "lever.pulled"
+              "lever.pulled": true
             }
           ]
         }
@@ -470,7 +453,7 @@
         {
           "if": [
             {
-              "is": "lamp.on"
+              "lamp.on": true
             }
           ],
           "text": "The brass lamp is lit. A small flame burns behind the glass."
@@ -478,8 +461,7 @@
         {
           "if": [
             {
-              "is": "lamp.on",
-              "not": true
+              "lamp.on": false
             }
           ],
           "text": "The brass lamp is unlit."
@@ -487,14 +469,14 @@
       ],
       "givesLightIf": [
         {
-          "is": "lamp.on"
+          "lamp.on": true
         }
       ],
       "inventoryDescription": [
         {
           "if": [
             {
-              "is": "lamp.on"
+              "lamp.on": true
             }
           ],
           "text": "lit"
@@ -502,8 +484,7 @@
         {
           "if": [
             {
-              "is": "lamp.on",
-              "not": true
+              "lamp.on": false
             }
           ],
           "text": "unlit"
@@ -544,7 +525,7 @@
         {
           "if": [
             {
-              "is": "flask.spent"
+              "flask.spent": true
             }
           ],
           "text": "The flask is empty."
@@ -552,8 +533,7 @@
         {
           "if": [
             {
-              "is": "flask.spent",
-              "not": true
+              "flask.spent": false
             }
           ],
           "text": "It holds one refill of up to six units."
@@ -563,7 +543,7 @@
         {
           "if": [
             {
-              "is": "flask.spent"
+              "flask.spent": true
             }
           ],
           "text": "empty"
@@ -571,8 +551,7 @@
         {
           "if": [
             {
-              "is": "flask.spent",
-              "not": true
+              "flask.spent": false
             }
           ],
           "text": "6 units, single use"
@@ -646,8 +625,7 @@
         {
           "if": [
             {
-              "is": "slab.open",
-              "not": true
+              "slab.open": false
             }
           ],
           "text": "Iron claws grip the sunstone."
@@ -655,7 +633,7 @@
         {
           "if": [
             {
-              "is": "slab.open"
+              "slab.open": true
             }
           ],
           "text": "Warm light pours from the loose sunstone."
@@ -665,7 +643,7 @@
         {
           "if": [
             {
-              "is": "slab.open"
+              "slab.open": true
             }
           ],
           "otherwise": "Iron claws hold the sunstone fast."
@@ -673,14 +651,14 @@
       ],
       "givesLightIf": [
         {
-          "is": "slab.open"
+          "slab.open": true
         }
       ],
       "inventoryDescription": [
         {
           "if": [
             {
-              "is": "slab.open"
+              "slab.open": true
             }
           ],
           "text": "glowing, lights the way"
@@ -730,8 +708,7 @@
         {
           "if": [
             {
-              "is": "lever.pulled",
-              "not": true
+              "lever.pulled": false
             }
           ],
           "text": "Iron bars block the way down. The far end is lost in darkness."
@@ -739,7 +716,7 @@
         {
           "if": [
             {
-              "is": "lever.pulled"
+              "lever.pulled": true
             }
           ],
           "text": "The bars are raised. You can climb down the ladder to the vault."
@@ -761,8 +738,7 @@
         {
           "if": [
             {
-              "is": "lever.pulled",
-              "not": true
+              "lever.pulled": false
             }
           ],
           "text": "Iron bars block the way up. A chain runs from the bars to the release lever."
@@ -770,7 +746,7 @@
         {
           "if": [
             {
-              "is": "lever.pulled"
+              "lever.pulled": true
             }
           ],
           "text": "The bars are raised. You can climb up the ladder to the hut."
@@ -823,8 +799,7 @@
         {
           "if": [
             {
-              "is": "cricket.wrapped",
-              "not": true
+              "cricket.wrapped": false
             }
           ],
           "text": "A touch sets its little bell rattling."
@@ -832,7 +807,7 @@
         {
           "if": [
             {
-              "is": "cricket.wrapped"
+              "cricket.wrapped": true
             }
           ],
           "text": "A fold of cloth muffles the bell."
@@ -842,8 +817,7 @@
         {
           "if": [
             {
-              "is": "cricket.wrapped",
-              "not": true
+              "cricket.wrapped": false
             }
           ],
           "text": "rattling"
@@ -851,7 +825,7 @@
         {
           "if": [
             {
-              "is": "cricket.wrapped"
+              "cricket.wrapped": true
             }
           ],
           "text": "wrapped"
@@ -893,8 +867,7 @@
         {
           "if": [
             {
-              "is": "lamp.on",
-              "not": true
+              "lamp.on": false
             }
           ],
           "otherwise": "The lamp is already lit."
@@ -925,7 +898,7 @@
         {
           "if": [
             {
-              "is": "lamp.on"
+              "lamp.on": true
             }
           ],
           "otherwise": "The lamp is already out."
@@ -964,7 +937,7 @@
         {
           "if": [
             {
-              "is": "lamp.on"
+              "lamp.on": true
             }
           ],
           "otherwise": "The lamp is out."
@@ -1022,8 +995,7 @@
         {
           "if": [
             {
-              "is": "slab.open",
-              "not": true
+              "slab.open": false
             }
           ],
           "otherwise": "The claws are already open."
@@ -1064,8 +1036,7 @@
         {
           "if": [
             {
-              "is": "lever.pulled",
-              "not": true
+              "lever.pulled": false
             }
           ],
           "otherwise": "The shaft is already open."
@@ -1219,8 +1190,7 @@
         {
           "if": [
             {
-              "is": "cricket.wrapped",
-              "not": true
+              "cricket.wrapped": false
             }
           ],
           "otherwise": "The bell is already muffled."
@@ -1288,8 +1258,7 @@
         "carrying": "cricket"
       },
       {
-        "is": "cricket.wrapped",
-        "not": true
+        "cricket.wrapped": false
       }
     ],
     "returnsOn": "perform",

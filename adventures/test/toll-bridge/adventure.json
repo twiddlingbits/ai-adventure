@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -40,9 +40,8 @@
         {
           "if": [
             {
-              "inside": "dog",
-              "not": true,
-              "item": "meat"
+              "item": "meat",
+              "notInside": "dog"
             }
           ],
           "text": "The dog watches the lunch counter with professional interest."
@@ -84,8 +83,7 @@
         {
           "if": [
             {
-              "lost": "boulder",
-              "not": true
+              "notLost": "boulder"
             }
           ],
           "text": "A troll blocks the north end, taunting you from the very lip of the bridge."
@@ -187,7 +185,7 @@
         {
           "if": [
             {
-              "is": "potion.drunk"
+              "potion.drunk": true
             }
           ],
           "otherwise": "The boulder will not budge. You lack the strength to move it."
@@ -216,7 +214,7 @@
         {
           "if": [
             {
-              "is": "potion.drunk"
+              "potion.drunk": true
             }
           ],
           "text": "The bottle is empty."
@@ -226,7 +224,7 @@
         {
           "if": [
             {
-              "is": "potion.drunk"
+              "potion.drunk": true
             }
           ],
           "text": "empty"
@@ -278,8 +276,7 @@
         {
           "if": [
             {
-              "is": "potion.drunk",
-              "not": true
+              "potion.drunk": false
             }
           ],
           "otherwise": "The bottle is empty."

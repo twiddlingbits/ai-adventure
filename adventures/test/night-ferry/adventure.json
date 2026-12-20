@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -31,8 +31,7 @@
         {
           "if": [
             {
-              "stored": "pay",
-              "not": true
+              "notStored": "pay"
             }
           ],
           "text": "A chain bars the east gangway."
@@ -187,8 +186,7 @@
         {
           "if": [
             {
-              "stored": "pay",
-              "not": true
+              "notStored": "pay"
             }
           ],
           "otherwise": "The ferryman has already accepted a snack."

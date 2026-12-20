@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -22,8 +22,7 @@
         {
           "if": [
             {
-              "is": "guide.aligned",
-              "not": true
+              "guide.aligned": false
             }
           ],
           "text": "The paper guide sits crooked in its slot."
@@ -31,7 +30,7 @@
         {
           "if": [
             {
-              "is": "guide.aligned"
+              "guide.aligned": true
             }
           ],
           "text": "The paper guide sits square in its slot."
@@ -39,8 +38,7 @@
         {
           "if": [
             {
-              "is": "block.inked",
-              "not": true
+              "block.inked": false
             }
           ],
           "text": "The whale on the block is bare wood."
@@ -48,7 +46,7 @@
         {
           "if": [
             {
-              "is": "block.inked"
+              "block.inked": true
             }
           ],
           "text": "The whale glistens with blue ink."
@@ -150,8 +148,7 @@
         {
           "if": [
             {
-              "is": "block.inked",
-              "not": true
+              "block.inked": false
             }
           ],
           "otherwise": "The whale already has an even coat of ink."
@@ -186,8 +183,7 @@
         {
           "if": [
             {
-              "is": "guide.aligned",
-              "not": true
+              "guide.aligned": false
             }
           ],
           "otherwise": "The guide is already square."
@@ -214,7 +210,7 @@
         {
           "if": [
             {
-              "is": "block.inked"
+              "block.inked": true
             }
           ],
           "otherwise": "A blank sheet slides out. The whale on the block has no ink."
@@ -222,7 +218,7 @@
         {
           "if": [
             {
-              "is": "guide.aligned"
+              "guide.aligned": true
             }
           ],
           "otherwise": "Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked."

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "kite-line",
   "contentVersion": 1,
   "title": "The Kite Line",
@@ -22,8 +22,7 @@
         {
           "if": [
             {
-              "is": "gate.open",
-              "not": true
+              "gate.open": false
             }
           ],
           "text": "A rusty bolt holds the gate shut."
@@ -31,7 +30,7 @@
         {
           "if": [
             {
-              "is": "gate.open"
+              "gate.open": true
             }
           ],
           "text": "The gate stands open to the south."
@@ -49,7 +48,7 @@
           "label": "South to the garden",
           "visibleIf": [
             {
-              "is": "gate.open"
+              "gate.open": true
             }
           ]
         }
@@ -122,8 +121,7 @@
         {
           "if": [
             {
-              "is": "gate.open",
-              "not": true
+              "gate.open": false
             }
           ],
           "otherwise": "The gate is already open."

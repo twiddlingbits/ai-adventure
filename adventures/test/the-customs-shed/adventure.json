@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -74,7 +74,7 @@
         {
           "if": [
             {
-              "is": "chest.open"
+              "chest.open": true
             }
           ],
           "text": "The lid is open."
@@ -115,8 +115,7 @@
         {
           "if": [
             {
-              "is": "chest.open",
-              "not": true
+              "chest.open": false
             }
           ],
           "otherwise": "The lid is already open."
@@ -143,7 +142,7 @@
         {
           "if": [
             {
-              "is": "chest.open"
+              "chest.open": true
             }
           ],
           "otherwise": "The lid is already closed."
