@@ -82,7 +82,7 @@ function progressed(before: GameState, turn: Resolution) {
     turn.state.encounter !== before.encounter ||
     turn.state.won !== before.won ||
     turn.state.lost !== before.lost ||
-    turn.state.supplies !== before.supplies ||
+    turn.state.properties !== before.properties ||
     turn.state.clues.length > before.clues.length ||
     turn.state.cues.length > before.cues.length
   );

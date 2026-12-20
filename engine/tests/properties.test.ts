@@ -93,42 +93,54 @@ test('light can reveal a sealed display without making its contents reachable', 
   assert.equal(attempt(story, polished.state, 'take', 'ruby').reply, 'That is out of reach.');
 });
 
-function supplies() {
+function oilLamp() {
   const story = structuredClone(shed) as Adventure;
   story.objects.push({
-    ...object('lamp', { on: false, clean: false }),
-    supply: { start: 0, capacity: 1, label: 'fuel', locations: ['shed'], warnings: [], empty: 'Out of oil.' },
+    ...object('lamp', {}),
+    properties: { on: false, clean: false, fuel: { initial: 0, max: 1, label: 'fuel' } },
+    onStep: [{ if: { 'lamp.on': true }, locations: ['shed'], effect: { type: 'decrement', property: 'fuel' } }],
+    onChange: [{
+      if: { 'lamp.fuel': { becomes: 0 } }, text: 'Out of oil.', effect: { type: 'set', property: 'on', value: false },
+    }],
   }, object('flask', { spent: false, capped: false }));
   story.interactions.push(
-    set('light-lamp', 'lamp', 'on', true), set('clean-lamp', 'lamp', 'clean', true),
+    { ...set('light-lamp', 'lamp', 'on', true), blockers: [{ if: { 'lamp.fuel': 0 }, text: 'Out of oil.' }] },
+    set('clean-lamp', 'lamp', 'clean', true),
     set('cap-flask', 'flask', 'capped', true),
     { verb: 'refill-lamp', targetId: 'flask', choiceText: 'refill lamp', actionDescription: 'Pour in the oil.',
-      onSuccess: 'The oil fills the lamp.', effect: { type: 'refill', device: 'lamp', once: true } },
+      blockers: [
+        { if: { notReachable: 'lamp' }, text: 'Bring the lamp closer.' },
+        { if: { 'flask.spent': true }, text: 'The flask is empty.' },
+        { if: { 'lamp.fuel': { eq: 'max' } }, text: 'The lamp is already full.' },
+      ],
+      effects: [
+        { type: 'increment', property: 'lamp.fuel', amount: 1 },
+        { type: 'set', property: 'spent', value: true },
+      ],
+      onSuccess: 'The oil fills the lamp.' },
   );
   return story;
 }
 
 test('keeps the on, spent and unrelated properties independent of fuel', () => {
-  const story = supplies();
+  const story = oilLamp();
   const start = initialState(story);
   assert.equal(attempt(story, start, 'light-lamp', 'lamp').reply, 'Out of oil.');
   const clean = attempt(story, start, 'clean-lamp', 'lamp').state;
   assert.deepEqual(clean.properties, { ...start.properties, 'lamp.clean': true });
-  assert.equal(clean.supplies.lamp, 0);
+  assert.equal(clean.properties['lamp.fuel'], 0);
 
   const filled = attempt(story, clean, 'refill-lamp', 'flask').state;
-  assert.deepEqual(filled.properties, { ...clean.properties, 'flask.spent': true });
-  assert.equal(filled.supplies.lamp, 1);
+  assert.deepEqual(filled.properties, { ...clean.properties, 'flask.spent': true, 'lamp.fuel': 1 });
   const lit = attempt(story, filled, 'light-lamp', 'lamp').state;
-  assert.equal(lit.supplies.lamp, 1);
+  assert.equal(lit.properties['lamp.fuel'], 1);
   const exhausted = attempt(story, lit, 'wait').state;
-  assert.deepEqual(exhausted.properties, { ...lit.properties, 'lamp.on': false });
-  assert.equal(exhausted.supplies.lamp, 0);
+  assert.deepEqual(exhausted.properties, { ...lit.properties, 'lamp.on': false, 'lamp.fuel': 0 });
   const capped = attempt(story, exhausted, 'cap-flask', 'flask').state;
   assert.deepEqual(capped.properties, { ...exhausted.properties, 'flask.capped': true });
   const spent = attempt(story, capped, 'refill-lamp', 'flask');
   assert.equal(spent.outcome, 'blocked');
-  assert.equal(spent.state.supplies.lamp, 0);
+  assert.equal(spent.state.properties['lamp.fuel'], 0);
 });
 
 test('keeps hidden exits, passage requirements and carrying on arrival separate', () => {
@@ -153,7 +165,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 12/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 13/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -174,27 +186,41 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
   invalid(story => Object.assign(story.interactions[0], { targetId: 'key' }), /effect\.property.*objects\.key\.properties/);
 });
 
-test('validates the reserved supply properties and one-use refill combinations', () => {
+test('authored guards use declared booleans and allow an explicit flask reset', () => {
   const invalid = (edit: (story: Adventure) => void, message: RegExp) => {
-    const story = supplies();
+    const story = oilLamp();
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => { delete story.objects[2].properties!.on; }, /lamp\.properties\.on.*declare/);
-  invalid(story => { story.objects[2].properties!.on = 0; }, /lamp\.properties\.on:/);
-  invalid(story => { story.objects[2].properties!.on = true; }, /lamp\.supply\.start/);
-  invalid(story => { delete story.objects[3].properties!.spent; }, /flask\.properties\.spent.*declare/);
-  invalid(story => { story.objects[3].properties!.spent = 0; }, /flask\.properties\.spent:/);
-  invalid(story => { story.objects[3].properties!.spent = true; }, /flask\.properties\.spent.*start/);
-  invalid(story => story.interactions.push(set('reset-flask', 'flask', 'spent', false)), /reset-flask\.effect\.property.*single-use/);
-  invalid(story => story.interactions.push({
-    verb: 'refill-again', targetId: 'flask', choiceText: 'refill again', actionDescription: 'Pour more oil.',
-    onSuccess: 'The lamp fills.', effect: { type: 'refill', device: 'lamp' },
-  }), /refill-lamp\.targetId.*reusable refill/);
+  invalid(story => { delete story.objects[2].properties!.on; }, /lamp\.on|lamp\.properties\.on/);
+  invalid(story => { story.objects[2].properties!.on = 0; }, /lamp\.on|lamp\.properties\.on/);
+  invalid(story => { delete story.objects[3].properties!.spent; }, /flask\.spent|flask\.properties\.spent/);
+  invalid(story => { story.objects[3].properties!.spent = 0; }, /flask\.spent|flask\.properties\.spent/);
+
+  const story = oilLamp();
+  story.objects[3].properties!.spent = true;
+  story.interactions.push({
+    verb: 'reset-flask', targetId: 'flask', choiceText: 'reset', actionDescription: 'Reset the flask.',
+    effects: [{ type: 'set', property: 'spent', value: false }], onSuccess: 'Reset.',
+  });
+  const start = initialState(story);
+  assert.equal(attempt(story, start, 'refill-lamp', 'flask').reply, 'The flask is empty.');
+  const reset = attempt(story, start, 'reset-flask', 'flask').state;
+  assert.equal(reset.properties['flask.spent'], false);
+  const refilled = attempt(story, reset, 'refill-lamp', 'flask').state;
+  assert.equal(refilled.properties['flask.spent'], true);
+  assert.equal(refilled.properties['lamp.fuel'], 1);
+
+  story.objects[2].properties!.on = true;
+  const empty = initialState(story);
+  const waited = attempt(story, empty, 'wait');
+  assert.equal(waited.state.properties['lamp.on'], true);
+  assert.equal(waited.state.properties['lamp.fuel'], 0);
+  assert.doesNotMatch(waited.reply, /Out of oil/);
 });
 
-test('grouped property changes preserve supply guards and the whole group rolls back', () => {
-  const story = supplies();
+test('grouped property changes preserve authored guards and roll back at an arithmetic bound', () => {
+  const story = oilLamp();
   const light = story.interactions.find(i => i.verb === 'light-lamp')!;
   delete light.effect;
   light.onSuccess = [
@@ -218,15 +244,18 @@ test('grouped property changes preserve supply guards and the whole group rolls 
   const repeated = attempt(story, lit.state, light.verb);
   assert.equal(repeated.outcome, 'observed');
   assert.doesNotMatch(repeated.reply, /gleams|dim glass/);
-  story.interactions.push({
-    verb: 'reset', targetId: 'flask', choiceText: 'reset', actionDescription: 'Reset the flask.',
-    effects: [{ type: 'set', property: 'spent', value: false }], onSuccess: 'Reset.',
-  });
-  assert.throws(() => initialState(story), /reset\.effects\[0\]\.property.*single-use/);
+  const refill = story.interactions.find(i => i.verb === 'refill-lamp')!;
+  refill.blockers!.pop();
+  refill.effects!.reverse();
+  const atCapacity = { ...start, properties: { ...start.properties, 'lamp.fuel': 1 } };
+  const capped = attempt(story, atCapacity, refill.verb, 'flask');
+  assert.equal(capped.outcome, 'blocked');
+  assert.deepEqual(capped.state, atCapacity);
+  assert.doesNotMatch(capped.reply, /oil fills/);
 });
 
 test('result selection sees the last unit of fuel and keeps warnings and the ending', () => {
-  const story = supplies();
+  const story = oilLamp();
   const clean = story.interactions.find(({ verb }) => verb === 'clean-lamp')!;
   clean.onSuccess = [
     { if: { 'lamp.on': false }, text: 'The lamp goes dark while you polish it.' },
@@ -238,9 +267,9 @@ test('result selection sees the last unit of fuel and keeps warnings and the end
   }];
   const filled = attempt(story, initialState(story), 'refill-lamp').state;
   const lit = attempt(story, filled, 'light-lamp').state;
-  assert.equal(lit.supplies.lamp, 1);
+  assert.equal(lit.properties['lamp.fuel'], 1);
   const final = attempt(story, lit, clean.verb);
-  assert.equal(final.state.supplies.lamp, 0);
+  assert.equal(final.state.properties['lamp.fuel'], 0);
   assert.equal(final.state.properties['lamp.on'], false);
   assert.equal(final.state.properties['lamp.clean'], true);
   assert.equal(final.state.won, true);

@@ -95,7 +95,7 @@ The Game Master can request this action.
 {"name":"attempt_action","arguments":{"verb":"open","targetId":"gate"}}
 ```
 
-For each story action, `preconditionsMet` summarizes the author’s blockers and the engine’s own checks. An empty lamp cannot be lit even if the author wrote no fuel blocker. A blocked verb can still appear so the Game Master can try it and learn what went wrong. A value of `true` leaves the specific arguments to check. A traveler may be carrying the fare but offer the wrong item. The tool result tells the Game Master what actually happened.
+For each story action, `preconditionsMet` summarizes the author’s blockers and the engine’s own checks. An authored fuel blocker can prevent an empty lamp from being lit. A blocked verb can still appear so the Game Master can try it and learn what went wrong. A value of `true` leaves the specific arguments to check. A traveler may be carrying the fare but offer the wrong item. The tool result tells the Game Master what actually happened.
 
 ### 2. Check the rule and update the world
 
@@ -137,7 +137,7 @@ A **blocked action** has already received a ruling. If the player lacks the key,
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
-- **A request can contain several actions.** The live tool loop has 25 seconds and up to six model requests, reserving the last for narration. That leaves at most five tool calls, including up to two read-only lookups. Retries and argument corrections use the same request budget. The model gets up to two opportunities to correct arguments per turn when time and requests permit. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
+- **A request can contain several actions.** The live tool loop has 25 seconds and up to six model requests, reserving the last for narration. That leaves at most five tool calls, including up to two read-only lookups. Retries and argument corrections use the same request budget. The model gets up to two opportunities to correct arguments per turn when time and requests permit. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-and-automatic-changes).
 - **Offline testing** supplies recorded calls and replies. The engine refreshes the available actions after each call. Use live play to judge how the Game Master interprets the order.
 
 ## How the file fits together

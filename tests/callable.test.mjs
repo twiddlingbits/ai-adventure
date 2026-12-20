@@ -161,7 +161,7 @@ test("an implied pickup uses ordinary costs, stops and one undo for the whole re
     assert.ok(
       result(f.requests[1]).briefing.objects.some((o) => o.id === pickup.functionCall.args.targetId && o.held),
     );
-    if (id === "costly") assert.equal(turn.state.supplies.clock, c.state.supplies.clock - 2);
+    if (id === "costly") assert.equal(turn.state.properties["clock.ticks"], c.state.properties["clock.ticks"] - 2);
     const saved = advance(c.adventure, start, { text: c.text }, turn);
     assert.deepEqual(rewind(c.adventure, saved, { action: "undo" }).state, c.state);
   }
@@ -825,4 +825,19 @@ test("a choice of two fares spends only the item selected and undo restores both
   assert.equal(selected.state.properties["box.paid"], true);
   const paid = advance(a, asked, { text: "2" }, selected);
   assert.deepEqual(rewind(a, paid, { action: "undo" }).state, start.state);
+});
+
+test("reusing a tool receipt does not tick a property or repeat a message", async () => {
+  const story = structuredClone(starter);
+  const gate = story.objects.find(o => o.id === "gate");
+  gate.properties.ticks = { initial: 2, max: 2 };
+  gate.onStep = [{ effect: { type: "decrement", property: "ticks" } }];
+  gate.onChange = [{ if: { "gate.ticks": { becomes: 1 } }, text: "One tick left." }];
+  const call = action("open", "gate", {}, "same");
+  const f = fixture(call, call, "The gate opens.");
+  const turn = await f.run(story, initialState(story), "Open the gate");
+  assert.equal(result(f.requests[2]).duplicate, true);
+  assert.equal(turn.state.properties["gate.ticks"], 1);
+  assert.deepEqual(result(f.requests[1]).notices, ["One tick left."]);
+  assert.deepEqual(turn.event.changed.filter(entry => entry === "One tick left."), ["One tick left."]);
 });

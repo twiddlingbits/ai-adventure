@@ -92,7 +92,10 @@ test('learning a fact and completing a free discover both end play on the observ
 test('a blocked action can spend the last tick without satisfying its own after rule', async () => {
   const a = draft();
   a.objects.push({ id: 'clock', name: 'Clock', aliases: [], startingLocation: 'dunes', examination: 'Tick.',
-    properties: { on: true }, supply: { start: 1, capacity: 1, label: 'time', locations: ['dunes'], warnings: [], empty: 'Time up.' } });
+    properties: { on: true, time: { initial: 1, max: 1, label: 'time' } },
+    onStep: [{ locations: ['dunes'], effect: { type: 'decrement', property: 'time' } }],
+    onChange: [{ if: { 'clock.time': { becomes: 0 } }, text: 'Time up.', effect: { type: 'set', property: 'on', value: false } }],
+  });
   const gate = a.interactions[0];
   gate.cost = 1;
   gate.blockers = [{ if: { notCarrying: 'kite' }, text: 'No kite.', failureEvent: 'Click.' }];
@@ -103,7 +106,7 @@ test('a blocked action can spend the last tick without satisfying its own after 
   const result = await play(a, initialState(a), 'Look and try', operations(action('look'), open, take));
   assert.equal(result.state.won, false);
   assert.equal(result.state.lost, true);
-  assert.equal(result.state.supplies.clock, 0);
+  assert.equal(result.state.properties['clock.time'], 0);
   assert.ok(result.event?.changed.includes('Too late.'));
   assert.match(result.reply, /No kite.*Too late/);
 });

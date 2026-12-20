@@ -130,7 +130,11 @@ test('the safe integer maximum succeeds and an overflow in the same order leaves
   const device = story.objects.find(({ id }) => id === 'clock')!;
   device.properties!.hourHand = { initial: Number.MAX_SAFE_INTEGER - 1, threshold: 10 };
   device.properties!.on = true;
-  device.supply = { start: 2, capacity: 2, label: 'ticks', locations: ['dunes'], warnings: [], empty: 'The clock stops.' };
+  device.properties!.ticks = { initial: 2, max: 2, label: 'ticks' };
+  device.onStep = [{ locations: ['dunes'], effect: { type: 'decrement', property: 'ticks' } }];
+  device.onChange = [{
+    if: { 'clock.ticks': { becomes: 0 } }, text: 'The clock stops.', effect: { type: 'set', property: 'on', value: false },
+  }];
   story.interactions.push(wind('hourHand'));
   story.hints = [{ id: 'clock', topic: 'clock', attempt: 'wind', nudge: 'Look.', clue: 'A hand.', solution: 'Wind it.' }];
   const start = initialState(story);
@@ -143,7 +147,7 @@ test('the safe integer maximum succeeds and an overflow in the same order leaves
   const step = action('wind', 'clock');
   const result = await play(story, start, 'Wind it twice, one turn at a time.', operations(step, step));
   assert.equal(result.state.properties[hour], Number.MAX_SAFE_INTEGER);
-  assert.equal(result.state.supplies.clock, 1);
+  assert.equal(result.state.properties['clock.ticks'], 1);
   assert.equal(result.state.properties['clock.on'], true);
   assert.equal(briefing(story, result.state).actions.find(({ verb }) => verb === 'wind')?.observedCount, undefined);
   const expected = resolveProposal(story, start, step).state;

@@ -12,7 +12,9 @@ An action's `onSuccess` cannot cover a failed attempt that costs time. It also t
 
 Use one property map. The author can opt a bounded integer into a visible gauge. A counted increment uses the checked repetition count. A fixed adjustment never accepts a quantity from the model. A capped gain can restore less than the stated amount. A full meter cannot spend the last flask. Qualify the integer path for a shared effect and use ordinary blockers to require access. Preserve concealment.
 
-Object-level `onStep` rules schedule local, bounded arithmetic once per costly step using a common starting snapshot. Apply it to post-action values. Object-level `onChange` rules compare the final number with the value before this step. An exact new value can produce a public message or set a local Boolean once, even after a free action. No callbacks from callbacks, arbitrary scripts or general event queue. Decide endings and describe the final state only after these reactions. Replaying a receipt does not run the step again.
+Object-level `onStep` rules schedule local, bounded arithmetic once per costly step using a common starting snapshot. Apply it to post-action values. Object-level `onChange` rules compare the resulting Boolean or integer with the value before this step. An exact new value can produce a public message or set a local Boolean once, even after a free action. No callbacks from callbacks, arbitrary scripts or general event queue. Decide endings and describe the final state only after these reactions. Replaying a receipt does not run the step again.
+
+A plain equality always tests state. Use `becomes` for a change to an exact Boolean or integer value. Within one `onChange` rule combine one or more local transitions with ordinary conditions. Every rule sees the same snapshot after costs and before reactions. For instance, the timer can reach zero during disarming, so test whether the bomb is still armed. In `onSuccess`, a transition on a property the action writes compares the original and settled values. Keep `crosses` for a number that can skip past a threshold.
 
 ## Check
 

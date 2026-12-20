@@ -15,16 +15,18 @@ import type { Interaction } from '../format/adventure.ts';
 
 function action(
   verb: string, targetId: string, label: string, effect: Interaction['effect'],
-  options: Pick<Interaction, 'onSuccess' | 'cost'> = {},
+  options: Pick<Interaction, 'onSuccess' | 'cost' | 'blockers'> = {},
 ): Interaction {
   return { verb, targetId, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, ...options };
 }
 
 const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
+const reachScanner = { if: { notReachable: 'scanner' }, text: "You can't reach the scanner." };
+const fullScanner = { if: { 'scanner.charge': { eq: 'max' as const } }, text: 'The UV scanner is already full.' };
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 12,
+  formatVersion: 13,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -50,22 +52,21 @@ const depot: Adventure = {
       aliases: ['scanner'],
       startingLocation: 'dock',
       portable: true,
-      properties: { on: false },
+      properties: { on: false, charge: { initial: 8, max: 8, label: 'charge' } },
       givesLightIf: [{ 'scanner.on': true }],
       examination: 'A rubber power key.',
       touch: 'You find the key.',
       inventoryDescription: [{ if: [{ 'scanner.on': true }], text: 'on' }, { text: 'off' }],
-      supply: {
-        start: 8,
-        capacity: 8,
-        label: 'charge',
+      onStep: [{
+        if: { 'scanner.on': true },
         locations: ['aisle', 'bay'],
-        warnings: [
-          { at: 3, text: low, interrupt: true },
-          { at: 1, text: 'One pulse left.', interrupt: true },
-        ],
-        empty: flat,
-      },
+        effect: { type: 'decrement', property: 'charge' },
+      }],
+      onChange: [
+        { if: { 'scanner.charge': { becomes: 3 } }, text: low, interrupt: true },
+        { if: { 'scanner.charge': { becomes: 1 } }, text: 'One pulse left.', interrupt: true },
+        { if: { 'scanner.charge': { becomes: 0 } }, text: flat, effect: { type: 'set', property: 'on', value: false } },
+      ],
     },
     { id: 'socket', name: 'Socket', aliases: [], startingLocation: 'dock', examination: 'A charging point.' },
     {
@@ -90,17 +91,29 @@ const depot: Adventure = {
     },
   ],
   interactions: [
-    action('on', 'scanner', 'start scanner', { type: 'set', property: 'on', value: true }, { onSuccess: 'The beam shines.' }),
+    action('on', 'scanner', 'start scanner', { type: 'set', property: 'on', value: true }, {
+      onSuccess: 'The beam shines.',
+      blockers: [{ if: { 'scanner.charge': 0 }, text: flat }],
+    }),
     action('off', 'scanner', 'stop scanner', { type: 'set', property: 'on', value: false }, { onSuccess: 'The beam fades.' }),
-    action('recharge', 'socket', 'recharge', { type: 'refill', device: 'scanner' }, { onSuccess: 'Charged.' }),
+    action('recharge', 'socket', 'recharge', { type: 'increment', property: 'scanner.charge', amount: 'max' }, {
+      onSuccess: 'Charged.',
+      blockers: [reachScanner, fullScanner],
+    }),
     {
-      ...action('spare', 'pack', 'use pack', {
-        type: 'refill',
-        device: 'scanner',
-        amount: 3,
-        once: true,
-      }, { onSuccess: 'You plug in the cell.' }),
-      blockers: [{ if: [{ notCarrying: 'pack' }], text: 'Take the pack first.' }],
+      verb: 'spare', targetId: 'pack', choiceText: 'use pack', actionDescription: 'Use the spare cell.',
+      aliases: ['use pack'],
+      blockers: [
+        { if: { notCarrying: 'pack' }, text: 'Take the pack first.' },
+        reachScanner,
+        { if: { 'pack.spent': true }, text: 'The pack is empty.' },
+        fullScanner,
+      ],
+      effects: [
+        { type: 'increment', property: 'scanner.charge', amount: 3 },
+        { type: 'set', property: 'spent', value: true },
+      ],
+      onSuccess: 'You plug in the cell.',
     },
     action('readcode', 'radio', 'decode', { type: 'discover', verbatim: true, text: 'Parcel number 9.' }),
     action('contact', 'radio', 'call', { type: 'discover', text: 'The parcel is red.' }, { cost: 1 }),
@@ -138,7 +151,7 @@ async function run(commands: TestTurn[], state = initialState(depot)) {
 const on = [fixtureTurn('take scanner', op('take', 'scanner')), fixtureTurn('start scanner', op('on', 'scanner'))];
 const aisle = [...on, 'east'];
 const restore = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
-const charge = (s: GameState) => s.supplies.scanner;
+const charge = (s: GameState) => s.properties['scanner.charge'];
 
 test('the device uses the arrival room, initial power and actual outcome of each step', async () => {
   const start = await run([...on, fixtureTurn('wait', op("wait")), fixtureTurn('look', op("look"))]);
@@ -238,6 +251,8 @@ test('a spent pack cannot refill twice, and refill is capped before an active st
   assert.equal(charge(loaded), 6);
   for (const text of ['use pack as a weapon', 'use pack with water', 'use pack on the radio'])
     assert.deepEqual((await step(loaded, text)).state, loaded, text);
+  const wrongTarget = await step(loaded, fixtureTurn('use pack on scanner', op('spare', 'scanner')));
+  assert.deepEqual(wrongTarget.state, loaded);
   const topped = await step(loaded, fixtureTurn('use pack', op("spare", "pack")));
   assert.equal(charge(topped.state), 7);
   assert.deepEqual(scene(depot, topped.state).inventory, ['UV scanner (on, 7/8 charge)', 'Pack (spent)']);
@@ -277,78 +292,28 @@ test('a distant device drains silently only while both locations are in scope', 
   assert.equal(missing.state.properties['pack.spent'], false);
 });
 
-test('definition errors identify bad supplies, warning amounts, sources and costs', () => {
+test('definition errors identify bad gauges, reactions, arithmetic and costs', () => {
   const invalid: [(game: Adventure) => void, RegExp][] = [
-    [(a) => Object.assign(a.objects[0].supply!.warnings[0], { interrupt: 'false' }), /warnings.*interrupt/],
-    [(a) => Object.assign(a.objects[0].supply!, { empty: { text: flat, interrupt: 1 } }), /empty.interrupt/],
-    [
-      (a) => {
-        delete a.objects[0].properties;
-      },
-      /scanner\.properties\.on:/,
-    ],
-    [
-      (a) => {
-        a.objects[0].supply!.start = 9;
-      },
-      /scanner.supply.start/,
-    ],
-    [
-      (a) => {
-        a.objects[0].supply!.capacity = 1.5;
-      },
-      /scanner.supply.capacity/,
-    ],
-    [
-      (a) => {
-        a.objects[0].supply!.locations = ['outside'];
-      },
-      /scanner.supply.locations/,
-    ],
-    [
-      (a) => {
-        a.objects[0].supply!.warnings[0].at = 1;
-      },
-      /warnings.*at/,
-    ],
-    [
-      (a) => {
-        a.objects[0].supply!.warnings[0].at = 0;
-      },
-      /warnings.*at/,
-    ],
-    [
-      (a) => {
-        a.objects[0].supply!.warnings[0].at = 8;
-      },
-      /warnings.*at/,
-    ],
-    [
-      (a) => {
-        a.objects[0].supply!.start = 0;
-        a.objects[0].properties!.on = true;
-      },
-      /scanner.supply.start/,
-    ],
-    [(a) => Object.assign(a.interactions[2].effect!, { device: 'radio' }), /recharge.effect.device/],
-    [(a) => Object.assign(a.interactions[2].effect!, { device: 'missing' }), /recharge.effect.device/],
-    [(a) => Object.assign(a.interactions[3].effect!, { amount: 9 }), /spare.effect.amount/],
-    [(a) => Object.assign(a.interactions[3], { cost: -1 }), /spare.cost/],
-    [(a) => Object.assign(a.objects[2], { properties: { on: false, spent: false }, supply: a.objects[0].supply }), /spare\.targetId:.*cannot have a supply/],
-    [
-      (a) => {
-        a.interactions[1].targetId = 'pack';
-        Object.assign(a.interactions[1].effect!, { property: 'spent' });
-      },
-      /off\.effect\.property:.*spent/,
-    ],
-    [(a) => Object.assign(a.interactions[2], { targetId: 'pack' }), /spare.targetId.*reusable/],
-    [
-      (a) => {
-        a.objects[2].properties!.spent = true;
-      },
-      /pack\.properties\.spent:.*false/,
-    ],
+    [(a) => Object.assign(a.objects[0].onChange![0], { interrupt: 'false' }), /scanner\.onChange\[0\]\.interrupt/],
+    [(a) => { delete a.objects[0].onChange![0].text; }, /scanner\.onChange\[0\]/],
+    [(a) => { delete a.objects[0].properties!.on; }, /scanner\.on|scanner\.properties\.on/],
+    [(a) => Object.assign(a.objects[0].properties!.charge as object, { initial: 9 }), /scanner\.properties\.charge/],
+    [(a) => Object.assign(a.objects[0].properties!.charge as object, { max: 1.5 }), /scanner\.properties\.charge/],
+    [(a) => { a.objects[0].onStep![0].locations = ['outside']; }, /scanner\.onStep\[0\]\.locations/],
+    [(a) => { a.objects[0].onChange![0].if = { 'scanner.charge': { becomes: 1.5 } }; }, /scanner\.onChange\[0\]/],
+    [(a) => { a.objects[0].onChange![2].if = { 'scanner.charge': { becomes: 1 } }; }, /scanner\.onChange\[2\]/],
+    [(a) => Object.assign(a.objects[0].onChange![0], { if: { 'scanner.charge': { gte: 3 } } }),
+      /scanner\.onChange\[0\]\.if/],
+    [(a) => { a.objects[0].properties!.charge = { initial: 8, label: 'charge' }; }, /scanner\.properties\.charge/],
+    [(a) => Object.assign(a.interactions[2].effect!, { property: 'radio.sent' }), /recharge\.effect\.property/],
+    [(a) => Object.assign(a.interactions[2].effect!, { property: 'missing.charge' }), /recharge\.effect\.property/],
+    [(a) => Object.assign(a.interactions[3].effects![0], { amount: 0 }), /spare\.effects\[0\]\.amount/],
+    [(a) => Object.assign(a.interactions[3], { cost: -1 }), /spare\.cost/],
+    [(a) => Object.assign(a.interactions[3].effects![1], { property: 'scanner.charge' }),
+      /spare\.effects\[1\]\.property/],
+    [(a) => { a.objects[2].properties!.spent = 1; }, /pack\.spent|pack\.properties\.spent/],
+    [(a) => Object.assign(a.objects[0], { supply: {} }), /scanner\.supply/],
+    [(a) => Object.assign(a.interactions[2].effect!, { type: 'refill' }), /recharge\.effect\.type/],
   ];
   for (const [edit, expected] of invalid) {
     const game = structuredClone(depot);

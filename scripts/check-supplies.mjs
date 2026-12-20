@@ -34,7 +34,7 @@ const samples = [
 let calls = 0;
 for (const [start, path, text, reference, expected, ...checks] of samples) {
   const story = structuredClone(cave);
-  story.objects.find((o) => o.id === "lamp").supply.start = start;
+  story.objects.find((o) => o.id === "lamp").properties.fuel.initial = start;
   const { state: s, history } = await replay(story, path);
   const [input, ...steps] = reference ?? [text];
   const oracle = live && reference ? (await replay(story, [reference], s)).state : s;
@@ -68,12 +68,12 @@ for (const [start, path, text, reference, expected, ...checks] of samples) {
     });
     report.ms = Date.now() - t;
     report.reply = turn.reply;
-    report.fuel = turn.state.supplies.lamp;
+    report.fuel = turn.state.properties["lamp.fuel"];
     assert.equal(report.fuel, expected);
-    if (expected === s.supplies.lamp && s.positions.flask.kind === "held")
+    if (expected === s.properties["lamp.fuel"] && s.positions.flask.kind === "held")
       assert.equal(turn.state.properties["flask.spent"], s.properties["flask.spent"]);
     if (live || !reference) {
-      for (const key of ["positions", "location", "properties", "clues", "supplies"])
+      for (const key of ["positions", "location", "properties", "clues"])
         assert.deepEqual(turn.state[key], oracle[key], key);
     }
     report.stateOK = true;

@@ -88,11 +88,15 @@ In the cave examples below, the player explores by lamplight with a limited supp
 
 **Show why an improvised plan might work.** In the roost, a drip briefly drowns out footsteps and the rustling wings fall still. The tunnel returns a louder echo from the pool. These observations support two different plans. A whistle or a yell aimed down the tunnel can draw them away. A shout outside dies at a bend. Let the player hear the difference. Test arrival without HINT, then try waiting, directing a different sound at the same place and making the same sound somewhere else. Check what a player can infer from the actual reply.
 
+**Let the object own its consequence.** A lamp can spend fuel on a costly step and switch itself off when the final amount reaches zero. Write a separate blocker for trying to light it empty. Test a costly failure, a free look, the last drop on arrival, a full refill and undo. The warning should match the final state and the flask should remain unused when the lamp is full.
+
+**Put a consequence on the object that changes.** The lamp can go out while the player walks, waits or makes a costly mistake. Let `onChange` watch `{"lamp.fuel":{"becomes":0}}` and turn it off. For a bell that sounds each time a gate opens, watch `{"gate.open":{"becomes":true}}`. Try opening, waiting, closing and opening again. The player should hear exactly two rings. If only the first opening matters, use a first-use warning instead.
+
 **Leave room for unfinished business.** A place that offers supplies is a poor automatic finish line. At the survey hut, signing the register ends the expedition. Returning for oil leaves the player free to pursue the cricket. Test a return with only the main treasure, a refill and a second trip. Put the more specific scored ending first and write each total explicitly. Check both scores, including after undo.
 
 **Name the source when something seems impossible.** The wick goes dry, yet the carried sunstone lights the passage. Show its glow in the inventory and describe it when the flame dies. Replay the same step without the stone. Only that version should go dark.
 
-**Would this make the player reconsider the next step?** Choose [which warnings interrupt](FORMAT.md#light-battery-life-and-other-limited-supplies) accordingly. Four measures of oil left can be news. A rustle directly overhead can mean “choose your next step carefully.” Save exact wording for warnings that must reach the player. Give the Game Master facts for the rest.
+**Would this make the player reconsider the next step?** Choose [which warnings interrupt](FORMAT.md#light-and-automatic-changes) accordingly. Four measures of oil left can be news. A rustle directly overhead can mean “choose your next step carefully.” Save exact wording for warnings that must reach the player. Give the Game Master facts for the rest.
 
 For this test, set up the ledge with the lamp lit and five measures of oil. Try “take the flask and go east.” Did the player reach the roost with three left? Make the four-unit warning interrupt and repeat. The player should still be on the ledge holding the flask, with four left. Listen for a natural account of where play stopped. Check that the fallback describes the interrupted move and remaining oil if narration is unavailable, then undo each order.
 

@@ -119,11 +119,12 @@ test('a different payment method or ambiguous use cannot silently spend the carr
 test('payment changes possession and the paid property together, then applies cost and endings once', async () => {
   const story = structuredClone(adventure);
   const slot = story.objects.find(({ id }) => id === 'box')!;
-  slot.properties!.on = true;
-  slot.supply = {
-    start: 4, capacity: 4, label: 'ticks', locations: ['platform'],
-    warnings: [{ at: 2, text: 'The payment meter ticks.' }], empty: 'The meter stops.',
-  };
+  slot.properties!.ticks = { initial: 4, max: 4, label: 'ticks' };
+  slot.onStep = [{ locations: ['platform'], effect: { type: 'decrement', property: 'ticks' } }];
+  slot.onChange = [
+    { if: { 'box.ticks': { becomes: 2 } }, text: 'The payment meter ticks.' },
+    { if: { 'box.ticks': { becomes: 0 } }, text: 'The meter stops.' },
+  ];
   story.objects.push({
     id: 'card', name: 'Credit card', aliases: ['card'], startingLocation: 'platform', examination: 'A shiny card.',
     portable: true,
@@ -133,7 +134,7 @@ test('payment changes possession and the paid property together, then applies co
     { outcome: 'win', after: 'insert', if: [{ 'box.paid': true }, { notCarrying: 'token' }], text: 'Fare complete.' },
   );
   const ready = await progress([fixtureTurn('take token', op('take', 'token')), 'east'], story);
-  assert.equal(ready.supplies.box, 3);
+  assert.equal(ready.properties['box.ticks'], 3);
   assert.equal(ready.properties['box.paid'], false);
   for (const offer of [op('insert', 'box', { item: 'card' }), op('insert', 'box', { description: 'credit card' })]) {
     const rejected = resolveProposal(story, ready, offer);
@@ -143,7 +144,7 @@ test('payment changes possession and the paid property together, then applies co
   const paid = resolveProposal(story, ready, op('insert', 'box'));
   assert.deepEqual(paid.state.positions.token, { kind: 'consumed' });
   assert.equal(paid.state.properties['box.paid'], true);
-  assert.equal(paid.state.supplies.box, 2);
+  assert.equal(paid.state.properties['box.ticks'], 2);
   assert.deepEqual(paid.notices, ['The payment meter ticks.']);
   assert.equal(paid.state.won, true);
   assert.ok(!paid.state.lost);

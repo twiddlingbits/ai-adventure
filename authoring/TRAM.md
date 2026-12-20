@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the recorded calls offline against format 12 to verify the results below. The examples and linked historical recording normalize interaction and briefing names to `verb` and `targetId`, including the original tool parameter `target`. This is not a new live playtest. The recording retains the older bell observations so you can compare them with the current results.
+We replayed the recorded calls offline against format 12 to verify the results below. The adventure excerpts use format 13. The examples and linked historical recording normalize interaction and briefing names to `verb` and `targetId`, including the original tool parameter `target`. This is not a new live playtest. The recording retains the older bell observations so you can compare them with the current results.
 
 ## How to read the walkthrough
 
@@ -460,7 +460,7 @@ A paid ring increments the bell’s `ringCount` property. Before payment the `fa
 
 **Briefing**
 
-The box has accepted the fare. In format 12, `insert` consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
+The box has accepted the fare. In format 13, `insert` consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
 
 ```json
 {

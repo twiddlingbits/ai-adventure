@@ -40,10 +40,11 @@ export function costlyDrink() {
     startingLocation: 'bridge',
     name: 'Clock',
     aliases: ['clock'],
-    properties: { on: true },
+    properties: { ticks: { initial: 10, max: 10, label: 'ticks' } },
     descriptions: [{ text: 'A clock ticks in the booth.' }],
     examination: 'A hand sweeps around the dial.',
-    supply: { start: 10, capacity: 10, label: 'ticks', locations: ['bridge'], warnings: [], empty: 'The clock stops.' },
+    onStep: [{ locations: ['bridge'], effect: { type: 'decrement', property: 'ticks' } }],
+    onChange: [{ if: { 'clock.ticks': { becomes: 0 } }, text: 'The clock stops.' }],
   });
   const drink = a.interactions.find((i) => i.verb === 'drink')!;
   drink.cost = 1;

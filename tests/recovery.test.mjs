@@ -861,7 +861,7 @@ test("answering a missing detail shares the order's undo, a new instruction gets
 function expedition(start) {
   const adventures = structuredClone(privateStories);
   const story = adventures.find((s) => s.id === cave);
-  story.objects.find((o) => o.id === "lamp").supply.start = start;
+  story.objects.find((o) => o.id === "lamp").properties.fuel.initial = start;
   return client({ adventures });
 }
 
@@ -897,9 +897,9 @@ test("a failed attempt costs oil and is undoable even if nothing else changed", 
 test("the same flask order continues or pauses by author choice, with one receipt and undo", async () => {
   for (const interrupt of [false, true]) {
     const adventures = structuredClone(privateStories);
-    const supply = adventures.find((s) => s.id === cave).objects.find((o) => o.id === "lamp").supply;
-    supply.start = 6;
-    supply.warnings.find((w) => w.at === 4).interrupt = interrupt;
+    const supply = adventures.find((s) => s.id === cave).objects.find((o) => o.id === "lamp");
+    supply.properties.fuel.initial = 6;
+    supply.onChange.find((w) => w.if["lamp.fuel"].becomes === 4).interrupt = interrupt;
     const a = client({ adventures });
     await a.start(cave);
     await a.move("take lamp and light it", takeLamp, light);

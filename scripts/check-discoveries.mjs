@@ -18,7 +18,7 @@ const walk = action("move", "east");
 const whistle = action("whistle", "pool-mouth");
 const readBox = action("examine", "box");
 const lowOil = structuredClone(cave);
-lowOil.objects[0].supply.start = 7;
+lowOil.objects[0].properties.fuel.initial = 7;
 const cases = [
   [cave, [takeLamp], "Spark up my lamp", [action("light", "lamp")], { lit: true }],
   [cave, [], "Hold the page up to the lamp", [backlight], { clues: [] }],
@@ -117,7 +117,7 @@ for (const [story, path, first, steps, require, repeat] of checks) {
       const turn = await play(story, state, text, gm);
       report.reply = turn.reply;
       if (live || !steps) {
-        for (const key of ["clues", "location", "properties", "encounter", "supplies", "positions"])
+        for (const key of ["clues", "location", "properties", "encounter", "positions"])
           assert.deepEqual(turn.state[key], expected[key], key);
       }
       const s = turn.state;
@@ -128,7 +128,7 @@ for (const [story, path, first, steps, require, repeat] of checks) {
         location: s.location,
         covered: s.encounter?.covered,
         won: s.won,
-        fuel: s.supplies.lamp,
+        fuel: s.properties["lamp.fuel"],
         score: s.score,
       };
       for (const [key, value] of Object.entries(require)) assert.deepEqual(actual[key], value, key);

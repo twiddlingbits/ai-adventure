@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 12 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 13 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":12, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":13, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -67,9 +67,9 @@ An optional `descriptions` list must be nonempty. The first matching detail desc
 
 The player's `INVENTORY` shows what they carry. A crowded live briefing can abbreviate the Game Master's inventory view. The Game Master can inspect the full list when needed.
 
-Declare each property before a rule reads or writes it. Property names also allow lower camel case, such as `ringCount`. Dots separate an object from its property. `{"chest.locked":false}` checks a Boolean. An integer starts as a nonnegative safe integer or a record such as `{"initial":0,"threshold":2}`. A threshold is a positive safe integer kept in the adventure. A `set` effect assigns a fixed value of the declared type on its own target. Add a blocker if a locked chest should refuse to open.
+Declare each property before a rule reads or writes it. Property names also allow lower camel case, such as `ringCount`. Dots separate an object from its property. `{"chest.locked":false}` checks a Boolean. An integer starts as a nonnegative safe integer or a record such as `{"initial":0,"min":0,"max":16,"threshold":4,"label":"fuel"}`. `min` defaults to zero. A declared `max` must exceed it and contains the initial value and any threshold. A threshold is a positive safe integer kept in the adventure. A `label` requires `max` and shows a public gauge. Unlabeled numbers stay private by default. A `set` effect assigns a fixed value of the declared type on its own target. Add a blocker if a locked chest should refuse to open.
 
-Containers use `open`, supply devices use `on`, and once-only refill sources use `spent`. These names have engine behavior in those cases. A once-only source starts with `spent: false` and only successful consumption sets it. Other names have only the meaning your rules give them. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
+Containers use the Boolean property `open`. Other names, including `on` and `spent`, have only the meaning your rules give them. For a lamp, author the fuel blocker, time cost and empty reaction explicitly. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
 
 A discovery entry needs `text`. Optional `verbatim` defaults to false, so the Game Master can rephrase it while keeping its meaning. Set it to true when the player needs exact wording. The engine can supply the original quotation if the reply omits or changes it. Several discoveries on one object share its `known` check. Allow at most one exact quotation per object. A repeat examination can show the evidence again without adding another journal entry.
 
@@ -89,7 +89,8 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction verb with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
 | Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"eq":1}}` |
-| Integer comparisons | One of `gt`, `gte`, `lt` or `lte` compares the current value to a nonnegative safe integer or its declared `"threshold"`. | `{"bell.ringCount":{"gte":"threshold"}}` |
+| Exact change | Use `becomes` in [automatic changes](#light-and-automatic-changes) or the writing action’s `onSuccess` to check that a Boolean or number changed to this value during one step. | `{"gate.open":{"becomes":true}}` |
+| Integer comparisons | One of `gt`, `gte`, `lt` or `lte` compares the current value to a nonnegative safe integer, its declared `"threshold"`, or its declared `"max"`. | `{"bell.ringCount":{"gte":"threshold"}}` |
 
 `notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
 
@@ -144,7 +145,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 
 An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first blocker cannot have `failureEvent`. Later blockers apply only locally. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
 
-An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then set `formatVersion` to 12 and start a fresh run. Other IDs stay as they are.
+An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then move on to format 13 and start a fresh run. Other IDs stay as they are.
 
 Give each interaction its own verb. For example, `open-gate` and `open-chest` may both list `open` as an alias, with distinct `choiceText` values “open the gate” and “open the chest.” The Game Master selects the verb and target or asks which one. Test the named targets, an ambiguous request, both selections and a mismatched verb and target.
 
@@ -160,7 +161,7 @@ These fragments show the shared alias. Give each opening action its own `actionD
 
 Make choice labels short enough to scan and distinct when two actions are plausible. For two hives use “House in the straw hive” and “House in the painted hive.” The game may append an item, count or sequence to the label, so avoid writing it twice. Keep secret targets, numbers and answers out of public labels, aliases and meanings.
 
-Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, refills and diversions. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, refills and diversions have their own sections below.
+Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, fixed adjustments and diversions. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and diversions have their own sections below.
 
 | `type` | Fields, defaults and readers | Example |
 | --- | --- | --- |
@@ -214,7 +215,7 @@ To offer a snack to the ferryman, name the interaction as the verb, the ferryman
 
 The normal rule requires the item in hand. In a live order the Game Master can first ask the engine to take the item. Give a recorded case both calls to test that sequence. A failed pickup stops the offer. A failed offer after a successful pickup leaves the item in hand.
 
-For one continuous motion, such as lifting a pebble and tossing it into a bucket, give a single-item `store` effect the optional text field `"source":"reachable"`. Supply the item and target in the action. Normal pickup checks still apply. An encounter, active supply cost or side quest can require a separate pickup.
+For one continuous motion, such as lifting a pebble and tossing it into a bucket, give a single-item `store` effect the optional text field `"source":"reachable"`. Supply the item and target in the action. Normal pickup checks still apply. An encounter, active automatic step cost or side quest can require a separate pickup.
 
 ### How a later rule checks a transfer
 
@@ -369,7 +370,7 @@ A property can count events on the object that owns them. In [The Last Tram](TRA
 }
 ```
 
-A direct number tests equality. Alternatively use one of `eq`, `gt`, `gte`, `lt` or `lte` with a nonnegative safe integer or the property's own declared `"threshold"`. Use a list for multiple checks. The comparison does not reveal the threshold to the player.
+A direct number tests equality. Alternatively use one of `eq`, `gt`, `gte`, `lt` or `lte` with a nonnegative safe integer, the property's own declared `"threshold"` or its declared `"max"`. Use a list for multiple checks. The comparison does not reveal the threshold to the player.
 
 **Describe the arrival once.** The [conditional result](#conditional-action-results) selects the first matching entry. The first branch matches a crossing from below the threshold to the threshold or beyond it. It comes before `gte`, which is also true at the crossing and stays true on later rings.
 
@@ -386,7 +387,7 @@ A direct number tests equality. Alternatively use one of `eq`, `gt`, `gte`, `lt`
 
 `crosses` also accepts a nonnegative integer boundary. Use it only in the `onSuccess` of an action that writes that integer. It requires a value below the boundary before the action and at or above it afterward. A downward reset does not cross upward, but allows a later crossing. Repeats are allowed. To stop the bell once the tram arrives, add `{"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell cannot ring again."}` to `blockers`. Test the first ring, crossing in one action or an overshoot, a repeat, a blocked attempt and undo.
 
-A successful increment exposes `performedCount`, the number of repetitions confirmed for that action. It defaults to one. A failed attempt has no successful count. A local property with a single incrementing action can also expose the running total as `observedCount`. The briefing withholds this for shared, remote, initially nonzero or settable progress. Neither field reveals the private threshold.
+A successful counted increment exposes `performedCount`, the number of repetitions confirmed for that action. It defaults to one. A failed attempt has no successful count. A local property with a single incrementing action can also expose the running total as `observedCount`. The briefing withholds this for shared, remote, initially nonzero, settable or automatically changed progress. Fixed adjustments do not accept a model-selected count. Neither field reveals the private threshold.
 
 **Set fixed values together.** A clock declares `"properties":{"hourHand":0,"minuteHand":0}`. This interaction sets both hands atomically. Its `onSuccess` can use `crosses` on a hand that actually changes.
 
@@ -399,9 +400,9 @@ A successful increment exposes `performedCount`, the number of repetitions confi
 }
 ```
 
-`set` uses a fixed author-supplied value of the declared type and is target-local. Setting an integer to zero can reset it. A group can contain fixed `set` effects and at most one consume, but not increments. Player-chosen numeric values and general arithmetic are not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
+`set` uses a fixed author-supplied value of the declared type and is target-local. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic and at most one consume. It cannot contain a counted increment. Player-chosen numeric values and general arithmetic are not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
 
-**Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker.
+**Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker, then follow the [format 13 migration](#light-and-automatic-changes).
 
 ### A word or code opens a gate
 
@@ -452,34 +453,98 @@ In *One Night at the Cat Cinema* a poster gives the screening time as 00:15. The
 
 Try `15` first, then `0015`, then repeat the right answer. An exact answer test supplies the digits as typed. The blocker supplies the already-unlocked refusal. Test a wrong rhythm order and an extra beat separately. Undo a first-use change to verify that its warning can happen again.
 
-### Light, battery life and other limited supplies
+### Light and automatic changes
+
+A property can track lamp fuel, a fuse or water in a boat. Declare a maximum to expose a gauge or increase by a fixed amount. Integer declarations accept `initial`, optional `min` (zero by default), `max`, `threshold` and `label`. Values are nonnegative safe integers, and a declared maximum must exceed the minimum. Fixed adjustments stay within those bounds. A counted increment that would exceed a maximum is refused without mutation.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | Location `dark` | Optional text, always lit if omitted | Player and Game Master get this description instead of the ordinary view when no local light shines. | `"dark":"Water drips somewhere ahead."` |
-| Object `touch`, `givesLightIf` | Optional text and condition or list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all its conditions hold. An empty list always shines. Omit both `reachable` and `notReachable` because reach can depend on the light. | `"touch":"A rough rope brushes your hand.", "givesLightIf":{"lamp.on":true}` |
-| Object `supply` | Optional record, no spending or gauge by default | Rules track charge or fuel on an object with a Boolean `on` property. Player and Game Master can see the gauge on examination and in inventory. | Use the example below. |
-| `supply.start`, `capacity`, `label` | Required integers and text | Rules start from zero to capacity and cap refills at the positive capacity. An empty device starts off. The gauge uses the label, up to 40 characters. | `"start":8,"capacity":8,"label":"charge"` |
-| `supply.locations`, `warnings`, `empty` | Required nonempty list of location IDs, list of warnings, and an empty warning | Rules spend supply in the listed area. Each threshold warning has a distinct positive integer `at` below capacity and required `text` for the player. `empty` can be text or a record with `text`. Both accept optional boolean `interrupt`, false by default when using a record. The empty message is also used if someone tries to start the device empty. | Use the example below. |
-| `refill.device`, `amount`, `once` | Required device ID, optional positive integer and boolean | Give a `"type":"refill"` effect to the source interaction and name a different, reachable object with a supply. Set `amount` from 1 through the device capacity. Refilling stops at capacity. Omit `amount` to fill the device. `once` defaults to false. When true, the source declares `"properties":{"spent":false}`, has no supply, and the engine marks it spent on use. Give it no action that sets `spent` or reusable refill action. The player sees the interaction’s `onSuccess`. | `"effect":{"type":"refill","device":"lamp","amount":2,"once":true}, "onSuccess":"You pour the last of the flask into the lamp."` |
-| Interaction `cost` | Optional number, `0` or `1` | Rules normally charge successful physical changes and waiting. Use 0 to make a costly interaction free, or 1 to charge attempts such as a discovery, a wrong answer or a matching local blocker with a `failureEvent`. Looking, examining and ordinary advice are free. | `"cost":1` on a noisy discovery or a badge reader that buzzes when refused |
+| Object `touch`, `givesLightIf` | Optional text and condition or list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all conditions hold. Omit reach conditions because reach can depend on light. | `"touch":"A rough rope brushes your hand.", "givesLightIf":{"lamp.on":true}` |
+| Interaction `cost` | Optional number, `0` or `1` | Rules normally charge successful physical changes and waiting. Use 0 for a free interaction or 1 for a costly attempt such as a discovery, wrong answer or local blocker with `failureEvent`. Looking, examining and ordinary advice are free. | `"cost":1` on a noisy discovery |
+
+This lamp uses one unit on each costly step while it was on at the start. At zero it switches off, reports the change and interrupts the rest of the order. Its labeled fuel is visible as a gauge.
 
 ```json
 {
-  "supply": {
-    "start": 8,
-    "capacity": 8,
-    "label": "charge",
-    "locations": ["tunnel","crossing"],
-    "warnings": [{"at":2,"text":"Two bars of charge left.","interrupt":false}],
-    "empty": {"text":"The battery is flat.","interrupt":true}
-  }
+  "properties":{"on":false,"fuel":{"initial":16,"max":16,"label":"fuel"}},
+  "givesLightIf":{"lamp.on":true},
+  "onStep":[{"if":{"lamp.on":true},"effect":{"type":"decrement","property":"fuel"}}],
+  "onChange":[{"if":{"lamp.fuel":{"becomes":0}},"effect":{"type":"set","property":"on","value":false},"text":"The wick goes out.","interrupt":true}]
 }
 ```
 
-A device uses one unit on a costly step if it was on at the start and both it and the player are in listed locations after the step. Switching on spends nothing for that device. Switching off can spend one last unit. A refill takes effect before the step's cost and leaves the `on` property as it was unless the device runs out. At zero the engine sets `on` to false. The player hears local warnings they can perceive. An interrupt finishes the triggering action, delivers the warning and stops the order. A loss of all light can stop the order on its own.
+Add a blocker such as `{"if":{"lamp.fuel":0},"text":"The lamp is out of fuel."}` to the interaction that lights the lamp. Neither `on` nor `spent` has special behavior by itself. A fixed increment needs a declared maximum and an `amount` that is a positive integer or `"max"` to fill. A decrement defaults to one or accepts a positive amount. A fixed player adjustment at its bound refuses the action, so use a blocker for a useful explanation. An automatic adjustment at its bound quietly does nothing. The integer and optional owner can be written as `fuel` on the target or `lamp.fuel` on another target. Explicitly check reach for a different object. The reference does not make it reachable or visible.
 
-Carried objects and previously traveled routes can remain usable in darkness. An exit seen but never traveled may still require light. A stored flashlight neither shines by itself nor spends fuel while stored. To have a fixed chest give off light, give the chest a `givesLightIf` list that checks the lid is open and a switched-on flashlight is inside. Close it and compare the view. If there are two sources, turn off one and check that the other still works.
+The drum fills the lamp. The flask adds up to six units and records its use in the same atomic action. Declare `"spent":false` on the flask and keep it with the player before pouring.
+
+```json
+{
+  "verb":"fill","targetId":"reservoir","choiceText":"fill the lamp",
+  "actionDescription":"Fill the lamp from the reservoir.",
+  "blockers":[
+    {"if":{"notReachable":"lamp"},"text":"The lamp is out of reach."},
+    {"if":{"lamp.fuel":{"eq":"max"}},"text":"The lamp is already full."}
+  ],
+  "effect":{"type":"increment","property":"lamp.fuel","amount":"max"},
+  "onSuccess":"You fill the lamp."
+}
+```
+
+```json
+{
+  "verb":"pour","targetId":"flask","choiceText":"pour oil into the lamp",
+  "actionDescription":"Pour the flask into the lamp.",
+  "blockers":[
+    {"if":{"notReachable":"lamp"},"text":"The lamp is out of reach."},
+    {"if":{"lamp.fuel":{"eq":"max"}},"text":"The lamp is already full."},
+    {"if":{"notCarrying":"flask"},"text":"You need the flask in hand."},
+    {"if":{"flask.spent":true},"text":"The flask is empty."}
+  ],
+  "effects":[{"type":"increment","property":"lamp.fuel","amount":6},{"type":"set","property":"spent","value":true}],
+  "onSuccess":"You pour the oil into the lamp."
+}
+```
+
+`onStep` is a nonempty list of local fixed increments or decrements. Each property can have only one step writer. Its optional `if` is checked against the state before the action. An optional nonempty `locations` list requires the player and object to be in listed locations after the action. Omit it to tick in any location. Stored and lost objects do not tick. Switching on therefore spends nothing on that step, while switching off can spend one last unit. Action changes happen before automatic arithmetic, so filling and a same-step cost can cancel out.
+
+**Did the gate just open, or is it still open?** A plain test like `{"gate.open":true}` matches whenever the gate is open. Use `becomes` to catch the change itself. Put this rule on the gate to ring a bell each time someone opens it.
+
+```json
+{
+  "onChange": [
+    {"if": {"gate.open": {"becomes": true}}, "text": "A bell above the gate rings."}
+  ]
+}
+```
+
+Opening the gate rings the bell. Waiting beside the open gate is silent. Close it and open it again to hear a second ring. Watch `false` instead to sound the bell on closing.
+
+**Check other facts at the same instant.** Imagine a bomb that ticks down while you work on it. Sound the alarm only when time runs out and the bomb is still armed.
+
+```json
+{
+  "onChange": [
+    {
+      "if": [
+        {"bomb.ticks": {"becomes": 0}},
+        {"bomb.armed": true}
+      ],
+      "text": "The alarm sounds."
+    }
+  ]
+}
+```
+
+Disarm the bomb on the last tick and the alarm stays quiet. To recognize that narrow escape, replace the second test with `{"bomb.armed":{"becomes":false}}`. Now both changes must happen in the same action. Two actions in one player command are still separate steps.
+
+Each rule in a nonempty `onChange` list needs at least one `becomes` test on this object. All tests must pass. The engine compares the start of the action with the state after direct effects and time costs, even on a free action. A value that returns to its starting point does not count. A jump from 1 to 3 skips 2. Use `crosses` in `onSuccess` for a threshold. You can also use `becomes` in `onSuccess` for a property the action writes. That test sees the final value after reactions.
+
+Give a rule text, a local Boolean `set`, or both. Every matching rule runs once. All see the same facts before any reaction writes. A rule cannot write its own trigger, and two rules that could run together cannot write the same Boolean. Reactions never trigger more reactions. A remote switch still changes, but only a reachable object delivers its message or interrupts the order. To stop the next action, include text and `interrupt:true`. Endings see the resulting state.
+
+Try lighting with empty fuel, switching on and off, a costly mistake, a free look, a full refill, a near-full pour, leaving the lamp stored, undo and restore. Check that no flask is spent when the lamp is full, that a remote warning is not heard, and that reaching zero turns the lamp off before describing the destination. A lost light can stop the remaining order. Carried objects and previously traveled routes can remain usable in darkness.
+
+**Moving from format 12.** Set `formatVersion` to 13 and start a fresh run. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onChange`, and spending with `onStep`. Test the old winning path, failures, warnings and recovery.
 
 ### Hints the player controls
 

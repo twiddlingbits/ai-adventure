@@ -5,7 +5,7 @@ import { caught, discoveryKey, readCondition, validateAdventure } from "../engin
 const fields = {
   startingLocation: "location", to: "location", location: "location", locations: "location",
   home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction", after: "interaction",
-  targetId: "object", inside: "object", item: "object", device: "object", about: "object",
+  targetId: "object", inside: "object", item: "object", about: "object",
 };
 const tests = {
   at: "location", stored: "interaction", known: "discovery",
@@ -80,13 +80,14 @@ function index(story) {
       if (kind === "property") link("object", id.split(".")[0], path);
     }
     scan(source.value, source.path, link);
-    const { effect, targetId: target } = source.value;
-    if (effect?.type === "set" || effect?.type === "increment")
-      link("property", propertyPath(target, effect.property), source.path + ".effect.property");
-    source.value.effects?.forEach((change, index) => {
-      if (change.type === "set") link("property", target + "." + change.property, source.path + ".effects[" + index + "].property");
-    });
-    if (effect?.type === "refill" && effect.once) link("property", target + ".spent", source.path + ".effect.once");
+    const owner = source.kind === "interaction" ? source.value.targetId : source.value.id;
+    function write(effect, path) {
+      if (effect?.property) link("property", propertyPath(owner, effect.property), source.path + path + ".property");
+    }
+    write(source.value.effect, ".effect");
+    source.value.effects?.forEach((change, index) => write(change, ".effects[" + index + "]"));
+    for (const field of ["onStep", "onChange"])
+      source.value[field]?.forEach((rule, index) => write(rule.effect, "." + field + "[" + index + "].effect"));
   }
   return records;
 }

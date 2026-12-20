@@ -35,7 +35,7 @@ test("an exact property report separates the lid from a second property and link
   assert.ok(lookup(starter, "dunes").references.includes("objects[0].descriptions[0].if.at"));
   assert.ok(lookup(starter, "garden").references.includes("endings[0].if[0].at"));
   assert.ok(lookup(read(tramFile), "board").references.includes("endings[0].after"));
-  assert.ok(lookup(cave, "flask.spent").references.some(p => p.endsWith(".effect.once")));
+  assert.ok(lookup(cave, "flask.spent").references.some(p => p.endsWith(".effects[1].property")));
   assert.deepEqual(JSON.parse(run(file, "gate.open").stdout).matches[0].references, links.references);
 });
 
@@ -108,7 +108,11 @@ test("repeated route IDs stay local and a hint ID cannot absorb an object's refe
   assert.ok(!back.review.includes("objects[4].discovery"));
   const [lamp, hint] = references(cave, "lamp").matches;
   assert.equal(lamp.kind, "object");
-  assert.ok(lamp.references.includes("interactions[6].effect.device"));
+  assert.ok(lamp.references.includes("interactions[6].effect.property"));
+  const fuel = lookup(cave, "lamp.fuel").references;
+  for (const path of ["objects[0].onStep[0].effect.property", 'objects[0].onChange[2].if["lamp.fuel"]',
+    "interactions[6].effect.property", "interactions[7].effects[0].property"]) assert.ok(fuel.includes(path), path);
+  assert.ok(lookup(cave, "lamp.on").references.includes("objects[0].onChange[2].effect.property"));
   assert.ok(lamp.references.includes("objects[0].inventoryDescription[0].if[\"lamp.on\"]"));
   assert.equal(hint.kind, "hint");
   assert.deepEqual(hint.references, []);

@@ -102,12 +102,12 @@ function recordExchange(history, ...parts) {
 const sound = { kind: "action", verb: "ring", target: "bell" };
 const examine = (target) => ({ kind: "action", verb: "examine", target });
 
-test("an empty supply blocks lighting without hiding the verb or requiring an authored blocker", async () => {
+test("an authored empty-fuel blocker keeps the lighting verb visible", async () => {
   const draft = structuredClone(cave);
   const lamp = draft.objects.find(o => o.id === "lamp");
   const interaction = draft.interactions.find(a => a.verb === "light");
-  delete interaction.blockers;
-  lamp.supply.start = 0;
+  const dry = interaction.blockers.find(rule => rule.if["lamp.fuel"] === 0);
+  lamp.properties.fuel.initial = 0;
   const start = initialState(draft);
   const entry = interpretationBriefing(briefing(draft, start)).storyActions.find(a => a.verb === "light");
   assert.equal(entry.targetId, lamp.id);
@@ -117,7 +117,7 @@ test("an empty supply blocks lighting without hiding the verb or requiring an au
   const schema = tools(requests[0]).find(tool => tool.name === "attempt_action").parameters.properties;
   assert.ok(schema.verb.enum.includes(entry.verb));
   assert.equal(evidence(requests[1]).stop, "blocked");
-  assert.deepEqual(evidence(requests[1]).observations, [lamp.supply.empty]);
+  assert.deepEqual(evidence(requests[1]).observations, [dry.text]);
   assert.equal(turn.state.properties["lamp.on"], false);
 });
 
@@ -159,9 +159,9 @@ test("a method and an inspection can be one tool action requiring a working ligh
 
 test("the narrator sees a threshold at its step, final fuel and only the actual stopping point", async () => {
   const adventure = structuredClone(cave);
-  const supply = adventure.objects.find((o) => o.id === "lamp").supply;
-  supply.start = 6;
-  const warning = supply.warnings.find((w) => w.at === 4);
+  const supply = adventure.objects.find((o) => o.id === "lamp");
+  supply.properties.fuel.initial = 6;
+  const warning = supply.onChange.find((w) => w.if["lamp.fuel"].becomes === 4);
   const state = await setup(litLamp, adventure);
   const text = "take the flask and head east";
   const pickup = toolAction("take", "flask");

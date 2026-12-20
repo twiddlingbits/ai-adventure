@@ -55,6 +55,11 @@ async function run(commands: TestTurn[], game = cave, state = initialState(game)
   return state;
 }
 const restore = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
+function startWithFuel(game: Adventure, initial: number) {
+  const fuel = game.objects.find(({ id }) => id === 'lamp')!.properties!.fuel;
+  assert.ok(typeof fuel === 'object' && fuel !== null);
+  fuel.initial = initial;
+}
 
 test('the way back survives a long conversation and a wrong guess could never reverse it', async () => {
   for (const [path, expected, label] of [
@@ -123,11 +128,13 @@ test('discovery text must have an unambiguous purpose', () => {
 
 test('a glowing treasure allows a return for supplies and a second trip before signing', async () => {
   const game = structuredClone(cave);
-  game.objects[0].supply!.start = 7;
+  startWithFuel(game, 7);
   const vaultWithStone = await run([...vault, fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]})), fixtureTurn('take stone', op("take", "stone"))], game);
-  assert.equal(vaultWithStone.supplies.lamp, 1);
+  assert.equal(vaultWithStone.properties['lamp.fuel'], 1);
   const roost = await play(game, vaultWithStone, 'west', operations());
-  assert.equal(roost.state.supplies.lamp, 0);
+  assert.equal(roost.state.properties['lamp.fuel'], 0);
+  assert.equal(roost.state.properties['lamp.on'], false);
+  assert.equal(roost.reply.split('The wick is dry. Refill the lamp before lighting it.').length, 2);
   assert.match(roost.reply, /light still comes from the sunstone/i);
   assert.ok(!briefing(game, roost.state).dark);
   const hut = await run([fixtureTurn('wait', op("wait")), 'west', 'west'], game, roost.state);
@@ -135,7 +142,7 @@ test('a glowing treasure allows a return for supplies and a second trip before s
   assert.ok(!hut.won);
   assert.match(scene(game, hut).objective, /sign.*register/i);
   const supplied = await run([fixtureTurn('refill lamp', op("refill", "reservoir")), fixtureTurn('take notebook', op("take", "notebook"))], game, hut);
-  assert.equal(supplied.supplies.lamp, 16);
+  assert.equal(supplied.properties['lamp.fuel'], 16);
   assert.ok(!supplied.won);
   const second = await run(
     ['east', 'east', fixtureTurn('wait', op("wait")), fixtureTurn('south', op("move", "south")), fixtureTurn('wrap cricket', op("wrap", "cricket")), fixtureTurn('take cricket', op("take", "cricket")), 'north', fixtureTurn('wait', op("wait")), 'west', 'west'],
@@ -153,7 +160,7 @@ test('a glowing treasure allows a return for supplies and a second trip before s
 
 test('a surviving light source stays attached to an intermediate travel step', async () => {
   const game = structuredClone(cave);
-  game.objects[0].supply!.start = 9;
+  startWithFuel(game, 9);
   const start = await run([...vault, fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]})), fixtureTurn('take stone', op("take", "stone")), 'west', fixtureTurn('wait', op("wait"))], game);
   let seen: Evidence | undefined;
   const result = await play(game, start, 'west and west', {
@@ -170,7 +177,7 @@ test('a surviving light source stays attached to an intermediate travel step', a
 
 test('a drip can be heard in darkness and a directed voice can divert the flock', async () => {
   const game = structuredClone(cave);
-  game.objects[0].supply!.start = 2;
+  startWithFuel(game, 2);
   const dark = await run([...lit, 'east', 'east'], game);
   assert.ok(briefing(game, dark).dark);
   assert.match(scene(game, dark).description, /drowns out your footsteps/);
@@ -303,7 +310,7 @@ test('a look gives the current grip and inspection adds permanent details before
 
 test('knowing a destination does not reveal a second route in darkness', async () => {
   const story = structuredClone(cave);
-  story.objects.find((o) => o.id === 'lamp')!.supply!.start = 1;
+  startWithFuel(story, 1);
   story.locations
     .find((r) => r.id === 'ledge')!
     .routes.push({ id: 'north', label: 'North by a hidden bridge', aliases: ['north', 'n'], to: 'hut' });

@@ -118,7 +118,7 @@ test('a risky or costly pickup requires a separate instruction and a failed thro
   assert.deepEqual(stopped.state, ticking);
   assert.match(stopped.reply, /separately/);
   const completed = await play(timed, ticking, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", {"item":"boulder"})));
-  assert.equal(completed.state.supplies.clock, ticking.supplies.clock - 2);
+  assert.equal(completed.state.properties['clock.ticks'], Number(ticking.properties['clock.ticks']) - 2);
   assert.equal(completed.state.positions.boulder.kind, 'lost');
 });
 
@@ -134,8 +134,10 @@ test('a remote public verb can refuse freely, a risky shelf attempt needs its ow
   const shelf = await run(a, arrive);
   assert.equal(briefing(a, shelf).freeRefusals, undefined);
   const rattle = resolveProposal(a, shelf, { kind: 'action', verb: 'drink', target: 'potion' });
-  assert.equal(rattle.state.supplies.clock, shelf.supplies.clock - 1);
-  assert.deepEqual(rattle.state.properties, shelf.properties);
+  assert.deepEqual(rattle.state.properties, {
+    ...shelf.properties,
+    'clock.ticks': Number(shelf.properties['clock.ticks']) - 1,
+  });
   assert.match(rattle.reply, /rattle/);
 });
 

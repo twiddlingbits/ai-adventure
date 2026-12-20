@@ -1,5 +1,5 @@
 {
-  "formatVersion": 12,
+  "formatVersion": 13,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -418,34 +418,13 @@
         "light"
       ],
       "descriptions": [
-        {"if": {"unmoved": "lamp"}, "text": "A brass lamp with a built-in flint striker hangs from a peg."}
+        {
+          "if": {"unmoved": "lamp"},
+          "text": "A brass lamp with a built-in flint striker hangs from a peg."
+        }
       ],
       "examination": "A thumb wheel strikes sparks onto the wick. A scratched note by the gauge reads ONE NOTCH PER ACTION UNDERGROUND. READING IS FREE.",
       "touch": "Your fingers find the striker of the brass lamp.",
-      "supply": {
-        "start": 16,
-        "capacity": 16,
-        "label": "fuel",
-        "locations": [
-          "ledge",
-          "roost",
-          "pool",
-          "vault"
-        ],
-        "warnings": [
-          {
-            "at": 4,
-            "interrupt": false,
-            "text": "Four units of oil left. You can refill the lamp at the hut."
-          },
-          {
-            "at": 1,
-            "interrupt": false,
-            "text": "One unit of oil left. The flame will go out after one more move underground."
-          }
-        ],
-        "empty": "The wick is dry. Refill the lamp before lighting it."
-      },
       "status": [
         {
           "if": {"lamp.on": true},
@@ -456,7 +435,9 @@
           "text": "The brass lamp is unlit."
         }
       ],
-      "givesLightIf": {"lamp.on": true},
+      "givesLightIf": {
+        "lamp.on": true
+      },
       "inventoryDescription": [
         {
           "if": {"lamp.on": true},
@@ -468,8 +449,50 @@
         }
       ],
       "properties": {
-        "on": false
-      }
+        "on": false,
+        "fuel": {
+          "initial": 16,
+          "max": 16,
+          "label": "fuel"
+        }
+      },
+      "onStep": [
+        {
+          "if": {"lamp.on": true},
+          "locations": [
+            "ledge",
+            "roost",
+            "pool",
+            "vault"
+          ],
+          "effect": {
+            "type": "decrement",
+            "property": "fuel"
+          }
+        }
+      ],
+      "onChange": [
+        {
+          "if": {"lamp.fuel": {"becomes": 4}},
+          "interrupt": false,
+          "text": "Four units of oil left. You can refill the lamp at the hut."
+        },
+        {
+          "if": {"lamp.fuel": {"becomes": 1}},
+          "interrupt": false,
+          "text": "One unit of oil left. The flame will go out after one more move underground."
+        },
+        {
+          "if": {"lamp.fuel": {"becomes": 0}},
+          "effect": {
+            "type": "set",
+            "property": "on",
+            "value": false
+          },
+          "text": "The wick is dry. Refill the lamp before lighting it.",
+          "interrupt": false
+        }
+      ]
     },
     {
       "id": "reservoir",
@@ -799,6 +822,10 @@
         {
           "if": {"lamp.on": true},
           "text": "The lamp is already lit."
+        },
+        {
+          "if": {"lamp.fuel": 0},
+          "text": "The wick is dry. Refill the lamp before lighting it."
         }
       ],
       "effect": {
@@ -975,9 +1002,24 @@
         "use the drum"
       ],
       "actionDescription": "Fill the lamp at the hut. Use the drum for a general refill here.",
+      "blockers": [
+        {
+          "if": {"notReachable": "lamp"},
+          "text": "You can't reach what you want to refill."
+        },
+        {
+          "if": {
+            "lamp.fuel": {
+              "eq": "max"
+            }
+          },
+          "text": "The brass lamp is already full."
+        }
+      ],
       "effect": {
-        "type": "refill",
-        "device": "lamp"
+        "type": "increment",
+        "property": "lamp.fuel",
+        "amount": "max"
       },
       "onSuccess": "The brass gauge rises to the top."
     },
@@ -1012,14 +1054,36 @@
         {
           "if": {"notCarrying": "flask"},
           "text": "You need the flask in hand."
+        },
+        {
+          "if": {"notReachable": "lamp"},
+          "text": "You can't reach what you want to refill."
+        },
+        {
+          "if": {"flask.spent": true},
+          "text": "The oil flask is empty."
+        },
+        {
+          "if": {
+            "lamp.fuel": {
+              "eq": "max"
+            }
+          },
+          "text": "The brass lamp is already full."
         }
       ],
-      "effect": {
-        "type": "refill",
-        "device": "lamp",
-        "amount": 6,
-        "once": true
-      },
+      "effects": [
+        {
+          "type": "increment",
+          "property": "lamp.fuel",
+          "amount": 6
+        },
+        {
+          "type": "set",
+          "property": "spent",
+          "value": true
+        }
+      ],
       "onSuccess": "The last drop runs from the flask into the lamp. The flask is empty."
     },
     {

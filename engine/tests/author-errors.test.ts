@@ -92,9 +92,10 @@ test('a missing discovery effect is reported before a hint referencing it', () =
       new RegExp('interactions[.]' + verb + '[.]effect:'));
 });
 
-test('format 12 rejects old drafts and old field names without guessing placements', () => {
-  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 12/);
-  malformed(starter, a => { Object.assign(a, { formatVersion: 11 }); }, /formatVersion: expected format 12/);
+test('format 13 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 13/);
+  for (const formatVersion of [11, 12])
+    malformed(starter, a => { Object.assign(a, { formatVersion }); }, /formatVersion: expected format 13/);
   malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
 });
 

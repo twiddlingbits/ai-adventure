@@ -12,9 +12,9 @@ The `GameMaster.converse` callback receives the original input and a function th
 
 The [callable adapter](../backend/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
-## Adventure format 12
+## Adventure format 13
 
-The loader accepts format 12 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+The loader accepts format 13 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
 
 Fixed containers can use `"container":{}` and a declared open property. The engine offers lid actions and deposits through the same callable interface as story actions. See [decision 022](../docs/decisions/022-containers-and-effects.md) for overrides and grouped effects. A group can consume one carried item and update declared properties together. A spent item disappears from play without being lost.
 
@@ -28,7 +28,7 @@ An object’s `discovery` list can include one exact inscription. A `discover` e
 
 Give a visible object an optional ordered `descriptions` list. Use the first matching detail, with an optional unconditional line last. For loose portable objects, `unmoved` distinguishes original placement from a later drop in the same location.
 
-Declare Boolean or nonnegative integer properties on each object. An interaction can `set` a declared property on its target. Conditions read the exact name with `{"gate.open":true}`. Containers use `open`, powered supplies use `on` and a single-use refill source uses `spent`. Use paired tests such as `carrying` and `notCarrying` to check inventory. A route’s `visibleIf` decides whether it appears.
+Declare Boolean or nonnegative integer properties on each object. An interaction can `set` a declared property on its target. Conditions read the exact name with `{"gate.open":true}`. A test like `{"gate.open":{"becomes":true}}` catches the opening step in `onChange` or in the opening action’s `onSuccess`. Containers use `open`. Authors choose names for other properties. A single pass of `onStep` arithmetic and `onChange` reactions precedes narration and endings. Read [decision 025](../docs/decisions/025-automatic-properties.md) for timing and visibility. Use paired tests such as `carrying` and `notCarrying` to check inventory. A route’s `visibleIf` decides whether it appears.
 
 Put ordered `blockers` on a route or interaction and `take.blockers` on an object. Each blocker needs `if` and `text`. The first match supplies the refusal. A list of conditions within one rule means every test must hold. An interaction can add a local `failureEvent`, such as a bell clicking. The engine always checks reach. See [decision 021](../docs/decisions/021-blockers.md) for public remote refusals and the distinction between storage and reach.
 

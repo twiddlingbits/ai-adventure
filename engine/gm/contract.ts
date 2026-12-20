@@ -190,7 +190,7 @@ function isAction(a: Adventure, value: unknown): value is Action {
         value.beats.length <= 32 &&
         value.beats.every((beat) => beat === 'short' || beat === 'long'))) &&
     (value.count === undefined ||
-      (custom?.effect?.type === 'increment' &&
+      (custom?.effect?.type === 'increment' && custom.effect.amount === undefined &&
         typeof value.count === 'number' &&
         Number.isSafeInteger(value.count) &&
         value.count > 0))

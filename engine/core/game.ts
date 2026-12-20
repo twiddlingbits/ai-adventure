@@ -1,5 +1,5 @@
-import { initial, declaration, propertyPath, matchesProperty, writes, type Value } from '../format/properties.ts';
-import { changesProperty, consumes, playInteractions, recipient, takesItem, type PlayInteraction } from '../format/containers.ts';
+import { adjusted, initial, declaration, propertyPath, matchesProperty, writes, type Value } from '../format/properties.ts';
+import { consumes, playInteractions, recipient, takesItem, type PlayInteraction } from '../format/containers.ts';
 import {
   acceptedItems,
   caught,
@@ -31,7 +31,6 @@ export interface GameState {
   positions: Record<string, Position>;
   properties: Record<string, Value>;
   usedSetInteractions?: string[];
-  supplies: Record<string, number>;
   visits: Record<string, number>;
   paths?: Record<string, Record<string, 'seen' | 'traveled'>>;
   won: boolean;
@@ -78,7 +77,6 @@ export function initialState(a: Adventure): GameState {
     ])),
     properties: Object.fromEntries(a.objects.flatMap((o) =>
       Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, initial(value)] as const))),
-    supplies: Object.fromEntries(a.objects.filter((o) => o.supply).map((o) => [o.id, o.supply!.start])),
     won: false,
     ...(a.encounter && { encounter: { place: a.encounter.home, stage: 'quiet' } }),
     clues: [],
@@ -157,9 +155,11 @@ function usesHiddenContents(a: Adventure, s: GameState, action: Interaction) {
   const { targetId: target, effect } = action;
   if (hiddenContents(a, s, target)) return true;
   const offer = effect?.type === 'store' ? effect : consumes(action);
-  if (offer) return acceptedItems(offer).some((id) => hiddenContents(a, s, id));
+  if (offer && acceptedItems(offer).some((id) => hiddenContents(a, s, id))) return true;
   if (effect?.type === 'remove') return hiddenContents(a, s, effect.item);
-  return effect?.type === 'refill' && hiddenContents(a, s, effect.device);
+  return (action.effects ?? (effect ? [effect] : [])).some(change =>
+    (change.type === 'increment' || change.type === 'decrement') && change.property.includes('.') &&
+    hiddenContents(a, s, change.property.split('.')[0]));
 }
 
 function contentsDescription(a: Adventure, s: GameState, container: AdventureObject) {
@@ -255,13 +255,16 @@ function details(a: Adventure, s: GameState, entries: Detail[] = []) {
 }
 
 function gauge(o: AdventureObject, s: GameState) {
-  return o.supply && `${s.supplies[o.id]}/${o.supply.capacity} ${o.supply.label}`;
+  return Object.entries(o.properties ?? {}).flatMap(([key, declaration]) =>
+    typeof declaration === 'object' && declaration.label
+      ? [`${s.properties[o.id + '.' + key]}/${declaration.max} ${declaration.label}`] : [],
+  ).join(', ');
 }
 
 // A threshold reported during an order may already be out of date at the end.
 export function changedReadings(a: Adventure, before: GameState, after: GameState) {
   return a.objects.flatMap((o) =>
-    o.supply && before.supplies[o.id] !== after.supplies[o.id] && reachable(a, after, o.id)
+    gauge(o, after) && gauge(o, before) !== gauge(o, after) && reachable(a, after, o.id)
       ? [`The ${o.name.toLowerCase()} now reads ${gauge(o, after)}.`]
       : [],
   );
@@ -277,21 +280,42 @@ function status(a: Adventure, s: GameState, o: AdventureObject) {
     : detail;
 }
 
-// A step owns a fresh state. A refill has already taken effect, but whether
-// a device ran during the step depends on whether it was on at its start.
-function drain(a: Adventure, previous: GameState, state: GameState) {
+function stepApplies(a: Adventure, before: GameState, after: GameState, owner: string, rule: NonNullable<AdventureObject['onStep']>[number]) {
+  const location = objectLocation(a, after, owner);
+  return !!location && (!rule.locations || (rule.locations.includes(after.location) && rule.locations.includes(location))) &&
+    (!rule.if || holds(a, before, rule.if));
+}
+
+// Each writer has a distinct local number. Conditions see the same starting
+// facts. Arithmetic uses the values and places reached by the action.
+function automaticChanges(a: Adventure, before: GameState, state: GameState, costly: boolean) {
   const warnings: Warning[] = [];
-  for (const { id, supply } of a.objects) {
-    if (!supply || !previous.properties[`${id}.on`] || !supply.locations.includes(state.location)) continue;
-    const location = objectLocation(a, state, id);
-    if (!location || !supply.locations.includes(location)) continue;
-    const here = reachable(a, state, id);
-    const amount = state.supplies[id] - 1;
-    state.supplies = { ...state.supplies, [id]: amount };
-    if (!amount) state.properties = { ...state.properties, [`${id}.on`]: false };
-    const warning = amount ? supply.warnings.find((w) => w.at === amount) : supply.empty;
-    if (here && warning) warnings.push(warning);
+  if (costly) {
+    for (const object of a.objects) {
+      for (const rule of object.onStep ?? []) {
+        if (!stepApplies(a, before, state, object.id, rule)) continue;
+        const key = propertyPath(object.id, rule.effect.property);
+        const value = state.properties[key] as number;
+        const next = adjusted(object.properties![rule.effect.property], value, rule.effect)!;
+        if (value === next) continue;
+        if (state.properties === before.properties) state.properties = { ...state.properties };
+        state.properties[key] = next;
+      }
+    }
   }
+  if (state.properties === before.properties) return warnings;
+  // All observers see the post-arithmetic scene, even if a reaction puts
+  // out the only light. Commit Boolean assignments once, without recursion.
+  const changes: Record<string, boolean> = {};
+  for (const object of a.objects) {
+    for (const rule of object.onChange ?? []) {
+      if (!conditionList(rule.if).every(test => holdsOne(a, state, test, before))) continue;
+      if (rule.text && reachable(a, state, object.id))
+        warnings.push({ text: rule.text, interrupt: rule.interrupt });
+      if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = rule.effect.value;
+    }
+  }
+  Object.assign(state.properties, changes);
   return warnings;
 }
 
@@ -433,13 +457,7 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
   return (
     a.quest?.item === item ||
     s.encounter?.place === s.location ||
-    a.objects.some(
-      (o) =>
-        o.supply &&
-        s.properties[`${o.id}.on`] &&
-        o.supply.locations.includes(s.location) &&
-        o.supply.locations.includes(objectLocation(a, s, o.id) ?? ''),
-    )
+    a.objects.some(o => o.onStep?.some(rule => stepApplies(a, s, s, o.id, rule)))
   );
 }
 
@@ -451,15 +469,16 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem 
   const failed = firstBlocker(a, s, action.blockers);
   if (failed) return { reason: failed.text, event: failed.failureEvent };
   const { effect } = action;
-  if (effect?.type === 'increment') {
-    const value = s.properties[propertyPath(action.targetId, effect.property)] as number;
-    if (count > Number.MAX_SAFE_INTEGER - value)
-      return { overflow: true, reason: 'That many repetitions would exceed the limit.' };
+  for (const change of action.effects ?? (effect ? [effect] : [])) {
+    if (change.type !== 'increment' && change.type !== 'decrement') continue;
+    const key = propertyPath(action.targetId, change.property);
+    const current = s.properties[key] as number;
+    const next = adjusted(declaration(a, key), current, change, count);
+    if (next === undefined) return { overflow: true, reason: 'That many repetitions would exceed the limit.' };
+    if (next === current) return { reason: 'That is already at its limit.' };
   }
   if (effect?.type === 'divert' && s.location !== s.encounter?.place)
     return { reason: 'There is nothing here to distract.' };
-  if (s.supplies[action.targetId] === 0 && changesProperty(action, 'on', true))
-    return { reason: wording(a.objects.find((o) => o.id === action.targetId)!.supply!.empty) };
   if (action.automaticPut) {
     const target = a.objects.find(o => o.id === action.targetId)!;
     if (!canReachContents(a, s, target)) return { reason: 'You cannot reach inside from here.' };
@@ -470,14 +489,6 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem 
   if (spent) {
     if (wrongItem) return { reason: action.rejected ?? 'That is not the right item.' };
     if (!acceptedItems(spent).some(id => s.positions[id].kind === 'held')) return { reason: action.missing ?? 'You need the item in hand.' };
-  }
-  if (effect?.type === 'refill') {
-    if (!reachable(a, s, effect.device)) return { reason: "You can't reach what you want to refill." };
-    const device = a.objects.find((o) => o.id === effect.device)!;
-    if (effect.once && s.properties[`${action.targetId}.spent`])
-      return { reason: `The ${a.objects.find((o) => o.id === action.targetId)!.name.toLowerCase()} is empty.` };
-    if (s.supplies[device.id] === device.supply!.capacity)
-      return { reason: `The ${device.name.toLowerCase()} is already full.` };
   }
   if (effect?.type === 'store') {
     const target = a.objects.find((o) => o.id === action.targetId)!;
@@ -525,12 +536,13 @@ export function discoveries(a: Adventure, s: GameState) {
 
 // A public running total is safe only when this local action accounts for every unit.
 function observedCount(a: Adventure, s: GameState, action: Interaction) {
-  if (action.effect?.type !== 'increment') return;
+  if (action.effect?.type !== 'increment' || action.effect.amount !== undefined) return;
   const key = propertyPath(action.targetId, action.effect.property);
   const count = s.properties[key];
   if (typeof count !== 'number' || !count || count === Number.MAX_SAFE_INTEGER) return;
   if (!key.startsWith(action.targetId + '.') || initial(declaration(a, key)) !== 0) return;
-  if (a.interactions.some(other => other !== action && writes(other, key))) return;
+  if (a.interactions.some(other => other !== action && writes(other, key)) ||
+      a.objects.find(o => o.id === action.targetId)?.onStep?.some(rule => propertyPath(action.targetId, rule.effect.property) === key)) return;
   return count;
 }
 
@@ -557,7 +569,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       const refusal = remoteRefusal(action);
       let argument: Briefing['actions'][number]['argument'];
       if (takesItem(action)) argument = 'item';
-      else if (effect?.type === 'increment') argument = 'count';
+      else if (effect?.type === 'increment' && effect.amount === undefined) argument = 'count';
       else if (effect?.type === 'set') {
         if (effect.answer) argument = 'answer';
         else if (effect.sequence) argument = 'beats';
@@ -671,8 +683,7 @@ export function compatibleTarget(a: Adventure, action: Action) {
   return (
     !action.target ||
     !interaction ||
-    interaction.targetId === action.target ||
-    (interaction.effect?.type === 'refill' && interaction.effect.device === action.target)
+    interaction.targetId === action.target
   );
 }
 
@@ -722,7 +733,7 @@ export function resolve(
       encounter.push(...afterStep(a, previous, state, outcome === 'succeeded' ? verb : undefined));
     }
     collect(encounter, true);
-    if (costly) collect(drain(a, previous, state), false);
+    collect(automaticChanges(a, previous, state, !!costly), false);
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
@@ -738,7 +749,7 @@ export function resolve(
     // A refusal can still spend fuel or change an encounter, but never completes the verb.
     const completed = outcome === 'succeeded' || (outcome === 'observed' && action?.effect?.type === 'discover');
     const changed = state.clues.length > previous.clues.length ||
-      state.supplies !== previous.supplies || state.encounter !== previous.encounter;
+      state.properties !== previous.properties || state.encounter !== previous.encounter;
     const ending = (captured || completed || changed) ? a.endings?.find(rule => {
       if (captured) return rule.after === caught;
       if (rule.after && (!completed || rule.after !== action?.verb)) return false;
@@ -792,7 +803,7 @@ export function resolve(
       observations: ending ? [...observations, ending.text] : observations,
       guidance,
       reason: outcome === 'blocked' ? observations[0] ?? ending?.text : undefined,
-      direct: action?.effect?.type === 'increment',
+      direct: action?.effect?.type === 'increment' && action.effect.amount === undefined,
       ...metadata,
       reply: [
         ...(extra.event && extra.event.count > 1 ? [`Repetitions: ${extra.event.count}.`] : []),
@@ -1106,9 +1117,11 @@ export function resolve(
     for (const change of action.effects) {
       if (change.type === 'consume') changes.positions = transfer(selected!, { kind: 'consumed' });
       else {
-        const key = `${focus}.${change.property}`;
-        if (s.properties[key] !== change.value)
-          (changes.properties ??= { ...s.properties })[key] = change.value;
+        const key = propertyPath(focus, change.property);
+        const value = change.type === 'set' ? change.value :
+          adjusted(declaration(a, key), s.properties[key] as number, change)!;
+        if (s.properties[key] !== value)
+          (changes.properties ??= { ...s.properties })[key] = value;
       }
     }
     if (!changes.properties && !changes.positions) return answer('observed', 'It is already set that way.');
@@ -1122,15 +1135,6 @@ export function resolve(
         encounter: { place: a.encounter!.distraction, stage: 'quiet' },
         focus,
       });
-    case 'refill': {
-      const { capacity } = a.objects.find((o) => o.id === effect.device)!.supply!;
-      const amount = Math.min(capacity, s.supplies[effect.device] + (effect.amount ?? capacity));
-      return answer('succeeded', [], {
-        supplies: { ...s.supplies, [effect.device]: amount },
-        properties: effect.once ? { ...s.properties, [`${focus}.spent`]: true } : s.properties,
-        focus: effect.device,
-      });
-    }
     case 'store': {
       const item = selected!;
       const landing = effect.landing;
@@ -1143,15 +1147,16 @@ export function resolve(
       const positions = transfer(item, { kind: 'lost' });
       return answer('succeeded', [], { positions, focus });
     }
+    case 'decrement':
     case 'increment': {
       const key = propertyPath(focus, effect.property);
       const count = proposal.count ?? 1;
-      const value = (s.properties[key] as number) + count;
+      const value = adjusted(declaration(a, key), s.properties[key] as number, effect, count)!;
       return answer(
         'succeeded',
         [],
         { properties: { ...s.properties, [key]: value }, focus },
-        { event: { count } },
+        effect.type === 'increment' && effect.amount === undefined ? { event: { count } } : {},
       );
     }
     case 'remove':

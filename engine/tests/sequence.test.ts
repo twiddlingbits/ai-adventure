@@ -213,7 +213,9 @@ test('an explicit performance can reveal the stone and a missing rhythm stops fo
 
 test('partial movement reports confirmed progress and the current resource reading', async () => {
   const a = structuredClone(cave);
-  a.objects.find(({ id }) => id === 'lamp')!.supply!.start = 6;
+  const fuel = a.objects.find(({ id }) => id === 'lamp')!.properties!.fuel;
+  assert.ok(typeof fuel === 'object' && fuel !== null);
+  fuel.initial = 6;
   a.encounter!.arrival = { text: 'A rustle overhead.', interrupt: false };
   const start: GameState = await run(a, [...lit, 'east']);
   const reached = await play(a, start, 'Take the flask, go east and examine the bell', operations(
