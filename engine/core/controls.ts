@@ -110,6 +110,8 @@ export function control(a: Adventure, state: GameState, command: string) {
 // This invitation stays outside the facts and text sent to the narrator.
 export function afterMove(a: Adventure, before: GameState, turn: Resolution) {
   const { state, request, outcome } = turn;
+  // A rejected request may return the original state. Never edit it in place.
+  if (state === before) return '';
   delete state.hintOffer;
   if (outcome === 'succeeded' || state.clues.length > before.clues.length || state.cues.length > before.cues.length)
     delete state.attempts;

@@ -28,13 +28,13 @@ test("the three guide routes win, leave a way back and recover", () => {
 });
 
 test("the published reference command separates tram rules from nearby clues", () => {
-  const args = ["scripts/try-adventure.mjs", "adventures/test/the-last-tram/adventure.json", "--references", "bell-rings"];
+  const args = ["scripts/try-adventure.mjs", "adventures/test/the-last-tram/adventure.json", "--references", "bell.ringCount"];
   assert.ok(readFileSync("authoring/README.md", "utf8").includes("node " + args.join(" ")));
   const report = JSON.parse(execFileSync(process.execPath, args, { encoding: "utf8" }));
   const [counter] = report.matches;
-  assert.equal(counter.definition, "counters[0]");
-  assert.ok(counter.references.includes("interactions[1].effect.counter"));
-  assert.ok(counter.references.includes("interactions[2].blockers[1].if[\"bell-rings.complete\"]"));
+  assert.equal(counter.definition, "objects[4].properties.ringCount");
+  assert.ok(counter.references.includes("interactions[1].effect.property"));
+  assert.ok(counter.references.includes("interactions[2].blockers[1].if[\"bell.ringCount\"]"));
   assert.ok(counter.review.some(path => path.startsWith("objects[3].discovery")));
   assert.ok(counter.review.some(path => path.startsWith("hints[")));
 });
@@ -111,8 +111,9 @@ test("the bee cases detect a successful action that left the gate shut", async (
   const folder = "adventures/test/telling-the-bees/";
   const read = name => JSON.parse(readFileSync(folder + name + ".json", "utf8"));
   const story = read("adventure");
+  story.objects.find(o => o.id === "gate").properties.rattled = false;
   story.interactions.find(i => i.id === "unbolt").effect =
-    structuredClone(story.interactions.find(i => i.id === "knock").effect);
+    { type: "set", property: "rattled", value: true };
   for (const name of ["smoke", "balm", "wrongHive"]) {
     await assert.rejects(replay(story, read(name + ".case")), /expect\.state\.properties\.gate\.open.*true.*false/);
   }

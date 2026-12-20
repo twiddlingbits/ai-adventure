@@ -14,18 +14,18 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 10 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 11 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":10, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":11, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
 | `gameMasterName` | Optional text, no personal name by default | The Game Master can answer to this public name. Use a single line up to 64 characters with no surrounding spaces. | `"gameMasterName":"Kit"` |
 | `duration`, `theme` | Optional text. The catalog uses `"3–5 min"` and the default art when omitted. | The player sees the estimated length and the cover. Themes `"lantern"` and `"railway"` also style the play screen. | `"duration":"5–10 min", "theme":"railway"` |
 | `startingLocation` | Required location ID | Rules put the player here at the beginning. | `"startingLocation":"dunes"` |
-| `locations`, `objects`, `interactions`, `counters` | Required lists of records | Rules use these declarations to place things and resolve actions. See each section below. | `"counters":[]` |
+| `locations`, `objects`, `interactions` | Required lists of records | Rules use these declarations to place things and resolve actions. See each section below. | `"interactions":[]` |
 | `endings` | Optional ordered list of ending records | Rules select the first matching ending after a game step. An unfinished draft may omit it. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
 | `objectives.start`, `objectives.when`, `objectives.won` | Required text, list of details, and text | Player and Game Master see the starting goal, the first matching replacement, or the goal shown after victory. | `"objectives":{"start":"Find the kite","when":[{"if":{"carrying":"kite"},"text":"Bring the kite to the garden"}],"won":"Kite returned"}` |
 
@@ -56,7 +56,7 @@ For a shared gate, give each side its own route and use the same blocking condit
 | `id`, `name`, `aliases` | Required ID, text and list of text | Rules identify the object by ID. The player sees the name. The Game Master can use aliases for objects it knows about. | `"id":"kite", "name":"Red kite", "aliases":["kite","red sail"]` |
 | `startingLocation` or `inside` | Exactly one required ID | Rules place the object at a location or inside a fixed container. | `"startingLocation":"dunes"` or `"inside":"chest"` |
 | `portable`, `seat` | Optional booleans, both false by default | Rules allow pickup for portable objects or sitting on a fixed seat. | `"portable":true` or `"seat":true` |
-| `properties` | Optional map of property names to Boolean initial values, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
+| `properties` | Optional map of property names to Boolean or integer declarations, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
 | `take` | Optional record with a `blockers` list, absent by default | Rules check extra pickup restrictions on a portable object. Put the whole refusal in `text`. | `"take":{"blockers":[{"if":{"trap.armed":true},"text":"The spring pins the coin down."}]}` |
 | `descriptions`, `examination` | Optional nonempty list of details and required text | In light, the first matching description shows an object at its location. The examination appears on closer inspection. | `"descriptions":[{"if":{"at":"dunes"},"text":"A red kite flutters in the grass."},{"text":"A red kite lies here, its ribbon trailing loose."}], "examination":"The kite is patched with blue silk."` |
 | `status`, `inventoryDescription` | Optional lists of details, no added text by default | The first matching status accompanies examination. It can also appear in lit scenery for containers, loose portable objects and fixtures with a matching description. The first matching inventory detail goes beside the carried item's name. | `"status":[{"if":{"gate.open":true},"text":"The bolt is drawn."}], "inventoryDescription":[{"text":"blue silk patch"}]` |
@@ -67,7 +67,7 @@ An optional `descriptions` list must be nonempty. The first matching detail desc
 
 The player's `INVENTORY` shows what they carry. A crowded live briefing can abbreviate the Game Master's inventory view. The Game Master can inspect the full list when needed.
 
-Declare each Boolean property before a rule reads or writes it. Use the ID spelling rules for property names. Dots separate an object from its property. `{"chest.locked":false}` checks that `locked` is false. A `set` effect changes one declared property on its own target. Add a blocker if a locked chest should refuse to open.
+Declare each property before a rule reads or writes it. Property names also allow lower camel case, such as `ringCount`. Dots separate an object from its property. `{"chest.locked":false}` checks a Boolean. An integer starts as a nonnegative safe integer or a record such as `{"initial":0,"threshold":2}`. A threshold is a positive safe integer kept in the adventure. A `set` effect assigns a fixed value of the declared type on its own target. Add a blocker if a locked chest should refuse to open.
 
 Containers use `open`, supply devices use `on`, and once-only refill sources use `spent`. These names have engine behavior in those cases. A once-only source starts with `spent: false` and only successful consumption sets it. Other names have only the meaning your rules give them. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
 
@@ -75,7 +75,7 @@ A discovery entry needs `text`. Optional `verbatim` defaults to false, so the Ga
 
 ## Conditions, details and refusals
 
-Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object or counter property by joining its owner ID and property name with a dot. Declared object properties are Boolean. Counter properties are read-only and described below. An object and counter must have different IDs.
+Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object property by joining its object ID and property name with a dot. Compare Booleans with `true` or `false` and integers with a number or an operator.
 
 | Positive and negative tests | Meaning | Examples |
 | --- | --- | --- |
@@ -88,11 +88,10 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
 | `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction ID with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
-| Counter `.value` | The count equals an exact nonnegative safe integer. | `{"pulls.value":1}` |
-| Counter `.partial` | The count is above zero and below its limit. Compare with `false` for zero or completion. | `{"pulls.partial":true}`, `{"pulls.partial":false}` |
-| Counter `.complete` | The count has reached or passed its limit. Compare with `false` when it is below the limit. | `{"pulls.complete":true}`, `{"pulls.complete":false}` |
+| Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"eq":1}}` |
+| Integer comparisons | One of `gt`, `gte`, `lt` or `lte` compares the current value to a nonnegative safe integer or its declared `"threshold"`. | `{"bell.ringCount":{"gte":"threshold"}}` |
 
-`notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. `{"pulls.partial":false}` includes both zero and completion. Use `{"pulls.complete":false}` when the test should hold at zero and intermediate counts but not after completion. A counter starts at zero, which is neither partial nor complete. Only `advance` changes the count. These three counter properties cannot be set directly. An object’s own declared Boolean properties can still be named `value`, `partial` or `complete`.
+`notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
 
 For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notStored":"pay"}`. Then follow the [format 7 migration](#endings).
 
@@ -100,7 +99,7 @@ An omitted or empty optional `if` or `visibleIf` imposes no restriction. An omit
 
 Validation and reference reports point to the shape you wrote. A single condition appears at its field path without an added list index.
 
-Examining an object does not move it. Taking and dropping it, even in its original location, makes `moved` true. Undo restores the earlier placement and its description. Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and lost. For a counter, check zero, an intermediate count and the limit. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
+Examining an object does not move it. Taking and dropping it, even in its original location, makes `moved` true. Undo restores the earlier placement and its description. Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and lost. For a count, check zero, an intermediate value and the threshold. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
 
 A **detail** has required `text` for the player and optional `if`, one condition or a list of conditions the rules check. All must hold. An omitted or empty list always matches. Use `{"if":{"carrying":"kite"},"text":"A ribbon trails behind you."}` in `details`. For objectives, status and inventory, put more specific entries first. The first match supplies the text.
 
@@ -159,11 +158,11 @@ These fragments show the shared alias. Give each opening action its own `actionD
 
 Make choice labels short enough to scan and distinct when two actions are plausible. For two hives use “House in the straw hive” and “House in the painted hive.” The game may append an item, count or sequence to the label, so avoid writing it twice. Keep secret targets, numbers and answers out of public labels, aliases and meanings.
 
-Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, refills and diversions. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Counters, puzzles, refills and diversions have their own sections below.
+Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, refills and diversions. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, refills and diversions have their own sections below.
 
 | `type` | Fields, defaults and readers | Example |
 | --- | --- | --- |
-| `set` | Required `property` names a Boolean declared on the target. Required `value` sets it. An unchanged property does not produce a success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
+| `set` | Required `property` names a property declared on the target. Required `value` sets a fixed Boolean or nonnegative safe integer of the matching type. An unchanged property does not produce a success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
 | `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `guidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","guidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
 | `store` | Required `item` is a portable object ID or a list of one to three distinct portable IDs. Required `missing` and `rejected` text explain no valid item in hand and a mismatched offering. The interaction’s `onSuccess` describes the completed transfer. Rules put the item inside the target by default. | `{"effect":{"type":"store","item":["pear","bun"],"missing":"You have no fare in hand.","rejected":"The ferryman accepts only a snack."},"onSuccess":"The ferryman loosens the chain."}` |
 | `remove` | Required `item` ID names an item the target starts with or can receive through a matching storage action. The interaction’s `onSuccess` describes taking it into hand. A declared container still applies its access and pickup checks. | `{"effect":{"type":"remove","item":"cell"},"onSuccess":"The cell is back in hand."}` |
@@ -195,7 +194,7 @@ End every result list with one plain `{"text":"…"}`. It means “otherwise.”
 
 ### Spending an item and recording a change
 
-Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean property on the target. A group may include one `consume` and can consist of that alone. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
+Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean or integer property on the target. A group may include one `consume` and can consist of that alone. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
 
 ```json
 {"id":"insert","target":"box","choiceText":"pay","actionDescription":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
@@ -205,7 +204,7 @@ Declare `"paid":false` in the box's `properties`. The engine checks reach, block
 
 A single `consume` spends one held item. Give `item` one portable object ID or a list of up to three alternatives, such as `["token","pass"]`. The engine can infer the only accepted item in hand. With both in hand it asks the player to choose. Offering a credit card never spends the token. Keep items that can be concealed inside a container out of alternative lists. Use separate interactions instead. An object that receives items through a storage rule cannot itself be consumed or placed inside a container.
 
-For a format 8 draft, update `formatVersion` to 9 and start a fresh run. Ordinary fixed containers can use `container:{}` and `properties.open`; remove redundant authored lid and deposit actions only if they add no special rules. Keep real `store` transfers and their `stored` conditions. For a spent fare, replace storage with grouped `consume` and `set`, and check the new Boolean property wherever payment matters. Retest refusals, visibility, undo and the winning path, then follow the [format 10 migration](#counters-and-public-progress).
+For a format 8 draft, update `formatVersion` to 9 and start a fresh run. Ordinary fixed containers can use `container:{}` and `properties.open`; remove redundant authored lid and deposit actions only if they add no special rules. Keep real `store` transfers and their `stored` conditions. For a spent fare, replace storage with grouped `consume` and `set`, and check the new Boolean property wherever payment matters. Retest refusals, visibility, undo and the winning path, then follow the [format 11 migration](#integer-properties-and-public-progress).
 
 ### Offering an item
 
@@ -353,45 +352,54 @@ New evidence from an examination can end play immediately. A completed discovery
 
 Move each location’s `finish` into a win with `at` and its other conditions. This now works even if you pick up the prize after arriving. Replace each `finish` effect with a win using `after`. Change `ending` to `text`. Move any `landing.defeat` to a loss, keeping the transfer ID in `after` if only that throw counts. Move `quest.points` and `quest.ending` into a more specific win with the combined score. Move `encounter.loss` to the capture rule below. Test every route to victory or defeat, then check undo and restore.
 
-### Counters and public progress
+### Integer properties and public progress
 
-A counter remembers how often something has happened. Declare it in the top-level `counters` list with a unique `id` and positive integer `limit`. In [The Last Tram](TRAM.md), `{"id":"bell-rings","limit":2}` counts successful rings, starting at zero.
+A property can count events on the object that owns them. In [The Last Tram](TRAM.md), the bell declares `"properties":{"ringCount":{"initial":0,"threshold":2}}`. In *Telling the Bees*, a hive can start `"knockCount":{"initial":0,"threshold":3}`. The threshold is shared by checks on that property, while the current count is saved with the object.
 
-**Change the count with an effect.** For “ring twice” the Game Master calls `attempt_action` with `{"verb":"ring","target":"bell","count":2}`. If the fare is paid, the engine applies the bell’s `advance` effect once, adding two. A blocked attempt adds nothing. There is no subtraction, direct assignment or reset.
+**Change the count.** The bell action uses `{"type":"increment","property":"ringCount"}`. For “ring twice” the Game Master calls `attempt_action` with `{"verb":"ring","target":"bell","count":2}`. The engine checks the action and adds two. A blocked attempt adds nothing. An increment may instead name an explicit owner and property such as `bridge.pullCount`, allowing two levers to share progress. Authors choose the path. The model cannot choose a property or a value. Overflow is rejected without a partial change or cost.
 
-**Read the count with an `if`.** The waiting room describes the view through the window using this entry in `details`.
+**Read the count.** The waiting room describes the arriving tram with this entry in `details`.
 
 ```json
 {
-  "if": {"bell-rings.complete": true},
+  "if": {"bell.ringCount": {"gte":"threshold"}},
   "text": "Outside, the last tram waits at the platform."
 }
 ```
 
-Before the first ring, `bell-rings.complete` is false. After one ring, `bell-rings.partial` is true and `bell-rings.complete` is still false. From the second ring onward, `bell-rings.complete` stays true, so the player can still see the tram on a return visit.
+A direct number tests equality. Alternatively use one of `eq`, `gt`, `gte`, `lt` or `lte` with a nonnegative safe integer or the property's own declared `"threshold"`. Use a list for multiple checks. The comparison does not reveal the threshold to the player.
 
-**Describe the arrival once.** The effect increments the counter. The [conditional result](#conditional-action-results) tells the Game Master what happened. Read the entries from top to bottom and stop at the first match.
+**Describe the arrival once.** The [conditional result](#conditional-action-results) selects the first matching entry. The first branch matches a crossing from below the threshold to the threshold or beyond it. It comes before `gte`, which is also true at the crossing and stays true on later rings.
 
 ```json
 {
-  "effect":{"type":"advance","counter":"bell-rings"},
+  "effect":{"type":"increment","property":"ringCount"},
   "onSuccess":[
-    {"if":{"bell-rings.partial":true},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
-    {"if":{"justCompleted":"bell-rings"},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
-    {"text":"The bell rings. The tram stays at the platform. Its doors stay open."}
+    {"if":{"bell.ringCount":{"crosses":"threshold"}},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
+    {"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
+    {"text":"The bell rings. Across the gorge, the tram hasn't moved."}
   ]
 }
 ```
 
-Use `justCompleted` only in the result of the action that advances that counter. It matches when the action takes the count from below the limit to the limit or beyond it. Ringing three times from zero brings the tram in once.
+`crosses` also accepts a nonnegative integer boundary. Use it only in the `onSuccess` of an action that writes that integer. It requires a value below the boundary before the action and at or above it afterward. A downward reset does not cross upward, but allows a later crossing. Repeats are allowed. To stop the bell once the tram arrives, add `{"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell cannot ring again."}` to `blockers`. Test the first ring, crossing in one action or an overshoot, a repeat, a blocked attempt and undo.
 
-On the second ring both `justCompleted` and `bell-rings.complete` are true. If you test both, put `justCompleted` first. Otherwise the general rule will hide the arrival. The example uses a final fallback for all later rings.
+A successful increment exposes `performedCount`, the number of repetitions confirmed for that action. It defaults to one. A failed attempt has no successful count. A local property with a single incrementing action can also expose the running total as `observedCount`. The briefing withholds this for shared, remote, initially nonzero or settable progress. Neither field reveals the private threshold.
 
-Repeats are allowed. For a bell that works only until the tram arrives, add `{"if":{"bell-rings.complete":true},"text":"The bell cannot ring again."}` to `blockers`. Test a single ring, the arrival, a repeat, a blocked attempt and undo.
+**Set fixed values together.** A clock declares `"properties":{"hourHand":0,"minuteHand":0}`. This interaction sets both hands atomically. Its `onSuccess` can use `crosses` on a hand that actually changes.
 
-A successful advance exposes `performedCount`, the number of repetitions the engine confirmed for this action. It defaults to one. A failed attempt has no successful count. For a local counter with a single advancing interaction, the briefing can also expose `observedCount`, the running total. It may be withheld when that total would not be safe to report. Neither reveals the private limit. Test “How many times have I pulled it?” after earlier dialogue has faded.
+```json
+{
+  "id":"set-clock","target":"clock","choiceText":"set the clock to ten thirty",
+  "actionDescription":"Set the clock to ten thirty.",
+  "effects":[{"type":"set","property":"hourHand","value":10},{"type":"set","property":"minuteHand","value":30}],
+  "onSuccess":"The hands settle at ten thirty."
+}
+```
 
-**Moving from format 9.** Change `formatVersion` to 10 and start a fresh run. Move each state-changing effect's `success` to sibling `onSuccess` on the interaction, including grouped effects. Leave `missing` and `rejected` where their effect or group defines them. Replace `advance`'s `countPhrase`, `progress`, `complete` and `onRepeat` with the ordered result branches above. Explicitly block `bell-rings.complete` if the old rule prohibited repeats. Keep discovery evidence and ending-only actions separate. Replace old `partial`, `notPartial`, `complete` and `notComplete` counter conditions with dotted `.partial` or `.complete` checks and the appropriate Boolean. Replay successful, failed, repeated and undo cases and inspect the selected observations.
+`set` uses a fixed author-supplied value of the declared type and is target-local. Setting an integer to zero can reset it. A group can contain fixed `set` effects and at most one consume, but not increments. Player-chosen numeric values and general arithmetic are not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
+
+**Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker.
 
 ### A word or code opens a gate
 
@@ -477,7 +485,7 @@ Carried objects and previously traveled routes can remain usable in darkness. An
 | --- | --- | --- | --- |
 | `hints` | Optional list of hint records, empty by default | Rules select the first matching record per topic. Put the most specific records first. | `"hints":[]` |
 | `id`, `topic` | Required ID and text | Rules track which levels the player has seen by ID. The player chooses the public topic. It may be shared by several records. | `"id":"after-reading","topic":"signal"` |
-| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction ID | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"bell-rings.partial":true}],"attempt":"board"` |
+| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction ID | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}],"attempt":"board"` |
 | `nudge`, `clue`, `solution` | Required text | The player gets a light prompt first, more explicit evidence second, and the answer only on confirmation. | `"nudge":"Compare the instructions with what you have done.","clue":"The first ring counted.","solution":"Ring the bell once more."` |
 
 A topic starts with a letter or digit and has up to 40 characters. Letters, digits, spaces, apostrophes and hyphens are allowed. The names `solution`, `cancel` and `please` are reserved. Avoid giving away a hidden object in a topic. Test `HINT` twice, then `HINT SOLUTION` or `HINT CANCEL`. If several topics fit, use `HINT` followed by the topic. `JOURNAL` keeps advice separate from discovered evidence. Reading a hint leaves the game rules and earned knowledge alone.
@@ -536,18 +544,18 @@ These optional fields default to no extra text. Use public scenery, evidence and
 
 ## Review a change by ID
 
-Run `node scripts/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell-rings` for the counter and all its property reads. Look for `["bell-rings.partial"]` in the returned paths to find tests for partial progress. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
+Run `node scripts/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell.ringCount` to find the bell’s count and its checks. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
 
-For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell-rings`. The paths count from zero. Read each entry in `matches` separately.
+For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell.ringCount`. The paths count from zero. Read each entry in `matches` separately.
 
 | Field | How to use it |
 | --- | --- |
 | `kind`, `scope` | Check which record the ID identifies. For example, the two `gap` routes in *Telling the Bees* have different source locations. |
-| `definition` | Open `counters[0]` to see the current limit. |
-| `references` | These paths name the ID directly. The `ring` action advances the counter at `interactions[1].effect.counter`. The `board` action checks it at `interactions[2].blockers[1].if["bell-rings.complete"]`. |
+| `definition` | Open `objects[4].properties.ringCount` to see the initial value and threshold. |
+| `references` | These paths name the ID directly. The `ring` action increments the property at `interactions[1].effect.property`. The `board` action checks it at `interactions[2].blockers[1].if["bell.ringCount"]`. |
 | `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery and the hints in the excerpts keyed by path. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
 
-The report follows a limited number of links through actions and targets. In *Telling the Bees*, a search for the counter `knocks` can lead you to the hive. Tam’s almanac spells out how many times to knock without referring to the counter by ID. Read that entry separately.
+The report follows a limited number of links through actions and targets. In *Telling the Bees*, a search for `hive.knockCount` can lead you to its checks. Tam’s almanac spells out how many times to knock without referring to the property by ID. Read that entry separately.
 
 Search the rest of the story and the separate case files for unlinked wording and expectations. For the tram, look for “twice” and “once more” as well as “two”. Check the recorded calls, the expected count and the turn that should first allow boarding. Replay the old solution and a corrected one.
 

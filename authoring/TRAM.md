@@ -8,7 +8,7 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 The last tram waits across a ravine. How do you call it back? The player starts in the waiting room. On the platform to the east, a signal box takes the fare and a bell signals the tram.
 
-We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use format 10. We replayed those calls locally with the current engine. The result boxes show what the engine returns today. The player replies are Terra’s original words. The linked recording preserves the earlier results, including the old two-line bell observations.
+We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use format 11. The result boxes come from an earlier offline replay of the recorded calls with format 10. They illustrate the same public observations, but are not a new replay of format 11. The player replies are Terra’s original words. The linked recording preserves the earlier results, including the old two-line bell observations.
 
 ## How to read the walkthrough
 
@@ -428,7 +428,7 @@ The token leaves the inventory. The click tells the player that the bell is read
 
 **Player** · Ring the bell
 
-A paid ring advances the `bell-rings` counter. Before payment the `failureEvent` describes the click and `text` explains the obstacle. After payment the engine advances the count and selects the first matching `onSuccess` observation.
+A paid ring increments the bell’s `ringCount` property. Before payment the `failureEvent` describes the click and `text` explains the obstacle. After payment the engine advances the count and selects the first matching `onSuccess` observation.
 
 **Adventure file**
 
@@ -445,11 +445,11 @@ A paid ring advances the `bell-rings` counter. Before payment the `failureEvent`
           "text": "Beside it, the round brass slot is empty."
         }
       ],
-      "effect": {"type": "advance", "counter": "bell-rings"},
+      "effect": {"type": "increment", "property": "ringCount"},
       "onSuccess": [
-        {"if":{"bell-rings.partial":true},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
-        {"if":{"justCompleted":"bell-rings"},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
-        {"text":"The bell rings. The tram stays at the platform. Its doors stay open."}
+        {"if":{"bell.ringCount":{"crosses":"threshold"}},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
+        {"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
+        {"text":"The bell rings. Across the gorge, the tram hasn't moved."}
       ]
     }
   ]
@@ -458,7 +458,7 @@ A paid ring advances the `bell-rings` counter. Before payment the `failureEvent`
 
 **Briefing**
 
-The box has accepted the fare. In format 10, `insert` consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
+The box has accepted the fare. In format 11, `insert` consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
 
 ```json
 {
@@ -510,7 +510,7 @@ Terra requests a single ring of the bell.
 
 **Result**
 
-The first entry matches, so the engine stops there. It reports one observation and the number of rings performed on this call. The visible scene is unchanged, so `facts.changed` is empty. The refreshed `storyActions` entry for `ring` shows `observedCount: 1`. The number of rings required to summon the tram stays private unless a clue reveals it.
+Neither threshold test matches, so the engine selects the fallback. It reports one observation and the number of rings performed on this call. The visible scene is unchanged, so `facts.changed` is empty. The refreshed `storyActions` entry for `ring` shows `observedCount: 1`. The number of rings required to summon the tram stays private unless a clue reveals it.
 
 ```json
 {
@@ -534,26 +534,26 @@ The first entry matches, so the engine stops there. It reports one observation a
 
 **Player** · Ring it again
 
-The same `ring` rule selects the arrival when `bell-rings` crosses two. Its final branch describes further rings; use a blocker if a different adventure should stop repeats.
+The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The second branch describes further rings. Use a blocker if a different adventure should stop repeats.
 
 **Adventure file**
 
 ```json
 {
-  "counters": [
+  "objects": [
     {
-      "id": "bell-rings",
-      "limit": 2
+      "id": "bell",
+      "properties": {"ringCount":{"initial":0,"threshold":2}}
     }
   ],
   "interactions": [
     {
       "id": "ring",
-      "effect": {"type":"advance","counter":"bell-rings"},
+      "effect": {"type":"increment","property":"ringCount"},
       "onSuccess": [
-        {"if":{"bell-rings.partial":true},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
-        {"if":{"justCompleted":"bell-rings"},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
-        {"text":"The bell rings. The tram stays at the platform. Its doors stay open."}
+        {"if":{"bell.ringCount":{"crosses":"threshold"}},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
+        {"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
+        {"text":"The bell rings. Across the gorge, the tram hasn't moved."}
       ]
     }
   ]
@@ -601,7 +601,7 @@ Terra requests one more ring. Asking for two now would count the first ring twic
 
 **Result**
 
-The second ring crosses the threshold. The engine skips the first entry, selects `justCompleted` and stops. It never reaches the final entry on this ring. If the player rings again, the tram is already here, so the final entry will apply. At the crossing, `bell-rings.complete` is true too. If a list tests that state, put `justCompleted` first to preserve the arrival observation.
+The second ring crosses the threshold. The engine selects the first entry and stops. The `gte` test also matches at the crossing, so the crossing entry must come first. On later rings the crossing no longer matches and the second entry describes the waiting tram.
 
 ```json
 {
@@ -627,7 +627,7 @@ The second ring crosses the threshold. The engine skips the first entry, selects
 
 **Player** · Board the tram
 
-Boarding checks that the tram has arrived. Once the `bell-rings` counter is complete, a successful boarding matches the top-level ending.
+Boarding checks that the tram has arrived. Once `bell.ringCount` reaches its threshold, a successful boarding matches the top-level ending.
 
 **Adventure file**
 
@@ -640,7 +640,7 @@ Boarding checks that the tram has arrived. Once the `bell-rings` counter is comp
       "blockers": [
         {"if":{"notReachable":"tram"},"text":"There is nothing you can board here."},
         {
-          "if": {"bell-rings.complete": false},
+          "if": {"bell.ringCount":{"lt":"threshold"}},
           "text": "The tram is still across the ravine."
         }
       ]

@@ -148,7 +148,7 @@ test("the final goal names the news and a failed second transfer keeps the bees 
   const knock = count => submit("Knock " + count, { call: { name: "attempt_action",
     arguments: { verb: "knock", target: "hive", count } } }, say("Iron raps on straw."));
   const ready = await replay(bees, file(...path, both, knock(1), knock(2)));
-  assert.equal(ready.run.state.counters.knocks, 3);
+  assert.equal(ready.run.state.properties["hive.knockCount"], 3);
   assert.match(view(bees, ready.run).scene.objective, /tell the bees that Tam has died/i);
   const help = await evaluationSetup(bees, [["hint"]], ready.run.state);
   assert.match(help.history[0].reply, /what happened to Tam/i);
@@ -223,7 +223,7 @@ test("the painted hive can have residents and the straw hive can fall silent", a
     recordedMaster([call("examine", "box"), say("White paint.")], { report }));
   assert.doesNotMatch(JSON.stringify(report.results), /nothing has ever lived/i);
   const quiet = await replay(bees, file(...turns.slice(0, 20)));
-  assert.equal(quiet.run.state.counters.knocks, 3);
+  assert.equal(quiet.run.state.properties["hive.knockCount"], 3);
   assert.doesNotMatch(scene(bees, quiet.run.state).description, /hums|humming/i);
   const drop = submit("Drop the key", { call: { name: "attempt_action", arguments: {
     verb: "drop", target: "key", dropMethod: "drop", destination: "here",
@@ -328,7 +328,7 @@ test("two hive knocks outlast conversation history without giving away the thres
   const known = await check(bees);
   assert.equal(known.observedCount, 2);
   const more = structuredClone(bees);
-  more.counters.find(c => c.id === "knocks").limit = 7;
+  more.objects.find(o => o.id === "hive").properties.knockCount.threshold = 7;
   assert.deepEqual(await check(more), known);
   const shared = structuredClone(bees);
   shared.interactions.push({ ...shared.interactions.find(i => i.id === "knock"), id: "tap", aliases: ["tap"] });

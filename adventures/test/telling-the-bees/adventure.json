@@ -1,5 +1,5 @@
 {
-  "formatVersion": 10,
+  "formatVersion": 11,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -18,7 +18,7 @@
             "stored": "house"
           },
           {
-            "knocks.complete": true
+            "hive.knockCount": {"gte": "threshold"}
           }
         ],
         "text": "Tell the bees that Tam has died"
@@ -296,6 +296,7 @@
     },
     {
       "id": "hive",
+      "properties": {"knockCount": {"initial": 0, "threshold": 3}},
       "name": "Straw hive",
       "aliases": [
         "hive",
@@ -462,12 +463,6 @@
       "properties": {
         "open": false
       }
-    }
-  ],
-  "counters": [
-    {
-      "id": "knocks",
-      "limit": 3
     }
   ],
   "interactions": [
@@ -673,11 +668,11 @@
           "text": "You rap the straw with your knuckles. It makes no sound worth the name."
         }
       ],
-      "effect": {"type": "advance", "counter": "knocks"},
+      "effect": {"type": "increment", "property": "knockCount"},
       "onSuccess": [
-        {"if": {"knocks.partial": true}, "text": "Iron raps on the hive stand. The hum falters, as if every bee were listening for the next knock."},
-        {"if": {"justCompleted": "knocks"}, "text": "Iron raps on the hive stand. The hive goes utterly silent. They are waiting."},
-        {"text": "Iron raps on the hive stand. The hive is silent and waiting. It has been knocked enough."}
+        {"if": {"hive.knockCount": {"crosses": "threshold"}}, "text": "Iron raps on the hive stand. The hive goes utterly silent. They are waiting."},
+        {"if": {"hive.knockCount": {"gte": "threshold"}}, "text": "Iron raps on the hive stand. The hive is silent and waiting. It has been knocked enough."},
+        {"text": "Iron raps on the hive stand. The hum falters, as if every bee were listening for the next knock."}
       ]
     },
     {
@@ -702,7 +697,7 @@
           "text": "There is nobody in the straw hive to tell."
         },
         {
-          "if": {"knocks.complete": false},
+          "if": {"hive.knockCount": {"lt": "threshold"}},
           "text": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
         }
       ]
@@ -727,7 +722,7 @@
           "stored": "house"
         },
         {
-          "knocks.complete": true
+          "hive.knockCount": {"gte": "threshold"}
         }
       ],
       "nudge": "They’re listening now. What happened to Tam last night?",

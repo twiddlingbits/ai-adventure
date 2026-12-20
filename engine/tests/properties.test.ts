@@ -153,7 +153,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 9 }), /formatVersion.*expected format 10/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 11/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -162,6 +162,8 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     /chest\.properties\.open.*enumerable/);
   invalid(story => { delete story.objects[0].properties!.open; story.objects[0].status = []; },
     /chest\.properties\.open.*declare/);
+  invalid(story => { story.objects[0].properties!.open = 0; story.objects[0].status = []; },
+    /chest\.properties\.open:/);
   invalid(story => Object.assign(story.locations[0].routes[0], { if: [] }), /routes\.west\.if.*visibleIf/);
   for (const key of ['chest.locked.extra', 'chest.constructor', 'chest.__proto__', 'chest.missing', 'absent.open']) {
     invalid(story => Object.assign(story.locations[0].routes[0], { visibleIf: [{ [key]: true }] }),
@@ -179,8 +181,10 @@ test('validates the reserved supply properties and one-use refill combinations',
     assert.throws(() => initialState(story), message);
   };
   invalid(story => { delete story.objects[2].properties!.on; }, /lamp\.properties\.on.*declare/);
+  invalid(story => { story.objects[2].properties!.on = 0; }, /lamp\.properties\.on:/);
   invalid(story => { story.objects[2].properties!.on = true; }, /lamp\.supply\.start/);
   invalid(story => { delete story.objects[3].properties!.spent; }, /flask\.properties\.spent.*declare/);
+  invalid(story => { story.objects[3].properties!.spent = 0; }, /flask\.properties\.spent:/);
   invalid(story => { story.objects[3].properties!.spent = true; }, /flask\.properties\.spent.*start/);
   invalid(story => story.interactions.push(set('reset-flask', 'flask', 'spent', false)), /reset-flask\.effect\.property.*single-use/);
   invalid(story => story.interactions.push({

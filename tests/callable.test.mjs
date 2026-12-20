@@ -626,19 +626,38 @@ test("replaying an older receipt never rewinds the current model briefing", asyn
   assert.equal(result(f.requests[1]).briefing.carrying, "Kite");
   assert.equal(last.remaining.actions, 2);
 });
+test("overflow preserves the previous step, reports no repetitions and allows undo", async () => {
+  const story = structuredClone(starter);
+  story.objects.find(o => o.id === "gate").properties.taps = Number.MAX_SAFE_INTEGER - 1;
+  story.interactions.push({
+    id: "tap", target: "gate", choiceText: "tap the gate", actionDescription: "Tap the gate.",
+    effect: { type: "increment", property: "taps" }, onSuccess: "The gate rattles.",
+  });
+  const start = fresh(story, "Traveler");
+  const f = fixture(action("tap", "gate", { count: 1 }, "a"), action("tap", "gate", { count: 1 }, "b"), "One tap.");
+  const text = "Tap the gate once, then once again.";
+  const turn = await f.run(story, start.state, text);
+  assert.equal(result(f.requests[1]).performedCount, 1);
+  assert.equal(result(f.requests[2]).stop, "blocked");
+  assert.equal(result(f.requests[2]).performedCount, undefined);
+  assert.equal(turn.state.properties["gate.taps"], Number.MAX_SAFE_INTEGER);
+  const saved = advance(story, start, { text }, turn);
+  assert.deepEqual(rewind(story, saved, { action: "undo" }).state, start.state);
+});
+
 test("a receipt describes this successful count and only the matching branch, even on replay", async () => {
   const samples = await cases();
   const { adventure, state } = samples.find(c => c.id === "paid-bell");
   const ring = id => action("ring", "bell", { count: 1 }, id);
   const f = fixture(ring("a"), ring("b"), ring("a"), "The tram arrives.");
   const turn = await f.run(adventure, state, "Ring once, then once more.");
-  assert.equal(turn.state.counters["bell-rings"], 2);
+  assert.equal(turn.state.properties["bell.ringCount"], 2);
   const first = result(f.requests[1]);
   const second = result(f.requests[2]);
   const duplicate = result(f.requests[3]);
   assert.equal(first.performedCount, 1);
   assert.match(first.observations.join(" "), /hasn't moved/);
-  assert.doesNotMatch(JSON.stringify(first), /glides up|doors stay open|justCompleted|bell-rings|onSuccess/);
+  assert.doesNotMatch(JSON.stringify(first), /glides up|doors stay open|ringCount|crosses|threshold|onSuccess/);
   assert.equal(second.performedCount, 1);
   assert.match(second.observations.join(" "), /glides up/);
   assert.equal(second.briefing.storyActions.find(a => a.id === "ring").observedCount, 2);
@@ -652,11 +671,11 @@ test("a receipt describes this successful count and only the matching branch, ev
   shared.interactions.push({ ...bell, id: "chime", aliases: ["chime"] });
   const again = fixture(action("ring", "bell", { count: 3 }), "Three more rings.");
   const repeated = await again.run(shared, turn.state, "Ring three times.");
-  assert.equal(repeated.state.counters["bell-rings"], 5);
+  assert.equal(repeated.state.properties["bell.ringCount"], 5);
   const receipt = result(again.requests[1]);
   assert.equal(receipt.performedCount, 3);
   assert.match(receipt.observations.join(" "), /doors stay open/);
-  assert.doesNotMatch(JSON.stringify(receipt), /observedCount|glides up|justCompleted|bell-rings/);
+  assert.doesNotMatch(JSON.stringify(receipt), /observedCount|glides up|ringCount|crosses|threshold/);
 
   const blocked = samples.find(c => c.id === "blocked");
   const unpaid = fixture(ring("c"), "A dry click.");
@@ -678,7 +697,7 @@ test("same ID returns its receipt once, distinct calls repeat, changed arguments
   ]) {
     const f = fixture(ring("a"), second, "The bell sounds.");
     const turn = await f.run(adventure, state, text);
-    assert.equal(turn.state.counters["bell-rings"], expected);
+    assert.equal(turn.state.properties["bell.ringCount"], expected);
     assert.equal(turn.state.location, "platform");
   }
 });

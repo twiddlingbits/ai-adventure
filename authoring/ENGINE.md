@@ -6,7 +6,7 @@ description: Follow the gate puzzle through a rule check, a newly visible exit, 
 
 # How a move works
 
-The [tram walkthrough](TRAM.md) showed a counter changing across several moves. These diagrams use a simpler example, a gate with two states. In [The Kite Line](templates/starter.json), a player can say **“Slide the bolt”** or **“Draw back the rusty bolt.”** Both can mean **open the gate**. You write the rule once. The live Game Master interprets the wording. The engine checks whether the action can succeed in this particular game.
+The [tram walkthrough](TRAM.md) showed the bell’s ring count changing across several moves. These diagrams use a simpler example, a gate with two states. In [The Kite Line](templates/starter.json), a player can say **“Slide the bolt”** or **“Draw back the rusty bolt.”** Both can mean **open the gate**. You write the rule once. The live Game Master interprets the wording. The engine checks whether the action can succeed in this particular game.
 
 An adventure file works like a published scenario in the hands of a tabletop Game Master. It supplies the setting, voice, objects and rules. The engine keeps a separate record of each playthrough. When the gate opens, that player's record changes. The next player still finds it shut.
 

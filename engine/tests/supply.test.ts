@@ -24,14 +24,13 @@ const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 10,
+  formatVersion: 11,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
   premise: 'Find a lost package in the sorting tunnels.',
   voice: 'Concise.',
   startingLocation: 'dock',
-  counters: [],
   objectives: { start: 'Read the shipping code', when: [], won: 'Delivered' },
   locations: ['dock', 'aisle', 'bay'].map((id, i, locations) => ({
     id,

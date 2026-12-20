@@ -1,5 +1,5 @@
 {
-  "formatVersion": 10,
+  "formatVersion": 11,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -91,6 +91,5 @@
       "examination": "The red jewel is cut with many small facets."
     }
   ],
-  "counters": [],
   "interactions": []
 }

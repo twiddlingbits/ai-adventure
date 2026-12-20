@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 10, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 11, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
@@ -15,13 +15,14 @@ function workshop(): Adventure {
         id: 'out', to: 'street', label: 'Out', aliases: [],
         blockers: [
           { if: { notCarrying: 'card' }, text: 'Print the card first.' },
-          { if: { 'prints.complete': false }, text: 'Print the card first.' },
+          { if: { 'press.printCount': { lt: 'threshold' } }, text: 'Print the card first.' },
         ],
       }],
     }, { id: 'street', name: 'Street', description: 'Daylight.', routes: [] }],
     objects: [{
       id: 'press', name: 'Press', startingLocation: 'shop', aliases: [], examination: 'Brass rollers.',
-      properties: { open: true }, container: { reveal: 'open', access: 'open' },
+      properties: { open: true, printCount: { initial: 0, threshold: 1 }, otherCount: 0 },
+      container: { reveal: 'open', access: 'open' },
       discovery: [{ text: 'A worn handle.' }, { text: 'PULL', verbatim: true }],
     }, {
       id: 'card', name: 'Card', inside: 'press', portable: true, aliases: [], examination: 'Thick paper.',
@@ -30,17 +31,16 @@ function workshop(): Adventure {
         { if: { notKnown: 'press' }, text: 'Check the rollers first.' },
       ] },
     }],
-    counters: [{ id: 'prints', limit: 1 }],
     interactions: [{
       id: 'pull', target: 'press', choiceText: 'Pull the handle', actionDescription: 'Print a card.',
       blockers: [
         { if: { 'press.open': false }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: { notKnown: 'press' }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: [{ item: 'card', inside: 'press' }], text: 'Remove the sample card.' },
-        { if: { 'prints.complete': true }, text: 'The card is already printed.' },
+        { if: { 'press.printCount': { gte: 'threshold' } }, text: 'The card is already printed.' },
       ],
-      effect: { type: 'advance', counter: 'prints' },
-      onSuccess: [{ if: { justCompleted: 'prints' }, text: 'Printed.' }, { text: 'Only ink remains.' }],
+      effect: { type: 'increment', property: 'printCount' },
+      onSuccess: [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Printed.' }, { text: 'Only ink remains.' }],
     }, {
       id: 'listen', target: 'press', choiceText: 'Listen', actionDescription: 'Listen to the press.',
       effect: { type: 'discover', text: 'A hiss.', guidance: 'Softly.' },
@@ -128,15 +128,15 @@ test('a blocker list of checks matches only when every check holds', () => {
   assert.equal(resolveProposal(a, read.state, pull).reply, 'Remove the sample card.');
 });
 
-test('an advance without a complete blocker keeps counting without repeating the completion observation', () => {
+test('increment keeps counting without repeating the crossing observation', () => {
   const a = workshop();
   const pull = a.interactions[0];
   delete pull.blockers;
-  assert.ok(pull.effect?.type === 'advance');
+  assert.ok(pull.effect?.type === 'increment');
   const once = resolveProposal(a, initialState(a), action('pull', 'press'));
   const more = resolveProposal(a, once.state, action('pull', 'press', { count: 2 }));
   assert.deepEqual(once.observations, ['Printed.']);
-  assert.equal(more.state.counters.prints, 3);
+  assert.equal(more.state.properties['press.printCount'], 3);
   assert.deepEqual(more.observations, ['Only ink remains.']);
   assert.deepEqual(more.event, { count: 2 });
 });
@@ -146,8 +146,8 @@ test('field order is irrelevant but the first matching result wins', () => {
   const press = story.interactions[0];
   delete press.blockers;
   const print = () => resolveProposal(story, initialState(story), action('pull', 'press'));
-  const crossing = { if: { justCompleted: 'prints' }, text: 'Fresh ink.' };
-  const complete = { if: { 'prints.complete': true }, text: 'Ink already dry.' };
+  const crossing = { if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Fresh ink.' } as const;
+  const complete = { if: { 'press.printCount': { gte: 'threshold' } }, text: 'Ink already dry.' } as const;
   const fallback = { text: 'Still working.' };
   press.onSuccess = [crossing, complete, fallback];
   const first = print();
@@ -179,30 +179,29 @@ test('success definitions reject legacy wording, invalid defaults and misplaced 
     [undefined, /interactions\.pull\.onSuccess:/],
     [' ', /interactions\.pull\.onSuccess:/],
     [[], /interactions\.pull\.onSuccess:/],
-    [[{ if: { 'prints.complete': true }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
-    [[fallback, { if: { 'prints.complete': true }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
+    [[{ if: { 'press.printCount': { gte: 'threshold' } }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
+    [[fallback, { if: { 'press.printCount': { gte: 'threshold' } }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
     [[{ if: [], text: 'Empty test.' }, fallback], /interactions\.pull\.onSuccess\[0\]\.if:/],
-    [[{ if: { justCompleted: 'other' }, text: 'Other count finished.' }, fallback],
-      /interactions\.pull\.onSuccess\[0\]\.if(?:\.justCompleted)?:/],
-    [[{ text: 'Bad entry.', effect: { type: 'advance' } }], /interactions\.pull\.onSuccess\[0\]\.effect:/],
+    [[{ if: { 'press.otherCount': { crosses: 1 } }, text: 'Other count finished.' }, fallback],
+      /interactions\.pull\.onSuccess\[0\]\.if/],
+    [[{ text: 'Bad entry.', effect: { type: 'increment' } }], /interactions\.pull\.onSuccess\[0\]\.effect:/],
   ];
   for (const [onSuccess, path] of cases) {
     const a = workshop();
-    a.counters.push({ id: 'other', limit: 1 });
     Object.assign(a.interactions[0], { onSuccess });
     assert.throws(() => initialState(a), path);
   }
 
   const misplaced = workshop();
-  misplaced.locations[0].details = [{ if: { justCompleted: 'prints' } as never, text: 'New ink.' }];
-  assert.throws(() => initialState(misplaced), /locations\.shop\.details\[0\]\.if(?:\.justCompleted)?:/);
+  misplaced.locations[0].details = [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'New ink.' }];
+  assert.throws(() => initialState(misplaced), /locations\.shop\.details\[0\]\.if/);
   const wrongEffect = workshop();
   wrongEffect.interactions.push({
     id: 'shut', target: 'press', choiceText: 'Shut press', actionDescription: 'Close the press.',
     effect: { type: 'set', property: 'open', value: false },
-    onSuccess: [{ if: { justCompleted: 'prints' }, text: 'Finished.' }, fallback],
+    onSuccess: [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Finished.' }, fallback],
   });
-  assert.throws(() => initialState(wrongEffect), /interactions\.shut\.onSuccess\[0\]\.if(?:\.justCompleted)?:/);
+  assert.throws(() => initialState(wrongEffect), /interactions\.shut\.onSuccess\[0\]\.if/);
   const discovery = workshop();
   Object.assign(discovery.interactions[1], { onSuccess: 'Extra noise.' });
   assert.throws(() => initialState(discovery), /interactions\.listen\.onSuccess:/);
@@ -253,7 +252,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 10/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 11/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
     ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],

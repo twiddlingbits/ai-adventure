@@ -22,8 +22,8 @@ test('an unknown counter target fails closed while the declared interaction is a
   delete story.interactions.find(({ id }) => id === 'ring')!.aliases;
   const ready = await progress([fixtureTurn('take token', op('take', 'token')), 'east', fixtureTurn('pay', op('insert', 'box'))], story);
   await assert.rejects(play(story, ready, 'press the wrong button', operations(op('ring', 'missing'))));
-  assert.equal(ready.counters["bell-rings"], 0);
-  assert.equal((await play(story, ready, 'press twice', operations(op('ring', 'bell', { count: 2 })))).state.counters["bell-rings"], 2);
+  assert.equal(ready.properties['bell.ringCount'], 0);
+  assert.equal((await play(story, ready, 'press twice', operations(op('ring', 'bell', { count: 2 })))).state.properties['bell.ringCount'], 2);
 });
 
 test('a drop missing placement arguments cannot move a token', async () => {
@@ -52,10 +52,10 @@ test('the engine applies a proposed count without guessing one from the words', 
   const noCount = operations(op('ring', 'bell'));
   const once = await play(adventure, paid, 'ring', noCount);
   const unspecified = await play(adventure, paid, 'ring twice.', noCount);
-  assert.equal(unspecified.state.counters["bell-rings"], 1);
+  assert.equal(unspecified.state.properties['bell.ringCount'], 1);
   const twice = await play(adventure, paid, 'ring twice.', operations(op("ring", "bell", {"count":2})));
-  assert.equal(once.state.counters["bell-rings"], 1);
-  assert.equal(twice.state.counters["bell-rings"], 2);
+  assert.equal(once.state.properties['bell.ringCount'], 1);
+  assert.equal(twice.state.properties['bell.ringCount'], 2);
   assert.equal(scene(adventure, twice.state).objective, 'Board the tram');
 });
 
@@ -156,7 +156,7 @@ test('effect groups reject mixed forms, unsupported entries and duplicate change
   for (const patch of [
     { effects: [] },
     { effect: { type: 'set', property: 'paid', value: true } },
-    { effects: [{ type: 'advance', counter: 'bell-rings' }] },
+    { effects: [{ type: 'increment', property: 'bell.ringCount' }] },
     { effects: [{ type: 'consume', item: 'token' }, { type: 'consume', item: 'token' }] },
     { effects: [{ type: 'set', property: 'paid', value: true }, { type: 'set', property: 'paid', value: false }] },
   ]) {
@@ -231,7 +231,7 @@ test('the explicit tram route wins and each call sees only current or earned evi
   }
   assert.equal(scene(adventure, state).objective, 'Journey complete');
   assert.equal(state.won, true);
-  assert.equal(state.counters["bell-rings"], 2);
+  assert.equal(state.properties['bell.ringCount'], 2);
   assert.deepEqual(state.positions.token, { kind: 'consumed' });
   assert.deepEqual((await play(adventure, state, 'Go west', {})).state, state);
   assert.equal(index, route.length);
@@ -242,7 +242,7 @@ test('the alternate route keeps the item in one place and remembers a paid ring 
   let state = await progress([fixtureTurn('Go east', op("move", "east"))]);
   const unpaid = await play(adventure, state, 'Ring the bell', operations(op("ring", "bell")));
   assert.match(unpaid.reply, /click.*slot/);
-  assert.equal(unpaid.state.counters["bell-rings"], 0);
+  assert.equal(unpaid.state.properties['bell.ringCount'], 0);
   const premature = await play(adventure, unpaid.state, 'Board', operations(op("board", "tram")));
   assert.match(premature.reply, /across the ravine/);
   assert.equal(premature.state.won, false);
@@ -254,7 +254,7 @@ test('the alternate route keeps the item in one place and remembers a paid ring 
   state = await progress(['west'], adventure, state);
   assert.doesNotMatch(scene(adventure, state).description, /token|glint/);
   state = await progress(['east', fixtureTurn('pick up the coin', op("take", "token")), fixtureTurn('pay', op("insert", "box")), fixtureTurn('ring once', op("ring", "bell", {"count":1})), 'west', 'east'], adventure, state);
-  assert.equal(state.counters["bell-rings"], 1);
+  assert.equal(state.properties['bell.ringCount'], 1);
   assert.deepEqual(state.positions.token, { kind: 'consumed' });
   assert.equal(state.won, false);
   state = await progress([fixtureTurn('ring once', op("ring", "bell", {"count":1})), fixtureTurn('board', op("board", "tram"))], adventure, state);
@@ -286,7 +286,7 @@ test('prose and explicit clarification preserve player choice', async () => {
   assert.match(choice.reply, /1\. pay.*2\. board/);
   const paid = await play(adventure, choice.state, 'first', operations());
   assert.deepEqual(paid.state.positions.token, { kind: 'consumed' });
-  assert.equal(paid.state.counters["bell-rings"], 0);
+  assert.equal(paid.state.properties['bell.ringCount'], 0);
   const ambiguous = await play(adventure, ready, 'Use it', operations({ kind: "clarify", options: [op("insert", "box"), op("ring", "bell")] }));
   assert.equal(ambiguous.state.pending.length, 2);
   const cancelled = await play(adventure, ambiguous.state, 'Never mind', operations({ kind: "cancel" }));
@@ -316,10 +316,10 @@ test('invalid, remote, repeated and post-arrival actions cannot alter protected 
   await assert.rejects(play(adventure, paid, 'Recover the token', operations(op('take', 'token'))));
   assert.equal(paid.positions.token.kind, 'consumed');
   const arrived = await progress([fixtureTurn('ring 500', op("ring", "bell", {"count":500})), fixtureTurn('ring twice', op("ring", "bell", {"count":2}))], adventure, paid);
-  assert.equal(arrived.counters["bell-rings"], 502);
+  assert.equal(arrived.properties['bell.ringCount'], 502);
   const extra = await play(adventure, arrived, 'ring bell', operations(op("ring", "bell")));
   assert.match(extra.reply, /bell rings.*doors stay open/i);
-  assert.deepEqual(extra.state, { ...arrived, counters: { "bell-rings": 503 } });
+  assert.deepEqual(extra.state, { ...arrived, properties: { ...arrived.properties, 'bell.ringCount': 503 } });
   assert.equal((await play(adventure, extra.state, 'board', operations(op("board", "tram")))).state.won, true);
   assert.equal(arrived.won, false);
   assert.deepEqual(other, original);
@@ -373,16 +373,18 @@ test('missing narration and a missing literal use the factual result', async () 
   assert.match(read.reply, /One fare\. Two rings\./);
 });
 
-test('renaming items, actions and counters and changing the clue and limit needs no engine edit', async () => {
+test('renaming items, actions and properties and changing the clue and threshold needs no engine edit', async () => {
   const fixture: Adventure = JSON.parse(
     JSON.stringify(adventure)
       .replaceAll('token', 'disc')
       .replaceAll('Brass', 'Pewter')
-      .replaceAll('bell-rings', 'strikes')
+      .replaceAll('ringCount', 'strikeCount')
       .replaceAll('"ring"', '"strike"')
       .replaceAll('Two rings.', 'Three rings.'),
   );
-  fixture.counters[0].limit = 3;
+  const strikes = fixture.objects.find(({ id }) => id === 'bell')!.properties!.strikeCount;
+  assert.ok(typeof strikes === 'object' && strikes !== null);
+  strikes.threshold = 3;
   fixture.voice = 'Dreamy and lyrical.';
   const ready = await progress([fixtureTurn('take disc', op("take", "disc")), 'east'], fixture);
   assert.deepEqual(scene(fixture, ready).inventory, ['Pewter disc']);
@@ -391,22 +393,22 @@ test('renaming items, actions and counters and changing the clue and limit needs
   assert.match(cue.reply, /glint/);
   const read = await play(fixture, cue.state, 'What does that writing say?', operations(op('examine', 'box')));
   assert.match(read.reply, /One fare\. Three rings\./);
-  assert.equal(read.state.counters.strikes, 1);
+  assert.equal(read.state.properties['bell.strikeCount'], 1);
   const back = await progress(['west', 'east'], fixture, read.state);
   assert.doesNotMatch((await play(fixture, back, 'inspect bell', operations(op("examine", "bell")))).reply, /glint/);
   const short = await progress([fixtureTurn('strike again', op("strike", "bell")), fixtureTurn('board', op("board", "tram"))], fixture, back);
-  assert.equal(short.counters.strikes, 2);
+  assert.equal(short.properties['bell.strikeCount'], 2);
   assert.equal(short.won, false);
   assert.equal(scene(fixture, short).objective, 'Call and board the last tram');
   for (const state of [
     await progress([fixtureTurn('strike again', op("strike", "bell"))], fixture, short),
     await progress([fixtureTurn('read box', op("examine", "box")), fixtureTurn('pay', op("insert", "box")), fixtureTurn('strike three times', op("strike", "bell", {"count":3}))], fixture, ready),
   ]) {
-    assert.equal(state.counters.strikes, 3);
+    assert.equal(state.properties['bell.strikeCount'], 3);
     assert.equal(briefing(fixture, state).voice, 'Dreamy and lyrical.');
     const extra = resolveProposal(fixture, state, { kind: 'action', verb: 'strike', count: 2 });
     assert.equal(extra.event?.count, 2);
-    assert.equal(extra.state.counters.strikes, 5);
+    assert.equal(extra.state.properties['bell.strikeCount'], 5);
     assert.equal(briefing(fixture, extra.state).actions.find((a) => a.id === 'strike')?.observedCount, 5);
     assert.equal((await progress([fixtureTurn('hop aboard', op("board", "tram"))], fixture, extra.state)).won, true);
     assert.doesNotMatch(extra.reply, /glides/);
@@ -504,9 +506,9 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.counters[0].limit = 1.5;
+        a.objects.find(({ id }) => id === 'bell')!.properties!.ringCount = { initial: 0, threshold: 1.5 };
       },
-      /counters\.bell-rings\.limit/,
+      /objects\.bell\.properties\.ringCount/,
     ],
     [
       (a) => {
@@ -562,8 +564,8 @@ test('seeing an inscription differs from reading it and unrelated speech cannot 
   }
   const paid = await progress([fixtureTurn('pay', op("insert", "box"))], adventure, ready);
   const noSignal = await progress(['give it a rest', 'give it to the attendant'], adventure, paid);
-  assert.equal(noSignal.counters["bell-rings"], 0);
-  assert.equal((await progress([fixtureTurn('give it two dings', op("ring", "bell", {"count":2}))], adventure, noSignal)).counters["bell-rings"], 2);
+  assert.equal(noSignal.properties['bell.ringCount'], 0);
+  assert.equal((await progress([fixtureTurn('give it two dings', op("ring", "bell", {"count":2}))], adventure, noSignal)).properties['bell.ringCount'], 2);
 });
 
 test('a read-only scene request sees the outcome of the first strike without discovering a clue', async () => {
@@ -595,31 +597,31 @@ test('observable strikes outlast progress, availability and completion follow th
   assert.equal(unpaid.event?.count, 0);
   assert.ok(unpaid.event && 'description' in unpaid.event);
   assert.match(unpaid.event.description, /click/);
-  assert.equal(unpaid.state.counters["bell-rings"], 0);
+  assert.equal(unpaid.state.properties['bell.ringCount'], 0);
 
   const first = ring(paid, 1);
   assert.equal(available(paid), true);
   assert.equal(first.outcome, 'succeeded');
   assert.deepEqual(first.event, { count: 1 });
   assert.equal(first.observations[0], "The bell rings. Across the gorge, the tram hasn't moved.");
-  assert.equal(first.state.counters["bell-rings"], 1);
+  assert.equal(first.state.properties['bell.ringCount'], 1);
   assert.equal(available(first.state), true);
   const arrived = ring(first.state, 2);
   assert.equal(arrived.event?.count, 2);
   assert.match(arrived.reply, /twice|\b2\b/i);
   assert.equal(arrived.observations[0], 'The bell rings. The tram glides up to the platform and opens its doors.');
-  assert.equal(arrived.state.counters["bell-rings"], 3);
+  assert.equal(arrived.state.properties['bell.ringCount'], 3);
   assert.equal(available(arrived.state), true);
   const extra = ring(arrived.state, 1);
   assert.equal(extra.outcome, 'succeeded');
   assert.equal(extra.event?.count, 1);
   assert.doesNotMatch(extra.reply, /glides up/);
   assert.equal(extra.observations[0], 'The bell rings. The tram stays at the platform. Its doors stay open.');
-  assert.deepEqual(extra.state, { ...arrived.state, counters: { "bell-rings": 4 } });
+  assert.deepEqual(extra.state, { ...arrived.state, properties: { ...arrived.state.properties, 'bell.ringCount': 4 } });
   assert.equal(available(extra.state), true);
 
   const oneShot = structuredClone(adventure);
-  oneShot.interactions[1].blockers!.push({ if: { 'bell-rings.complete': true }, text: 'The bell is already answered.' });
+  oneShot.interactions[1].blockers!.push({ if: { 'bell.ringCount': { gte: 'threshold' } }, text: 'The bell is already answered.' });
   initialState(oneShot);
   assert.equal(available(first.state, oneShot), true);
   const last = ring(first.state, 4, oneShot);
@@ -645,7 +647,7 @@ test('ruling evidence reports relevant observations without private rules or an 
       return '';
     },
   });
-  assert.equal(unpaid.state.counters['bell-rings'], 0);
+  assert.equal(unpaid.state.properties['bell.ringCount'], 0);
   const first = await play(story, platform, 'Pay and ring once', {
     async converse(_input, perform) {
       perform(op('insert', 'box'));
@@ -691,7 +693,7 @@ test('a local seat survives beyond conversation, pickup and failed travel, and t
     thrown.state,
   );
   assert.equal(end.won, true);
-  assert.equal(end.counters["bell-rings"], 3);
+  assert.equal(end.properties['bell.ringCount'], 3);
   assert.equal((await progress([fixtureTurn('stand up', op("stand"))], adventure, seated)).seatedOn, undefined);
   assert.equal(initialState(adventure).seatedOn, undefined);
 });
@@ -733,7 +735,7 @@ test('payment and pickup have effects only when the Game Master submits operatio
     const { state } = await play(adventure, ready, text, operations(...(spend.includes(text) ? [op('insert', 'box')] : [])));
     assert.equal(state.positions.token.kind, spend.includes(text) ? 'consumed' : 'held', text);
     assert.deepEqual(state.clues, []);
-    assert.equal(state.counters["bell-rings"], 0);
+    assert.equal(state.properties['bell.ringCount'], 0);
   }
   const floor = await progress([fixtureTurn('drop token here', op("drop", "token", {"method":"drop","destination":"here"}))], adventure, ready);
   const compound = await play(adventure, floor, 'Pick up the coin and then pay', operations(op("take", "token"), op("insert", "box")));
@@ -826,6 +828,6 @@ test('an alternate placement cannot become payment or a local drop, including af
 test('numbers elsewhere in the text do not override the checked strike count', async () => {
   const paid = await progress([fixtureTurn('take token', op('take', 'token')), 'east', fixtureTurn('pay', op('insert', 'box'))]);
   for (const [words, count] of [['Ring the bell once with 2 hands', 1], ['Ring twice with one hand', 2]] as const) {
-    assert.equal((await play(adventure, paid, words, operations(op('ring', 'bell', { count })))).state.counters["bell-rings"], count);
+    assert.equal((await play(adventure, paid, words, operations(op('ring', 'bell', { count })))).state.properties['bell.ringCount'], count);
   }
 });

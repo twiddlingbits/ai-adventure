@@ -13,8 +13,11 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 10;
+  story.formatVersion = 11;
   updateConditions(story);
+  const hive = story.objects.find(o => o.id === "hive");
+  hive.properties = { ...hive.properties, knockCount: { initial: 0, threshold: story.counters[0].limit } };
+  delete story.counters;
   for (const object of story.objects) {
     if (object.initialDescription) {
       object.descriptions = [{ ...(object.portable && object.startingLocation && { if: { unmoved: object.id } }),
@@ -34,15 +37,15 @@ function translated(name) {
       effect = undefined;
     } else delete effect.implicit;
     if (effect?.type === "advance") {
-      const {event, repeat, after, progress, complete, counter, ...fields} = effect;
-      effect = { ...fields, counter };
+      const {event, repeat, after, progress, complete} = effect;
+      effect = { type: "increment", property: "knockCount" };
       rest.onSuccess = [
-        { if: { [counter + ".partial"]: true }, text: event + ". " + progress },
-        { if: { justCompleted: counter }, text: event + ". " + complete },
-        { text: after ?? complete },
+        { if: { "hive.knockCount": { crosses: "threshold" } }, text: event + ". " + complete },
+        { if: { "hive.knockCount": { gte: "threshold" } }, text: after ?? complete },
+        { text: event + ". " + progress },
       ];
       if (repeat !== "continue")
-        (rest.blockers ??= []).push({ if: { [counter + ".complete"]: true }, text: "Already completed." });
+        (rest.blockers ??= []).push({ if: { "hive.knockCount": { gte: "threshold" } }, text: "Already completed." });
     } else if (effect && "success" in effect) {
       rest.onSuccess = effect.success;
       delete effect.success;
@@ -116,7 +119,7 @@ for (const [name, diagnostic] of [
   ["m08-not-portable", /objects\.swarm\.portable: .*true/],
   ["m09-known-without-fact", /objects\.hive\.discovery: .*\.known.*"hive"/],
   ["m11-builtin-name", /interactions\.take: reserved action ID/],
-  ["m12-counter-typo", /interactions\.tell\.blockers\[2\]\.if\.knock\.complete: unknown object or counter "knock"/],
+  ["m12-counter-typo", /interactions\.tell\.blockers\[2\]\.if\.hive\.knock: .*declare "knock"/],
   ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID hive/],
   ["m15-text-too-long", /endings\[0\]\.text: expected at most 500 characters/],
 ]) {

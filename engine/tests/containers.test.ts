@@ -43,7 +43,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 10,
+    formatVersion: 11,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -69,7 +69,6 @@ function shed(): Adventure {
     ],
     objectives: { start: 'Find the missing jewel', when: [], won: 'Finished' },
     objects: [chest, gem],
-    counters: [],
     interactions: [opening, close],
   });
 }

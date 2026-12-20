@@ -153,13 +153,13 @@ Suppose you want the [last tram](TRAM.md) to arrive after three paid rings. Ask 
 
 > Before editing, show me which rules count the rings or check for arrival. List the clues, hints and tests you suspect will be wrong, and tell me why. Change the rule in the copy and try the old solution. Can the player still recover and board?
 
-The bell counter has the ID `bell-rings`. Your assistant can look it up in the original game with this local command.
+The bell records its count in `bell.ringCount`. Your assistant can look it up in the original game with this local command.
 
 ```sh
-node scripts/try-adventure.mjs adventures/test/the-last-tram/adventure.json --references bell-rings
+node scripts/try-adventure.mjs adventures/test/the-last-tram/adventure.json --references bell.ringCount
 ```
 
-The [reference report](FORMAT.md#review-a-change-by-id) separates direct links from related material to reread. The boarding rule checks the counter directly. It can stay as written. The inscription never names the counter, but “One fare. Two rings.” would now mislead the player. Try all three hint levels immediately after paying, after one ring and after two. Run each check with and without reading the inscription. Try boarding after two rings, ring once more and confirm that boarding works.
+The [reference report](FORMAT.md#review-a-change-by-id) separates direct links from related material to reread. The boarding rule checks the property directly. It can stay as written. The inscription never names the property, but “One fare. Two rings.” would now mislead the player. Try all three hint levels immediately after paying, after one ring and after two. Run each check with and without reading the inscription. Try boarding after two rings, ring once more and confirm that boarding works.
 
 For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how the live Game Master will respond. The default AI model for live games is GPT-6.1 Terra.
 

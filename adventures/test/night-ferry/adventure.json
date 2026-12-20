@@ -1,5 +1,5 @@
 {
-  "formatVersion": 10,
+  "formatVersion": 11,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -156,7 +156,6 @@
       "examination": "A brass bell marked DEPARTURE. Ring it when ready to leave."
     }
   ],
-  "counters": [],
   "interactions": [
     {
       "id": "pay",

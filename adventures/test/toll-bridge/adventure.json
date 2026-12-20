@@ -1,5 +1,5 @@
 {
-  "formatVersion": 10,
+  "formatVersion": 11,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -198,7 +198,6 @@
       }
     }
   ],
-  "counters": [],
   "interactions": [
     {
       "id": "feed",

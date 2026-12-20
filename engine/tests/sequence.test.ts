@@ -81,7 +81,7 @@ test('pickup survives a blocked or invalid second call without spending the fare
   assert.deepEqual(floor.positions.token, { kind: 'floor', location: 'platform' });
   assert.equal(success.event?.meaningful, true);
   const blocked = structuredClone(tram);
-  blocked.interactions[0].blockers!.splice(1, 0, { if: [{ 'bell-rings.complete': false }], text: 'The slot is jammed.' });
+  blocked.interactions[0].blockers!.splice(1, 0, { if: [{ 'bell.ringCount': { lt: 'threshold' } }], text: 'The slot is jammed.' });
   const jammed = await play(blocked, floor, text, operations(take, pay));
   assert.equal(jammed.event?.outcome, 'blocked');
   assert.match(jammed.reply, /take the brass token.*jammed/);
@@ -114,7 +114,7 @@ test('clarification and cancellation preserve the pickup and do not queue the or
 test('a blocked boarding stops before another ring and a win stops before another move', async () => {
   const start = await run(tram, [...ready, turn('pay', pay)]);
   const stopped = await play(tram, start, 'Ring once, board, then ring again', operations(ring, board, ring));
-  assert.equal(stopped.state.counters["bell-rings"], 1);
+  assert.equal(stopped.state.properties['bell.ringCount'], 1);
   assert.equal(stopped.event?.outcome, 'blocked');
   assert.equal(stopped.event?.meaningful, true);
   const win = await play(tram, stopped.state, 'Ring, board, then go west', operations(ring, board, action('move', 'west')));
@@ -137,7 +137,7 @@ test('a blocked boarding stops before another ring and a win stops before anothe
   assert.match(receipts[0].result!.observations[0], /hasn't moved/);
   assert.match(receipts[1].result!.observations[0], /glides up/);
   assert.match(receipts[2].result!.observations[0], /glides up/);
-  assert.equal(repeated.state.counters["bell-rings"], counted.state.counters["bell-rings"]);
+  assert.equal(repeated.state.properties['bell.ringCount'], counted.state.properties['bell.ringCount']);
   assert.match(repeated.reply, /hasn't moved.*glides up/);
   assert.doesNotMatch(counted.reply, /hasn't moved/);
   assert.match(counted.reply, /twice|\b2\b/i);

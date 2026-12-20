@@ -13,9 +13,9 @@ const pairs = {
   stored: [{ stored: 'stow' }, { notStored: 'stow' }],
   reachable: [{ reachable: 'gate' }, { notReachable: 'gate' }],
   known: [{ known: 'kite' }, { notKnown: 'kite' }],
-  complete: [{ 'rings.complete': true }, { 'rings.complete': false }],
-  partial: [{ 'rings.partial': true }, { 'rings.partial': false }],
+  complete: [{ 'gate.ringCount': { gte: 'threshold' } }, { 'gate.ringCount': { lt: 'threshold' } }],
 } satisfies Record<string, [Condition, Condition]>;
+const partial: Condition[] = [{ 'gate.ringCount': { gt: 0 } }, { 'gate.ringCount': { lt: 'threshold' } }];
 
 function draft(): Adventure {
   const story = structuredClone(starter) as Adventure;
@@ -24,12 +24,12 @@ function draft(): Adventure {
     id: 'box', name: 'Box', aliases: [], startingLocation: 'dunes', examination: 'An open box.',
     properties: { open: true }, container: { reveal: 'open', access: 'open' },
   });
-  story.counters.push({ id: 'rings', limit: 2 });
+  story.objects.find(({ id }) => id === 'gate')!.properties!.ringCount = { initial: 0, threshold: 2 };
   story.interactions.push({
     id: 'ring', target: 'gate', choiceText: 'ring the gate', actionDescription: 'Ring a signal.',
-    blockers: [{ if: { 'rings.complete': true }, text: 'The signal is complete.' }],
-    effect: { type: 'advance', counter: 'rings' },
-    onSuccess: [{ if: { 'rings.partial': true }, text: 'One ring.' }, { text: 'Done.' }],
+    blockers: [{ if: { 'gate.ringCount': { gte: 'threshold' } }, text: 'The signal is complete.' }],
+    effect: { type: 'increment', property: 'ringCount' },
+    onSuccess: [{ if: partial, text: 'One ring.' }, { text: 'Done.' }],
   }, {
     id: 'stow', target: 'box', choiceText: 'stow the kite', actionDescription: 'Put the kite in the box.',
     onSuccess: 'Stowed.', effect: { type: 'store', item: 'kite', missing: 'Take the kite first.', rejected: 'Only the kite fits.' },
@@ -50,16 +50,21 @@ function draft(): Adventure {
 test('every named condition and its opposite follow the same recorded world facts', () => {
   const story = draft();
   for (const location of story.locations) {
-    location.details = Object.entries(pairs).flatMap(([name, [positive, negative]]) => [
-      { text: `[${name}:yes]`, if: [positive] },
-      { text: `[${name}:no]`, if: [negative] },
-    ]);
+    location.details = [
+      ...Object.entries(pairs).flatMap(([name, [positive, negative]]) => [
+        { text: `[${name}:yes]`, if: [positive] },
+        { text: `[${name}:no]`, if: [negative] },
+      ]),
+      { text: '[partial:yes]', if: partial },
+      { text: '[partial:no]', if: { 'gate.ringCount': 0 } },
+      { text: '[partial:no]', if: { 'gate.ringCount': { gte: 'threshold' } } },
+    ];
   }
   let state = initialState(story);
-  const check = (...positive: (keyof typeof pairs)[]) => {
+  const names = [...Object.keys(pairs), 'partial'];
+  const check = (...positive: (keyof typeof pairs | 'partial')[]) => {
     const facts = scene(story, state).description.match(/\[[a-z]+:(?:yes|no)\]/g);
-    assert.deepEqual(facts, Object.keys(pairs).map(name =>
-      `[${name}:${positive.includes(name as keyof typeof pairs) ? 'yes' : 'no'}]`));
+    assert.deepEqual(facts, names.map(name => `[${name}:${positive.some(key => key === name) ? 'yes' : 'no'}]`));
   };
   const perform = (verb: string, target: string, args?: { item?: string; count?: number }) => {
     const turn = resolveProposal(story, state, action(verb, target, args));
@@ -113,19 +118,19 @@ test('a property test needs a Boolean and a placement needs exactly one relation
   }
 });
 
-test('computed counter reads use the actual count, including an overshoot, and never shadow object facts', () => {
+test('integer reads use the actual count, including an overshoot, and preserve other properties', () => {
   const story = draft();
   Object.assign(story.objects.find(o => o.id === 'gate')!.properties!, { value: true, partial: false, complete: false });
   const ring = story.interactions.find(i => i.id === 'ring')!;
   delete ring.blockers;
   ring.onSuccess = [
-    { if: [{ justCompleted: 'rings' }, { 'rings.complete': true }, { 'rings.value': 4 }], text: 'Crossed at four.' },
-    { if: { 'rings.complete': true }, text: 'Still complete.' },
-    { if: { 'rings.value': 1 }, text: 'Only once.' },
+    { if: [{ 'gate.ringCount': { crosses: 'threshold' } }, { 'gate.ringCount': 4 }], text: 'Crossed at four.' },
+    { if: { 'gate.ringCount': { gte: 'threshold' } }, text: 'Still complete.' },
+    { if: { 'gate.ringCount': 1 }, text: 'Only once.' },
     { text: 'The signal sounds.' },
   ];
   story.locations[0].details = [
-    { if: [{ 'rings.value': 0 }, { 'rings.partial': false }, { 'rings.complete': false }], text: 'Silent.' },
+    { if: { 'gate.ringCount': 0 }, text: 'Silent.' },
     { if: [{ 'gate.value': true }, { 'gate.partial': false }, { 'gate.complete': false }], text: 'An ordinary gate.' },
   ];
   const start = initialState(story);
@@ -134,14 +139,14 @@ test('computed counter reads use the actual count, including an overshoot, and n
   assert.deepEqual(first.observations, ['Only once.']);
   const many = resolveProposal(story, first.state, action('ring', 'gate', { count: 3 }));
   assert.deepEqual(many.observations, ['Crossed at four.']);
-  assert.equal(many.state.counters.rings, 4);
+  assert.equal(many.state.properties['gate.ringCount'], 4);
   assert.match(scene(story, many.state).description, /ordinary gate/);
   assert.deepEqual(resolveProposal(story, many.state, action('ring', 'gate')).observations, ['Still complete.']);
 });
 
-test('counter properties reject bad types, legacy syntax, collisions and attempts to write', () => {
+test('integer conditions reject bad types, legacy syntax and qualified assignments', () => {
   for (const condition of [
-    ...['1', true, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, null].map(value => ({ 'rings.value': value })),
+    ...['1', true, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, null].map(value => ({ 'gate.ringCount': value })),
     { 'rings.complete': 'false' }, { 'rings.partial': 0 }, { 'rings.limit': 2 }, { 'gate.open': 1 },
     { complete: 'rings' }, { notComplete: 'rings' }, { partial: 'rings' }, { notPartial: 'rings' },
   ]) {
@@ -149,10 +154,10 @@ test('counter properties reject bad types, legacy syntax, collisions and attempt
     Object.assign(story.locations[0], { details: [{ text: 'Bad condition.', if: condition }] });
     assert.throws(() => initialState(story), /locations\.dunes\.details\[0\]\.if\./);
   }
-  const duplicate = draft();
-  duplicate.counters.push({ id: 'gate', limit: 2 });
-  assert.throws(() => initialState(duplicate), /counters\.gate\.id:.*distinct/);
+  const legacy = draft();
+  Object.assign(legacy, { counters: [{ id: 'rings', limit: 2 }] });
+  assert.throws(() => initialState(legacy), /counters:/);
   const write = draft();
-  write.interactions[0].effect = { type: 'set', property: 'rings.value', value: true };
+  write.interactions[0].effect = { type: 'set', property: 'gate.ringCount', value: 2 };
   assert.throws(() => initialState(write), /open\.effect\.property/);
 });

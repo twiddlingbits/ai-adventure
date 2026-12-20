@@ -1,3 +1,4 @@
+import { initial, declaration, propertyPath, matchesProperty, writes, type Value } from '../format/properties.ts';
 import { changesProperty, consumes, playInteractions, recipient, takesItem, type PlayInteraction } from '../format/containers.ts';
 import {
   acceptedItems,
@@ -28,8 +29,7 @@ type Position =
 export interface GameState {
   location: string;
   positions: Record<string, Position>;
-  counters: Record<string, number>;
-  properties: Record<string, boolean>;
+  properties: Record<string, Value>;
   usedSetInteractions?: string[];
   supplies: Record<string, number>;
   visits: Record<string, number>;
@@ -77,9 +77,8 @@ export function initialState(a: Adventure): GameState {
       o.inside ? { kind: 'inside' as const, container: o.inside } : { kind: 'initial' as const },
     ])),
     properties: Object.fromEntries(a.objects.flatMap((o) =>
-      Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, value] as const))),
+      Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, initial(value)] as const))),
     supplies: Object.fromEntries(a.objects.filter((o) => o.supply).map((o) => [o.id, o.supply!.start])),
-    counters: Object.fromEntries(a.counters.map((c) => [c.id, 0])),
     won: false,
     ...(a.encounter && { encounter: { place: a.encounter.home, stage: 'quiet' } }),
     clues: [],
@@ -127,7 +126,7 @@ function containerOf(a: Adventure, s: GameState, id: string) {
 function canSeeContents(a: Adventure, s: GameState, container: AdventureObject) {
   return container.container !== undefined &&
     objectLocation(a, s, container.id) === s.location && lit(a, s) &&
-    (container.container.reveal === 'always' || s.properties[`${container.id}.open`]);
+    (container.container.reveal === 'always' || s.properties[`${container.id}.open`] === true);
 }
 
 function canReachContents(a: Adventure, s: GameState, container: AdventureObject) {
@@ -221,10 +220,6 @@ function needsLight(a: Adventure, s: GameState, route: Route) {
   return s.paths?.[s.location]?.[route.id] !== 'traveled' && (!lit(a, s) || !lit(a, { ...s, location: route.to }));
 }
 
-function limit(a: Adventure, id: string) {
-  return a.counters.find((c) => c.id === id)!.limit;
-}
-
 export function holds(a: Adventure, s: GameState, checks: Conditions) {
   return conditionList(checks).every((c) => holdsOne(a, s, c));
 }
@@ -235,15 +230,7 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
   switch (test.kind) {
     case 'unmoved': return (s.positions[id].kind === 'initial') === expected;
     case 'at': return (s.location === id) === expected;
-    case 'property': {
-      if (Object.hasOwn(s.properties, id)) return s.properties[id] === expected;
-      // Validation resolves the owner and permits only these three counter reads.
-      const [counter, name] = id.split('.');
-      const count = s.counters[counter];
-      if (name === 'value') return count === expected;
-      const reached = count >= limit(a, counter);
-      return (name === 'complete' ? reached : count > 0 && !reached) === expected;
-    }
+    case 'property': return matchesProperty(a, id, s.properties[id], expected, previous?.properties[id]);
     case 'inside': {
       const p = s.positions[test.item];
       return (p.kind === 'inside' && p.container === id) === expected;
@@ -256,8 +243,6 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
         return p.kind === 'inside' && p.container === action.target;
       }) === expected;
     }
-    case 'justCompleted':
-      return !!previous && previous.counters[id] < limit(a, id) && s.counters[id] >= limit(a, id);
     case 'carrying': return (s.positions[id].kind === 'held') === expected;
     case 'lost': return (s.positions[id].kind === 'lost') === expected;
     case 'reachable': return reachable(a, s, id) === expected;
@@ -459,13 +444,18 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
 }
 
 // Availability and attempted actions use the same prerequisites, including after completion.
-function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem = false) {
+function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem = false, count = 1) {
   if (s.won) return { reason: 'Your journey is complete.' };
   if (s.lost) return { reason: s.lossText! };
   if (!reachable(a, s, action.target)) return { reason: remoteRefusal(action) ?? "You can't do that from here." };
   const failed = firstBlocker(a, s, action.blockers);
   if (failed) return { reason: failed.text, event: failed.failureEvent };
   const { effect } = action;
+  if (effect?.type === 'increment') {
+    const value = s.properties[propertyPath(action.target, effect.property)] as number;
+    if (count > Number.MAX_SAFE_INTEGER - value)
+      return { overflow: true, reason: 'That many repetitions would exceed the limit.' };
+  }
   if (effect?.type === 'divert' && s.location !== s.encounter?.place)
     return { reason: 'There is nothing here to distract.' };
   if (s.supplies[action.target] === 0 && changesProperty(action, 'on', true))
@@ -533,6 +523,17 @@ export function discoveries(a: Adventure, s: GameState) {
   });
 }
 
+// A public running total is safe only when this local action accounts for every unit.
+function observedCount(a: Adventure, s: GameState, action: Interaction) {
+  if (action.effect?.type !== 'increment') return;
+  const key = propertyPath(action.target, action.effect.property);
+  const count = s.properties[key];
+  if (typeof count !== 'number' || !count || count === Number.MAX_SAFE_INTEGER) return;
+  if (!key.startsWith(action.target + '.') || initial(declaration(a, key)) !== 0) return;
+  if (a.interactions.some(other => other !== action && writes(other, key))) return;
+  return count;
+}
+
 export function briefing(a: Adventure, s: GameState): Briefing {
   const objects = a.objects
     .filter((o) => addressable(a, s, o.id))
@@ -552,10 +553,11 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       const { id, aliases, choiceText, target, actionDescription, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, target);
+      const running = local ? observedCount(a, s, action) : undefined;
       const refusal = remoteRefusal(action);
       let argument: Briefing['actions'][number]['argument'];
       if (takesItem(action)) argument = 'item';
-      else if (effect?.type === 'advance') argument = 'count';
+      else if (effect?.type === 'increment') argument = 'count';
       else if (effect?.type === 'set') {
         if (effect.answer) argument = 'answer';
         else if (effect.sequence) argument = 'beats';
@@ -578,12 +580,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         id,
         aliases: [...(aliases ?? [])],
         available: !blocked(a, s, action),
-        // A shared counter might include actions on a different, unseen target.
-        ...(local && effect?.type === 'advance' && s.counters[effect.counter] &&
-          !a.interactions.some((other) => other !== action &&
-            other.effect?.type === 'advance' && other.effect.counter === effect.counter) &&
-          s.counters[effect.counter] < Number.MAX_SAFE_INTEGER &&
-          { observedCount: s.counters[effect.counter] }),
+        ...(running !== undefined && { observedCount: running }),
         ...(local &&
           effect?.type === 'store' &&
           effect.source &&
@@ -795,7 +792,7 @@ export function resolve(
       observations: ending ? [...observations, ending.text] : observations,
       guidance,
       reason: outcome === 'blocked' ? observations[0] ?? ending?.text : undefined,
-      direct: action?.effect?.type === 'advance',
+      direct: action?.effect?.type === 'increment',
       ...metadata,
       reply: [
         ...(extra.event && extra.event.count > 1 ? [`Repetitions: ${extra.event.count}.`] : []),
@@ -1066,8 +1063,10 @@ export function resolve(
   )
     return answer('clarify', effect.answer.unclear);
   const unmatched = !!proposal.description || (!!proposal.destination && proposal.destination !== focus);
-  const failed = blocked(a, s, action, wrongItem || (offer?.type === 'consume' && unmatched));
+  const failed = blocked(a, s, action, wrongItem || (offer?.type === 'consume' && unmatched), proposal.count);
   if (failed) {
+    // An unrepresentable count isn't a puzzle attempt. Preserve even pending choices.
+    if (failed.overflow) return { ...answer('blocked', failed.reason), state: previous };
     const offered = accepted?.[0];
     const observations = offered ? retained(failed.reason, proposal.item ?? offered) : [failed.reason];
     if (failed.event) observations.unshift(failed.event);
@@ -1144,14 +1143,14 @@ export function resolve(
       const positions = transfer(item, { kind: 'lost' });
       return answer('succeeded', [], { positions, focus });
     }
-    case 'advance': {
-      const old = s.counters[effect.counter];
+    case 'increment': {
+      const key = propertyPath(focus, effect.property);
       const count = proposal.count ?? 1;
-      const value = Math.min(Number.MAX_SAFE_INTEGER, old + count);
+      const value = (s.properties[key] as number) + count;
       return answer(
         'succeeded',
         [],
-        { counters: { ...s.counters, [effect.counter]: value }, focus },
+        { properties: { ...s.properties, [key]: value }, focus },
         { event: { count } },
       );
     }

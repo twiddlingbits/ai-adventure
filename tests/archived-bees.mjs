@@ -58,11 +58,12 @@ export function updateConditions(entry) {
     }
     delete entry.not;
   }
-  for (const test of ["partial", "notPartial", "complete", "notComplete"]) {
-    // Only old conditions consist of a lone counter test. An advance's complete field was prose.
-    if (Object.keys(entry).length !== 1 || !Object.hasOwn(entry, test)) continue;
-    entry[entry[test] + "." + test.replace(/^not/, "").toLowerCase()] = !test.startsWith("not");
-    delete entry[test];
+  // Preserve a misspelled counter as a misspelled property in the translated fixture.
+  for (const key of ["complete", "notComplete"]) {
+    if (Object.keys(entry).length !== 1 || !Object.hasOwn(entry, key)) continue;
+    const name = entry[key] === "knocks" ? "knockCount" : entry[key];
+    entry["hive." + name] = key === "complete" ? {gte: "threshold"} : {lt: "threshold"};
+    delete entry[key];
   }
   Object.values(entry).forEach(updateConditions);
 }

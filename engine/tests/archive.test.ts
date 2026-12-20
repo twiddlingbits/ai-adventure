@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 10,
+  formatVersion: 11,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -21,7 +21,6 @@ const archive: Adventure = {
   premise: 'The clerk denies entering the archive after midnight. Test her alibi.',
   voice: 'Brief and procedural.',
   startingLocation: 'lobby',
-  counters: [],
   objectives: { start: 'Check the clerk’s alibi', when: [], won: 'Charge filed' },
   endings: [{ outcome: 'win', after: 'accuse', text: 'You file the charge with both pieces of evidence.' }],
   locations: [

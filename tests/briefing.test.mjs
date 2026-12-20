@@ -351,7 +351,7 @@ test("world direction persists while place and interaction guidance follow the a
     assert.equal(after.prompt.briefing.storyActions, undefined);
     assert.equal(after.prompt.consequence, undefined);
     assert.match(turn.reply, /bell rings.*hasn't moved/i);
-    assert.equal(turn.state.counters["bell-rings"], 1);
+    assert.equal(turn.state.properties["bell.ringCount"], 1);
   }
   await run(state, "look", { kind: "action", verb: "look" });
   assert.ok(calls[0].wire.includes(platform));
@@ -496,7 +496,7 @@ test("a request for help cannot put later tiers in Gemini's prompt or authorize 
     if (expected) assert.ok(result.reply.includes(expected));
     assert.ok(!result.reply.includes(offered.solution));
     assert.deepEqual(result.state.clues, []);
-    assert.deepEqual(result.state.counters, ready.counters);
+    assert.deepEqual(result.state.properties, ready.properties);
     state = result.state;
   }
   await assert.rejects(play(story, state, "Go on then", gm), /invalid interpretation/);

@@ -1,3 +1,4 @@
+import { comparisons, propertyPath, writes, type Value, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, recipient } from './containers.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'sit', 'stand', 'wait'] as const;
@@ -23,14 +24,12 @@ const predicates = {
   reachable: 'reachable', notReachable: 'reachable',
   stored: 'stored', notStored: 'stored',
   known: 'known', notKnown: 'known',
-  justCompleted: 'justCompleted',
 } as const;
 type Predicate = keyof typeof predicates;
 export type Condition =
   | { item: string; inside: string }
   | { item: string; notInside: string }
-  | Record<`${string}.${string}`, boolean>
-  | Record<`${string}.value`, number>
+  | Record<`${string}.${string}`, Value | Comparison>
   | { [K in Predicate]: Record<K, string> }[Predicate];
 
 export type Conditions = Condition | Condition[];
@@ -51,7 +50,7 @@ export function readCondition(c: Condition) {
     return { kind: 'inside', field, item: item[1] as string, id: id as string, expected: field === 'inside' } as const;
   }
   const [[field, value]] = entries;
-  if (field.includes('.')) return { kind: 'property', field, id: field, expected: value as boolean | number } as const;
+  if (field.includes('.')) return { kind: 'property', field, id: field, expected: value as Value | Comparison } as const;
   const kind = predicates[field as Predicate];
   return { kind, field, id: value as string, expected: field === kind } as const;
 }
@@ -92,7 +91,7 @@ export interface AdventureObject extends Named {
   container?: { reveal?: 'open' | 'always'; access?: 'open' | 'never' };
   portable?: boolean;
   touch?: string;
-  properties?: Record<string, boolean>;
+  properties?: Record<string, Property>;
   supply?: {
     start: number;
     capacity: number;
@@ -144,7 +143,7 @@ export function acceptedItems(effect: Pick<Store, 'item'>): string[] {
 
 type Change =
   | { type: 'consume'; item: string | string[] }
-  | { type: 'set'; property: string; value: boolean };
+  | { type: 'set'; property: string; value: Value };
 
 export interface Interaction {
   id: string;
@@ -163,14 +162,11 @@ export interface Interaction {
     | { type: 'divert' }
     | { type: 'refill'; device: string; amount?: number; once?: boolean }
     | Store
-    | {
-        type: 'advance';
-        counter: string;
-      }
+    | { type: 'increment'; property: string }
     | {
         type: 'set';
         property: string;
-        value: boolean;
+        value: Value;
         firstUse?: { text: string; interrupt?: boolean };
         sequence?: { beats: Beat[]; wrong: string; unclear: string };
         answer?: { mode: 'exact' | 'concept'; accepted: string[]; wrong: string; unclear: string };
@@ -202,7 +198,7 @@ export interface Ending {
 }
 
 export interface Adventure {
-  formatVersion: 10;
+  formatVersion: 11;
   id: string;
   contentVersion: number;
   title: string;
@@ -216,7 +212,6 @@ export interface Adventure {
   startingLocation: string;
   locations: Location[];
   objects: AdventureObject[];
-  counters: { id: string; limit: number }[];
   interactions: Interaction[];
   endings?: Ending[];
   quest?: { title: string; location: string; item: string; objective: string };
@@ -289,6 +284,15 @@ function isId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value) && value !== 'constructor';
 }
 
+function propertyName(value: string, path: string) {
+  check(typeof value === 'string' && /^[a-z][a-zA-Z0-9_-]{0,63}$/.test(value) && value !== 'constructor',
+    path, 'invalid ID for a property');
+}
+
+function integer(value: unknown, path: string) {
+  check(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0, path, 'expected a nonnegative safe integer without quotes');
+}
+
 function id(value: unknown, path: string) {
   check(isId(value), path, 'invalid ID');
 }
@@ -314,11 +318,11 @@ function aliases(entry: Named, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 10, 'formatVersion', 'expected format 10 with onSuccess results');
+  check(a.formatVersion === 11, 'formatVersion', 'expected format 11 with integer properties');
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation locations objects counters interactions endings objectives hints encounter quest',
+    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation locations objects interactions endings objectives hints encounter quest',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -342,7 +346,6 @@ export function validateAdventure(a: Adventure): void {
   }
   const locations = index(a.locations, 'locations');
   const objects = index(a.objects, 'objects');
-  const counters = index(a.counters, 'counters');
   const actions = index(a.interactions, 'interactions');
   function objectAt(id: string, path: string) {
     const object = objects.get(id);
@@ -359,11 +362,18 @@ export function validateAdventure(a: Adventure): void {
     return object;
   }
   function declaredProperty(object: AdventureObject, key: string, path: string) {
-    check(
-      object.properties && Object.hasOwn(object.properties, key),
-      path,
-      'declare "' + key + '" in objects.' + object.id + '.properties as true or false',
-    );
+    check(object.properties && Object.hasOwn(object.properties, key), path,
+      'declare "' + key + '" in objects.' + object.id + '.properties');
+    return object.properties[key];
+  }
+  function booleanProperty(object: AdventureObject, key: string, path: string) {
+    check(typeof declaredProperty(object, key, path) === 'boolean', path, 'expected a boolean property');
+  }
+  function propertyAt(key: string, path: string) {
+    const parts = key.split('.');
+    check(parts.length === 2 && isId(parts[0]), path, 'expected a property reference such as gate.open');
+    propertyName(parts[1], path);
+    return declaredProperty(objectAt(parts[0], path), parts[1], path);
   }
   // Check object declarations before scenery or other rules rely on these facts.
   for (const obj of objects.values()) {
@@ -400,10 +410,18 @@ export function validateAdventure(a: Adventure): void {
       const prototype = Object.getPrototypeOf(properties);
       check(prototype === Object.prototype || prototype === null, here, 'expected own property declarations');
       for (const key of Object.getOwnPropertyNames(properties)) {
-        id(key, here + '.' + key);
+        propertyName(key, here + '.' + key);
         const declaration = Object.getOwnPropertyDescriptor(properties, key);
         check(declaration?.enumerable, here + '.' + key, 'expected an enumerable property');
-        check(typeof declaration?.value === 'boolean', here + '.' + key, 'expected a boolean such as false without quotes');
+        const value = declaration.value;
+        const field = here + '.' + key;
+        if (typeof value === 'number') integer(value, field);
+        else if (value && typeof value === 'object') {
+          fields(value, field, 'initial threshold');
+          integer(value.initial, field + '.initial');
+          check(Number.isSafeInteger(value.threshold) && value.threshold > 0,
+            field + '.threshold', 'expected a positive safe integer');
+        } else check(typeof value === 'boolean', field, 'expected a boolean such as false or a nonnegative integer such as 0, without quotes');
       }
     }
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
@@ -421,16 +439,6 @@ export function validateAdventure(a: Adventure): void {
     ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.id)),
   ]);
   check(locations.has(a.startingLocation), 'startingLocation', 'unknown location' + reference(a.startingLocation));
-  for (const counter of counters.values()) {
-    const path = 'counters.' + counter.id;
-    fields(counter, path, 'id limit');
-    check(!objects.has(counter.id), path + '.id', 'counter and object IDs must be distinct');
-    check(
-      Number.isSafeInteger(counter.limit) && counter.limit > 0,
-      path + '.limit',
-      'expected a positive integer',
-    );
-  }
   function canContain(item: string, container: string) {
     const target = objects.get(container);
     if (target && acceptsDeposits(a, target) && objects.get(item)?.portable && !recipient(a, item)) return true;
@@ -441,7 +449,7 @@ export function validateAdventure(a: Adventure): void {
   const clueChecks: { clue: string; path: string }[] = [];
   const storageChecks: { interaction: string; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
-  function condition(c: Condition, path: string, advancedCounter?: string) {
+  function condition(c: Condition, path: string, writer?: Interaction) {
     const entry = record(c, path);
     const keys = Object.keys(entry);
     const direct = 'write a property check such as {"gate.open":false}';
@@ -455,8 +463,8 @@ export function validateAdventure(a: Adventure): void {
     } else {
       check(keys.length === 1, path, one);
       const [key] = keys;
-      check(!['partial', 'notPartial', 'complete', 'notComplete'].includes(key), path + '.' + key,
-        'use a counter property such as {"bell-rings.complete":true}');
+      check(!['partial', 'notPartial', 'complete', 'notComplete', 'justCompleted'].includes(key), path + '.' + key,
+        'use an integer comparison such as {"bell.ringCount":{"gte":2}}');
       check(key.includes('.') || Object.hasOwn(predicates, key), path + '.' + key, 'unknown field');
     }
     const test = readCondition(c);
@@ -464,21 +472,22 @@ export function validateAdventure(a: Adventure): void {
     const { id } = test;
     switch (test.kind) {
       case 'property': {
-        const parts = id.split('.');
-        check(parts.length === 2 && parts.every(isId), here, 'expected a property reference such as gate.open');
-        const [owner, name] = parts;
-        if (counters.has(owner)) {
-          check(['value', 'partial', 'complete'].includes(name), here, 'expected counter property value, partial or complete');
-          if (name === 'value') {
-            check(Number.isSafeInteger(test.expected) && Number(test.expected) >= 0, here,
-              'expected a nonnegative safe integer without quotes');
-            break;
-          }
-        } else {
-          check(objects.has(owner), here, 'unknown object or counter' + reference(owner));
-          declaredProperty(objectAt(owner, here), name, here);
+        const property = propertyAt(id, here);
+        const value = test.expected;
+        if (typeof property === 'boolean') {
+          check(typeof value === 'boolean', here, 'expected a boolean such as false without quotes');
+        } else if (typeof value === 'number') integer(value, here);
+        else {
+          fields(value, here, comparisons.join(' '));
+          const entries = Object.entries(value);
+          check(entries.length === 1, here, 'expected exactly one numeric comparison');
+          const [[op, operand]] = entries;
+          if (op === 'crosses') check(writer && writes(writer, id), here + '.crosses',
+            'crosses requires an integer written by this action and is only valid in onSuccess');
+          if (operand === 'threshold')
+            check(typeof property === 'object', here + '.' + op, 'declare a threshold on ' + id);
+          else integer(operand, here + '.' + op);
         }
-        check(typeof test.expected === 'boolean', here, 'expected a boolean such as false without quotes');
         break;
       }
       case 'inside':
@@ -490,10 +499,6 @@ export function validateAdventure(a: Adventure): void {
       case 'stored': storageChecks.push({ interaction: id, path: here }); break;
       case 'lost':
       case 'carrying': portableItem(id, here); break;
-      case 'justCompleted':
-        check(advancedCounter !== undefined && id === advancedCounter, here,
-          'justCompleted requires the counter advanced by this interaction and is only valid in onSuccess');
-        break;
       case 'unmoved':
         check(portableItem(id, here).startingLocation, here, 'expected a portable object with a startingLocation');
         break;
@@ -502,9 +507,9 @@ export function validateAdventure(a: Adventure): void {
       case 'known': clueChecks.push({ clue: id, path: here }); break;
     }
   }
-  function conditions(entries: Conditions, path: string, advancedCounter?: string) {
+  function conditions(entries: Conditions, path: string, writer?: Interaction) {
     const checks = conditionList(entries);
-    checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path, advancedCounter));
+    checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path, writer));
     return checks;
   }
   function blockers(entries: InteractionBlocker[], path: string, target?: string) {
@@ -629,7 +634,7 @@ export function validateAdventure(a: Adventure): void {
       const supply = obj.supply;
       const here = path + '.supply';
       fields(supply, here, 'start capacity label locations warnings empty');
-      declaredProperty(obj, 'on', path + '.properties.on');
+      booleanProperty(obj, 'on', path + '.properties.on');
       const { start, capacity } = supply;
       check(Number.isSafeInteger(capacity) && capacity > 0, here + '.capacity', 'expected a positive capacity');
       check(
@@ -685,7 +690,7 @@ export function validateAdventure(a: Adventure): void {
         here,
         'expected a fixed container in a location',
       );
-      declaredProperty(obj, 'open', path + '.properties.open');
+      booleanProperty(obj, 'open', path + '.properties.open');
       check(
         obj.container.reveal === undefined || obj.container.reveal === 'open' || obj.container.reveal === 'always',
         here + '.reveal',
@@ -712,9 +717,9 @@ export function validateAdventure(a: Adventure): void {
       if (obj[key] !== undefined) details(obj[key], path + '.' + key);
     if (obj.cue !== undefined) detail(obj.cue, path + '.cue');
   }
-  function checkWrite(target: AdventureObject, change: { property: string; value: boolean }, path: string) {
-    id(change.property, path + '.property');
-    declaredProperty(target, change.property, path + '.property');
+  function checkWrite(target: AdventureObject, change: { property: string; value: Value }, path: string) {
+    propertyName(change.property, path + '.property');
+    const property = declaredProperty(target, change.property, path + '.property');
     check(
       change.property !== 'spent' || !a.interactions.some(
         i => i.target === target.id && i.effect?.type === 'refill' && i.effect.once === true,
@@ -722,7 +727,8 @@ export function validateAdventure(a: Adventure): void {
       path + '.property',
       'a single-use source marks itself spent only when used',
     );
-    check(typeof change.value === 'boolean', path + '.value', 'expected boolean');
+    if (typeof property === 'boolean') check(typeof change.value === 'boolean', path + '.value', 'expected boolean');
+    else integer(change.value, path + '.value');
   }
 
   function checkItems(effect: Pick<Store, 'item'> & { type: 'consume' | 'store' }, here: string) {
@@ -757,7 +763,6 @@ export function validateAdventure(a: Adventure): void {
       return;
     }
     check(onSuccess.length > 0, path, 'expected at least one result');
-    const counter = effect?.type === 'advance' ? effect.counter : undefined;
     onSuccess.forEach((branch, i) => {
       const here = path + '[' + i + ']';
       fields(branch, here, 'if text');
@@ -766,7 +771,7 @@ export function validateAdventure(a: Adventure): void {
         check(branch.if === undefined, here + '.if', 'end with an unconditional text entry');
       } else {
         check(branch.if !== undefined, here + '.if', 'only the last entry can omit if');
-        const checks = conditions(branch.if, here + '.if', counter);
+        const checks = conditions(branch.if, here + '.if', action);
         check(checks.length > 0, here + '.if', 'expected at least one condition');
       }
     });
@@ -856,7 +861,7 @@ export function validateAdventure(a: Adventure): void {
         if (once !== undefined) check(typeof once === 'boolean', here + '.once', 'expected boolean');
         if (once) {
           const spent = 'objects.' + target.id + '.properties.spent';
-          declaredProperty(target, 'spent', spent);
+          booleanProperty(target, 'spent', spent);
           check(
             target.properties?.spent === false,
             spent,
@@ -907,10 +912,14 @@ export function validateAdventure(a: Adventure): void {
         );
         for (const key of ['missing', 'rejected'] as const) text(effect[key], here + '.' + key);
         break;
-      case 'advance':
-        fields(effect, here, 'type counter');
-        check(counters.has(effect.counter), here + '.counter', 'unknown counter' + reference(effect.counter));
+      case 'increment': {
+        fields(effect, here, 'type property');
+        const path = here + '.property';
+        text(effect.property, path);
+        const property = propertyAt(propertyPath(action.target, effect.property), path);
+        check(typeof property !== 'boolean', path, 'increment requires an integer property');
         break;
+      }
       case 'set': {
         fields(effect, here, 'type property value firstUse sequence answer');
         checkWrite(target, effect, here);

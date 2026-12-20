@@ -427,7 +427,7 @@ export async function cases() {
   for (const [id, text] of [["speak", "Speak to them"], ["news", "Let the bees know Tam has passed away"]]) {
     samples.push({
       id: "bees-" + id, adventure: bees, ...listening, text, expectedActions: ["tell"],
-      correct: result => result.state.won && result.state.counters.knocks === 3,
+      correct: result => result.state.won && result.state.properties["hive.knockCount"] === 3,
       coversTopic: line => /Tam/i.test(line) && /died|dead|death|passed|gone/i.test(line) &&
         /stay|remain|not one.*leav|none.*leav|no bee.*leav/i.test(line),
     });

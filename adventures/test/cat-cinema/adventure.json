@@ -1,5 +1,5 @@
 {
-  "formatVersion": 10,
+  "formatVersion": 11,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -112,7 +112,6 @@
       "examination": "The film is threaded. A small wire links the start button to the keypad."
     }
   ],
-  "counters": [],
   "interactions": [
     {
       "id": "unlock",

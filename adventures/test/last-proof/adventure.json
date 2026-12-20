@@ -1,5 +1,5 @@
 {
-  "formatVersion": 10,
+  "formatVersion": 11,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -126,7 +126,6 @@
       "examination": "A thin film of blue ink coats the rubber."
     }
   ],
-  "counters": [],
   "interactions": [
     {
       "id": "ink",

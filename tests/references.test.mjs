@@ -12,10 +12,10 @@ const lookup = (story, id) => references(story, id).matches[0];
 
 test("a location detail can refer to a fixture independently of its condition", () => {
   const tram = read(tramFile);
-  const index = tram.locations[1].details.push({ about: "box", if: [{ "bell-rings.complete": true }], text: "The dial stops." }) - 1;
+  const index = tram.locations[1].details.push({ about: "box", if: [{ "bell.ringCount": {gte: 2} }], text: "The dial stops." }) - 1;
   const path = "locations[1].details[" + index + "]";
   assert.ok(lookup(tram, "box").references.includes(path + ".about"));
-  assert.ok(lookup(tram, "bell-rings").references.includes(path + ".if[0][\"bell-rings.complete\"]"));
+  assert.ok(lookup(tram, "bell.ringCount").references.includes(path + ".if[0][\"bell.ringCount\"]"));
 });
 const run = (file, ...args) => spawnSync(process.execPath,
   ["scripts/try-adventure.mjs", file, "--references", ...args], { encoding: "utf8" });
@@ -40,21 +40,22 @@ test("an exact property report separates the lid from a second property and link
 });
 
 test("the published local command separates exact counter links from clues and hints to reread", () => {
-  const result = run(tramFile, "bell-rings");
+  const result = run(tramFile, "bell.ringCount");
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, run(tramFile, "bell-rings").stdout);
+  assert.equal(result.stdout, run(tramFile, "bell.ringCount").stdout);
   const { id, matches: [counter], note } = JSON.parse(result.stdout);
-  assert.equal(id, "bell-rings");
-  assert.equal(counter.kind, "counter");
-  assert.equal(counter.definition, "counters[0]");
+  assert.equal(id, "bell.ringCount");
+  assert.equal(counter.kind, "property");
+  assert.equal(counter.definition, "objects[4].properties.ringCount");
   assert.deepEqual(counter.references, [
-    "objects[4].cue.if[0][\"bell-rings.partial\"]", "objects[5].status[0].if[\"bell-rings.complete\"]", "objects[5].status[1].if[\"bell-rings.complete\"]",
-    "interactions[1].effect.counter", "interactions[1].onSuccess[0].if[\"bell-rings.partial\"]",
-    "interactions[1].onSuccess[1].if.justCompleted", "interactions[2].blockers[1].if[\"bell-rings.complete\"]",
-    "hints[0].if[\"bell-rings.complete\"]", "hints[1].if[0][\"bell-rings.partial\"]",
-    "locations[0].details[0].if[\"bell-rings.complete\"]", "locations[0].details[1].if[\"bell-rings.complete\"]",
-    "locations[1].details[0].if[\"bell-rings.complete\"]", "locations[1].details[1].if[\"bell-rings.complete\"]",
-    "locations[1].details[3].if[1][\"bell-rings.complete\"]", "objectives.when[0].if[\"bell-rings.complete\"]",
+    'objects[4].cue.if[0]["bell.ringCount"]', 'objects[4].cue.if[1]["bell.ringCount"]',
+    'objects[5].status[0].if["bell.ringCount"]', 'objects[5].status[1].if["bell.ringCount"]',
+    'interactions[1].onSuccess[0].if["bell.ringCount"]', 'interactions[1].onSuccess[1].if["bell.ringCount"]',
+    'interactions[1].effect.property', 'interactions[2].blockers[1].if["bell.ringCount"]',
+    'hints[0].if["bell.ringCount"]', 'hints[1].if[0]["bell.ringCount"]', 'hints[1].if[1]["bell.ringCount"]',
+    'locations[0].details[0].if["bell.ringCount"]', 'locations[0].details[1].if["bell.ringCount"]',
+    'locations[1].details[0].if["bell.ringCount"]', 'locations[1].details[1].if["bell.ringCount"]',
+    'locations[1].details[3].if[1]["bell.ringCount"]', 'objectives.when[0].if["bell.ringCount"]',
   ]);
   assert.ok(counter.review.includes("objects[3].discovery"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "One fare. Two rings.");
@@ -68,11 +69,11 @@ test("the published local command separates exact counter links from clues and h
 test("follow a prerequisite through its transfer target even without another clue link or matching prose", () => {
   const story = read(tramFile);
   delete story.objects[4].cue;
-  story.interactions[1].onSuccess[1].text = "bell-rings"; // legal prose, even though it matches an ID
+  story.interactions[1].onSuccess[1].text = "bell.ringCount"; // legal prose, even though it matches an ID
   story.objects[3].discovery[1].text = "A different inscription.";
-  story.counters[0].limit = 3;
+  story.objects[4].properties.ringCount.threshold = 3;
   const before = structuredClone(story);
-  const counter = lookup(story, "bell-rings");
+  const counter = lookup(story, "bell.ringCount");
   assert.ok(!counter.references.includes("interactions[1].onSuccess[1].text"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "A different inscription.");
   assert.ok(!counter.review.includes("objects[0]")); // the bench is only connected via the map
@@ -132,8 +133,8 @@ test("validate before lookup, reject unknown IDs and keep reports separate from 
   assert.throws(() => references(broken, "unknown"), /unknown object ID "missing"/);
   for (const [args, error] of [
     [[], /--references <id>/], [["unknown"], /Unknown ID "unknown"/],
-    [["bell-rings", "--trace"], /Usage/], [["bell-rings", "--case", "missing.json"], /Usage/],
-    [["bell-rings", "--append", "reply.json", "--out", "next.json"], /Usage/],
+    [["bell.ringCount", "--trace"], /Usage/], [["bell.ringCount", "--case", "missing.json"], /Usage/],
+    [["bell.ringCount", "--append", "reply.json", "--out", "next.json"], /Usage/],
   ]) {
     const result = run(tramFile, ...args);
     assert.equal(result.status, 1);
@@ -150,15 +151,30 @@ test("the payment report follows grouped writes and consumable IDs", () => {
   assert.ok(paid.references.includes('interactions[1].blockers[1].if["box.paid"]'));
 });
 
-test("dotted object and counter reads link to distinct declarations", () => {
+test("integer declarations named if are data, and shared writers link to the same property", () => {
   const story = read(tramFile);
-  story.objects.find(o => o.id === "bell").properties = { value: true, partial: false, complete: false };
+  const bell = story.objects.find(o => o.id === "bell");
+  bell.properties.if = { initial: 0, threshold: 4 };
+  const index = story.locations[0].details.push({ if: { "bell.if": { gte: "threshold" } }, text: "Four." }) - 1;
+  const remote = story.interactions.push({
+    id: "repeat", target: "box", choiceText: "use the repeater", actionDescription: "Repeat the signal.",
+    effect: { type: "increment", property: "bell.ringCount" }, onSuccess: "The signal repeats."
+  }) - 1;
+  assert.deepEqual(lookup(story, "bell.if").references, ['locations[0].details[' + index + '].if["bell.if"]']);
+  const refs = lookup(story, "bell.ringCount").references;
+  assert.ok(refs.includes("interactions[1].effect.property"));
+  assert.ok(refs.includes("interactions[" + remote + "].effect.property"));
+});
+
+test("integer and Boolean reads link to distinct declarations", () => {
+  const story = read(tramFile);
+  Object.assign(story.objects.find(o => o.id === "bell").properties, { value: true, partial: false, complete: false });
   const i = story.locations[0].details.push({ if: [
-    { "bell-rings.value": 1 }, { "bell.value": true }, { "bell.partial": false }, { "bell.complete": false },
+    { "bell.ringCount": 1 }, { "bell.value": true }, { "bell.partial": false }, { "bell.complete": false },
   ], text: "A faint echo." }) - 1;
   const path = "locations[0].details[" + i + "].if";
-  const counter = lookup(story, "bell-rings");
-  assert.ok(counter.references.includes(path + '[0]["bell-rings.value"]'));
+  const counter = lookup(story, "bell.ringCount");
+  assert.ok(counter.references.includes(path + '[0]["bell.ringCount"]'));
   for (const [n, field] of ["value", "partial", "complete"].entries()) {
     const key = "bell." + field;
     const ref = path + "[" + (n + 1) + "][" + JSON.stringify(key) + "]";

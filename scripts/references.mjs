@@ -1,13 +1,14 @@
 // Local author reports can contain puzzle answers. Never add these to a briefing.
+import { propertyPath } from "../engine/format/properties.ts";
 import { caught, discoveryKey, readCondition, validateAdventure } from "../engine/format/adventure.ts";
 
 const fields = {
   startingLocation: "location", to: "location", location: "location", locations: "location",
   home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction", after: "interaction",
-  target: "object", inside: "object", item: "object", device: "object", counter: "counter", about: "object",
+  target: "object", inside: "object", item: "object", device: "object", about: "object",
 };
 const tests = {
-  at: "location", justCompleted: "counter", stored: "interaction", known: "discovery",
+  at: "location", stored: "interaction", known: "discovery",
   unmoved: "object", reachable: "object", property: "property", carrying: "object", lost: "object", inside: "object",
 };
 
@@ -21,6 +22,7 @@ function scan(value, path, link, condition = false) {
     return;
   }
   for (const [key, child] of Object.entries(value)) {
+    if (key === "properties") continue;
     const field = path ? path + "." + key : key;
     const kind = fields[key];
     const each = (entry, here) => {
@@ -41,7 +43,7 @@ function index(story) {
     records.push({ kind, path, value, scope, incoming: [], neighbors: new Set() });
   }
   add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
-  for (const kind of ["object", "counter", "interaction", "hint"]) {
+  for (const kind of ["object", "interaction", "hint"]) {
     const list = kind + "s";
     story[list]?.forEach((entry, i) => {
       const path = list + "[" + i + "]";
@@ -70,10 +72,6 @@ function index(story) {
   }
   for (const source of records) {
     function link(kind, id, path) {
-      if (kind === "property") {
-        const owner = id.split(".")[0];
-        if (targets.has("counter:" + owner)) return link("counter", owner, path);
-      }
       const target = targets.get(kind + ":" + id);
       target.incoming.push(path);
       source.neighbors.add(target);
@@ -83,7 +81,8 @@ function index(story) {
     }
     scan(source.value, source.path, link);
     const { effect, target } = source.value;
-    if (effect?.type === "set") link("property", target + "." + effect.property, source.path + ".effect.property");
+    if (effect?.type === "set" || effect?.type === "increment")
+      link("property", propertyPath(target, effect.property), source.path + ".effect.property");
     source.value.effects?.forEach((change, index) => {
       if (change.type === "set") link("property", target + "." + change.property, source.path + ".effects[" + index + "].property");
     });
@@ -94,7 +93,7 @@ function index(story) {
 
 function nearby(record) {
   // Expand a second step through puzzle mechanics only. Never follow exits across the map.
-  const mechanics = ["object", "counter", "interaction"];
+  const mechanics = ["object", "property", "interaction"];
   const seen = new Set([record, ...record.neighbors]);
   if (!mechanics.includes(record.kind)) return seen;
   for (const source of record.neighbors) {

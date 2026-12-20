@@ -35,14 +35,13 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 10,
+    formatVersion: 11,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
     premise: 'Steal the crown.',
     voice: 'Concise.',
     startingLocation: 'entry',
-    counters: [],
     objectives: { start: 'Reach the crown', when: [], won: 'Crown stolen' },
     encounter: structuredClone(guards),
     endings: [{ outcome: 'lose', after: 'encounter:caught', text: caught }],
