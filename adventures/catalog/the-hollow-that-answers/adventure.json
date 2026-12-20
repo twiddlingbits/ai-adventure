@@ -116,7 +116,6 @@
     {
       "id": "find-pattern",
       "topic": "rhythm",
-      "location": "vault",
       "attempt": "perform",
       "if": [
         {
@@ -139,7 +138,6 @@
     {
       "id": "apply-pattern",
       "topic": "rhythm",
-      "location": "vault",
       "attempt": "perform",
       "if": [
         {
@@ -440,10 +438,7 @@
           "if": {"lamp.on": true},
           "text": "The brass lamp is lit. A small flame burns behind the glass."
         },
-        {
-          "if": {"lamp.on": false},
-          "text": "The brass lamp is unlit."
-        }
+        {"text": "The brass lamp is unlit."}
       ],
       "givesLightIf": {
         "lamp.on": true
@@ -453,10 +448,7 @@
           "if": {"lamp.on": true},
           "text": "lit"
         },
-        {
-          "if": {"lamp.on": false},
-          "text": "unlit"
-        }
+        {"text": "unlit"}
       ],
       "properties": {
         "on": false,
@@ -478,12 +470,10 @@
       "onPropertyChange": [
         {
           "if": {"lamp.fuel": {"becomes": 4}},
-          "interrupt": false,
           "text": "Four units of oil left. You can refill the lamp at the hut."
         },
         {
           "if": {"lamp.fuel": {"becomes": 1}},
-          "interrupt": false,
           "text": "One unit of oil left. The flame will go out after one more action."
         },
         {
@@ -493,8 +483,7 @@
             "property": "on",
             "value": false
           },
-          "text": "The wick is dry. Refill the lamp before lighting it.",
-          "interrupt": false
+          "text": "The wick is dry. Refill the lamp before lighting it."
         }
       ]
     },
@@ -534,20 +523,14 @@
           "if": {"flask.spent": true},
           "text": "The flask is empty."
         },
-        {
-          "if": {"flask.spent": false},
-          "text": "It holds one refill of up to six units."
-        }
+        {"text": "It holds one refill of up to six units."}
       ],
       "inventoryDescription": [
         {
           "if": {"flask.spent": true},
           "text": "empty"
         },
-        {
-          "if": {"flask.spent": false},
-          "text": "6 units, single use"
-        }
+        {"text": "6 units, single use"}
       ],
       "properties": {
         "spent": false
@@ -622,10 +605,7 @@
           "if": {"slab.open": false},
           "text": "Iron claws grip the sunstone."
         },
-        {
-          "if": {"slab.open": true},
-          "text": "Warm light pours from the loose sunstone."
-        }
+        {"text": "Warm light pours from the loose sunstone."}
       ],
       "take": {
         "blockers": [
@@ -691,10 +671,7 @@
           "if": {"lever.pulled": false},
           "text": "Iron bars block the way down. The far end is lost in darkness."
         },
-        {
-          "if": {"lever.pulled": true},
-          "text": "The bars are raised. You can climb down the ladder to the vault."
-        }
+        {"text": "The bars are raised. You can climb down the ladder to the vault."}
       ]
     },
     {
@@ -715,10 +692,7 @@
           "if": {"lever.pulled": false},
           "text": "Iron bars block the way up. A chain runs from the bars to the release lever."
         },
-        {
-          "if": {"lever.pulled": true},
-          "text": "The bars are raised. You can climb up the ladder to the hut."
-        }
+        {"text": "The bars are raised. You can climb up the ladder to the hut."}
       ]
     },
     {
@@ -773,20 +747,14 @@
           "if": {"cricket.wrapped": false},
           "text": "A touch sets its little bell rattling."
         },
-        {
-          "if": {"cricket.wrapped": true},
-          "text": "A fold of cloth muffles the bell."
-        }
+        {"text": "A fold of cloth muffles the bell."}
       ],
       "inventoryDescription": [
         {
           "if": {"cricket.wrapped": false},
           "text": "rattling"
         },
-        {
-          "if": {"cricket.wrapped": true},
-          "text": "wrapped"
-        }
+        {"text": "wrapped"}
       ],
       "properties": {
         "wrapped": false

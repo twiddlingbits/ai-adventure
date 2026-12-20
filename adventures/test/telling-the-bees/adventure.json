@@ -426,20 +426,7 @@
           "text": "The cluster seethes, and its roar rises when you step close."
         },
         {
-          "if": [
-            {
-              "carrying": "basket"
-            },
-            {
-              "notCarrying": "swarm"
-            },
-            {
-              "item": "swarm", "notInside": "straw-hive"
-            },
-            {
-              "item": "swarm", "notInside": "painted-hive"
-            }
-          ],
+          "if": [{"carrying": "basket"}, {"notCarrying": "swarm"}],
           "text": "The swarm is calm enough to gather into the catching basket."
         },
         {

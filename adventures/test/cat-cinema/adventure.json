@@ -140,7 +140,7 @@
           "text": "The keypad is already unlocked."
         },
         {
-          "if": {"parameters.answer":{"notIn":["0015"]}},
+          "if": {"parameters.answer":{"!=":"0015"}},
           "text": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME."
         }
       ],

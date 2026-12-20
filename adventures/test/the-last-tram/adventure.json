@@ -147,8 +147,7 @@
           "aliases": ["sit", "sit down", "sit on the bench"]
         }
       ],
-      "exitDescription": "The platform door stands open to the east.",
-      "afterWin": "The ravine is quiet again."
+      "exitDescription": "The platform door stands open to the east."
     },
     {
       "id": "platform",
@@ -323,7 +322,6 @@
           "text": "The tram is at the platform, its doors open."
         },
         {
-          "if": {"bell.ringCount": {"<": "threshold"}},
           "text": "The tram is stationary on the far side of the gorge."
         }
       ]

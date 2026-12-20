@@ -683,9 +683,7 @@ A player can supply a code in their own words. The Game Master copies the code i
     {
       "if": {
         "parameters.answer": {
-          "notIn": [
-            "0015"
-          ]
+          "!=": "0015"
         }
       },
       "text": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME."

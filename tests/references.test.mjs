@@ -49,7 +49,7 @@ test("the published local command separates exact counter links from clues and h
   assert.equal(counter.definition, "objects[4].properties.ringCount");
   assert.deepEqual(counter.references, [
     'objects[4].cue.if[0]["bell.ringCount"]', 'objects[4].cue.if[1]["bell.ringCount"]',
-    'objects[5].status[0].if["bell.ringCount"]', 'objects[5].status[1].if["bell.ringCount"]',
+    'objects[5].status[0].if["bell.ringCount"]',
     'interactions[1].onSuccess[0].if["bell.ringCount"]', 'interactions[1].onSuccess[1].if["bell.ringCount"]',
     'interactions[1].effect.property', 'interactions[2].blockers[1].if["bell.ringCount"]',
     'hints[0].if["bell.ringCount"]', 'hints[1].if[0]["bell.ringCount"]', 'hints[1].if[1]["bell.ringCount"]',
@@ -87,14 +87,14 @@ test("the same swarm leads to both hive transfers, distinct conditions and the r
   for (const path of ["objects[4]", "objects[5]", "interactions[5]", "interactions[6]", "hints[2]"])
     assert.ok(swarm.review.includes(path), path);
   assert.deepEqual(lookup(bees, "straw-hive").references.filter(path => /\.(inside|notInside)$/.test(path)), [
-    "objects[4].status[0].if.inside", "objects[9].status[1].if[2].notInside",
+    "objects[4].status[0].if.inside",
     "interactions[5].blockers[0].if.notInside", "interactions[6].blockers[1].if.notInside",
     "hints[1].if[0].inside", "hints[2].if.inside",
     "locations[1].details[0].if.inside", "locations[1].details[2].if[0].notInside",
     "objectives[0].when[0].if[0].inside", "objectives[0].when[1].if.anyOf[0].inside",
   ]);
   assert.deepEqual(lookup(bees, "painted-hive").references.filter(path => /\.(inside|notInside)$/.test(path)), [
-    "objects[5].status[0].if.inside", "objects[9].status[1].if[3].notInside",
+    "objects[5].status[0].if.inside",
     "interactions[4].blockers[0].if.notInside", "interactions[4].effect.from.inside", "locations[1].details[1].if.inside",
     "locations[1].details[2].if[1].notInside", "objectives[0].when[1].if.anyOf[1].inside",
   ]);
