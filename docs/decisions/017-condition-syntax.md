@@ -1,5 +1,7 @@
 # 017 · Read each condition directly
 
+[019](019-endings.md) supersedes the format number only.
+
 Accepted as a readability revision to [016](016-named-properties.md) in Step 3E.4.
 
 In the starter, checking whether a gate was closed required mentally negating “open”. Format 6 writes the desired Boolean value directly. Both `{"gate.open":false}` and `{"gate.open":true}` require an object with a declared property. A missing declaration is an error. Each dotted key is a literal reference to one object and property.
