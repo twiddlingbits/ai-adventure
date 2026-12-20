@@ -37,5 +37,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [031 · Execution lifecycle](031-execution-lifecycle.md) | Format 19 defines phase order and single movement. |
 | [032 · Global timing](032-global-timing.md) | Format 20 adds locations and turn end. |
 | [033 · Shared verbs](033-shared-verbs.md) | Format 22 matches verbs and targets and supports compact testing. |
+| [034 · Object transfers](034-object-transfers.md) | Format 23 uses typed object inputs, constrained containers and one object movement effect. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

@@ -1,5 +1,7 @@
 # 033 · Match interactions by verb and target
 
+[Decision 034](034-object-transfers.md) supersedes earlier object transfer examples and object movement syntax in format 23.
+
 Accepted for format 22 and [Step 3E.18a](../build-plans/03e18a-shared-verbs/PLAN.md). Updates the unique verb convention, [generated actions](022-containers-and-effects.md), [comparison spelling](024-integer-properties.md), [parameter comparisons](026-action-parameters.md) and [local testing](013-author-testing.md).
 
 ## Why

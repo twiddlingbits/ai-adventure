@@ -84,7 +84,7 @@ An automatic `movePlayer` is eligible only at its exact position. A distant move
 
 ## How the engine and Game Master share a turn
 
-A **briefing** gives the Game Master current public facts. A bare, unambiguous direction such as `east` can go directly to the movement resolver. It needs no model request to interpret it. A winning move may still request narration. For “go east and take the key”, the model calls `attempt_action` with the move verb and current route ID, then uses the updated briefing to choose the next action. In adventure effects, `movePlayer` relocates the player and `move` relocates an object.
+A **briefing** gives the Game Master current public facts. A bare, unambiguous direction such as `east` can go directly to the movement resolver. It needs no model request to interpret it. A winning move may still request narration. For “go east and take the key”, the model calls `attempt_action` with the move verb and current route ID, then uses the updated briefing to choose the next action. In adventure effects, `movePlayer` relocates the player and `moveObject` relocates an object. The `move` verb follows a route.
 
 An examination uses visibility at the start of the action. Looking during forced travel describes the place before landing. Other looks describe the settled scene. Preserve the order of confirmed facts. If a tool result closes the order, return the final consequences and withdraw action tools. If narration closes it, append any new public consequences once. When narration fails, use the confirmed account.
 

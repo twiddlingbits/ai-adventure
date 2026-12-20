@@ -273,6 +273,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.17 · Global timing](docs/build-plans/03e17-global-timing/PLAN.md) | Give locations properties and let the author distinguish turns from steps. |
 | [3E.18 · Architecture review](docs/build-plans/03e18-architecture-review/PLAN.md) | Identify duplicate paths and clarify which fields instruct the Game Master. |
 | [3E.18a · Simpler authoring](docs/build-plans/03e18a-shared-verbs/PLAN.md) | Use shared verbs, public choices, comparison symbols and compact test cases. |
+| [3E.18b · Object references and transfers](docs/build-plans/03e18b-object-transfers/PLAN.md) | Use the same movement rules for inventory, containers, scenery and items leaving play. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -509,6 +510,14 @@ Use [Decision 032](docs/decisions/032-global-timing.md). Setup prepares the firs
 In format 22 an author can use `put` for two hives. Match the verb and target together. “Put the bees in the straw hive” requests `{"verb":"put","item":"swarm","targetId":"straw-hive"}`. A successful `store` moves the item inside that recipient. Check where it is with `{"item":"swarm","inside":"straw-hive"}`. A separate container capability allows general storage. Use qualified references when another rule needs one of several interactions sharing a verb. See [decision 033](docs/decisions/033-shared-verbs.md).
 
 Remove `choiceText` entirely. A player can choose a clearly identified public target or item by name or number without supplying a verb ID. Ask for clarification when no unambiguous choice can be shown. Use mathematical comparison symbols in property and parameter tests. Let authors supply actions and expected outcomes in a compact local case without scripting a conversation. A compound command still has one undo boundary. Keep recorded cases for testing the actual tool exchange. Verify the old and new paths in [the plan](docs/build-plans/03e18a-shared-verbs/PLAN.md).
+
+#### 3E.18b. Object references and transfers
+
+A player can put the swarm in either hive. Both are containers that accept one swarm. The painted hive allows recovery with the basket. An ordinary chest can hold any eligible portable object when `accepts` is omitted. The author can set a positive `capacity` and limit retrieval separately. Contents always follow object positions.
+
+Represent “put the bees in the straw hive” as `{"verb":"put","targetId":"straw-hive","parameters":{"item":"swarm"}}`. Use an object parameter per additional role. The engine checks current public scope and never substitutes a different item for an explicit offer. Use ordinary blockers for puzzle-specific failures.
+
+Authors use `moveObject` to relocate a declared object or an object selected by a validated parameter. The adventure determines the destination. Spending a fare removes it and records payment together. A lost boulder is outside play, still testable and recoverable by undo. No implicit cloning or resurrection. Keep ordinary route travel distinct from `movePlayer`. See [Decision 034](docs/decisions/034-object-transfers.md) and the [format 23 plan](docs/build-plans/03e18b-object-transfers/PLAN.md).
 
 ### Step 4. Short rescue
 
