@@ -47,7 +47,7 @@ test("a public placement remains visible independently of another item at the sa
     { id: "untie", target: "hive", choiceText: "untie cloth", actionDescription: "Remove the cloth.",
       effect: { type: "remove", item: "crepe", success: "The cloth comes free." } },
   );
-  draft.locations.find(l => l.id === "yard").details.push({ if: [{ stored: "drape" }], text: note });
+  draft.locations.find(l => l.id === "yard").details.push({ about: "hive", if: [{ stored: "drape" }], text: note });
   const path = [...story("wrongHive").turns.slice(0, 11),
     submit("house swarm", call("house", "hive", "swarm"), say("Home.")),
     submit("take cloth", call("take", "crepe"), say("Taken."))];
@@ -60,6 +60,11 @@ test("a public placement remains visible independently of another item at the sa
     assert.equal(state.positions.crepe.kind, visible ? "inside" : "held");
     assert.equal(scene(draft, state).description.includes(note), visible);
     assert.equal(briefing(draft, state).scene.description.includes(note), visible);
+    const inspect = target => evaluationSetup(draft, [["Inspect", { kind: "action", verb: "examine", target }]], state);
+    const reply = (await inspect("hive")).history[0].reply;
+    assert.equal(reply.split(note).length, visible ? 2 : 1);
+    assert.match(reply, /Bees cling/);
+    assert.ok(!(await inspect("box")).history[0].reply.includes(note));
   };
   const back = [{ text: "north" }, { text: "south" }];
   await check(false, drape("box"));
@@ -71,14 +76,19 @@ test("a public placement remains visible independently of another item at the sa
 
 test("closed containers disclose the same public facts whether empty or occupied", async () => {
   const draft = structuredClone(shed);
-  draft.locations[0].details = [{ if: [{ switched: "chest" }, { item: "ruby", inside: "chest" }],
+  draft.locations[0].details = [{ about: "chest", if: [{ switched: "chest" }, { item: "ruby", inside: "chest" }],
     text: "A red glint shows under the lid." }];
   const { run } = await replay(draft, file());
   const empty = structuredClone(run.state);
   empty.positions.ruby = { kind: "lost" };
   assert.deepEqual(scene(draft, empty), scene(draft, run.state));
   assert.deepEqual(briefing(draft, empty), briefing(draft, run.state));
+  const inspect = async state => (await evaluationSetup(draft, [["Inspect", { kind: "action", verb: "examine", target: "chest" }]], state)).history[0].reply;
+  assert.equal(await inspect(empty), await inspect(run.state));
+  assert.doesNotMatch(await inspect(run.state), /red glint/);
   for (const state of [run.state, empty]) state.switches.chest = true;
+  assert.match(await inspect(run.state), /red glint/);
+  assert.doesNotMatch(await inspect(empty), /red glint/);
   assert.match(scene(draft, run.state).description, /red glint/);
   assert.doesNotMatch(scene(draft, empty).description, /red glint/);
 });

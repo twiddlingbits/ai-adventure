@@ -38,6 +38,41 @@ function workshop(): Adventure {
   };
 }
 
+test('only public location details can be linked to a fixed local object', () => {
+  const a = workshop();
+  const [shop, street] = a.locations;
+  for (const about of ['card', 'missing']) {
+    shop.details = [{ about, text: 'A mark.' }];
+    assert.throws(() => initialState(a), /shop.details\[0\].about/);
+  }
+  shop.details = [];
+  street.details = [{ about: 'press', text: 'Wrong room.' }];
+  assert.throws(() => initialState(a), /street.details\[0\].about/);
+  street.details = [];
+  a.objects[0].status = [Object.assign({ text: 'Private.' }, { about: 'press' })];
+  assert.throws(() => initialState(a), /press.status\[0\].about/);
+});
+
+test('examination includes all matching fixture details in order and none in the dark', () => {
+  const a = workshop();
+  const shop = a.locations[0];
+  shop.details = [
+    { text: 'Dust hangs in the air.' },
+    { about: 'press', text: 'Blue paint.' },
+    { about: 'press', if: [{ switched: 'press' }], text: 'Brass catches the light.' },
+  ];
+  a.objects[0].touch = 'Cold iron.';
+  const inspect = () => resolveProposal(a, initialState(a), action('examine', 'press'));
+  const read = inspect();
+  assert.match(read.reply, /Blue paint.*Brass catches the light/);
+  assert.doesNotMatch(read.reply, /Dust/);
+  assert.equal(read.literal, 'PULL');
+  assert.deepEqual(read.state.clues, ['press']);
+  shop.dark = 'Darkness.';
+  assert.equal(inspect().reply, 'Cold iron.');
+  assert.doesNotMatch(briefing(a, initialState(a)).scene.description, /Blue paint|Brass/);
+});
+
 test('all conditions must hold for pickup, passage and interaction, with ordered refusals', () => {
   const a = workshop();
   const start = initialState(a);

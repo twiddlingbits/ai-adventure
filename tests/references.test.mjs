@@ -9,6 +9,14 @@ const read = file => JSON.parse(readFileSync(file, "utf8"));
 const bees = read("adventures/test/telling-the-bees/adventure.json");
 const cave = read("adventures/catalog/the-hollow-that-answers/adventure.json");
 const lookup = (story, id) => references(story, id).matches[0];
+
+test("a location detail can refer to a fixture independently of its condition", () => {
+  const tram = read(tramFile);
+  const index = tram.locations[1].details.push({ about: "box", if: [{ complete: "calls" }], text: "The dial stops." }) - 1;
+  const path = "locations[1].details[" + index + "]";
+  assert.ok(lookup(tram, "box").references.includes(path + ".about"));
+  assert.ok(lookup(tram, "calls").references.includes(path + ".if[0].complete"));
+});
 const run = (file, ...args) => spawnSync(process.execPath,
   ["scripts/try-adventure.mjs", file, "--references", ...args], { encoding: "utf8" });
 

@@ -85,6 +85,16 @@ Every `if` is a list, even for one check. All the conditions in the list must ho
 
 A **detail** has required `text` for the player and optional `if`, a list of conditions the rules check. All must hold. An omitted or empty list always matches. Use `{"if":[{"held":"kite"}],"text":"A ribbon trails behind you."}` in `details`. For objectives, status and inventory, put more specific entries first. The first match supplies the text.
 
+**Show the same fact on closer inspection.** In a location’s `details` only, optional `about` names a fixed object in that location. A lit examination of that object includes every matching line in order, alongside the object’s own status. For example, this yard detail shows up on arrival and when the player examines the hive.
+
+```json
+{"about":"hive","if":[{"stored":"drape"}],"text":"Black crepe hangs from the straw hive."}
+```
+
+Here `drape` is the ID of a `store` interaction that puts the cloth on the hive. Removing the cloth makes the line disappear. The detail is public as soon as its conditions hold. Put evidence that requires a closer look in `discovery` instead. Use `status` for alternatives such as an occupied or empty hive. Both versions can use the same cloth detail.
+
+The player can see a location detail without ever examining its subject. Check the scene once before and once after the change.
+
 A **requirement** needs at least one condition in `if` and a refusal in `otherwise`. Group conditions that share a refusal. Give different refusals their own entries. The first failed requirement decides the reply. Only an interaction requirement can add `failureEvent`, optional text describing what the player notices when the attempt fails.
 
 Here the badge must be in hand and the reader powered for the first check to pass. The player hears about the voiceprint only after meeting both conditions.

@@ -779,6 +779,7 @@ export function resolve(
     const observations = [object.examination];
     const current = status(a, s, object);
     if (current) observations.push(current);
+    observations.push(...details(a, s, location.details?.filter(d => d.about === object.id)));
     if (cue) observations.push(cue);
     const contents = contentsDescription(a, s, object);
     if (contents) observations.push(contents);

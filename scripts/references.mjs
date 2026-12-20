@@ -4,7 +4,7 @@ import { discoveryKey, validateAdventure } from "../engine/format/adventure.ts";
 const fields = {
   startingLocation: "location", to: "location", location: "location", locations: "location",
   home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction",
-  target: "object", inside: "object", item: "object", device: "object", counter: "counter",
+  target: "object", inside: "object", item: "object", device: "object", counter: "counter", about: "object",
 };
 const tests = {
   complete: "counter", partial: "counter", stored: "interaction", known: "discovery",

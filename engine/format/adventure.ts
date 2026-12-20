@@ -29,6 +29,10 @@ export interface Detail {
   text: string;
 }
 
+interface LocationDetail extends Detail {
+  about?: string;
+}
+
 // Plain text keeps the default for the kind of warning.
 export type Warning = string | { text: string; interrupt?: boolean };
 
@@ -39,7 +43,7 @@ export interface Location {
   dark?: string;
   finish?: { if: Condition[]; ending: string; points?: number };
   guidance?: string;
-  details?: Detail[];
+  details?: LocationDetail[];
   exitDescription?: string;
   afterWin?: string;
   routes: Route[];
@@ -414,13 +418,18 @@ export function validateAdventure(a: Adventure): void {
       text(rule.otherwise, here + '.otherwise');
     });
   }
-  function detail(entry: Detail, path: string) {
-    fields(entry, path, 'if text');
+  function detail(entry: LocationDetail, path: string, location?: string) {
+    fields(entry, path, location ? 'if text about' : 'if text');
+    if (entry.about !== undefined) {
+      const object = objectAt(entry.about, path + '.about');
+      check(!object.portable && object.startingLocation === location, path + '.about',
+        'expected a fixed object in this location');
+    }
     text(entry.text, path + '.text');
     if (entry.if !== undefined) conditions(entry.if, path + '.if');
   }
-  function details(entries: Detail[], path: string) {
-    list(entries, path).forEach((entry, i) => detail(entry, `${path}[${i}]`));
+  function details(entries: LocationDetail[], path: string, location?: string) {
+    list(entries, path).forEach((entry, i) => detail(entry, `${path}[${i}]`, location));
   }
   if (a.encounter !== undefined) {
     const e = a.encounter;
@@ -486,7 +495,7 @@ export function validateAdventure(a: Adventure): void {
     text(location.description, path + '.description');
     for (const key of ['exitDescription', 'afterWin'] as const)
       if (location[key] !== undefined) text(location[key], path + '.' + key);
-    if (location.details !== undefined) details(location.details, path + '.details');
+    if (location.details !== undefined) details(location.details, path + '.details', location.id);
     for (const exit of index(location.routes, path + '.routes').values()) {
       const here = path + '.routes.' + exit.id;
       fields(exit, here, 'id to label aliases if requires');

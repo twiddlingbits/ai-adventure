@@ -14,6 +14,10 @@ Keep structural analysis in the local author tools. Identify referenced IDs by t
 
 Compare three approaches before making the runtime larger. An authoring assistant can write a persistent scene detail once. The playing model can narrate the current public facts in its own words. A new mechanic earns its place only when it improves revision and correctness on unrelated puzzles. Evaluate shortcuts and failure recovery as well as live responses. A missing player-visible consequence must not depend on the model remembering a past turn.
 
+### Result of the placement trial
+
+Adopt one optional link within format 4. A location detail can name a fixed local object in `about`. A lit examination includes the same matching detail. This keeps a visible change in one place even when the object has independent status, such as occupancy. The line remains public in the scene. The author still decides what can be seen and the engine never derives visibility from ownership. Two unrelated trials found that the live narrator could omit a fact supplied only in the scene when explicitly examining the object. [Results](../build-plans/03e3-authoring/RESULTS.md) compare the alternatives.
+
 ## Consequences and verification
 
 Existing drafts need revision. The format number invalidates older run definitions, including bookmarks, when an updated game is started. Keep old review fixtures as historical input to tests only. Replay the same operations on both sides of the cutover. Compare rulings, public briefings, journal entries, hints and state. Reject malformed conditions and obsolete names with paths. Test a real rule change, an outdated clue, an ambiguous ID and a reference with no prose match. Keep review output outside the deployed application.
