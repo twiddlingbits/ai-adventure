@@ -15,7 +15,7 @@ import type { Interaction } from '../format/adventure.ts';
 
 function action(
   verb: string, targetId: string, label: string, effect: Interaction['effect'],
-  options: Pick<Interaction, 'onSuccess' | 'cost' | 'blockers'> = {},
+  options: Pick<Interaction, 'onSuccess' | 'cost' | 'blockers' | 'parameters'> = {},
 ): Interaction {
   return { verb, targetId, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, ...options };
 }
@@ -26,7 +26,7 @@ const reachScanner = { if: { notReachable: 'scanner' }, text: "You can't reach t
 const fullScanner = { if: { 'scanner.charge': { eq: 'max' as const } }, text: 'The UV scanner is already full.' };
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 13,
+  formatVersion: 14,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -125,9 +125,16 @@ const depot: Adventure = {
         type: 'set',
         property: 'sent',
         value: true,
-        sequence: { beats: ['short'], wrong: 'No answer.', unclear: 'What duration?' },
       },
-      { cost: 1, onSuccess: 'Signal sent.' },
+      {
+        parameters: {
+          beats: { type: 'array', items: { type: 'string', enum: ['short', 'long'] },
+            required: true, missing: 'What duration?' },
+        },
+        blockers: [{ if: { 'parameters.beats': { ne: ['short'] } }, text: 'No answer.' }],
+        cost: 1,
+        onSuccess: 'Signal sent.',
+      },
     ),
     action('reset', 'radio', 'reset', { type: 'set', property: 'sent', value: false }, { cost: 0, onSuccess: 'Reset.' }),
   ],
@@ -181,7 +188,7 @@ test('the device uses the arrival room, initial power and actual outcome of each
   );
   assert.equal(charge(free), 7);
   assert.deepEqual(free.clues, ['action:readcode']);
-  const active = await run([fixtureTurn('tap short', op("signal", "radio", {"beats":["short"]})), fixtureTurn('reset', op("reset", "radio")), fixtureTurn('stop scanner', op("off", "scanner"))], free);
+  const active = await run([fixtureTurn('tap short', op("signal", "radio", { parameters: { beats: ['short'] } })), fixtureTurn('reset', op("reset", "radio")), fixtureTurn('stop scanner', op("off", "scanner"))], free);
   assert.equal(charge(active), 5);
   assert.equal(active.properties['scanner.on'], false);
   assert.equal(charge(await run([fixtureTurn('wait', op("wait")), fixtureTurn('start scanner', op("on", "scanner")), 'west'], active)), 5);
@@ -192,10 +199,10 @@ test('the device uses the arrival room, initial power and actual outcome of each
 });
 
 test('a failed performance or repeated call spends charge, preserves undo evidence and interrupts only at a threshold', async () => {
-  const four = await run([...aisle, fixtureTurn('call', op("contact", "radio")), fixtureTurn('call', op("contact", "radio")), fixtureTurn('tap long', op("signal", "radio", {"beats":["long"]}))]);
+  const four = await run([...aisle, fixtureTurn('call', op("contact", "radio")), fixtureTurn('call', op("contact", "radio")), fixtureTurn('tap long', op("signal", "radio", { parameters: { beats: ['long'] } }))]);
   assert.equal(charge(four), 4);
   assert.equal(four.attempts?.count, 1);
-  const failed = await step(four, fixtureTurn('tap long', op("signal", "radio", {"beats":["long"]})));
+  const failed = await step(four, fixtureTurn('tap long', op("signal", "radio", { parameters: { beats: ['long'] } })));
   assert.equal(failed.event!.outcome, 'blocked');
   assert.equal(failed.event!.meaningful, true);
   assert.equal(failed.state.attempts?.count, 2);

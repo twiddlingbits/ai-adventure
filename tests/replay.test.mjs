@@ -146,7 +146,7 @@ test("the final goal names the news and a failed second transfer keeps the bees 
     call("house", "hive", "swarm"), call("house", "hive", "balm"), say("The bees go in. You keep the sprig."));
   both.expect = { outcome: "blocked", state: { positions: { swarm: { container: "hive" }, balm: { kind: "held" } } } };
   const knock = count => submit("Knock " + count, { call: { name: "attempt_action",
-    arguments: { verb: "knock", targetId: "hive", count } } }, say("Iron raps on straw."));
+    arguments: { verb: "knock", targetId: "hive", parameters: { count } } } }, say("Iron raps on straw."));
   const ready = await replay(bees, file(...path, both, knock(1), knock(2)));
   assert.equal(ready.run.state.properties["hive.knockCount"], 3);
   assert.match(view(bees, ready.run).scene.objective, /tell the bees that Tam has died/i);

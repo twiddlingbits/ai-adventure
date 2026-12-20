@@ -21,7 +21,8 @@ import {
 import type { Action, Briefing, Discovery, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
 import { returnRoute } from './shortcuts.ts';
 import { questView, trackQuest, type QuestFocus } from './quest.ts';
-import { normalizeAnswer, suppliedAnswer } from './answers.ts';
+import { isParameterTest, parametersFor } from '../format/parameters.ts';
+import { assignment, matchesInput, publicParameters, resolveInputs, type ActionInputs } from './inputs.ts';
 
 type Position =
   { kind: 'initial' | 'held' | 'lost' | 'consumed' } | { kind: 'floor'; location: string } | { kind: 'inside'; container: string };
@@ -52,6 +53,7 @@ export interface GameState {
 export interface Resolution {
   state: GameState;
   request: Proposal;
+  parameterRefusal?: true;
   outcome: NarrationInput['outcome'];
   reason?: string;
   event?: { count: number; description?: string };
@@ -462,18 +464,30 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
 }
 
 // Availability and attempted actions use the same prerequisites, including after completion.
-function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem = false, count = 1) {
+function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem = false, inputs?: ActionInputs | string) {
   if (s.won) return { reason: 'Your journey is complete.' };
   if (s.lost) return { reason: s.lossText! };
   if (!reachable(a, s, action.targetId)) return { reason: remoteRefusal(action) ?? "You can't do that from here." };
-  const failed = firstBlocker(a, s, action.blockers);
-  if (failed) return { reason: failed.text, event: failed.failureEvent };
+  // When preparing a briefing there is no guess yet. A parameter-dependent
+  // refusal cannot decide availability, even in a mixed rule.
+  for (const rule of action.blockers ?? []) {
+    const checks = conditionList(rule.if);
+    const parameterRefusal = checks.some(isParameterTest);
+    if (parameterRefusal) {
+      if (inputs === undefined) continue; // Briefing only
+      if (typeof inputs === 'string') return { clarification: inputs };
+    }
+    if (checks.every(c => isParameterTest(c) ? typeof inputs === 'object' && matchesInput(c, inputs) : holdsOne(a, s, c)))
+      return { reason: rule.text, event: rule.failureEvent, parameterRefusal };
+  }
+  if (typeof inputs === 'string') return { clarification: inputs };
+  const count = inputs?.values.count;
   const { effect } = action;
   for (const change of action.effects ?? (effect ? [effect] : [])) {
     if (change.type !== 'increment' && change.type !== 'decrement') continue;
     const key = propertyPath(action.targetId, change.property);
     const current = s.properties[key] as number;
-    const next = adjusted(declaration(a, key), current, change, count);
+    const next = adjusted(declaration(a, key), current, change, typeof count === 'number' ? count : 1);
     if (next === undefined) return { overflow: true, reason: 'That many repetitions would exceed the limit.' };
     if (next === current) return { reason: 'That is already at its limit.' };
   }
@@ -567,13 +581,8 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       const local = reachable(a, s, targetId);
       const running = local ? observedCount(a, s, action) : undefined;
       const refusal = remoteRefusal(action);
-      let argument: Briefing['actions'][number]['argument'];
-      if (takesItem(action)) argument = 'item';
-      else if (effect?.type === 'increment' && effect.amount === undefined) argument = 'count';
-      else if (effect?.type === 'set') {
-        if (effect.answer) argument = 'answer';
-        else if (effect.sequence) argument = 'beats';
-      }
+      const argument = takesItem(action) ? 'item' as const : undefined;
+      const parameters = local ? publicParameters(action) : undefined;
       // A remote action cannot run its effect. Don't skip failure tracking,
       // close an outstanding question or dismiss a hint without a ruling.
       if (
@@ -602,6 +611,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         meaning: local ? actionDescription : 'No target here.',
         targetId: local ? targetId : undefined,
         argument,
+        ...(parameters && { parameters }),
       };
     });
   return {
@@ -630,7 +640,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       const custom = a.interactions.find((i) => i.verb === verb);
       return (verb !== 'move' && hiddenContents(a, s, target)) || hiddenContents(a, s, item) ||
         hiddenContents(a, s, destination) || (custom && usesHiddenContents(a, s, custom));
-    }) ? [] : s.pending.map((option) => ({ ...option })),
+    }) ? [] : structuredClone(s.pending),
   };
 }
 
@@ -660,8 +670,12 @@ export function actionLabel(a: Adventure, s: GameState, action: Action): string 
     const label =
       target && target.id !== custom.targetId ? `${action.verb} the ${target.name.toLowerCase()}` : custom.choiceText;
     if (item) return `${label} with the ${item.name.toLowerCase()}`;
-    if (action.beats) return `${label} (${action.beats.join(', ')})`;
-    if (action.count) return `${label} × ${action.count}`;
+    if (action.parameters) {
+      const entries = Object.entries(action.parameters);
+      if (entries.length === 1 && action.parameters.count !== undefined) return `${label} × ${action.parameters.count}`;
+      if (entries.length) return label + ' (' + entries.map(([key, value]) =>
+        Array.isArray(value) ? value.join(', ') : key + ' ' + value).join(', ') + ')';
+    }
     return label;
   }
   if (action.verb === 'move') return routes(a, s).find((r) => r.id === action.target)?.label ?? 'move';
@@ -703,6 +717,8 @@ export function resolve(
   const seen = target && addressable(a, s, target.id) ? target : undefined;
   const action = proposal.kind === 'action' ? playInteractions(a).find((i) => i.verb === proposal.verb) : undefined;
 
+  let inputs: ActionInputs | undefined;
+
   function answer(
     outcome: Resolution['outcome'],
     facts: string | string[],
@@ -741,7 +757,7 @@ export function resolve(
     if (outcome === 'succeeded' && action?.onSuccess) {
       const result = action.onSuccess;
       observations.push(typeof result === 'string' ? result : result.find(
-        entry => !entry.if || conditionList(entry.if).every(c => holdsOne(a, state, c, previous)),
+        entry => !entry.if || conditionList(entry.if).every(c => isParameterTest(c) ? inputs && matchesInput(c, inputs) : holdsOne(a, state, c, previous)),
       )!.text);
     }
     const baseCount = observations.length;
@@ -893,7 +909,7 @@ export function resolve(
         'clarify',
         'Which would you like? ' +
           `${labels.map((label, i) => `${i + 1}. ${label}`).join(' · ')}`,
-        { pending: options.map((option) => ({ ...option })) },
+        { pending: structuredClone(options) },
       );
     }
     case 'cancel':
@@ -1066,26 +1082,26 @@ export function resolve(
   }
   if (!compatibleTarget(a, proposal))
     return answer('blocked', [], undefined, { reason: 'Wrong target', fallback: 'You cannot do that there.' });
-  if (
-    effect?.type === 'set' &&
-    effect.answer &&
-    reachable(a, s, focus) &&
-    (!proposal.answer || !suppliedAnswer(playerText, proposal.answer))
-  )
-    return answer('clarify', effect.answer.unclear);
+  const definitions = parametersFor(action);
+  const resolved = definitions && reachable(a, s, focus)
+    ? resolveInputs(definitions, proposal.parameters, playerText) : undefined;
+  if (typeof resolved !== 'string') inputs = resolved;
   const unmatched = !!proposal.description || (!!proposal.destination && proposal.destination !== focus);
-  const failed = blocked(a, s, action, wrongItem || (offer?.type === 'consume' && unmatched), proposal.count);
+  const failed = blocked(a, s, action, wrongItem || (offer?.type === 'consume' && unmatched), resolved);
   if (failed) {
+    if (failed.clarification !== undefined) return answer('clarify', failed.clarification);
     // An unrepresentable count isn't a puzzle attempt. Preserve even pending choices.
     if (failed.overflow) return { ...answer('blocked', failed.reason), state: previous };
     const offered = accepted?.[0];
     const observations = offered ? retained(failed.reason, proposal.item ?? offered) : [failed.reason];
     if (failed.event) observations.unshift(failed.event);
-    return answer('blocked', observations, undefined, {
+    const refusal = answer('blocked', observations, undefined, {
       reason: failed.reason,
-      attempted: !!failed.event,
+      attempted: !!failed.event || !!failed.parameterRefusal,
       event: failed.event ? { count: 0, description: failed.event } : undefined,
     });
+    if (failed.parameterRefusal) refusal.parameterRefusal = true;
+    return refusal;
   }
   if (action.automaticPut) {
     if (proposal.description || (proposal.destination && proposal.destination !== focus))
@@ -1104,8 +1120,11 @@ export function resolve(
     if (effect?.type === 'store' && unmatched)
       return answer('blocked', retained(effect.rejected, proposal.item ?? accepted[0]));
     const held = accepted.filter(id => s.positions[id].kind === 'held');
-    if (!selected && held.length > 1)
+    if (!selected && held.length > 1) {
+      if (definitions && Object.values(definitions).some(field => field.source === 'player'))
+        return answer('clarify', 'Which item do you mean? Include it with your answer.');
       return resolve(a, previous, { kind: 'clarify', options: held.map(item => ({ ...proposal, item })) });
+    }
     selected ??= held[0];
     if (!(effect?.type === 'store' && effect.source) && (!selected || !held.includes(selected)))
       return answer('blocked', effect?.type === 'store' ? effect.missing : action.missing ?? 'You need the item in hand.');
@@ -1118,7 +1137,7 @@ export function resolve(
       if (change.type === 'consume') changes.positions = transfer(selected!, { kind: 'consumed' });
       else {
         const key = propertyPath(focus, change.property);
-        const value = change.type === 'set' ? change.value :
+        const value = change.type === 'set' ? assignment(change, inputs) :
           adjusted(declaration(a, key), s.properties[key] as number, change)!;
         if (s.properties[key] !== value)
           (changes.properties ??= { ...s.properties })[key] = value;
@@ -1150,7 +1169,7 @@ export function resolve(
     case 'decrement':
     case 'increment': {
       const key = propertyPath(focus, effect.property);
-      const count = proposal.count ?? 1;
+      const count = typeof inputs?.values.count === 'number' ? inputs.values.count : 1;
       const value = adjusted(declaration(a, key), s.properties[key] as number, effect, count)!;
       return answer(
         'succeeded',
@@ -1177,24 +1196,12 @@ export function resolve(
       );
     }
     case 'set': {
-      const { sequence, answer: puzzle } = effect;
-      if (sequence) {
-        const beats = proposal.beats;
-        if (!beats) return answer('clarify', sequence.unclear);
-        if (beats.length !== sequence.beats.length || beats.some((beat, i) => beat !== sequence.beats[i]))
-          return answer('blocked', sequence.wrong, undefined, { attempted: true });
-      }
-      if (puzzle) {
-        const guess = normalizeAnswer(proposal.answer!, puzzle.mode);
-        if (!puzzle.accepted.some((entry) => normalizeAnswer(entry, puzzle.mode) === guess))
-          return answer('blocked', puzzle.wrong, undefined, { attempted: true });
-      }
       const key = `${focus}.${effect.property}`;
-      if (s.properties[key] === effect.value) {
+      const value = assignment(effect, inputs);
+      if (s.properties[key] === value) {
         const subject = a.objects.find((o) => o.id === focus)!;
         const current = status(a, s, subject);
         return answer('observed', current ? [current] : [], undefined, {
-          attempted: !!(sequence || puzzle),
           fallback: current ?? 'It is already set that way.',
         });
       }
@@ -1203,7 +1210,7 @@ export function resolve(
         'succeeded',
         [],
         {
-          properties: { ...s.properties, [key]: effect.value },
+          properties: { ...s.properties, [key]: value },
           focus,
           ...(firstUse && { usedSetInteractions: [...(s.usedSetInteractions ?? []), action.verb] }),
         },

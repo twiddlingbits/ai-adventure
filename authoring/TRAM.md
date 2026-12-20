@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the recorded calls offline against format 12 to verify the results below. The adventure excerpts use format 13. The examples and linked historical recording normalize interaction and briefing names to `verb` and `targetId`, including the original tool parameter `target`. This is not a new live playtest. The recording retains the older bell observations so you can compare them with the current results.
+We replayed the recorded calls offline against format 12 to verify the results below. The adventure excerpts use format 14. The displayed tool schema, calls and briefings show the revised parameter shapes, adapted from the recording rather than a new model run. The examples and linked historical recording normalize interaction and briefing names to `verb` and `targetId`, including the original tool parameter `target`. This is not a new live playtest. The recording retains the older bell observations so you can compare them with the current results.
 
 ## How to read the walkthrough
 
@@ -94,17 +94,13 @@ The backend also sends Terra a definition for each tool. The definition of `atte
       "item": {
         "type": "string",
         "enum": ["bench", "notice", "token"]
-      },
-      "count": {
-        "type": "integer",
-        "minimum": 1
       }
     }
   }
 }
 ```
 
-The engine supplies the first eight verbs. Your tram adventure adds `insert`, `ring` and `board`. The `item` list contains only objects. The optional `count` lets a player request an action more than once.
+The engine supplies the first eight verbs. Your tram adventure adds `insert`, `ring` and `board`. The `item` list contains only objects. The bell is out of reach here. The tool will offer a repetition count once you reach the platform.
 
 All verbs share one `targetId` list. It includes both `bench` and `east` because the player can examine the bench or go east. For `move`, Terra should choose a route such as `east`. The engine checks whether the player can actually go that way.
 
@@ -248,7 +244,7 @@ The engine prepares a fresh briefing for Terra. Compare `carrying` with the firs
     "carrying": "Brass token",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": true},
-      {"verb": "ring", "preconditionsMet": false},
+      {"verb": "ring", "parameterNames": ["count"], "preconditionsMet": false},
       {"verb": "board", "preconditionsMet": false}
     ]
   }
@@ -362,7 +358,7 @@ The token is still in the player’s bag. The box is within reach. Compare your 
         "argument": "item",
         "preconditionsMet": true
       },
-      {"verb": "ring", "preconditionsMet": false},
+      {"verb": "ring", "parameterNames": ["count"], "preconditionsMet": false},
       {"verb": "board", "preconditionsMet": false}
     ]
   }
@@ -460,7 +456,7 @@ A paid ring increments the bell’s `ringCount` property. Before payment the `fa
 
 **Briefing**
 
-The box has accepted the fare. In format 13, `insert` consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
+The box has accepted the fare. In format 14, `insert` consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
 
 ```json
 {
@@ -470,7 +466,7 @@ The box has accepted the fare. In format 13, `insert` consumes the token and set
     "carrying": "nothing",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": false},
-      {"verb": "ring", "preconditionsMet": true},
+      {"verb": "ring", "parameterNames": ["count"], "preconditionsMet": true},
       {"verb": "board", "preconditionsMet": false}
     ]
   }
@@ -505,7 +501,7 @@ Terra requests a single ring of the bell.
   "arguments": {
     "verb": "ring",
     "targetId": "bell",
-    "count": 1
+    "parameters": {"count": 1}
   }
 }
 ```
@@ -564,7 +560,9 @@ The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The 
 
 **Briefing**
 
-The previous exchange gives “it” a clear meaning. The engine also supplies `observedCount`. This is the number of successful rings so far, even if the first ring has disappeared from the recent conversation. It tells Terra nothing about how many rings the author requires.
+For example, the schema for the reachable bell includes `"count": {"type":"integer","minimum":1,"description":"Number of repetitions of this action. Default 1."}` inside the tool’s nested `parameters.properties`.
+
+The previous exchange gives “it” a clear meaning. The local `ring` briefing lists `parameterNames: ["count"]`; the tool schema supplies its description. The engine also supplies `observedCount`. This is the number of successful rings so far, even if the first ring has disappeared from the recent conversation. It tells Terra nothing about how many rings the author requires.
 
 ```json
 {
@@ -574,7 +572,7 @@ The previous exchange gives “it” a clear meaning. The engine also supplies `
     "carrying": "nothing",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": false},
-      {"verb": "ring", "observedCount": 1, "preconditionsMet": true},
+      {"verb": "ring", "parameterNames": ["count"], "observedCount": 1, "preconditionsMet": true},
       {"verb": "board", "preconditionsMet": false}
     ]
   }
@@ -596,7 +594,7 @@ Terra requests one more ring. Asking for two now would count the first ring twic
   "arguments": {
     "verb": "ring",
     "targetId": "bell",
-    "count": 1
+    "parameters": {"count": 1}
   }
 }
 ```
@@ -666,7 +664,7 @@ The tram is at the platform with its doors open.
     "carrying": "nothing",
     "storyActions": [
       {"verb": "insert", "preconditionsMet": false},
-      {"verb": "ring", "observedCount": 2, "preconditionsMet": true},
+      {"verb": "ring", "parameterNames": ["count"], "observedCount": 2, "preconditionsMet": true},
       {"verb": "board", "preconditionsMet": true}
     ]
   }

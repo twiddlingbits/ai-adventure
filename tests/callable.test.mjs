@@ -560,7 +560,7 @@ test("the plural evaluation requires two distinct hives even when the straw stan
 });
 
 test("two argument corrections are shared across the turn, including after a successful step", async () => {
-  const bad = action("take", "kite", { count: 1 });
+  const bad = action("take", "kite", { parameters: { count: 1 } });
   const fail = fixture(bad, bad, bad, take);
   await assert.rejects(fail.run(), { name: "InvalidProposal" });
   assert.deepEqual(fail.stats(), [3, 0]);
@@ -595,7 +595,7 @@ test("a correctable mistake never hides an unlisted ID, even in a later option",
 });
 
 test("a rejected call ID cannot be reassigned and a correction never uses the narration slot", async () => {
-  const bad = action("take", "kite", { count: 1 }, "bad");
+  const bad = action("take", "kite", { parameters: { count: 1 } }, "bad");
   const reused = fixture(bad, action("take", "kite", {}, "bad"));
   await assert.rejects(reused.run(), /invalid_reply/);
   assert.deepEqual(reused.stats(), [2, 0]);
@@ -605,7 +605,7 @@ test("a rejected call ID cannot be reassigned and a correction never uses the na
   assert.deepEqual(exhausted.stats(), [5, 1]);
   assert.equal(stopped.state.properties["gate.open"], true);
   assert.notEqual(stopped.state.location, "garden");
-  const fits = fixture(...readOnly, open, action("move", "south", { count: 1 }), south, answer);
+  const fits = fixture(...readOnly, open, action("move", "south", { parameters: { count: 1 } }), south, answer);
   assert.equal((await fits.run()).state.location, "garden");
   assert.deepEqual(fits.stats(), [6, 0]);
   assert.equal(fits.requests[5].tools, undefined);
@@ -637,7 +637,7 @@ test("overflow preserves the previous step, reports no repetitions and allows un
     effect: { type: "increment", property: "taps" }, onSuccess: "The gate rattles.",
   });
   const start = fresh(story, "Traveler");
-  const f = fixture(action("tap", "gate", { count: 1 }, "a"), action("tap", "gate", { count: 1 }, "b"), "One tap.");
+  const f = fixture(action("tap", "gate", { parameters: { count: 1 } }, "a"), action("tap", "gate", { parameters: { count: 1 } }, "b"), "One tap.");
   const text = "Tap the gate once, then once again.";
   const turn = await f.run(story, start.state, text);
   assert.equal(result(f.requests[1]).performedCount, 1);
@@ -651,7 +651,7 @@ test("overflow preserves the previous step, reports no repetitions and allows un
 test("a receipt describes this successful count and only the matching branch, even on replay", async () => {
   const samples = await cases();
   const { adventure, state } = samples.find(c => c.id === "paid-bell");
-  const ring = id => action("ring", "bell", { count: 1 }, id);
+  const ring = id => action("ring", "bell", { parameters: { count: 1 } }, id);
   const f = fixture(ring("a"), ring("b"), ring("a"), "The tram arrives.");
   const turn = await f.run(adventure, state, "Ring once, then once more.");
   assert.equal(turn.state.properties["bell.ringCount"], 2);
@@ -672,7 +672,7 @@ test("a receipt describes this successful count and only the matching branch, ev
   const shared = structuredClone(adventure);
   const bell = shared.interactions.find(a => a.verb === "ring");
   shared.interactions.push({ ...bell, verb: "chime", aliases: ["chime"] });
-  const again = fixture(action("ring", "bell", { count: 3 }), "Three more rings.");
+  const again = fixture(action("ring", "bell", { parameters: { count: 3 } }), "Three more rings.");
   const repeated = await again.run(shared, turn.state, "Ring three times.");
   assert.equal(repeated.state.properties["bell.ringCount"], 5);
   const receipt = result(again.requests[1]);
@@ -691,7 +691,7 @@ test("a receipt describes this successful count and only the matching branch, ev
 
 test("same ID returns its receipt once, distinct calls repeat, changed arguments do not", async () => {
   const { adventure, state, text } = (await cases()).find((c) => c.id === "paid-bell");
-  const ring = (id) => action("ring", "bell", { count: 1 }, id);
+  const ring = (id) => action("ring", "bell", { parameters: { count: 1 } }, id);
   for (const [second, expected] of [
     [ring("a"), 1],
     [ring("b"), 2],
@@ -710,7 +710,7 @@ test("blocked attempts, darkness, loss and interrupting warnings stop writes, ad
     const c = samples.find((s) => s.id === id);
     const first =
       id === "blocked"
-        ? action("ring", "bell", { count: 1 })
+        ? action("ring", "bell", { parameters: { count: 1 } })
         : id === "defeat"
           ? action("move", "east")
           : id === "darkness"

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 13,
+  "formatVersion": 14,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -123,24 +123,29 @@
         "answer"
       ],
       "actionDescription": "Enter a numerical code on the keypad.",
+      "parameters": {
+        "answer": {
+          "type": "string",
+          "source": "player",
+          "required": true,
+          "inputGuidance": "Copy the code as entered, including leading zeros.",
+          "missing": "The keypad needs a single code."
+        }
+      },
       "blockers": [
         {
           "if": {"keypad.unlocked": true},
           "text": "The keypad is already unlocked."
+        },
+        {
+          "if": {"parameters.answer":{"notIn":["0015"]}},
+          "text": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME."
         }
       ],
       "effect": {
         "type": "set",
         "property": "unlocked",
-        "value": true,
-        "answer": {
-          "mode": "exact",
-          "accepted": [
-            "0015"
-          ],
-          "wrong": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME.",
-          "unclear": "The keypad needs a single code."
-        }
+        "value": true
       },
       "onSuccess": "The padlock blinks out. The start button glows."
     },

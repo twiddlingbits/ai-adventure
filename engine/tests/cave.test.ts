@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { initialState, briefing, scene, play, resolveProposal } from '../index.ts';
+import { conditionList } from '../format/adventure.ts';
 import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
 import type { Adventure, Evidence, GameState } from '../index.ts';
 import { flashlight, chest } from './lighting.ts';
@@ -20,7 +21,7 @@ const routes = {
     "east",
     fixtureTurn("wait", op("wait")),
     "east",
-    fixtureTurn("Tap twice quickly and once slowly", op("perform", "slab", {"beats":["short","short","long"]})),
+    fixtureTurn("Tap twice quickly and once slowly", op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })),
     fixtureTurn("take sunstone", op("take", "stone")),
     fixtureTurn("pull release", op("pull", "lever")),
     fixtureTurn("climb shaft", op("move", "up")),
@@ -34,7 +35,7 @@ const routes = {
     "east",
     fixtureTurn("wait", op("wait")),
     "east",
-    fixtureTurn("sing two short notes and one long note", op("perform", "slab", {"beats":["short","short","long"]})),
+    fixtureTurn("sing two short notes and one long note", op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })),
     fixtureTurn("take sunstone", op("take", "stone")),
     "west",
     fixtureTurn("wait", op("wait")),
@@ -129,7 +130,7 @@ test('discovery text must have an unambiguous purpose', () => {
 test('a glowing treasure allows a return for supplies and a second trip before signing', async () => {
   const game = structuredClone(cave);
   startWithFuel(game, 7);
-  const vaultWithStone = await run([...vault, fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]})), fixtureTurn('take stone', op("take", "stone"))], game);
+  const vaultWithStone = await run([...vault, fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })), fixtureTurn('take stone', op("take", "stone"))], game);
   assert.equal(vaultWithStone.properties['lamp.fuel'], 1);
   const roost = await play(game, vaultWithStone, 'west', operations());
   assert.equal(roost.state.properties['lamp.fuel'], 0);
@@ -161,7 +162,7 @@ test('a glowing treasure allows a return for supplies and a second trip before s
 test('a surviving light source stays attached to an intermediate travel step', async () => {
   const game = structuredClone(cave);
   startWithFuel(game, 9);
-  const start = await run([...vault, fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]})), fixtureTurn('take stone', op("take", "stone")), 'west', fixtureTurn('wait', op("wait"))], game);
+  const start = await run([...vault, fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })), fixtureTurn('take stone', op("take", "stone")), 'west', fixtureTurn('wait', op("wait"))], game);
   let seen: Evidence | undefined;
   const result = await play(game, start, 'west and west', {
     async converse(_input, perform) {
@@ -218,13 +219,19 @@ test('the notebook method and lever use their explicit targets and current prere
 
 test('only a performed sequence frees the stone and a first guess works without either clue', async () => {
   const s = await run(vault);
+  const rhythm = briefing(cave, s).actions.find(({ verb }) => verb === 'perform')!;
+  assert.equal(rhythm.argument, undefined);
+  assert.partialDeepStrictEqual(rhythm.parameters?.beats, {
+    type: 'array', required: true, items: { type: 'string', enum: ['short', 'long'] },
+  });
   const attempt = { kind: 'action', verb: 'perform', target: 'slab' };
   for (const beats of [[], ['rest'], Array(33).fill('short'), 2])
-    assert.throws(() => resolveProposal(cave, s, { ...attempt, beats }), /invalid interpretation/);
+    assert.throws(() => resolveProposal(cave, s, { ...attempt, parameters: { beats } }), /invalid interpretation/);
   assert.throws(
-    () => resolveProposal(cave, s, { ...attempt, verb: 'pull', beats: ['short'] }),
+    () => resolveProposal(cave, s, { ...attempt, verb: 'pull', parameters: { beats: ['short'] } }),
     /invalid interpretation/,
   );
+  assert.throws(() => resolveProposal(cave, s, { ...attempt, beats: ['short', 'short', 'long'] }), /invalid interpretation/);
   for (const text of [
     'tap short long',
     '. - .',
@@ -239,7 +246,7 @@ test('only a performed sequence frees the stone and a first guess works without 
     'I say “tap short short long”',
   ]) {
     const beats = text === 'tap short long' ? ['short', 'long'] : text === '. - .' ? ['short', 'long', 'short'] : undefined;
-    const turn = await play(cave, s, text, beats ? operations(op('perform', 'slab', { beats: beats as ('short' | 'long')[] })) : operations());
+    const turn = await play(cave, s, text, beats ? operations(op('perform', 'slab', { parameters: { beats } })) : operations());
     assert.equal(turn.state.properties['slab.open'], false, text);
     assert.deepEqual((await run([fixtureTurn('take sunstone', op("take", "stone"))], cave, turn.state)).positions.stone, { kind: 'initial' });
     assert.doesNotMatch(turn.reply, noSpoiler);
@@ -252,23 +259,24 @@ test('only a performed sequence frees the stone and a first guess works without 
     'short short long',
     '. . –',
   ]) {
-    const performance = fixtureTurn(text, op('perform', 'slab', { beats: ['short', 'short', 'long'] }));
+    const performance = fixtureTurn(text, op('perform', 'slab', { parameters: { beats: ['short', 'short', 'long'] } }));
     const won = await run([performance, fixtureTurn('take sunstone', op("take", "stone")), performance, fixtureTurn('take sunstone', op("take", "stone")), ...walkHome, fixtureTurn('sign register', op("sign", "register"))], cave, s);
     assert.equal(won.won, true, text);
     assert.deepEqual(won.clues, []);
     assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 7/16 fuel)', 'Sunstone (glowing, lights the way)']);
   }
   const alternate = structuredClone(cave);
-  const effect = alternate.interactions.find((i) => i.verb === 'perform')!.effect;
-  assert.ok(effect?.type === 'set' && effect.sequence);
-  effect.sequence.beats = ['long', 'short'];
-  assert.equal((await run([fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]}))], alternate, s)).properties['slab.open'], false);
-  assert.equal((await run([fixtureTurn('tap long short', op("perform", "slab", {"beats":["long","short"]}))], alternate, s)).properties['slab.open'], true);
+  const ritual = alternate.interactions.find((i) => i.verb === 'perform')!;
+  const wrongRhythm = ritual.blockers!.find(rule =>
+    conditionList(rule.if).some(condition => Object.hasOwn(condition, 'parameters.beats')))!;
+  wrongRhythm.if = { 'parameters.beats': { ne: ['long', 'short'] } };
+  assert.equal((await run([fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } }))], alternate, s)).properties['slab.open'], false);
+  assert.equal((await run([fixtureTurn('tap long short', op("perform", "slab", { parameters: { beats: ['long', 'short'] } }))], alternate, s)).properties['slab.open'], true);
 });
 
 test('a partial local match cannot replace the interpreter’s ordered performance', async () => {
   const s = await run(vault);
-  const perform = (beats: ('short' | 'long')[]) => operations(op('perform', 'slab', { beats }));
+  const perform = (beats: ('short' | 'long')[]) => operations(op('perform', 'slab', { parameters: { beats } }));
   const right = await play(
     cave,
     s,
@@ -288,7 +296,7 @@ test('a partial local match cannot replace the interpreter’s ordered performan
 
 test('a look gives the current grip and inspection adds permanent details before and after release', async () => {
   const held = await run(vault);
-  const free = await run([fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]}))], cave, held);
+  const free = await run([fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } }))], cave, held);
   for (const s of [held, free]) {
     const look = await play(cave, s, 'look', operations(op("look")));
     const close = await play(cave, s, 'examine sunstone', operations(op("examine", "stone")));
@@ -299,7 +307,7 @@ test('a look gives the current grip and inspection adds permanent details before
       assert.doesNotMatch(text, s === held ? /warm light/i : /claws grip/i);
     }
   }
-  for (const commands of [['east'], [fixtureTurn('take token', op('take', 'token')), 'east', fixtureTurn('pay', op('insert', 'box')), fixtureTurn('ring twice', op('ring', 'bell', { count: 2 }))]]) {
+  for (const commands of [['east'], [fixtureTurn('take token', op('take', 'token')), 'east', fixtureTurn('pay', op('insert', 'box')), fixtureTurn('ring twice', op('ring', 'bell', { parameters: { count: 2 } }))]]) {
     const s = await run(commands, tram);
     const inspected = await play(tram, s, 'inspect tram', operations(op("examine", "tram")));
     assert.match(inspected.reply, /single cable/);
@@ -357,7 +365,7 @@ test('light tracks the holder or floor, darkness hides unknown routes and permit
   assert.match(scene(cave, returned).description, /dark/i);
   assert.doesNotMatch(JSON.stringify(briefing(cave, returned)), /lever|shaft|claws|ANSWER THE HOLLOW/i);
   assert.match(scene(cave, await run(['west'], cave, returned)).description, /claw holes.*lamp is lit/i);
-  const glowing = await run([fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]})), fixtureTurn('take stone', op("take", "stone")), ...walkHome, fixtureTurn('sign register', op("sign", "register"))], cave, returned);
+  const glowing = await run([fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })), fixtureTurn('take stone', op("take", "stone")), ...walkHome, fixtureTurn('sign register', op("sign", "register"))], cave, returned);
   assert.equal(glowing.won, true);
 });
 
@@ -448,7 +456,7 @@ test('the authoring starter validates, opens the gate and allows a second trip f
   assert.equal((await run([fixtureTurn('take the kite', op("take", "kite")), fixtureTurn('slide the bolt', op("open", "gate")), fixtureTurn('go south', op("move", "south"))], starter)).won, true);
 });
 
-test('the loader identifies invalid light dependencies, route conditions, sequences, and effects', () => {
+test('the loader identifies invalid light dependencies, route conditions, parameters, and effects', () => {
   const invalid: [(a: Adventure) => unknown, RegExp][] = [
     [
       (a) => (a.objects[0].givesLightIf = [{ item: 'lamp', inside: 'lever' }]),
@@ -458,7 +466,12 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
     [(a) => (a.objects[0].givesLightIf = [{ notReachable: 'lamp' }]), /lamp.givesLightIf.*notReachable/],
     [(a) => (a.objects[0].givesLightIf = [{ 'stone.on': true }]), /lamp\.givesLightIf\[0\]\.stone\.on:.*objects\.stone\.properties/],
     [(a) => (a.locations[0].routes[0].visibleIf = [{ carrying: 'lever' }]), /routes.east.visibleIf.*portable/],
-    [(a) => Object.assign(a.interactions[4].effect!, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
+    [(a) => {
+      const ritual = a.interactions[4];
+      const wrongRhythm = ritual.blockers!.find(rule =>
+        conditionList(rule.if).some(condition => Object.hasOwn(condition, 'parameters.beats')))!;
+      Object.assign(wrongRhythm, { if: { 'parameters.beats': { ne: ['short', 2] } } });
+    }, /perform\.blockers.*parameters\.beats/],
     [(a) => Object.assign(a.interactions[4], { targetId: 'chalk' }), /perform\.effect\.property:.*objects\.chalk\.properties/],
     [(a) => (a.quest!.location = 'hut'), /quest.location/],
     [(a) => (a.quest!.item = 'lamp'), /quest.item/],
@@ -549,7 +562,7 @@ test('three wrong performances offer help once, outside narration, until the nex
   };
   const seen: Evidence[] = [];
   const wrong = 'tap long short';
-  const incorrect = op('perform', 'slab', { beats: ['long', 'short'] });
+  const incorrect = op('perform', 'slab', { parameters: { beats: ['long', 'short'] } });
   const guess = fixtureTurn(wrong, incorrect);
   const gm = {
     async converse(_input: unknown, perform: (operation: unknown) => Evidence) {
@@ -570,7 +583,7 @@ test('three wrong performances offer help once, outside narration, until the nex
   for (const text of [fixtureTurn('pull lever', op('pull', 'lever')), 'west']) assert.equal((await run([text], game, declined)).attempts, undefined);
   const helped = await run(['hint', 'hint', 'hint solution', guess, guess], game, start);
   assert.doesNotMatch((await play(game, helped, wrong, gm)).reply, /HINT/);
-  const free = await run([fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]}))], game, declined);
+  const free = await run([fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } }))], game, declined);
   assert.equal(free.attempts, undefined);
   assert.match((await play(game, free, 'hint', operations())).reply, /no hints/i);
 });

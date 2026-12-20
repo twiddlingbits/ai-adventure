@@ -196,7 +196,7 @@ Each reply serves a different purpose. Let the player decide what to try. Give a
 
 When spelling matters, tell the player why. A three-letter homophone for victory can require WON and reject ONE. A riddle about flowing water may accept a river or a stream. Try a near miss, an accepted alternative, “What does the riddle mean?” and a list of guesses. Check that advice stops when the gate opens. Keep accepted answers out of public descriptions and aliases.
 
-See [item destinations](FORMAT.md#where-does-the-item-land) and [answer rules](FORMAT.md#a-word-or-code-opens-a-gate).
+See [item destinations](FORMAT.md#where-does-the-item-land) and [answer rules](FORMAT.md#action-parameters-and-puzzle-answers).
 
 ### Let a wrong answer teach the player something
 
@@ -244,7 +244,7 @@ Play once following the clues, once missing the obvious one and once with a plau
 
 ### 7. Run evaluations against the draft
 
-For a puzzle with an ordered answer, try a valid performance in several phrasings, a wrong order, an extra beat, a question and a bluff. Check the arguments the Game Master sent to the engine. A closed door after the wrong rhythm tells you very little if every attempt was missing its beats. Run once without finding a clue first, then after discovery to catch the model filling in missing details from memory.
+For a puzzle with an ordered answer, put the accepted rhythm in a private blocker and describe only the public input choices. For a literal code, require the player’s exact words and keep the solution out of input guidance and enums. Try a missing answer and a plausible wrong one. Then try a valid performance in several phrasings, a wrong order, an extra beat, a question and a bluff. Check the arguments the Game Master sent to the engine. A closed door after the wrong rhythm tells you very little if every attempt was missing its beats. Run once without finding a clue first, then after discovery to catch the model filling in missing details from memory.
 
 Before revising a puzzle, write down what you want the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
 

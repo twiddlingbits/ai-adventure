@@ -216,6 +216,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
         assert.ok(properties.verb.enum.includes(action.verb));
         if (action.targetId) assert.ok(properties.targetId.enum.includes(action.targetId));
         if (action.argument) assert.ok(properties[action.argument]);
+        for (const name of action.parameterNames ?? []) assert.ok(properties.parameters.properties[name]);
       }
       if (call.arguments.verb === "insert") {
         const entry = opening.briefing.storyActions.find(a => a.verb === "insert");

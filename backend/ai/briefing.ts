@@ -38,7 +38,11 @@ export function interpretationBriefing(b: Briefing) {
   return {
     ...present(b),
     objects: b.objects,
-    storyActions: b.actions.map(({ available, ...action }) => ({ ...action, preconditionsMet: available })),
+    storyActions: b.actions.map(({ available, parameters, ...action }) => ({
+      ...action,
+      ...(parameters && { parameterNames: Object.keys(parameters) }),
+      preconditionsMet: available,
+    })),
     routes: b.routes.map(({ blocked, ...route }) => ({ ...route, blockedReason: blocked })),
     focusObjectId: b.focus,
     pendingChoices: b.pending.map(({ target, ...choice }) => ({ ...choice, targetId: target })),

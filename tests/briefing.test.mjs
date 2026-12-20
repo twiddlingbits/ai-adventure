@@ -230,7 +230,7 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
 
 test("rhythm tools accept ordered beats without supplying the solution", async () => {
   const state = await setup([...litLamp, "east", action("wait"), "east"], cave);
-  const { gm, requests } = recordCalls(toolAction("perform", "slab", { beats: ["short", "short", "long"] }));
+  const { gm, requests } = recordCalls(toolAction("perform", "slab", { parameters: { beats: ["short", "short", "long"] } }));
   const turn = await play(cave, state, "Knock twice briefly, then hold a note", gm);
   const schema = tools(requests[0]).find((tool) => tool.name === "attempt_action").parameters;
   const alternatives = tools(requests[0]).find((tool) => tool.name === "game_control").parameters;
@@ -239,7 +239,7 @@ test("rhythm tools accept ordered beats without supplying the solution", async (
   assert.ok(choiceFields.targetId.enum.includes("slab"));
   assert.equal(choiceFields.target, undefined);
   assert.ok(schema.properties.verb.enum.includes("perform"));
-  assert.deepEqual(schema.properties.beats.items.enum, ["short", "long"]);
+  assert.deepEqual(schema.properties.parameters.properties.beats.items.enum, ["short", "long"]);
   assert.doesNotMatch(JSON.stringify(requests[0]), /two short|short.{1,8}short|sequence.{1,10}beats/i);
   assert.equal(turn.state.properties["slab.open"], true);
   assert.match(evidence(requests[1]).observations.join(" "), /iron claws fold/i);
@@ -265,7 +265,7 @@ test("tool responses preserve a partial success with no future requirements", as
   const turn = await play(story, ready, "pay and board", gm);
   const action = tools(requests[0]).find((tool) => tool.name === "attempt_action").parameters;
   assert.ok(action.properties.verb.enum.includes("insert"));
-  assert.equal(action.properties.count.type, "INTEGER");
+  assert.equal(action.properties.parameters.properties.count.type, "INTEGER");
   assert.deepEqual(requests.slice(1).map((request) => evidence(request).outcome), ["succeeded", "blocked"]);
   assert.equal(evidence(requests[2]).briefing.carrying, "nothing");
   assert.equal(requests[2].tools, undefined);

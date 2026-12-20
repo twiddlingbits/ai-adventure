@@ -1,3 +1,4 @@
+import { isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
 import { comparisons, propertyPath, writes, type Value, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, recipient } from './containers.ts';
 
@@ -7,7 +8,6 @@ interface Named {
   id: string;
   aliases: string[];
 }
-export type Beat = 'short' | 'long';
 export interface Route extends Named {
   blockers?: Blocker[];
   visibleIf?: Conditions;
@@ -26,7 +26,9 @@ const predicates = {
   known: 'known', notKnown: 'known',
 } as const;
 type Predicate = keyof typeof predicates;
+type ParameterTest = ParameterValue | { ne: ParameterValue } | { in: ParameterValue[] } | { notIn: ParameterValue[] };
 export type Condition =
+  | Record<`parameters.${string}`, ParameterTest>
   | { item: string; inside: string }
   | { item: string; notInside: string }
   | Record<`${string}.${string}`, Value | Comparison>
@@ -142,10 +144,15 @@ export function acceptedItems(effect: Pick<Store, 'item'>): string[] {
 
 export type Adjustment = { type: 'increment' | 'decrement'; property: string; amount?: number | 'max' };
 
+type Assignment = { type: 'set'; property: string } & (
+  | { value: Value; valueFrom?: never }
+  | { valueFrom: string; value?: never }
+);
+
 type Change =
   | Adjustment
   | { type: 'consume'; item: string | string[] }
-  | { type: 'set'; property: string; value: Value };
+  | Assignment;
 
 export interface Interaction {
   verb: string;
@@ -154,6 +161,7 @@ export interface Interaction {
   targetId: string;
   actionDescription: string;
   guidance?: string;
+  parameters?: Parameters;
   blockers?: InteractionBlocker[];
   cost?: 0 | 1;
   effects?: Change[];
@@ -164,14 +172,7 @@ export interface Interaction {
     | { type: 'divert' }
     | Store
     | Adjustment
-    | {
-        type: 'set';
-        property: string;
-        value: Value;
-        firstUse?: { text: string; interrupt?: boolean };
-        sequence?: { beats: Beat[]; wrong: string; unclear: string };
-        answer?: { mode: 'exact' | 'concept'; accepted: string[]; wrong: string; unclear: string };
-      }
+    | (Assignment & { firstUse?: { text: string; interrupt?: boolean } })
     | { type: 'discover'; text: string; verbatim?: false; guidance?: string }
     | { type: 'discover'; text: string; verbatim: true; guidance?: never }
     | { type: 'remove'; item: string };
@@ -199,7 +200,7 @@ export interface Ending {
 }
 
 export interface Adventure {
-  formatVersion: 13;
+  formatVersion: 14;
   id: string;
   contentVersion: number;
   title: string;
@@ -324,9 +325,115 @@ function aliases(entry: Named, path: string) {
   list(entry.aliases, path + '.aliases').forEach((alias) => text(alias, path + '.aliases', 80));
 }
 
+function checkChoices(value: string[], path: string) {
+  const choices = list(value, path);
+  check(choices.length >= 1 && choices.length <= 16, path, 'expected 1–16 choices');
+  choices.forEach((entry, i) => text(entry, path + '[' + i + ']', 80));
+  check(new Set(choices).size === choices.length, path, 'expected unique choices');
+}
+
+function checkParameter(p: Parameter, path: string) {
+  record(p, path);
+  const common = 'type inputGuidance required default missing';
+  switch (p.type) {
+    case 'integer':
+      fields(p, path, common + ' min max');
+      if (p.min !== undefined) integer(p.min, path + '.min');
+      if (p.max !== undefined) {
+        integer(p.max, path + '.max');
+        check(p.max >= (p.min ?? 0), path + '.max', 'below the minimum');
+      }
+      break;
+    case 'string':
+      fields(p, path, common + ' enum source match');
+      if (p.source !== undefined) {
+        check(p.source === 'player', path + '.source', 'expected player');
+        check(p.enum === undefined, path + '.enum', 'a copied answer cannot have public choices');
+        check(p.default === undefined, path + '.default', 'a copied answer must come from the player');
+      }
+      if (p.match !== undefined) {
+        check(p.source === 'player', path + '.match', 'requires source player');
+        check(p.match === 'exact' || p.match === 'concept', path + '.match', 'expected exact or concept');
+      }
+      if (p.enum !== undefined) checkChoices(p.enum, path + '.enum');
+      break;
+    case 'array':
+      fields(p, path, common + ' items');
+      fields(p.items, path + '.items', 'type enum');
+      check(p.items?.type === 'string', path + '.items.type', 'expected string');
+      checkChoices(p.items.enum, path + '.items.enum');
+      break;
+    case 'boolean':
+      fields(p, path, common);
+      break;
+    default:
+      check(false, path + '.type', 'expected string, integer, boolean or array');
+  }
+  if (p.inputGuidance !== undefined) text(p.inputGuidance, path + '.inputGuidance', 220);
+  if (p.required !== undefined) {
+    check(p.required === true, path + '.required', 'use true or omit required and supply a default');
+    check(p.default === undefined, path + '.default', 'cannot give a required parameter a default');
+    if (p.missing !== undefined) text(p.missing, path + '.missing');
+  } else {
+    check(p.missing === undefined, path + '.missing', 'requires required:true');
+    check(validInput(p, p.default), path + '.default', 'supply a valid default or use required:true');
+  }
+}
+
+function checkParameters(action: Interaction, path: string, types: Map<string, Parameter['type']>) {
+  if (action.parameters !== undefined) {
+    check(Object.hasOwn(action, 'parameters'), path, 'expected own parameter declarations');
+    const declarations = record(action.parameters, path);
+    const prototype = Object.getPrototypeOf(declarations);
+    check(prototype === Object.prototype || prototype === null, path, 'expected own parameter declarations');
+    const keys = Object.getOwnPropertyNames(declarations);
+    for (const key of keys) check(Object.getOwnPropertyDescriptor(declarations, key)?.enumerable,
+      path + '.' + key, 'expected an enumerable parameter');
+    check(keys.length >= 1 && keys.length <= 8, path, 'expected 1–8 parameters');
+    if (action.effect?.type === 'increment' && action.effect.amount === undefined)
+      check(!Object.hasOwn(declarations, 'count'), path + '.count', 'a counted increment already declares count');
+  }
+  for (const [key, p] of Object.entries(parametersFor(action) ?? {})) {
+    const here = path + '.' + key;
+    propertyName(key, here);
+    checkParameter(p, here);
+    check(!types.has(key) || types.get(key) === p.type, here + '.type', 'use the same type for this parameter across verbs');
+    types.set(key, p.type);
+  }
+}
+
+function parameterAt(action: Interaction, key: string, path: string): Parameter {
+  const parameters = parametersFor(action);
+  const name = key.slice('parameters.'.length);
+  check(key.startsWith('parameters.') && parameters && Object.hasOwn(parameters, name), path,
+    'expected a reference such as parameters.hour declared on this interaction');
+  return parameters[name];
+}
+
+function checkParameterTest(p: Parameter, expected: unknown, path: string) {
+  if (typeof expected !== 'object' || Array.isArray(expected)) {
+    check(validInput(p, expected), path, 'expected a value allowed by this parameter');
+    return;
+  }
+  const tests = Object.entries(record(expected, path));
+  check(tests.length === 1, path, 'expected one parameter comparison');
+  const [[op, value]] = tests;
+  const here = path + '.' + op;
+  if (op === 'in' || op === 'notIn') {
+    check(p.type !== 'array' && Array.isArray(value) && value.length >= 1 && value.length <= 16, here,
+      'expected 1–16 alternatives for a scalar parameter');
+    value.forEach((v, i) => check(validInput(p, v), here + '[' + i + ']', 'expected a value allowed by this parameter'));
+  } else if (op === 'ne' || (op === 'eq' && p.type === 'integer')) {
+    check(validInput(p, value), here, 'expected a value allowed by this parameter');
+  } else {
+    check(p.type === 'integer' && ['gt', 'gte', 'lt', 'lte'].includes(op), here, 'invalid parameter comparison');
+    integer(value, here);
+  }
+}
+
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 13, 'formatVersion', 'expected format 13 with automatic property changes');
+  check(a.formatVersion === 14, 'formatVersion', 'expected format 14 with action parameters');
   fields(
     a,
     'story',
@@ -354,6 +461,7 @@ export function validateAdventure(a: Adventure): void {
   }
   const locations = index(a.locations, 'locations', 'id');
   const objects = index(a.objects, 'objects', 'id');
+  check(!objects.has('parameters'), 'objects.parameters.id', 'reserved for action parameters');
   const actions = index(a.interactions, 'interactions', 'verb');
   function objectAt(id: string, path: string) {
     const object = objects.get(id);
@@ -468,7 +576,7 @@ export function validateAdventure(a: Adventure): void {
   const clueChecks: { clue: string; path: string }[] = [];
   const storageChecks: { interaction: string; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
-  function condition(c: Condition, path: string, writer?: Interaction | string) {
+  function condition(c: Condition, path: string, writer?: Interaction | string, action?: Interaction) {
     const entry = record(c, path);
     const keys = Object.keys(entry);
     const direct = 'write a property check such as {"gate.open":false}';
@@ -485,6 +593,12 @@ export function validateAdventure(a: Adventure): void {
       check(!['partial', 'notPartial', 'complete', 'notComplete', 'justCompleted'].includes(key), path + '.' + key,
         'use an integer comparison such as {"bell.ringCount":{"gte":2}}');
       check(key.includes('.') || Object.hasOwn(predicates, key), path + '.' + key, 'unknown field');
+    }
+    if (isParameterTest(c)) {
+      const [[key, value]] = Object.entries(c);
+      const here = path + '.' + key;
+      check(action, here, 'parameters are only available in interaction blockers and onSuccess');
+      return checkParameterTest(parameterAt(action, key, here), value, here);
     }
     const test = readCondition(c);
     const here = path + '.' + test.field;
@@ -534,17 +648,18 @@ export function validateAdventure(a: Adventure): void {
       case 'known': clueChecks.push({ clue: id, path: here }); break;
     }
   }
-  function conditions(entries: Conditions, path: string, writer?: Interaction | string) {
+  function conditions(entries: Conditions, path: string, writer?: Interaction | string, action = typeof writer === 'object' ? writer : undefined) {
     const checks = conditionList(entries);
-    checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path, writer));
+    checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path, writer, action));
     return checks;
   }
-  function blockers(entries: InteractionBlocker[], path: string, target?: string) {
+  function blockers(entries: InteractionBlocker[], path: string, action?: Interaction) {
+    const target = action?.targetId;
     list(entries, path).forEach((rule, i) => {
       const here = `${path}[${i}]`;
       fields(rule, here, target ? 'if text failureEvent' : 'if text');
       if (rule.failureEvent !== undefined) text(rule.failureEvent, here + '.failureEvent');
-      check(conditions(rule.if, here + '.if').length > 0, here + '.if', 'expected at least one condition');
+      check(conditions(rule.if, here + '.if', undefined, action).length > 0, here + '.if', 'expected at least one condition');
       text(rule.text, here + '.text');
       if (target && isRemoteBlocker(rule, target)) {
         check(i === 0, here, 'put the unreachable target refusal first');
@@ -784,9 +899,21 @@ export function validateAdventure(a: Adventure): void {
       if (obj[key] !== undefined) details(obj[key], path + '.' + key);
     if (obj.cue !== undefined) detail(obj.cue, path + '.cue');
   }
-  function checkWrite(target: AdventureObject, change: { property: string; value: Value }, path: string) {
+  function checkWrite(action: Interaction, target: AdventureObject, change: Assignment, path: string) {
     propertyName(change.property, path + '.property');
     const property = declaredProperty(target, change.property, path + '.property');
+    if (change.valueFrom !== undefined) {
+      const here = path + '.valueFrom';
+      check(change.value === undefined, here, 'use exactly one of value and valueFrom');
+      text(change.valueFrom, here);
+      const p = parameterAt(action, change.valueFrom, here);
+      check(p.type === (typeof property === 'boolean' ? 'boolean' : 'integer'), here, 'parameter type does not match this property');
+      if (typeof property === 'object') {
+        bounded(p.min ?? 0, here, property);
+        bounded(p.max ?? Number.MAX_SAFE_INTEGER, here, property);
+      }
+      return;
+    }
     if (typeof property === 'boolean') check(typeof change.value === 'boolean', path + '.value', 'expected boolean');
     else bounded(change.value, path + '.value', property);
   }
@@ -876,8 +1003,8 @@ export function validateAdventure(a: Adventure): void {
         spends = true;
       } else {
         if (change.type === 'set') {
-          fields(change, here, 'type property value');
-          checkWrite(target, change, here);
+          fields(change, here, 'type property value valueFrom');
+          checkWrite(action, target, change, here);
         } else checkAdjustment(target, change, here, 'group');
         const key = propertyPath(target.id, change.property);
         check(!writes.has(key), here + '.property', 'duplicate property write');
@@ -890,9 +1017,10 @@ export function validateAdventure(a: Adventure): void {
     }
   }
 
+  const parameterTypes = new Map<string, Parameter['type']>();
   for (const action of actions.values()) {
     const path = 'interactions.' + action.verb;
-    const common = 'verb choiceText targetId actionDescription aliases blockers guidance cost onSuccess';
+    const common = 'verb choiceText targetId actionDescription aliases blockers guidance cost onSuccess parameters';
     fields(action, path, common + (action.effects !== undefined ? ' effects missing rejected' : ' effect'));
     const effect = action.effect;
     const here = path + '.effect';
@@ -912,7 +1040,8 @@ export function validateAdventure(a: Adventure): void {
     check(!standard.some((verb) => verb === action.verb), path, 'reserved verb');
     if (action.aliases !== undefined) aliases({ id: action.verb, aliases: action.aliases }, path);
     for (const key of ['choiceText', 'actionDescription'] as const) text(action[key], path + '.' + key);
-    if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action.targetId);
+    checkParameters(action, path + '.parameters', parameterTypes);
+    if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action);
     if (action.effects !== undefined) checkGroup(action, target, path);
     if (effect === undefined) {
       checkResult(action, path + '.onSuccess');
@@ -967,40 +1096,12 @@ export function validateAdventure(a: Adventure): void {
         checkAdjustment(target, effect, here, 'single');
         break;
       case 'set': {
-        fields(effect, here, 'type property value firstUse sequence answer');
-        checkWrite(target, effect, here);
+        fields(effect, here, 'type property value valueFrom firstUse');
+        checkWrite(action, target, effect, here);
         if (effect.firstUse !== undefined) {
           const path = here + '.firstUse';
           fields(effect.firstUse, path, 'text interrupt');
           validateWarning(effect.firstUse, path);
-        }
-        const sequence = effect.sequence;
-        const answer = effect.answer;
-        if (answer !== undefined) {
-          const path = here + '.answer';
-          fields(answer, path, 'mode accepted wrong unclear');
-          check(sequence === undefined, path, 'cannot combine a word answer and a beat sequence');
-          check(answer.mode === 'exact' || answer.mode === 'concept', path + '.mode', 'expected exact or concept');
-          const accepted = list(answer.accepted, path + '.accepted');
-          check(
-            accepted.length >= 1 && accepted.length <= (answer.mode === 'exact' ? 1 : 16),
-            path + '.accepted',
-            'expected one exact answer or 1–16 concept phrases',
-          );
-          for (const [i, entry] of accepted.entries()) text(entry, path + '.accepted.' + i, 80);
-          text(answer.wrong, path + '.wrong');
-          text(answer.unclear, path + '.unclear');
-        }
-        if (sequence !== undefined) {
-          fields(sequence, here + '.sequence', 'beats wrong unclear');
-          const beats = list(sequence.beats, here + '.sequence.beats');
-          check(
-            beats.length > 0 && beats.length <= 32 && beats.every((b) => b === 'short' || b === 'long'),
-            here + '.sequence.beats',
-            'expected 1–32 short or long beats',
-          );
-          text(sequence.wrong, here + '.sequence.wrong');
-          text(sequence.unclear, here + '.sequence.unclear');
         }
         break;
       }

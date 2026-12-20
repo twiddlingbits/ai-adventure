@@ -21,12 +21,16 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
     aliases: ['answer', 'enter code'],
     choiceText: 'answer the plaque',
     actionDescription: 'Offer a single answer to the plaque on the gate.',
+    parameters: {
+      answer: { type: 'string', source: 'player', match: mode, required: true,
+        inputGuidance: 'Copy the answer exactly as the player gave it.', missing: unclear },
+    },
+    blockers: [...(old.blockers ?? []), { if: { 'parameters.answer': { notIn: accepted } }, text: wrong }],
     onSuccess: 'The plaque glows and the gate opens.',
     effect: {
       type: 'set',
       property: 'open',
       value: true,
-      answer: { mode, accepted, wrong, unclear },
     },
   };
   a.locations[0].routes.push({ id: 'east', to: 'shelter', aliases: ['east'], label: 'East to the shelter' });

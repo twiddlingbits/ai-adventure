@@ -35,12 +35,12 @@ export const ledge = [...lit, east];
 export const roost = [...ledge, east];
 export const shout = ["shout", action("call", "drip")];
 export const backlight = ["hold notebook up to the lamp", action("backlight", "notebook")];
-export const rhythm = action("perform", "slab", { beats: ["short", "short", "long"] });
+export const rhythm = action("perform", "slab", { parameters: { beats: ["short", "short", "long"] } });
 export const takeToken = ["take token", action("take", "token")];
 export const platform = [takeToken, east];
 export const pay = ["pay", action("insert", "box")];
 export const ring = ["ring", action("ring", "bell")];
-export const twice = ["ring twice", action("ring", "bell", { count: 2 })];
+export const twice = ["ring twice", action("ring", "bell", { parameters: { count: 2 } })];
 export const board = ["board", action("board", "tram")];
 
 // The live player commands stay in commands.json. These are the independent

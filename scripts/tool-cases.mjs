@@ -98,7 +98,7 @@ const look = ["look", action("look")];
 const openGate = ["slide the bolt", action("open", "gate")];
 const takeKite = ["take kite", action("take", "kite")];
 const plaque = [["read gate", action("examine", "gate")]];
-const answer = (input, answer = input) => [[input, action("answer", "gate", { answer })]];
+const answer = (input, answer = input) => [[input, action("answer", "gate", { parameters: { answer } })]];
 const backlight = ["hold notebook to the lamp", action("backlight", "notebook")];
 const takeFlask = ["take flask", action("take", "flask")];
 const extinguish = ["turn off lamp", action("extinguish", "lamp")];
@@ -108,7 +108,7 @@ const extinguish = ["turn off lamp", action("extinguish", "lamp")];
 const beforeKnocking = smoke.turns.slice(0, smoke.turns.findIndex(t => t.text === "knock"))
   .map(({ text, replies = [] }) => [text, ...replies.filter(r => r.call)
     .map(r => operation({ name: r.call.name, args: r.call.arguments }))]);
-const knock = ["knock three times with the door key on the straw hive.", action("knock", "hive", { count: 3 })];
+const knock = ["knock three times with the door key on the straw hive.", action("knock", "hive", { parameters: { count: 3 } })];
 
 // Empty expected steps prohibit side effects. Check attempts, newly acquired
 // information, fuel and pending choices too, even when no object moved.

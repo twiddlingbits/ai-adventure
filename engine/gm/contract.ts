@@ -1,5 +1,6 @@
 import { playInteractions, takesItem } from '../format/containers.ts';
-import { standard, type Adventure, type Beat } from '../format/adventure.ts';
+import { parametersFor, validInput, type Inputs, type Parameters } from '../format/parameters.ts';
+import { standard, type Adventure } from '../format/adventure.ts';
 
 export const maxActions = 5;
 
@@ -24,9 +25,7 @@ export interface Action {
   verb: string;
   target?: string;
   item?: string;
-  count?: number;
-  beats?: Beat[];
-  answer?: string; // Verbatim words the player supplied as their answer.
+  parameters?: Inputs;
   method?: 'drop' | 'throw' | 'send';
   destination?: string; // 'here', 'unknown' or an object ID
   description?: string; // Unmatched player wording, never a reference.
@@ -69,7 +68,8 @@ export interface Briefing {
     meaning: string;
     aliases: string[];
     targetId?: string;
-    argument?: 'item' | 'count' | 'beats' | 'answer';
+    argument?: 'item';
+    parameters?: Parameters;
     available: boolean;
     observedCount?: number;
     source?: 'reachable';
@@ -154,7 +154,19 @@ function hasKeys(value: Record<string, unknown>, allowed: string[]): boolean {
   return Object.keys(value).every((key) => allowed.includes(key));
 }
 
-function isAction(a: Adventure, value: unknown): value is Action {
+export function parameterKey(inputs?: Inputs) {
+  return JSON.stringify(Object.entries(inputs ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+}
+
+function validParameters(definitions: Parameters | undefined, values: unknown, choice: boolean) {
+  if (values === undefined) return true;
+  if (!definitions || !record(values)) return false;
+  return Object.entries(values).every(([name, value]) =>
+    Object.hasOwn(definitions, name) && (!choice || definitions[name].source !== 'player') &&
+    validInput(definitions[name], value));
+}
+
+function isAction(a: Adventure, value: unknown, choice = false): value is Action {
   if (!record(value) || value.kind !== 'action') return false;
   const custom = playInteractions(a).find((action) => action.verb === value.verb);
   const known = (id: unknown) => a.objects.some((object) => object.id === id);
@@ -164,7 +176,7 @@ function isAction(a: Adventure, value: unknown): value is Action {
       (value.verb === 'move'
         ? a.locations.some((location) => location.routes.some((exit) => exit.id === value.target))
         : value.verb !== 'look' && value.verb !== 'stand' && value.verb !== 'wait' && known(value.target))) &&
-    hasKeys(value, ['kind', 'verb', 'target', 'item', 'count', 'beats', 'answer', 'method', 'destination', 'description']) &&
+    hasKeys(value, ['kind', 'verb', 'target', 'item', 'parameters', 'method', 'destination', 'description']) &&
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&
     (value.destination === undefined ||
@@ -175,25 +187,7 @@ function isAction(a: Adventure, value: unknown): value is Action {
         value.description.trim().length > 0 &&
         value.description.length <= 80)) &&
     (value.item === undefined || (custom !== undefined && takesItem(custom) && known(value.item))) &&
-    (value.answer === undefined ||
-      (custom?.effect?.type === 'set' &&
-        custom.effect.answer !== undefined &&
-        typeof value.answer === 'string' &&
-        value.answer.trim() === value.answer &&
-        value.answer.length > 0 &&
-        value.answer.length <= 80)) &&
-    (value.beats === undefined ||
-      (custom?.effect?.type === 'set' &&
-        custom.effect.sequence !== undefined &&
-        Array.isArray(value.beats) &&
-        value.beats.length > 0 &&
-        value.beats.length <= 32 &&
-        value.beats.every((beat) => beat === 'short' || beat === 'long'))) &&
-    (value.count === undefined ||
-      (custom?.effect?.type === 'increment' && custom.effect.amount === undefined &&
-        typeof value.count === 'number' &&
-        Number.isSafeInteger(value.count) &&
-        value.count > 0))
+    validParameters(custom && parametersFor(custom), value.parameters, choice)
   );
 }
 
@@ -218,15 +212,14 @@ export function validateProposal(a: Adventure, value: unknown): Proposal {
           Array.isArray(value.options) &&
           value.options.length >= 2 &&
           value.options.length <= 3 &&
-          value.options.every((option): option is Action => isAction(a, option) && option.answer === undefined) &&
+          value.options.every((option): option is Action => isAction(a, option, true)) &&
           new Set(
             value.options.map((option) =>
               JSON.stringify([
                 option.verb,
                 option.target,
                 option.item,
-                option.count,
-                option.beats,
+                parameterKey(option.parameters),
                 option.method,
                 option.destination,
               ]),

@@ -1,4 +1,5 @@
-import type { Adventure, Hint } from '../format/adventure.ts';
+import { isParameterTest } from '../format/parameters.ts';
+import { conditionList, type Adventure, type Hint } from '../format/adventure.ts';
 import { chooseQuest, questNote } from './quest.ts';
 import { discoveries, holds, scene, type GameState, type Resolution } from './game.ts';
 
@@ -119,13 +120,8 @@ export function afterMove(a: Adventure, before: GameState, turn: Resolution) {
   const id = request.verb;
   const action = a.interactions.find((i) => i.verb === id);
   if (!action || (request.target && request.target !== action.targetId)) return '';
-  if (action.effect?.type === 'set' && action.effect.sequence && !request.beats) return '';
-  if (
-    action.effect?.type === 'set' &&
-    action.effect.answer &&
-    !turn.observations.includes(action.effect.answer.wrong)
-  )
-    return '';
+  // A puzzle hint needs a rejected guess. A reach or state blocker is not a guess.
+  if (action.blockers?.some(rule => conditionList(rule.if).some(isParameterTest)) && !turn.parameterRefusal) return '';
   const puzzle = [...available(a, state).values()].find((h) => h.attempt === id);
   if (!puzzle || state.advice.some((entry) => entry.id === puzzle.id && entry.level === 'solution')) {
     delete state.attempts;

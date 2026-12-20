@@ -214,7 +214,7 @@ for (const example of [
     story: tram, prepare: "Take the token and walk east",
     first: [{ verb: "take", targetId: "token" }, { verb: "move", targetId: "east" }],
     text: "Pay the fare", second: [{ verb: "insert", targetId: "box", item: "token" }],
-    follow: { verb: "ring", targetId: "bell", count: 2 }, check: /tram glides/i,
+    follow: { verb: "ring", targetId: "bell", parameters: { count: 2 } }, check: /tram glides/i,
   },
   {
     story: customs(), prepare: "Open the chest and take the ruby",

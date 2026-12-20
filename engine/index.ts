@@ -12,7 +12,8 @@ import type { GameState, Resolution } from './core/game.ts';
 import { afterMove, control, hint } from './core/controls.ts';
 import { questNote } from './core/quest.ts';
 import { standard, type Adventure } from './format/adventure.ts';
-import { maxActions, validateProposal } from './gm/contract.ts';
+export { validInput, type Parameter } from './format/parameters.ts';
+import { maxActions, parameterKey, validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal, NarrationInput, Evidence } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
 import { direction } from './core/shortcuts.ts';
@@ -98,6 +99,7 @@ function offered(b: Briefing, action: Action) {
   const { verb, target, item, destination } = action;
   return (
     (standard.some((v) => v === verb) || b.actions.some((a) => a.verb === verb)) &&
+    (!action.parameters || b.actions.some(a => a.verb === verb && a.parameters)) &&
     (!target || (verb === 'move' ? b.routes.some((r) => r.id === target) : known(target))) &&
     (!item || known(item)) &&
     (!destination || ['here', 'unknown'].includes(destination) || known(destination))
@@ -315,6 +317,7 @@ export async function play(
     // and warning checks as the proposed-action path, without another call.
     gm = { ...gm, presentation: 'world', narrate: async () => ({ outcome: turn.outcome, line: result.line }) };
   } else {
+    if (choice) validateProposal(adventure, { kind: 'clarify', options: state.pending });
     turn = execute(adventure, state, local, command);
   }
   const proposal = turn.request;
@@ -356,10 +359,9 @@ export async function play(
         option.verb === proposal.verb &&
         option.target === proposal.target &&
         option.item === proposal.item &&
-        option.count === proposal.count &&
         option.method === proposal.method &&
         option.destination === proposal.destination &&
-        JSON.stringify(option.beats) === JSON.stringify(proposal.beats),
+        parameterKey(option.parameters) === parameterKey(proposal.parameters),
     )
       ? { answeredChoice: true }
       : {}),

@@ -40,7 +40,7 @@ test('integer properties support direct equality, all five comparisons and a pro
   const start = initialState(story);
   assert.equal(start.properties[hour], 0);
   assert.match(scene(story, start).description, /marker is one.*still early/);
-  const ten = resolveProposal(story, start, action('wind', 'clock', { count: 10 }));
+  const ten = resolveProposal(story, start, action('wind', 'clock', { parameters: { count: 10 } }));
   assert.deepEqual(ten.observations, ['The clock chimes.']);
   assert.match(scene(story, ten.state).description, /Ten exactly.*hands show ten/);
   const eleven = resolveProposal(story, ten.state, action('wind', 'clock'));
@@ -56,8 +56,8 @@ test('two interactions can share a number without exposing the running total', a
   const receipts: Evidence[] = [];
   const turn = await play(story, start, 'Wind four times, then pull six times.', {
     async converse(_input, perform) {
-      receipts.push(perform(action('wind', 'clock', { count: 4 })));
-      receipts.push(perform(action('pull-lever', 'lever', { count: 6 })));
+      receipts.push(perform(action('wind', 'clock', { parameters: { count: 4 } })));
+      receipts.push(perform(action('pull-lever', 'lever', { parameters: { count: 6 } })));
       return '';
     },
   });
@@ -84,7 +84,7 @@ test('local and qualified increments preserve safe totals and grouped writes sup
   for (const property of ['hourHand', hour]) {
     const story = clock();
     story.interactions.push(wind(property));
-    const turn = resolveProposal(story, initialState(story), action('wind', 'clock', { count: 3 }));
+    const turn = resolveProposal(story, initialState(story), action('wind', 'clock', { parameters: { count: 3 } }));
     const observed = () => briefing(story, turn.state).actions.find(({ verb }) => verb === 'wind')?.observedCount;
     assert.equal(observed(), 3);
     story.interactions.push({
@@ -141,7 +141,7 @@ test('the safe integer maximum succeeds and an overflow in the same order leaves
   assert.equal(briefing(story, start).actions.find(a => a.verb === 'wind')?.observedCount, undefined);
   const offered = { ...start, hintOffer: 'clock', attempts: { id: 'wind', count: 2 } };
   const original = structuredClone(offered);
-  const rejected = await play(story, offered, 'Wind twice.', operations(action('wind', 'clock', { count: 2 })));
+  const rejected = await play(story, offered, 'Wind twice.', operations(action('wind', 'clock', { parameters: { count: 2 } })));
   assert.deepEqual(rejected.state, original);
   assert.doesNotMatch(rejected.reply, /Type HINT/);
   const step = action('wind', 'clock');

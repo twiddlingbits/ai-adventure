@@ -16,13 +16,14 @@ const tests = {
 function scan(value, path, link, condition = false) {
   if (condition) {
     const { kind, field, item, id } = readCondition(value);
+    if (kind === "property" && id.startsWith("parameters.")) return;
     if (item) link("object", item, path + ".item");
     const suffix = kind === "property" ? "[" + JSON.stringify(field) + "]" : "." + field;
     link(tests[kind], id, path + suffix);
     return;
   }
   for (const [key, child] of Object.entries(value)) {
-    if (key === "properties") continue;
+    if (key === "properties" || key === "parameters") continue;
     const field = path ? path + "." + key : key;
     const kind = fields[key];
     const each = (entry, here) => {

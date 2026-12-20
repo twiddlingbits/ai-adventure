@@ -3,13 +3,13 @@
   "turns": [
     {"text":"up"},
     {"text":"press button","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"start","targetId":"projector"}}},{"text":"The button clicks uselessly. A red padlock flashes on the keypad."}]},
-    {"text":"enter 15","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unlock","targetId":"keypad","answer":"15"}}},{"text":"A sharp beep. Four empty digit windows blink beneath the word SHOWTIME."}]},
+    {"text":"enter 15","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unlock","targetId":"keypad","parameters":{"answer":"15"}}}},{"text":"A sharp beep. Four empty digit windows blink beneath the word SHOWTIME."}]},
     {"text":"down"},
     {"text":"examine poster","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"examine","targetId":"poster"}}},{"text":"A gold laurel curls around a single red dot. THE CHASE. One screening only at 00:15."}]},
     {"text":"journal"},
     {"text":"up"},
-    {"text":"enter 0015","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unlock","targetId":"keypad","answer":"0015"}}},{"text":"The padlock blinks out. The start button glows."}]},
-    {"text":"enter 0015","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unlock","targetId":"keypad","answer":"0015"}}},{"text":"The keypad is already unlocked."}]},
+    {"text":"enter 0015","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unlock","targetId":"keypad","parameters":{"answer":"0015"}}}},{"text":"The padlock blinks out. The start button glows."}]},
+    {"text":"enter 0015","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unlock","targetId":"keypad","parameters":{"answer":"0015"}}}},{"text":"The keypad is already unlocked."}]},
     {"text":"press button","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"start","targetId":"projector"}}},{"text":"A red dot skitters across the silver screen. A hundred velvet seats flip up at once."}],"expect":{"state":{"won":true}}}
   ]
 }

@@ -432,7 +432,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Play.** “Set the hands to 3:15 PM” sets both hands together. “Yank the string” can supply hard force. “Try 0015” preserves leading zeros. The Game Master can interpret the way a player acts but must never answer a riddle on the player’s behalf.
 
-**Author.** Declare named inputs on an interaction. Use an optional public description to explain meaning, typed constraints and a default or a clarification. Make secret tests ordinary private blockers. Reuse the same inputs in successful result conditions or copy a validated number or Boolean with `valueFrom`. A valid code may both unlock a door and spend a ticket. A wrong code must do neither.
+**Author.** Declare named inputs on an interaction. Use optional `inputGuidance` to explain how to read the player’s words. The tool schema carries it as `description` and the briefing lists `parameterNames` per verb. Give typed constraints and a default or a clarification. Make secret tests ordinary private blockers. Reuse the same inputs in successful result conditions or copy a validated number or Boolean with `valueFrom`. A valid code may both unlock a door and spend a ticket. A wrong code must do neither.
 
 **Engine.** Keep parameters local to one action. Validate them before effects, preserve literal player evidence for puzzles, and distinguish malformed calls, missing input and wrong attempts. Preserve the costs, hints, object visibility, atomic effects, undo, replay and provider parity of earlier games. See [decision 026](docs/decisions/026-action-parameters.md).
 

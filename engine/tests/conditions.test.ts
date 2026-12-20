@@ -66,7 +66,7 @@ test('every named condition and its opposite follow the same recorded world fact
     const facts = scene(story, state).description.match(/\[[a-z]+:(?:yes|no)\]/g);
     assert.deepEqual(facts, names.map(name => `[${name}:${positive.some(key => key === name) ? 'yes' : 'no'}]`));
   };
-  const perform = (verb: string, target: string, args?: { item?: string; count?: number }) => {
+  const perform = (verb: string, target: string, args?: Parameters<typeof action>[2]) => {
     const turn = resolveProposal(story, state, action(verb, target, args));
     assert.ok(turn.outcome === 'succeeded' || turn.outcome === 'observed', turn.reply);
     state = turn.state;
@@ -78,7 +78,7 @@ test('every named condition and its opposite follow the same recorded world fact
   perform('ring', 'gate');
   check('reachable', 'known', 'carrying', 'partial');
   perform('stow', 'box', { item: 'kite' });
-  perform('ring', 'gate', { count: 2 });
+  perform('ring', 'gate', { parameters: { count: 2 } });
   check('reachable', 'known', 'inside', 'stored', 'complete');
   perform('retrieve', 'box');
   check('reachable', 'known', 'carrying', 'complete');
@@ -137,7 +137,7 @@ test('integer reads use the actual count, including an overshoot, and preserve o
   assert.match(scene(story, start).description, /Silent.*ordinary gate/);
   const first = resolveProposal(story, start, action('ring', 'gate'));
   assert.deepEqual(first.observations, ['Only once.']);
-  const many = resolveProposal(story, first.state, action('ring', 'gate', { count: 3 }));
+  const many = resolveProposal(story, first.state, action('ring', 'gate', { parameters: { count: 3 } }));
   assert.deepEqual(many.observations, ['Crossed at four.']);
   assert.equal(many.state.properties['gate.ringCount'], 4);
   assert.match(scene(story, many.state).description, /ordinary gate/);

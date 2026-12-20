@@ -15,7 +15,7 @@ export function acceptsDeposits(a: Adventure, target: AdventureObject) {
 
 export function changesProperty(action: Interaction, property: string, value: boolean) {
   const effects = action.effects ?? (action.effect ? [action.effect] : []);
-  return effects.some(e => e.type === 'set' && e.property === property && e.value === value);
+  return effects.some(e => e.type === 'set' && e.property === property && (e.valueFrom !== undefined || e.value === value));
 }
 
 export function consumes(action: Interaction) {

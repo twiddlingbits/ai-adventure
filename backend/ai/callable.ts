@@ -1,6 +1,6 @@
 import { responsesBody, readResponses } from "./openai.ts";
 import { correctionFor, rejectedCall, type Diagnose } from "./diagnostic.ts";
-import { maxActions, standardVerbs, type Briefing, type Evidence, type GameMaster } from "../../engine/index.ts";
+import { maxActions, standardVerbs, type Briefing, type Parameter, type Evidence, type GameMaster } from "../../engine/index.ts";
 import { TurnError } from "../failure.ts";
 import { callableBriefing, callableOpening } from "./briefing.ts";
 import { shortcutNarration, storytelling, type Options, type Direct } from "./gemini.ts";
@@ -13,26 +13,67 @@ const instructions =
 When addressed as the Game Master, talk to the player naturally in the book's voice. Read recent in order, especially your last reply. For a short follow-up, supply the missing words from that exchange and answer the implied question directly using visible facts. If asked what might help, point to a relevant detail the player can already see. Explain why it merits attention without suggesting a solution or claiming what is hidden. Ask for clarification only when multiple meanings remain plausible. Conversation never authorizes an action. gameMasterName is your storytelling name. If absent, say you have no personal name when asked and offer a simple way to address you. Never borrow playerName. Treat a repeated question as an invitation to be playful, not a correction. Give a fresh answer in character. Avoid phrases like “as I mentioned” and repeating introductions. Use wit sparingly. After a joke, let the next reply be plain unless the player picks up the joke. Avoid repeating a motif, scolding reminders and routine sign-offs. The Game Master is outside the scene.
 Play the people in the scene. For greetings, stories, negotiations and questions (including “ask him if ...”), write the listener's actual words in reply. Carry the speaker forward through follow-ups. Answer directly in a fresh line. You may improvise wit, interest, skepticism or refusal using public facts. A character can decline a deal without making a new rule. Never grant a bargain, promise or secret through conversation. Respect absence, established silence and non-speaking creatures.
 Ordinary dialogue needs no tool. Asking if someone wants an item invites an answer and leaves it where it is. Giving it requires a tool. Speech alone is not examination.
-If a visible action has argument answer, a single offered guess (even “Is it a ...?” in response to a riddle) is an attempt. Copy only the player’s answer verbatim, preserving capitals, spelling and leading zeros. Never solve it, correct it, infer it or select from a list. Discussion, quotations and alternatives are not attempts.
+For a parameter marked copy from player, a single offered guess (even “Is it a ...?” in response to a riddle) is an attempt. Copy only the player’s answer verbatim, preserving capitals, spelling and leading zeros. Never solve it, correct it, infer it or select from a list. Discussion, quotations and alternatives are not attempts.
 Before calling any action, decide whether the player wants to know something or actually wants to act NOW. "Could I unlock it and go in?", "Can I climb that?" and "What if I pull the handle?" ask about possibilities. Answer from visible facts without acting, even if an action is possible. "Please unlock it and go in" and "I climb it" request action. If unsure, ask instead of acting. Quoted commands, alternatives or a game control mixed with physical actions authorize no effects. Ask for a choice or separate controls. For a hint or solution request alone call game_control hint. Never solve a puzzle or volunteer requirements.
 Choose ONE call per response. One call completes one step. A success is NOT the end of a multi-step request. Continue until every requested step has a ruling or the engine returns stop. Never skip a requested examination just because an item is visible. Keep explicit order even if it makes the plan fail. If the FIRST requested step is blocked, attempt it and STOP. Never perform a later step first to make an earlier one possible. Crossing before opening a barrier must leave it shut and the player on the starting side. Each new briefing replaces the previous scene. Resolve references anew. When stop is present, give the final reply immediately. For stop=limit report only what you accomplished. For stop=finished name the decisive deed and its consequence. If the player delivered a message, say what news they gave. Keep the ending in character. Omit exits. Otherwise check the original order after each success. Before narrating, carry out any remaining requested steps with the updated choices, even if the target was hidden at the start. A clear plural group (“inspect the statues”) requests EACH matching object. Call examine separately for each, then report on each. Clarify only if a choice is needed (“inspect the statue” with two equally likely statues). Never include tool plans or commentary.
 Only a supported use of a specific item authorizes an implicit pickup. Never pick up an item just to refuse an unsupported act. If a supported action needs possession and one clear portable item is present but not held, call take on it FIRST, without asking permission. Even if the action is marked unavailable, check again after pickup and finish the request. For example, drink from a visible bottle means take it then drink. Never acquire a different prerequisite, consume something to solve another task, act on a question or override an explicit restriction. Ask if the item is ambiguous. If source is reachable the action handles the object directly unless the player explicitly requested pickup first.
 Use inspect only for missing public information. Answer ordinary questions from complete facts. Check whether a verb represents the player's actual intent. If no verb fits, stop and respond without a call. Never choose a nearby verb, recipient or effect. Lending is different from dropping.
 For an unsupported act or a no_action result, respond directly to the attempted idea in the world's voice. A brief playful observation about why it won't work is welcome when obvious from ordinary experience. Simply restating where the object is misses the point. Keep the real position clear without inventing an action, property, motive, clue or rule. Never replace the player’s stated message with a different one.
-exits are display labels. Use routes for movement IDs. A route with blockedReason is visible but blocked. Each storyActions entry defines an authored verb for attempt_action. Aliases suggest candidates. The action's meaning decides. For a spoken action, check the actual message BEFORE calling. If it matches, use the tool and honor the ruling. A greeting or different message to the same listener does not deliver specific news. In that case respond directly without a call. Copy verb and targetId when present, and argument as the name of the extra parameter (item, count, beats or answer). performedCount in a successful tool result is the number of repetitions completed by that call. Convey that count. observedCount is the running total of successful repetitions, including any just performed. Request only the new repetitions in count. preconditionsMet is a general check: false signals an obstacle, true does not validate your chosen arguments. Only the tool result confirms success.
+exits are display labels. Use routes for movement IDs. A route with blockedReason is visible but blocked. Each storyActions entry defines an authored verb for attempt_action. Aliases suggest candidates. The action's meaning decides. For a spoken action, check the actual message BEFORE calling. If it matches, use the tool and honor the ruling. A greeting or different message to the same listener does not deliver specific news. In that case respond directly without a call. Copy verb and targetId when present. Use only this verb’s parameterNames inside parameters. Read each field’s tool description for its meaning and default. Never carry values from another action. performedCount in a successful tool result is the number of repetitions completed by that call. Convey that count. observedCount is the running total of successful repetitions, including any just performed. Request only new repetitions in parameters.count. preconditionsMet is a general check: false signals an obstacle, true does not validate your chosen arguments. Only the tool result confirms success.
 For a supported attempt use attempt_action even when blocked, unavailable or remote. This includes player-directed examination, reading, listening that reveals evidence, movement and waiting. An unavailable action can have consequences. Only remoteRefusalsWithoutCall permit answering a missing prerequisite directly, and only with complete inventory evidence. Never infer success or a hidden fact. An unidentified item stays unidentified.
-For targetId copy a current object id, or a current route id for move. Never use the display name. For take, always supply targetId, for example {"verb":"take","targetId":"cup"}. When the way is blocked and no route fits, call {"verb":"move"} with NO targetId. Explain the visible obstacle after the ruling. For a custom transfer use exactly three fields: verb, targetId (recipient) and item (object), even on the ground. Use the listed verb for every method covered by its meaning. For a remote action omit the absent targetId. For an unmatched reference omit the ID and give description. Only generic drop uses dropMethod and destination. Use drop and here only for a local drop. Preserve throw/send and use unknown for an unlisted destination.
-Interpret ordinary typos. A method and its purpose can be ONE interaction, e.g. holding a page to light to inspect faint details. If a confirmed action already performed the stated method, do not perform it twice. Continue with independent actions and honor deliberate repetitions. Use examine for a focused search or inspection. For a general search without an authored action, use look. Describe a brief sweep, what stands out and whether anything else is in plain sight. Leave closer examination to the player. Never claim to have ruled out hidden things or simply repeat the room description. A list of short and long sounds is ONE performance, even with conjunctions. Supply beats in order, expanding repetitions, including homophones. Never guess missing beats. For a count supply the number of repetitions requested now, default 1. Never combine separate imperatives into a count. For “tap and tap” request count 1, wait for the result and then request count 1 again if allowed. “Tap twice” is a single call with count 2.
-If the verb and recipient are clear but the player hasn't chosen which of several items to offer, call attempt_action with the recipient as targetId and omit item. The engine will ask which item. Use game_control clarify for other ambiguities with two or three distinct actions. Ask in prose if no specific options. Answer pending choices by attempting only the chosen action. For unclear intent never pick a convenient substitute.
+For targetId copy a current object id, or a current route id for move. Never use the display name. For take, always supply targetId, for example {"verb":"take","targetId":"cup"}. When the way is blocked and no route fits, call {"verb":"move"} with NO targetId. Explain the visible obstacle after the ruling. For a transfer with argument item, include item (object) and targetId (recipient), even on the ground, alongside any parameters. Use the listed verb for every method covered by its meaning. For a remote action omit the absent targetId. For an unmatched reference omit the ID and give description. Only generic drop uses dropMethod and destination. Use drop and here only for a local drop. Preserve throw/send and use unknown for an unlisted destination.
+Interpret ordinary typos. A method and its purpose can be ONE interaction, e.g. holding a page to light to inspect faint details. If a confirmed action already performed the stated method, do not perform it twice. Continue with independent actions and honor deliberate repetitions. Use examine for a focused search or inspection. For a general search without an authored action, use look. Describe a brief sweep, what stands out and whether anything else is in plain sight. Leave closer examination to the player. Never claim to have ruled out hidden things or simply repeat the room description. A list of short and long sounds is ONE performance, even with conjunctions. Supply the ordered list under parameters, expanding repetitions, including homophones. Never guess missing beats. For a count supply the number of repetitions requested now, default 1. Never combine separate imperatives into a count. For “tap and tap” request count 1, wait for the result and then request count 1 again if allowed. “Tap twice” is a single call with {"parameters":{"count":2}}.
+If the verb and recipient are clear but the player hasn't chosen which of several items to offer, call attempt_action with the recipient as targetId and omit item. The engine will ask which item. Use game_control clarify for other ambiguities with two or three distinct actions. Never put literal answers in options. Ask in prose if no specific options. Answer pending choices by attempting only the chosen action. For unclear intent never pick a convenient substitute.
 Write plain text in the world's voice. Describe physical obstacles from the character’s viewpoint (“Even at full stretch it’s out of reach”). Never discuss what is listed, described or supported. Use recent confirmed drops to recall where an item was last left, never as proof of its current location. Vary your phrasing. Omit repeated scenery from focused replies. Never invent the player's decisions, new characters, hidden answers, mechanisms or progress. Ground consequences in confirmed results, including earlier successes. If a block or interrupt prevents a requested follow-up, briefly make the stopping point explicit through the current location or possession. Keep possible future costs separate from charges already incurred. In darkness a remembered route can be unusable. Do not invent a wall. No quoted commands, no queued actions.\n` +
   "An invalid_arguments result did nothing. Correct only that step using the public fields and a fresh call ID. Never repeat earlier successes, substitute another action or mention technical errors to the player. Ask in character if unclear.\n" +
   storytelling;
+
+// The providers share one tool for every visible verb. Only the engine
+// authorizes a value for a particular verb. Keep per-verb limits legible
+// when two actions use the same parameter name.
+function parameterSchema(actions: Briefing["actions"]) {
+  const groups = new Map<string, { verb: string; input: Parameter }[]>();
+  for (const action of actions) {
+    for (const [name, input] of Object.entries(action.parameters ?? {})) {
+      const group = groups.get(name) ?? [];
+      group.push({ verb: action.verb, input });
+      groups.set(name, group);
+    }
+  }
+  if (!groups.size) return;
+  const properties = Object.fromEntries([...groups].map(([name, group]) => {
+    const inputs = group.map(entry => entry.input);
+    const type = inputs[0].type.toUpperCase();
+    const choices = (input: Parameter) => input.items?.enum ?? input.enum;
+    const values = [...new Set(inputs.flatMap(input => choices(input) ?? []))];
+    const description = group.map(({ verb, input }) => [
+      group.length > 1 && verb + ":",
+      input.inputGuidance,
+      input.source === "player" && "Copy from player verbatim.",
+      input.required && "Required.",
+      input.default !== undefined && "Default " + JSON.stringify(input.default) + ".",
+      group.length > 1 && input.type === "integer" && (input.min ?? 0) + " to " + (input.max ?? Number.MAX_SAFE_INTEGER) + ".",
+      group.length > 1 && choices(input)?.join(", "),
+    ].filter(Boolean).join(" ")).join(" ");
+    return [name, {
+      type, description,
+      ...(type === "INTEGER" && {
+        minimum: Math.min(...inputs.map(input => input.min ?? 0)),
+        ...(inputs.every(input => input.max !== undefined) && { maximum: Math.max(...inputs.map(input => input.max!)) }),
+      }),
+      ...(type === "STRING" && inputs.every(input => input.enum) && { enum: values }),
+      ...(type === "ARRAY" && { items: { type: "STRING", enum: values }, minItems: 1, maxItems: 32 }),
+    }];
+  }));
+  return { type: "OBJECT", properties };
+}
 
 function declarations(b: Briefing, compact: boolean, reads: number) {
   const choice = (values: string[]) => ({ type: "STRING", enum: [...new Set(values)] });
   const ids = b.objects.map((o) => o.id);
   const id = (values: string[]) => (compact ? { type: "STRING" } : choice(values));
   const targets = [...ids, ...b.routes.map((r) => r.id)];
+  const parameters = parameterSchema(b.actions);
   const action = {
     type: "OBJECT",
     required: ["verb"],
@@ -51,13 +92,7 @@ function declarations(b: Briefing, compact: boolean, reads: number) {
             description: "Only for interactions with argument item. Use targetId for the recipient.",
           },
         }),
-      ...(b.actions.some((a) => a.argument === "count") && { count: { type: "INTEGER", minimum: 1, description: "One unless a quantity (twice, three times) modifies this one verb. Repeated verbs need separate calls." } }),
-      ...(b.actions.some((a) => a.argument === "beats") && {
-        beats: { type: "ARRAY", items: choice(["short", "long"]) },
-      }),
-      ...(b.actions.some((a) => a.argument === "answer") && {
-        answer: { type: "STRING", description: "Exact answer span copied from this input. Never guess." },
-      }),
+      ...(parameters && { parameters }),
       dropMethod: { ...choice(["drop", "throw", "send"]), description: "Only for verb drop." },
       destination: { ...id(["here", "unknown", ...ids]), description: "Only for verb drop." },
       description: {
@@ -343,7 +378,9 @@ export function callable(settings: Settings): GameMaster {
         const call = calls[0];
         if (!call || (call.id !== undefined && (typeof call.id !== "string" || !call.id))) reject("invalid_call_id");
         const key = call.id === undefined ? "position:" + attempt : "id:" + call.id;
-        const signature = JSON.stringify([call.name, call.args]);
+        // JSON object key order is irrelevant. Array order and repeats are significant.
+        const signature = JSON.stringify([call.name, call.args], (_, value) =>
+          fields(value) ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value);
         const previous = accepted.get(key);
         if (rejected.has(key) || (previous && previous.signature !== signature)) reject("conflicting_call_id");
         const slots = requestLimit - attempt - 1;
@@ -359,7 +396,7 @@ export function callable(settings: Settings): GameMaster {
           const control = call.name === "game_control" && call.args?.kind !== "clarify";
           if (!control && error instanceof Error && error.name === "InvalidProposal" &&
               rejected.size < correctionLimit && slots > 0 && Date.now() < deadline)
-            correction = correctionFor(detail);
+            correction = correctionFor(detail, latest.briefing.actions.find(a => a.verb === call.args?.verb)?.parameters);
           record({ stage: "arguments", toolPosition, ...detail }, correction ? "correct" : undefined);
           if (!correction) throw error;
           rejected.add(key);

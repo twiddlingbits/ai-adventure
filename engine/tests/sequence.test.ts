@@ -14,7 +14,7 @@ async function run(adventure: Adventure, steps: TestTurn[], state = initialState
 }
 const take = action('take', 'token');
 const pay = action('insert', 'box');
-const ring = action('ring', 'bell', { count: 1 });
+const ring = action('ring', 'bell', { parameters: { count: 1 } });
 const board = action('board', 'tram');
 const ready = [turn('take token', take), 'east'];
 const lit = [turn('take lamp', action('take', 'lamp')), turn('light lamp', action('light', 'lamp'))];
@@ -129,7 +129,7 @@ test('a blocked boarding stops before another ring and a win stops before anothe
   });
   const counted = await play(tram, start, 'Ring twice', {
     async converse(_input, perform) {
-      receipts.push(perform(action('ring', 'bell', { count: 2 })));
+      receipts.push(perform(action('ring', 'bell', { parameters: { count: 2 } })));
       return '';
     },
   });
@@ -200,7 +200,7 @@ test('fallback retains discoveries in order and preserves every verbatim clue', 
 test('an explicit performance can reveal the stone and a missing rhythm stops for a reply', async () => {
   const vault = await run(cave, [...lit, 'east', 'east', wait, 'east']);
   const performed = await play(cave, vault, 'Tap short, short, long and take the stone', operations(
-    action('perform', 'slab', { beats: ['short', 'short', 'long'] }), action('take', 'stone'),
+    action('perform', 'slab', { parameters: { beats: ['short', 'short', 'long'] } }), action('take', 'stone'),
   ));
   assert.equal(performed.state.properties['slab.open'], true);
   assert.equal(performed.state.positions.stone.kind, 'held');

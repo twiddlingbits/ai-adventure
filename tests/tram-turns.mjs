@@ -3,7 +3,7 @@ import { action, operations } from "../engine/tests/operations.ts";
 export const take = action("take", "token");
 export const pay = action("insert", "box");
 export const ring = action("ring", "bell");
-export const twice = action("ring", "bell", { count: 2 });
+export const twice = action("ring", "bell", { parameters: { count: 2 } });
 export const boardTram = action("board", "tram");
 export const drop = action("drop", "token", { method: "drop", destination: "here" });
 export const choice = { kind: "clarify", options: [pay, boardTram] };

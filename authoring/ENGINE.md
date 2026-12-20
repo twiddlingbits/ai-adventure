@@ -57,7 +57,7 @@ A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetI
 | `stand` | No target | Ends a seated posture. |
 | `wait` | No target | Lets a moment pass. Waiting can matter during an encounter. |
 
-Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their verbs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` verb, `targetId` and indicated extra argument. The extra argument can be `item` for a transfer, a positive integer `count` for this action, a list of up to 32 `short` or `long` values in `beats`, or an `answer` taken from the player's words. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their verbs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` verb, `targetId` and indicated extra argument. A transfer can use `item`. Other inputs belong in the nested `parameters` object, such as `{"parameters":{"count":2}}` for a counted action. An action can use both `item` and parameters. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows the input types and public `inputGuidance` as descriptions, with verb labels if guidance conflicts. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
 
 Two other tools handle information and choices.
 
@@ -95,7 +95,7 @@ The Game Master can request this action.
 {"name":"attempt_action","arguments":{"verb":"open","targetId":"gate"}}
 ```
 
-For each story action, `preconditionsMet` summarizes the author’s blockers and the engine’s own checks. An authored fuel blocker can prevent an empty lamp from being lit. A blocked verb can still appear so the Game Master can try it and learn what went wrong. A value of `true` leaves the specific arguments to check. A traveler may be carrying the fare but offer the wrong item. The tool result tells the Game Master what actually happened.
+For each story action, `preconditionsMet` summarizes the author’s state blockers and the engine’s own checks. A parameter-dependent blocker is checked when the action has input, not when preparing the briefing. An authored fuel blocker can prevent an empty lamp from being lit. A blocked verb can still appear so the Game Master can try it and learn what went wrong. A value of `true` leaves the specific arguments to check. A traveler may be carrying the fare but offer the wrong item. The tool result tells the Game Master what actually happened.
 
 ### 2. Check the rule and update the world
 
@@ -130,7 +130,7 @@ Within a compound move the model sees the opening scene and every confirmed call
 
 ### What happens if a call is wrong?
 
-A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies both `count` and `item`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
+A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies an unsupported `item` alongside `parameters.count`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
 
 A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. The Game Master describes the obstacle and stops the order.
 

@@ -11,8 +11,8 @@ const knock = "knock three times with the door key on the straw hive.";
 const call = (verb, targetId, args = {}) => ({
   call: { name: "attempt_action", arguments: { verb, targetId, ...args } },
 });
-const misreadKnock = call("knock", "hive", { item: "key", count: 3 });
-const countedKnock = call("knock", "hive", { count: 3 });
+const misreadKnock = call("knock", "hive", { item: "key", parameters: { count: 3 } });
+const countedKnock = call("knock", "hive", { parameters: { count: 3 } });
 const accepted = { text: "Three raps sound on the stand. The hive falls silent." };
 
 function toolOutputs(request) {

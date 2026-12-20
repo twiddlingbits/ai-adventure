@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 13 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 14 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":13, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":14, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -145,7 +145,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 
 An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first blocker cannot have `failureEvent`. Later blockers apply only locally. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
 
-An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then move on to format 13 and start a fresh run. Other IDs stay as they are.
+An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then move on through formats 13 and 14 and start a fresh run. Other IDs stay as they are.
 
 Give each interaction its own verb. For example, `open-gate` and `open-chest` may both list `open` as an alias, with distinct `choiceText` values “open the gate” and “open the chest.” The Game Master selects the verb and target or asks which one. Test the named targets, an ambiguous request, both selections and a mismatched verb and target.
 
@@ -359,7 +359,7 @@ Move each location’s `finish` into a win with `at` and its other conditions. T
 
 A property can count events on the object that owns them. In [The Last Tram](TRAM.md), the bell declares `"properties":{"ringCount":{"initial":0,"threshold":2}}`. In *Telling the Bees*, a hive can start `"knockCount":{"initial":0,"threshold":3}`. The threshold is shared by checks on that property, while the current count is saved with the object.
 
-**Change the count.** The bell action uses `{"type":"increment","property":"ringCount"}`. For “ring twice” the Game Master calls `attempt_action` with `{"verb":"ring","targetId":"bell","count":2}`. The engine checks the action and adds two. A blocked attempt adds nothing. An increment may instead name an explicit owner and property such as `bridge.pullCount`, allowing two levers to share progress. Authors choose the path. The model cannot choose a property or a value. Overflow is rejected without a partial change or cost.
+**Change the count.** The bell action uses `{"type":"increment","property":"ringCount"}`. For “ring twice” the Game Master calls `attempt_action` with `{"verb":"ring","targetId":"bell","parameters":{"count":2}}`. The engine checks the action and adds two. A blocked attempt adds nothing. An increment may instead name an explicit owner and property such as `bridge.pullCount`, allowing two levers to share progress. Authors choose the path. The model cannot choose a property path. Overflow is rejected without a partial change or cost.
 
 **Read the count.** The waiting room describes the arriving tram with this entry in `details`.
 
@@ -387,7 +387,7 @@ A direct number tests equality. Alternatively use one of `eq`, `gt`, `gte`, `lt`
 
 `crosses` also accepts a nonnegative integer boundary. Use it only in the `onSuccess` of an action that writes that integer. It requires a value below the boundary before the action and at or above it afterward. A downward reset does not cross upward, but allows a later crossing. Repeats are allowed. To stop the bell once the tram arrives, add `{"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell cannot ring again."}` to `blockers`. Test the first ring, crossing in one action or an overshoot, a repeat, a blocked attempt and undo.
 
-A successful counted increment exposes `performedCount`, the number of repetitions confirmed for that action. It defaults to one. A failed attempt has no successful count. A local property with a single incrementing action can also expose the running total as `observedCount`. The briefing withholds this for shared, remote, initially nonzero, settable or automatically changed progress. Fixed adjustments do not accept a model-selected count. Neither field reveals the private threshold.
+A single counted increment automatically supplies `parameters.count` as an integer with minimum 1 and default 1. Its public input guidance is “Number of repetitions of this action.” Do not declare or override this standard parameter. A successful counted increment exposes `performedCount`, the number of repetitions confirmed for that action. It defaults to one. A failed attempt has no successful count. A local property with a single incrementing action can also expose the running total as `observedCount`. The briefing withholds this for shared, remote, initially nonzero, settable or automatically changed progress. Fixed adjustments do not accept a model-selected count. Neither field reveals the private threshold.
 
 **Set fixed values together.** A clock declares `"properties":{"hourHand":0,"minuteHand":0}`. This interaction sets both hands atomically. Its `onSuccess` can use `crosses` on a hand that actually changes.
 
@@ -400,22 +400,24 @@ A successful counted increment exposes `performedCount`, the number of repetitio
 }
 ```
 
-`set` uses a fixed author-supplied value of the declared type and is target-local. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic and at most one consume. It cannot contain a counted increment. Player-chosen numeric values and general arithmetic are not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
+`set` is target-local and uses a fixed author-supplied value or a checked parameter via `valueFrom`. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic and at most one consume. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
 
 **Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker, then follow the [format 13 migration](#light-and-automatic-changes).
 
-### A word or code opens a gate
+### Action parameters and puzzle answers
 
-A `set` effect can have an `answer` or a `sequence` record. Both are optional. A plain `set` effect needs neither. Keep the solution in the rules and reveal evidence through discoveries.
+An interaction may declare one to eight named `parameters`. Each declaration supplies a type and either `required:true` or a valid `default`. A required input can have private `missing` text for a clarification. A default cannot also have `required` or `missing`. Optional `inputGuidance` is public. Explain what the player means rather than exposing an answer. Parameter names use property-style spelling. The engine reserves `parameters` for action inputs. Use another name for an object ID.
 
-| Field | Type and default | Who uses it and why | Example |
-| --- | --- | --- | --- |
-| `answer.mode`, `answer.accepted` | Required mode text and list of text inside `answer` | Rules check the answer span supplied from the player's words. Both modes ignore case and outer spaces. `exact` uses one spelling and preserves leading zeroes. `concept` accepts 1–16 specified phrases, collapses repeated spaces and ignores an opening English article. Each phrase is up to 80 characters. | `"mode":"exact","accepted":["0015"]` or `"mode":"concept","accepted":["river","stream"]` |
-| `sequence.beats` | Required list of 1–32 beat strings inside `sequence` | Rules check the submitted `short` and `long` beats in order. | `"beats":["short","short","long"]` |
-| `wrong`, `unclear` | Required text in either puzzle record | The player sees `wrong` for a failed answer or sequence and `unclear` when an attempt needs to be stated. | `"wrong":"Four empty digit windows blink.", "unclear":"Give the keypad one code."` |
-| `firstUse.text`, `firstUse.interrupt` | Optional `firstUse` record with required text and optional boolean, true by default | The player gets the warning once per interaction on its first successful change. Rules stop the remaining order if it interrupts. | `"firstUse":{"text":"An alarm sounds.","interrupt":true}` |
+| Type | Constraints and examples |
+| --- | --- |
+| `string` | Up to 80 characters. An optional public `enum` has 1–16 unique values. For a literal puzzle answer use `source:"player"`, no enum or default, and require the input. `match:"exact"` is the default. `match:"concept"` also normalizes articles and repeated spaces. |
+| `integer` | A nonnegative safe integer. Optional `min` and `max` are inclusive. |
+| `boolean` | A true or false value. |
+| `array` | One to 32 ordered choices, declared with `items:{"type":"string","enum":[...]}`. Order and repeated entries matter. |
 
-In *One Night at the Cat Cinema* a poster gives the screening time as 00:15. The keypad has four windows marked SHOWTIME (HHMM) and starts with `"properties":{"unlocked":false}`. This is the interaction that checks the code.
+An optional `firstUse` record still supplies a warning on the first successful change. It has required `text` and optional `interrupt`, which defaults to true. Undo can make that warning happen again.
+
+A player can supply a code in their own words. The Game Master copies the code into `parameters.answer`, including leading zeroes. The private blocker tests it. This example uses the cinema's keypad and its `unlocked` Boolean.
 
 ```json
 {
@@ -428,30 +430,98 @@ In *One Night at the Cat Cinema* a poster gives the screening time as 00:15. The
     "answer"
   ],
   "actionDescription": "Enter a numerical code on the keypad.",
+  "parameters": {
+    "answer": {
+      "type": "string",
+      "source": "player",
+      "required": true,
+      "inputGuidance": "Copy the code as entered, including leading zeros.",
+      "missing": "The keypad needs a single code."
+    }
+  },
   "blockers": [
     {
-      "if": {"keypad.unlocked":true},
+      "if": {
+        "keypad.unlocked": true
+      },
       "text": "The keypad is already unlocked."
+    },
+    {
+      "if": {
+        "parameters.answer": {
+          "notIn": [
+            "0015"
+          ]
+        }
+      },
+      "text": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME."
     }
   ],
   "effect": {
     "type": "set",
-    "value": true,
     "property": "unlocked",
-    "answer": {
-      "mode": "exact",
-      "accepted": [
-        "0015"
-      ],
-      "wrong": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME.",
-      "unclear": "The keypad needs a single code."
-    }
+    "value": true
   },
   "onSuccess": "The padlock blinks out. The start button glows."
 }
 ```
 
-Try `15` first, then `0015`, then repeat the right answer. An exact answer test supplies the digits as typed. The blocker supplies the already-unlocked refusal. Test a wrong rhythm order and an extra beat separately. Undo a first-use change to verify that its warning can happen again.
+The tool call nests the value, for example `{"verb":"unlock","targetId":"keypad","parameters":{"answer":"0015"}}`. The engine checks target and reach, verifies that the literal answer came from the current player input, and then checks the blocker. A missing answer asks for clarification. An incorrect answer is a refusal. A malformed call needs correction. A question or bluff must not supply the code. The tool schema presents `inputGuidance` as a public description. Keep secret solutions in blockers, not input guidance or public enums. Only the appropriate refusal is revealed after an attempt.
+
+Use `parameters.name` only in that interaction's blockers or conditional `onSuccess`. Use direct equality for any type. For scalar values, `in` and `notIn` test membership in a list. For integers, use `gt`, `gte`, `lt` or `lte`. Use `ne` to test inequality, including ordered arrays. An ordered rhythm can use an array of public `short` and `long` choices with a private `ne` blocker. Inputs do not persist or cross between actions. The briefing lists each available action’s `parameterNames`. The standard tool schema describes the public inputs, including guidance under its `description` field. When two verbs use the same input name, give it the same type in both. The tool combines their ranges or choices, labels the instructions by verb and checks the selected verb’s limits. Availability checks use independent state blockers before the player supplies input. Test `15`, `0015`, a missing answer and a repeat, then try a wrong rhythm order and an extra beat. Check the actual calls, refusals and undo.
+
+A **parameter** is input for one action. A **property** is part of the saved adventure state and remains until an action or rule changes it, or the player undoes or restores. For example, `parameters.hour` is supplied for one attempt to set the clock. After a successful `valueFrom` write, `clock.hour` retains that value for later actions. A later call does not inherit the earlier parameter.
+
+A declared integer or Boolean can be copied to a target property with `valueFrom`. Its entire declared range must fit the property's bounds. Give the clock `"properties":{"hour":{"initial":0,"max":23},"minute":{"initial":0,"max":59}}`, then validate both hands before either changes:
+
+```json
+{
+  "verb":"set-clock","targetId":"clock","choiceText":"set the clock",
+  "actionDescription":"Set the clock hands to the requested time.",
+  "parameters":{
+    "hour":{"type":"integer","min":0,"max":23,"required":true,"inputGuidance":"Hour in 24-hour time."},
+    "minute":{"type":"integer","min":0,"max":59,"default":0,"inputGuidance":"Minute on the clock."}
+  },
+  "effects":[{"type":"set","property":"hour","valueFrom":"parameters.hour"},{"type":"set","property":"minute","valueFrom":"parameters.minute"}],
+  "onSuccess":"You set the clock."
+}
+```
+
+**What does the model see?** The engine lists the inputs for this verb in the briefing. This excerpt leaves out the other scene facts.
+
+```json
+{"verb":"set-clock","targetId":"clock","parameterNames":["hour","minute"]}
+```
+
+The backend puts the author’s `inputGuidance` in the tool schema’s standard `description` field. The model sees it alongside the type and limits when selecting a value. Here is the hour field in the OpenAI schema. The backend adds “Required.” because the author marked the hour as required. If several verbs share an input name, it labels their instructions by verb.
+
+```json
+{"hour":{"type":"integer","minimum":0,"maximum":23,"description":"Hour in 24-hour time. Required."}}
+```
+
+For “Set the clock to a quarter past three in the afternoon,” the model can now call the tool with both numbers.
+
+```json
+{
+  "name": "attempt_action",
+  "arguments": {
+    "verb": "set-clock",
+    "targetId": "clock",
+    "parameters": {"hour": 15, "minute": 15}
+  }
+}
+```
+
+| Value | Before the call | During the action | After success |
+| --- | --- | --- | --- |
+| `parameters.hour` | Absent | 15, the requested hour | Discarded |
+| `clock.hour` | 0, the starting hour | 0 until the effects run | 15, saved by `valueFrom` |
+
+If the action is blocked, the clock keeps its old time. The next action has its own inputs.
+
+Try “3:15 PM”, a missing hour, an out-of-range value and undo. After success, check `clock.hour` is `15`. On a later call, confirm that the hour must be supplied again. Undo restores the earlier clock properties. Both hands change together only after validation. `value` and `valueFrom` are alternatives, not expressions. Keep exact clues in discoveries and test the model's actual interpretation separately from recorded calls.
+
+**Moving from format 13.** Set `formatVersion` to 14 and start a fresh run. Move literal `answer` and ordered `sequence` rules into typed parameters and private blockers. Move unclear text to the required parameter's `missing` and wrong text to the blocker. Nest model calls under `parameters` instead of top-level `answer`, `beats` or `count`. Counted increments get the standard count automatically. Replay the winning path, wrong and missing attempts, ambiguity and undo.
 
 ### Light and automatic changes
 
@@ -544,7 +614,7 @@ Give a rule text, a local Boolean `set`, or both. Every matching rule runs once.
 
 Try lighting with empty fuel, switching on and off, a costly mistake, a free look, a full refill, a near-full pour, leaving the lamp stored, undo and restore. Check that no flask is spent when the lamp is full, that a remote warning is not heard, and that reaching zero turns the lamp off before describing the destination. A lost light can stop the remaining order. Carried objects and previously traveled routes can remain usable in darkness.
 
-**Moving from format 12.** Set `formatVersion` to 13 and start a fresh run. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onChange`, and spending with `onStep`. Test the old winning path, failures, warnings and recovery.
+**Moving from format 12.** Set `formatVersion` to 13 and start a fresh run. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onChange`, and spending with `onStep`. Test the old winning path, failures, warnings and recovery, then follow the [format 14 migration](#action-parameters-and-puzzle-answers).
 
 ### Hints the player controls
 

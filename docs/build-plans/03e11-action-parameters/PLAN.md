@@ -14,11 +14,11 @@ An interaction may declare 1–8 named inputs in `parameters`. Use property-styl
 Example declarations for a clock and a separate keypad
 
 ```json
-{"parameters":{"hour":{"type":"integer","min":0,"max":23,"required":true,"description":"Hour in 24-hour time."},"minute":{"type":"integer","min":0,"max":59,"default":0}}}
+{"parameters":{"hour":{"type":"integer","min":0,"max":23,"required":true,"inputGuidance":"Hour in 24-hour time."},"minute":{"type":"integer","min":0,"max":59,"default":0}}}
 ```
 
 ```json
-{"parameters":{"answer":{"type":"string","source":"player","required":true,"description":"Copy the player's code, including leading zeros.","missing":"Which code?"}},"blockers":[{"if":{"parameters.answer":{"notIn":["0015"]}},"text":"Four windows blink."}]}
+{"parameters":{"answer":{"type":"string","source":"player","required":true,"inputGuidance":"Copy the player's code, including leading zeros.","missing":"Which code?"}},"blockers":[{"if":{"parameters.answer":{"notIn":["0015"]}},"text":"Four windows blink."}]}
 ```
 
 ## 2. Checked parameters beside checked state
@@ -29,7 +29,7 @@ Use set with either value or valueFrom:"parameters.hour" on the target, alone or
 
 ## 3. Tool boundary
 
-Local storyActions entries carry the safe definitions, including descriptions. The current tool schema exposes a nested parameters object with the union of visible inputs and public types, ranges, items and choices. Different verbs may use the same name. Represent conflicts safely or reject incompatible declarations with an author path. Require model arguments per selected verb in the engine. Keep secret answers and failure text out of model context until appropriate. Retain ID and reach protections. Both providers, corrections, retry, duplicate detection, shortcuts, author tests and the reference report use this contract. No special answer, beats or count fields on the wire. Parameters on a wrong verb or with invalid types must not change state.
+Following author feedback, put public inputGuidance in the tool schema description. Local storyActions entries list parameterNames, without repeating the descriptions. The current tool schema exposes a nested parameters object with the union of visible inputs and public types, ranges, items and choices. Different verbs may use the same name. Represent conflicts safely or reject incompatible declarations with an author path. Require model arguments per selected verb in the engine. Keep secret answers and failure text out of model context until appropriate. Retain ID and reach protections. Both providers, corrections, retry, duplicate detection, shortcuts, author tests and the reference report use this contract. No special answer, beats or count fields on the wire. Parameters on a wrong verb or with invalid types must not change state.
 
 ## 4. Evidence
 

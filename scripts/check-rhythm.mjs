@@ -45,7 +45,7 @@ for (const [route, text, expected, wrong] of cases) {
     const turn = await play(cave, state, text, {
       ...gm,
       converse: (input, perform) => gm.converse(input, (op) => {
-        if (op.beats) result.beats = op.beats;
+        if (op.parameters?.beats) result.beats = op.parameters.beats;
         return perform(op);
       }),
     });

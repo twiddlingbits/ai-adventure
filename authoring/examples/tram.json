@@ -81,10 +81,6 @@
                 "notice",
                 "token"
               ]
-            },
-            "count": {
-              "type": "integer",
-              "minimum": 1
             }
           }
         }
@@ -108,7 +104,10 @@
           },
           {
             "verb": "ring",
-            "preconditionsMet": false
+            "preconditionsMet": false,
+            "parameterNames": [
+              "count"
+            ]
           },
           {
             "verb": "board",
@@ -180,9 +179,15 @@
                 "tram"
               ]
             },
-            "count": {
-              "type": "integer",
-              "minimum": 1
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Number of repetitions of this action. Default 1."
+                }
+              }
             }
           }
         }
@@ -215,7 +220,10 @@
           },
           {
             "verb": "ring",
-            "preconditionsMet": false
+            "preconditionsMet": false,
+            "parameterNames": [
+              "count"
+            ]
           },
           {
             "verb": "board",
@@ -286,9 +294,15 @@
                 "tram"
               ]
             },
-            "count": {
-              "type": "integer",
-              "minimum": 1
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Number of repetitions of this action. Default 1."
+                }
+              }
             }
           }
         }
@@ -307,7 +321,10 @@
           },
           {
             "verb": "ring",
-            "preconditionsMet": true
+            "preconditionsMet": true,
+            "parameterNames": [
+              "count"
+            ]
           },
           {
             "verb": "board",
@@ -321,7 +338,9 @@
         "arguments": {
           "verb": "ring",
           "targetId": "bell",
-          "count": 1
+          "parameters": {
+            "count": 1
+          }
         }
       },
       "result": {
@@ -375,9 +394,15 @@
                 "tram"
               ]
             },
-            "count": {
-              "type": "integer",
-              "minimum": 1
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Number of repetitions of this action. Default 1."
+                }
+              }
             }
           }
         }
@@ -397,7 +422,10 @@
           {
             "verb": "ring",
             "preconditionsMet": true,
-            "observedCount": 1
+            "observedCount": 1,
+            "parameterNames": [
+              "count"
+            ]
           },
           {
             "verb": "board",
@@ -411,7 +439,9 @@
         "arguments": {
           "verb": "ring",
           "targetId": "bell",
-          "count": 1
+          "parameters": {
+            "count": 1
+          }
         }
       },
       "result": {
@@ -467,9 +497,15 @@
                 "tram"
               ]
             },
-            "count": {
-              "type": "integer",
-              "minimum": 1
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Number of repetitions of this action. Default 1."
+                }
+              }
             }
           }
         }
@@ -489,7 +525,10 @@
           {
             "verb": "ring",
             "preconditionsMet": true,
-            "observedCount": 2
+            "observedCount": 2,
+            "parameterNames": [
+              "count"
+            ]
           },
           {
             "verb": "board",
@@ -558,9 +597,15 @@
                 "tram"
               ]
             },
-            "count": {
-              "type": "integer",
-              "minimum": 1
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Number of repetitions of this action. Default 1."
+                }
+              }
             }
           }
         }

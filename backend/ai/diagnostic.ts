@@ -1,4 +1,4 @@
-import { standardVerbs, type Briefing } from "../../engine/index.ts";
+import { standardVerbs, validInput, type Briefing } from "../../engine/index.ts";
 
 // These labels describe a failed call. They never authorize it. No payload
 // fragments (even IDs or unknown field names) may enter the operational log.
@@ -55,7 +55,7 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
   const expected = schema.type.toLowerCase();
   const received = kind(value);
   const issue = { field, received, expected };
-  if (expected === "integer" ? !Number.isSafeInteger(value) || Number(value) < 1 : received !== expected)
+  if (expected === "integer" ? !Number.isSafeInteger(value) || Number(value) < 0 : received !== expected)
     return { ...issue, reason: "wrong_type" };
   if (schema.enum && !schema.enum.includes(String(value)))
     return { ...issue, reason: "not_offered", expected: "offered_value" };
@@ -80,15 +80,32 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
             expected: "absent", received: kind(args[key]) };
       }
     }
-    for (const key of ["item", "count", "beats", "answer"]) {
-      if (Object.hasOwn(args, key) && key !== action?.argument)
-        return { reason: "unexpected_argument", field: field + "." + key,
-          expected: action?.argument ?? "absent", received: kind(args[key]) };
+    if (Object.hasOwn(args, "item") && action?.argument !== "item") {
+      const expected = action?.parameters ? "parameters" : "absent";
+      return { reason: "unexpected_argument", field: field + ".item", expected, received: kind(args.item) };
+    }
+    if (Object.hasOwn(args, "parameters")) {
+      const values = args.parameters;
+      const path = field + ".parameters";
+      if (!action?.parameters)
+        return { reason: "unexpected_argument", field: path, expected: "absent", received: kind(values) };
+      if (!values || typeof values !== "object" || Array.isArray(values))
+        return { reason: "wrong_type", field: path, expected: "object", received: kind(values) };
+      for (const [name, input] of Object.entries(values)) {
+        if (!Object.hasOwn(action.parameters, name))
+          return { reason: "unknown_field", field: path + ".other", expected: "declared", received: kind(input) };
+        const rule = action.parameters[name];
+        if (!validInput(rule, input))
+          return { reason: "invalid_parameter", field: path, expected: rule.type, received: kind(input) };
+      }
     }
   }
   for (const key of Object.keys(args)) {
     if (!Object.hasOwn(schema.properties, key))
       return { reason: "unknown_field", field: field + ".other", expected: "declared", received: kind(args[key]) };
+    // Parameters are action-local data. A nested "verb" or "targetId" is
+    // never a routing field. Only the public rule for this verb applies.
+    if (key === "parameters") continue;
     const failure = mismatch(args[key], schema.properties[key]!, scene, field + "." + key);
     if (failure) return failure;
   }
@@ -104,14 +121,18 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
 
 // Explain only errors identifiable from the public contract. No supplied
 // values, unknown keys, private IDs or engine exception text are interpolated.
-export function correctionFor({ reason, field, expected, received }: Detail): string | undefined {
+export function correctionFor({ reason, field, expected, received }: Detail,
+  parameters?: Briefing["actions"][number]["parameters"]): string | undefined {
   if (!field || field === "args") return;
   switch (reason) {
     case "unexpected_argument":
-      return `Omit ${field}.` + (expected === "absent" ? "" : ` This verb takes ${expected}.`);
+      if (expected === "parameters" && parameters)
+        return `Omit ${field}. This verb takes ${Object.keys(parameters).map(k => "parameters." + k).join(", ")}.`;
+      return `Omit ${field}.`;
     case "unexpected_target": return `Omit ${field} for this verb.`;
     case "missing": return `Supply the required field ${field}.`;
-    case "wrong_type": return `Use ${expected === "integer" ? "a positive integer" : "type " + expected} for ${field}.`;
+    case "wrong_type": return `Use type ${expected} for ${field}.`;
+    case "invalid_parameter": return `Check the ${expected} value in ${field} against this verb's parameter rules. Never guess.`;
     case "unknown_field": return "Remove undeclared fields. Use only the supplied tool parameters.";
     case "wrong_target_kind":
       if (received !== "unavailable") return `Use a listed ${expected} ID for ${field} if the player's target matches.`;

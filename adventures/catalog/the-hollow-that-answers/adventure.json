@@ -1,5 +1,5 @@
 {
-  "formatVersion": 13,
+  "formatVersion": 14,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -934,25 +934,35 @@
         "clap"
       ],
       "actionDescription": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
+      "parameters": {
+        "beats": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "short",
+              "long"
+            ]
+          },
+          "required": true,
+          "inputGuidance": "Transcribe every beat in order. Use short or long for each duration.",
+          "missing": "How does your rhythm go? You can give the beats in words or use a dot for a short sound and a dash for a long one."
+        }
+      },
       "blockers": [
         {
           "if": {"slab.open": true},
           "text": "The claws are already open."
+        },
+        {
+          "if": {"parameters.beats":{"ne":["short","short","long"]}},
+          "text": "The slab gives a hollow thud. A faint reply drifts in from the ledge."
         }
       ],
       "effect": {
         "type": "set",
         "property": "open",
-        "value": true,
-        "sequence": {
-          "beats": [
-            "short",
-            "short",
-            "long"
-          ],
-          "wrong": "The slab gives a hollow thud. A faint reply drifts in from the ledge.",
-          "unclear": "How does your rhythm go? You can give the beats in words or use a dot for a short sound and a dash for a long one."
-        }
+        "value": true
       },
       "onSuccess": "The slab answers in tune. The iron claws fold away and the sunstone shines free.",
       "cost": 1

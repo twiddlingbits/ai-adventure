@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 13,
+  formatVersion: 14,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',

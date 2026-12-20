@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 13, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 14, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
@@ -134,7 +134,7 @@ test('increment keeps counting without repeating the crossing observation', () =
   delete pull.blockers;
   assert.ok(pull.effect?.type === 'increment');
   const once = resolveProposal(a, initialState(a), action('pull', 'press'));
-  const more = resolveProposal(a, once.state, action('pull', 'press', { count: 2 }));
+  const more = resolveProposal(a, once.state, action('pull', 'press', { parameters: { count: 2 } }));
   assert.deepEqual(once.observations, ['Printed.']);
   assert.equal(more.state.properties['press.printCount'], 3);
   assert.deepEqual(more.observations, ['Only ink remains.']);
@@ -252,7 +252,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 13/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 14/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
     ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],
