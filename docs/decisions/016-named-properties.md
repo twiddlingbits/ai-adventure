@@ -1,5 +1,7 @@
 # 016 · Name the state an object can change
 
+[024](024-integer-properties.md) extends the property types in format 11.
+
 See [021](021-blockers.md) for format 8 and the current refusal and reach syntax.
 
 Accepted for Step 3E.4. [017](017-condition-syntax.md) supersedes the version and condition syntax. This supersedes the switch vocabulary in [010](010-visible-and-reachable.md), the route visibility key in [012](012-route-conditions.md) and the file version in [015](015-authoring-rules.md).

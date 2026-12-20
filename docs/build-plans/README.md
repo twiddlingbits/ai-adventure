@@ -23,7 +23,8 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.6 | Write the obstacle directly | Format 8 implemented locally in `1d1f7de` | [Plan](03e6-blockers/PLAN.md) · [Results](03e6-blockers/RESULTS.md) |
 | 03E.7 | Containers and atomic effects | Format 9 implemented locally in `9123a37` | [Plan](03e7-containers/PLAN.md) · [Results](03e7-containers/RESULTS.md) |
 | 03E.8 | Conditional action results | Format 10 implemented locally through `4d19b64` | [Plan](03e8-conditional-results/PLAN.md) · [Results](03e8-conditional-results/RESULTS.md) |
-| 04 | Short rescue | Proposed after 3E.8 and newcomer playtests | |
+| 03E.9 | Integer properties and comparisons | Format 11 in progress | [Plan](03e9-integer-properties/PLAN.md) |
+| 04 | Short rescue | Proposed after 3E.9 and newcomer playtests | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
 | 07 | Public text release | Proposed | |

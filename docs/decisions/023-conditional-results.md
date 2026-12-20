@@ -1,6 +1,6 @@
 # 023 · Conditional action results
 
-Accepted for Step 3E.8. Format 10 supersedes the success wording in [022](022-containers-and-effects.md). Its atomicity and storage rules stand.
+Accepted for Step 3E.8. [Decision 024](024-integer-properties.md) replaces the counter syntax and transition test in format 11. Format 10 supersedes the success wording in [022](022-containers-and-effects.md). Its atomicity and storage rules stand.
 
 ## Why
 

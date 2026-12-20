@@ -92,7 +92,7 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. [3E.9](#3e9-integer-properties-and-comparisons) moves counts onto their objects in format 11. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
 **Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
@@ -115,6 +115,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.6. Write the obstacle directly](#3e6-write-the-obstacle-directly) | See what blocks the action and try again after changing the situation. |
 | [3E.7. Containers and atomic effects](#3e7-containers-and-atomic-effects) | Retrieve and replace a jewel. Spend a fare and unlock the bell in one action. |
 | [3E.8. Conditional action results](#3e8-conditional-action-results) | Hear the bell, call the tram and ring again without a second arrival. |
+| [3E.9. Integer properties and comparisons](#3e9-integer-properties-and-comparisons) | Ring three times at once or build progress from two levers. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -251,6 +252,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.6 · Blockers](docs/build-plans/03e6-blockers/PLAN.md) | Read refusals in the same direction as descriptions. |
 | [3E.7 · Containers and atomic effects](docs/build-plans/03e7-containers/PLAN.md) | Keep contents in one place and commit related changes together. |
 | [3E.8 · Conditional action results](docs/build-plans/03e8-conditional-results/PLAN.md) | Choose one observation from the confirmed state after each successful action. |
+| [3E.9 · Integer properties and comparisons](docs/build-plans/03e9-integer-properties/PLAN.md) | Track quantities directly on objects and compare the current value or a crossing. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -405,6 +407,14 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Author.** Keep changes in `effect` or `effects`. Supply one `onSuccess` observation or a first-match list with familiar `if` conditions and a final unconditional `text`. Read a counter like an object. Use `{"bell-rings.value":1}` for exactly one successful ring, `{"bell-rings.partial":true}` for progress below the threshold and `{"bell-rings.complete":true}` for a continuing state. Use `{"justCompleted":"bell-rings"}` only for the action that crossed the threshold. Keep these counter properties read-only. Use an explicit blocker for an action that cannot be repeated. Apply the same result selection to transfers, switches, refills and groups.
 
 **Engine.** Resolve one observation after all effects and costs of each successful action. Share that fact and the actual repetition count with the Game Master. Withhold unselected text, thresholds and author rules. Keep refusals, evidence, warnings and endings intact. Verify undo, retry, compound moves and safe narration fallback. See [decision 023](docs/decisions/023-conditional-results.md).
+
+#### 3E.9. Integer properties and comparisons
+
+**Play.** Three rings from zero can call the tram. Three rings from two leave it at the platform. Two levers can contribute to one bridge mechanism. A repeated tool receipt never adds the same pull twice.
+
+**Author.** Replace the standalone counter with an integer property such as `"ringCount":0` on the bell. Use `increment` to add the number of repetitions requested. Use `set` to assign a fixed number, such as the minute hand of a clock. Keep `if` for all tests. An exact count uses `{"bell.ringCount":1}`. A comparison can use `{"bell.ringCount":{"gte":2}}`. Declare a reusable threshold once when several rules depend on the same value. Test the change with `crosses` before testing the continuing state.
+
+**Engine.** Enforce property types, numeric bounds and the checked action boundary. Keep counts in one state map. Allow a fixed `set` of the declared type, including resetting a count to zero and setting both clock hands to a specific time as a group. The model cannot invent a value to write. Preserve safe count observations, blockers, atomic recovery and author references. Follow [decision 024](docs/decisions/024-integer-properties.md). The standalone counter syntax in 3E.8 is historical.
 
 ### Step 4. Short rescue
 
