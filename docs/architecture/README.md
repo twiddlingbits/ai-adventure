@@ -20,6 +20,8 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
+**Format 10.** [Decision 023](../decisions/023-conditional-results.md) separates changes from their public results. Select one `onSuccess` observation from the post-action state. Limit `justCompleted` to the counter this action advanced. Keep private rules out of the model briefing and share only the chosen observation and actual repetitions. Use explicit blockers to prevent repetition.
+
 **Format 9.** [Decision 022](../decisions/022-containers-and-effects.md) derives container contents from placement. Use the same action checks for generated operations and authored rules. Suppress defaults when an author provides a replacement. Validate every effect before applying a group, then resolve costs, endings and observations once. Spending an item preserves its identity and undo history.
 
 **Blockers.** [Decision 021](../decisions/021-blockers.md) uses the first matching blocker on an interaction, route or pickup. Keep mandatory reach checks independent of author text. Only an explicit first blocker for an unreachable target can advertise a remote refusal. Never expose concealed contents or evaluate private local obstacles from afar.

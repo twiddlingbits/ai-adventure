@@ -92,7 +92,7 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
 **Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
@@ -114,6 +114,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.5. Define endings together](#3e5-define-endings-together) | Win by returning with a prize, completing an action or changing the world anywhere. |
 | [3E.6. Write the obstacle directly](#3e6-write-the-obstacle-directly) | See what blocks the action and try again after changing the situation. |
 | [3E.7. Containers and atomic effects](#3e7-containers-and-atomic-effects) | Retrieve and replace a jewel. Spend a fare and unlock the bell in one action. |
+| [3E.8. Conditional action results](#3e8-conditional-action-results) | Hear the bell, call the tram and ring again without a second arrival. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -249,6 +250,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.5 · Endings](docs/build-plans/03e5-endings/PLAN.md) | Choose the first matching outcome after a step and stop the order. |
 | [3E.6 · Blockers](docs/build-plans/03e6-blockers/PLAN.md) | Read refusals in the same direction as descriptions. |
 | [3E.7 · Containers and atomic effects](docs/build-plans/03e7-containers/PLAN.md) | Keep contents in one place and commit related changes together. |
+| [3E.8 · Conditional action results](docs/build-plans/03e8-conditional-results/PLAN.md) | Choose one observation from the confirmed state after each successful action. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -395,6 +397,14 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Author.** Give a fixed object a container capability and an open property. Derive contents from each item's position. Supply common actions automatically, with authored exceptions for puzzle rules. Keep storage one level deep. For one action with several consequences, support a list of target property changes and spending one item. Keep the simpler single effect form.
 
 **Engine.** Reject an unavailable or wrong item without applying any of the effects. Spend the token and mark payment together. Ordinary spending cannot trigger an ending for a lost token. Evaluate costs and endings once against the final state. Preserve the public action protocol and undo boundary. Verify remote attempts, concealed contents, implied handling, duplicate payment, recovery and conditional endings. See [decision 022](docs/decisions/022-containers-and-effects.md).
+
+#### 3E.8. Conditional action results
+
+**Play.** Ring before paying and hear the refusal. Pay, ring once and notice the tram has stayed put. Ring again and see it arrive. A third ring leaves it at the platform. A single order to ring twice also brings the tram in exactly once. Looking out the window later describes the parked tram.
+
+**Author.** Keep changes in `effect` or `effects`. Supply one `onSuccess` observation or a first-match list with familiar `if` conditions and a final unconditional `text`. Use `justCompleted` for crossing the threshold on this action and `complete` for its continuing state. Use an explicit blocker for an action that cannot be repeated. Apply the same result selection to transfers, switches, refills and groups.
+
+**Engine.** Resolve one observation after all effects and costs of each successful action. Share that fact and the actual repetition count with the Game Master. Withhold unselected text, thresholds and author rules. Keep refusals, evidence, warnings and endings intact. Verify undo, retry, compound moves and safe narration fallback. See [decision 023](docs/decisions/023-conditional-results.md).
 
 ### Step 4. Short rescue
 
