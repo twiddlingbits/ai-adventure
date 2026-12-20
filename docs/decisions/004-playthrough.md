@@ -20,4 +20,4 @@ Use a guest cookie to select a set of independent runs. Keep one undo point, a s
 
 ## Verification
 
-Test a lost reply after a transfer, a delayed result after restart and a seated player after recent dialogue expires. In 2B test stale requests after undo. Later verify that repairing a damaged latch and then undoing restores the damage and its restrictions.
+Test a lost reply after a transfer, a delayed result after restart and a seated player after recent dialogue expires (now modeled by [Decision 028](028-player-and-position.md)). In 2B test stale requests after undo. Later verify that repairing a damaged latch and then undoing restores the damage and its restrictions.
