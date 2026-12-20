@@ -26,7 +26,7 @@ The JSON boxes show excerpts from your adventure file and the exchange between o
 
 **Adventure file**
 
-You decide where the token starts and whether the player can take it. Here, `startingLocation` puts it in the waiting room and `portable` allows a pickup. The engine shows `initialDescription` while the token is still in its original place.
+You decide where the token starts and whether the player can take it. Here, `startingLocation` puts it in the waiting room and `portable` allows a pickup. The engine selects a description for its current placement. The first line applies before the token moves. The fallback applies when it is dropped.
 
 ```json
 {
@@ -35,7 +35,7 @@ You decide where the token starts and whether the player can take it. Here, `sta
       "id": "token",
       "startingLocation": "waiting-room",
       "portable": true,
-      "initialDescription": "A brass token glints beneath the bench."
+      "descriptions": [{"if":{"unmoved":"token"},"text":"A brass token glints beneath the bench."},{"text":"On the floor lies the brass token."}]
     }
   ]
 }

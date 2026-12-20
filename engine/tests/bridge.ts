@@ -14,7 +14,7 @@ export function twoFoods() {
     name: 'Healing ration',
     aliases: ['ration'],
     portable: true,
-    initialDescription: 'A single healing ration lies beside the counter.',
+    descriptions: [{ if: { unmoved: 'ration' }, text: 'A single healing ration lies beside the counter.' }],
     examination: 'Your last healing ration.',
   });
   const feed = a.interactions.find((i) => i.id === 'feed')!;
@@ -40,7 +40,7 @@ export function costlyDrink() {
     name: 'Clock',
     aliases: ['clock'],
     properties: { on: true },
-    initialDescription: 'A clock ticks in the booth.',
+    descriptions: [{ text: 'A clock ticks in the booth.' }],
     examination: 'A hand sweeps around the dial.',
     supply: { start: 10, capacity: 10, label: 'ticks', locations: ['bridge'], warnings: [], empty: 'The clock stops.' },
   });

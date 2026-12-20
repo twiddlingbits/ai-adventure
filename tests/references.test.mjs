@@ -32,6 +32,7 @@ test("an exact property report separates the lid from a second property and link
   assert.ok(lookup(starter, "gate").references.includes("interactions[0].requires[0].if[\"gate.open\"]"));
   assert.deepEqual(lookup(starter, "gate.locked").references, []);
   assert.ok(lookup(starter, "kite").references.includes("endings[0].if[1].carrying"));
+  assert.ok(lookup(starter, "dunes").references.includes("objects[0].descriptions[0].if.at"));
   assert.ok(lookup(starter, "garden").references.includes("endings[0].if[0].at"));
   assert.ok(lookup(read(tramFile), "board").references.includes("endings[0].after"));
   assert.ok(lookup(cave, "flask.spent").references.some(p => p.endsWith(".effect.once")));
@@ -116,7 +117,9 @@ test("distinguish action discoveries, hint attempts, list items and specific pla
     ["hints[1].if[3].notKnown", "hints[2].if[0].notKnown", "hints[4].if[3].notKnown"]);
   assert.deepEqual(lookup(cave, "perform").references, ["hints[4].attempt", "hints[5].attempt", "encounter.returnsOn"]);
   const ferry = read("adventures/test/night-ferry/adventure.json");
-  assert.deepEqual(lookup(ferry, "bun").references, ["interactions[0].effect.item[1]"]);
+  assert.deepEqual(lookup(ferry, "bun").references, [
+    "objects[2].descriptions[0].if.unmoved", "interactions[0].effect.item[1]",
+  ]);
   const bridge = read("adventures/test/toll-bridge/adventure.json");
   assert.ok(lookup(bridge, "dog").references.includes("locations[0].routes[0].visibleIf.inside"));
   assert.ok(lookup(bridge, "meat").references.includes("locations[0].routes[0].visibleIf.item"));

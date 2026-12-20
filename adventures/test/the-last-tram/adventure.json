@@ -236,7 +236,10 @@
         }
       ],
       "portable": true,
-      "initialDescription": "A brass token glints beneath the bench.",
+      "descriptions": [
+        {"if": {"unmoved": "token"}, "text": "A brass token glints beneath the bench."},
+        {"text": "On the floor lies the brass token."}
+      ],
       "possibility": [
         {
           "if": {"near": "box"},

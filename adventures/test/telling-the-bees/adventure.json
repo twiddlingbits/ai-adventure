@@ -221,7 +221,9 @@
       ],
       "startingLocation": "kitchen",
       "portable": true,
-      "initialDescription": "Tam’s almanac lies open on the table.",
+      "descriptions": [
+        {"if": {"unmoved": "almanac"}, "text": "Tam’s almanac lies open on the table."}
+      ],
       "examination": "Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand:",
       "discovery": [
         {
@@ -252,7 +254,9 @@
       ],
       "startingLocation": "kitchen",
       "portable": true,
-      "initialDescription": "An iron door key hangs on a nail by the door.",
+      "descriptions": [
+        {"if": {"unmoved": "key"}, "text": "An iron door key hangs on a nail by the door."}
+      ],
       "examination": "A heavy iron key, worn bright where sixty years of thumbs have turned it."
     },
     {
@@ -264,7 +268,9 @@
       ],
       "startingLocation": "kitchen",
       "portable": true,
-      "initialDescription": "A bee smoker sits on the hob.",
+      "descriptions": [
+        {"if": {"unmoved": "smoker"}, "text": "A bee smoker sits on the hob."}
+      ],
       "examination": "A tin can with a spout and a small leather bellows. It is packed with dry burlap.",
       "status": [
         {
@@ -366,7 +372,9 @@
       ],
       "startingLocation": "yard",
       "portable": true,
-      "initialDescription": "A straw catching basket hangs from a peg under the eaves.",
+      "descriptions": [
+        {"if": {"unmoved": "basket"}, "text": "A straw catching basket hangs from a peg under the eaves."}
+      ],
       "examination": "A deep straw basket with a cloth to tie over the top. It is made for carrying a swarm."
     },
     {
@@ -380,7 +388,9 @@
       ],
       "startingLocation": "yard",
       "portable": true,
-      "initialDescription": "A sprig of lemon balm trails over the foot of the wall.",
+      "descriptions": [
+        {"if": {"unmoved": "balm"}, "text": "A sprig of lemon balm trails over the foot of the wall."}
+      ],
       "examination": "Soft green leaves. Crushed, they smell of lemon and honey. Bees have always loved it."
     },
     {
@@ -393,7 +403,10 @@
       ],
       "startingLocation": "orchard",
       "portable": true,
-      "initialDescription": "Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.",
+      "descriptions": [
+        {"if": {"unmoved": "swarm"}, "text": "Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle."},
+        {"text": "The bees cluster together in a dark, humming knot."}
+      ],
       "examination": "Ten thousand bees holding on to each other.",
       "status": [
         {

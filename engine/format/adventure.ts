@@ -15,6 +15,7 @@ export interface Route extends Named {
 // Conditions refer only to existing facts. A list means all must hold.
 const predicates = {
   at: 'at', notAt: 'at',
+  unmoved: 'unmoved', moved: 'unmoved',
   carrying: 'carrying', notCarrying: 'carrying',
   lost: 'lost', notLost: 'lost',
   near: 'near', notNear: 'near',
@@ -103,7 +104,7 @@ export interface AdventureObject extends Named {
   take?: Pick<Requirement, 'if' | 'otherwise'>[];
   seat?: boolean;
   guidance?: string;
-  initialDescription?: string;
+  descriptions?: Detail[];
   examination: string;
   status?: Detail[];
   possibility?: Detail[];
@@ -355,13 +356,14 @@ export function validateAdventure(a: Adventure): void {
   // Check object declarations before scenery or other rules rely on these facts.
   for (const obj of objects.values()) {
     const path = 'objects.' + obj.id;
+    check(!('initialDescription' in obj), path + '.initialDescription', 'use descriptions with an if condition and text');
     for (const old of ['clue', 'fact'])
       check(!(old in obj), path + '.' + old, 'use discovery with text' + (old === 'clue' ? ' and verbatim: true' : ''));
     check(!('switch' in obj), path + '.switch', 'use properties with a named Boolean, such as {"open":false}');
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable seat properties supply givesLightIf touch inventoryDescription take initialDescription examination status possibility cue discovery guidance',
+      'id name aliases startingLocation inside container portable seat properties supply givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery guidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -462,6 +464,9 @@ export function validateAdventure(a: Adventure): void {
       case 'carrying': portableItem(id, here); break;
       case 'partial':
       case 'complete': check(counters.has(id), here, 'unknown counter' + reference(id)); break;
+      case 'unmoved':
+        check(portableItem(id, here).startingLocation, here, 'expected a portable object with a startingLocation');
+        break;
       case 'at': check(locations.has(id), here, 'unknown location' + reference(id)); break;
       case 'near': objectAt(id, here); break;
       case 'known': clueChecks.push({ clue: id, path: here }); break;
@@ -658,8 +663,14 @@ export function validateAdventure(a: Adventure): void {
     aliases(obj, path);
     text(obj.name, path + '.name');
     text(obj.examination, path + '.examination');
-    for (const key of ['initialDescription', 'touch'] as const)
-      if (obj[key] !== undefined) text(obj[key], path + '.' + key);
+    if (obj.touch !== undefined) text(obj.touch, path + '.touch');
+    if (obj.descriptions !== undefined) {
+      const here = path + '.descriptions';
+      details(obj.descriptions, here);
+      check(obj.descriptions.length, here, 'expected at least one description');
+      obj.descriptions.slice(0, -1).forEach((line, i) =>
+        check(line.if && conditionList(line.if).length, here + '[' + i + ']', 'put the unconditional description last'));
+    }
     for (const key of ['status', 'possibility', 'inventoryDescription'] as const)
       if (obj[key] !== undefined) details(obj[key], path + '.' + key);
     if (obj.cue !== undefined) detail(obj.cue, path + '.cue');

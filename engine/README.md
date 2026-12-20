@@ -22,6 +22,8 @@ Each game supplies a premise and voice. Add short optional guidance to a locatio
 
 An object’s `discovery` list can include one exact inscription. A `discover` effect supplies a single observation. Both use `text` and optional `verbatim`. Only a paraphrasable effect can add guidance to its text. The journal remembers the original words. See the [format guide](../authoring/FORMAT.md).
 
+Give a visible object an optional ordered `descriptions` list. Use the first matching detail, with an optional unconditional line last. For loose portable objects, `unmoved` distinguishes original placement from a later drop in the same location.
+
 Declare independent Boolean properties on each object. An interaction can `set` a declared property on its target. Conditions read the exact name with `{"gate.open":true}`. Containers use `open`, powered supplies use `on` and a single-use refill source uses `spent`. Use paired tests such as `carrying` and `notCarrying` to check inventory. A route’s `visibleIf` decides whether it appears.
 
 A prerequisite for passage, pickup or interaction needs an `if` object or a nonempty list of them. All tests must hold. Use a single object for one check, such as `"if":{"gate.open":false}`, and a list for multiple checks. The same shorthand works for `visibleIf`, `givesLightIf` and `noisy`. The first failed prerequisite supplies its own refusal. An interaction can add a `failureEvent`, such as a click before an empty slot is noticed.

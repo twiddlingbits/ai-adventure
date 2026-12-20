@@ -76,7 +76,10 @@
       ],
       "startingLocation": "dunes",
       "portable": true,
-      "initialDescription": "A red kite flutters in the grass.",
+      "descriptions": [
+        {"if": {"at": "dunes"}, "text": "A red kite flutters in the grass."},
+        {"text": "A red kite lies here, its ribbon trailing loose."}
+      ],
       "examination": "One ribbon has come loose."
     },
     {

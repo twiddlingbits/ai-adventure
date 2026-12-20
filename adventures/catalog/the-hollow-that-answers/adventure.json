@@ -418,7 +418,9 @@
         "lantern",
         "light"
       ],
-      "initialDescription": "A brass lamp with a built-in flint striker hangs from a peg.",
+      "descriptions": [
+        {"if": {"unmoved": "lamp"}, "text": "A brass lamp with a built-in flint striker hangs from a peg."}
+      ],
       "examination": "A thumb wheel strikes sparks onto the wick. A scratched note by the gauge reads ONE NOTCH PER ACTION UNDERGROUND. READING IS FREE.",
       "touch": "Your fingers find the striker of the brass lamp.",
       "supply": {
@@ -480,7 +482,9 @@
         "oil supply",
         "tap"
       ],
-      "initialDescription": "A drum by the stove reads LAMP OIL. HELP YOURSELF.",
+      "descriptions": [
+        {"text": "A drum by the stove reads LAMP OIL. HELP YOURSELF."}
+      ],
       "examination": "There is enough oil here for a lifetime of very short expeditions."
     },
     {
@@ -494,7 +498,9 @@
         "emergency flask",
         "bottle"
       ],
-      "initialDescription": "A little oil flask sits in a cleft in the rock.",
+      "descriptions": [
+        {"if": {"unmoved": "flask"}, "text": "A little oil flask sits in a cleft in the rock."}
+      ],
       "touch": "Your hand brushes the neck of an oil flask.",
       "examination": "The label reads SIX UNITS. USE ALL AT ONCE.",
       "status": [
@@ -538,7 +544,9 @@
       ],
       "startingLocation": "hut",
       "portable": true,
-      "initialDescription": "A field notebook in a loose cloth cover lies open beside the peg.",
+      "descriptions": [
+        {"if": {"unmoved": "notebook"}, "text": "A field notebook in a loose cloth cover lies open beside the peg."}
+      ],
       "examination": "Pinpricks run along the ragged edge of the page. Without light behind the paper they are hard to make out. The loose cloth cover is held by a single loop."
     },
     {
@@ -579,7 +587,9 @@
       ],
       "startingLocation": "vault",
       "portable": true,
-      "initialDescription": "The sunstone rests in a hollow in the slab.",
+      "descriptions": [
+        {"if": {"unmoved": "stone"}, "text": "The sunstone rests in a hollow in the slab."}
+      ],
       "examination": "Fine seams run through the amber stone.",
       "status": [
         {
@@ -630,7 +640,9 @@
         "lettering"
       ],
       "startingLocation": "hut",
-      "initialDescription": "Chalk on the door reads BRING BACK THE SUNSTONE. A smaller hand adds: BONUS FOR THE SILVER CRICKET. IF YOU DARE.",
+      "descriptions": [
+        {"text": "Chalk on the door reads BRING BACK THE SUNSTONE. A smaller hand adds: BONUS FOR THE SILVER CRICKET. IF YOU DARE."}
+      ],
       "examination": "The surveyor pressed so hard that the letters left grooves in the wood. BRING BACK THE SUNSTONE. Below, in finer strokes: BONUS FOR THE SILVER CRICKET. IF YOU DARE."
     },
     {
@@ -642,7 +654,9 @@
         "opening"
       ],
       "startingLocation": "hut",
-      "initialDescription": "A shaft drops away beside the stove.",
+      "descriptions": [
+        {"text": "A shaft drops away beside the stove."}
+      ],
       "examination": "The stone lip of the shaft is worn smooth.",
       "status": [
         {
@@ -664,7 +678,9 @@
         "opening"
       ],
       "startingLocation": "vault",
-      "initialDescription": "A release lever juts from the wall at the foot of a narrow shaft. The shaft ends here.",
+      "descriptions": [
+        {"text": "A release lever juts from the wall at the foot of a narrow shaft. The shaft ends here."}
+      ],
       "examination": "Square footholds are cut into the wall of the shaft.",
       "status": [
         {
@@ -689,7 +705,10 @@
       ],
       "startingLocation": "ledge",
       "portable": true,
-      "initialDescription": "Loose pebbles crunch underfoot.",
+      "descriptions": [
+        {"if": {"unmoved": "pebbles"}, "text": "Loose pebbles crunch underfoot."},
+        {"text": "Loose pebbles lie scattered here."}
+      ],
       "examination": "A handful would last you a while. One rolls away, clattering like a pair of boots."
     },
     {
@@ -716,7 +735,9 @@
         "insect",
         "bell"
       ],
-      "initialDescription": "A silver cricket rests on a shelf of limestone.",
+      "descriptions": [
+        {"if": {"unmoved": "cricket"}, "text": "A silver cricket rests on a shelf of limestone."}
+      ],
       "touch": "Your fingertips find a small metal cricket.",
       "examination": "The hollow body holds a tiny bell.",
       "status": [
@@ -752,7 +773,9 @@
         "logbook"
       ],
       "startingLocation": "hut",
-      "initialDescription": "An expedition register lies open by the door.",
+      "descriptions": [
+        {"text": "An expedition register lies open by the door."}
+      ],
       "examination": "Signing the register ends the expedition and scores the treasures in hand. Until then the trail stays open."
     }
   ],

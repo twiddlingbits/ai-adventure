@@ -111,7 +111,9 @@
         "fruit"
       ],
       "portable": true,
-      "initialDescription": "A pear rests on the bench.",
+      "descriptions": [
+        {"if": {"unmoved": "pear"}, "text": "A pear rests on the bench."}
+      ],
       "examination": "A perfectly respectable pear."
     },
     {
@@ -123,7 +125,9 @@
         "roll"
       ],
       "portable": true,
-      "initialDescription": "A bun sits on the bench, looking less respectable than its icing suggests.",
+      "descriptions": [
+        {"if": {"unmoved": "bun"}, "text": "A bun sits on the bench, looking less respectable than its icing suggests."}
+      ],
       "examination": "A bun with an ambitious quantity of icing."
     },
     {

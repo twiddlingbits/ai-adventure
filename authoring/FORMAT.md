@@ -58,12 +58,12 @@ For a shared gate, give each side its own route and use the same condition, for 
 | `portable`, `seat` | Optional booleans, both false by default | Rules allow pickup for portable objects or sitting on a fixed seat. | `"portable":true` or `"seat":true` |
 | `properties` | Optional map of property names to Boolean initial values, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
 | `take` | Optional list of requirements, empty by default | Rules check extra pickup restrictions on a portable object. Put the whole refusal in `otherwise`. | `"take":[{"if":{"trap.armed":false},"otherwise":"The spring pins the coin down."}]` |
-| `initialDescription`, `examination` | Optional text and required text | Player and Game Master see the first while the object remains at its starting spot, and the second when they examine it in light. | `"initialDescription":"A red kite flutters in the grass.", "examination":"The kite is patched with blue silk."` |
-| `status`, `inventoryDescription` | Optional lists of details, no added text by default | The first matching status accompanies examination. It can also appear in lit scenery for containers, loose portable objects and fixtures with an initial description. The first matching inventory detail goes beside the carried item's name. | `"status":[{"if":{"gate.open":true},"text":"The bolt is drawn."}], "inventoryDescription":[{"text":"blue silk patch"}]` |
+| `descriptions`, `examination` | Optional nonempty list of details and required text | In light, the first matching description shows an object at its location. The examination appears on closer inspection. | `"descriptions":[{"if":{"at":"dunes"},"text":"A red kite flutters in the grass."},{"text":"A red kite lies here, its ribbon trailing loose."}], "examination":"The kite is patched with blue silk."` |
+| `status`, `inventoryDescription` | Optional lists of details, no added text by default | The first matching status accompanies examination. It can also appear in lit scenery for containers, loose portable objects and fixtures with a matching description. The first matching inventory detail goes beside the carried item's name. | `"status":[{"if":{"gate.open":true},"text":"The bolt is drawn."}], "inventoryDescription":[{"text":"blue silk patch"}]` |
 | `cue` | Optional single detail | The player gets this observation on the first examination that meets its conditions. | `"cue":{"if":{"gate.open":false},"text":"The bolt can slide sideways."}` |
 | `discovery` | Optional nonempty list of records, no discovery by default | Examination reveals the evidence. The player can recall it in the journal and the Game Master can use it later. | `"discovery":[{"text":"Ring twice to depart.","verbatim":true}]` |
 
-A loose portable object can be listed by name when `initialDescription` is absent. Mention a fixed fixture in the location description or give it its own initial description so players can find it.
+An optional `descriptions` list must be nonempty. The first matching detail describes the visible object at its location. The kite example above uses the location to choose the line. An unconditional entry, including one with an empty `if`, can only come last. If no entry matches, a portable object gets the usual notice by name. A fixed object needs an introduction in the location description or a matching description of its own. Contents in a container are listed by name. Light and actual placement still determine what can be seen.
 
 The player's `INVENTORY` shows what they carry. A crowded live briefing can abbreviate the Game Master's inventory view. The Game Master can inspect the full list when needed.
 
@@ -81,6 +81,7 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | --- | --- | --- |
 | Property `true` / `false` | The declared Boolean has that value. | `{"gate.open":true}`, `{"gate.open":false}` |
 | `carrying` / `notCarrying` | The portable item is in inventory / is elsewhere or lost. | `{"carrying":"kite"}`, `{"notCarrying":"kite"}` |
+| `unmoved` / `moved` | The item has never left its original placement / has moved at least once. These tests require a portable object with `startingLocation`. | `{"unmoved":"token"}`, `{"moved":"token"}` |
 | `lost` / `notLost` | The portable item has been lost from play / has not. | `{"lost":"token"}`, `{"notLost":"token"}` |
 | `at` / `notAt` | The player is at / is not at the named location. | `{"at":"garden"}`, `{"notAt":"garden"}` |
 | `near` / `notNear` | The object is reachable / is not reachable. | `{"near":"bell"}`, `{"notNear":"bell"}` |
@@ -98,7 +99,7 @@ An omitted or empty optional `if` or `visibleIf` imposes no restriction. An omit
 
 Validation and reference reports point to the shape you wrote. A single condition appears at its field path without an added list index.
 
-Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and lost. For a counter, check zero, an intermediate count and the limit. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
+Examining an object does not move it. Taking and dropping it, even in its original location, makes `moved` true. Undo restores the earlier placement and its description. Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and lost. For a counter, check zero, an intermediate count and the limit. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
 
 A **detail** has required `text` for the player and optional `if`, one condition or a list of conditions the rules check. All must hold. An omitted or empty list always matches. Use `{"if":{"carrying":"kite"},"text":"A ribbon trails behind you."}` in `details`. For objectives, status and inventory, put more specific entries first. The first match supplies the text.
 
@@ -302,7 +303,9 @@ Only wins can have `points`. Give the total as a positive integer. List the spec
 
 New evidence from an examination can end play immediately. A completed discovery counts for `after` even when it costs nothing. A blocked action cannot trigger its own `after` rule, but if it burns the last of your fuel, the resulting state can still match `if`. Looking around, asking for help and restoring a save do not run the rules again. [Capture](#a-guarded-passage) always ends in defeat, even if another condition also holds.
 
-**Moving from format 6.** Set `formatVersion` to 7. Move each location’s `finish` into a win with `at` and its other conditions. This now works even if you pick up the prize after arriving. Replace each `finish` effect with a win using `after`. Change `ending` to `text`. Move any `landing.defeat` to a loss, keeping the transfer ID in `after` if only that throw counts. Move `quest.points` and `quest.ending` into a more specific win with the combined score. Move `encounter.loss` to the capture rule below. Test every route to victory or defeat, then check undo and restore.
+**Moving from format 6.** Set `formatVersion` to 7. Replace each `initialDescription` with a `descriptions` list. For a loose item in a hiding place, use a line such as `{"if":{"unmoved":"token"},"text":"A brass token glints beneath the bench."}` so dropping it does not recreate its hiding place. Put any fallback last.
+
+Move each location’s `finish` into a win with `at` and its other conditions. This now works even if you pick up the prize after arriving. Replace each `finish` effect with a win using `after`. Change `ending` to `text`. Move any `landing.defeat` to a loss, keeping the transfer ID in `after` if only that throw counts. Move `quest.points` and `quest.ending` into a more specific win with the combined score. Move `encounter.loss` to the capture rule below. Test every route to victory or defeat, then check undo and restore.
 
 ### Counters and public progress
 

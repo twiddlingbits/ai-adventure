@@ -120,7 +120,7 @@ test("the bee cases detect a successful action that left the gate shut", async (
 
 test("guide examples parse as JSON and starter excerpts reflect the actual file", () => {
   const example = JSON.parse(readFileSync(starter, "utf8"));
-  const [before, proposal, after, world, gate, open, south, garden] =
+  const [before, proposal, after, world, gate, kite, open, south, garden] =
     snippets("authoring/ENGINE.md").filter((clip) => !clip.target?.enum);
   assert.deepEqual(proposal, { name: "attempt_action", arguments: { verb: open.id, target: gate.id } });
   assert.equal(before.briefing.storyActions[0].target, gate.id);
@@ -132,6 +132,7 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
     example.objects.find((o) => o.id === "gate"),
     gate,
   );
+  assert.deepEqual(example.objects.find(o => o.id === 'kite'), kite);
   assert.deepEqual(example.interactions[0], open);
   assert.deepEqual(example.locations[0].routes[0], south);
   assert.deepEqual(example.endings, garden.endings);

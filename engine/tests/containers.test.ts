@@ -11,7 +11,7 @@ const chest = {
   startingLocation: 'shed',
   properties: { open: false },
   container: { reveal: 'open', access: 'open' } as const,
-  initialDescription: 'A chest stands beside the door.',
+  descriptions: [{ text: 'A chest stands beside the door.' }],
   examination: 'The lid has iron hinges.',
 };
 const gem = {

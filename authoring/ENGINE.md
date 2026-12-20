@@ -170,6 +170,22 @@ The gate is a fixed object in the dunes. It begins shut. The name can change wit
 
 Keep “a gate rattles” in the location description. Use a conditional detail to name the object and its current state, such as “A rusty bolt holds the gate shut” or “The gate stands open to the south.” Otherwise the player may stand in front of an open gate and read that it is still bolted.
 
+For a loose object, keep its description on the object. A location’s permanent description would still mention the kite after the player took it.
+
+```json
+{
+  "id": "kite", "name": "Kite", "aliases": ["string"],
+  "startingLocation": "dunes", "portable": true,
+  "descriptions": [
+    {"if": {"at": "dunes"}, "text": "A red kite flutters in the grass."},
+    {"text": "A red kite lies here, its ribbon trailing loose."}
+  ],
+  "examination": "One ribbon has come loose."
+}
+```
+
+The engine first checks that the kite is visible and lying here. Then it takes the first matching line. On the dunes it flutters in the grass, even if you pick it up and drop it again. The second line covers any other location. In the starter, bringing it to the garden ends the game, so try the second line in a draft with the victory rule temporarily removed. For a hiding place that disappears after pickup, see [the tram token](TRAM.md).
+
 ### 3. Connect an action to a consequence
 
 This entry goes in `interactions`. Read it as “When someone tries to open the gate, first check that it's closed. If it is, open it.”

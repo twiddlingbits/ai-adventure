@@ -120,7 +120,9 @@
       ],
       "startingLocation": "bench",
       "portable": true,
-      "initialDescription": "A roller wet with blue ink rests on its stand.",
+      "descriptions": [
+        {"if": {"unmoved": "roller"}, "text": "A roller wet with blue ink rests on its stand."}
+      ],
       "examination": "A thin film of blue ink coats the rubber."
     }
   ],

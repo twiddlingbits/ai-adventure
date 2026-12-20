@@ -16,6 +16,11 @@ function translated(name) {
   story.formatVersion = 7;
   updateConditions(story);
   for (const object of story.objects) {
+    if (object.initialDescription) {
+      object.descriptions = [{ ...(object.portable && object.startingLocation && { if: { unmoved: object.id } }),
+        text: object.initialDescription }];
+      delete object.initialDescription;
+    }
     if (object.inventory) object.inventoryDescription = object.inventory;
     delete object.inventory;
     if (object.clue) object.discovery = [{ text: object.clue, verbatim: true }];

@@ -223,6 +223,7 @@ function holdsOne(a: Adventure, s: GameState, c: Condition) {
   const test = readCondition(c);
   const { id, expected } = test;
   switch (test.kind) {
+    case 'unmoved': return (s.positions[id].kind === 'initial') === expected;
     case 'at': return (s.location === id) === expected;
     case 'property': return s.properties[id] === expected;
     case 'inside': {
@@ -362,16 +363,11 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
       continue;
     }
     const current = status(a, s, o);
-    switch (position.kind) {
-      case 'initial':
-        if (o.initialDescription) scenery.push(o.initialDescription);
-        else if (o.portable) scenery.push(`You see a ${o.name.toLowerCase()}.`);
-        break;
-      case 'floor':
-        scenery.push(`On the floor lies the ${o.name.toLowerCase()}.`);
-        break;
-    }
-    if (current && (o.initialDescription || o.portable || o.container)) scenery.push(current);
+    const description = o.descriptions?.find(line => !line.if || holds(a, s, line.if))?.text;
+    if (description) scenery.push(description);
+    else if (position.kind === 'floor') scenery.push(`You see the ${o.name.toLowerCase()} here.`);
+    else if (o.portable) scenery.push(`You see a ${o.name.toLowerCase()}.`);
+    if (current && (description || o.portable || o.container)) scenery.push(current);
     const contents = contentsDescription(a, s, o);
     if (contents) scenery.push(contents);
   }
@@ -994,12 +990,12 @@ export function resolve(
         );
       return answer(
         'succeeded',
-        `${target.name} left on the floor here.`,
+        `${target.name} put down here.`,
         {
           positions: transfer(target.id, { kind: 'floor', location: s.location }),
           focus: target.id,
         },
-        { fallback: `You drop the ${target.name.toLowerCase()} onto the floor.` },
+        { fallback: `You drop the ${target.name.toLowerCase()}.` },
       );
   }
 

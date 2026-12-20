@@ -244,6 +244,19 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
   assert.equal(calls, 2);
 });
 
+test("undo restores the token hiding place only when it reverses the original pickup", async () => {
+  const a = client();
+  const start = await a.start(tram);
+  assert.match(start.scene.description, /beneath the bench/);
+  const held = await a.move("take it", take);
+  assert.doesNotMatch(held.scene.description, /beneath the bench/);
+  const floor = await a.move("put it back down", drop);
+  assert.match(floor.scene.description, /floor lies the brass token/);
+  assert.doesNotMatch(floor.scene.description, /beneath the bench/);
+  assert.deepEqual((await a.control("undo")).scene, held.scene);
+  assert.deepEqual((await a.control("undo")).scene, start.scene);
+});
+
 test("a loss with no lost item restores the last safe state and preserves the exact ending", async () => {
   const story = structuredClone(starter);
   const text = "Boom! The wind carries the gate away.";

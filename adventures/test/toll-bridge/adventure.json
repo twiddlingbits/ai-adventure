@@ -124,7 +124,9 @@
         "scraps"
       ],
       "portable": true,
-      "initialDescription": "A strip of dried meat lies on the lunch counter.",
+      "descriptions": [
+        {"if": {"unmoved": "meat"}, "text": "A strip of dried meat lies on the lunch counter."}
+      ],
       "examination": "A peppery strip of beef."
     },
     {
@@ -146,7 +148,9 @@
         "stone"
       ],
       "portable": true,
-      "initialDescription": "A round boulder rests in a sling of old netting.",
+      "descriptions": [
+        {"if": {"unmoved": "boulder"}, "text": "A round boulder rests in a sling of old netting."}
+      ],
       "examination": "A ball of river granite, polished smooth by the current.",
       "take": [
         {
@@ -165,7 +169,9 @@
         "label"
       ],
       "portable": true,
-      "initialDescription": "A red bottle with a grease-stained label sits on the booth shelf.",
+      "descriptions": [
+        {"if": {"unmoved": "potion"}, "text": "A red bottle with a grease-stained label sits on the booth shelf."}
+      ],
       "examination": "A greasy label is pasted onto the bottle.",
       "discovery": [
         {
