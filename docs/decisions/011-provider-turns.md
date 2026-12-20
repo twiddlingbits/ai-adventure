@@ -1,5 +1,7 @@
 # 011 · One callable turn across providers
 
+[Decision 014](014-tool-corrections.md) adds bounded correction of rejected arguments within this same budget.
+
 Accepted. Extends [009](009-live-tools.md) and [007](007-callable-tools.md). The initial three-action limit rejected a sensible request to open, examine, collect and leave. A separate guest quota could stop the next call after an action without telling the player why.
 
 Keep one engine and one callable loop. The backend selects the model and maps messages, declarations and results to the provider. Offer the same public vocabulary and keep the existing validation, privacy boundaries, deadlines and recovery rules. Announce the provider before play. Keep private test saves separate between providers and never silently reroute. Use one backend-only OpenAI credential across environments. The same credential shares exposure and billing, so keep the permissions narrow, preserve server limits and rotate it everywhere together if compromised. Production remains disabled.
