@@ -2,6 +2,12 @@
 
 Read [the requirements](GAME_REQUIREMENTS.md), [architecture rules](docs/architecture/) and the relevant [build plan](docs/build-plans/) before planning or building. Use the requested playable step as the scope. Keep later features out of its plan. A request for a plan stops at the plan.
 
+## Follow the execution lifecycle
+
+All code must follow the [game execution lifecycle](docs/architecture/execution-lifecycle.md). Read it before changing how a game runs. Check the relevant behavior with a regression test, including any affected shortcuts, tool calls and recovery paths. If the implementation disagrees with the approved rules, correct the implementation.
+
+**Only a person can approve a change to `docs/architecture/execution-lifecycle.md`.** Show the proposed edits and their effect on play, then get explicit human approval before editing that file or implementing a different rule. This includes wording and example changes. Independent agent review does not grant approval. Keep proposals separate from the active spec until approved.
+
 ## Keep the architecture and history intact
 
 - Keep `engine/` usable without the website, Turn Zero, a network connection or a live model. The backend supplies external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
