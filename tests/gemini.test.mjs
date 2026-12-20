@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { callable } from "../backend/ai/callable.ts";
 import { testAdventure } from "../backend/test-adventure.ts";
-import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { initialState, play } from "../engine/index.ts";
+import { action, operations } from "../engine/tests/operations.ts";
 import { TurnError } from "../backend/failure.ts";
 
 function master(direct, options = {}) {
@@ -66,9 +67,8 @@ test("provider failures have safe categories and a failed reply never repeats a 
     assert.deepEqual(state, initialState(testAdventure));
   }
 
-  let ready = state;
-  for (const input of ["take token", "east"])
-    ready = (await play(testAdventure, ready, input, scriptedGM)).state;
+  const held = await play(testAdventure, state, "take token", operations(action("take", "token")));
+  const ready = (await play(testAdventure, held.state, "east", {})).state;
   let calls = 0;
   let fallbacks = 0;
   const gm = master(async () => {
@@ -86,7 +86,7 @@ test("bare compass shortcuts show the resolved scene without contacting the prov
   const gm = master(async () => assert.fail(), { reserve: async () => assert.fail() });
   for (const command of ["east", "e"]) {
     const turn = await play(testAdventure, initialState(testAdventure), command, gm);
-    assert.deepEqual(turn, await play(testAdventure, initialState(testAdventure), command, scriptedGM));
+    assert.deepEqual(turn, await play(testAdventure, initialState(testAdventure), command, {}));
     assert.equal(turn.state.location, "platform");
     assert.match(turn.reply, /lettering/i);
   }

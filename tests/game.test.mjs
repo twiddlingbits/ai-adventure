@@ -6,7 +6,8 @@ import { callable } from "../backend/ai/callable.ts";
 import { testAdventure } from "../backend/test-adventure.ts";
 import { gameHandler } from "../backend/game.ts";
 import { memoryStore } from "../backend/storage/index.ts";
-import { scriptedGM } from "../engine/index.ts";
+import { action, operations } from "../engine/tests/operations.ts";
+import { take as pickup, pay, ring as sound, boardTram, nine } from "./tram-turns.mjs";
 import { localDatabase } from "../scripts/local-database.mjs";
 import starter from "../authoring/templates/starter.json" with { type: "json" };
 
@@ -23,7 +24,7 @@ function client(options = {}) {
     mode: "live",
     origin,
     invitation: invite,
-    master: () => scriptedGM,
+    master: () => ({}),
     store: memoryStore(),
     ...options,
   });
@@ -155,7 +156,7 @@ test("a cut-off callable response retries in the same request and commits one mo
 
 test("outdated test definitions require a fresh run before any new move", async () => {
   const adventure = structuredClone(testAdventure);
-  const game = client({ adventures: [adventure] });
+  const game = client({ adventures: [adventure], master: () => operations(pickup) });
   await game.run(["take token"]);
   adventure.contentVersion++;
   const result = await game.send(game.command("east"), 410);
@@ -169,11 +170,13 @@ test("a retried seated turn and a failed narration produce one saved observable 
   let attempts = 0;
   const game = client({
     master: () => ({
-      ...scriptedGM,
-      presentation: "guided",
-      async narrate() {
-        attempts++;
-        throw new Error("timeout");
+      async converse({ briefing }, perform) {
+        if (!attempts) {
+          perform(action("sit", "bench"));
+          attempts++;
+          throw new Error("timeout");
+        }
+        return [briefing.posture, briefing.scene.location].filter(Boolean).join(" ");
       },
     }),
   });
@@ -203,7 +206,8 @@ test("the migrated PostgreSQL store handles rollback, concurrent reservations an
   assert.deepEqual(await store.update("probe", (value) => ({ value: null, result: value })), { count: 1 });
   const charges = await Promise.all([store.reserveCall(1), store.reserveCall(1)]);
   assert.equal(charges.filter(Boolean).length, 1);
-  const c = client({ store });
+  const replies = [operations(pickup), {}, operations(pay), operations(sound), operations(sound), operations(boardTram)];
+  const c = client({ store, master: () => replies.shift() });
   const initial = await c.run(ready);
   assert.equal(JSON.stringify(initial).includes("One fare. Two rings."), false);
   const ring = c.command("ring");
@@ -234,7 +238,7 @@ test("only the loopback development origin can start live play without an invita
       adventures: [testAdventure],
       mode: "live",
       origin: address,
-      master: () => scriptedGM,
+      master: () => ({}),
       store: memoryStore(),
     });
     const open = (source) =>
@@ -257,10 +261,11 @@ test("different sessions cannot play one another's games and only admitted calls
     store,
     maxCalls: 1,
     master: (reserve) => ({
-      async interpret(input) {
+      async converse(_input, perform) {
         await reserve();
         paid++;
-        return scriptedGM.interpret(input);
+        perform(pickup);
+        return "You take the token.";
       },
     }),
   };
@@ -285,10 +290,11 @@ test("a pending request blocks a second move and cannot overwrite a restart", as
   const started = Promise.withResolvers();
   const c = client({
     master: () => ({
-      async interpret(input) {
+      async converse(_input, perform) {
         started.resolve();
         await gate.promise;
-        return scriptedGM.interpret(input);
+        perform(pickup);
+        return "You take the token.";
       },
     }),
   });
@@ -319,8 +325,9 @@ test("a failed interpretation leaves no action and a lost commit acknowledgement
       },
     },
     master: () => ({
-      async interpret(input) {
-        return ++attempts === 1 ? {} : scriptedGM.interpret(input);
+      async converse(_input, perform) {
+        perform(++attempts === 1 ? {} : pickup);
+        return "You take the token.";
       },
     }),
   });
@@ -339,6 +346,7 @@ test("turn seven failures preserve the request and recover exactly once", async 
     let injected = false;
     let observations = 0;
     let useCallable = false;
+    const replies = [...nine.slice(0, 6), ...nine.slice(7)];
     const c = client({
       store: {
         ...store,
@@ -353,7 +361,7 @@ test("turn seven failures preserve the request and recover exactly once", async 
       },
       maxCalls: 2,
       master: (reserve, history) => {
-        if (!useCallable) return scriptedGM;
+        if (!useCallable) return replies.shift();
         return callable({
           reserve,
           history,
@@ -407,9 +415,10 @@ test("a reservation storage failure is distinct from model and commit errors", a
     },
     maxCalls: 3,
     master: (reserve) => ({
-      async interpret(input) {
+      async converse(_input, perform) {
         await reserve();
-        return scriptedGM.interpret(input);
+        perform(pickup);
+        return "You take the token.";
       },
     }),
   });

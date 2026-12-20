@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import commands from '../adventures/test/the-last-tram/commands.json' with { type: 'json' };
 import story from '../adventures/test/the-last-tram/adventure.json' with { type: 'json' };
-import { initialState, play, scene, scriptedGM } from '../engine/index.ts';
+import { initialState, play, scene } from '../engine/index.ts';
+import { action, operations } from '../engine/tests/operations.ts';
+import { take, pay, drop, ring, twice, boardTram, choice, nine } from './tram-turns.mjs';
 
 const call = 'Call and board the last tram';
 const board = 'Board the tram';
@@ -19,11 +21,15 @@ const returnToPlatform =
   /\b(?:welcome back|back (?:at|on) the platform|return(?:ed)? to the platform|platform again)\b/i;
 const { nine: nineTurns } = commands;
 
-async function trace(commands, startingState = initialState(story)) {
+const box = action('examine', 'box');
+const bell = action('examine', 'bell');
+const east = action('move', 'east');
+async function trace(commands, replies, startingState = initialState(story)) {
+  assert.equal(commands.length, replies.length);
   let state = startingState;
   const turns = [];
-  for (const command of commands) {
-    const { state: next, reply } = await play(story, state, command, scriptedGM);
+  for (const [index, command] of commands.entries()) {
+    const { state: next, reply } = await play(story, state, command, replies[index]);
     state = next;
     turns.push({ command, reply, view: scene(story, state) });
   }
@@ -46,7 +52,9 @@ test('the direct route preserves the opening, exact clue, arrival and ending', a
   assert.equal(opening.objective, call);
   assert.equal(opening.won, false);
 
-  const { turns, state } = await trace(commands.direct);
+  const { turns, state } = await trace(commands.direct, [
+    take, east, box, action('insert', 'box', { item: 'token' }), twice, boardTram,
+  ].map((step) => operations(step)));
   const [pickup, platform, clue, paid, arrived, won] = turns;
   assert.deepEqual(pickup.view.inventory, [token]);
   assert.doesNotMatch(pickup.view.description, glintUnderBench);
@@ -67,13 +75,15 @@ test('the direct route preserves the opening, exact clue, arrival and ending', a
   assert.equal(won.view.objective, complete);
   assert.match(won.reply, /\b(?:toward home|carries you|departure|departs?|leaves?)\b/i);
 
-  const { turns: afterVictory } = await trace(['ring again', 'go west'], state);
+  const { turns: afterVictory } = await trace(['ring again', 'go west'], [{}, {}], state);
   for (const turn of afterVictory) assert.deepEqual(turn.view, won.view);
   assert.deepEqual(scene(story, initialState(story)), opening);
 });
 
 test('the detour preserves one token, rejects early attempts and keeps a paid ring across travel', async () => {
-  const { turns } = await trace(commands.detour);
+  const { turns } = await trace(commands.detour, [
+    east, ring, boardTram, null, take, drop, take, null, drop, take, pay, ring, null, null, ring, boardTram,
+  ].map((step) => step ? operations(step) : {}));
   const [
     platform,
     unpaid,
@@ -122,7 +132,7 @@ test('the detour preserves one token, rejects early attempts and keeps a paid ri
   assertNoClue(turns);
 });
 
-test('wrong payment, exploratory language and alternatives preserve the playerâ€™s choice', async () => {
+test('wrong payment, replies without actions and clarification preserve the playerâ€™s choice', async () => {
   const { turns } = await trace([
     'take token',
     'pay now',
@@ -135,6 +145,18 @@ test('wrong payment, exploratory language and alternatives preserve the playerâ€
     'first',
     'ring twice',
     'board',
+  ], [
+    operations(take),
+    operations(action('insert')),
+    {},
+    operations(action('insert', 'box', { description: 'credit card' })),
+    { converse: async () => 'The slot is round.' },
+    { converse: async () => 'The station is quiet.' },
+    { converse: async () => 'What do you want to use?' },
+    operations(choice),
+    {},
+    operations(twice),
+    operations(boardTram),
   ]);
   const [pickup, remotePay, platform, card, question, quotation, ambiguous, compound, selected, arrived, won] = turns;
   assert.deepEqual(remotePay.view, pickup.view);
@@ -149,8 +171,8 @@ test('wrong payment, exploratory language and alternatives preserve the playerâ€
   assertNoClue(turns);
 });
 
-test('all nine exact inputs win without reading the inscription', async () => {
-  const { turns } = await trace(nineTurns);
+test('the nine recorded replies win without reading the inscription', async () => {
+  const { turns } = await trace(nineTurns, nine);
   const [emblem, pickup, platform, snack, payment, firstRing, observation, arrived, won] = turns;
   assert.match(emblem.reply, /tram emblem/i);
   assert.match(emblem.view.description, glintUnderBench);
@@ -181,9 +203,10 @@ test('all nine exact inputs win without reading the inscription', async () => {
 });
 
 test('a paid bell inspection points to the unread clue once and reading it keeps the first ring', async () => {
-  const { turns: before, state } = await trace(nineTurns.slice(0, 6));
+  const { turns: before, state } = await trace(nineTurns.slice(0, 6), nine.slice(0, 6));
   const { turns } = await trace(
     ['inspect the bell', 'What does that writing say?', 'ring the bell again', 'board the tram'],
+    [bell, box, ring, boardTram].map((step) => operations(step)),
     state,
   );
   const [cue, discovery, arrived, won] = turns;
@@ -210,7 +233,9 @@ test('the incidental lettering cue is not offered again on inspection after read
     'inspect the bell',
     'ring again',
     'board',
-  ]);
+  ], [
+    take, null, pay, ring, bell, bell, box, null, null, bell, ring, boardTram,
+  ].map((step) => step ? operations(step) : {}));
   const [, , , , firstCue, secondInspection, discovery, waited, returned, afterReturn, arrived, won] = turns;
   assert.match(firstCue.reply, lettering);
   assert.doesNotMatch(secondInspection.reply, /\b(?:glint\w*|catches? (?:the light|your eye))\b/i);

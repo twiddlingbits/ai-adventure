@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { callable } from "../backend/ai/callable.ts";
-import { initialState, play, scriptedGM, resolveProposal } from "../engine/index.ts";
+import { initialState, play } from "../engine/index.ts";
+import { action as step, operations } from "../engine/tests/operations.ts";
 import { fresh, advance, rewind } from "../backend/run.ts";
 import { testAdventure as tram } from "../backend/test-adventure.ts";
 import starter from "../authoring/templates/starter.json" with { type: "json" };
@@ -167,7 +168,7 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   const a = twoFoods();
   a.objects.find((o) => o.id === "meat").aliases.push("cancel");
   const start = fresh(a, "Traveler");
-  start.state = (await play(a, start.state, "take ration", scriptedGM)).state;
+  start.state = (await play(a, start.state, "take ration", operations(step("take", "ration")))).state;
   const items = ["meat", "ration"].map((item) => ({ verb: "feed", target: "dog", item }));
   const f = fixture(action("take", "meat"), control("clarify", items));
   const text = "Take meat and feed the dog";
@@ -176,17 +177,17 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   assert.equal(implicit.state.pending.length, 2);
   const stale = structuredClone(asked.state);
   stale.positions.meat = { kind: "inside", container: "dog" };
-  const rejected = await play(a, stale, "1", scriptedGM);
+  const rejected = await play(a, stale, "1", {});
   assert.deepEqual(rejected.state.pending, []);
   assert.deepEqual(rejected.state.positions, stale.positions);
   assert.match(asked.history[0].reply, /dried meat.*healing ration/i);
   const no = fixture(action("drink", "meat"), "The ration is still in your hand.");
   const declined = advance(a, asked, { text: "chew" }, await no.run(a, asked.state, "chew"));
-  const second = advance(a, declined, { text: "2" }, await play(a, declined.state, "2", scriptedGM));
+  const second = advance(a, declined, { text: "2" }, await play(a, declined.state, "2", {}));
   assert.equal(second.state.positions.ration.kind, "inside");
   assert.deepEqual(rewind(a, second, { action: "undo" }).state, start.state);
   for (const choice of ["ration", "2"]) {
-    const chosen = advance(a, asked, { text: choice }, await play(a, asked.state, choice, scriptedGM));
+    const chosen = advance(a, asked, { text: choice }, await play(a, asked.state, choice, {}));
     assert.equal(chosen.state.positions.ration.kind, "inside");
     assert.deepEqual(rewind(a, chosen, { action: "undo" }).state, start.state);
   }
@@ -301,7 +302,7 @@ test("opening refreshes targets. A failed second operation preserves only the op
   assert.equal(result(f.requests[2]).briefing.carrying, "Ruby");
   assert.doesNotMatch(result(f.requests[2]).briefing.currentLocationFacts, /ruby/i);
   const run = enter(a, start, joined, turn);
-  const win = await play(a, run.state, "west", scriptedGM);
+  const win = await play(a, run.state, "west", {});
   assert.ok(win.state.won);
   assert.equal(win.state.positions.ruby.kind, "held");
   const back = undo(a, enter(a, run, "west", win));
@@ -316,9 +317,22 @@ test("opening refreshes targets. A failed second operation preserves only the op
     assert.deepEqual(failed.stats(), [2, 1]);
     assert.deepEqual(undo(a, enter(a, start, joined, partial)).state, start.state);
   }
-  for (const path of ["direct", "empty_visit", "closed_guess", "close_and_reopen"]) {
+  const takeRuby = operations(step("take", "ruby"));
+  const openChest = operations(step("open", "chest"));
+  const closeChest = operations(step("close", "chest"));
+  const direct = [openChest, takeRuby, {}];
+  for (const [path, replies] of Object.entries({
+    direct,
+    empty_visit: [{}, {}, ...direct],
+    closed_guess: [fixture("No ruby is visible here.").gm, ...direct],
+    close_and_reopen: [openChest, closeChest, ...direct],
+  })) {
     let state = initialState(a);
-    for (const command of shedPaths[path]) state = (await play(a, state, command, scriptedGM)).state;
+    assert.equal(replies.length, shedPaths[path].length);
+    for (const [i, command] of shedPaths[path].entries()) {
+      state = (await play(a, state, command, replies[i])).state;
+      if (path === "closed_guess" && i === 0) assert.deepEqual(state, initialState(a));
+    }
     assert.deepEqual(state.positions, win.state.positions);
     assert.ok(state.won, path);
   }
@@ -334,12 +348,12 @@ test("a choice after opening survives a bookmark, cancellation and undo", async 
   const ask = enter(a, start, joined, turn);
   const bookmark = { saveName: "Which one?" };
   const saved = save(a, ask, { action: "save", ...bookmark });
-  const cancelled = await play(a, ask.state, "cancel", scriptedGM);
+  const cancelled = await play(a, ask.state, "cancel", {});
   assert.ok(cancelled.state.switches.chest);
   assert.deepEqual(cancelled.state.positions, start.state.positions);
   const resumed = rewind(a, enter(a, saved, "cancel", cancelled), { action: "restore", ...bookmark });
   assert.deepEqual(resumed.state, ask.state);
-  const picked = await play(a, resumed.state, "2", scriptedGM);
+  const picked = await play(a, resumed.state, "2", {});
   assert.equal(picked.state.positions.square.kind, "held");
   assert.equal(picked.state.positions.ruby.kind, "inside");
   assert.deepEqual(undo(a, enter(a, resumed, "2", picked)).state, start.state);
@@ -354,12 +368,12 @@ test("first-use warning stops the pickup, survives replay and re-arms on undo", 
   assert.equal(turn.state.positions.ruby.kind, "inside");
   assert.equal(turn.reply.match(/alarm bell/gi)?.length, 1);
   const open = enter(a, start, joined, turn);
-  const take = await play(a, open.state, "take ruby", scriptedGM);
+  const take = await play(a, open.state, "take ruby", operations(step("take", "ruby")));
   const back = undo(a, enter(a, open, "take ruby", take));
   assert.deepEqual(back.state, open.state);
   assert.deepEqual(undo(a, back).state, start.state);
-  const shut = await play(a, back.state, "close chest", scriptedGM);
-  assert.doesNotMatch((await play(a, shut.state, "open chest", scriptedGM)).reply, /alarm/i);
+  const shut = await play(a, back.state, "close chest", operations(step("close", "chest")));
+  assert.doesNotMatch((await play(a, shut.state, "open chest", operations(step("open", "chest")))).reply, /alarm/i);
 });
 test("a visible obstacle without a route blocks the first step, including a forced follow-up", async () => {
   for (const first of [action("move", "gate"), action("move")]) {
@@ -382,14 +396,16 @@ test("a visible obstacle without a route blocks the first step, including a forc
   await assert.rejects(fixture(action("move", "gate", { extra: "secret" })).run());
 });
 
-test("an unreached choice cannot duplicate a blocked result", () => {
-  const turn = resolveProposal(starter, initialState(starter), { kind: "sequence", steps: [
-    { text: "go", action: { kind: "action", verb: "move" } },
-    { text: "take it", choice: { kind: "clarify", options: [
-      { kind: "action", verb: "take", target: "kite" }, { kind: "action", verb: "open", target: "gate" },
-    ] } },
-  ] });
-  assert.equal(turn.reply, "There is no visible exit that way.");
+test("an unreached choice cannot duplicate a blocked result", async () => {
+  const choose = control("clarify", [
+    { verb: "take", target: "kite" },
+    { verb: "open", target: "gate" },
+  ]);
+  const f = fixture(action("move"), choose);
+  const turn = await f.run(starter, initialState(starter), "Go then take it");
+  assert.equal(result(f.requests[1]).stop, "blocked");
+  assert.equal(f.requests[1].tools, undefined);
+  assert.equal(turn.reply.match(/There is no visible exit that way\./g)?.length, 1);
   assert.deepEqual(turn.state.pending, []);
 });
 
@@ -454,7 +470,7 @@ test("a fresh scene reveals the gate's exit. Exact provider parts survive and on
   assert.deepEqual(rewind(starter, updated, { action: "undo" }).state, start.state);
 });
 test("reads have no effect on focus, evidence, costs or undo. Examination needs a ruling and exact inscription", async () => {
-  const s = (await play(tram, initialState(tram), "east", scriptedGM)).state;
+  const s = (await play(tram, initialState(tram), "east", {})).state;
   const f = fixture(read("scene", "box"), "A brass slot.");
   assert.deepEqual((await f.run(tram, s, "What can I see?")).state, s);
   assert.doesNotMatch(JSON.stringify(f.requests), /One fare\. Two rings/);
@@ -535,13 +551,10 @@ test("blocked attempts, darkness, loss and interrupting warnings stop writes, ad
         : id === "defeat"
           ? action("move", "east")
           : id === "darkness"
-            ? await scriptedGM.interpret({
-                text: "turn off lamp",
-                briefing: (await import("../engine/index.ts")).briefing(c.adventure, c.state),
-              })
+            ? action("extinguish", "lamp")
             : action("take", "flask");
     const f = fixture(
-      id === "darkness" ? action(first.verb, first.target) : first,
+      first,
       action("move", "east"),
       "On the ledge.",
     );
@@ -560,7 +573,7 @@ test("blocked attempts, darkness, loss and interrupting warnings stop writes, ad
 test("hints, cancellation, repeated reads, stops and retry policy are bounded", async () => {
   const state = initialState(tram);
   const h = fixture(control("hint"));
-  assert.deepEqual(await h.run(tram, state, "nudge"), await play(tram, state, "hint", scriptedGM));
+  assert.deepEqual(await h.run(tram, state, "nudge"), await play(tram, state, "hint", {}));
   assert.deepEqual(h.stats(), [1, 0]);
   await assert.rejects(fixture(read(), read()).run());
   const retry = fixture(new TurnError("model_timeout"), open, "The gate opens.");

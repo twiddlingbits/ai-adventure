@@ -12,7 +12,9 @@ import { localDatabase } from "../scripts/local-database.mjs";
 import { bridge } from "../engine/tests/bridge.ts";
 import { ravine } from "../engine/tests/ravine.ts";
 import { flashlight, chest } from "../engine/tests/lighting.ts";
-import { initialState, scriptedGM } from "../engine/index.ts";
+import { initialState } from "../engine/index.ts";
+import { action, operations } from "../engine/tests/operations.ts";
+import { take, drop, pay, choice, ring, twice, boardTram } from "./tram-turns.mjs";
 import { callable } from "../backend/ai/callable.ts";
 import starter from "../authoring/templates/starter.json" with { type: "json" };
 import routes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
@@ -22,17 +24,58 @@ const tram = "the-last-tram",
 const origin = "https://test.example";
 const catalog = { action: "catalog" };
 
-function client(options = {}) {
+const look = action("look");
+const sit = action("sit", "bench");
+const readBox = action("examine", "box");
+const east = action("move", "east");
+const west = action("move", "west");
+const seatOrRoom = async ({ briefing }) => briefing.posture ?? briefing.scene.location;
+const takeLamp = action("take", "lamp");
+const light = action("light", "lamp");
+const shout = action("call", "drip");
+const wait = action("wait");
+const backlight = action("backlight", "notebook");
+const pull = action("pull", "lever");
+const up = action("move", "up");
+const tap = action("perform", "slab");
+const wrongBeat = action("perform", "slab", { beats: ["long"] });
+const rhythm = action("perform", "slab", { beats: ["short", "short", "long"] });
+const takeFlask = action("take", "flask");
+const pour = action("pour", "flask");
+const toss = action("toss", "ravine", { item: "token" });
+const sign = action("sign", "register");
+const takeCricket = action("take", "cricket");
+const takeStone = action("take", "stone");
+const openChest = action("open", "chest");
+const roost = [["take lamp", takeLamp], ["light lamp", light], ["east"], ["east"], ["wait", wait]];
+const vaultPath = [...roost, ["east"]];
+
+const routeActions = {
+  echo: [takeLamp, light, null, shout, null, wait, null, rhythm, takeStone, pull, up, sign],
+  notebook: [takeLamp, light, backlight, null, null, wait, null, rhythm, takeStone, null, wait, null, null, sign],
+  treasures: [
+    takeLamp, light, action("take", "notebook"), backlight, null, action("take", "pebbles"),
+    null, action("toss", "pool-mouth"), action("move", "south"), action("wrap", "cricket"), takeCricket,
+    null, null, rhythm, takeStone, pull, up, sign,
+  ],
+};
+
+function pathFor(route) {
+  const actions = routeActions[route];
+  assert.equal(actions.length, routes[route].length);
+  return routes[route].map((text, i) => actions[i] ? [text, actions[i]] : [text]);
+}
+
+function client({ master, observe, ...options } = {}) {
   let cookie = "";
   let game;
-  const handle = gameHandler({
+  const settings = {
     origin,
     mode: "local",
     store: memoryStore(),
     adventures: privateStories,
-    master: () => scriptedGM,
     ...options,
-  });
+  };
   const request = (text = "", action = "submit") => ({
     runId: game.runId,
     revision: game.revision,
@@ -40,7 +83,25 @@ function client(options = {}) {
     action,
     text,
   });
-  async function send(body, status = 200) {
+  // Keep model replies outside the HTTP request, even on retries and overlapping turns.
+  const order = (text, ...steps) => ({ ...request(text), steps });
+  async function send({ steps = [], ...body }, status = 200) {
+    const handle = gameHandler({
+      ...settings,
+      master: (reserve, history, diagnose) => {
+        const gm = typeof steps[0] === "function"
+          ? { converse: steps[0] }
+          : steps.length ? operations(...steps) : {};
+        if (master) return master(reserve, history, diagnose, gm);
+        if (!observe || !gm.converse) return gm;
+        return {
+          async converse(input, perform) {
+            await observe(input, history);
+            return gm.converse(input, perform);
+          },
+        };
+      },
+    });
     const response = await handle(
       new Request(origin + "/api/game", {
         method: "POST",
@@ -60,9 +121,10 @@ function client(options = {}) {
   }
   return {
     request,
+    order,
     send,
     start: (storyId, playerName) => send({ action: "start", storyId, playerName }),
-    move: (text) => send(request(text)),
+    move: (...turn) => send(order(...turn)),
     control: (action) => send(request("", action)),
     get cookie() {
       return cookie;
@@ -137,7 +199,7 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
     mode: "live",
     invitation: "test",
     maxCalls: 10,
-    master: (reserve, history) =>
+    master: (reserve, history, _diagnose, gm) =>
       useCallable
         ? callable({
             reserve,
@@ -153,11 +215,13 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
               });
             },
           })
-        : scriptedGM,
+        : gm,
   });
   await game.send({ action: "start", storyId: adventure.id, invite: "test" });
-  for (const step of ["take meat", "feed the dog", "north"]) await game.move(step);
-  const before = await game.move("examine potion");
+  await game.move("take meat", action("take", "meat"));
+  await game.move("feed the dog", action("feed", "dog", { item: "meat" }));
+  await game.move("north");
+  const before = await game.move("examine potion", action("examine", "potion"));
   useCallable = true;
 
   const command = game.request("Down the strength potion");
@@ -185,29 +249,29 @@ test("only authored transfers can lose a fare, defeat the player or leave a viab
     const story = ravine(variant);
     const a = client({ adventures: [story] });
     await a.start(story.id);
-    await a.move("take token");
+    await a.move("take token", take);
     await a.move("east");
-    const before = await a.move("read box");
-    const request = a.request("Throw the token over the railing into the ravine.");
+    const before = await a.move("read box", readBox);
+    const request = a.order("Throw the token over the railing into the ravine.", toss);
     const after = await a.send(request);
     assert.deepEqual(after.scene.inventory, [], after.transcript.at(-1).reply);
     assert.equal(!!after.scene.lost, variant === "fatal");
     assert.deepEqual(await a.send(request), after);
     if (variant === "ledge") {
       assert.match((await a.move("down")).scene.description, /brass token/i);
-      await a.move("take token");
+      await a.move("take token", take);
       await a.move("up");
-      assert.ok((await a.move("pay then ring twice and board")).scene.won);
+      assert.ok((await a.move("pay then ring twice and board", pay, twice, boardTram)).scene.won);
       continue;
     }
     if (variant === "alternate") {
       assert.match(after.scene.objective, /footpath/);
-      assert.ok((await a.move("walk home")).scene.won);
+      assert.ok((await a.move("walk home", action("walk", "ravine"))).scene.won);
       continue;
     }
     assert.match(after.scene.description, /only fare/);
     assert.deepEqual((await a.control("undo")).scene, before.scene);
-    await a.move("throw the token into the ravine");
+    await a.move("throw the token into the ravine", toss);
     const restored = await a.control("restore");
     assert.deepEqual(restored.transcript, before.transcript);
     assert.deepEqual(restored.scene, before.scene);
@@ -222,7 +286,7 @@ test("a story can change covers without changing the game or accepting external 
   const entry = async () => (await player.send(catalog)).stories.find((s) => s.id === cave);
   assert.equal((await entry()).theme, "lantern");
   assert.equal((await player.start(cave)).theme, "lantern");
-  const lamp = await player.move("take lamp");
+  const lamp = await player.move("take lamp", takeLamp);
   story.theme = "railway";
   assert.equal((await entry()).theme, "railway");
   assert.deepEqual(await player.send({ action: "start", storyId: cave, theme: "lantern" }), {
@@ -248,10 +312,10 @@ test("guest isolation, per-story versions, rolling expiry and no hidden catalog 
   await a.send({ action: "start", storyId: "../unlisted" }, 404);
   await a.send({ action: "start", storyId: cave, playerName: "x".repeat(33) }, 400);
   await a.start(cave, "Pip");
-  const lamp = await a.move("take lamp");
-  const guessed = a.request("look");
+  const lamp = await a.move("take lamp", takeLamp);
+  const guessed = a.order("look", look);
   await a.start(tram, "Rue");
-  const seated = await a.move("sit on bench");
+  const seated = await a.move("sit on bench", sit);
   assert.deepEqual(await a.start(cave), lamp);
   const books = await a.send(catalog);
   assert.equal(books.stories.find((s) => s.id === tram).saved.playerName, "Rue");
@@ -273,7 +337,7 @@ test("guest isolation, per-story versions, rolling expiry and no hidden catalog 
   time += 100;
   assert.ok((await a.send(catalog)).stories.some((s) => s.saved));
   time += SESSION_TTL_MS;
-  await a.send(a.request("look"), 401);
+  await a.send(a.order("look", look), 401);
   assert.ok((await a.send(catalog)).stories.every((s) => !s.saved));
 });
 
@@ -289,19 +353,19 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   const adventures = [...privateStories, flashlight, chest];
   const a = client({ store: db.store, adventures });
   await a.start(flashlight.id);
-  await a.move("take flashlight");
-  await a.move("take battery");
-  const inserted = await a.move("insert battery into flashlight");
+  await a.move("take flashlight", action("take", "flashlight"));
+  await a.move("take battery", action("take", "battery"));
+  const inserted = await a.move("insert battery into flashlight", action("insert", "flashlight", { item: "battery" }));
   assert.deepEqual(inserted.scene.inventory, ["Flashlight"]);
   assert.doesNotMatch(inserted.scene.description, /latch/);
   await a.start(cave);
   let lifted;
-  for (const text of routes.echo.slice(0, -2)) lifted = await a.move(text);
+  for (const step of pathFor("echo").slice(0, -2)) lifted = await a.move(...step);
   assert.match(lifted.scene.exits.join(" "), /up|shaft/i);
   await a.start(tram);
-  await a.move("sit on bench");
+  await a.move("sit on bench", sit);
   await a.send({ ...a.request("", "save"), saveName: "Waiting" });
-  const prompt = await a.move("take token or go east");
+  const prompt = await a.move("take token or go east", { kind: "clarify", options: [take, east] });
   assert.match(prompt.transcript.at(-1).reply, /1\./);
   const cookie = a.cookie;
   await db.close();
@@ -316,11 +380,10 @@ test("reopening a migrated disk database restores both games, the two-sided shor
     import { localDatabase } from "./scripts/local-database.mjs";
     import { gameHandler } from "./backend/game.ts";
     import { privateStories } from "./backend/private-stories.ts";
-    import { scriptedGM } from "./engine/index.ts";
     const db = await localDatabase(process.argv[1]);
     try {
       const origin = "https://test.example";
-      const handle = gameHandler({ origin, mode: "local", store: db.store, adventures: privateStories, master: () => scriptedGM });
+      const handle = gameHandler({ origin, mode: "local", store: db.store, adventures: privateStories, master: () => ({}) });
       const result = await handle(new Request(origin + "/api/game", {
         method: "POST", headers: {origin, cookie: process.argv[2], "content-type": "application/json"},
         body: JSON.stringify({action: "start", storyId: process.argv[3]}),
@@ -342,51 +405,46 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   b.cookie = cookie;
   assert.deepEqual(await b.start(flashlight.id), inserted);
   assert.deepEqual((await b.control("undo")).scene.inventory, ["Flashlight", "Battery"]);
-  await b.move("insert battery");
-  assert.match((await b.move("turn on flashlight")).scene.description, /latch/);
-  await b.move("where am I?");
+  await b.move("insert battery", action("insert", "flashlight", { item: "battery" }));
+  assert.match((await b.move("turn on flashlight", action("on", "flashlight"))).scene.description, /latch/);
+  await b.move("where am I?", seatOrRoom);
   assert.deepEqual((await b.control("undo")).scene, inserted.scene);
-  await b.move("turn on flashlight");
-  assert.doesNotMatch((await b.move("remove battery")).scene.description, /latch/);
+  await b.move("turn on flashlight", action("on", "flashlight"));
+  assert.doesNotMatch((await b.move("remove battery", action("remove", "flashlight"))).scene.description, /latch/);
   assert.match((await b.start(chest.id)).scene.description, /latch/);
-  const dark = await b.move("close chest");
+  const dark = await b.move("close chest", action("close", "chest"));
   assert.doesNotMatch(dark.scene.description, /latch/);
-  assert.match((await b.move("light lamp")).scene.description, /latch/);
+  assert.match((await b.move("light lamp", light)).scene.description, /latch/);
   assert.deepEqual((await b.control("undo")).scene, dark.scene);
   assert.deepEqual(await b.start(tram), prompt);
   assert.equal(prompt.saves[0].name, "Waiting");
   assert.deepEqual((await b.move("1")).scene.inventory, ["Brass token"]);
   const seated = await b.control("undo");
   assert.equal(seated.transcript.length, 1);
-  assert.match((await b.move("where am I?")).transcript.at(-1).reply, /sitting.*bench/i);
+  assert.match((await b.move("where am I?", seatOrRoom)).transcript.at(-1).reply, /sitting.*bench/i);
   assert.deepEqual(await b.start(cave), lifted);
   const closed = await b.control("undo");
   assert.doesNotMatch(closed.scene.exits.join(" "), /up|shaft/i);
-  await b.move("pull release");
-  const returned = await b.move("climb shaft");
+  await b.move("pull release", pull);
+  const returned = await b.move("climb shaft", up);
   assert.equal(returned.scene.location, "Survey hut");
   assert.equal(returned.scene.won, false);
   const back = await b.control("undo");
   assert.deepEqual(back.scene, lifted.scene);
   assert.deepEqual(back.transcript, lifted.transcript);
   assert.ok(back.canUndo && back.undoCount > 0);
-  assert.deepEqual((await b.move("climb shaft")).scene, returned.scene);
-  assert.equal((await b.move("sign register")).scene.won, true);
+  assert.deepEqual((await b.move("climb shaft", up)).scene, returned.scene);
+  assert.equal((await b.move("sign register", sign)).scene.won, true);
 });
 
 test("undo discards abandoned discoveries, model context and receipts without spending calls", async () => {
   const logs = [];
   const a = client({
-    master: (_reserve, history) => ({
-      async interpret(input) {
-        logs.push({ input, history });
-        return scriptedGM.interpret(input);
-      },
-    }),
+    observe: (input, history) => logs.push({ input, history }),
   });
   await a.start(tram, "Sam");
-  for (const text of ["take token", "east", "pay", "ring"]) await a.move(text);
-  const inspect = a.request("examine bell");
+  for (const step of [["take token", take], ["east"], ["pay", pay], ["ring", ring]]) await a.move(...step);
+  const inspect = a.order("examine bell", action("examine", "bell"));
   assert.match((await a.send(inspect)).transcript.at(-1).reply, /glint/);
   const undo = a.request("", "undo");
   const rewind = await a.send(undo);
@@ -395,11 +453,11 @@ test("undo discards abandoned discoveries, model context and receipts without sp
   assert.deepEqual(await a.send(undo), rewind);
   await a.send(inspect, 409);
   assert.equal(logs.length, 4);
-  assert.match((await a.move("examine bell")).transcript.at(-1).reply, /glint/);
-  await a.move("read the box");
-  await a.move("where am I?");
+  assert.match((await a.move("examine bell", action("examine", "bell"))).transcript.at(-1).reply, /glint/);
+  await a.move("read the box", readBox);
+  await a.move("where am I?", seatOrRoom);
   await a.control("undo");
-  await a.move("look");
+  await a.move("look", look);
   assert.equal(logs.at(-1).input.briefing.playerName, "Sam");
   assert.doesNotMatch(JSON.stringify(logs.at(-1)), /One fare\. Two rings\.|read the box/);
   assert.equal((await a.control("undo")).transcript.length, 4);
@@ -408,26 +466,24 @@ test("undo discards abandoned discoveries, model context and receipts without sp
 test("late model replies cannot overwrite undo or a reclaimed reservation", async () => {
   for (const action of ["undo", "reclaim"]) {
     let time = 1;
+    let calls = 0;
     const entered = Promise.withResolvers(),
       gate = Promise.withResolvers();
     const a = client({
       now: () => time,
-      master: () => ({
-        async interpret(input) {
-          if (input.text === "go east") {
-            entered.resolve();
-            await gate.promise;
-          }
-          return scriptedGM.interpret(input);
-        },
-      }),
+      async observe() {
+        if (++calls === 2) {
+          entered.resolve();
+          await gate.promise;
+        }
+      },
     });
     await a.start(tram);
-    await a.move("take token");
-    const early = a.send(a.request("go east"), 409);
+    await a.move("take token", take);
+    const early = a.send(a.order("go east", east), 409);
     await entered.promise;
     time += action === "reclaim" ? 36_000 : 0;
-    const expected = action === "reclaim" ? await a.move("drop token") : await a.control("undo");
+    const expected = action === "reclaim" ? await a.move("drop token", drop) : await a.control("undo");
     gate.resolve();
     await early;
     assert.deepEqual(await a.start(tram), expected);
@@ -437,24 +493,24 @@ test("late model replies cannot overwrite undo or a reclaimed reservation", asyn
 test("a retry after the visible window rolls still returns the exact original transcript", async () => {
   const a = client();
   await a.start(tram);
-  for (let i = 0; i < 79; i++) await a.move("look");
-  const take = a.request("take token");
-  const original = await a.send(take);
-  for (let i = 0; i < 79; i++) await a.move("look");
-  assert.deepEqual(await a.send(take), original);
+  for (let i = 0; i < 79; i++) await a.move("look", look);
+  const takeRequest = a.order("take token", take);
+  const original = await a.send(takeRequest);
+  for (let i = 0; i < 79; i++) await a.move("look", look);
+  assert.deepEqual(await a.send(takeRequest), original);
   const active = await a.start(tram);
   assert.equal(active.revision, 159);
-  await a.move("look");
-  await a.send(take, 409);
+  await a.move("look", look);
+  await a.send(takeRequest, 409);
 });
 
 test("bookmarks preserve a branch across restart, isolate guests and never spend model calls", async () => {
   let calls = 0;
   const store = memoryStore();
-  const a = client({ store, master: () => { calls++; return scriptedGM; } });
+  const a = client({ store, master: (_reserve, _history, _diagnose, gm) => { calls++; return gm; } });
   const b = client({ store });
   await a.start(tram, "Rose");
-  const first = await a.move("take token");
+  const first = await a.move("take token", take);
   const save = { ...a.request("", "save"), saveName: " Fare " };
   const saved = await a.send(save);
   assert.deepEqual(saved.saves, [{ name: "Fare", location: first.scene.location, turn: 1 }]);
@@ -498,7 +554,7 @@ test("an old save after restart keeps its transcript window and the last 20 undo
   const a = client();
   await a.start(tram);
   for (let i = 0; i < 82; i++) await a.move("inv");
-  const long = await a.move("take token");
+  const long = await a.move("take token", take);
   await a.send({ ...a.request("", "save"), saveName: "Long" });
   await a.control("restart");
   const restored = await a.send({ ...a.request("", "restore"), saveName: "Long" });
@@ -518,22 +574,23 @@ test("an old save after restart keeps its transcript window and the last 20 undo
 test("a named checkpoint mid-order restores the clarification and its original undo boundary", async () => {
   const a = client();
   await a.start(tram);
-  await a.move("take token");
+  await a.move("take token", take);
   const platform = await a.move("east");
-  await a.move("pay and examine");
+  await a.move("pay and examine", pay, action("examine"));
   await a.send({ ...a.request("", "save"), saveName: "Which" });
   await a.control("restart");
   for (const cancel of [false, true]) {
     const pending = await a.send({ ...a.request("", "restore"), saveName: "Which" });
     assert.equal(pending.undoCount, 1);
-    if (cancel) await a.move("cancel");
+    // An unanswered detail has no numbered choices to cancel. Acknowledge it without a write.
+    if (cancel) await a.move("cancel", async () => "All right.");
     const original = await a.control("undo");
     assert.deepEqual(original.scene, platform.scene);
     assert.equal(original.undoCount, 0);
   }
   await a.send({ ...a.request("", "restore"), saveName: "Which" });
   await a.move("journal");
-  await a.move("read box");
+  await a.move("read box", readBox);
   const before = await a.control("undo");
   assert.deepEqual(before.scene, platform.scene);
   assert.deepEqual(before.transcript, platform.transcript);
@@ -543,32 +600,27 @@ test("a named checkpoint mid-order restores the clarification and its original u
 test("long sessions roll forward and can still win or recover a distant undo point", async () => {
   const a = client();
   await a.start(tram);
-  await a.move("take token");
-  for (let i = 0; i < 83; i++) await a.move("look");
+  await a.move("take token", take);
+  for (let i = 0; i < 83; i++) await a.move("look", look);
   const long = await a.start(tram);
   assert.equal(long.offset, 4);
   assert.equal(long.transcript.length, 80);
   assert.equal((await a.control("undo")).transcript.length, 0);
-  for (const cmd of ["take token", "east", "pay", "ring twice"]) await a.move(cmd);
-  assert.equal((await a.move("board")).scene.won, true);
+  for (const step of [["take token", take], ["east"], ["pay", pay], ["ring twice", twice]]) await a.move(...step);
+  assert.equal((await a.move("board", boardTram)).scene.won, true);
 });
 
 test("hints and acquired knowledge survive resume and rewind with the command that earned them", async () => {
   const calls = [];
   const a = client({
-    master: (_reserve, history) => ({
-      async interpret(input) {
-        calls.push({ input, history });
-        return scriptedGM.interpret(input);
-      },
-    }),
+    observe: (input, history) => calls.push({ input, history }),
   });
   const before = await a.start(cave);
   const hint = (id) => privateStories.find((s) => s.id === cave).hints.find((h) => h.id === id);
   const lines = (result) => result.transcript.at(-1).reply;
   const unseen = hint("apply-pattern");
   assert.ok(!JSON.stringify(before).includes(unseen.solution));
-  for (const command of ["take lamp", "light lamp", "east", "east", "wait", "east"]) await a.move(command);
+  for (const step of vaultPath) await a.move(...step);
   const nudge = a.request("hint?");
   const first = await a.send(nudge);
   assert.ok(lines(first).includes(hint("find-pattern").nudge));
@@ -588,7 +640,7 @@ test("hints and acquired knowledge survive resume and rewind with the command th
   assert.deepEqual((await a.control("undo")).scene.location, "Stonewing roost");
   assert.ok(!lines(await a.move("journal")).includes(hint("find-pattern").nudge));
   await a.send(nudge, 409);
-  for (const step of ["west", "shout", "east", "wait"]) await a.move(step);
+  for (const step of [["west"], ["shout", shout], ["east"], ["wait", wait]]) await a.move(...step);
   assert.match(lines(await a.move("journal")), /two short notes/);
   await a.move("east");
   assert.ok(lines(await a.move("hint")).includes(unseen.nudge));
@@ -602,7 +654,7 @@ test("hints and acquired knowledge survive resume and rewind with the command th
   assert.ok(lines(await a.move("journal")).includes(unseen.solution));
   assert.equal(calls.length, 5);
   await a.control("undo");
-  await a.move("look");
+  await a.move("look", look);
   assert.ok(!JSON.stringify(calls.at(-1)).includes(unseen.solution));
   const restarted = await a.control("restart");
   assert.equal(restarted.transcript.length, 0);
@@ -612,8 +664,9 @@ test("hints and acquired knowledge survive resume and rewind with the command th
 test("advice during a clarification preserves the choice and does not leak across its undo", async () => {
   const a = client();
   await a.start(tram);
-  for (const command of ["get token", "east"]) await a.move(command);
-  const original = await a.move("pay or board");
+  await a.move("get token", take);
+  await a.move("east");
+  const original = await a.move("pay or board", choice);
   assert.match(original.transcript.at(-1).reply, /1\. pay/);
   for (const command of ["hint", "hint", "hint cancel", "journal"]) await a.move(command);
   const paid = await a.move("first");
@@ -627,25 +680,27 @@ test("advice during a clarification preserves the choice and does not leak acros
 test("a lost reply cannot advance advice twice or count the same unsuccessful attempt again", async () => {
   const a = client();
   await a.start(cave);
-  for (const command of ["take lamp", "light lamp", "east", "east", "wait", "east"]) await a.move(command);
-  const request = a.request("sing one long note");
+  for (const step of vaultPath) await a.move(...step);
+  const request = a.order("sing one long note", wrongBeat);
   const first = await a.send(request);
   assert.deepEqual(await a.send(request), first);
-  const last = async (text) => (await a.move(text)).transcript.at(-1).reply;
-  assert.doesNotMatch(await last("sing one long note"), /hint/i);
-  assert.doesNotMatch(await last("tap a rhythm"), /hint/i);
-  assert.match(await last("sing one long note"), /hint/i);
-  assert.doesNotMatch(await last("sing one long note"), /hint/i);
-  const won = await a.move("tap short short long");
+  const last = async (...step) => (await a.move(...step)).transcript.at(-1).reply;
+  assert.doesNotMatch(await last("sing one long note", wrongBeat), /hint/i);
+  assert.doesNotMatch(await last("tap a rhythm", tap), /hint/i);
+  assert.match(await last("sing one long note", wrongBeat), /hint/i);
+  assert.doesNotMatch(await last("sing one long note", wrongBeat), /hint/i);
+  const won = await a.move("tap short short long", rhythm);
   assert.match(won.transcript.at(-1).reply, /iron claws fold/i);
 });
 
 test("one order has one receipt, one rollback and a checkpoint before the entire victory", async () => {
   const a = client();
   await a.start(tram);
-  for (const input of ["take token", "east", "drop token"]) await a.move(input);
+  await a.move("take token", take);
+  await a.move("east");
+  await a.move("drop token", drop);
   const before = await a.start(tram);
-  const request = a.request("grab the token and put it in the slot");
+  const request = a.order("grab the token and put it in the slot", take, pay);
   const paid = await a.send(request);
   assert.equal(paid.revision, before.revision + 1);
   assert.equal(paid.transcript.length, before.transcript.length + 1);
@@ -656,8 +711,8 @@ test("one order has one receipt, one rollback and a checkpoint before the entire
   assert.deepEqual(back.scene, before.scene);
   assert.deepEqual(back.transcript, before.transcript);
   await a.send(request, 409);
-  const holding = await a.move("take token");
-  const won = await a.move("pay then ring twice and board");
+  const holding = await a.move("take token", take);
+  const won = await a.move("pay then ring twice and board", pay, twice, boardTram);
   assert.equal(won.scene.won, true);
   await a.start(cave);
   assert.deepEqual(await a.start(tram), won);
@@ -669,16 +724,16 @@ test("one order has one receipt, one rollback and a checkpoint before the entire
 test("a last-step failure preserves progress, but a first-step failure preserves the earlier undo", async () => {
   const a = client();
   await a.start(tram);
-  const waiting = await a.move("take token");
+  const waiting = await a.move("take token", take);
   const ready = await a.move("east");
-  const paid = await a.move("pay and board");
+  const paid = await a.move("pay and board", pay, boardTram);
   assert.equal(paid.scene.won, false);
   assert.deepEqual(paid.scene.inventory, []);
   assert.match(paid.transcript.at(-1).reply, /across the ravine/i);
   assert.deepEqual((await a.control("undo")).scene, ready.scene);
   await a.move("west");
   const platform = await a.move("east");
-  const blocked = await a.move("ring and pay");
+  const blocked = await a.move("ring and pay", ring, pay);
   assert.deepEqual(blocked.scene, platform.scene);
   assert.deepEqual((await a.control("undo")).scene, waiting.scene);
 });
@@ -686,17 +741,17 @@ test("a last-step failure preserves progress, but a first-step failure preserves
 test("discoveries made before travel or an interruption rewind as one command", async () => {
   const a = client();
   const start = await a.start(cave);
-  const lit = await a.move("take lamp and light it");
+  const lit = await a.move("take lamp and light it", takeLamp, light);
   assert.deepEqual(lit.scene.inventory, ["Brass lamp (lit, 16/16 fuel)"]);
   assert.deepEqual((await a.control("undo")).scene, start.scene);
-  await a.move("take lamp and light it");
-  const studied = await a.move("hold notebook up to the lamp then go east");
+  await a.move("take lamp and light it", takeLamp, light);
+  const studied = await a.move("hold notebook up to the lamp then go east", backlight, east);
   assert.equal(studied.scene.location, "Drip ledge");
   assert.match((await a.move("journal")).transcript.at(-1).reply, /pinpricks/);
   assert.deepEqual((await a.control("undo")).scene, lit.scene);
   assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /pinpricks/);
   const hut = await a.start(cave);
-  const paused = await a.move("go east and examine the waterfall");
+  const paused = await a.move("go east and examine the waterfall", east, action("examine"));
   assert.equal(paused.scene.location, "Drip ledge");
   assert.deepEqual((await a.control("undo")).transcript, hut.transcript);
 });
@@ -705,9 +760,10 @@ test("a choice during a move keeps the original undo through answering or cancel
   for (const answer of [undefined, "first", "cancel"]) {
     const a = client();
     await a.start(tram);
-    for (const input of ["take token", "east"]) await a.move(input);
-    const before = await a.move("drop token");
-    const asked = await a.move("take token and use it");
+    await a.move("take token", take);
+    await a.move("east");
+    const before = await a.move("drop token", drop);
+    const asked = await a.move("take token and use it", take, choice);
     assert.match(asked.transcript.at(-1).reply, /1\. pay/);
     assert.deepEqual(asked.scene.inventory, ["Brass token"]);
     assert.deepEqual(await a.start(tram), asked);
@@ -725,30 +781,30 @@ test("a choice during a move keeps the original undo through answering or cancel
 test("answering a missing detail shares the order's undo, a new instruction gets its own", async () => {
   const a = client();
   await a.start(cave);
-  for (const command of ["take lamp", "light lamp", "east", "east", "wait", "east"]) await a.move(command);
+  for (const step of vaultPath) await a.move(...step);
   const vault = await a.start(cave);
-  const asked = await a.move("pull lever and tap");
+  const asked = await a.move("pull lever and tap", pull, tap);
   assert.match(asked.scene.exits.join(" "), /shaft/i);
   assert.match(asked.transcript.at(-1).reply, /rhythm/);
   await a.move("journal");
-  const solved = await a.move("short short long");
+  const solved = await a.move("short short long", rhythm);
   assert.match(solved.transcript.at(-1).reply, /claws fold/i);
   const back = await a.control("undo");
   assert.deepEqual(back.transcript, vault.transcript);
   assert.deepEqual(back.scene, vault.scene);
 
   await a.start(tram);
-  await a.move("take token");
-  const platform = await a.move("go east and examine the bell");
+  await a.move("take token", take);
+  const platform = await a.move("go east and examine the bell", east, action("examine", "bell"));
   assert.equal(platform.scene.location, "Platform");
-  await a.move("read box");
+  await a.move("read box", readBox);
   assert.deepEqual((await a.control("undo")).transcript, platform.transcript);
-  const pending = await a.move("pay and examine");
+  const pending = await a.move("pay and examine", pay, action("examine"));
   assert.match(pending.transcript.at(-1).reply, /examine/i);
-  await a.move("read box");
+  await a.move("read box", readBox);
   assert.deepEqual((await a.control("undo")).transcript, platform.transcript);
-  const paid = await a.move("pay and examine");
-  await a.move("ring");
+  const paid = await a.move("pay and examine", pay, action("examine"));
+  await a.move("ring", ring);
   assert.deepEqual((await a.control("undo")).transcript, paid.transcript);
 });
 
@@ -764,25 +820,28 @@ function expedition(start) {
 test("a failed attempt costs oil and is undoable even if nothing else changed", async () => {
   const a = expedition(9);
   await a.start(cave);
-  await a.move("take lamp and light it");
+  await a.move("take lamp and light it", takeLamp, light);
   await a.move("east");
   await a.move("east");
-  await a.move("wait");
+  await a.move("wait", wait);
   const vault = await a.move("east");
   assert.match(vault.scene.inventory[0], /5\/16/);
-  const tap = a.request("tap one long note");
-  const wrong = await a.send(tap);
+  const tapRequest = a.order("tap one long note", wrongBeat);
+  const wrong = await a.send(tapRequest);
   assert.equal(wrong.revision, vault.revision + 1);
   assert.match(wrong.scene.inventory[0], /4\/16/);
   assert.equal(wrong.transcript.at(-1).reply.match(/Four units of oil left/g)?.length, 1);
-  assert.deepEqual(await a.send(tap), wrong);
-  for (const free of ["look", "examine the slab", "tap", "hint", "journal", "inv", "goals"])
-    assert.deepEqual((await a.move(free)).scene.inventory, wrong.scene.inventory);
+  assert.deepEqual(await a.send(tapRequest), wrong);
+  for (const free of [
+    ["look", look], ["examine the slab", action("examine", "slab")], ["tap", tap],
+    ["hint"], ["journal"], ["inv"], ["goals"],
+  ])
+    assert.deepEqual((await a.move(...free)).scene.inventory, wrong.scene.inventory);
   const back = await a.control("undo");
   assert.deepEqual(back.scene, vault.scene);
   assert.deepEqual(back.transcript, vault.transcript);
   for (const expected of [false, false, true]) {
-    const line = (await a.move("tap one long note")).transcript.at(-1).reply;
+    const line = (await a.move("tap one long note", wrongBeat)).transcript.at(-1).reply;
     assert.equal(/hint/i.test(line), expected);
   }
 });
@@ -795,9 +854,9 @@ test("the same flask order continues or pauses by author choice, with one receip
     supply.warnings.find((w) => w.at === 4).interrupt = interrupt;
     const a = client({ adventures });
     await a.start(cave);
-    await a.move("take lamp and light it");
+    await a.move("take lamp and light it", takeLamp, light);
     const before = await a.move("east");
-    const order = a.request("take the flask and head east");
+    const order = a.order("take the flask and head east", takeFlask, east);
     const result = await a.send(order);
     const reply = result.transcript.at(-1).reply;
     assert.equal(result.scene.location, interrupt ? "Drip ledge" : "Stonewing roost");
@@ -818,9 +877,9 @@ test("the same flask order continues or pauses by author choice, with one receip
 test("a discovery and advisory survive travel, a danger warning and undo", async () => {
   const a = expedition(6);
   await a.start(cave);
-  await a.move("take lamp and light it");
+  await a.move("take lamp and light it", takeLamp, light);
   const ledge = await a.move("east");
-  const heard = await a.move("shout and go east");
+  const heard = await a.move("shout and go east", shout, east);
   const line = heard.transcript.at(-1).reply;
   assert.equal(line.match(/two short notes and one long note/g)?.length, 1);
   assert.equal(line.match(/Four units of oil left/g)?.length, 1);
@@ -836,26 +895,26 @@ test("a discovery and advisory survive travel, a danger warning and undo", async
 test("darkness, a single flask and a hut refill survive replay and restore", async () => {
   const a = expedition(3);
   await a.start(cave);
-  await a.move("take lamp and light it");
+  await a.move("take lamp and light it", takeLamp, light);
   const safe = await a.move("east");
-  const darkness = await a.move("take flask and go east and wait");
+  const darkness = await a.move("take flask and go east and wait", takeFlask, east, wait);
   assert.match(darkness.transcript.at(-1).reply, /One unit of oil left.*wick is dry/i);
   assert.equal(darkness.scene.location, "Stonewing roost");
   assert.doesNotMatch(darkness.scene.exits.join(" "), /vault|east/i);
   assert.match(darkness.scene.description, /dark/i);
   assert.doesNotMatch(darkness.scene.description, /iron claws|release lever/i);
   assert.match(darkness.scene.inventory[0], /unlit, 0\/16/);
-  const pour = a.request("refill the lamp");
-  const fueled = await a.send(pour);
+  const pourRequest = a.order("refill the lamp", pour);
+  const fueled = await a.send(pourRequest);
   assert.match(fueled.scene.inventory[0], /unlit, 6\/16/);
   assert.match(fueled.scene.inventory[1], /empty/);
-  assert.deepEqual(await a.send(pour), fueled);
+  assert.deepEqual(await a.send(pourRequest), fueled);
   assert.deepEqual((await a.control("undo")).scene, darkness.scene);
-  await a.move("refill the lamp and relight it");
-  const home = await a.move("west then west");
+  await a.move("refill the lamp and relight it", pour, light);
+  const home = await a.move("west then west", west, west);
   assert.equal(home.scene.location, "Survey hut");
   assert.match(home.scene.inventory[0], /lit, 5\/16/);
-  const full = await a.move("refill the lamp");
+  const full = await a.move("refill the lamp", action("refill", "reservoir"));
   assert.match(full.scene.inventory[0], /lit, 16\/16/);
   assert.match(full.scene.inventory[1], /empty/);
   assert.deepEqual((await a.control("restore")).scene, safe.scene);
@@ -864,9 +923,9 @@ test("darkness, a single flask and a hut refill survive replay and restore", asy
 test("a loss freezes play until undo or the safe point before the first warning", async () => {
   const a = client();
   await a.start(cave);
-  await a.move("take lamp and light it");
+  await a.move("take lamp and light it", takeLamp, light);
   const safe = await a.move("east");
-  const rustle = await a.move("shout then east then west");
+  const rustle = await a.move("shout then east then west", shout, east, west);
   assert.match(rustle.transcript.at(-1).reply, /rustle/i);
   assert.equal(rustle.scene.location, "Stonewing roost");
   assert.ok(rustle.scene.exits.includes("South to the pool"));
@@ -874,14 +933,14 @@ test("a loss freezes play until undo or the safe point before the first warning"
   const alarm = await a.move("east");
   assert.match(alarm.transcript.at(-1).reply, /screech/i);
   assert.ok(!alarm.scene.lost);
-  const fatal = a.request("east then west");
+  const fatal = a.order("east then west", east, west);
   const dead = await a.send(fatal);
   assert.ok(dead.scene.lost && dead.canRestore && dead.canUndo);
   assert.deepEqual(dead.scene.exits, []);
   assert.equal(dead.scene.score, undefined);
   assert.deepEqual(await a.send(fatal), dead);
   assert.deepEqual(await a.start(cave), dead);
-  assert.deepEqual(await a.move("look"), dead);
+  assert.deepEqual(await a.move("look", look), dead);
   const back = await a.control("undo");
   assert.deepEqual(back.scene, alarm.scene);
   assert.deepEqual(back.transcript, alarm.transcript);
@@ -893,19 +952,19 @@ test("a loss freezes play until undo or the safe point before the first warning"
   assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /two short/);
   assert.deepEqual((await a.control("restore")).transcript, safe.transcript);
   assert.match((await a.move("east")).transcript.at(-1).reply, /rustle/i);
-  assert.equal((await a.move("wait then east")).scene.location, "Sunstone vault");
+  assert.equal((await a.move("wait then east", wait, east)).scene.location, "Sunstone vault");
 });
 
 test("crossing between two dangers in one order keeps the last genuinely safe snapshot", async () => {
   const a = client();
   await a.start(cave);
-  await a.move("take lamp and light it");
+  await a.move("take lamp and light it", takeLamp, light);
   const safe = await a.move("east");
   await a.move("east");
-  const pool = await a.move("whistle south and south");
+  const pool = await a.move("whistle south and south", action("whistle", "pool-mouth"), action("move", "south"));
   assert.equal(pool.scene.location, "Fossil pool");
   assert.match(pool.transcript.at(-1).reply, /rustle/i);
-  assert.match((await a.move("take cricket")).transcript.at(-1).reply, /screech/i);
+  assert.match((await a.move("take cricket", takeCricket)).transcript.at(-1).reply, /screech/i);
   assert.equal((await a.move("north")).scene.location, "Fossil pool");
   const recovered = await a.control("restore");
   assert.deepEqual(recovered.scene, safe.scene);
@@ -918,11 +977,11 @@ test("quest focus survives reopening without spending oil or displacing the main
   const start = await a.start(cave);
   assert.equal(start.scene.quest, undefined);
   assert.equal((await a.move("side quest")).scene.quest, undefined);
-  for (const step of ["take lamp", "light lamp", "east", "east", "wait"]) await a.move(step);
-  const pool = await a.move("south");
+  for (const step of roost) await a.move(...step);
+  const pool = await a.move("south", action("move", "south"));
   assert.match(pool.transcript.at(-1).reply, /side quest · active/i);
   assert.equal(pool.scene.quest.status, "active");
-  assert.equal((await a.move("abandon side quest?")).scene.quest.status, "active");
+  assert.equal((await a.move("abandon side quest?", async () => "Do you want to leave the quest?")).scene.quest.status, "active");
   assert.equal(pool.scene.objective, start.scene.objective);
   for (const [command, expected] of [
     ["back to main quest", "paused"],
@@ -945,17 +1004,17 @@ test("score counts delivered treasures once, including after undo, retries and e
   for (const route of ["echo", "notebook", "treasures"]) {
     const a = client();
     await a.start(cave);
-    const path = routes[route];
+    const path = pathFor(route);
     for (const step of path.slice(0, -1)) {
-      const view = await a.move(step);
+      const view = await a.move(...step);
       assert.equal(view.scene.score, undefined);
-      if (step === "take cricket") {
-        await a.move("drop cricket");
-        await a.move("take cricket");
+      if (step[1] === takeCricket) {
+        await a.move("drop cricket", action("drop", "cricket", { method: "drop", destination: "here" }));
+        await a.move("take cricket", takeCricket);
       }
     }
     const before = await a.start(cave);
-    const last = a.request(path.at(-1));
+    const last = a.order(...path.at(-1));
     const won = await a.send(last);
     assert.equal(won.scene.won, true, route);
     assert.equal(won.scene.score, route === "treasures" ? 15 : 10);
@@ -963,7 +1022,7 @@ test("score counts delivered treasures once, including after undo, retries and e
     assert.match(won.transcript.at(-1).reply, route === "treasures" ? /chirp/i : /surveyor/i);
     assert.deepEqual(await a.send(last), won);
     assert.deepEqual((await a.control("restore")).scene, before.scene);
-    assert.deepEqual((await a.move(path.at(-1))).scene, won.scene);
+    assert.deepEqual((await a.move(...path.at(-1))).scene, won.scene);
     assert.deepEqual((await a.control("undo")).scene, before.scene);
   }
 });
@@ -972,31 +1031,31 @@ test("a repeated alarm request returns the same receipt and undo rearms it", asy
   const story = customs("alarm");
   const a = client({ adventures: [story] });
   const initial = await a.start(story.id);
-  const command = a.request("open chest and take ruby");
+  const command = a.order("open chest and take ruby", openChest, action("take", "ruby"));
   const interrupted = await a.send(command);
   assert.deepEqual(await a.send(command), interrupted);
   assert.equal(interrupted.transcript.length, 1);
   assert.equal(interrupted.transcript[0].reply.match(/alarm bell/gi)?.length, 1);
   assert.deepEqual(interrupted.scene.inventory, []);
   assert.deepEqual((await a.control("undo")).scene, initial.scene);
-  assert.match((await a.move("open chest")).transcript.at(-1).reply, /alarm bell/i);
+  assert.match((await a.move("open chest", openChest)).transcript.at(-1).reply, /alarm bell/i);
 });
 
 test("only a witnessed drop on the active timeline enters recent model history", async () => {
   const history = [];
-  const a = client({ adventures: [starter], master: (_reserve, recent) => {
+  const a = client({ adventures: [starter], master: (_reserve, recent, _diagnose, gm) => {
     history.push(recent);
-    return scriptedGM;
+    return gm;
   } });
   await a.start(starter.id);
-  await a.move("slide the bolt");
-  await a.move("take kite");
-  const arrival = await a.move("drop kite and go south");
+  await a.move("slide the bolt", action("open", "gate"));
+  await a.move("take kite", action("take", "kite"));
+  const arrival = await a.move("drop kite and go south", action("drop", "kite", { method: "drop", destination: "here" }), action("move", "south"));
   assert.equal(arrival.scene.location, "Garden");
   assert.ok(!("drops" in arrival.transcript.at(-1)));
-  await a.move("look");
+  await a.move("look", look);
   assert.deepEqual(history.at(-1).at(-1).drops, [{ item: "Kite", location: "Dunes" }]);
   await a.control("undo");
-  await a.move("look");
+  await a.move("look", look);
   assert.ok(history.at(-1).every((entry) => !entry.drops));
 });

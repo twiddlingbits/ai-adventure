@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { testAdventure as story } from "../backend/test-adventure.ts";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
-import { briefing, initialState, play, scriptedGM } from "../engine/index.ts";
+import { briefing, initialState, play } from "../engine/index.ts";
+import { action, operations } from "../engine/tests/operations.ts";
+import { take, pay, twice } from "./tram-turns.mjs";
 import { callable } from "../backend/ai/callable.ts";
 import { shortcutNarration } from "../backend/ai/gemini.ts";
 import { interpretationBriefing, narrationBriefing, serializePrompt } from "../backend/ai/briefing.ts";
@@ -10,11 +12,35 @@ import { interpretationBriefing, narrationBriefing, serializePrompt } from "../b
 const inscription = "One fare. Two rings.";
 const platform = story.locations.find((r) => r.id === "platform").guidance;
 const ring = story.interactions.find((a) => a.id === "ring").guidance;
-const paid = ["take token", "east", "pay"];
-async function setup(inputs) {
-  let state = initialState(story);
-  for (const text of inputs) state = (await play(story, state, text, scriptedGM)).state;
+const paid = [take, "east", pay];
+const sit = action("sit", "bench");
+const light = action("light", "lamp");
+const litLamp = [action("take", "lamp"), light, "east"];
+const ledge = [action("take", "notebook"), ...litLamp];
+async function setup(inputs, adventure = story) {
+  let state = initialState(adventure);
+  for (const step of inputs) {
+    const turn = typeof step === "string"
+      ? await play(adventure, state, step, {})
+      : await play(adventure, state, step.verb, operations(step));
+    state = turn.state;
+  }
   return state;
+}
+
+// Only a resolved shortcut needs a separate narration request. Offer a real
+// choice first so all the usual visibility and selection checks run.
+async function ask(adventure, state, text, option) {
+  const other = action(option.verb === "look" ? "wait" : "look");
+  const control = { kind: "clarify", options: [option, other] };
+  const turn = await play(adventure, state, text, operations(control));
+  assert.deepEqual(turn.state.pending, control.options);
+  return turn;
+}
+
+async function choose(state, option, gm) {
+  const question = await ask(story, state, "Which action?", option);
+  return play(story, question.state, "1", gm);
 }
 
 function modelReply(part) {
@@ -27,9 +53,10 @@ function recordNarration(adventure = story) {
   const calls = [];
   const run = async (state, text, action, options = {}) => {
     calls.length = 0;
+    const question = await ask(adventure, state, text, action);
     const gm = shortcutNarration({
       reserve: async () => {},
-      history: [],
+      history: [{ input: text, reply: question.reply }],
       presentation: "guided",
       direct: async (body) => {
         const { contents, systemInstruction } = JSON.parse(body);
@@ -43,7 +70,7 @@ function recordNarration(adventure = story) {
       },
       ...options,
     });
-    const turn = await play(adventure, state, text, { ...gm, interpret: async () => action });
+    const turn = await play(adventure, question.state, "1", gm);
     assert.equal(calls.length, 1);
     return turn;
   };
@@ -57,10 +84,13 @@ const toolControl = (args) => ({ functionCall: { name: "game_control", args } })
 const evidence = (request) => request.contents.at(-1).parts[0].functionResponse.response;
 const tools = (request) => request.tools[0].functionDeclarations;
 function recordCalls(...parts) {
+  return recordExchange([], ...parts);
+}
+function recordExchange(history, ...parts) {
   const requests = [];
   const gm = callable({
     reserve: async () => {},
-    history: [],
+    history,
     direct: async (body) => {
       requests.push(JSON.parse(body));
       return modelReply(parts.shift() ?? { text: "" });
@@ -91,7 +121,7 @@ test("tool vocabulary exposes current targets and leaves future clues private", 
 test("a method and an inspection can be one tool action requiring a working light", async () => {
   let state = initialState(cave);
   for (const lit of [false, true]) {
-    if (lit) state = (await play(cave, state, "light lamp", scriptedGM)).state;
+    if (lit) state = await setup([light], cave);
     for (const study of ["example", "examine"]) {
       const text = "raise the page by the lamp and " + study + " the pinpricks";
       const { gm, requests } = recordCalls(toolAction("backlight", "notebook"));
@@ -113,35 +143,29 @@ test("the narrator sees a threshold at its step, final fuel and only the actual 
   const supply = adventure.objects.find((o) => o.id === "lamp").supply;
   supply.start = 6;
   const warning = supply.warnings.find((w) => w.at === 4);
-  const { run, calls } = recordNarration(adventure);
-  let state = initialState(adventure);
-  for (const input of ["take lamp", "light lamp", "east"])
-    state = (await play(adventure, state, input, scriptedGM)).state;
-  const order = {
-    kind: "sequence",
-    steps: [
-      { text: "take the flask", action: { kind: "action", verb: "take", target: "flask" } },
-      { text: "head east", action: { kind: "action", verb: "move", target: "east" } },
-    ],
-  };
+  const state = await setup(litLamp, adventure);
   const text = "take the flask and head east";
+  const pickup = toolAction("take", "flask");
+  const travel = toolAction("move", "east");
   delete warning.interrupt;
-  await run(state, text, order);
-  const moved = calls[0].prompt;
-  assert.deepEqual(moved.steps[0].notices, [warning.text]);
-  assert.equal(moved.steps.length, 2);
-  assert.equal(moved.unattempted, undefined);
-  assert.match(moved.briefing.carrying, /3\/16/);
-  assert.deepEqual(moved.warningsShownAfterReply, [adventure.encounter.arrival]);
+  const moved = recordCalls(pickup, travel, { text: "Through to the roost." });
+  await play(adventure, state, text, moved.gm);
+  assert.equal(moved.requests.length, 3);
+  assert.deepEqual(evidence(moved.requests[1]).notices, [warning.text]);
+  const arrived = evidence(moved.requests[2]);
+  assert.match(arrived.briefing.carrying, /3\/16/);
+  assert.deepEqual(arrived.warningsShownAfterReply, [adventure.encounter.arrival]);
   warning.interrupt = true;
-  await run(state, text, order);
-  const paused = calls[0].prompt;
-  assert.equal(paused.steps.length, 1);
-  assert.equal(paused.steps[0].notices, undefined);
-  assert.deepEqual(paused.unattempted, ["head east"]);
-  assert.match(paused.briefing.carrying, /4\/16/);
-  assert.deepEqual(paused.warningsShownAfterReply, [warning.text]);
-  assert.doesNotMatch(calls[0].wire, /rustle overhead|haven't tried/i);
+  const paused = recordCalls(pickup, { text: "The flask is yours." });
+  await play(adventure, state, text, paused.gm);
+  assert.equal(paused.requests.length, 2);
+  assert.equal(paused.requests[1].tools, undefined);
+  const stopped = evidence(paused.requests[1]);
+  assert.equal(stopped.stop, "interrupted");
+  assert.equal(stopped.notices, undefined);
+  assert.match(stopped.briefing.carrying, /4\/16/);
+  assert.deepEqual(stopped.warningsShownAfterReply, [warning.text]);
+  assert.doesNotMatch(JSON.stringify(stopped), /rustle overhead|haven't tried/i);
 });
 
 test("cave scenery, sound and visibility reach the Game Master as distinct facts", async () => {
@@ -154,13 +178,13 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
   const shaft = await run(start, "peer into the shaft", examine("shaft-mouth"));
   assert.match(shaft.reply, /bars/i);
   assert.equal(shaft.state.location, start.location);
-  await run(start, "inspect the roof", { kind: "question", topic: "general" });
-  assert.match(calls[0].prompt.briefing.currentLocationFacts, /roof/);
-  assert.equal(calls[0].prompt.outcome, "no_action");
-  let state = start;
-  for (const command of ["take notebook", "take lamp", "light lamp", "east"]) {
-    state = (await play(cave, state, command, scriptedGM)).state;
-  }
+  const roof = recordCalls({ text: "You study the roof." });
+  const question = await play(cave, start, "inspect the roof", roof.gm);
+  const opening = JSON.parse(roof.requests[0].contents[0].parts[0].text);
+  assert.match(opening.briefing.currentLocationFacts, /roof/);
+  assert.equal(question.event, undefined);
+  assert.deepEqual(question.state, start);
+  const state = await setup(ledge, cave);
   await run(state, "look", { kind: "action", verb: "look" });
   assert.deepEqual(
     calls[0].prompt.observations.filter((f) => f.includes("louder")),
@@ -173,9 +197,9 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
     assert.match(calls[0].prompt.discovery.guidance, /mysterious/);
     assert.doesNotMatch(calls[0].prompt.briefing.knownClues.join(" "), /mysterious/);
   }
-  const quoted = await run(state, "I say ‘shout’", { kind: "quote" });
+  const quoted = await play(cave, state, "I say ‘shout’", recordCalls({ text: "Your voice echoes." }).gm);
   assert.deepEqual(quoted.state, state);
-  const dark = await play(cave, state, "extinguish lamp", scriptedGM);
+  const dark = await play(cave, state, "extinguish lamp", operations(action("extinguish", "lamp")));
   await run(dark.state, "hold the notebook to the lamp", {
     kind: "action",
     verb: "backlight",
@@ -186,17 +210,14 @@ test("cave scenery, sound and visibility reach the Game Master as distinct facts
 });
 
 test("rhythm tools accept ordered beats without supplying the solution", async () => {
-  let state = initialState(cave);
-  for (const command of ["take lamp", "light lamp", "east", "east", "wait", "east"]) {
-    state = (await play(cave, state, command, scriptedGM)).state;
-  }
+  const state = await setup([...litLamp, "east", action("wait"), "east"], cave);
   const { gm, requests } = recordCalls(toolAction("perform", "slab", { beats: ["short", "short", "long"] }));
   const turn = await play(cave, state, "Knock twice briefly, then hold a note", gm);
-  const action = tools(requests[0]).find((tool) => tool.name === "attempt_action").parameters;
+  const schema = tools(requests[0]).find((tool) => tool.name === "attempt_action").parameters;
   const alternatives = tools(requests[0]).find((tool) => tool.name === "game_control").parameters;
   assert.ok(alternatives.properties.options.items.properties.verb.enum.includes("pull"));
-  assert.ok(action.properties.verb.enum.includes("perform"));
-  assert.deepEqual(action.properties.beats.items.enum, ["short", "long"]);
+  assert.ok(schema.properties.verb.enum.includes("perform"));
+  assert.deepEqual(schema.properties.beats.items.enum, ["short", "long"]);
   assert.doesNotMatch(JSON.stringify(requests[0]), /two short|short.{1,8}short|sequence.{1,10}beats/i);
   assert.equal(turn.state.switches.slab, true);
   assert.match(evidence(requests[1]).observations.join(" "), /iron claws fold/i);
@@ -214,7 +235,7 @@ test("rhythm tools accept ordered beats without supplying the solution", async (
 });
 
 test("tool responses preserve a partial success with no future requirements", async () => {
-  const ready = await setup(["take token", "east"]);
+  const ready = await setup([take, "east"]);
   const { gm, requests } = recordCalls(toolAction("insert", "box"), toolAction("board", "tram"));
   const turn = await play(story, ready, "pay and board", gm);
   const action = tools(requests[0]).find((tool) => tool.name === "attempt_action").parameters;
@@ -232,21 +253,19 @@ test("tool responses preserve a partial success with no future requirements", as
 });
 
 test("both discoveries survive a malformed reply or an unavailable narrator", async () => {
-  let state = initialState(cave);
-  for (const text of ["take notebook", "take lamp", "light lamp", "east"])
-    state = (await play(cave, state, text, scriptedGM)).state;
+  const state = await setup(ledge, cave);
   const clues = ["backlight", "call"].map(
     (id) => cave.interactions.find((i) => i.id === id).effect.observation,
   );
   for (const timeout of [true, false]) {
     let fallback = 0;
     const result = await play(cave, state, "backlight the notebook and call out", {
-      presentation: "world",
-      interpret: scriptedGM.interpret,
       onFallback: () => fallback++,
-      narrate: async (input) => {
+      async converse(_input, perform) {
+        perform(action("backlight", "notebook"));
+        perform(action("call", "drip"));
         if (timeout) throw Error("timeout");
-        return { outcome: input.outcome, line: "" };
+        return "";
       },
     });
     assert.equal(fallback, 1);
@@ -260,9 +279,9 @@ test("everyday actions send facts and keep local response templates out of the l
   const { run, calls } = recordNarration();
   for (const [path, verb, target] of [
     [[], "take", "token"],
-    [["take token"], "drop", "token"],
+    [[take], "drop", "token"],
     [[], "sit", "bench"],
-    [["sit on bench"], "stand"],
+    [[sit], "stand"],
     [[], "wait"],
   ]) {
     const action = {
@@ -283,31 +302,24 @@ test("everyday actions send facts and keep local response templates out of the l
 });
 
 test("unresolved requests get the scene and recent exchanges without a scripted reply", async () => {
-  const { run, calls } = recordNarration();
   const state = initialState(story);
   const history = [0, 1, 2, 3].map((n) => ({ input: "try " + n, reply: "reply " + n }));
-  for (const [text, action] of [
-    ["Fly away", { kind: "unsupported" }],
-    ["Is anyone here?", { kind: "question", topic: "general" }],
-    ["I shout hello", { kind: "quote" }],
-  ]) {
-    for (const presentation of ["world", "guided", "baseline"]) {
-      const turn = await run(state, text, action, { history, presentation });
-      const { prompt, wire, system } = calls[0];
-      assert.deepEqual(prompt.recent, history.slice(-3));
-      assert.deepEqual(prompt.observations, []);
-      assert.equal(prompt.outcome, "no_action");
-      assert.equal(prompt.text, text);
-      assert.equal(prompt.consequence, undefined);
-      assert.match(system, /vary openings/i);
-      assert.doesNotMatch(
-        wire,
-        /imaginative suggestion|Nothing happens|look around or examine|There is no reply/i,
-      );
-      assert.deepEqual(turn.state, state);
-      // The recording provider echoes an empty observation list. Recovery is local.
-      assert.ok(turn.reply);
-    }
+  for (const text of ["Fly away", "Is anyone here?", "I shout hello"]) {
+    const line = "Only the station clock answers.";
+    const { gm, requests } = recordExchange(history, { text: line });
+    const turn = await play(story, state, text, gm);
+    assert.equal(requests.length, 1);
+    const wire = requests[0].contents[0].parts[0].text;
+    const prompt = JSON.parse(wire);
+    assert.deepEqual(prompt.recent, history.slice(-3));
+    assert.equal(prompt.text, text);
+    assert.equal(prompt.consequence, undefined);
+    assert.match(prompt.briefing.currentLocationFacts, /Waiting room/);
+    assert.match(requests[0].systemInstruction.parts[0].text, /vary your phrasing/i);
+    assert.doesNotMatch(wire, /imaginative suggestion|Nothing happens|look around or examine|There is no reply/i);
+    assert.deepEqual(turn.state, state);
+    assert.equal(turn.event, undefined);
+    assert.equal(turn.reply, line);
   }
 });
 
@@ -316,9 +328,10 @@ test("an obstacle and a victory describe what is true without coaching or choosi
   const board = { kind: "action", verb: "board", target: "tram" };
   await run(await setup(["east"]), "Board", board);
   assert.deepEqual(calls[0].prompt.observations, ["The tram is still across the ravine."]);
-  const won = await run(await setup([...paid, "ring twice"]), "Leap aboard!", board);
+  const won = await run(await setup([...paid, twice]), "Leap aboard!", board);
   assert.equal(won.state.won, true);
-  assert.equal(calls[0].prompt.text, "Leap aboard!");
+  assert.equal(calls[0].prompt.recent.at(-1).input, "Leap aboard!");
+  assert.equal(calls[0].prompt.text, "1");
   assert.doesNotMatch(calls[0].wire, /step aboard/i);
 });
 
@@ -350,14 +363,14 @@ test("world direction persists while place and interaction guidance follow the a
 
 test("hidden clue, one-time visible cue and exact discovery survive full narration and fallback", async () => {
   const { run, calls } = recordNarration();
-  const first = await setup([...paid, "ring"]);
+  const first = await setup([...paid, sound]);
   const cue = story.objects.find((o) => o.id === "bell").cue.text;
   const noticed = await run(first, "inspect the bell", examine("bell"));
   assert.ok(noticed.reply.includes(cue));
   assert.ok(!calls.some((c) => c.wire.includes(inscription)));
   assert.deepEqual(noticed.state.cues, ["bell"]);
-  const back = await play(story, noticed.state, "west", scriptedGM);
-  const returned = await play(story, back.state, "east", scriptedGM);
+  const back = await play(story, noticed.state, "west", {});
+  const returned = await play(story, back.state, "east", {});
   const again = await run(returned.state, "inspect the bell", examine("bell"));
   assert.ok(!again.reply.includes(cue));
   const read = await run(again.state, "read the box", examine("box"));
@@ -365,14 +378,13 @@ test("hidden clue, one-time visible cue and exact discovery survive full narrati
   assert.equal(read.reply.split(inscription).length, 2);
   let failed = 0;
   const broken = {
-    ...scriptedGM,
     presentation: "guided",
     onFallback: () => failed++,
     narrate: async () => {
       throw Error("timeout");
     },
   };
-  const recovered = await play(story, first, "inspect the bell", broken);
+  const recovered = await choose(first, examine("bell"), broken);
   assert.ok(recovered.reply.includes(cue));
   assert.deepEqual(recovered.state, noticed.state);
   for (const response of [
@@ -380,7 +392,7 @@ test("hidden clue, one-time visible cue and exact discovery survive full narrati
     { outcome: "blocked", line: inscription },
     { outcome: "observed", line: "x".repeat(901) + inscription },
   ]) {
-    const turn = await play(story, again.state, "read the box", { ...broken, narrate: async () => response });
+    const turn = await choose(again.state, examine("box"), { ...broken, narrate: async () => response });
     assert.ok(turn.reply.includes(inscription));
     assert.deepEqual(turn.state, read.state);
   }
@@ -392,13 +404,14 @@ test("three long exchanges cannot crowd out the next command, posture or require
   const history = Array.from({ length: 3 }, () => ({ input: '"'.repeat(500), reply: "\\".repeat(900) }));
   const text = "where am I " + "\\".repeat(488) + "?";
   assert.equal(text.length, 500);
-  const seated = await setup(["sit on bench"]);
-  const turn = await run(seated, text, { kind: "question", topic: "location" }, { history });
-  for (const { prompt, wire } of calls) {
-    assert.equal(prompt.text, text);
-    assert.ok(prompt.recent.length < 3 && wire.length <= 9000);
-    assert.match(prompt.briefing.currentLocationFacts, /sitting|seated/i);
-  }
+  const seated = await setup([sit]);
+  const question = recordExchange(history, { text: "You are still sitting." });
+  const turn = await play(story, seated, text, question.gm);
+  const wire = question.requests[0].contents[0].parts[0].text;
+  const prompt = JSON.parse(wire);
+  assert.equal(prompt.text, text);
+  assert.ok(prompt.recent.length < 3 && wire.length <= 9000);
+  assert.match(prompt.briefing.currentLocationFacts, /sitting|seated/i);
   assert.equal(history.length, 3);
   await run(turn.state, "look", { kind: "action", verb: "look" }, { history });
   await run(await setup(paid), "read the box", examine("box"), { history });
@@ -412,11 +425,11 @@ test("each location fits even after every discovery and a long command", async (
   const text = "\u0001".repeat(500);
   const routes = [
     [],
-    ["sit on bench"],
-    ["take token", "east"],
+    [sit],
+    [take, "east"],
     paid,
-    [...paid, "ring"],
-    [...paid, "ring twice"],
+    [...paid, sound],
+    [...paid, twice],
   ];
   for (const route of routes) {
     const state = await setup(route);
@@ -424,17 +437,19 @@ test("each location fits even after every discovery and a long command", async (
     const input = briefing(story, state);
     input.pending = input.actions.map((a) => ({ kind: "action", verb: a.id, target: a.target }));
     serializePrompt({ text, briefing: interpretationBriefing(input) }, []);
-    for (const command of ["look", "examine the box", "ring", "pay", "where am I?"]) {
+    const options = [action("look"), action("examine", "token"), pay];
+    if (state.location === "platform") options.push(examine("box"), sound);
+    for (const option of options) {
+      if (option.target && !input.objects.some((o) => o.id === option.target)) continue;
       let seen;
-      await play(story, { ...state, pending: [] }, command, {
-        ...scriptedGM,
+      await choose(state, option, {
         presentation: "guided",
         async narrate(input) {
           seen = input;
           return null;
         },
       });
-      if (!seen) continue;
+      assert.ok(seen);
       for (const style of ["baseline", "guided", "world"]) {
         serializePrompt(narrationBriefing({ ...seen, text }, style), []);
       }
@@ -443,18 +458,16 @@ test("each location fits even after every discovery and a long command", async (
 });
 
 test("full reply stands alone and an invalid narrative cannot repeat a transfer", async () => {
-  const ready = await setup(["take token", "east"]);
+  const ready = await setup([take, "east"]);
   for (const presentation of ["guided", "world"]) {
     const line = "Your coin vanishes into the slot. The mechanism clicks free.";
-    const turn = await play(story, ready, "pay", {
-      ...scriptedGM,
+    const turn = await choose(ready, pay, {
       presentation,
       narrate: async () => ({ outcome: "succeeded", line }),
     });
     assert.equal(turn.reply, line);
     let attempts = 0;
-    const fallback = await play(story, ready, "pay", {
-      ...scriptedGM,
+    const fallback = await choose(ready, pay, {
       presentation,
       narrate: async () => {
         attempts++;
