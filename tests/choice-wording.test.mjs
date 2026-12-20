@@ -58,8 +58,9 @@ test('indoor and outdoor location answers use neutral wording', () => {
   const state=ready(bees);
   const answer=resolveProposal(bees,state,{kind:'question',topic:'location'});
   assert.equal(answer.reply,"You're at the bee yard.");
-  const station=initialState(tram);
-  station.seatedOn='bench';
-  assert.equal(resolveProposal(tram,station,{kind:'question',topic:'location'}).reply,
-    "You're at the waiting room, sitting on the bench.");
+  const station = resolveProposal(tram, initialState(tram), action('move', 'sit')).state;
+  const location = resolveProposal(tram, station, { kind: 'question', topic: 'location' });
+  assert.match(location.reply, /waiting room/i);
+  assert.match(location.reply, /wooden bench/i);
+  assert.deepEqual(location.state, station);
 });

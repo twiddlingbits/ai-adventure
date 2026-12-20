@@ -47,7 +47,7 @@ test('the direct route preserves the opening, exact clue, arrival and ending', a
   assert.equal(opening.location, 'Waiting room');
   assert.match(opening.description, /OUT OF HOURS — SIGNAL FROM THE PLATFORM/);
   assert.match(opening.description, glintUnderBench);
-  assert.deepEqual(opening.exits, ['East to platform']);
+  assert.deepEqual(opening.exits, ['East to platform', 'Sit on the bench']);
   assert.deepEqual(opening.inventory, []);
   assert.equal(opening.objective, call);
   assert.equal(opening.won, false);

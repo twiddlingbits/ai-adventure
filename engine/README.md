@@ -14,7 +14,7 @@ The [callable adapter](../backend/ai/callable.ts) handles OpenAI and Gemini exch
 
 ## Adventure format
 
-The loader accepts format 15 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+The loader accepts format 16 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
 
 Fixed containers can use `"container":{}` and a declared open property. The engine offers lid actions and deposits through the same callable interface as story actions. See [decision 022](../docs/decisions/022-containers-and-effects.md) for overrides and grouped effects. A group can consume one carried item and update declared properties together. A spent item disappears from play without being lost.
 
@@ -24,7 +24,7 @@ Put wins, losses and total scores in the ordered `endings` list. Test the result
 
 An interaction declares a unique `verb` and references one object by `targetId`. The Game Master sees the same pair when the target is available.
 
-Each game supplies a premise and voice. Add short optional guidance to a location, object or interaction. Keep secrets out of guidance and aliases. The engine projects an interaction’s `choiceText` and `actionDescription` into the Game Master’s existing `label` and `meaning` fields. Use a fixed object with `seat: true` to support sitting. A seated character stays in the same location with the same reach.
+Each game supplies a premise and voice. Add short optional guidance to a location, object or interaction. Keep secrets out of guidance and aliases. The engine projects an interaction’s `choiceText` and `actionDescription` into the Game Master’s existing `label` and `meaning` fields. To change position within a room, define a location with `parentLocation` and use ordinary movement. Share the room’s surroundings and keep the exact position in the save. The optional `player` record shares property rules with objects. See [decision 028](../docs/decisions/028-player-and-position.md).
 
 An object’s `discovery` list can include one exact inscription. A `discover` effect supplies a single observation. Both use `text` and optional `verbatim`. Only a paraphrasable effect can add guidance to its text. The journal remembers the original words. See the [format guide](../authoring/FORMAT.md).
 

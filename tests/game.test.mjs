@@ -201,11 +201,11 @@ test("a retried seated turn and a failed narration produce one saved observable 
     master: () => ({
       async converse({ briefing }, perform) {
         if (!attempts) {
-          perform(action("sit", "bench"));
+          perform(action("move", "sit"));
           attempts++;
           throw new Error("timeout");
         }
-        return [briefing.posture, briefing.scene.location].filter(Boolean).join(" ");
+        return briefing.scene.location;
       },
     }),
   });
@@ -214,11 +214,12 @@ test("a retried seated turn and a failed narration produce one saved observable 
   const first = await game.send(request);
   assert.deepEqual(await game.send(request), first);
   assert.equal(attempts, 1);
-  assert.match(first.transcript[0].reply, /sit down/i);
-  assert.match((await game.send(game.command("where am I?"))).transcript[1].reply, /bench.*waiting room/i);
+  assert.equal(first.scene.location, "Waiting room · Wooden bench");
+  assert.match(first.transcript[0].reply, /sitting on the wooden bench/i);
+  assert.equal((await game.send(game.command("where am I?"))).transcript[1].reply, first.scene.location);
   const reset = await game.send(game.command("", "restart"));
   assert.equal(reset.revision, 0);
-  assert.doesNotMatch((await game.send(game.command("where am I?"))).transcript[0].reply, /sitting/i);
+  assert.equal((await game.send(game.command("where am I?"))).transcript[0].reply, "Waiting room");
 });
 
 test("the migrated PostgreSQL store handles rollback, concurrent reservations and a full game", async (t) => {

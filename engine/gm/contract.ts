@@ -48,14 +48,12 @@ export interface Briefing {
   voice: string;
   mode: 'Classic';
   scene: Scene;
-  posture?: string;
   objects: {
     id: string;
     name: string;
     aliases: string[];
     portable: boolean;
     held?: true;
-    seat?: boolean;
     status?: string;
   }[];
   actions: {
@@ -171,7 +169,7 @@ function isAction(a: Adventure, value: unknown, choice = false): value is Action
     (value.target === undefined ||
       (value.verb === 'move'
         ? a.locations.some((location) => location.routes.some((exit) => exit.id === value.target))
-        : value.verb !== 'look' && value.verb !== 'stand' && value.verb !== 'wait' && known(value.target))) &&
+        : value.verb !== 'look' && value.verb !== 'wait' && known(value.target))) &&
     hasKeys(value, ['kind', 'verb', 'target', 'item', 'parameters', 'method', 'destination', 'description']) &&
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&

@@ -43,7 +43,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 15,
+    formatVersion: 16,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',

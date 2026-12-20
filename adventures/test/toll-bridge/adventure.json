@@ -1,5 +1,5 @@
 {
-  "formatVersion": 15,
+  "formatVersion": 16,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -8,6 +8,11 @@
   "premise": "Get to the river fair before the last pie is judged. The bridge collects tolls in kind.",
   "voice": "Tell a brisk riverside tall tale. Treat the absurd rules of the local toll collectors with perfect respect.",
   "startingLocation": "approach",
+  "player": {
+    "description": "A traveler on the way to the fair.",
+    "properties": {"strength": 1},
+    "status": [{"if": {"player.strength": {"gte": 2}}, "text": "You feel strong enough to lift a boulder."}]
+  },
   "objectives": [
     {
       "id": "main",
@@ -158,7 +163,7 @@
       "take": {
         "blockers": [
           {
-            "if": {"potion.drunk": false},
+            "if": {"player.strength": {"lt": 2}},
             "text": "The boulder will not budge. You lack the strength to move it."
           }
         ]
@@ -242,11 +247,10 @@
           "text": "The bottle is empty."
         }
       ],
-      "effect": {
-        "type": "set",
-        "property": "drunk",
-        "value": true
-      },
+      "effects": [
+        {"type": "set", "property": "drunk", "value": true},
+        {"type": "set", "property": "player.strength", "value": 2}
+      ],
       "onSuccess": "You drain the bottle. A great strength surges through your arms."
     },
     {

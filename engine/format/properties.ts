@@ -23,7 +23,8 @@ export function writes(action: Interaction, key: string): boolean {
 
 export function declaration(a: Adventure, key: string): Property {
   const [owner, name] = key.split('.');
-  return a.objects.find(o => o.id === owner)!.properties![name];
+  const source = owner === 'player' ? a.player : a.objects.find(o => o.id === owner);
+  return source!.properties![name];
 }
 
 export function matchesProperty(a: Adventure, key: string, value: Value, expected: Value | Comparison, before?: Value) {

@@ -212,7 +212,7 @@ test('a failed conversation after rejected payment reports the confirmed refusal
 test('the explicit tram route wins and each call sees only current or earned evidence', async () => {
   const initial = initialState(adventure);
   assert.equal(scene(adventure, initial).location, 'Waiting room');
-  assert.deepEqual(scene(adventure, initial).exits, ['East to platform']);
+  assert.deepEqual(scene(adventure, initial).exits, ['East to platform', 'Sit on the bench']);
   assert.deepEqual(scene(adventure, initial).inventory, []);
   let state = initial;
   let index = 0;
@@ -251,10 +251,10 @@ test('the alternate route keeps the item in one place and remembers a paid ring 
   assert.match(premature.reply, /across the ravine/);
   assert.equal(premature.state.won, false);
   state = await progress(['west', fixtureTurn('pick up the coin', op("take", "token")), fixtureTurn('drop it', op("drop", "token", {"method":"drop","destination":"here"}))], adventure, premature.state);
-  assert.match(scene(adventure, state).description, /floor.*brass token/);
+  assert.match(scene(adventure, state).description, /brass token on the floor/);
   assert.doesNotMatch(scene(adventure, state).description, /glint/);
   state = await progress([fixtureTurn('recover the coin', op("take", "token")), 'east', fixtureTurn('drop the token', op("drop", "token", {"method":"drop","destination":"here"}))], adventure, state);
-  assert.match(scene(adventure, state).description, /floor.*brass token/);
+  assert.match(scene(adventure, state).description, /brass token on the floor/);
   state = await progress(['west'], adventure, state);
   assert.doesNotMatch(scene(adventure, state).description, /token|glint/);
   state = await progress(['east', fixtureTurn('pick up the coin', op("take", "token")), fixtureTurn('pay', op("insert", "box")), fixtureTurn('ring once', op("ring", "bell", { parameters: { count: 1 } })), 'west', 'east'], adventure, state);
@@ -497,7 +497,7 @@ test('invalid definitions explain which field needs correction before play', () 
     [(a) => Object.assign(a.interactions[1].effect!, { repeat: 'always' }), /ring.effect.repeat/],
     [(a) => Object.assign(a.interactions[1].effect!, { after: '' }), /ring.effect.after/],
     [(a) => Object.assign(a.interactions[1].effect!, { event: '' }), /ring.effect.event/],
-    [(a) => Object.assign(a.objects[0], { portable: true }), /bench.seat/],
+    [(a) => Object.assign(a.objects[0], { seat: true }), /bench.seat/],
     [(a) => Object.assign(a.locations[1], { guidance: 'x'.repeat(221) }), /platform.guidance/],
     [(a) => Object.assign(a.objects[1], { examination: 'x'.repeat(501) }), /notice.examination/],
     [
@@ -650,10 +650,10 @@ test('ruling evidence reports relevant observations without private rules or an 
   const story = structuredClone(adventure);
   const ring = story.interactions.find(({ verb }) => verb === 'ring')!;
   story.interactions.push({ ...ring, verb: 'strike', choiceText: 'strike the bell' });
-  const near = await progress([fixtureTurn('sit on bench', op('sit', 'bench')), fixtureTurn('take token', op('take', 'token'))]);
-  assert.match(briefing(adventure, near).posture!, /sitting.*bench/);
+  const near = await progress([fixtureTurn('sit on bench', op('move', 'sit')), fixtureTurn('take token', op('take', 'token'))]);
+  assert.match(briefing(adventure, near).scene.description, /sitting.*bench/);
   const platform = await progress(['east'], adventure, near);
-  assert.equal(briefing(adventure, platform).posture, undefined);
+  assert.doesNotMatch(briefing(adventure, platform).scene.description, /sitting/);
   const evidence: Evidence[] = [];
   const unpaid = await play(story, platform, 'Ring while unpaid', {
     async converse(_input, perform) {
@@ -684,20 +684,45 @@ test('ruling evidence reports relevant observations without private rules or an 
   assert.match(read.reply, /One fare\. Two rings\./);
 });
 
-test('a local seat survives beyond conversation, pickup and failed travel, and the full route wins', async () => {
-  const initial = initialState(adventure);
-  const seated = await progress([fixtureTurn('I settle on the bench.', op("sit", "bench"))]);
-  assert.deepEqual(seated, { ...initial, seatedOn: 'bench' });
-  assert.deepEqual(await progress([fixtureTurn('sit', op("sit", "bench"))], adventure, seated), seated);
-  const delayed = await progress([fixtureTurn('look', op("look")), fixtureTurn('inspect sign', op("examine", "notice")), fixtureTurn('look', op("look")), fixtureTurn('examine token', op("examine", "token")), fixtureTurn('go west', op("move"))], adventure, seated);
-  const where = await play(adventure, delayed, 'Where am I?', { async converse({ briefing: b }) { return b.posture + ' You are in the waiting room.'; } });
-  assert.match(where.reply, /sitting.*bench.*waiting room/);
-  assert.deepEqual(scene(adventure, delayed), scene(adventure, initial));
-  const held = await progress([fixtureTurn('take the token', op("take", "token"))], adventure, delayed);
-  assert.equal(held.seatedOn, 'bench');
+test('the bench shares the room, keeps dropped items in reach and offers a direct exit to the platform', async () => {
+  const sit = fixtureTurn('I settle on the bench.', op('move', 'sit'));
+  const seated = await progress([sit]);
+  assert.equal(seated.location, 'bench-seat');
+  assert.equal(seated.visits['bench-seat'], 1);
+  const view = scene(adventure, seated);
+  assert.equal(view.location, 'Waiting room · Wooden bench');
+  assert.match(view.description, /OUT OF HOURS/);
+  assert.match(view.description, /glints beneath the bench/);
+  assert.deepEqual(view.exits, ['East to platform', 'Stand up']);
+  assert.equal(resolveProposal(adventure, seated, op('move', 'sit')).outcome, 'blocked');
+  const delayed = await progress([
+    fixtureTurn('look', op('look')),
+    fixtureTurn('inspect sign', op('examine', 'notice')),
+    fixtureTurn('look', op('look')),
+    fixtureTurn('examine token', op('examine', 'token')),
+    fixtureTurn('go west', op('move')),
+  ], adventure, seated);
+  const where = await play(adventure, delayed, 'Where am I?', {
+    async converse({ briefing: b }) { return b.scene.description; },
+  });
+  assert.match(where.reply, /sitting.*bench/);
+  assert.deepEqual(scene(adventure, where.state), view);
+  const take = fixtureTurn('take the token', op('take', 'token'));
+  const dropped = await progress([
+    take, fixtureTurn('drop it here', op('drop', 'token', { method: 'drop', destination: 'here' })),
+  ], adventure, where.state);
+  assert.deepEqual(dropped.positions.token, { kind: 'floor', location: 'bench-seat' });
+  const standing = await progress([fixtureTurn('stand up', op('move', 'stand'))], adventure, dropped);
+  assert.equal(standing.location, 'waiting-room');
+  assert.deepEqual(standing.positions.token, dropped.positions.token);
+  assert.match(scene(adventure, standing).description, /wooden bench.*brass token/i);
+  assert.doesNotMatch(scene(adventure, standing).description, /sitting|glints beneath|on the floor/);
+  const held = await progress([take, sit], adventure, standing);
+  assert.equal(held.positions.token.kind, 'held');
+  assert.equal(held.visits['bench-seat'], 2);
   const away = await progress(['east'], adventure, held);
-  assert.equal(away.seatedOn, undefined);
-  assert.equal((await progress(['west'], adventure, away)).seatedOn, undefined);
+  assert.equal(away.location, 'platform');
+  assert.equal((await progress(['west'], adventure, away)).location, 'waiting-room');
   const thrown = await play(adventure, away, 'Toss it into the ravine.', operations(op("drop", "token", {"method":"throw","destination":"unknown","description":"into the ravine"})));
   assert.match(thrown.reply, /can't throw.*still have the brass token/);
   assert.deepEqual(thrown.state, away);
@@ -708,25 +733,35 @@ test('a local seat survives beyond conversation, pickup and failed travel, and t
   );
   assert.equal(end.won, true);
   assert.equal(end.properties['bell.ringCount'], 3);
-  assert.equal((await progress([fixtureTurn('stand up', op("stand"))], adventure, seated)).seatedOn, undefined);
-  assert.equal(initialState(adventure).seatedOn, undefined);
 });
 
-test('only reachable authored seats work and a question or claim never seats the player', async () => {
+test('a blocked room exit interrupts an order without leaving the bench', async () => {
+  const story = structuredClone(adventure);
+  story.locations[0].routes[0].blockers = [{ if: { notCarrying: 'token' }, text: 'Bring the token.' }];
+  const seated = await progress([fixtureTurn('sit down', op('move', 'sit'))], story);
+  const turn = await play(story, seated, 'go outside then stand', operations(op('move', 'east'), op('move', 'stand')));
+  assert.match(turn.reply, /Bring the token/);
+  assert.equal(turn.state.location, 'bench-seat');
+  assert.deepEqual(turn.state.visits, seated.visits);
+  assert.match(scene(story, turn.state).description, /sitting.*bench/);
+});
+
+test('a renamed position requires a visible route and a question or claim cannot move the player', async () => {
   const fixture: Adventure = JSON.parse(
     JSON.stringify(adventure).replaceAll('bench', 'stool').replaceAll('Bench', 'Stool'),
   );
+  fixture.locations[0].routes[1].id = 'rest';
   const start = initialState(fixture);
-  const sit = { kind: 'action', verb: 'sit', target: 'stool' };
   for (const text of ['Could I sit on the stool?', 'I am already seated', 'I sat on the stool', 'I say “sit”']) {
     const turn = await play(fixture, start, text, operations());
-    assert.equal(turn.state.seatedOn, undefined, text);
+    assert.equal(turn.state.location, start.location, text);
   }
-  const seated = await progress([fixtureTurn('sit on stool', op("sit", "stool"))], fixture);
-  assert.equal(seated.seatedOn, 'stool');
-  assert.match((await play(fixture, seated, 'where am I?', { async converse({ briefing: b }) { return b.posture ?? ''; } })).reply, /sitting.*stool/);
-  assert.equal(resolveProposal(fixture, start, { ...sit, target: 'notice' }).outcome, 'blocked');
-  assert.equal(resolveProposal(fixture, await progress(['east'], fixture), sit).outcome, 'blocked');
+  const rest = op('move', 'rest');
+  const seated = await progress([fixtureTurn('sit on stool', rest)], fixture);
+  assert.equal(seated.location, 'stool-seat');
+  assert.match(briefing(fixture, seated).scene.description, /sitting.*stool/);
+  assert.throws(() => resolveProposal(fixture, start, op('move', 'notice')), /invalid interpretation/);
+  assert.equal(resolveProposal(fixture, await progress(['east'], fixture), rest).outcome, 'blocked');
 });
 
 test('payment and pickup have effects only when the Game Master submits operations', async () => {

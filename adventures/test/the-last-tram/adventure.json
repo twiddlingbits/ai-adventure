@@ -1,5 +1,5 @@
 {
-  "formatVersion": 15,
+  "formatVersion": 16,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -142,6 +142,12 @@
             "platform",
             "outside"
           ]
+        },
+        {
+          "id": "sit",
+          "to": "bench-seat",
+          "label": "Sit on the bench",
+          "aliases": ["sit", "sit down", "sit on the bench"]
         }
       ],
       "exitDescription": "The platform door stands open to the east.",
@@ -192,6 +198,15 @@
       "guidance": "Keep the drop below the rail and the distance across the gorge tangible. Let small sounds carry.",
       "exitDescription": "The waiting room is west.",
       "afterWin": "The last tram has left the station."
+    },
+    {
+      "id": "bench-seat",
+      "name": "Wooden bench",
+      "parentLocation": "waiting-room",
+      "description": "You're sitting on the wooden bench.",
+      "routes": [
+        {"id": "stand", "to": "waiting-room", "label": "Stand up", "aliases": ["stand", "get up"]}
+      ]
     }
   ],
   "objects": [
@@ -203,7 +218,10 @@
       ],
       "startingLocation": "waiting-room",
       "examination": "The slats are worn smooth by people waiting for a ride home.",
-      "seat": true,
+      "possibility": [
+        {"if": {"at": "bench-seat"}, "text": "You're already sitting on the bench."},
+        {"text": "You can sit on the bench."}
+      ],
       "guidance": "The wood has been polished smooth by generations of waiting passengers."
     },
     {
@@ -233,8 +251,7 @@
       ],
       "portable": true,
       "descriptions": [
-        {"if": {"unmoved": "token"}, "text": "A brass token glints beneath the bench."},
-        {"text": "On the floor lies the brass token."}
+        {"if": {"unmoved": "token"}, "text": "A brass token glints beneath the bench."}
       ],
       "possibility": [
         {

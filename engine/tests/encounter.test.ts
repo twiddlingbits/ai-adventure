@@ -35,7 +35,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 15,
+    formatVersion: 16,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -352,4 +352,22 @@ test('a single noisy condition behaves like a one-entry list and keeps its diagn
   const a = museum();
   a.encounter!.noisy = { carrying: 'missing' };
   assert.throws(() => initialState(a), /encounter\.noisy\.carrying:/);
+});
+
+test('moving within danger preserves the alert, retreat and the cost of each step', async () => {
+  const a = museum();
+  a.locations[1].routes.push({ id: 'alcove', to: 'niche', label: 'Into the niche', aliases: ['niche'] });
+  a.locations.push({ id: 'niche', name: 'Niche', parentLocation: 'gallery',
+    description: 'A marble alcove.', routes: [{ id: 'leave', to: 'gallery', label: 'Step out', aliases: ['leave'] }] });
+  const entry = await run(a, fixtureTurn('take torch', op('take', 'torch')), 'east');
+  const alert = resolveProposal(a, entry, op('move', 'east')).state;
+  assert.equal(alert.encounter?.stage, 'alert');
+  const turn = await play(a, alert, 'step into the niche', operations(op('move', 'alcove')));
+  assert.equal(turn.state.location, 'niche');
+  assert.equal(turn.event?.enteredDanger, undefined);
+  assert.deepEqual(turn.state.encounter, alert.encounter);
+  assert.equal(turn.state.properties['torch.charge'], Number(alert.properties['torch.charge']) - 1);
+  assert.equal(briefing(a, turn.state).routes.find(r => r.wayBack)?.id, 'west');
+  assert.equal(resolveProposal(a, turn.state, op('move', 'east')).state.lost, true);
+  assert.equal(resolveProposal(a, turn.state, op('move', 'west')).state.location, 'entry');
 });

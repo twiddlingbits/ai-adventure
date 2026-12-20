@@ -197,3 +197,13 @@ test("a change report follows reveal, visibility and completion conditions", () 
   const cricket = references(draft, "cricket").matches.find(match => match.kind === "object");
   assert.ok(cricket.references.includes("objectives[1].completedIf[1].carrying"));
 });
+
+test("property reports distinguish player effects from object writes and include position parents", () => {
+  const bridge = read("adventures/test/toll-bridge/adventure.json");
+  const strength = lookup(bridge, "player.strength");
+  assert.equal(strength.definition, "player.properties.strength");
+  assert.ok(strength.references.some(ref => ref.includes(".take.blockers")));
+  assert.ok(strength.references.some(ref => ref.includes(".effects[1].property")));
+  assert.ok(strength.references.some(ref => ref.includes("player.status")));
+  assert.ok(lookup(read(tramFile), "waiting-room").references.includes("locations[2].parentLocation"));
+});

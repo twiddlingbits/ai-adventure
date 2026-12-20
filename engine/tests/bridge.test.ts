@@ -44,6 +44,7 @@ test('both bridge routes charge one toll, spend one dose, clear the bridge and r
     assert.equal(end.location, 'bank');
     assert.deepEqual(end.clues, ['potion']);
     assert.equal(end.properties['potion.drunk'], true);
+    assert.equal(end.properties['player.strength'], 2);
     assert.deepEqual(end.positions.meat, { kind: 'inside', container: 'dog' });
     assert.deepEqual(end.positions.boulder, { kind: 'lost' });
     assert.deepEqual(scene(a, end).inventory, ['Red bottle (empty)']);
@@ -52,6 +53,20 @@ test('both bridge routes charge one toll, spend one dose, clear the bridge and r
   assert.deepEqual((await play(a, fed, 'feed the dog', operations(op("feed", "dog")))).state, fed);
   const strong = await run(a, ready);
   assert.deepEqual((await play(a, strong, 'drink potion', operations(op("drink", "potion")))).state, strong);
+});
+
+test('strength belongs to the player and the bottle only tracks its dose', async () => {
+  const a = bridge();
+  const weak = await run(a, arrive);
+  assert.equal(weak.properties['player.strength'], 1);
+  const empty = { ...weak, properties: { ...weak.properties, 'potion.drunk': true } };
+  assert.equal(resolveProposal(a, empty, op('take', 'boulder')).outcome, 'blocked');
+  const strong = await run(a, ready);
+  const dropped = resolveProposal(a, strong, op('drop', 'potion', { method: 'drop', destination: 'here' }));
+  assert.deepEqual(dropped.state.positions.potion, { kind: 'floor', location: 'bridge' });
+  assert.equal(dropped.state.properties['player.strength'], 2);
+  assert.equal(resolveProposal(a, dropped.state, op('take', 'boulder')).outcome, 'succeeded');
+  assert.doesNotMatch(JSON.stringify(briefing(a, dropped.state)), /player\.strength|potion\.drunk/);
 });
 
 test('a direct transfer shares the pickup guard and leaves no intermediate owner', async () => {

@@ -1,3 +1,4 @@
+import { at, exits, place, room, routeOwner, surroundings } from './locations.ts';
 import { adjusted, initial, declaration, propertyPath, matchesProperty, writes, type Value } from '../format/properties.ts';
 import { consumes, playInteractions, recipient, takesItem, type PlayInteraction } from '../format/containers.ts';
 import {
@@ -46,7 +47,6 @@ export interface GameState {
   advice: { id: string; level: 'nudge' | 'clue' | 'solution' }[];
   hintOffer?: string;
   attempts?: { id: string; count: number };
-  seatedOn?: string;
 }
 
 export interface Resolution {
@@ -67,6 +67,11 @@ export interface Resolution {
   interrupted?: boolean;
 }
 
+// A player can own facts and rules, never a physical object position.
+function propertyOwners(a: Adventure) {
+  return a.player ? [...a.objects, { ...a.player, id: 'player' }] : a.objects;
+}
+
 export function initialState(a: Adventure): GameState {
   validateAdventure(a);
   const state: GameState = {
@@ -76,7 +81,7 @@ export function initialState(a: Adventure): GameState {
       o.id,
       o.inside ? { kind: 'inside' as const, container: o.inside } : { kind: 'initial' as const },
     ])),
-    properties: Object.fromEntries(a.objects.flatMap((o) =>
+    properties: Object.fromEntries(propertyOwners(a).flatMap((o) =>
       Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, initial(value)] as const))),
     won: false,
     ...(a.encounter && { encounter: { place: a.encounter.home, stage: 'quiet' } }),
@@ -106,15 +111,23 @@ function objectLocation(a: Adventure, s: GameState, id: string) {
   }
 }
 
+// A fixture or untouched item belongs to its authored view. Loose items on
+// a shared floor retain their placement even when seen from another position.
+function present(a: Adventure, s: GameState, id: string) {
+  const location = objectLocation(a, s, id);
+  return !!location && (s.positions[id].kind === 'floor'
+    ? room(a, s.location) === room(a, location)
+    : at(a, s.location, location));
+}
+
 // Light follows its source. Its conditions never depend on visibility.
 function illuminates(a: Adventure, s: GameState, o: AdventureObject) {
-  return o.givesLightIf && objectLocation(a, s, o.id) === s.location &&
+  return o.givesLightIf && present(a, s, o.id) &&
     holds(a, s, o.givesLightIf);
 }
 
 function lit(a: Adventure, s: GameState): boolean {
-  const location = a.locations.find((r) => r.id === s.location)!;
-  return !location.dark || a.objects.some((o) => illuminates(a, s, o));
+  return !place(a, room(a, s.location)).dark || a.objects.some((o) => illuminates(a, s, o));
 }
 
 function containerOf(a: Adventure, s: GameState, id: string) {
@@ -125,20 +138,20 @@ function containerOf(a: Adventure, s: GameState, id: string) {
 
 function canSeeContents(a: Adventure, s: GameState, container: AdventureObject) {
   return container.container !== undefined &&
-    objectLocation(a, s, container.id) === s.location && lit(a, s) &&
+    present(a, s, container.id) && lit(a, s) &&
     (container.container.reveal === 'always' || s.properties[`${container.id}.open`] === true);
 }
 
 function canReachContents(a: Adventure, s: GameState, container: AdventureObject) {
   return !!container.container && container.container.access !== 'never' && !!s.properties[`${container.id}.open`] &&
-    objectLocation(a, s, container.id) === s.location && lit(a, s);
+    present(a, s, container.id) && lit(a, s);
 }
 
 function reachable(a: Adventure, s: GameState, id: string) {
   const container = containerOf(a, s, id);
   if (container) return canReachContents(a, s, container);
   return (
-    objectLocation(a, s, id) === s.location &&
+    present(a, s, id) &&
     (lit(a, s) || s.positions[id].kind === 'held' || !!a.objects.find((o) => o.id === id)?.touch)
   );
 }
@@ -177,31 +190,35 @@ function contentsDescription(a: Adventure, s: GameState, container: AdventureObj
 
 // Only displayed exits and passages actually traveled become player knowledge.
 export function rememberExits(a: Adventure, state: GameState): GameState {
-  const location = a.locations.find((r) => r.id === state.location)!;
-  if (!location.dark || !lit(a, state)) return state;
-  const known = { ...state.paths?.[state.location] };
-  for (const route of routes(a, state)) known[route.id] ??= 'seen';
-  return { ...state, paths: { ...state.paths, [state.location]: known } };
+  if (!place(a, room(a, state.location)).dark || !lit(a, state)) return state;
+  const paths = { ...state.paths };
+  for (const route of routes(a, state)) {
+    const owner = routeOwner(a, state.location, route);
+    if (!paths[owner]?.[route.id]) paths[owner] = { ...paths[owner], [route.id]: 'seen' };
+  }
+  return { ...state, paths };
 }
 
 function rememberTravel(a: Adventure, from: string, route: Route, state: GameState) {
   const paths = { ...state.paths };
-  paths[from] = { ...paths[from], [route.id]: 'traveled' };
-  const location = a.locations.find((r) => r.id === route.to)!;
-  const back = returnRoute(
-    route,
-    location.routes.filter((r) => r.to === from),
-  );
-  if (back && (!back.visibleIf || holds(a, state, back.visibleIf)))
-    paths[location.id] = { ...paths[location.id], [back.id]: 'traveled' };
+  const owner = routeOwner(a, from, route);
+  paths[owner] = { ...paths[owner], [route.id]: 'traveled' };
+  const back = returnRoute(route, exits(a, route.to).filter(r => r.to === owner));
+  if (back && (!back.visibleIf || holds(a, state, back.visibleIf))) {
+    const reverse = routeOwner(a, route.to, back);
+    paths[reverse] = { ...paths[reverse], [back.id]: 'traveled' };
+  }
   return paths;
 }
 
+function knowledge(a: Adventure, s: GameState, route: Route) {
+  return s.paths?.[routeOwner(a, s.location, route)]?.[route.id];
+}
+
 function routes(a: Adventure, s: GameState) {
-  const location = a.locations.find((r) => r.id === s.location)!;
   const visible = lit(a, s);
-  return location.routes.filter(
-    (r) => (!r.visibleIf || holds(a, s, r.visibleIf)) && (visible || s.paths?.[s.location]?.[r.id]),
+  return exits(a, s.location).filter(
+    r => (!r.visibleIf || holds(a, s, r.visibleIf)) && (visible || knowledge(a, s, r)),
   );
 }
 
@@ -219,7 +236,7 @@ function routeObstacle(a: Adventure, s: GameState, route: Route) {
 }
 
 function needsLight(a: Adventure, s: GameState, route: Route) {
-  return s.paths?.[s.location]?.[route.id] !== 'traveled' && (!lit(a, s) || !lit(a, { ...s, location: route.to }));
+  return knowledge(a, s, route) !== 'traveled' && (!lit(a, s) || !lit(a, { ...s, location: route.to }));
 }
 
 export function holds(a: Adventure, s: GameState, checks: Conditions) {
@@ -231,7 +248,7 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
   const { id, expected } = test;
   switch (test.kind) {
     case 'unmoved': return (s.positions[id].kind === 'initial') === expected;
-    case 'at': return (s.location === id) === expected;
+    case 'at': return at(a, s.location, id) === expected;
     case 'property': return matchesProperty(a, id, s.properties[id], expected, previous?.properties[id]);
     case 'inside': {
       const p = s.positions[test.item];
@@ -276,7 +293,7 @@ function objectives(a: Adventure, s: GameState) {
   return { objective, ...(optionalObjectives.length && { optionalObjectives }) };
 }
 
-function gauge(o: AdventureObject, s: GameState) {
+function gauge(o: Pick<AdventureObject, 'id' | 'properties'>, s: GameState) {
   return Object.entries(o.properties ?? {}).flatMap(([key, declaration]) =>
     typeof declaration === 'object' && declaration.label
       ? [`${s.properties[o.id + '.' + key]}/${declaration.max} ${declaration.label}`] : [],
@@ -285,11 +302,12 @@ function gauge(o: AdventureObject, s: GameState) {
 
 // A threshold reported during an order may already be out of date at the end.
 export function changedReadings(a: Adventure, before: GameState, after: GameState) {
-  return a.objects.flatMap((o) =>
-    gauge(o, after) && gauge(o, before) !== gauge(o, after) && reachable(a, after, o.id)
-      ? [`The ${o.name.toLowerCase()} now reads ${gauge(o, after)}.`]
-      : [],
-  );
+  return propertyOwners(a).flatMap(owner => {
+    const reading = gauge(owner, after);
+    if (!reading || gauge(owner, before) === reading) return [];
+    if (!('name' in owner)) return [reading + '.'];
+    return reachable(a, after, owner.id) ? ['The ' + owner.name.toLowerCase() + ' now reads ' + reading + '.'] : [];
+  });
 }
 
 function status(a: Adventure, s: GameState, o: AdventureObject) {
@@ -303,8 +321,8 @@ function status(a: Adventure, s: GameState, o: AdventureObject) {
 }
 
 function stepApplies(a: Adventure, before: GameState, after: GameState, owner: string, rule: NonNullable<AdventureObject['onStep']>[number]) {
-  const location = objectLocation(a, after, owner);
-  return !!location && (!rule.locations || (rule.locations.includes(after.location) && rule.locations.includes(location))) &&
+  const location = owner === 'player' ? after.location : objectLocation(a, after, owner);
+  return !!location && (!rule.locations || (rule.locations.some(id => at(a, after.location, id)) && rule.locations.some(id => at(a, location, id)))) &&
     (!rule.if || holds(a, before, rule.if));
 }
 
@@ -312,8 +330,9 @@ function stepApplies(a: Adventure, before: GameState, after: GameState, owner: s
 // facts. Arithmetic uses the values and places reached by the action.
 function automaticChanges(a: Adventure, before: GameState, state: GameState, costly: boolean) {
   const warnings: Warning[] = [];
+  const owners = propertyOwners(a);
   if (costly) {
-    for (const object of a.objects) {
+    for (const object of owners) {
       for (const rule of object.onStep ?? []) {
         if (!stepApplies(a, before, state, object.id, rule)) continue;
         const key = propertyPath(object.id, rule.effect.property);
@@ -329,10 +348,10 @@ function automaticChanges(a: Adventure, before: GameState, state: GameState, cos
   // All observers see the post-arithmetic scene, even if a reaction puts
   // out the only light. Commit Boolean assignments once, without recursion.
   const changes: Record<string, boolean> = {};
-  for (const object of a.objects) {
+  for (const object of owners) {
     for (const rule of object.onChange ?? []) {
       if (!conditionList(rule.if).every(test => holdsOne(a, state, test, before))) continue;
-      if (rule.text && reachable(a, state, object.id))
+      if (rule.text && (object.id === 'player' || reachable(a, state, object.id)))
         warnings.push({ text: rule.text, interrupt: rule.interrupt });
       if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = rule.effect.value;
     }
@@ -354,7 +373,7 @@ function noisy(a: Adventure, s: GameState) {
 function signals(a: Adventure, s: GameState) {
   const e = a.encounter,
     active = s.encounter;
-  if (!e || active?.place !== s.location || s.lost) return [];
+  if (!e || active?.place !== room(a, s.location) || s.lost) return [];
   const signal = active.covered ? e.wait : active.stage === 'alert' ? e.alert : e.arrival;
   return noisy(a, s) ? [signal, e.noise] : [signal];
 }
@@ -367,12 +386,12 @@ function afterStep(a: Adventure, previous: GameState, s: GameState, success?: st
     s.encounter = { place: e.home, stage: 'quiet' };
     return [e.return];
   }
-  if (s.location !== active.place) {
+  if (room(a, s.location) !== active.place) {
     if (active.stage !== 'quiet') s.encounter = { place: active.place, stage: 'quiet' };
     return [];
   }
-  if (previous.location !== s.location) {
-    s.encounter = { place: s.location, stage: 'listening', from: previous.location };
+  if (room(a, previous.location) !== room(a, s.location)) {
+    s.encounter = { place: room(a, s.location), stage: 'listening', from: room(a, previous.location) };
     return signals(a, s);
   }
   const coverSpent = active.covered && success !== 'wait';
@@ -392,7 +411,7 @@ export function scene(a: Adventure, s: GameState): Scene {
 // Give the narrator separate observations, including faint clues. The player's
 // plain-text scene and the fallback use the very same list in the same order.
 function project(a: Adventure, s: GameState, includeSignals = true) {
-  const location = a.locations.find((r) => r.id === s.location)!;
+  const layers = surroundings(a, s.location);
   const inventory: string[] = [];
   const scenery: string[] = [];
   const light = lit(a, s);
@@ -404,33 +423,40 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
       inventory.push(label ? `${o.name} (${label})` : o.name);
       continue;
     }
+    // A drop belongs to its exact position, including when felt in darkness.
+    const drop = position.kind === 'floor' ? place(a, position.location) : undefined;
+    const placement = drop && (drop.parentLocation || drop.id !== s.location) ? drop.name : undefined;
     if (!light) {
-      if (o.touch)
-        scenery.push(
-          position.kind === 'floor' ? `You can feel the ${o.name.toLowerCase()} at your feet.` : o.touch,
-        );
+      if (o.touch) scenery.push(placement ? placement + ' · ' + o.name + '.'
+        : drop ? 'You can feel the ' + o.name.toLowerCase() + ' at your feet.' : o.touch);
       continue;
     }
     const current = status(a, s, o);
     const description = o.descriptions?.find(line => !line.if || holds(a, s, line.if))?.text;
-    if (description) scenery.push(description);
-    else if (position.kind === 'floor') scenery.push(`You see the ${o.name.toLowerCase()} here.`);
+    if (placement) scenery.push(placement + ' · ' + (description ?? o.name + '.'));
+    else if (description) scenery.push(description);
+    else if (position.kind === 'floor') scenery.push(`You see the ${o.name.toLowerCase()} on the floor.`);
     else if (o.portable) scenery.push(`You see a ${o.name.toLowerCase()}.`);
     if (current && (description || o.portable || o.container)) scenery.push(current);
     const contents = contentsDescription(a, s, o);
     if (contents) scenery.push(contents);
   }
-  const view = !light
-    ? scenery
-    : s.won && location.afterWin
-      ? [location.afterWin]
-      : [...details(a, s, location.details), ...scenery, location.exitDescription];
-  const observations = [light ? location.description : location.dark, ...view].filter((fact): fact is string => !!fact);
-  const back = routes(a, s).find((route) => route.to === s.encounter?.from);
+  const afterWin = s.won && (layers[1]?.afterWin ?? layers[0].afterWin);
+  const view = !light ? scenery : afterWin ? [afterWin] : [
+    ...layers.flatMap(location => details(a, s, location.details)),
+    ...scenery,
+    ...layers.map(location => location.exitDescription),
+  ];
+  const personal = a.player && [a.player.description, details(a, s, a.player.status)[0], gauge({ id: 'player', properties: a.player.properties }, s)];
+  const observations = [
+    ...(light ? layers.map(location => location.description) : [layers[0].dark]),
+    ...(personal ?? []), ...view,
+  ].filter((fact): fact is string => !!fact);
+  const back = routes(a, s).find((route) => room(a, route.to) === s.encounter?.from);
   if (back) observations.push(`The way you came in · ${back.label}.`);
   if (includeSignals) observations.push(...signals(a, s).map(wording));
   const scene: Scene = {
-    location: location.name,
+    location: layers.map(location => location.name).join(' · '),
     description: s.lost ? s.lossText! : observations.join(' '),
     exits: s.lost
       ? []
@@ -452,11 +478,6 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   return { scene, observations };
 }
 
-function posture(a: Adventure, s: GameState) {
-  const seat = a.objects.find((o) => o.id === s.seatedOn);
-  return seat && `You're sitting on the ${seat.name.toLowerCase()}.`;
-}
-
 // Lift and transfer share all pickup checks. A direct transfer must never
 // silently spend an extra turn or disturb an encounter.
 function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
@@ -474,10 +495,12 @@ function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
   if (p.kind === 'held') return `You already have the ${object.name.toLowerCase()}.`;
 }
 
-function needsSeparateTake(a: Adventure, s: GameState) {
+function needsSeparateTake(a: Adventure, s: GameState, item: string) {
+  // A pickup moves the item to the player's position before step costs apply.
+  const held: GameState = { ...s, positions: { ...s.positions, [item]: { kind: 'held' } } };
   return (
-    s.encounter?.place === s.location ||
-    a.objects.some(o => o.onStep?.some(rule => stepApplies(a, s, s, o.id, rule)))
+    s.encounter?.place === room(a, s.location) ||
+    propertyOwners(a).some(o => o.onStep?.some(rule => stepApplies(a, s, held, o.id, rule)))
   );
 }
 
@@ -509,7 +532,7 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem 
     if (next === undefined) return { overflow: true, reason: 'That many repetitions would exceed the limit.' };
     if (next === current) return { reason: 'That is already at its limit.' };
   }
-  if (effect?.type === 'divert' && s.location !== s.encounter?.place)
+  if (effect?.type === 'divert' && room(a, s.location) !== s.encounter?.place)
     return { reason: 'There is nothing here to distract.' };
   if (action.automaticPut) {
     const target = a.objects.find(o => o.id === action.targetId)!;
@@ -535,7 +558,7 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem 
     const position = s.positions[item];
     if (!effect.landing && position.kind === 'inside' && position.container === action.targetId)
       return { reason: 'It is already inside.' };
-    if (needsSeparateTake(a, s)) return { reason: 'Pick it up separately first.' };
+    if (needsSeparateTake(a, s, item)) return { reason: 'Pick it up separately first.' };
     const reason = pickupObstacle(
       a,
       s,
@@ -587,7 +610,6 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       aliases: [...o.aliases],
       portable: !!o.portable,
       ...(s.positions[o.id].kind === 'held' && { held: true as const }),
-      seat: o.seat,
       status: status(a, s, o),
     }));
   const freeRefusals: Record<string, string> = {};
@@ -624,7 +646,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
           effect?.type === 'store' &&
           effect.source &&
           reachable(a, s, acceptedItems(effect)[0]) &&
-          !needsSeparateTake(a, s) && { source: effect.source }),
+          !needsSeparateTake(a, s, acceptedItems(effect)[0]) && { source: effect.source }),
         label: local ? choiceText : verb,
         meaning: local ? actionDescription : 'No target here.',
         targetId: local ? targetId : undefined,
@@ -639,7 +661,6 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     gameMasterName: a.gameMasterName,
     mode: a.mode,
     scene: scene(a, s),
-    posture: posture(a, s),
     objects,
     actions,
     ...(Object.keys(freeRefusals).length && { freeRefusals }),
@@ -649,7 +670,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       const blocked = lit(a, s) && routeObstacle(a, s, route);
       return { id, label, aliases: [...aliases],
         ...(blocked && { blocked }),
-        ...(to === s.encounter?.from && { wayBack: true }),
+        ...(room(a, to) === s.encounter?.from && { wayBack: true }),
       };
     }),
     focus: objects.some((o) => o.id === s.focus) ? s.focus : null,
@@ -673,9 +694,6 @@ export function narrationFacts(before: Briefing, after: Briefing): NarrationInpu
   }
   if (JSON.stringify(before.scene.exits) !== JSON.stringify(after.scene.exits))
     changed.push(`exits: ${JSON.stringify(after.scene.exits)}`);
-  if (before.posture !== after.posture)
-    changed.push(`posture: ${before.posture ?? 'standing'} → ${after.posture ?? 'standing'}`);
-  else if (after.posture) unchanged.push(after.posture);
   return { changed, unchanged };
 }
 
@@ -797,12 +815,12 @@ export function resolve(
     }
     rememberObjectives(a, state);
     // Losing a light source and losing visibility are different events.
-    const place = a.locations.find((r) => r.id === state.location)!;
+    const layers = surroundings(a, state.location);
     if (
       light &&
-      place.dark &&
+      layers[0].dark &&
       a.objects.some(
-        (o) => illuminates(a, previous, o) && objectLocation(a, state, o.id) === state.location && !illuminates(a, state, o),
+        (o) => illuminates(a, previous, o) && present(a, state, o.id) && !illuminates(a, state, o),
       )
     ) {
       const sources = a.objects.filter((o) => illuminates(a, state, o)).map((o) => o.name);
@@ -824,7 +842,7 @@ export function resolve(
       subject && (!target || subject.id === target.id) && addressable(a, state, subject.id) && state.location === s.location;
     const guidance = !light
       ? []
-      : [place.guidance, relevant && subject.guidance, relevant && action?.guidance].filter(
+      : [...layers.map(location => location.guidance), relevant && subject.guidance, relevant && action?.guidance].filter(
           (note): note is string => Boolean(note),
         );
     return {
@@ -865,7 +883,8 @@ export function resolve(
     const observations = [object.examination];
     const current = status(a, s, object);
     if (current) observations.push(current);
-    observations.push(...details(a, s, location.details?.filter(d => d.about === object.id)));
+    for (const layer of surroundings(a, s.location))
+      observations.push(...details(a, s, layer.details?.filter(d => d.about === object.id)));
     if (cue) observations.push(cue);
     const contents = contentsDescription(a, s, object);
     if (contents) observations.push(contents);
@@ -937,9 +956,10 @@ export function resolve(
       return noAction(proposal.kind === 'quote' ? 'There is no reply.' : 'Nothing happens.');
     case 'question': {
       if (proposal.topic === 'location') {
-        const seat = a.objects.find((o) => o.id === s.seatedOn);
-        const posture = seat ? `, sitting on the ${seat.name.toLowerCase()}` : '';
-        return answer('observed', `You're at the ${location.name.toLowerCase()}${posture}.`, undefined, { direct: true });
+        const here = location.parentLocation
+          ? scene(a, s).location + '.'
+          : "You're at the " + location.name.toLowerCase() + '.';
+        return answer('observed', here, undefined, { direct: true });
       }
       if (target && !seen) return answer('blocked', 'You cannot see that from here.');
       if (proposal.topic === 'inspect' && seen) return examine(seen);
@@ -954,8 +974,6 @@ export function resolve(
         (seen && status(a, s, seen)) ??
         (proposal.topic === 'possibility' && details(a, s, seen?.possibility)[0]);
       if (response) return answer('observed', response, undefined, { direct: true });
-      if (proposal.topic === 'possibility' && nearby?.seat)
-        return answer('observed', `You can sit on the ${nearby.name.toLowerCase()}.`, undefined, { direct: true });
       if (proposal.topic === 'inspect') return answer('observed', project(a, s).observations);
       if (seen && proposal.topic === 'visibility')
         return answer('observed', `You can see the ${seen.name.toLowerCase()} here.`);
@@ -977,7 +995,7 @@ export function resolve(
     });
   switch (proposal.verb) {
     case 'wait':
-      if (s.encounter?.place === s.location) {
+      if (s.encounter?.place === room(a, s.location)) {
         const e = a.encounter!;
         if (noisy(a, s)) return answer('succeeded', 'A moment passes.', undefined, { warnings: [e.noise] });
         return answer('succeeded', e.wait, { encounter: { ...s.encounter, covered: true } });
@@ -987,22 +1005,6 @@ export function resolve(
       return answer('observed', project(a, s).observations);
     case 'examine':
       return seen ? examine(seen) : answer('clarify', 'What do you want to examine here?');
-    case 'sit': {
-      if (!nearby)
-        return answer('blocked', [], undefined, { reason: 'No seat selected', fallback: 'You cannot sit there.' });
-      if (!nearby.seat) return answer('blocked', `The ${nearby.name.toLowerCase()} is not a seat.`);
-      if (s.seatedOn === nearby.id) return answer('observed', posture(a, s)!);
-      return answer(
-        'succeeded',
-        `The player is now seated on the ${nearby.name.toLowerCase()}.`,
-        { seatedOn: nearby.id },
-        { fallback: `You sit down on the ${nearby.name.toLowerCase()}.` },
-      );
-    }
-    case 'stand':
-      if (!s.seatedOn) return answer('observed', "You're already standing.");
-      delete s.seatedOn;
-      return answer('succeeded', 'The player is now standing.', undefined, { fallback: 'You stand up.' });
     case 'move': {
       const route = routes(a, s).find((exit) => exit.id === proposal.target);
       if (!route)
@@ -1019,9 +1021,9 @@ export function resolve(
       if (obstacle) return answer('blocked', lit(a, s) ? obstacle : 'The way is blocked.');
       if (needsLight(a, s, route)) return answer('blocked', "It's too dark to explore that way without a light.");
       const active = s.encounter;
-      if (active?.place === s.location) {
+      if (active?.place === room(a, s.location) && room(a, route.to) !== active.place) {
         const e = a.encounter!;
-        const retreat = active.from === route.to;
+        const retreat = active.from === room(a, route.to);
         const loud = noisy(a, s);
         if (retreat && loud)
           return answer('blocked', wording(e.noise), undefined, { attempted: true, warnings: [e.noise] });
@@ -1037,7 +1039,6 @@ export function resolve(
         }
       }
       const visits = { ...s.visits, [route.to]: (s.visits[route.to] ?? 0) + 1 };
-      delete s.seatedOn;
       const next = { ...s, location: route.to, visits, focus: null };
       next.paths = rememberTravel(a, s.location, route, next);
       return answer('succeeded', [], next);
@@ -1214,11 +1215,11 @@ export function resolve(
       );
     }
     case 'set': {
-      const key = `${focus}.${effect.property}`;
+      const key = propertyPath(focus, effect.property);
       const value = assignment(effect, inputs);
       if (s.properties[key] === value) {
         const subject = a.objects.find((o) => o.id === focus)!;
-        const current = status(a, s, subject);
+        const current = key.startsWith('player.') ? details(a, s, a.player?.status)[0] : status(a, s, subject);
         return answer('observed', current ? [current] : [], undefined, {
           fallback: current ?? 'It is already set that way.',
         });

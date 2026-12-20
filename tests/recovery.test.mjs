@@ -25,11 +25,11 @@ const origin = "https://test.example";
 const catalog = { action: "catalog" };
 
 const look = action("look");
-const sit = action("sit", "bench");
+const sit = action("move", "sit");
 const readBox = action("examine", "box");
 const east = action("move", "east");
 const west = action("move", "west");
-const seatOrRoom = async ({ briefing }) => briefing.posture ?? briefing.scene.location;
+const describeLocation = async ({ briefing }) => briefing.scene.location;
 const takeLamp = action("take", "lamp");
 const light = action("light", "lamp");
 const shout = action("call", "drip");
@@ -244,6 +244,51 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
   assert.equal(calls, 2);
 });
 
+test("a retry and a single undo preserve the link between the dose and player strength", async () => {
+  const story = bridge();
+  const a = client({ adventures: [story] });
+  await a.start(story.id);
+  await a.move("take meat", action("take", "meat"));
+  await a.move("feed the dog", action("feed", "dog", { item: "meat" }));
+  await a.move("north");
+  const before = await a.move("take potion", action("take", "potion"));
+  const drink = a.order("drink it", action("drink", "potion"));
+  const after = await a.send(drink);
+  assert.deepEqual(after.scene.inventory, ["Red bottle (empty)"]);
+  assert.deepEqual(await a.send(drink), after);
+  const undone = await a.control("undo");
+  assert.deepEqual(undone.scene, before.scene);
+  assert.deepEqual(undone.transcript, before.transcript);
+  const refused = await a.move("lift the boulder", action("take", "boulder"));
+  assert.match(refused.transcript.at(-1).reply, /lack the strength/);
+  await a.move("drink it", action("drink", "potion"));
+  const lifted = await a.move("lift the boulder", action("take", "boulder"));
+  assert.ok(lifted.scene.inventory.some(item => /boulder/i.test(item)));
+});
+
+test("a named save restores both the bench and the loose token after a trip to the platform", async () => {
+  const a = client();
+  await a.start(tram);
+  await a.move("sit on the bench", sit);
+  await a.move("take the token", take);
+  const checkpoint = await a.move("drop it here", drop);
+  assert.equal(checkpoint.scene.location, "Waiting room · Wooden bench");
+  const saved = await a.send({ ...a.request("", "save"), saveName: "Bench" });
+  assert.equal(saved.saves[0].location, checkpoint.scene.location);
+  await a.move("stand up", action("move", "stand"));
+  assert.deepEqual((await a.move("take it", take)).scene.inventory, ["Brass token"]);
+  await a.move("east");
+  const restored = await a.send({ ...a.request("", "restore"), saveName: "Bench" });
+  assert.deepEqual(restored.scene, checkpoint.scene);
+  assert.deepEqual(restored.transcript, checkpoint.transcript);
+  const leave = a.order("take the token and go east", take, east);
+  const platform = await a.send(leave);
+  assert.equal(platform.scene.location, "Platform");
+  assert.deepEqual(platform.scene.inventory, ["Brass token"]);
+  assert.deepEqual(await a.send(leave), platform);
+  assert.deepEqual((await a.control("undo")).scene, checkpoint.scene);
+});
+
 test("undo restores the token hiding place only when it reverses the original pickup", async () => {
   const a = client();
   const start = await a.start(tram);
@@ -251,7 +296,7 @@ test("undo restores the token hiding place only when it reverses the original pi
   const held = await a.move("take it", take);
   assert.doesNotMatch(held.scene.description, /beneath the bench/);
   const floor = await a.move("put it back down", drop);
-  assert.match(floor.scene.description, /floor lies the brass token/);
+  assert.match(floor.scene.description, /brass token on the floor/);
   assert.doesNotMatch(floor.scene.description, /beneath the bench/);
   assert.deepEqual((await a.control("undo")).scene, held.scene);
   assert.deepEqual((await a.control("undo")).scene, start.scene);
@@ -455,7 +500,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   assert.deepEqual((await b.control("undo")).scene.inventory, ["Flashlight", "Battery"]);
   await b.move("insert battery", action("insert", "flashlight", { item: "battery" }));
   assert.match((await b.move("turn on flashlight", action("on", "flashlight"))).scene.description, /latch/);
-  await b.move("where am I?", seatOrRoom);
+  await b.move("where am I?", describeLocation);
   assert.deepEqual((await b.control("undo")).scene, inserted.scene);
   await b.move("turn on flashlight", action("on", "flashlight"));
   assert.doesNotMatch((await b.move("remove battery", action("remove", "flashlight"))).scene.description, /latch/);
@@ -469,7 +514,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   assert.deepEqual((await b.move("1")).scene.inventory, ["Brass token"]);
   const seated = await b.control("undo");
   assert.equal(seated.transcript.length, 1);
-  assert.match((await b.move("where am I?", seatOrRoom)).transcript.at(-1).reply, /sitting.*bench/i);
+  assert.match((await b.move("where am I?", describeLocation)).transcript.at(-1).reply, /Waiting room · Wooden bench/);
   assert.deepEqual(await b.start(cave), lifted);
   const closed = await b.control("undo");
   assert.doesNotMatch(closed.scene.exits.join(" "), /up|shaft/i);
@@ -503,7 +548,7 @@ test("undo discards abandoned discoveries, model context and receipts without sp
   assert.equal(logs.length, 4);
   assert.match((await a.move("examine bell", action("examine", "bell"))).transcript.at(-1).reply, /glint/);
   await a.move("read the box", readBox);
-  await a.move("where am I?", seatOrRoom);
+  await a.move("where am I?", describeLocation);
   await a.control("undo");
   await a.move("look", look);
   assert.equal(logs.at(-1).input.briefing.playerName, "Sam");

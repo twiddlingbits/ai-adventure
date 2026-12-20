@@ -142,6 +142,12 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   assert.ok(reference.length >= 6);
   const cave = JSON.parse(readFileSync("adventures/catalog/the-hollow-that-answers/adventure.json", "utf8"));
   assert.deepEqual(reference.find(entry => entry.objectives)?.objectives, cave.objectives);
+  const bridge = JSON.parse(readFileSync("adventures/test/toll-bridge/adventure.json", "utf8"));
+  assert.deepEqual(reference.find(entry => entry.player)?.player, bridge.player);
+  const story = JSON.parse(readFileSync("adventures/test/the-last-tram/adventure.json", "utf8"));
+  const positions = reference.find(entry => entry.locations?.some(l => l.parentLocation)).locations;
+  assert.deepEqual(positions[0].routes, story.locations[0].routes);
+  assert.deepEqual(positions[1], story.locations.find(l => l.id === "bench-seat"));
 });
 
 test("both documented target lists come from the callable schema at that exact step", async () => {

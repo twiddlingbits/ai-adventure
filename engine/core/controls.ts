@@ -1,3 +1,4 @@
+import { at } from './locations.ts';
 import { isParameterTest } from '../format/parameters.ts';
 import { conditionList, type Adventure, type Hint } from '../format/adventure.ts';
 import { discoveries, holds, scene, type GameState, type Resolution } from './game.ts';
@@ -6,7 +7,7 @@ function available(a: Adventure, s: GameState) {
   const topics = new Map<string, Hint>();
   for (const hint of a.hints ?? []) {
     const key = hint.topic.toLowerCase();
-    if (topics.has(key) || (hint.location && hint.location !== s.location)) continue;
+    if (topics.has(key) || (hint.location && !at(a, s.location, hint.location))) continue;
     if (!hint.if || holds(a, s, hint.if)) topics.set(key, hint);
   }
   return topics;

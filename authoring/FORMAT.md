@@ -14,22 +14,23 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 15 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 16 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":15, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":16, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
 | `gameMasterName` | Optional text, no personal name by default | The Game Master can answer to this public name. Use a single line up to 64 characters with no surrounding spaces. | `"gameMasterName":"Kit"` |
 | `duration`, `theme` | Optional text. The catalog uses `"3–5 min"` and the default art when omitted. | The player sees the estimated length and the cover. Themes `"lantern"` and `"railway"` also style the play screen. | `"duration":"5–10 min", "theme":"railway"` |
+| [`player`](#a-player-and-their-properties) | Optional record | Describe the player and define personal properties and status. | `"player":{"properties":{"strength":1}}` |
 | `startingLocation` | Required location ID | Rules put the player here at the beginning. | `"startingLocation":"dunes"` |
 | `locations`, `objects`, `interactions` | Required lists of records | Rules use these declarations to place things and resolve actions. See each section below. | `"interactions":[]` |
 | `endings` | Optional ordered list of ending records | Rules select the first matching ending after a game step. An unfinished draft may omit it. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
 | [`objectives`](#objectives) | Required list of 1–9 goals | Player and Game Master see the main direction and any visible optional goals. | `"objectives":[{"id":"main","text":"Bring the kite to the garden","won":"Kite returned"}]` |
 
-An ID starts with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores. Use at most 64 characters. IDs must be unique within their list. A route ID only needs to be unique within its location. The ID `constructor` is reserved. Objects also reserve `here` and `unknown`. Aliases are nonempty strings of up to 80 characters. Most other text fields allow 500 characters, guidance 220 and duration 40.
+An ID starts with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores. Use at most 64 characters. IDs must be unique within their list. A route ID only needs to be unique within its location. The ID `constructor` is reserved. Objects also reserve `here`, `unknown` and `player`. Aliases are nonempty strings of up to 80 characters. Most other text fields allow 500 characters, guidance 220 and duration 40.
 
 ## Objectives
 
@@ -76,7 +77,7 @@ Choose at most one of `visibleIf` and `revealIf`. Omit both to show a goal from 
 
 The engine checks for discoveries at the start and after each action, including automatic changes. During play, each new lasting discovery gets one brief notice. Check `GOALS`, `JOURNAL` and the panel after leaving, undoing and restoring a save. Objectives never change pickup rules. Only [endings](#endings) determine victory, defeat and score.
 
-**Moving from format 14.** Set `formatVersion` to 15. Turn the old `objectives` record into the first list entry. Give it an ID, rename `start` to `text`, keep `won` and keep `when` if it has branches. Replace any top-level `quest` with an optional entry. Use its location for `revealIf` and decide exactly where the player must carry the item for `completedIf`. Start a fresh run and try winning with and without the prize.
+**Moving from format 14.** Set `formatVersion` to 15. Turn the old `objectives` record into the first list entry. Give it an ID, rename `start` to `text`, keep `won` and keep `when` if it has branches. Replace any top-level `quest` with an optional entry. Use its location for `revealIf` and decide exactly where the player must carry the item for `completedIf`. Then follow the [format 16 migration](#a-player-and-their-properties), start a fresh run and try winning with and without the prize.
 
 ## Locations and routes
 
@@ -96,13 +97,55 @@ In [The Night Ferry adventure](https://github.com/twiddlingbits/ai-adventure/blo
 
 For a shared gate, give each side its own route and use the same blocking condition, for example `{"gate.open":false}`, on both routes. If only one side has a bolt, place the gate on that side and give it the alias `bolt`. Target the gate to change `gate.open`. Write the refusal from each side's point of view. Keep a hidden destination out of the route label and aliases until the route appears.
 
+### Positions within a location
+
+A position is a location with `parentLocation` naming an existing top-level location. The parent supplies shared scenery, light, objects and routes. The position adds its own description, details, fixtures and routes. A position cannot have another position as its parent or override the parent’s darkness. Effective route IDs must be distinct. Write entry and return routes explicitly, as in the Tram waiting room:
+
+```json
+{
+  "locations":[
+    {"id":"waiting-room","name":"Waiting room","description":"A quiet waiting room.","routes":[
+      {"id":"east","to":"platform","label":"East to platform","aliases":["east","e","platform","outside"]},
+      {"id":"sit","to":"bench-seat","label":"Sit on the bench","aliases":["sit","sit down","sit on the bench"]}
+    ]},
+    {"id":"bench-seat","name":"Wooden bench","parentLocation":"waiting-room","description":"You're sitting on the wooden bench.","routes":[
+      {"id":"stand","to":"waiting-room","label":"Stand up","aliases":["stand","get up"]}
+    ]}
+  ]
+}
+```
+
+The bench remains an examinable object in the waiting room. `move` with `targetId:"sit"` enters the position. `move` with `targetId:"stand"` leaves it. While seated, the player can also take the parent's east route, subject to its own visibility and blockers. A failed route leaves the player in place. The player sees the combined surroundings without duplicate shared objects. A parent `at` condition, hint, light, time scope or hazard applies in its positions. A child `at` condition is exact. Local fixtures, hints and routes stay private to that position. Shared dark rooms follow the usual visibility and travel rules. Encounters use the parent map.
+
+Dropped items retain their exact position and are reachable from the parent and its positions. The engine names the position beside the item. If you supply a fallback description, keep it true wherever the item might land. For example, “on the floor” would be misleading on the bench. You can omit the fallback and let the engine show the placement. An object initially placed in a position remains local to it. Authored `landing.location` cannot name a position. Try sitting, dropping the token, standing and recovering it. Try east directly from the bench, a blocked route, darkness, undo and restore. For another story, check that a driver's controls do not appear outside the seat.
+
+### A player and their properties
+
+An optional top-level `player` record can have `description`, typed `properties`, `status`, `onStep` and `onChange`. It is not an object, a target or an inventory item. The player's name belongs to the session. The public description and the first matching status appear in the scene and Game Master facts, even in darkness. Private property values and rules are not sent wholesale. Gauges, automatic changes, bounds and comparisons use the same rules as object properties.
+
+```json
+{
+  "player": {
+    "description": "A traveler on the way to the fair.",
+    "properties": {"strength": 1},
+    "status": [{"if":{"player.strength":{"gte":2}},"text":"You feel strong enough to lift a boulder."}]
+  }
+}
+```
+
+A potion interaction can write `{"type":"set","property":"player.strength","value":2}` in the same `effects` list as `{"type":"set","property":"drunk","value":true}` on the bottle. Both changes are checked and committed together. A blocker can test `player.strength` independently of the bottle. `set` with a checked `valueFrom`, `increment` and `decrement` also accept an explicit player property. Unqualified writes still belong to the action target. Local player `onStep` and `onChange` rules follow the same timing as object rules. A player step cost can require a separate pickup before a transfer.
+
+Try drinking, dropping the bottle and lifting. The strength should remain while the bottle stays empty. Try a refused second drink, undo and retry. Check status in light and darkness, and confirm the player cannot be named as an object target.
+
+**Moving from format 15.** Set `formatVersion` to 16 and start a fresh run. Replace each `seat` and any special sitting state with a position and explicit `sit` and `stand` routes. Use ordinary `move` calls for both. Add a `player` record only when the story needs one. Test movement, hidden fixtures, dropped items, blocked exits and recovery.
+
 ## Objects and evidence
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `id`, `name`, `aliases` | Required ID, text and list of text | Rules identify the object by ID. The player sees the name. The Game Master can use aliases for objects it knows about. | `"id":"kite", "name":"Red kite", "aliases":["kite","red sail"]` |
 | `startingLocation` or `inside` | Exactly one required ID | Rules place the object at a location or inside a fixed container. | `"startingLocation":"dunes"` or `"inside":"chest"` |
-| `portable`, `seat` | Optional booleans, both false by default | Rules allow pickup for portable objects or sitting on a fixed seat. | `"portable":true` or `"seat":true` |
+| `portable` | Optional Boolean, false by default | Rules allow pickup for portable objects. | `"portable":true` |
 | `properties` | Optional map of property names to Boolean or integer declarations, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
 | `take` | Optional record with a `blockers` list, absent by default | Rules check extra pickup restrictions on a portable object. Put the whole refusal in `text`. | `"take":{"blockers":[{"if":{"trap.armed":true},"text":"The spring pins the coin down."}]}` |
 | `descriptions`, `examination` | Optional nonempty list of details and required text | In light, the first matching description shows an object at its location. The examination appears on closer inspection. | `"descriptions":[{"if":{"at":"dunes"},"text":"A red kite flutters in the grass."},{"text":"A red kite lies here, its ribbon trailing loose."}], "examination":"The kite is patched with blue silk."` |
@@ -122,7 +165,7 @@ A discovery entry needs `text`. Optional `verbatim` defaults to false, so the Ga
 
 ## Conditions, details and refusals
 
-Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object property by joining its object ID and property name with a dot. Compare Booleans with `true` or `false` and integers with a number or an operator.
+Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object property by joining its object ID and property name with a dot. Use `player` as the owner for a player property, such as `{"player.strength":{"gte":2}}`. Compare Booleans with `true` or `false` and integers with a number or an operator.
 
 | Positive and negative tests | Meaning | Examples |
 | --- | --- | --- |
@@ -130,7 +173,7 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `carrying` / `notCarrying` | The portable item is in inventory / is elsewhere or lost. | `{"carrying":"kite"}`, `{"notCarrying":"kite"}` |
 | `unmoved` / `moved` | The item has never left its original placement / has moved at least once. These tests require a portable object with `startingLocation`. | `{"unmoved":"token"}`, `{"moved":"token"}` |
 | `lost` / `notLost` | The portable item has been lost from play / has not. | `{"lost":"token"}`, `{"notLost":"token"}` |
-| `at` / `notAt` | The player is at / is not at the named location. | `{"at":"garden"}`, `{"notAt":"garden"}` |
+| `at` / `notAt` | The player is at / is not at the named location. A parent check includes its positions, while a position check is exact. | `{"at":"garden"}`, `{"notAt":"garden"}` |
 | `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a declared container need light, an open lid and permission to reach inside. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
 | `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
@@ -181,7 +224,7 @@ For a format 7 draft, rename `near` and `notNear` to `reachable` and `notReachab
 
 ## What changes the world
 
-An interaction gives the player a new action with a rule for what happens. Use the built-in actions for looking, examining, taking, dropping, moving, sitting, standing and waiting. Their names are reserved. See the [built-in actions](ENGINE.md) for their arguments.
+An interaction gives the player a new action with a rule for what happens. Use the built-in actions for looking, examining, taking, dropping, moving and waiting. Sitting and standing can use ordinary routes to and from a position. Their names are reserved. See the [built-in actions](ENGINE.md) for their arguments.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
@@ -212,7 +255,7 @@ Each effect needs a `type` string. Every authored state-changing interaction req
 
 | `type` | Fields, defaults and readers | Example |
 | --- | --- | --- |
-| `set` | Required `property` names a property declared on the target. Required `value` sets a fixed Boolean or nonnegative safe integer of the matching type. An unchanged property does not produce a success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
+| `set` | Required `property` names a property declared on the target or an explicitly qualified player property. Required `value` sets a fixed Boolean or nonnegative safe integer of the matching type. An unchanged property does not produce a success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
 | `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `guidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","guidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
 | `store` | Required `item` is a portable object ID or a list of one to three distinct portable IDs. Required `missing` and `rejected` text explain no valid item in hand and a mismatched offering. The interaction’s `onSuccess` describes the completed transfer. Rules put the item inside the target by default. | `{"effect":{"type":"store","item":["pear","bun"],"missing":"You have no fare in hand.","rejected":"The ferryman accepts only a snack."},"onSuccess":"The ferryman loosens the chain."}` |
 | `remove` | Required `item` ID names an item the target starts with or can receive through a matching storage action. The interaction’s `onSuccess` describes taking it into hand. A declared container still applies its access and pickup checks. | `{"effect":{"type":"remove","item":"cell"},"onSuccess":"The cell is back in hand."}` |
@@ -447,7 +490,7 @@ A single counted increment automatically supplies `parameters.count` as an integ
 }
 ```
 
-`set` is target-local and uses a fixed author-supplied value or a checked parameter via `valueFrom`. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic and at most one consume. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
+`set` uses a fixed author-supplied value or a checked parameter via `valueFrom`. An unqualified property belongs to the target. `player.propertyName` explicitly writes a player property. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic and at most one consume. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
 
 **Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker, then follow the [format 13 migration](#light-and-automatic-changes).
 

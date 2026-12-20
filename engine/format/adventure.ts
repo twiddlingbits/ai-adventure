@@ -2,7 +2,7 @@ import { isParameterTest, parametersFor, validInput, type Parameter, type Parame
 import { comparisons, propertyPath, writes, type Value, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, recipient } from './containers.ts';
 
-export const standard = ['look', 'examine', 'take', 'drop', 'move', 'sit', 'stand', 'wait'] as const;
+export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
 
 interface Named {
   id: string;
@@ -72,6 +72,7 @@ export type Warning = string | { text: string; interrupt?: boolean };
 export interface Location {
   id: string;
   name: string;
+  parentLocation?: string;
   description: string;
   dark?: string;
   guidance?: string;
@@ -86,14 +87,9 @@ interface DiscoveryText {
   verbatim?: boolean;
 }
 
-export interface AdventureObject extends Named {
-  name: string;
-  startingLocation?: string;
-  inside?: string;
-  container?: { reveal?: 'open' | 'always'; access?: 'open' | 'never' };
-  portable?: boolean;
-  touch?: string;
+interface PropertyOwner {
   properties?: Record<string, Property>;
+  status?: Detail[];
   onStep?: { if?: Conditions; locations?: string[]; effect: Adjustment }[];
   onChange?: {
     if: Conditions;
@@ -101,14 +97,25 @@ export interface AdventureObject extends Named {
     interrupt?: boolean;
     effect?: { type: 'set'; property: string; value: boolean };
   }[];
+}
+
+export interface Player extends PropertyOwner {
+  description?: string;
+}
+
+export interface AdventureObject extends Named, PropertyOwner {
+  name: string;
+  startingLocation?: string;
+  inside?: string;
+  container?: { reveal?: 'open' | 'always'; access?: 'open' | 'never' };
+  portable?: boolean;
+  touch?: string;
   givesLightIf?: Conditions;
   inventoryDescription?: Detail[];
   take?: { blockers: Blocker[] };
-  seat?: boolean;
   guidance?: string;
   descriptions?: Detail[];
   examination: string;
-  status?: Detail[];
   possibility?: Detail[];
   cue?: Detail;
   discovery?: DiscoveryText[];
@@ -205,7 +212,7 @@ export type Objective = { id: string; text: string } & (
 );
 
 export interface Adventure {
-  formatVersion: 15;
+  formatVersion: 16;
   id: string;
   contentVersion: number;
   title: string;
@@ -217,6 +224,7 @@ export interface Adventure {
   banter?: { voice: string; prefix: string };
   mode: 'Classic';
   startingLocation: string;
+  player?: Player;
   locations: Location[];
   objects: AdventureObject[];
   interactions: Interaction[];
@@ -437,11 +445,11 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 15, 'formatVersion', 'expected format 15 with an objectives list');
+  check(a.formatVersion === 16, 'formatVersion', 'expected format 16 with player properties and sublocations');
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation locations objects interactions endings objectives hints encounter',
+    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation player locations objects interactions endings objectives hints encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -466,7 +474,20 @@ export function validateAdventure(a: Adventure): void {
   const locations = index(a.locations, 'locations', 'id');
   const objects = index(a.objects, 'objects', 'id');
   check(!objects.has('parameters'), 'objects.parameters.id', 'reserved for action parameters');
+  check(!objects.has('player'), 'objects.player.id', 'reserved for player properties');
   const actions = index(a.interactions, 'interactions', 'verb');
+  for (const location of locations.values()) {
+    if (location.parentLocation === undefined) continue;
+    const path = 'locations.' + location.id;
+    const parent = locations.get(location.parentLocation);
+    check(parent, path + '.parentLocation', 'unknown parent location' + reference(location.parentLocation));
+    check(parent !== location, path + '.parentLocation', 'a location cannot be its own parent');
+    check(parent.parentLocation === undefined, path + '.parentLocation', 'expected a top-level parent location');
+    check(location.dark === undefined, path + '.dark', 'darkness is defined by the parent location');
+  }
+  function roomOf(place: string | undefined) {
+    return place === undefined ? undefined : locations.get(place)?.parentLocation ?? place;
+  }
   function objectAt(id: string, path: string) {
     const object = objects.get(id);
     check(object, path, 'unknown object ID' + reference(id) + '. Use an ID from objects');
@@ -481,19 +502,60 @@ export function validateAdventure(a: Adventure): void {
     );
     return object;
   }
-  function declaredProperty(object: AdventureObject, key: string, path: string) {
-    check(object.properties && Object.hasOwn(object.properties, key), path,
-      'declare "' + key + '" in objects.' + object.id + '.properties');
-    return object.properties[key];
+  function declaredProperty(owner: PropertyOwner | undefined, ownerPath: string, key: string, path: string) {
+    check(owner?.properties && Object.hasOwn(owner.properties, key), path,
+      'declare "' + key + '" in ' + ownerPath + '.properties');
+    return owner.properties[key];
   }
-  function booleanProperty(object: AdventureObject, key: string, path: string) {
-    check(typeof declaredProperty(object, key, path) === 'boolean', path, 'expected a boolean property');
+  function booleanProperty(owner: PropertyOwner, ownerPath: string, key: string, path: string) {
+    check(typeof declaredProperty(owner, ownerPath, key, path) === 'boolean', path, 'expected a boolean property');
   }
   function propertyAt(key: string, path: string) {
     const parts = key.split('.');
     check(parts.length === 2 && isId(parts[0]), path, 'expected a property reference such as gate.open');
     propertyName(parts[1], path);
-    return declaredProperty(objectAt(parts[0], path), parts[1], path);
+    const [owner, name] = parts;
+    return owner === 'player'
+      ? declaredProperty(a.player, 'player', name, path)
+      : declaredProperty(objectAt(owner, path), 'objects.' + owner, name, path);
+  }
+  function checkPropertyDeclarations(owner: PropertyOwner, path: string) {
+    if (!('properties' in owner)) return;
+    const here = path + '.properties';
+    check(Object.hasOwn(owner, 'properties'), here, 'expected own property declarations');
+    const properties = record(owner.properties, here);
+    const prototype = Object.getPrototypeOf(properties);
+    check(prototype === Object.prototype || prototype === null, here, 'expected own property declarations');
+    for (const key of Object.getOwnPropertyNames(properties)) {
+      propertyName(key, here + '.' + key);
+      const declaration = Object.getOwnPropertyDescriptor(properties, key);
+      check(declaration?.enumerable, here + '.' + key, 'expected an enumerable property');
+      const value = declaration.value;
+      const field = here + '.' + key;
+      if (typeof value === 'number') integer(value, field);
+      else if (value && typeof value === 'object') {
+        fields(value, field, 'initial min max threshold label');
+        if (value.min !== undefined) integer(value.min, field + '.min');
+        if (value.max !== undefined) {
+          integer(value.max, field + '.max');
+          check(value.max > (value.min ?? 0), field + '.max', 'expected a maximum greater than the minimum');
+        }
+        bounded(value.initial, field + '.initial', value);
+        if (value.threshold !== undefined) {
+          bounded(value.threshold, field + '.threshold', value);
+          check(value.threshold > 0, field + '.threshold', 'expected a positive threshold');
+        }
+        if (value.label !== undefined) {
+          text(value.label, field + '.label', 40);
+          check(value.max !== undefined, field + '.max', 'a public gauge needs a maximum');
+        }
+      } else check(typeof value === 'boolean', field, 'expected a boolean such as false or a nonnegative integer such as 0, without quotes');
+    }
+  }
+  if (a.player !== undefined) {
+    fields(a.player, 'player', 'description properties status onStep onChange');
+    if (a.player.description !== undefined) text(a.player.description, 'player.description');
+    checkPropertyDeclarations(a.player, 'player');
   }
   // Check object declarations before scenery or other rules rely on these facts.
   for (const obj of objects.values()) {
@@ -505,7 +567,7 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable seat properties onStep onChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery guidance',
+      'id name aliases startingLocation inside container portable properties onStep onChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery guidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -523,42 +585,9 @@ export function validateAdventure(a: Adventure): void {
       });
     }
     check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
-    if ('properties' in obj) {
-      const here = path + '.properties';
-      check(Object.hasOwn(obj, 'properties'), here, 'expected own property declarations');
-      const properties = record(obj.properties, here);
-      const prototype = Object.getPrototypeOf(properties);
-      check(prototype === Object.prototype || prototype === null, here, 'expected own property declarations');
-      for (const key of Object.getOwnPropertyNames(properties)) {
-        propertyName(key, here + '.' + key);
-        const declaration = Object.getOwnPropertyDescriptor(properties, key);
-        check(declaration?.enumerable, here + '.' + key, 'expected an enumerable property');
-        const value = declaration.value;
-        const field = here + '.' + key;
-        if (typeof value === 'number') integer(value, field);
-        else if (value && typeof value === 'object') {
-          fields(value, field, 'initial min max threshold label');
-          if (value.min !== undefined) integer(value.min, field + '.min');
-          if (value.max !== undefined) {
-            integer(value.max, field + '.max');
-            check(value.max > (value.min ?? 0), field + '.max', 'expected a maximum greater than the minimum');
-          }
-          bounded(value.initial, field + '.initial', value);
-          if (value.threshold !== undefined) {
-            bounded(value.threshold, field + '.threshold', value);
-            check(value.threshold > 0, field + '.threshold', 'expected a positive threshold');
-          }
-          if (value.label !== undefined) {
-            text(value.label, field + '.label', 40);
-            check(value.max !== undefined, field + '.max', 'a public gauge needs a maximum');
-          }
-        } else check(typeof value === 'boolean', field, 'expected a boolean such as false or a nonnegative integer such as 0, without quotes');
-      }
-    }
+    checkPropertyDeclarations(obj, path);
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
     if (obj.take !== undefined) portableItem(obj.id, path + '.take');
-    check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
-    check(!obj.seat || !obj.portable, path + '.seat', 'expected a fixed seat');
     check(
       (obj.startingLocation !== undefined) !== (obj.inside !== undefined),
       path,
@@ -675,8 +704,13 @@ export function validateAdventure(a: Adventure): void {
     fields(entry, path, location ? 'if text about' : 'if text');
     if (entry.about !== undefined) {
       const object = objectAt(entry.about, path + '.about');
-      check(!object.portable && object.startingLocation === location, path + '.about',
-        'expected a fixed object in this location');
+      const parent = location ? locations.get(location)?.parentLocation : undefined;
+      check(
+        !object.portable && object.startingLocation !== undefined &&
+          (object.startingLocation === location || object.startingLocation === parent),
+        path + '.about',
+        'expected a fixed object in this location or its parent',
+      );
     }
     text(entry.text, path + '.text');
     if (entry.if !== undefined) conditions(entry.if, path + '.if');
@@ -687,11 +721,12 @@ export function validateAdventure(a: Adventure): void {
   if (a.encounter !== undefined) {
     const e = a.encounter;
     fields(e, 'encounter', 'home distraction noisy returnsOn arrival alert noise wait return');
-    check(locations.has(e.home) && e.home !== a.startingLocation, 'encounter.home', 'expected a location beyond the start');
+    check(locations.has(e.home) && roomOf(e.home) === e.home && e.home !== roomOf(a.startingLocation),
+      'encounter.home', 'expected a top-level location beyond the start');
     check(
-      locations.has(e.distraction) && e.distraction !== e.home,
+      locations.has(e.distraction) && roomOf(e.distraction) === e.distraction && e.distraction !== e.home,
       'encounter.distraction',
-      'expected a different location',
+      'expected a different top-level location',
     );
     const noise = conditions(e.noisy, 'encounter.noisy');
     check(
@@ -779,7 +814,7 @@ export function validateAdventure(a: Adventure): void {
   check(main === 1, 'objectives', 'expected exactly one main objective without optional');
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
-    fields(location, path, 'id name description dark details exitDescription afterWin routes guidance');
+    fields(location, path, 'id name parentLocation description dark details exitDescription afterWin routes guidance');
     guidance(location, path);
     if (location.dark !== undefined) text(location.dark, path + '.dark');
     text(location.name, path + '.name');
@@ -798,12 +833,18 @@ export function validateAdventure(a: Adventure): void {
       text(exit.label, here + '.label');
     }
   }
-  for (const obj of objects.values()) {
-    const path = 'objects.' + obj.id;
-    guidance(obj, path);
-    if (obj.onStep !== undefined) {
+  for (const location of locations.values()) {
+    if (location.parentLocation === undefined) continue;
+    const parent = locations.get(location.parentLocation)!;
+    const inherited = new Set(parent.routes.filter(exit => exit.to !== location.id).map(exit => exit.id));
+    for (const exit of location.routes)
+      check(!inherited.has(exit.id), 'locations.' + location.id + '.routes.' + exit.id + '.id',
+        'duplicate inherited route ID from ' + parent.id);
+  }
+  function checkAutomaticProperties(owner: PropertyOwner, ownerId: string, path: string) {
+    if (owner.onStep !== undefined) {
       const writers = new Set<string>();
-      const rules = list(obj.onStep, path + '.onStep');
+      const rules = list(owner.onStep, path + '.onStep');
       check(rules.length, path + '.onStep', 'expected at least one step rule');
       rules.forEach((rule, i) => {
         const here = path + '.onStep[' + i + ']';
@@ -819,20 +860,20 @@ export function validateAdventure(a: Adventure): void {
             check(places.indexOf(place) === j, field, 'duplicate location');
           });
         }
-        checkAdjustment(obj, rule.effect, here + '.effect', 'step');
+        checkAdjustment(ownerId, rule.effect, here + '.effect', 'step');
         check(!writers.has(rule.effect.property), here + '.effect.property', 'duplicate step writer');
         writers.add(rule.effect.property);
       });
     }
-    if (obj.onChange !== undefined) {
+    if (owner.onChange !== undefined) {
       const triggers = new Set<string>();
       const writers = new Map<string, Map<string, Value>[]>();
-      const rules = list(obj.onChange, path + '.onChange');
+      const rules = list(owner.onChange, path + '.onChange');
       check(rules.length, path + '.onChange', 'expected at least one change rule');
       rules.forEach((rule, i) => {
         const here = path + '.onChange[' + i + ']';
         fields(rule, here, 'if text interrupt effect');
-        const tests = conditions(rule.if, here + '.if', obj.id).map(readCondition);
+        const tests = conditions(rule.if, here + '.if', ownerId).map(readCondition);
         const watched = new Set<string>();
         const exact = new Map<string, Value>();
         for (const test of tests) {
@@ -859,8 +900,8 @@ export function validateAdventure(a: Adventure): void {
           fields(effect, base, 'type property value');
           check(effect.type === 'set', base + '.type', 'expected set');
           propertyName(effect.property, base + '.property');
-          booleanProperty(obj, effect.property, base + '.property');
-          check(!watched.has(obj.id + '.' + effect.property), base + '.property', 'cannot set the watched property');
+          booleanProperty(owner, path, effect.property, base + '.property');
+          check(!watched.has(ownerId + '.' + effect.property), base + '.property', 'cannot set the watched property');
           check(typeof effect.value === 'boolean', base + '.value', 'expected boolean');
           // Only conflicting exact requirements prove two writers cannot run together.
           const others = writers.get(effect.property) ?? [];
@@ -873,6 +914,15 @@ export function validateAdventure(a: Adventure): void {
         }
       });
     }
+  }
+  if (a.player !== undefined) {
+    checkAutomaticProperties(a.player, 'player', 'player');
+    if (a.player.status !== undefined) details(a.player.status, 'player.status');
+  }
+  for (const obj of objects.values()) {
+    const path = 'objects.' + obj.id;
+    guidance(obj, path);
+    checkAutomaticProperties(obj, obj.id, path);
     if (obj.givesLightIf !== undefined) {
       const light = conditions(obj.givesLightIf, path + '.givesLightIf');
       check(!light.some((c) => readCondition(c).kind === 'reachable'),
@@ -901,7 +951,7 @@ export function validateAdventure(a: Adventure): void {
         here,
         'expected a fixed container in a location',
       );
-      booleanProperty(obj, 'open', path + '.properties.open');
+      booleanProperty(obj, path, 'open', path + '.properties.open');
       check(
         obj.container.reveal === undefined || obj.container.reveal === 'open' || obj.container.reveal === 'always',
         here + '.reveal',
@@ -929,8 +979,14 @@ export function validateAdventure(a: Adventure): void {
     if (obj.cue !== undefined) detail(obj.cue, path + '.cue');
   }
   function checkWrite(action: Interaction, target: AdventureObject, change: Assignment, path: string) {
-    propertyName(change.property, path + '.property');
-    const property = declaredProperty(target, change.property, path + '.property');
+    const field = path + '.property';
+    const name = change.property;
+    let property: Property;
+    if (typeof name === 'string' && name.startsWith('player.')) property = propertyAt(name, field);
+    else {
+      propertyName(name, field);
+      property = declaredProperty(target, 'objects.' + target.id, name, field);
+    }
     if (change.valueFrom !== undefined) {
       const here = path + '.valueFrom';
       check(change.value === undefined, here, 'use exactly one of value and valueFrom');
@@ -947,14 +1003,14 @@ export function validateAdventure(a: Adventure): void {
     else bounded(change.value, path + '.value', property);
   }
 
-  function checkAdjustment(target: AdventureObject, effect: Adjustment, path: string, use: 'single' | 'group' | 'step') {
+  function checkAdjustment(ownerId: string, effect: Adjustment, path: string, use: 'single' | 'group' | 'step') {
     fields(effect, path, 'type property amount');
     const { type, amount } = effect;
     check(type === 'increment' || type === 'decrement', path + '.type', 'expected increment or decrement');
     const field = path + '.property';
     if (use === 'step') propertyName(effect.property, field);
     else text(effect.property, field);
-    const property = propertyAt(propertyPath(target.id, effect.property), field);
+    const property = propertyAt(propertyPath(ownerId, effect.property), field);
     check(typeof property !== 'boolean', field, type + ' requires an integer property');
     if (type === 'increment') {
       if (amount === undefined) {
@@ -1034,7 +1090,7 @@ export function validateAdventure(a: Adventure): void {
         if (change.type === 'set') {
           fields(change, here, 'type property value valueFrom');
           checkWrite(action, target, change, here);
-        } else checkAdjustment(target, change, here, 'group');
+        } else checkAdjustment(target.id, change, here, 'group');
         const key = propertyPath(target.id, change.property);
         check(!writes.has(key), here + '.property', 'duplicate property write');
         writes.add(key);
@@ -1080,7 +1136,7 @@ export function validateAdventure(a: Adventure): void {
       case 'divert': {
         fields(effect, here, 'type');
         check(
-          a.encounter && target.startingLocation === a.encounter.home && !target.portable,
+          a.encounter && roomOf(target.startingLocation) === a.encounter.home && !target.portable,
           path + '.targetId',
           'expected a fixed target at the encounter home',
         );
@@ -1095,6 +1151,7 @@ export function validateAdventure(a: Adventure): void {
           if ('location' in landing) {
             fields(landing, path, 'location');
             check(locations.has(landing.location), path + '.location', 'unknown location' + reference(landing.location));
+            check(roomOf(landing.location) === landing.location, path + '.location', 'expected a top-level landing location');
           } else {
             check(landing.lost === true, path, 'expected a location or lost: true');
           }
@@ -1122,7 +1179,7 @@ export function validateAdventure(a: Adventure): void {
         break;
       case 'increment':
       case 'decrement':
-        checkAdjustment(target, effect, here, 'single');
+        checkAdjustment(target.id, effect, here, 'single');
         break;
       case 'set': {
         fields(effect, here, 'type property value valueFrom firstUse');
@@ -1159,7 +1216,7 @@ export function validateAdventure(a: Adventure): void {
     check(
       target &&
         !target.portable &&
-        target.startingLocation !== e.home &&
+        roomOf(target.startingLocation) !== e.home &&
         (recall.effects || (recall.effect && !['discover', 'divert'].includes(recall.effect.type))),
       'encounter.returnsOn',
       'expected a physical interaction on a fixed object outside the encounter home',

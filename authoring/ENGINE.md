@@ -44,7 +44,7 @@ These are instructions to the live model. Test the actual words in live play as 
 
 ### Which arguments to supply
 
-A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetId":"kite"}` uses an object ID from the current briefing. The adventure declares the object as `"id":"kite"` and an authored interaction refers to it with `targetId`. The tool call uses the same field. The eight built-in verbs are always in the vocabulary. Whether they can succeed depends on the current scene.
+A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetId":"kite"}` uses an object ID from the current briefing. The adventure declares the object as `"id":"kite"` and an authored interaction refers to it with `targetId`. The tool call uses the same field. The six built-in verbs are always in the vocabulary. Whether they can succeed depends on the current scene.
 
 | Verb | Arguments | What the engine checks |
 | --- | --- | --- |
@@ -53,9 +53,9 @@ A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetI
 | `take` | `targetId` object | Checks reach, portability and any pickup requirements. |
 | `drop` | `targetId` object, `dropMethod` and `destination` | Use `drop` and `here` for a local drop. Preserve `throw` or `send` and use a listed destination ID or `unknown` for an unlisted destination. A failed throw must not become a local drop. |
 | `move` | `targetId` route | A listed route can be blocked. Omit the target if no route matches. |
-| `sit` | `targetId` seat | Checks the seat before changing posture. |
-| `stand` | No target | Ends a seated posture. |
 | `wait` | No target | Lets a moment pass. Waiting can matter during an encounter. |
+
+Sitting and standing can be ordinary routes. For example, `{"verb":"move","targetId":"sit"}` takes the traveler to the bench position, and a `stand` route takes them back. Both use the same movement checks as any other route.
 
 Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their verbs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` verb, `targetId` and indicated extra argument. A transfer can use `item`. Other inputs belong in the nested `parameters` object, such as `{"parameters":{"count":2}}` for a counted action. An action can use both `item` and parameters. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows the input types and public `inputGuidance` as descriptions, with verb labels if guidance conflicts. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
 

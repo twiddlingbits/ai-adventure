@@ -1,3 +1,4 @@
+import { room } from './core/locations.ts';
 import {
   compatibleTarget,
   matchesChoice,
@@ -95,8 +96,8 @@ function progressed(before: GameState, turn: Resolution) {
   );
 }
 
-function enteredDanger(before: GameState, after: GameState) {
-  return before.location !== after.location && after.encounter?.stage === 'listening';
+function enteredDanger(a: Adventure, before: GameState, after: GameState) {
+  return room(a, before.location) !== room(a, after.location) && after.encounter?.stage === 'listening';
 }
 
 // Each operation must use the current public vocabulary.
@@ -157,7 +158,7 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
     }),
     meaningful: progressed(state, turn),
     invitation: afterMove(a, state, turn),
-    enteredDanger: enteredDanger(state, turn.state),
+    enteredDanger: enteredDanger(a, state, turn.state),
   };
 }
 

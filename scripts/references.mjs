@@ -3,7 +3,7 @@ import { propertyPath } from "../engine/format/properties.ts";
 import { caught, discoveryKey, readCondition, validateAdventure } from "../engine/format/adventure.ts";
 
 const fields = {
-  startingLocation: "location", to: "location", location: "location", locations: "location",
+  parentLocation: "location", startingLocation: "location", to: "location", location: "location", locations: "location",
   home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction", after: "interaction",
   targetId: "object", inside: "object", item: "object", about: "object",
 };
@@ -44,6 +44,11 @@ function index(story) {
     records.push({ kind, path, value, scope, key: kind === "interaction" ? value.verb : value.id, incoming: [], neighbors: new Set() });
   }
   add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
+  if (story.player) {
+    add("player", "player", { ...story.player, id: "player" });
+    for (const name of Object.keys(story.player.properties ?? {}))
+      add("property", "player.properties." + name, { id: "player." + name });
+  }
   for (const kind of ["object", "interaction", "hint"]) {
     const list = kind + "s";
     story[list]?.forEach((entry, i) => {
@@ -78,7 +83,7 @@ function index(story) {
       source.neighbors.add(target);
       target.neighbors.add(source);
       if (path === source.path + ".targetId") source.target = target;
-      if (kind === "property") link("object", id.split(".")[0], path);
+      if (kind === "property") link(id.startsWith("player.") ? "player" : "object", id.split(".")[0], path);
     }
     scan(source.value, source.path, link);
     const owner = source.kind === "interaction" ? source.value.targetId : source.value.id;
@@ -95,7 +100,7 @@ function index(story) {
 
 function nearby(record) {
   // Expand a second step through puzzle mechanics only. Never follow exits across the map.
-  const mechanics = ["object", "property", "interaction"];
+  const mechanics = ["player", "object", "property", "interaction"];
   const seen = new Set([record, ...record.neighbors]);
   if (!mechanics.includes(record.kind)) return seen;
   for (const source of record.neighbors) {

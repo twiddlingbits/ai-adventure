@@ -13,7 +13,7 @@ const inscription = "One fare. Two rings.";
 const platform = story.locations.find((r) => r.id === "platform").guidance;
 const ring = story.interactions.find((a) => a.verb === "ring").guidance;
 const paid = [take, "east", pay];
-const sit = action("sit", "bench");
+const sit = action("move", "sit");
 const light = action("light", "lamp");
 const litLamp = [action("take", "lamp"), light, "east"];
 const ledge = [action("take", "notebook"), ...litLamp];
@@ -135,6 +135,22 @@ test("tool vocabulary exposes current targets and leaves future clues private", 
     assert.equal(request.generationConfig.thinkingConfig.thinkingLevel, "LOW");
     assert.doesNotMatch(JSON.stringify(request.contents), /One fare\. Two rings\.|"blockers"|"effect"|"limit"/);
   }
+});
+
+test("the bench adds and removes route targets without introducing action verbs", async () => {
+  const { gm, requests } = recordCalls(toolAction("move", "sit"), toolAction("move", "stand"));
+  const turn = await play(story, initialState(story), "Sit on the bench then get up", gm);
+  assert.equal(turn.state.location, "waiting-room");
+  assert.equal(requests.length, 3);
+  for (const [index, request] of requests.entries()) {
+    const schema = tools(request).find(tool => tool.name === "attempt_action").parameters.properties;
+    assert.ok(schema.verb.enum.includes("move"));
+    assert.ok(!schema.verb.enum.includes("sit") && !schema.verb.enum.includes("stand"));
+    assert.ok(schema.targetId.enum.includes("east"));
+    assert.equal(schema.targetId.enum.includes("sit"), index !== 1);
+    assert.equal(schema.targetId.enum.includes("stand"), index === 1);
+  }
+  assert.match(evidence(requests[1]).briefing.currentLocationFacts, /sitting on the wooden bench/i);
 });
 
 test("a method and an inspection can be one tool action requiring a working light", async () => {
@@ -305,8 +321,8 @@ test("everyday actions send facts and keep local response templates out of the l
   for (const [path, verb, target] of [
     [[], "take", "token"],
     [[take], "drop", "token"],
-    [[], "sit", "bench"],
-    [[sit], "stand"],
+    [[], "move", "sit"],
+    [[sit], "move", "stand"],
     [[], "wait"],
   ]) {
     const action = {
@@ -424,7 +440,7 @@ test("hidden clue, one-time visible cue and exact discovery survive full narrati
   assert.equal(failed, 4);
 });
 
-test("three long exchanges cannot crowd out the next command, posture or required literal", async () => {
+test("three long exchanges cannot crowd out the next command, position or required literal", async () => {
   const { run, calls } = recordNarration();
   const history = Array.from({ length: 3 }, () => ({ input: '"'.repeat(500), reply: "\\".repeat(900) }));
   const text = "where am I " + "\\".repeat(488) + "?";

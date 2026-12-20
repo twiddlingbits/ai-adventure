@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the recorded calls offline against format 12 to verify the results below. The adventure excerpts use format 15. The displayed tool schema, calls and briefings show the revised parameter shapes, adapted from the recording rather than a new model run. The examples and linked historical recording normalize interaction and briefing names to `verb` and `targetId`, including the original tool parameter `target`. This is not a new live playtest. The recording retains the older bell observations so you can compare them with the current results.
+We replayed those calls offline against format 16. The tool definitions, adventure excerpts and results below reflect the current engine. We updated the recording’s field names and available choices to match this version, including `verb` and `targetId`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
 
 ## How to read the walkthrough
 
@@ -28,7 +28,7 @@ The JSON boxes show excerpts from your adventure file and the exchange between o
 
 **Adventure file**
 
-You decide where the token starts and whether the player can take it. Here, `startingLocation` puts it in the waiting room and `portable` allows a pickup. The engine selects a description for its current placement. The first line applies before the token moves. The fallback applies when it is dropped.
+You decide where the token starts and whether the player can take it. Here, `startingLocation` puts it in the waiting room and `portable` allows a pickup. The engine selects a description for its current placement. The glint beneath the bench applies only until someone moves the token. If you drop it, the engine uses its saved position. Try dropping it while seated, then stand up. The token should still be on the bench.
 
 ```json
 {
@@ -37,7 +37,7 @@ You decide where the token starts and whether the player can take it. Here, `sta
       "id": "token",
       "startingLocation": "waiting-room",
       "portable": true,
-      "descriptions": [{"if":{"unmoved":"token"},"text":"A brass token glints beneath the bench."},{"text":"On the floor lies the brass token."}]
+      "descriptions": [{"if":{"unmoved":"token"},"text":"A brass token glints beneath the bench."}]
     }
   ]
 }
@@ -85,11 +85,11 @@ The backend also sends Terra a definition for each tool. The definition of `atte
     "properties": {
       "verb": {
         "type": "string",
-        "enum": ["look", "examine", "take", "drop", "move", "sit", "stand", "wait", "insert", "ring", "board"]
+        "enum": ["look", "examine", "take", "drop", "move", "wait", "insert", "ring", "board"]
       },
       "targetId": {
         "type": "string",
-        "enum": ["bench", "notice", "token", "east"]
+        "enum": ["bench", "notice", "token", "east", "sit"]
       },
       "item": {
         "type": "string",
@@ -100,9 +100,9 @@ The backend also sends Terra a definition for each tool. The definition of `atte
 }
 ```
 
-The engine supplies the first eight verbs. Your tram adventure adds `insert`, `ring` and `board`. The `item` list contains only objects. The bell is out of reach here. The tool will offer a repetition count once you reach the platform.
+The engine supplies the first six verbs. Your tram adventure adds `insert`, `ring` and `board`. The `item` list contains only objects. The bell is out of reach here. The tool will offer a repetition count once you reach the platform.
 
-All verbs share one `targetId` list. It includes both `bench` and `east` because the player can examine the bench or go east. For `move`, Terra should choose a route such as `east`. The engine checks whether the player can actually go that way.
+All verbs share one `targetId` list. It includes `bench`, `east` and `sit` because the player can examine the bench, go east or move to the bench position. For `move`, Terra should choose a route such as `east`. The engine checks whether the player can actually go that way.
 
 Terra can name the token and the east exit, but the bell is still out on the platform. Listing `ring` lets Terra recognize the request even here. It doesn’t give the player permission to ring a distant bell.
 
@@ -173,7 +173,7 @@ The backend saves the pickup and the reply together as one turn. If the player h
 
 **Player** · east
 
-The waiting room has one exit to the east. Your adventure file gives that route a destination, `platform`, and lists the words the player can use to take it.
+The waiting room offers an east route to `platform` and a route to the bench position. Your adventure file lists the words the player can use for each.
 
 **Adventure file**
 
@@ -193,7 +193,8 @@ The waiting room has one exit to the east. Your adventure file gives that route 
             "platform",
             "outside"
           ]
-        }
+        },
+        {"id":"sit","to":"bench-seat","label":"Sit on the bench","aliases":["sit","sit down","sit on the bench"]}
       ]
     }
   ]
@@ -202,7 +203,7 @@ The waiting room has one exit to the east. Your adventure file gives that route 
 
 **Why this move needs no AI**
 
-The engine recognizes `east`, checks that the route is open and moves the player to the platform with the token still in their bag. It builds the platform description from your adventure file and the current game state. The whole turn takes place without contacting Terra.
+The bench position has its own `stand` route back to the waiting room. From the bench the player can also use the inherited east route. The engine recognizes `east`, checks that the route is open and moves the player to the platform with the token still in their bag. It builds the platform description from your adventure file and the current game state. The whole turn takes place without contacting Terra.
 
 **What the player saw**
 
@@ -253,7 +254,7 @@ The engine prepares a fresh briefing for Terra. Compare `carrying` with the firs
 
 **Tool choices**
 
-Now that the player has walked east, the engine includes the signal box, bell and tram among Terra’s targets. The token is here too because the player carried it onto the platform. The eleven verbs are unchanged.
+Now that the player has walked east, the engine includes the signal box, bell and tram among Terra’s targets. The token is here too because the player carried it onto the platform. The nine verbs are unchanged.
 
 ```json
 {
