@@ -166,7 +166,7 @@ test('fallback retains discoveries in order and preserves every verbatim clue', 
   const quoted = structuredClone(cave);
   for (const interaction of quoted.interactions) {
     const effect = interaction.effect;
-    if (effect.type === 'discover' && !effect.verbatim)
+    if (effect?.type === 'discover' && !effect.verbatim)
       interaction.effect = { type: 'discover', verbatim: true, text: effect.text };
   }
   for (const omit of [0, 1]) {

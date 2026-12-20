@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 6,
+  formatVersion: 7,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -23,6 +23,7 @@ const archive: Adventure = {
   startingLocation: 'lobby',
   counters: [],
   objectives: { start: 'Check the clerk’s alibi', when: [], won: 'Charge filed' },
+  endings: [{ outcome: 'win', after: 'accuse', text: 'You file the charge with both pieces of evidence.' }],
   locations: [
     {
       id: 'lobby',
@@ -97,7 +98,6 @@ const archive: Adventure = {
         { if: [{ known: 'log' }], otherwise: 'The form needs a time.' },
         { if: [{ known: 'action:listen' }], otherwise: 'The form needs a name.' },
       ],
-      effect: { type: 'finish', ending: 'You file the charge with both pieces of evidence.' },
     },
   ],
 };

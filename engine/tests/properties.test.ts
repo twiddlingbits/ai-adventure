@@ -23,7 +23,7 @@ function lockedChest() {
   const open = story.interactions.find((entry) => entry.id === 'open')!;
   open.id = 'open-chest';
   open.requires!.unshift({ if: [{ 'chest.locked': false }], otherwise: 'The chest is locked.' });
-  assert.equal(open.effect.type, 'set');
+  assert.equal(open.effect?.type, 'set');
   open.effect.firstUse = { text: 'The alarm rings.' };
   story.interactions.push(
     { ...set('open-gate', 'gate', 'open', true), aliases: ['open'] },
@@ -152,7 +152,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 5 }), /formatVersion.*expected format 6/);
+  invalid(story => Object.assign(story, { formatVersion: 6 }), /formatVersion.*expected format 7/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -166,8 +166,8 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     invalid(story => Object.assign(story.locations[0].routes[0], { visibleIf: [{ [key]: true }] }),
       new RegExp('routes\\.west\\.visibleIf\\[0\\]\\.' + key.replaceAll('.', '\\.') + ':'));
   }
-  invalid(story => Object.assign(story.interactions[0].effect, { type: 'switch' }), /effect\.type.*use set/);
-  invalid(story => Object.assign(story.interactions[0].effect, { property: 'gate.open' }), /effect\.property.*invalid ID/);
+  invalid(story => Object.assign(story.interactions[0].effect!, { type: 'switch' }), /effect\.type.*use set/);
+  invalid(story => Object.assign(story.interactions[0].effect!, { property: 'gate.open' }), /effect\.property.*invalid ID/);
   invalid(story => Object.assign(story.interactions[0], { target: 'key' }), /effect\.property.*objects\.key\.properties/);
 });
 

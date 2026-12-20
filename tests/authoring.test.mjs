@@ -86,6 +86,8 @@ test("the guide's throw checks possession before applying loss and optional defe
   const call = clips.find(clip => clip.arguments?.verb === rule.id);
   assert.equal(call.name, "attempt_action");
   story.interactions.push(rule);
+  const defeat = clips.flatMap(clip => clip.endings ?? []).find(e => e.if?.lost === "token");
+  story.endings.push(defeat);
   for (const id of ["token", "railing"]) story.objects.push({
     id, name: id, portable: id === "token", aliases: [], startingLocation: "dunes", examination: id,
   });
@@ -97,9 +99,9 @@ test("the guide's throw checks possession before applying loss and optional defe
   const held = resolve(story, start, { kind: "action", verb: "take", target: "token" }).state;
   const end = resolve(story, held, toss).state;
   assert.equal(end.positions.token.kind, "lost");
-  assert.equal(end.lossText, rule.effect.landing.defeat.text);
+  assert.equal(end.lossText, defeat.text);
   assert.ok(end.lost);
-  delete rule.effect.landing.defeat;
+  story.endings.pop();
   const recoverable = resolve(story, held, toss).state;
   assert.equal(recoverable.positions.token.kind, "lost");
   assert.ok(!recoverable.lost);
@@ -132,7 +134,7 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   );
   assert.deepEqual(example.interactions[0], open);
   assert.deepEqual(example.locations[0].routes[0], south);
-  assert.deepEqual(example.locations[1].finish, garden.finish);
+  assert.deepEqual(example.endings, garden.endings);
   assert.ok(snippets("authoring/FORMAT.md").length >= 6);
 });
 

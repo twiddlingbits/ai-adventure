@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -199,6 +199,26 @@
       "nudge": "Think about what the cricket sounds like on the move.",
       "clue": "Did you see anything soft at the hut?",
       "solution": "With the field notebook in hand, wrap the cricket in its cover. Without it, drop the cricket to retreat."
+    }
+  ],
+  "endings": [
+    {
+      "outcome": "win",
+      "after": "sign",
+      "if": {"carrying": "cricket"},
+      "text": "The register is signed. The sunstone sends little suns dancing over the rafters. In your pocket, the silver cricket gives one soft chirp. From deep in the mountain comes an answering chirp.",
+      "points": 15
+    },
+    {
+      "outcome": "win",
+      "after": "sign",
+      "text": "The register is signed. The sunstone is back in the surveyor's hut. In daylight it casts a dozen little suns on the wall.",
+      "points": 10
+    },
+    {
+      "outcome": "lose",
+      "after": "encounter:caught",
+      "text": "The stonewings strike. Your last sound is a scattering of pebbles, falling for a very long time."
     }
   ],
   "locations": [
@@ -1078,21 +1098,14 @@
           "if": {"carrying": "stone"},
           "otherwise": "The register needs the sunstone in hand before signing."
         }
-      ],
-      "effect": {
-        "type": "finish",
-        "ending": "The register is signed. The sunstone is back in the surveyor's hut. In daylight it casts a dozen little suns on the wall.",
-        "points": 10
-      }
+      ]
     }
   ],
   "quest": {
     "title": "The silver cricket",
     "location": "pool",
     "item": "cricket",
-    "objective": "Bring the silver cricket back with the sunstone.",
-    "points": 5,
-    "ending": "The register is signed. The sunstone sends little suns dancing over the rafters. In your pocket, the silver cricket gives one soft chirp. From deep in the mountain comes an answering chirp."
+    "objective": "Bring the silver cricket back with the sunstone."
   },
   "encounter": {
     "home": "roost",
@@ -1113,7 +1126,6 @@
     "return": {
       "text": "The stonewings wheel back to the roost. You hear them settling in the passage.",
       "interrupt": false
-    },
-    "loss": "The stonewings strike. Your last sound is a scattering of pebbles, falling for a very long time."
+    }
   }
 }

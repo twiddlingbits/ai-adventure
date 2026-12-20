@@ -199,18 +199,17 @@ This route belongs in the dunes location's `routes` list. It reads the property 
 }
 ```
 
-Give the garden its own route north. Travel is one-way unless you write the return path. The garden's separate `finish` rule checks the player's inventory on arrival.
+Give the garden its own route north. Travel is one-way unless you write the return path. The top-level `endings` list can check the player's location and inventory together.
 
 ```json
 {
-  "finish": {
-    "if": {"carrying": "kite"},
-    "ending": "You bring the kite into the garden. A small hand reaches for the string."
-  }
+  "endings": [
+    {"if":[{"at":"garden"},{"carrying":"kite"}],"outcome":"win","text":"You bring the kite into the garden. A small hand reaches for the string."}
+  ]
 }
 ```
 
-Would a player visit the garden for another reason? In [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json) the hut is also a supply stop. Players can come back for oil and leave for a second treasure. They finish by signing a register. Use a [finish interaction](FORMAT.md#what-changes-the-world) when the player should choose the moment.
+Returning empty-handed leaves the game open. For a deliberate ending, use an `after` rule that names a successful interaction. The cave ends when the player signs the register, leaving time to return for supplies first.
 
 ## Give the Game Master the right evidence
 

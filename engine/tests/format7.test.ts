@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 6, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 7, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
@@ -108,7 +108,7 @@ test('onRepeat keeps counting without repeating the completion observation', () 
   const a = workshop();
   const pull = a.interactions[0];
   delete pull.requires;
-  assert.ok(pull.effect.type === 'advance');
+  assert.ok(pull.effect?.type === 'advance');
   pull.effect.onRepeat = 'Only ink remains.';
   const once = resolveProposal(a, initialState(a), action('pull', 'press'));
   const more = resolveProposal(a, once.state, action('pull', 'press', { count: 2 }));
@@ -140,8 +140,8 @@ test('obsolete or misplaced fields fail even alongside valid replacements', () =
     ['objects.card.take[0]', a => a.objects[1].take![0], ['failureEvent']],
     ['interactions.pull.requires[0]', a => a.interactions[0].requires![0], ['event']],
     ['interactions.pull.requires[1].if[0]', a => conditionList(a.interactions[0].requires![1].if)[0], ['container']],
-    ['interactions.pull.effect', a => a.interactions[0].effect, ['event', 'repeat', 'after']],
-    ['interactions.listen.effect', a => a.interactions[1].effect, ['observation', 'literal']],
+    ['interactions.pull.effect', a => a.interactions[0].effect!, ['event', 'repeat', 'after']],
+    ['interactions.listen.effect', a => a.interactions[1].effect!, ['observation', 'literal']],
   ];
   for (const [path, select, keys] of old) {
     for (const key of keys) {
@@ -156,7 +156,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 6/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 7/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.requires[0]', a.locations[0].routes[0].requires![0]],
     ['objects.card.take[0]', a.objects[1].take![0]],
@@ -175,10 +175,10 @@ test('malformed lists and discoveries identify their declaration and index', () 
   Object.assign(singleton.objects[0], { discovery: { text: 'old' } });
   assert.throws(() => initialState(singleton), /objects.press.discovery: expected a list/);
   const repeat = workshop();
-  Object.assign(repeat.interactions[0].effect, { onRepeat: '' });
+  Object.assign(repeat.interactions[0].effect!, { onRepeat: '' });
   assert.throws(() => initialState(repeat), /interactions.pull.effect.onRepeat: expected non-empty text/);
-  Object.assign(a.interactions[1].effect, { verbatim: 'true' });
+  Object.assign(a.interactions[1].effect!, { verbatim: 'true' });
   assert.throws(() => initialState(a), /interactions.listen.effect.verbatim: expected true or false/);
-  Object.assign(a.interactions[1].effect, { verbatim: true });
+  Object.assign(a.interactions[1].effect!, { verbatim: true });
   assert.throws(() => initialState(a), /interactions.listen.effect.guidance: only paraphrasable/);
 });

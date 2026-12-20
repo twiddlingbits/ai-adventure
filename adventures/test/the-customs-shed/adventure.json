@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -13,6 +13,13 @@
     "when": [],
     "won": "Jewel recovered"
   },
+  "endings": [
+    {
+      "outcome": "win",
+      "if": [{"at": "quay"}, {"carrying": "ruby"}],
+      "text": "You return to the quay with the missing jewel. Sunlight catches its red facets."
+    }
+  ],
   "locations": [
     {
       "id": "shed",
@@ -46,11 +53,7 @@
             "shed"
           ]
         }
-      ],
-      "finish": {
-        "if": {"carrying": "ruby"},
-        "ending": "You return to the quay with the missing jewel. Sunlight catches its red facets."
-      }
+      ]
     }
   ],
   "objects": [

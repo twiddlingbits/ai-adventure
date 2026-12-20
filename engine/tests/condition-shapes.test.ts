@@ -11,13 +11,13 @@ const carrying: Condition = { carrying: 'kite' };
 
 async function playthrough(wrap: (condition: Condition) => Conditions) {
   const story = draft();
-  const [dunes, garden] = story.locations;
+  const [dunes] = story.locations;
   const [kite, gate] = story.objects;
   dunes.dark = 'The dunes are dark.';
   dunes.details = [{ if: wrap(open), text: 'A path winds into the garden.' }];
   dunes.routes[0].visibleIf = wrap(open);
   dunes.routes[0].requires = [{ if: wrap(carrying), otherwise: 'Bring the kite first.' }];
-  garden.finish!.if = wrap(carrying);
+  story.endings = [{ outcome: 'win', if: wrap({ at: 'garden' }), text: 'You bring the kite home.' }];
   story.interactions[0].requires![0].if = wrap({ 'gate.open': false });
   story.objectives.when = [{ if: wrap(open), text: 'Remember to take the kite.' }];
   story.hints = [{
@@ -63,7 +63,7 @@ test('condition diagnostics preserve singleton and list paths', () => {
     ['locations.dunes.routes.south.visibleIf', story => story.locations[0].routes[0], 'visibleIf'],
     ['objects.gate.givesLightIf', story => story.objects.find(({ id }) => id === 'gate')!, 'givesLightIf'],
     ['interactions.open.requires[0].if', story => story.interactions[0].requires![0], 'if'],
-    ['locations.garden.finish.if', story => story.locations[1].finish!, 'if'],
+    ['endings[0].if', story => story.endings![0], 'if'],
   ];
   for (const [path, select, field] of slots) {
     const unknown = { 'gate.missing': false };
@@ -84,13 +84,13 @@ test('condition diagnostics preserve singleton and list paths', () => {
 
 test('conditional fields keep their existing empty-list behavior and requires stays a list', () => {
   const story = draft();
-  const [dunes, garden] = story.locations;
+  const [dunes] = story.locations;
   const gate = story.objects.find(({ id }) => id === 'gate')!;
   dunes.dark = 'The dunes are dark.';
   gate.givesLightIf = [];
   dunes.details = [{ if: [], text: 'The way is clear.' }];
   dunes.routes[0].visibleIf = [];
-  garden.finish!.if = [];
+  story.endings = [{ outcome: 'win', if: { at: 'garden' }, text: 'You reach the garden.' }];
   const start = initialState(story);
   assert.match(scene(story, start).description, /The way is clear/);
   assert.equal(resolveProposal(story, start, action('move', 'south')).state.won, true);

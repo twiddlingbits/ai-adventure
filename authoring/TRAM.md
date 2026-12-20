@@ -8,7 +8,7 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 The last tram waits across a ravine. How do you call it back? The player starts in the waiting room. On the platform to the east, a signal box takes the fare and a bell signals the tram.
 
-We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use Format 6. The recorded exchange still uses the same public tool and briefing fields.
+We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use Format 7. The recorded exchange still uses the same public tool and briefing fields.
 
 ## How to read the walkthrough
 
@@ -628,7 +628,7 @@ The tram arrives. The new objective tells the player what remains to be done.
 
 **Player** · Board the tram
 
-Boarding checks that the tram has arrived. Once the `calls` counter is complete, the `finish` effect ends the game and marks it won.
+Boarding checks that the tram has arrived. Once the `calls` counter is complete, a successful boarding matches the top-level ending.
 
 **Adventure file**
 
@@ -643,12 +643,11 @@ Boarding checks that the tram has arrived. Once the `calls` counter is complete,
           "if": {"complete": "calls"},
           "otherwise": "The tram is still across the ravine."
         }
-      ],
-      "effect": {
-        "type": "finish",
-        "ending": "You're aboard. The doors fold shut and the tram carries you out over the ravine toward home."
-      }
+      ]
     }
+  ],
+  "endings": [
+    {"after":"board","outcome":"win","text":"You're aboard. The doors fold shut and the tram carries you out over the ravine toward home."}
   ]
 }
 ```

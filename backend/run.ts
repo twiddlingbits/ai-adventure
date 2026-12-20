@@ -236,7 +236,7 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
       undo: push ? previous : run.undo,
       earlier: push && run.undo ? [...(run.earlier ?? []), run.undo].slice(-19) : run.earlier,
       checkpoint:
-        (result.state.won || lostItem || result.event?.enteredDanger) &&
+        (result.state.won || result.state.lost || lostItem || result.event?.enteredDanger) &&
         (!before.state.encounter || before.state.encounter.stage === "quiet")
           ? frame
           : run.checkpoint,

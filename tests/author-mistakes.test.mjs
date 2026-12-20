@@ -13,7 +13,7 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 6;
+  story.formatVersion = 7;
   updateConditions(story);
   for (const object of story.objects) {
     if (object.inventory) object.inventoryDescription = object.inventory;
@@ -24,8 +24,11 @@ function translated(name) {
     delete object.fact;
   }
   story.interactions = story.interactions.map(({label, meaning, remote, effect, ...rest}) => {
-    delete effect.implicit;
-    if (effect.type === "advance") {
+    if (effect.type === "finish") {
+      story.endings = [{ outcome: "win", after: rest.id, text: effect.ending }];
+      effect = undefined;
+    } else delete effect.implicit;
+    if (effect?.type === "advance") {
       const {event, repeat, after, ...fields} = effect;
       effect = { ...fields, countPhrase: event, ...(repeat === "continue" && {onRepeat: after}) };
     }
@@ -73,7 +76,7 @@ test("pickup rules reject a failure event that only interaction prerequisites ca
 
 test("removing a mistyped object names the offending ID before checking storage", () => {
   const story = translated("m08-not-portable.fixed");
-  story.interactions.find(i => i.effect.type === "remove").effect.item = "swram";
+  story.interactions.find(i => i.effect?.type === "remove").effect.item = "swram";
   assert.throws(() => initialState(story), /effect\.item: unknown object ID "swram"/);
 });
 
@@ -100,7 +103,7 @@ for (const [name, diagnostic] of [
   ["m11-builtin-name", /interactions\.take: reserved action ID/],
   ["m12-counter-typo", /interactions\.tell\.requires\[1\]\.if\.complete: unknown counter "knock"/],
   ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID hive/],
-  ["m15-text-too-long", /interactions\.tell\.effect\.ending: expected at most 500 characters/],
+  ["m15-text-too-long", /endings\[0\]\.text: expected at most 500 characters/],
 ]) {
   test(name + " points to the mistaken declaration or reference", () => {
     assert.throws(() => initialState(translated(name)), diagnostic);

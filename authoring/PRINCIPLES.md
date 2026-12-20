@@ -86,7 +86,7 @@ In the cave examples below, the player explores by lamplight with a limited supp
 
 **Show why an improvised plan might work.** In the roost, a drip briefly drowns out footsteps and the rustling wings fall still. The tunnel returns a louder echo from the pool. These observations support two different plans. A whistle or a yell aimed down the tunnel can draw them away. A shout outside dies at a bend. Let the player hear the difference. Test arrival without HINT, then try waiting, directing a different sound at the same place and making the same sound somewhere else. Check what a player can infer from the actual reply.
 
-**Leave room for unfinished business.** A place that offers supplies is a poor automatic finish line. At the survey hut, signing the register ends the expedition. Returning for oil leaves the player free to pursue the cricket. Test a return with only the main treasure, a refill and a second trip. Check both scores, including after undo.
+**Leave room for unfinished business.** A place that offers supplies is a poor automatic finish line. At the survey hut, signing the register ends the expedition. Returning for oil leaves the player free to pursue the cricket. Test a return with only the main treasure, a refill and a second trip. Put the more specific scored ending first and write each total explicitly. Check both scores, including after undo.
 
 **Name the source when something seems impossible.** The wick goes dry, yet the carried sunstone lights the passage. Show its glow in the inventory and describe it when the flame dies. Replay the same step without the stone. Only that version should go dark.
 

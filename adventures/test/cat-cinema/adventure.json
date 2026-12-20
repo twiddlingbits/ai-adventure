@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -18,6 +18,13 @@
     ],
     "won": "Show underway"
   },
+  "endings": [
+    {
+      "outcome": "win",
+      "after": "start",
+      "text": "A red dot skitters across the silver screen. A hundred velvet seats flip up at once."
+    }
+  ],
   "locations": [
     {
       "id": "stalls",
@@ -153,11 +160,7 @@
           "if": {"keypad.unlocked": true},
           "otherwise": "The button clicks uselessly. A red padlock flashes on the keypad."
         }
-      ],
-      "effect": {
-        "type": "finish",
-        "ending": "A red dot skitters across the silver screen. A hundred velvet seats flip up at once."
-      }
+      ]
     }
   ]
 }

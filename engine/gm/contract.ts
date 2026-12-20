@@ -167,29 +167,29 @@ function isAction(a: Adventure, value: unknown): value is Action {
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&
     (value.destination === undefined ||
-      ((value.verb === 'drop' || custom?.effect.type === 'store') &&
+      ((value.verb === 'drop' || custom?.effect?.type === 'store') &&
         (value.destination === 'here' || value.destination === 'unknown' || known(value.destination)))) &&
     (value.description === undefined ||
       (typeof value.description === 'string' &&
         value.description.trim().length > 0 &&
         value.description.length <= 80)) &&
-    (value.item === undefined || (custom?.effect.type === 'store' && known(value.item))) &&
+    (value.item === undefined || (custom?.effect?.type === 'store' && known(value.item))) &&
     (value.answer === undefined ||
-      (custom?.effect.type === 'set' &&
+      (custom?.effect?.type === 'set' &&
         custom.effect.answer !== undefined &&
         typeof value.answer === 'string' &&
         value.answer.trim() === value.answer &&
         value.answer.length > 0 &&
         value.answer.length <= 80)) &&
     (value.beats === undefined ||
-      (custom?.effect.type === 'set' &&
+      (custom?.effect?.type === 'set' &&
         custom.effect.sequence !== undefined &&
         Array.isArray(value.beats) &&
         value.beats.length > 0 &&
         value.beats.length <= 32 &&
         value.beats.every((beat) => beat === 'short' || beat === 'long'))) &&
     (value.count === undefined ||
-      (custom?.effect.type === 'advance' &&
+      (custom?.effect?.type === 'advance' &&
         typeof value.count === 'number' &&
         Number.isSafeInteger(value.count) &&
         value.count > 0))

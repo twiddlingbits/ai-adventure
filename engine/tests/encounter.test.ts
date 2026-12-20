@@ -14,8 +14,8 @@ const guards = {
   noise: 'The clock ticks. Pack it or put it down.',
   wait: 'The shifts change. You have a moment to cross.',
   return: 'The guards rush back to the gallery.',
-  loss: 'The guards catch you. You spend the night in a cell.',
 };
+const caught = 'The guards catch you. You spend the night in a cell.';
 const low = 'One minute of charge left.';
 const empty = 'The torch goes out.';
 const sent = 'The guards run to the dock.';
@@ -34,7 +34,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 6,
+    formatVersion: 7,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -44,6 +44,7 @@ function museum(charge = 30): Adventure {
     counters: [],
     objectives: { start: 'Reach the crown', when: [], won: 'Crown stolen' },
     encounter: structuredClone(guards),
+    endings: [{ outcome: 'lose', after: 'encounter:caught', text: caught }],
     locations: [
       { id: 'entry', routes: [route('east', 'gallery')] },
       { id: 'gallery', routes: [route('west', 'entry'), route('east', 'office'), route('north', 'dock')] },
@@ -176,10 +177,13 @@ test('free observations preserve cover, physical steps spend it, retreat resets 
   const retreated = await step(a, spent.state, 'west');
   assert.equal(retreated.state.encounter?.stage, 'quiet');
   assert.equal((await step(a, retreated.state, 'east')).event?.enteredDanger, true);
+  // Capture overrides a state rule that also holds at this point.
+  a.endings!.unshift({ outcome: 'win', if: { at: 'gallery' }, text: 'Escaped.' });
   const lost = await step(a, spent.state, fixtureTurn('east and wait', op("move", "east"), op("wait")));
+  assert.equal(lost.state.won, false);
   assert.equal(lost.state.lost, true);
   assert.equal(lost.state.location, 'gallery');
-  assert.equal(lost.reply, guards.loss);
+  assert.equal(lost.reply, caught);
   assert.equal(scene(a, lost.state).lost, true);
   assert.deepEqual(scene(a, lost.state).exits, []);
   for (const text of ['west', 'hint', 'wait']) {
@@ -224,7 +228,7 @@ test('the guards can be signalled two ways, never by ordinary transfers, a wrong
     assert.equal((await step(a, clear.state, 'east')).state.location, 'office');
   }
   const info = JSON.stringify(briefing(a, here));
-  for (const hidden of ['returnsOn', 'listening', guards.alert, guards.loss, guards.wait])
+  for (const hidden of ['returnsOn', 'listening', guards.alert, caught, guards.wait])
     assert.ok(!info.includes(hidden));
 });
 
@@ -312,14 +316,20 @@ test('invalid encounter references fail at load', () => {
     { noisy: [] },
     { arrival: { text: 'A rustle.', interrupt: 'yes' } },
     { noisy: [{ carrying: 'alarm' }] },
-    { loss: '' },
   ]) {
     const a = museum();
     Object.assign(a.encounter!, fields);
     assert.throws(() => initialState(a), /encounter\./);
   }
+  const obsolete = museum();
+  Object.assign(obsolete.encounter!, { loss: caught });
+  assert.throws(() => initialState(obsolete), /encounter\.loss:/);
+  const blank = museum();
+  blank.endings![0].text = '';
+  assert.throws(() => initialState(blank), /endings\[0\]\.text:/);
   const a = museum();
   delete a.encounter;
+  delete a.endings;
   assert.throws(() => initialState(a), /fixed target/);
 });
 

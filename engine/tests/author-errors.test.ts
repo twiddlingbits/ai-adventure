@@ -54,11 +54,10 @@ test('a cue is a single detail with its own text and condition paths', () => {
   }, /objects\.bell\.cue\.if\[0\]: expected one test/);
 });
 
-test('missing and malformed effects are diagnosed before encounter and score references', () => {
+test('missing and malformed effects identify the interaction before dependent references', () => {
   const perform = (draft: Adventure) => draft.interactions.find(({ id }) => id === 'perform')!;
-  const ending = (draft: Adventure) => draft.interactions.find(({ effect }) => effect.type === 'finish')!;
   const cases: [(draft: Adventure) => void, RegExp][] = [
-    [(draft) => { Reflect.deleteProperty(perform(draft), 'effect'); }, /interactions\.perform\.effect: required effect object/],
+    [(draft) => { Reflect.deleteProperty(perform(draft), 'effect'); }, /interactions\.perform\.effect:/],
     [(draft) => { Object.assign(perform(draft), { effect: "set" }); }, /interactions\.perform\.effect: expected an object/],
     [(draft) => { Object.assign(perform(draft), { effect: [] }); }, /interactions\.perform\.effect: expected an object/],
     [(draft) => { Object.assign(perform(draft), { effect: {} }); }, /interactions\.perform\.effect\.type: required effect type/],
@@ -71,10 +70,9 @@ test('missing and malformed effects are diagnosed before encounter and score ref
   ];
   for (const [edit, diagnostic] of cases) malformed(cave, edit, diagnostic);
   malformed(cave, (draft) => {
-    const finish = ending(draft);
-    assert.ok(finish);
-    Reflect.deleteProperty(finish, 'effect');
-  }, /interactions\.[^.]+\.effect: required effect object/);
+    draft.endings = draft.endings!.filter(rule => rule.after !== 'sign' || rule.if !== undefined);
+    delete draft.interactions.find(({ id }) => id === 'sign')!.effect;
+  }, /interactions\.sign\.effect:/);
 });
 
 test('references, unknown fields and non-list values point to the faulty author declaration', () => {
@@ -91,10 +89,10 @@ test('references, unknown fields and non-list values point to the faulty author 
 test('a missing discovery effect is reported before a hint referencing it', () => {
   for (const id of ['call', 'backlight'])
     malformed(cave, (draft) => { Reflect.deleteProperty(draft.interactions.find((i) => i.id === id)!, 'effect'); },
-      new RegExp('interactions[.]' + id + '[.]effect: required effect object'));
+      new RegExp('interactions[.]' + id + '[.]effect:'));
 });
 
-test('format 6 rejects old drafts and old field names without guessing placements', () => {
-  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 6/);
+test('format 7 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 7/);
   malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
 });

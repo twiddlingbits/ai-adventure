@@ -99,7 +99,7 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
 test('a risky or costly pickup requires a separate instruction and a failed throw preserves possession', async () => {
   const a = bridge();
   const action = a.interactions.find((i) => i.id === 'throw')!;
-  if (action.effect.type !== 'store') throw new Error('Expected a transfer');
+  if (action.effect?.type !== 'store') throw new Error('Expected a transfer');
   delete action.effect.source;
   action.effect.missing = 'Lift it first. The gravel beneath it looks loose.';
   const strong = await run(a, ready);
@@ -179,7 +179,7 @@ test('transfer policy rejects invalid sources and unsafe item lists at load time
     { item: ['meat', 'ration'], source: 'reachable' },
   ]) {
     const a = twoFoods();
-    Object.assign(a.interactions[0].effect, patch);
+    Object.assign(a.interactions[0].effect!, patch);
     assert.throws(() => initialState(a), /feed.effect/);
   }
 });

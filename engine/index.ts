@@ -24,7 +24,7 @@ export type { GameState, Resolution } from './core/game.ts';
 // Resolve a scripted proposal in isolation, without interpreting or narrating it.
 export function resolveProposal(adventure: Adventure, state: GameState, value: unknown, text = ''): Resolution {
   const request = validateProposal(adventure, value);
-  if (state.lost) return resolve(adventure, state, { kind: 'unsupported' });
+  if (state.lost || state.won) return resolve(adventure, state, { kind: 'unsupported' });
   if (request.kind === 'hint')
     return {
       ...hint(adventure, state),
@@ -63,7 +63,11 @@ type Turn = Resolution & {
 
 // Only critical warnings need exact delivery. The GM tells the rest in context.
 function report(turn: Turn, line: string) {
-  const { warnings = [], invitation } = turn;
+  const { invitation } = turn;
+  const closing = (turn.state.won || turn.state.lost)
+    ? (turn.steps?.at(-1) ?? turn).observations.at(-1)
+    : undefined;
+  const warnings = (turn.warnings ?? []).filter(warning => !(closing?.includes(warning) && line.includes(closing)));
   for (const warning of warnings) {
     // Moving a warning to the end must leave every authored quotation intact.
     const without = line.replaceAll(warning, '');
@@ -76,6 +80,7 @@ function progressed(before: GameState, turn: Resolution) {
   return (
     turn.outcome === 'succeeded' ||
     turn.state.encounter !== before.encounter ||
+    turn.state.won !== before.won ||
     turn.state.lost !== before.lost ||
     turn.state.supplies !== before.supplies ||
     turn.state.clues.length > before.clues.length ||
@@ -279,7 +284,7 @@ export async function play(
   };
 }> {
   const command = text.trim();
-  if (state.lost) return { state, reply: state.lossText ?? adventure.encounter!.loss };
+  if (state.lost) return { state, reply: state.lossText! };
   if (state.won) return { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' };
   const info = control(adventure, state, command);
   if (info) return info;
@@ -330,7 +335,8 @@ export async function play(
   if (steps)
     for (const step of steps) {
       changed.push(...(step.notices ?? []));
-      if (step.outcome === 'succeeded') changed.push(...step.observations);
+      if (step.outcome === 'succeeded' || (step === steps.at(-1) && (turn.state.won || turn.state.lost)))
+        changed.push(...step.observations);
       if (step.discovery) changed.push(step.discovery.observation);
       if (step.literal) changed.push(step.literal);
     }

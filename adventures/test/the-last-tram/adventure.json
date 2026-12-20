@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -108,6 +108,13 @@
       "nudge": "Look for something that might buy you a ride.",
       "clue": "Look for a glint of brass in the waiting room.",
       "solution": "Take the token and go east to the platform."
+    }
+  ],
+  "endings": [
+    {
+      "outcome": "win",
+      "after": "board",
+      "text": "You're aboard. The doors fold shut and the tram carries you out over the ravine toward home."
     }
   ],
   "locations": [
@@ -396,11 +403,7 @@
           "if": {"complete": "calls"},
           "otherwise": "The tram is still across the ravine."
         }
-      ],
-      "effect": {
-        "type": "finish",
-        "ending": "You're aboard. The doors fold shut and the tram carries you out over the ravine toward home."
-      }
+      ]
     }
   ]
 }

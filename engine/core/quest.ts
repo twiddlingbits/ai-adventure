@@ -2,7 +2,7 @@ import type { Adventure } from '../format/adventure.ts';
 import type { GameState } from './game.ts';
 
 // A story can offer one optional recovery. Focus is separate from possession.
-// Only delivery at the ending counts toward the score.
+// Endings define scores separately from the journal's delivery status.
 export type QuestFocus = 'active' | 'paused' | 'abandoned';
 
 export function questView(a: Adventure, s: GameState) {

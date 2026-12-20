@@ -21,9 +21,14 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
   if (variant === 'alternate') a.objectives.when.unshift({
     if: [{ lost: 'token' }], text: 'Walk home along the footpath from the platform',
   });
-  if (variant === 'alternate') a.interactions.push({
-    id: 'walk', target: 'ravine', aliases: ['walk home'], actionDescription: 'Walk home.', choiceText: 'walk home',
-    requires: [], effect: { type: 'finish', ending: 'You take the footpath home.' },
+  if (variant === 'alternate') {
+    a.interactions.push({
+      id: 'walk', target: 'ravine', aliases: ['walk home'], actionDescription: 'Walk home.', choiceText: 'walk home',
+    });
+    (a.endings ??= []).push({ outcome: 'win', after: 'walk', text: 'You take the footpath home.' });
+  }
+  if (variant === 'fatal') (a.endings ??= []).push({
+    outcome: 'lose', after: 'toss', if: { lost: 'token' }, text: 'That was your only fare. The last tram leaves without you.',
   });
   a.interactions.push({
     id: 'toss', target: 'ravine',
@@ -33,12 +38,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     effect: {
       type: 'store', item: 'token', missing: 'You need the token.', rejected: 'Keep that.',
       success: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
-      landing: ledge ? { location: 'ledge' } : {
-        lost: true,
-        ...(variant === 'fatal' && { defeat: {
-          if: { lost: 'token' }, text: 'That was your only fare. The last tram leaves without you.',
-        } }),
-      },
+      landing: ledge ? { location: 'ledge' } : { lost: true },
     },
   });
   return a;

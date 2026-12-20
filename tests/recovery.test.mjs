@@ -244,6 +244,41 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
   assert.equal(calls, 2);
 });
 
+test("a loss with no lost item restores the last safe state and preserves the exact ending", async () => {
+  const story = structuredClone(starter);
+  const text = "Boom! The wind carries the gate away.";
+  story.endings = [{ outcome: "lose", after: "open", text }];
+  story.interactions[0].effect.firstUse = { text: "Boom!", interrupt: true };
+  const a = client({ adventures: [story] });
+  await a.start(story.id);
+  const before = await a.move("Get kite", action("take", "kite"));
+  const loss = await a.move("Open gate", action("open", "gate"));
+  assert.equal(loss.scene.lost, true);
+  assert.equal(loss.scene.description, text);
+  assert.ok(loss.transcript.at(-1).reply.endsWith(text));
+  assert.equal(loss.transcript.at(-1).reply.split("Boom!").length, 2);
+  const restored = await a.control("restore");
+  assert.deepEqual(restored.scene, before.scene);
+  assert.deepEqual(restored.transcript, before.transcript);
+});
+
+test("a compound discovery victory survives retry, undo and restore as one order", async () => {
+  const story = structuredClone(starter);
+  story.objects[1].discovery = [{ text: "An old crest." }];
+  story.endings = [{ if: { known: "gate" }, outcome: "win", text: "Case closed.", points: 7 }];
+  const a = client({ adventures: [story] });
+  const before = await a.start(story.id);
+  const request = a.order("Look, examine the gate, then get the kite", look, action("examine", "gate"), action("take", "kite"));
+  const end = await a.send(request);
+  assert.equal(end.scene.won, true);
+  assert.equal(end.scene.score, 7);
+  assert.deepEqual(end.scene.inventory, []);
+  assert.deepEqual(await a.send(request), end);
+  assert.deepEqual((await a.control("undo")).scene, before.scene);
+  await a.move("Inspect the gate", action("examine", "gate"));
+  assert.deepEqual((await a.control("restore")).scene, before.scene);
+});
+
 test("only authored transfers can lose a fare, defeat the player or leave a viable alternative", async () => {
   for (const variant of ["ledge", "alternate", "fatal"]) {
     const story = ravine(variant);

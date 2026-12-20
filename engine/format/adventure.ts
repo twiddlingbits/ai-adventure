@@ -14,6 +14,7 @@ export interface Route extends Named {
 
 // Conditions refer only to existing facts. A list means all must hold.
 const predicates = {
+  at: 'at', notAt: 'at',
   carrying: 'carrying', notCarrying: 'carrying',
   lost: 'lost', notLost: 'lost',
   near: 'near', notNear: 'near',
@@ -69,7 +70,6 @@ export interface Location {
   name: string;
   description: string;
   dark?: string;
-  finish?: { if: Conditions; ending: string; points?: number };
   guidance?: string;
   details?: LocationDetail[];
   exitDescription?: string;
@@ -121,7 +121,7 @@ export interface Store {
   type: 'store';
   item: string | string[];
   source?: 'reachable';
-  landing?: { location: string } | { lost: true; defeat?: { if: Conditions; text: string } };
+  landing?: { location: string } | { lost: true };
   missing: string;
   rejected: string;
   success: string;
@@ -141,7 +141,7 @@ export interface Interaction {
   guidance?: string;
   requires?: Requirement[];
   cost?: 0 | 1;
-  effect:
+  effect?:
     | { type: 'divert'; success: string }
     | { type: 'refill'; device: string; amount?: number; once?: boolean; success: string }
     | Store
@@ -164,8 +164,7 @@ export interface Interaction {
       }
     | { type: 'discover'; text: string; verbatim?: false; guidance?: string }
     | { type: 'discover'; text: string; verbatim: true; guidance?: never }
-    | { type: 'remove'; item: string; success: string }
-    | { type: 'finish'; ending: string; points?: number };
+    | { type: 'remove'; item: string; success: string };
 }
 
 export interface Hint {
@@ -179,8 +178,18 @@ export interface Hint {
   solution: string;
 }
 
+export const caught = 'encounter:caught';
+
+export interface Ending {
+  outcome: 'win' | 'lose';
+  after?: string;
+  if?: Conditions;
+  text: string;
+  points?: number;
+}
+
 export interface Adventure {
-  formatVersion: 6;
+  formatVersion: 7;
   id: string;
   contentVersion: number;
   title: string;
@@ -196,7 +205,8 @@ export interface Adventure {
   objects: AdventureObject[];
   counters: { id: string; limit: number }[];
   interactions: Interaction[];
-  quest?: { title: string; location: string; item: string; objective: string; points: number; ending: string };
+  endings?: Ending[];
+  quest?: { title: string; location: string; item: string; objective: string };
   encounter?: {
     home: string;
     distraction: string;
@@ -207,7 +217,6 @@ export interface Adventure {
     noise: Warning;
     wait: string;
     return: Warning;
-    loss: string;
   };
   hints?: Hint[];
   objectives: { start: string; when: Detail[]; won: string };
@@ -292,11 +301,11 @@ function aliases(entry: Named, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 6, 'formatVersion', 'expected format 6 with direct property checks such as {"gate.open":false}');
+  check(a.formatVersion === 7, 'formatVersion', 'expected format 7 with top-level endings');
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation locations objects counters interactions objectives hints encounter quest',
+    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation locations objects counters interactions endings objectives hints encounter quest',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -453,6 +462,7 @@ export function validateAdventure(a: Adventure): void {
       case 'carrying': portableItem(id, here); break;
       case 'partial':
       case 'complete': check(counters.has(id), here, 'unknown counter' + reference(id)); break;
+      case 'at': check(locations.has(id), here, 'unknown location' + reference(id)); break;
       case 'near': objectAt(id, here); break;
       case 'known': clueChecks.push({ clue: id, path: here }); break;
     }
@@ -486,7 +496,7 @@ export function validateAdventure(a: Adventure): void {
   }
   if (a.encounter !== undefined) {
     const e = a.encounter;
-    fields(e, 'encounter', 'home distraction noisy returnsOn arrival alert noise wait return loss');
+    fields(e, 'encounter', 'home distraction noisy returnsOn arrival alert noise wait return');
     check(locations.has(e.home) && e.home !== a.startingLocation, 'encounter.home', 'expected a location beyond the start');
     check(
       locations.has(e.distraction) && e.distraction !== e.home,
@@ -500,15 +510,34 @@ export function validateAdventure(a: Adventure): void {
       'expected a carried item',
     );
     for (const key of ['arrival', 'noise', 'return'] as const) validateWarning(e[key], 'encounter.' + key);
-    for (const key of ['alert', 'wait', 'loss'] as const) text(e[key], 'encounter.' + key);
+    for (const key of ['alert', 'wait'] as const) text(e[key], 'encounter.' + key);
   }
-  function points(value: number, path: string) {
-    check(
-      Number.isSafeInteger(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER / 2,
-      path,
-      'expected positive points',
-    );
+  // Only a guaranteed ending can take the place of an interaction's effect.
+  const finalActions = new Set<string>();
+  if (a.endings !== undefined) {
+    list(a.endings, 'endings').forEach((ending, i) => {
+      const path = 'endings[' + i + ']';
+      fields(ending, path, 'outcome if after text points');
+      check(ending.outcome === 'win' || ending.outcome === 'lose', path + '.outcome', 'expected win or lose');
+      text(ending.text, path + '.text');
+      if (ending.points !== undefined)
+        check(ending.outcome === 'win' && Number.isSafeInteger(ending.points) && ending.points > 0,
+          path + '.points', 'expected positive points on a win');
+      check(ending.if !== undefined || ending.after !== undefined, path, 'expected if or after');
+      if (ending.if !== undefined)
+        check(conditions(ending.if, path + '.if').length, path + '.if', 'expected at least one condition');
+      if (ending.after === undefined) return;
+      if (ending.after === caught) {
+        check(a.encounter, path + '.after', 'capture requires an encounter');
+        check(ending.outcome === 'lose' && ending.if === undefined, path, 'capture requires an unconditional loss');
+      } else {
+        check(actions.has(ending.after), path + '.after', 'unknown interaction' + reference(ending.after));
+      }
+      check(!finalActions.has(ending.after), path + '.after', 'an earlier unconditional ending already matches this event');
+      if (ending.if === undefined) finalActions.add(ending.after);
+    });
   }
+  if (a.encounter) check(finalActions.has(caught), 'endings', 'expected a loss after encounter:caught');
   if (a.hints !== undefined) {
     for (const hint of index(a.hints, 'hints').values()) {
       const path = 'hints.' + hint.id;
@@ -535,15 +564,9 @@ export function validateAdventure(a: Adventure): void {
   details(a.objectives.when, 'objectives.when');
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
-    fields(location, path, 'id name description dark finish details exitDescription afterWin routes guidance');
+    fields(location, path, 'id name description dark details exitDescription afterWin routes guidance');
     guidance(location, path);
     if (location.dark !== undefined) text(location.dark, path + '.dark');
-    if (location.finish !== undefined) {
-      fields(location.finish, path + '.finish', 'if ending points');
-      if (location.finish.points !== undefined) points(location.finish.points, path + '.finish.points');
-      conditions(location.finish.if, path + '.finish.if');
-      text(location.finish.ending, path + '.finish.ending');
-    }
     text(location.name, path + '.name');
     text(location.description, path + '.description');
     for (const key of ['exitDescription', 'afterWin'] as const)
@@ -646,11 +669,14 @@ export function validateAdventure(a: Adventure): void {
     fields(action, path, 'id choiceText target actionDescription aliases outOfReach requires effect guidance cost');
     const effect = action.effect;
     const here = path + '.effect';
-    check(effect !== undefined, here, 'required effect object with a type');
-    record(effect, here);
-    check(effect.type !== undefined, here + '.type', 'required effect type such as "set"');
-    check(typeof effect.type === 'string' && effect.type.trim(), here + '.type', 'expected an effect type such as "set"');
-    check((effect.type as string) !== 'switch', here + '.type', 'use set with a property declared on the target');
+    if (effect !== undefined) {
+      record(effect, here);
+      check(effect.type !== undefined, here + '.type', 'required effect type such as "set"');
+      check(typeof effect.type === 'string' && effect.type.trim(), here + '.type', 'expected an effect type such as "set"');
+      check((effect.type as string) !== 'switch', here + '.type', 'use set with a property declared on the target');
+    } else {
+      check(finalActions.has(action.id), here, 'required effect object or an unconditional ending after this interaction');
+    }
     check(action.target !== undefined, path + '.target', 'required object ID');
     id(action.target, path + '.target');
     const target = objectAt(action.target, path + '.target');
@@ -661,6 +687,7 @@ export function validateAdventure(a: Adventure): void {
     if (action.aliases !== undefined) aliases({ id: action.id, aliases: action.aliases }, path);
     for (const key of ['choiceText', 'actionDescription'] as const) text(action[key], path + '.' + key);
     if (action.requires !== undefined) requirements(action.requires, path + '.requires');
+    if (effect === undefined) continue;
     switch (effect.type) {
       case 'divert': {
         fields(effect, here, 'type success');
@@ -713,17 +740,12 @@ export function validateAdventure(a: Adventure): void {
         if (effect.landing !== undefined) {
           const landing = effect.landing;
           const path = here + '.landing';
-          fields(landing, path, 'location lost defeat');
+          fields(landing, path, 'location lost');
           if ('location' in landing) {
             fields(landing, path, 'location');
             check(locations.has(landing.location), path + '.location', 'unknown location' + reference(landing.location));
           } else {
             check(landing.lost === true, path, 'expected a location or lost: true');
-            if (landing.defeat !== undefined) {
-              fields(landing.defeat, path + '.defeat', 'if text');
-              check(conditions(landing.defeat.if, path + '.defeat.if').length > 0, path, 'expected a defeat condition');
-              text(landing.defeat.text, path + '.defeat.text');
-            }
           }
         }
         check(
@@ -831,11 +853,6 @@ export function validateAdventure(a: Adventure): void {
         check(canContain(effect.item, action.target), here + '.item', 'missing matching storage operation or initial placement');
         text(effect.success, here + '.success');
         break;
-      case 'finish':
-        fields(effect, here, 'type ending points');
-        if (effect.points !== undefined) points(effect.points, here + '.points');
-        text(effect.ending, here + '.ending');
-        break;
       default:
         check(false, here + '.type', 'unsupported effect type');
     }
@@ -849,27 +866,20 @@ export function validateAdventure(a: Adventure): void {
       target &&
         !target.portable &&
         target.startingLocation !== e.home &&
-        !['discover', 'finish', 'divert'].includes(recall.effect.type),
+        recall.effect && !['discover', 'divert'].includes(recall.effect.type),
       'encounter.returnsOn',
       'expected a physical interaction on a fixed object outside the encounter home',
     );
   }
   if (a.quest !== undefined) {
     const q = a.quest;
-    fields(q, 'quest', 'title location item objective points ending');
-    for (const key of ['title', 'objective', 'ending'] as const) text(q[key], 'quest.' + key);
+    fields(q, 'quest', 'title location item objective');
+    for (const key of ['title', 'objective'] as const) text(q[key], 'quest.' + key);
     check(locations.has(q.location) && q.location !== a.startingLocation, 'quest.location', 'expected a location beyond the start');
     const item = portableItem(q.item, 'quest.item');
     const parent = item.inside ? objects.get(item.inside) : undefined;
     check((item.startingLocation ?? parent?.startingLocation) === q.location, 'quest.item', 'expected a portable item in the side location');
     check(parent?.container?.access !== 'never', 'quest.item', 'the prize must be retrievable from its container');
-    points(q.points, 'quest.points');
-    check(
-      a.locations.some((location) => location.finish?.points !== undefined) ||
-        a.interactions.some(({ effect }) => effect?.type === 'finish' && effect.points !== undefined),
-      'quest',
-      'expected a scored return',
-    );
   }
   // Report malformed effect declarations before checking rules that reference them.
   for (const { clue, path } of clueChecks) {

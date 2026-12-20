@@ -21,7 +21,7 @@ const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 6,
+  formatVersion: 7,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -330,15 +330,15 @@ test('definition errors identify bad supplies, warning amounts, sources and cost
       },
       /scanner.supply.start/,
     ],
-    [(a) => Object.assign(a.interactions[2].effect, { device: 'radio' }), /recharge.effect.device/],
-    [(a) => Object.assign(a.interactions[2].effect, { device: 'missing' }), /recharge.effect.device/],
-    [(a) => Object.assign(a.interactions[3].effect, { amount: 9 }), /spare.effect.amount/],
+    [(a) => Object.assign(a.interactions[2].effect!, { device: 'radio' }), /recharge.effect.device/],
+    [(a) => Object.assign(a.interactions[2].effect!, { device: 'missing' }), /recharge.effect.device/],
+    [(a) => Object.assign(a.interactions[3].effect!, { amount: 9 }), /spare.effect.amount/],
     [(a) => Object.assign(a.interactions[3], { cost: -1 }), /spare.cost/],
     [(a) => Object.assign(a.objects[2], { properties: { on: false, spent: false }, supply: a.objects[0].supply }), /spare\.target:.*cannot have a supply/],
     [
       (a) => {
         a.interactions[1].target = 'pack';
-        Object.assign(a.interactions[1].effect, { property: 'spent' });
+        Object.assign(a.interactions[1].effect!, { property: 'spent' });
       },
       /off\.effect\.property:.*spent/,
     ],

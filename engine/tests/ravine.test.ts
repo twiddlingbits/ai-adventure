@@ -14,9 +14,8 @@ test('a landing requires both ends and evaluates defeat after the final cost', a
     examination: 'A ticking clock.',
     supply: { start: 2, capacity: 2, label: 'ticks', locations: ['platform'], warnings: [], empty: 'Time is up.' },
   });
-  const effect = story.interactions.at(-1)!.effect;
-  assert.ok(effect.type === 'store' && effect.landing && 'lost' in effect.landing && effect.landing.defeat);
-  effect.landing.defeat.if = [...conditionList(effect.landing.defeat.if), { 'clock.on': false }];
+  const defeat = story.endings!.find(({ outcome }) => outcome === 'lose')!;
+  defeat.if = [...conditionList(defeat.if!), { 'clock.on': false }];
   const taken = await play(story, initialState(story), 'take token', operations(op("take", "token")));
   const { state } = await play(story, taken.state, 'east', operations());
   assert.equal(state.supplies.clock, 1);
@@ -33,22 +32,22 @@ test('a landing requires both ends and evaluates defeat after the final cost', a
 
 test('a single defeat condition has the same result as a one-entry list', async () => {
   const story = ravine('fatal');
-  const effect = story.interactions.at(-1)!.effect;
-  assert.ok(effect.type === 'store' && effect.landing && 'lost' in effect.landing && effect.landing.defeat);
+  const defeat = story.endings!.find(({ outcome }) => outcome === 'lose')!;
   const { state: carrying } = await play(story, initialState(story), 'take token', operations(op('take', 'token')));
   const { state } = await play(story, carrying, 'east', operations());
   const single = resolveProposal(story, state, transfer);
   assert.equal(single.state.lost, true);
-  effect.landing.defeat.if = conditionList(effect.landing.defeat.if);
+  defeat.if = conditionList(defeat.if!);
   assert.deepEqual(resolveProposal(story, state, transfer), single);
 });
 
-test('a landing must name an existing room or explicit loss with a valid defeat condition', () => {
+test('a landing must name an existing location or explicit loss, with defeat defined separately', () => {
   const story = ravine('ledge');
   const effect = story.interactions.at(-1)!.effect;
-  assert.equal(effect.type, 'store');
+  assert.equal(effect?.type, 'store');
   effect.landing = { location: 'missing' };
   assert.throws(() => initialState(story), /unknown location/);
-  effect.landing = { lost: true, defeat: { if: [], text: 'Game over.' } };
-  assert.throws(() => initialState(story), /defeat condition/);
+  effect.landing = { lost: true };
+  Object.assign(effect.landing, { defeat: { if: [], text: 'Game over.' } });
+  assert.throws(() => initialState(story), /interactions\.toss\.effect\.landing\.defeat:/);
 });

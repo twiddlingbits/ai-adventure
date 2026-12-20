@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -42,6 +42,13 @@
     ],
     "won": "Tam’s bees are home to stay"
   },
+  "endings": [
+    {
+      "outcome": "win",
+      "after": "tell",
+      "text": "You bend to the straw and tell the bees that Tam Wray has died. For a moment the whole yard is still. Then the hum comes back, low and steady, like a room full of people sitting down. Not one bee leaves. That evening you add a line to Tam’s almanac: Told them. They stayed."
+    }
+  ],
   "locations": [
     {
       "id": "kitchen",
@@ -679,11 +686,7 @@
           "if": {"complete": "knocks"},
           "otherwise": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
         }
-      ],
-      "effect": {
-        "type": "finish",
-        "ending": "You bend to the straw and tell the bees that Tam Wray has died. For a moment the whole yard is still. Then the hum comes back, low and steady, like a room full of people sitting down. Not one bee leaves. That evening you add a line to Tam’s almanac: Told them. They stayed."
-      }
+      ]
     }
   ],
   "hints": [

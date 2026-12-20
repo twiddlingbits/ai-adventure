@@ -109,7 +109,7 @@ test('a recipe reads the actual bowl contents, including a newly accepted ingred
     .replaceAll('pear','lemon').replaceAll('bun','lime').replaceAll('pay','mix'));
   a.objects.push({ id: 'orange', name: 'Orange', aliases: [], examination: 'Juicy.', portable: true, startingLocation: 'landing' });
   const effect = a.interactions[0].effect;
-  if (effect.type !== 'store') throw Error('Expected storage');
+  if (effect?.type !== 'store') throw Error('Expected storage');
   effect.item = ['lemon','lime','orange'];
   const test = { stored: 'mix' };
   for (const fruit of effect.item) {
@@ -132,7 +132,7 @@ test('route requirements reject event costs, non-storage and redirected storage'
   Object.assign(a.locations[0].routes[0].requires![0],{event:'A bell rings.'});
   assert.throws(()=>initialState(a), /event/);
   const redirected = structuredClone(ferry);
-  Object.assign(redirected.interactions[0].effect,{landing:{lost:true}});
+  Object.assign(redirected.interactions[0].effect!,{landing:{lost:true}});
   assert.throws(()=>initialState(redirected), /stored|landing/);
 });
 

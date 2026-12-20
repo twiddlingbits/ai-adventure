@@ -146,7 +146,7 @@ test('failed guesses offer graduated hints without revealing or performing a sol
 test('authoring validation rejects conflicting answer rules and empty concept lists', () => {
   const both = puzzle('exact', ['WON'], exactRiddle);
   const effect = both.interactions[0].effect;
-  assert.equal(effect.type, 'set');
+  assert.equal(effect?.type, 'set');
   effect.sequence = { beats: ['short'], wrong, unclear };
   assert.throws(() => initialState(both), /cannot combine a word answer and a beat sequence/);
   assert.throws(() => initialState(puzzle('concept', [], conceptRiddle)), /expected one exact answer or 1–16/);

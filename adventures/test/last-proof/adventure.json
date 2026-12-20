@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -13,6 +13,13 @@
     "when": [],
     "won": "Whale printed"
   },
+  "endings": [
+    {
+      "outcome": "win",
+      "after": "print",
+      "text": "Out slips a whale the color of the deep sea. Even the tiny eye has come through."
+    }
+  ],
   "locations": [
     {
       "id": "shop",
@@ -187,11 +194,7 @@
           "if": {"guide.aligned": true},
           "otherwise": "Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked."
         }
-      ],
-      "effect": {
-        "type": "finish",
-        "ending": "Out slips a whale the color of the deep sea. Even the tiny eye has come through."
-      }
+      ]
     }
   ]
 }

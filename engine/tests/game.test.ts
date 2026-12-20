@@ -431,9 +431,9 @@ test('invalid definitions explain which field needs correction before play', () 
   const cases: [(a: Adventure) => void, RegExp][] = [
     [(a) => Object.assign(a, { formatVersion: 1 }), /formatVersion/],
     [(a) => Object.assign(a.interactions[1], { verbatim: true }), /ring.verbatim/],
-    [(a) => Object.assign(a.interactions[1].effect, { repeat: 'always' }), /ring.effect.repeat/],
-    [(a) => Object.assign(a.interactions[1].effect, { after: '' }), /ring.effect.after/],
-    [(a) => Object.assign(a.interactions[1].effect, { event: '' }), /ring.effect.event/],
+    [(a) => Object.assign(a.interactions[1].effect!, { repeat: 'always' }), /ring.effect.repeat/],
+    [(a) => Object.assign(a.interactions[1].effect!, { after: '' }), /ring.effect.after/],
+    [(a) => Object.assign(a.interactions[1].effect!, { event: '' }), /ring.effect.event/],
     [(a) => Object.assign(a.objects[0], { portable: true }), /bench.seat/],
     [(a) => Object.assign(a.locations[1], { guidance: 'x'.repeat(221) }), /platform.guidance/],
     [(a) => Object.assign(a.objects[1], { examination: 'x'.repeat(501) }), /notice.examination/],
@@ -469,13 +469,13 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        Object.assign(a.interactions[0].effect, { item: 'bench' });
+        Object.assign(a.interactions[0].effect!, { item: 'bench' });
       },
       /insert.effect.item/,
     ],
     [
       (a) => {
-        Object.assign(a.interactions[1].effect, { type: 'script' });
+        Object.assign(a.interactions[1].effect!, { type: 'script' });
       },
       /ring.effect/,
     ],
@@ -571,7 +571,7 @@ test('observable strikes outlast progress, availability and completion follow th
 
   const oneShot = structuredClone(adventure);
   const effect = oneShot.interactions[1].effect;
-  assert.ok(effect.type === 'advance' && effect.onRepeat);
+  assert.ok(effect?.type === 'advance' && effect.onRepeat);
   delete effect.onRepeat;
   initialState(oneShot);
   assert.equal(available(first.state, oneShot), true);

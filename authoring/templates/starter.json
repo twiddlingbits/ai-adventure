@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "kite-line",
   "contentVersion": 1,
   "title": "The Kite Line",
@@ -13,6 +13,13 @@
     "when": [],
     "won": "Kite returned"
   },
+  "endings": [
+    {
+      "outcome": "win",
+      "if": [{"at": "garden"}, {"carrying": "kite"}],
+      "text": "You bring the kite into the garden. A small hand reaches for the string."
+    }
+  ],
   "locations": [
     {
       "id": "dunes",
@@ -57,11 +64,7 @@
           ],
           "label": "North to the dunes"
         }
-      ],
-      "finish": {
-        "if": {"carrying": "kite"},
-        "ending": "You bring the kite into the garden. A small hand reaches for the string."
-      }
+      ]
     }
   ],
   "objects": [

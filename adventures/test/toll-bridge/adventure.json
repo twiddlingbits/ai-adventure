@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -22,6 +22,13 @@
     ],
     "won": "In time for pie"
   },
+  "endings": [
+    {
+      "outcome": "win",
+      "if": {"at": "bank"},
+      "text": "You cross just in time. The judges are one fork short, and you look qualified."
+    }
+  ],
   "locations": [
     {
       "id": "approach",
@@ -94,11 +101,7 @@
       "id": "bank",
       "name": "River Fair",
       "description": "The pie tent smells of nutmeg.",
-      "routes": [],
-      "finish": {
-        "if": [],
-        "ending": "You cross just in time. The judges are one fork short, and you look qualified."
-      }
+      "routes": []
     }
   ],
   "objects": [

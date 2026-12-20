@@ -253,7 +253,7 @@ test('only a performed sequence frees the stone and a first guess works without 
   }
   const alternate = structuredClone(cave);
   const effect = alternate.interactions.find((i) => i.id === 'perform')!.effect;
-  assert.ok(effect.type === 'set' && effect.sequence);
+  assert.ok(effect?.type === 'set' && effect.sequence);
   effect.sequence.beats = ['long', 'short'];
   assert.equal((await run([fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]}))], alternate, s)).properties['slab.open'], false);
   assert.equal((await run([fixtureTurn('tap long short', op("perform", "slab", {"beats":["long","short"]}))], alternate, s)).properties['slab.open'], true);
@@ -451,14 +451,16 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
     [(a) => (a.objects[0].givesLightIf = [{ notNear: 'lamp' }]), /lamp.givesLightIf.*notNear/],
     [(a) => (a.objects[0].givesLightIf = [{ 'stone.on': true }]), /lamp\.givesLightIf\[0\]\.stone\.on:.*objects\.stone\.properties/],
     [(a) => (a.locations[0].routes[0].visibleIf = [{ carrying: 'lever' }]), /routes.east.visibleIf.*portable/],
-    [(a) => Object.assign(a.interactions[4].effect, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
+    [(a) => Object.assign(a.interactions[4].effect!, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
     [(a) => Object.assign(a.interactions[4], { target: 'chalk' }), /perform\.effect\.property:.*objects\.chalk\.properties/],
     [(a) => (a.quest!.location = 'hut'), /quest.location/],
     [(a) => (a.quest!.item = 'lamp'), /quest.item/],
-    [(a) => (a.quest!.points = -1), /quest.points/],
-    [(a) => Object.assign(a.interactions.at(-1)!.effect, { points: 1.5 }), /effect.points/],
+    [(a) => Object.assign(a.quest!, { points: -1 }), /quest\.points:/],
+    [(a) => Object.assign(a.endings!.find(rule => rule.outcome === 'win')!, { points: 1.5 }), /endings\[\d+\]\.points:/],
     [(a) => Object.assign(a.interactions[4], { effect: { type: 'remove', item: 'notebook' } }), /perform.effect.item/],
-    [(a) => (a.locations[0].finish = { if: [{ carrying: 'ghost' }], ending: 'Done.' }), /hut.finish.if/],
+    [(a) => Object.assign(a.locations[0], { finish: { if: { at: 'hut' }, ending: 'Done.' } }), /hut\.finish:/],
+    [(a) => a.endings!.push({ outcome: 'win', if: { carrying: 'ghost' }, text: 'Done.' }),
+      /endings\[\d+\]\.if\.carrying:/],
   ];
   for (const [edit, expected] of invalid) {
     const story = structuredClone(cave);

@@ -1,13 +1,13 @@
 // Local author reports can contain puzzle answers. Never add these to a briefing.
-import { discoveryKey, readCondition, validateAdventure } from "../engine/format/adventure.ts";
+import { caught, discoveryKey, readCondition, validateAdventure } from "../engine/format/adventure.ts";
 
 const fields = {
   startingLocation: "location", to: "location", location: "location", locations: "location",
-  home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction",
+  home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction", after: "interaction",
   target: "object", inside: "object", item: "object", device: "object", counter: "counter", about: "object",
 };
 const tests = {
-  complete: "counter", partial: "counter", stored: "interaction", known: "discovery",
+  at: "location", complete: "counter", partial: "counter", stored: "interaction", known: "discovery",
   near: "object", property: "property", carrying: "object", lost: "object", inside: "object",
 };
 
@@ -25,7 +25,7 @@ function scan(value, path, link, condition = false) {
     const kind = fields[key];
     const each = (entry, here) => {
       if (kind && typeof entry === "string") {
-        link(kind, entry, here);
+        if (key !== "after" || entry !== caught) link(kind, entry, here);
       } else if (typeof entry === "object") {
         scan(entry, here, link, ["if", "visibleIf", "givesLightIf", "noisy"].includes(key));
       }
@@ -56,6 +56,7 @@ function index(story) {
     routes.forEach((route, j) => add("route", path + ".routes[" + j + "]", route, room.id));
     details?.forEach((detail, j) => add("detail", path + ".details[" + j + "]", detail));
   });
+  story.endings?.forEach((ending, i) => add("ending", "endings[" + i + "]", ending));
   story.objectives.when.forEach((goal, i) => add("objective", "objectives.when[" + i + "]", goal));
   for (const key of ["quest", "encounter"]) if (story[key]) add(key, key, story[key]);
 

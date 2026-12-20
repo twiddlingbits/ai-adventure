@@ -12,9 +12,11 @@ The `GameMaster.converse` callback receives the original input and a function th
 
 The [callable adapter](../backend/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
-## Adventure format 6
+## Adventure format 7
 
-The loader accepts format 6 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+The loader accepts format 7 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+
+Put wins, losses and total scores in the ordered `endings` list. Test the resulting world with `if` or a just-completed interaction with `after`, or combine them. A terminal interaction such as boarding the tram can omit its effect when an unconditional ending covers it.
 
 Each game supplies a premise and voice. Add short optional guidance to a location, object or interaction. Keep secrets out of guidance and aliases. The engine projects an interaction’s `choiceText` and `actionDescription` into the Game Master’s existing `label` and `meaning` fields. Use a fixed object with `seat: true` to support sitting. A seated character stays in the same location with the same reach.
 

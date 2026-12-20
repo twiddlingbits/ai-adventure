@@ -113,13 +113,13 @@ export function afterMove(a: Adventure, before: GameState, turn: Resolution) {
   delete state.hintOffer;
   if (outcome === 'succeeded' || state.clues.length > before.clues.length || state.cues.length > before.cues.length)
     delete state.attempts;
-  if (request.kind !== 'action' || outcome !== 'blocked') return '';
+  if (state.lost || state.won || request.kind !== 'action' || outcome !== 'blocked') return '';
   const id = request.verb;
   const action = a.interactions.find((i) => i.id === id);
   if (!action || (request.target && request.target !== action.target)) return '';
-  if (action.effect.type === 'set' && action.effect.sequence && !request.beats) return '';
+  if (action.effect?.type === 'set' && action.effect.sequence && !request.beats) return '';
   if (
-    action.effect.type === 'set' &&
+    action.effect?.type === 'set' &&
     action.effect.answer &&
     !turn.observations.includes(action.effect.answer.wrong)
   )

@@ -662,7 +662,7 @@ test("blocked attempts, darkness, loss and interrupting warnings stop writes, ad
     assert.ok(c.correct(turn), id);
     if (id === "defeat") {
       assert.deepEqual(f.stats(), [1, 0]);
-      assert.ok(turn.reply.includes(c.adventure.encounter.loss));
+      assert.ok(turn.reply.includes(c.adventure.endings.find(e => e.after === "encounter:caught").text));
       continue;
     }
     if (id !== "advisory") assert.equal(f.requests[1].tools, undefined);

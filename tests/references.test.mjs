@@ -31,7 +31,9 @@ test("an exact property report separates the lid from a second property and link
   assert.ok(links.references.includes("locations[0].routes[0].visibleIf[\"gate.open\"]"));
   assert.ok(lookup(starter, "gate").references.includes("interactions[0].requires[0].if[\"gate.open\"]"));
   assert.deepEqual(lookup(starter, "gate.locked").references, []);
-  assert.ok(lookup(starter, "kite").references.includes("locations[1].finish.if.carrying"));
+  assert.ok(lookup(starter, "kite").references.includes("endings[0].if[1].carrying"));
+  assert.ok(lookup(starter, "garden").references.includes("endings[0].if[0].at"));
+  assert.ok(lookup(read(tramFile), "board").references.includes("endings[0].after"));
   assert.ok(lookup(cave, "flask.spent").references.some(p => p.endsWith(".effect.once")));
   assert.deepEqual(JSON.parse(run(file, "gate.open").stdout).matches[0].references, links.references);
 });

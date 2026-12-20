@@ -25,7 +25,7 @@ export function customs(variant = "ruby") {
   }
   if (variant === "empty" || variant === "wrong") {
     a.objects.pop();
-    delete a.locations[1].finish;
+    delete a.endings;
     if (variant === "wrong")
       a.objects.push({ id: "comb", name: "Comb", aliases: ["brush"], inside: "chest",
         portable: true, examination: "A wooden comb." });

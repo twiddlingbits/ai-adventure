@@ -43,7 +43,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 6,
+    formatVersion: 7,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -80,7 +80,7 @@ test('a warning cannot remove words from a discovery in the same turn', async ()
   const a = shed();
   a.objects[0].discovery = [{ text: 'Beware! Low bridge.', verbatim: true }];
   const effect = a.interactions[0].effect;
-  assert.equal(effect.type, 'set');
+  assert.equal(effect?.type, 'set');
   effect.firstUse = { text: 'Beware!', interrupt: true };
   const turn = await play(a, initialState(a), 'examine chest and open chest', operations(op("examine", "chest"), op("open", "chest")));
   assert.equal(turn.state.properties['chest.open'], true);
@@ -199,7 +199,7 @@ test('explicit unlocking leaves the lid shut and a failed attempt leaves the ala
   );
   const open = a.interactions[0];
   open.requires = [{ if: [{ 'lock.locked': false }], otherwise: 'The chest is locked.' }];
-  assert.equal(open.effect.type, 'set');
+  assert.equal(open.effect?.type, 'set');
   open.effect.firstUse = { text: 'A brass alarm rings.' };
   a.interactions.push({
     id: 'unlock', aliases: ['unlock'], target: 'lock', choiceText: 'unlock the chest',
@@ -306,7 +306,7 @@ test('adventure validation requires a single placement and a fixed container wit
     ['portable container', (a) => { a.objects[0].portable = true; }, /chest\.container: expected a fixed container/],
     ['no open property', (a) => { delete a.objects[0].properties; }, /chest\.properties\.open:/],
     ['invalid reveal', (a) => { Object.assign(a.objects[0].container!, { reveal: 'sometimes' }); }, /open or always/],
-    ['invalid warning', (a) => { Object.assign(a.interactions[0].effect, { firstUse: { text: '' } }); }, /firstUse.text/],
+    ['invalid warning', (a) => { Object.assign(a.interactions[0].effect!, { firstUse: { text: '' } }); }, /firstUse.text/],
   ];
   for (const [name, change, diagnostic] of cases) {
     const a = shed();
@@ -427,10 +427,12 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
 test('a side prize can start out of sight in a fixed container in the side room', async () => {
   const a = shed();
   a.startingLocation = 'quay';
-  a.locations[1].finish = { if: [], points: 5, ending: 'Survey complete.' };
+  a.endings = [
+    { outcome: 'win', if: [{ at: 'quay' }, { carrying: gem.id }], points: 8, text: 'Cargo recovered.' },
+    { outcome: 'win', if: { at: 'quay' }, points: 5, text: 'Survey complete.' },
+  ];
   a.quest = {
-    location: 'shed', item: gem.id, points: 3, title: 'Extra cargo',
-    objective: 'Recover the cargo', ending: 'Cargo recovered.',
+    location: 'shed', item: gem.id, title: 'Extra cargo', objective: 'Recover the cargo',
   };
   const start = initialState(a);
   const enter = (await play(a, start, 'east', operations())).state;

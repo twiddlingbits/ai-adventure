@@ -18,7 +18,7 @@ export function twoFoods() {
     examination: 'Your last healing ration.',
   });
   const feed = a.interactions.find((i) => i.id === 'feed')!;
-  if (feed.effect.type !== 'store') throw new Error('Missing offer');
+  if (feed.effect?.type !== 'store') throw new Error('Missing offer');
   feed.effect.item = ['meat', 'ration'];
   // The same dog accepts either toll only once.
   const paid = { stored: feed.id };

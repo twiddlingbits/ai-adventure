@@ -1,5 +1,5 @@
 {
-  "formatVersion": 6,
+  "formatVersion": 7,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -18,6 +18,13 @@
     ],
     "won": "Under way"
   },
+  "endings": [
+    {
+      "outcome": "win",
+      "after": "depart",
+      "text": "The bell rings. The ferryman casts off, and the night ferry noses into the mist. His first official act is to check for crumbs."
+    }
+  ],
   "locations": [
     {
       "id": "landing",
@@ -189,11 +196,7 @@
         "ring the bell",
         "ring departure bell"
       ],
-      "actionDescription": "Ring the departure bell to begin the ferry trip.",
-      "effect": {
-        "type": "finish",
-        "ending": "The bell rings. The ferryman casts off, and the night ferry noses into the mist. His first official act is to check for crumbs."
-      }
+      "actionDescription": "Ring the departure bell to begin the ferry trip."
     }
   ]
 }
