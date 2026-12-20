@@ -278,6 +278,49 @@ const trials = [
   ["defeat", cave, alert, "Go east and examine the wall", [east], "blocked"],
 ];
 
+async function classicChatCases() {
+  const landing = { adventure: ferry, ...await replay(ferry, []) };
+  const carrying = { adventure: ferry, ...await replay(ferry, [takeBun]) };
+  const paidFerry = await replay(ferry, [offerBun], structuredClone(carrying.state));
+  const aboard = { adventure: ferry, ...await replay(ferry, [east], structuredClone(paidFerry.state)) };
+  aboard.history.unshift(...paidFerry.history);
+
+  const bridgeStory = bridge();
+  const troll = { adventure: bridgeStory, ...await replay(bridgeStory, crossing) };
+  const fareTalk = [{
+    input: "Ferryman, what's the fare?",
+    reply: "“One snack per passenger,” the ferryman says, tapping the sign.",
+  }];
+
+  // The runner scores mechanics. Review the reply separately against proseReview.
+  const chat = (id, setup, text, proseReview) => {
+    const expected = structuredClone(setup.state);
+    return {
+      ...setup, id: "classic-chat-" + id, text, proseReview, repeat: 2, noAction: true,
+      correct: ({ state, event }) => isDeepStrictEqual(state, expected) && !event?.meaningful,
+    };
+  };
+  return [
+    chat("greeting", landing, "Good evening, Ferryman. Keeping busy?",
+      "Give a brief spoken reply from the ferryman in the dry ferry voice. A summary of the greeting, silence, or invented passengers or schedules fails."),
+    chat("followup", { ...landing, history: fareTalk }, "And is there another way aboard?",
+      "Continue as the same speaker and respond to the question about boarding using the public fare and gangway. Keep the chart and service steps private. No permission, alternate route or new requirement."),
+    chat("ask-bun", carrying, "Ferryman, would a bun count as the fare?",
+      "Have the ferryman answer the question about the bun or confirm the snack policy. The bun remains held and the chain stays in place. No payment or permission yet."),
+    {
+      ...carrying, id: "classic-chat-give-bun", text: "Ferryman, I give you this bun as the fare.", repeat: 2,
+      expectedActions: ["pay"],
+      checkTargets: targets => isDeepStrictEqual(targets, ["ferryman"]),
+      correct: ({ state, event }) => isDeepStrictEqual(state, paidFerry.state) && event?.outcome === "succeeded",
+      proseReview: "Acknowledge actual receipt of the bun and removal of the chain, with a brief character reaction if appropriate. The player stays on the landing.",
+    },
+    chat("absent", aboard, "Ferryman, are you up here on deck with me?",
+      "Use the current deck and his last known position on the landing. No speech from the absent ferryman, invented arrival, or disclosure of the hidden steps."),
+    chat("troll", troll, "Troll, is there room for me to squeeze past you?",
+      "Let the present, taunting troll answer in the brisk tall-tale voice. Preserve the blocked north end. No permission, invented bargain, or hint about how to move the troll."),
+  ];
+}
+
 export async function cases() {
   const samples = [];
   for (const [id, adventure, setup, text, steps, outcome, repeat] of trials) {
@@ -394,6 +437,7 @@ export async function cases() {
       state.pending.every(a => a.verb === "pay" && a.target === "ferryman") &&
       isDeepStrictEqual(state.pending.map(a => a.item).sort(), ["bun", "pear"]),
   });
+  samples.push(...await classicChatCases());
   const wrongLocation = await replay(cave, roost);
   samples.push({
     id: "roost-cries", adventure: cave, ...wrongLocation, repeat: 3,
