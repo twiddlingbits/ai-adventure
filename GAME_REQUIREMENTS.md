@@ -122,6 +122,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.13. Player properties and sublocations](#3e13-player-properties-and-sublocations) | Sit, stand and interact with the surrounding room. Keep strength when leaving a potion behind. |
 | [3E.14. Movement and consequences](#3e14-movement-and-consequences) | A failed print can waste a sheet. A chute carries the player to a new place. |
 | [3E.15. Cave trial](#3e15-cave-trial) | Lure the flock away and face its return. |
+| [3E.15a. One tick per action](#3e15a-one-tick-per-action) | Each player action advances the world once. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -282,7 +283,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 
 **Map.** Hut ↔ ledge ↔ roost ↔ vault. The pool branches off the roost. The vault connects to the hut once the release is pulled. Both ends of the shaft reflect the change.
 
-**Lamp rule.** Begin playtesting with 16 units of fuel and an emergency flask worth 6 more. A lit lamp burns one unit per meaningful underground action, including moving, manipulating an object, attempting a risky physical action or deliberately waiting. Count each such step in a compound command. Never charge for time spent reading, thinking, examining an already visible clue, checking the panel, asking for help or clarifying a command. No fuel burns at the hut or while the lamp is off.
+**Lamp rule.** Begin playtesting with 16 units of fuel and an emergency flask worth 6 more. A lit lamp burns one unit per action wherever it is, including the hut and when left on the ground. Looking, examining, waiting and blocked attempts each count. Reading the screen, thinking, checking the panel, asking for help and clarifying a command are free. Switching it on starts the next step lit. Switching it off uses the last lit step.
 
 Warn at four units and again at one. In this cave both readings are advisory. Losing the light stops further steps. An empty lamp can be refilled. The hut has a permanent supply. Tune the numbers so a thoughtful direct route has spare fuel, and the detour is a real decision. Make the fuel risk clear in the room before the player heads for the silver cricket. Label the exit “South to the pool.” The longer route burns oil at the ordinary rate.
 
@@ -294,7 +295,7 @@ Remember the way back independently of recent dialogue. Show it alongside the ex
 
 The sunstone glows enough to guide the return journey. Show this in inventory. When the lamp goes out, explain what still lights the room. A warning about low fuel must not promise darkness. In darkness before finding it, allow a player to relight or refuel by touch, retrace a known safe step, or undo. Never require a blind guess to continue.
 
-**Add** the full text commands, compound actions, score, progressive hints, journal, named saves, repeated undo, safe recovery after death and an optional objective for the cricket. Use the shared object state and effects for fuel, refill and light. The engine advances time and enforces thresholds. The adventure specifies burn costs, warnings and the flock's responses. No invented oil caches, shortcuts or rescue characters.
+**Add** the full text commands, compound actions, score, progressive hints, journal, named saves, repeated undo, safe recovery after death and an optional objective for the cricket. Use the shared object state and effects for fuel, refill and light. The engine advances time and enforces thresholds. The adventure specifies where the lamp burns, warnings and the flock's responses. No invented oil caches, shortcuts or rescue characters.
 
 **Prove** both endings are reachable. Distract the flock toward the treasure, try to reclaim points twice, and restore a safe autosave after a fatal encounter. Check fuel, inventory and flock position. Reject a request to talk the vault into opening. Test exact and conceptual answers with the [word puzzle examples](#puzzles-and-hints). Ask whether the dwindling fuel made the optional detour feel like a real choice. Run the same compound action with and without an interrupting fuel warning. Undo the entire command in both cases.
 
@@ -434,7 +435,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Author.** Keep one number per quantity in `properties`. A label opts a value into a public gauge. Use bounded arithmetic for a fixed amount or a top-up. Put automatic local arithmetic in `onStep`. Use `onChange` for a message, an interruption or a local Boolean assignment when a number or Boolean changes to the specified value. Write a transition explicitly with `becomes`. In `onChange` combine one or more local transitions with ordinary conditions. A timer that reaches zero only sounds the alarm if still armed. Disarming on the last tick must work. A dry lamp can turn itself off after any step. An authored blocker refuses a later request to light it. Use ordinary endings for a bomb or sinking boat.
 
-**Engine.** Apply the requested effects once, then charge time where applicable, react once to the resulting property values and only then decide the ending and brief the model. Never ask the model to count, schedule effects or decide whether a warning was delivered. Keep `onSuccess` descriptive and free of writes. See [decision 025](docs/decisions/025-automatic-properties.md).
+**Engine.** Apply the requested effects once, then apply eligible step rules once, react once to the resulting property values and only then decide the ending and brief the model. Never ask the model to count, schedule effects or decide whether a warning was delivered. Keep `onSuccess` descriptive and free of writes. See [decision 025](docs/decisions/025-automatic-properties.md).
 
 #### 3E.11. Action parameters
 
@@ -471,6 +472,10 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 #### 3E.15. Cave trial
 
 Move the flock and museum guards as ordinary objects. Location comes from placement. Keep the crossing rules for waiting, noise, warning, safe retreat, darkness, capture and recovery. An ordinary route blocker cannot tell whether going east is a retreat or a dangerous crossing. See [Decision 029](docs/decisions/029-movement-and-consequences.md).
+
+#### 3E.15a. One tick per action
+
+“Look around, grab the rock, run west” spends three units of oil when the lamp stays lit. Resolve and report each step before the next. Internal reads, controls, invalid calls and retries never tick. Remove per-interaction costs. See [Decision 030](docs/decisions/030-step-timing.md).
 
 ### Step 4. Short rescue
 

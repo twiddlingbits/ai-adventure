@@ -29,6 +29,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.12 | Objectives | Format 15 implemented locally in `b6c57fe` | [Plan](03e12-objectives/PLAN.md) · [Results](03e12-objectives/RESULTS.md) |
 | 03E.13 | Player properties and sublocations | Format 16 implemented locally in `9abc7f1` | [Plan](03e13-player-and-position/PLAN.md) · [Results](03e13-player-and-position/RESULTS.md) |
 | 03E.14 | Movement and consequences | Implemented locally in `bea40ea` | [Plan](03e14-movement-and-consequences/PLAN.md) · [Results](03e14-movement-and-consequences/RESULTS.md) |
+| 03E.15a | One tick per action | In progress | [Plan](03e15a-step-timing/PLAN.md) |
 | 03E.15 | Cave trial | Implemented locally in `bea40ea` | [Plan](03e15-cave-trial/PLAN.md) · [Results](03e15-cave-trial/RESULTS.md) |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
