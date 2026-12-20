@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -16,7 +16,7 @@
       {
         "if": [
           {
-            "held": "stone"
+            "carrying": "stone"
           },
           {
             "near": "register"
@@ -27,7 +27,7 @@
       {
         "if": [
           {
-            "held": "stone"
+            "carrying": "stone"
           }
         ],
         "text": "Return to the survey hut"
@@ -45,12 +45,12 @@
           "near": "lamp"
         },
         {
-          "switched": "lamp",
-          "not": true
+          "not": true,
+          "is": "lamp.on"
         },
         {
-          "switched": "slab",
-          "not": true
+          "not": true,
+          "is": "slab.open"
         }
       ],
       "nudge": "What could bring a little of the hut’s daylight underground?",
@@ -77,8 +77,8 @@
           "not": true
         },
         {
-          "switched": "slab",
-          "not": true
+          "not": true,
+          "is": "slab.open"
         }
       ],
       "nudge": "Some of the surveyor’s marks are easier to see from the other side.",
@@ -99,8 +99,8 @@
           "not": true
         },
         {
-          "switched": "slab",
-          "not": true
+          "not": true,
+          "is": "slab.open"
         }
       ],
       "nudge": "Listen to what happens to the drip after it lands.",
@@ -113,8 +113,8 @@
       "location": "ledge",
       "if": [
         {
-          "switched": "slab",
-          "not": true
+          "not": true,
+          "is": "slab.open"
         }
       ],
       "nudge": "You can carry a pattern without putting it in your bag.",
@@ -128,8 +128,8 @@
       "attempt": "perform",
       "if": [
         {
-          "switched": "slab",
-          "not": true
+          "not": true,
+          "is": "slab.open"
         },
         {
           "near": "slab"
@@ -154,8 +154,8 @@
       "attempt": "perform",
       "if": [
         {
-          "switched": "slab",
-          "not": true
+          "not": true,
+          "is": "slab.open"
         },
         {
           "near": "slab"
@@ -171,11 +171,11 @@
       "location": "vault",
       "if": [
         {
-          "held": "stone"
+          "carrying": "stone"
         },
         {
-          "switched": "lever",
-          "not": true
+          "not": true,
+          "is": "lever.pulled"
         }
       ],
       "nudge": "Look for a quicker way home than the route you took in.",
@@ -199,8 +199,8 @@
           "near": "cricket"
         },
         {
-          "switched": "cricket",
-          "not": true
+          "not": true,
+          "is": "cricket.wrapped"
         }
       ],
       "nudge": "Think about what the cricket sounds like on the move.",
@@ -216,8 +216,8 @@
           "near": "cricket"
         },
         {
-          "switched": "cricket",
-          "not": true
+          "not": true,
+          "is": "cricket.wrapped"
         }
       ],
       "nudge": "Think about what the cricket sounds like on the move.",
@@ -234,7 +234,7 @@
         {
           "if": [
             {
-              "held": "stone"
+              "carrying": "stone"
             }
           ],
           "text": "The expedition is still open. Signing the register ends it. There is time to resupply or head back out."
@@ -262,9 +262,9 @@
             "descend",
             "climb down the shaft"
           ],
-          "if": [
+          "visibleIf": [
             {
-              "switched": "lever"
+              "is": "lever.pulled"
             }
           ]
         }
@@ -320,8 +320,8 @@
         {
           "if": [
             {
-              "held": "cricket",
-              "not": true
+              "not": true,
+              "carrying": "cricket"
             }
           ],
           "text": "A painted cricket points south. Getting to the pool and back will burn at least two measures of lamp oil with the lamp lit."
@@ -418,9 +418,9 @@
             "climb the shaft",
             "ascend"
           ],
-          "if": [
+          "visibleIf": [
             {
-              "switched": "lever"
+              "is": "lever.pulled"
             }
           ]
         }
@@ -442,7 +442,6 @@
       "initialDescription": "A brass lamp with a built-in flint striker hangs from a peg.",
       "examination": "A thumb wheel strikes sparks onto the wick. A scratched note by the gauge reads ONE NOTCH PER ACTION UNDERGROUND. READING IS FREE.",
       "touch": "Your fingers find the striker of the brass lamp.",
-      "switch": false,
       "supply": {
         "start": 16,
         "capacity": 16,
@@ -471,7 +470,7 @@
         {
           "if": [
             {
-              "switched": "lamp"
+              "is": "lamp.on"
             }
           ],
           "text": "The brass lamp is lit. A small flame burns behind the glass."
@@ -479,8 +478,8 @@
         {
           "if": [
             {
-              "switched": "lamp",
-              "not": true
+              "not": true,
+              "is": "lamp.on"
             }
           ],
           "text": "The brass lamp is unlit."
@@ -488,14 +487,14 @@
       ],
       "givesLightIf": [
         {
-          "switched": "lamp"
+          "is": "lamp.on"
         }
       ],
       "inventoryDescription": [
         {
           "if": [
             {
-              "switched": "lamp"
+              "is": "lamp.on"
             }
           ],
           "text": "lit"
@@ -503,13 +502,16 @@
         {
           "if": [
             {
-              "switched": "lamp",
-              "not": true
+              "not": true,
+              "is": "lamp.on"
             }
           ],
           "text": "unlit"
         }
-      ]
+      ],
+      "properties": {
+        "on": false
+      }
     },
     {
       "id": "reservoir",
@@ -529,7 +531,6 @@
       "name": "Oil flask",
       "startingLocation": "ledge",
       "portable": true,
-      "switch": false,
       "aliases": [
         "flask",
         "oil",
@@ -543,7 +544,7 @@
         {
           "if": [
             {
-              "switched": "flask"
+              "is": "flask.spent"
             }
           ],
           "text": "The flask is empty."
@@ -551,8 +552,8 @@
         {
           "if": [
             {
-              "switched": "flask",
-              "not": true
+              "not": true,
+              "is": "flask.spent"
             }
           ],
           "text": "It holds one refill of up to six units."
@@ -562,7 +563,7 @@
         {
           "if": [
             {
-              "switched": "flask"
+              "is": "flask.spent"
             }
           ],
           "text": "empty"
@@ -570,13 +571,16 @@
         {
           "if": [
             {
-              "switched": "flask",
-              "not": true
+              "not": true,
+              "is": "flask.spent"
             }
           ],
           "text": "6 units, single use"
         }
-      ]
+      ],
+      "properties": {
+        "spent": false
+      }
     },
     {
       "id": "notebook",
@@ -620,9 +624,11 @@
         "inscription"
       ],
       "startingLocation": "vault",
-      "switch": false,
       "examination": "The slab hums at the slightest touch. The rim reads ANSWER THE HOLLOW.",
-      "touch": "The slab hums under your feet."
+      "touch": "The slab hums under your feet.",
+      "properties": {
+        "open": false
+      }
     },
     {
       "id": "stone",
@@ -640,8 +646,8 @@
         {
           "if": [
             {
-              "switched": "slab",
-              "not": true
+              "not": true,
+              "is": "slab.open"
             }
           ],
           "text": "Iron claws grip the sunstone."
@@ -649,7 +655,7 @@
         {
           "if": [
             {
-              "switched": "slab"
+              "is": "slab.open"
             }
           ],
           "text": "Warm light pours from the loose sunstone."
@@ -659,7 +665,7 @@
         {
           "if": [
             {
-              "switched": "slab"
+              "is": "slab.open"
             }
           ],
           "otherwise": "Iron claws hold the sunstone fast."
@@ -667,14 +673,14 @@
       ],
       "givesLightIf": [
         {
-          "switched": "slab"
+          "is": "slab.open"
         }
       ],
       "inventoryDescription": [
         {
           "if": [
             {
-              "switched": "slab"
+              "is": "slab.open"
             }
           ],
           "text": "glowing, lights the way"
@@ -690,8 +696,10 @@
         "handle"
       ],
       "startingLocation": "vault",
-      "switch": false,
-      "examination": "An iron handle is connected by a chain to the bars of the shaft."
+      "examination": "An iron handle is connected by a chain to the bars of the shaft.",
+      "properties": {
+        "pulled": false
+      }
     },
     {
       "id": "chalk",
@@ -722,8 +730,8 @@
         {
           "if": [
             {
-              "switched": "lever",
-              "not": true
+              "not": true,
+              "is": "lever.pulled"
             }
           ],
           "text": "Iron bars block the way down. The far end is lost in darkness."
@@ -731,7 +739,7 @@
         {
           "if": [
             {
-              "switched": "lever"
+              "is": "lever.pulled"
             }
           ],
           "text": "The bars are raised. You can climb down the ladder to the vault."
@@ -753,8 +761,8 @@
         {
           "if": [
             {
-              "switched": "lever",
-              "not": true
+              "not": true,
+              "is": "lever.pulled"
             }
           ],
           "text": "Iron bars block the way up. A chain runs from the bars to the release lever."
@@ -762,7 +770,7 @@
         {
           "if": [
             {
-              "switched": "lever"
+              "is": "lever.pulled"
             }
           ],
           "text": "The bars are raised. You can climb up the ladder to the hut."
@@ -803,7 +811,6 @@
       "name": "Silver cricket",
       "startingLocation": "pool",
       "portable": true,
-      "switch": false,
       "aliases": [
         "cricket",
         "insect",
@@ -816,8 +823,8 @@
         {
           "if": [
             {
-              "switched": "cricket",
-              "not": true
+              "not": true,
+              "is": "cricket.wrapped"
             }
           ],
           "text": "A touch sets its little bell rattling."
@@ -825,7 +832,7 @@
         {
           "if": [
             {
-              "switched": "cricket"
+              "is": "cricket.wrapped"
             }
           ],
           "text": "A fold of cloth muffles the bell."
@@ -835,8 +842,8 @@
         {
           "if": [
             {
-              "switched": "cricket",
-              "not": true
+              "not": true,
+              "is": "cricket.wrapped"
             }
           ],
           "text": "rattling"
@@ -844,12 +851,15 @@
         {
           "if": [
             {
-              "switched": "cricket"
+              "is": "cricket.wrapped"
             }
           ],
           "text": "wrapped"
         }
-      ]
+      ],
+      "properties": {
+        "wrapped": false
+      }
     },
     {
       "id": "register",
@@ -883,17 +893,18 @@
         {
           "if": [
             {
-              "switched": "lamp",
-              "not": true
+              "not": true,
+              "is": "lamp.on"
             }
           ],
           "otherwise": "The lamp is already lit."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "The built-in striker lights the wick. The lamp gives amber light."
+        "success": "The built-in striker lights the wick. The lamp gives amber light.",
+        "property": "on"
       }
     },
     {
@@ -914,16 +925,17 @@
         {
           "if": [
             {
-              "switched": "lamp"
+              "is": "lamp.on"
             }
           ],
           "otherwise": "The lamp is already out."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": false,
-        "success": "The lamp goes out."
+        "success": "The lamp goes out.",
+        "property": "on"
       }
     },
     {
@@ -952,7 +964,7 @@
         {
           "if": [
             {
-              "switched": "lamp"
+              "is": "lamp.on"
             }
           ],
           "otherwise": "The lamp is out."
@@ -1010,15 +1022,15 @@
         {
           "if": [
             {
-              "switched": "slab",
-              "not": true
+              "not": true,
+              "is": "slab.open"
             }
           ],
           "otherwise": "The claws are already open."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
         "success": "The slab answers in tune. The iron claws fold away and the sunstone shines free.",
         "sequence": {
@@ -1029,7 +1041,8 @@
           ],
           "wrong": "The slab gives a hollow thud. A faint reply drifts in from the ledge.",
           "unclear": "How does your rhythm go? You can give the beats in words or use a dot for a short sound and a dash for a long one."
-        }
+        },
+        "property": "open"
       },
       "cost": 1
     },
@@ -1051,17 +1064,18 @@
         {
           "if": [
             {
-              "switched": "lever",
-              "not": true
+              "not": true,
+              "is": "lever.pulled"
             }
           ],
           "otherwise": "The shaft is already open."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut."
+        "success": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut.",
+        "property": "pulled"
       }
     },
     {
@@ -1119,7 +1133,7 @@
         {
           "if": [
             {
-              "held": "flask"
+              "carrying": "flask"
             }
           ],
           "otherwise": "You need the flask in hand."
@@ -1152,7 +1166,7 @@
         {
           "if": [
             {
-              "held": "pebbles"
+              "carrying": "pebbles"
             }
           ],
           "otherwise": "You have no pebbles in hand."
@@ -1205,8 +1219,8 @@
         {
           "if": [
             {
-              "switched": "cricket",
-              "not": true
+              "not": true,
+              "is": "cricket.wrapped"
             }
           ],
           "otherwise": "The bell is already muffled."
@@ -1214,16 +1228,17 @@
         {
           "if": [
             {
-              "held": "notebook"
+              "carrying": "notebook"
             }
           ],
           "otherwise": "You need some soft cloth to muffle that bell."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "The notebook cover muffles the rattle of the cricket's bell."
+        "success": "The notebook cover muffles the rattle of the cricket's bell.",
+        "property": "wrapped"
       }
     },
     {
@@ -1244,7 +1259,7 @@
         {
           "if": [
             {
-              "held": "stone"
+              "carrying": "stone"
             }
           ],
           "otherwise": "The register needs the sunstone in hand before signing."
@@ -1270,11 +1285,11 @@
     "distraction": "pool",
     "noisy": [
       {
-        "held": "cricket"
+        "carrying": "cricket"
       },
       {
-        "switched": "cricket",
-        "not": true
+        "not": true,
+        "is": "cricket.wrapped"
       }
     ],
     "returnsOn": "perform",

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "id": "kite-line",
   "contentVersion": 1,
   "title": "The Kite Line",
@@ -22,8 +22,8 @@
         {
           "if": [
             {
-              "switched": "gate",
-              "not": true
+              "not": true,
+              "is": "gate.open"
             }
           ],
           "text": "A rusty bolt holds the gate shut."
@@ -31,7 +31,7 @@
         {
           "if": [
             {
-              "switched": "gate"
+              "is": "gate.open"
             }
           ],
           "text": "The gate stands open to the south."
@@ -47,9 +47,9 @@
             "garden"
           ],
           "label": "South to the garden",
-          "if": [
+          "visibleIf": [
             {
-              "switched": "gate"
+              "is": "gate.open"
             }
           ]
         }
@@ -74,7 +74,7 @@
       "finish": {
         "if": [
           {
-            "held": "kite"
+            "carrying": "kite"
           }
         ],
         "ending": "You bring the kite into the garden. A small hand reaches for the string."
@@ -100,8 +100,10 @@
         "bolt"
       ],
       "startingLocation": "dunes",
-      "switch": false,
-      "examination": "The bolt slides sideways."
+      "examination": "The bolt slides sideways.",
+      "properties": {
+        "open": false
+      }
     }
   ],
   "counters": [],
@@ -120,17 +122,18 @@
         {
           "if": [
             {
-              "switched": "gate",
-              "not": true
+              "not": true,
+              "is": "gate.open"
             }
           ],
           "otherwise": "The gate is already open."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "The bolt slides back. The gate swings open to the south."
+        "success": "The bolt slides back. The gate swings open to the south.",
+        "property": "open"
       }
     }
   ]

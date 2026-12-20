@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -50,7 +50,7 @@
       "finish": {
         "if": [
           {
-            "held": "ruby"
+            "carrying": "ruby"
           }
         ],
         "ending": "You return to the quay with the missing jewel. Sunlight catches its red facets."
@@ -65,7 +65,6 @@
         "lid"
       ],
       "startingLocation": "shed",
-      "switch": false,
       "container": {
         "reveal": "open",
         "access": "open"
@@ -75,7 +74,7 @@
         {
           "if": [
             {
-              "switched": "chest"
+              "is": "chest.open"
             }
           ],
           "text": "The lid is open."
@@ -83,7 +82,10 @@
         {
           "text": "The lid is closed."
         }
-      ]
+      ],
+      "properties": {
+        "open": false
+      }
     },
     {
       "id": "ruby",
@@ -113,17 +115,18 @@
         {
           "if": [
             {
-              "switched": "chest",
-              "not": true
+              "not": true,
+              "is": "chest.open"
             }
           ],
           "otherwise": "The lid is already open."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "The lid swings open."
+        "success": "The lid swings open.",
+        "property": "open"
       }
     },
     {
@@ -140,16 +143,17 @@
         {
           "if": [
             {
-              "switched": "chest"
+              "is": "chest.open"
             }
           ],
           "otherwise": "The lid is already closed."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": false,
-        "success": "The lid closes."
+        "success": "The lid closes.",
+        "property": "open"
       }
     }
   ]

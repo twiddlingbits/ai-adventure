@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -42,7 +42,7 @@
       {
         "if": [
           {
-            "held": "swarm"
+            "carrying": "swarm"
           }
         ],
         "text": "Carry the swarm home"
@@ -124,8 +124,8 @@
         {
           "if": [
             {
-              "switched": "gate",
-              "not": true
+              "not": true,
+              "is": "gate.open"
             }
           ],
           "text": "In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach."
@@ -133,7 +133,7 @@
         {
           "if": [
             {
-              "switched": "gate"
+              "is": "gate.open"
             }
           ],
           "text": "In the east wall the orchard gate stands open."
@@ -165,7 +165,7 @@
             {
               "if": [
                 {
-                  "switched": "gate"
+                  "is": "gate.open"
                 }
               ],
               "otherwise": "The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."
@@ -183,20 +183,20 @@
             "badger gap",
             "through the hedge"
           ],
-          "if": [
-            {
-              "known": "hive"
-            }
-          ],
           "requires": [
             {
               "if": [
                 {
-                  "held": "swarm",
-                  "not": true
+                  "not": true,
+                  "carrying": "swarm"
                 }
               ],
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
+            }
+          ],
+          "visibleIf": [
+            {
+              "known": "hive"
             }
           ]
         }
@@ -210,8 +210,8 @@
         {
           "if": [
             {
-              "switched": "gate",
-              "not": true
+              "not": true,
+              "is": "gate.open"
             }
           ],
           "text": "The gate is bolted. The bolt is on this side, stiff with rust."
@@ -219,7 +219,7 @@
         {
           "if": [
             {
-              "switched": "gate"
+              "is": "gate.open"
             }
           ],
           "text": "The gate stands open."
@@ -241,7 +241,7 @@
             {
               "if": [
                 {
-                  "switched": "gate"
+                  "is": "gate.open"
                 }
               ],
               "otherwise": "The gate is bolted shut."
@@ -262,8 +262,8 @@
             {
               "if": [
                 {
-                  "held": "swarm",
-                  "not": true
+                  "not": true,
+                  "carrying": "swarm"
                 }
               ],
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
@@ -328,14 +328,13 @@
       ],
       "startingLocation": "kitchen",
       "portable": true,
-      "switch": false,
       "initialDescription": "A bee smoker sits on the hob.",
       "examination": "A tin can with a spout and a small leather bellows. It is packed with dry burlap.",
       "status": [
         {
           "if": [
             {
-              "switched": "smoker"
+              "is": "smoker.lit"
             }
           ],
           "text": "A thread of cool white smoke curls from the spout."
@@ -348,7 +347,7 @@
         {
           "if": [
             {
-              "switched": "smoker"
+              "is": "smoker.lit"
             }
           ],
           "text": "lit"
@@ -356,7 +355,10 @@
         {
           "text": "cold"
         }
-      ]
+      ],
+      "properties": {
+        "lit": false
+      }
     },
     {
       "id": "hive",
@@ -429,8 +431,8 @@
         {
           "if": [
             {
-              "switched": "gate",
-              "not": true
+              "not": true,
+              "is": "gate.open"
             }
           ],
           "text": "Through them you can see the bolt on the orchard side, a full arm and a half away."
@@ -476,15 +478,14 @@
       ],
       "startingLocation": "orchard",
       "portable": true,
-      "switch": false,
       "initialDescription": "Tam's bees hang from a low branch of the oldest pear tree in one dark cluster, the size of a coal scuttle.",
       "examination": "Ten thousand bees holding on to each other.",
       "status": [
         {
           "if": [
             {
-              "switched": "swarm",
-              "not": true
+              "not": true,
+              "is": "swarm.calm"
             }
           ],
           "text": "The cluster seethes, and its roar rises when you step close."
@@ -492,11 +493,11 @@
         {
           "if": [
             {
-              "held": "basket"
+              "carrying": "basket"
             },
             {
-              "held": "swarm",
-              "not": true
+              "not": true,
+              "carrying": "swarm"
             },
             {
               "stored": "house",
@@ -517,7 +518,7 @@
         {
           "if": [
             {
-              "switched": "swarm"
+              "is": "swarm.calm"
             }
           ],
           "otherwise": "The cluster roars and bristles as you reach up. Ten thousand opinions, all of them no. They want settling first."
@@ -525,12 +526,15 @@
         {
           "if": [
             {
-              "held": "basket"
+              "carrying": "basket"
             }
           ],
           "otherwise": "You cannot carry a swarm in your bare hands. You need something to shake them into."
         }
-      ]
+      ],
+      "properties": {
+        "calm": false
+      }
     },
     {
       "id": "gate",
@@ -540,8 +544,10 @@
         "bolt"
       ],
       "startingLocation": "orchard",
-      "switch": false,
-      "examination": "An iron gate in the wall. The bolt is on this side."
+      "examination": "An iron gate in the wall. The bolt is on this side.",
+      "properties": {
+        "open": false
+      }
     }
   ],
   "counters": [
@@ -565,8 +571,8 @@
         {
           "if": [
             {
-              "switched": "smoker",
-              "not": true
+              "not": true,
+              "is": "smoker.lit"
             }
           ],
           "otherwise": "The smoker is already lit."
@@ -581,9 +587,10 @@
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."
+        "success": "You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll.",
+        "property": "lit"
       }
     },
     {
@@ -601,8 +608,8 @@
         {
           "if": [
             {
-              "switched": "swarm",
-              "not": true
+              "not": true,
+              "is": "swarm.calm"
             }
           ],
           "otherwise": "They are quiet already. More smoke would only insult them."
@@ -610,7 +617,7 @@
         {
           "if": [
             {
-              "held": "smoker"
+              "carrying": "smoker"
             }
           ],
           "otherwise": "You have nothing to make smoke with."
@@ -618,16 +625,17 @@
         {
           "if": [
             {
-              "switched": "smoker"
+              "is": "smoker.lit"
             }
           ],
           "otherwise": "You squeeze the bellows and nothing comes out. The smoker is cold."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."
+        "success": "Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum.",
+        "property": "calm"
       }
     },
     {
@@ -647,8 +655,8 @@
         {
           "if": [
             {
-              "switched": "swarm",
-              "not": true
+              "not": true,
+              "is": "swarm.calm"
             }
           ],
           "otherwise": "They are quiet already."
@@ -656,7 +664,7 @@
         {
           "if": [
             {
-              "held": "balm"
+              "carrying": "balm"
             }
           ],
           "otherwise": "You have nothing sweet to tempt them with."
@@ -664,16 +672,17 @@
         {
           "if": [
             {
-              "held": "basket"
+              "carrying": "basket"
             }
           ],
           "otherwise": "A handful of lemon balm is only a nice smell. It wants rubbing into something they could move into."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum."
+        "success": "You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum.",
+        "property": "calm"
       }
     },
     {
@@ -692,17 +701,18 @@
         {
           "if": [
             {
-              "switched": "gate",
-              "not": true
+              "not": true,
+              "is": "gate.open"
             }
           ],
           "otherwise": "The gate is already unbolted."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
+        "success": "The bolt grinds back through its rust. The gate swings open toward the bee yard.",
+        "property": "open"
       }
     },
     {
@@ -762,7 +772,7 @@
         {
           "if": [
             {
-              "held": "basket"
+              "carrying": "basket"
             }
           ],
           "otherwise": "You have nothing to catch them in."
@@ -796,7 +806,7 @@
         {
           "if": [
             {
-              "held": "key"
+              "carrying": "key"
             }
           ],
           "otherwise": "You rap the straw with your knuckles. It makes no sound worth the name."
@@ -855,8 +865,8 @@
       "location": "orchard",
       "if": [
         {
-          "switched": "swarm",
-          "not": true
+          "not": true,
+          "is": "swarm.calm"
         }
       ],
       "nudge": "Bees in a temper will not be handled. What does a beekeeper reach for first?",
@@ -903,8 +913,8 @@
           "not": true
         },
         {
-          "switched": "gate",
-          "not": true
+          "not": true,
+          "is": "gate.open"
         }
       ],
       "nudge": "Watch the stragglers. They are getting through somehow.",

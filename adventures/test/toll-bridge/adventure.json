@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -67,7 +67,7 @@
             "bridge"
           ],
           "label": "North onto the bridge",
-          "if": [
+          "visibleIf": [
             {
               "inside": "dog",
               "item": "meat"
@@ -120,7 +120,7 @@
             "fair"
           ],
           "label": "North to the fair",
-          "if": [
+          "visibleIf": [
             {
               "lost": "boulder"
             }
@@ -187,7 +187,7 @@
         {
           "if": [
             {
-              "switched": "potion"
+              "is": "potion.drunk"
             }
           ],
           "otherwise": "The boulder will not budge. You lack the strength to move it."
@@ -204,7 +204,6 @@
         "label"
       ],
       "portable": true,
-      "switch": false,
       "initialDescription": "A red bottle with a grease-stained label sits on the booth shelf.",
       "examination": "A greasy label is pasted onto the bottle.",
       "discovery": [
@@ -217,7 +216,7 @@
         {
           "if": [
             {
-              "switched": "potion"
+              "is": "potion.drunk"
             }
           ],
           "text": "The bottle is empty."
@@ -227,12 +226,15 @@
         {
           "if": [
             {
-              "switched": "potion"
+              "is": "potion.drunk"
             }
           ],
           "text": "empty"
         }
-      ]
+      ],
+      "properties": {
+        "drunk": false
+      }
     }
   ],
   "counters": [],
@@ -268,7 +270,7 @@
         {
           "if": [
             {
-              "held": "potion"
+              "carrying": "potion"
             }
           ],
           "otherwise": "The bottle is not in your hand."
@@ -276,17 +278,18 @@
         {
           "if": [
             {
-              "switched": "potion",
-              "not": true
+              "not": true,
+              "is": "potion.drunk"
             }
           ],
           "otherwise": "The bottle is empty."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "You drain the bottle. A great strength surges through your arms."
+        "success": "You drain the bottle. A great strength surges through your arms.",
+        "property": "drunk"
       }
     },
     {

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -95,7 +95,7 @@
             "steps",
             "service steps"
           ],
-          "if": [
+          "visibleIf": [
             {
               "known": "chart"
             }

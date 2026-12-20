@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -115,7 +115,7 @@
       "location": "waiting-room",
       "if": [
         {
-          "held": "token"
+          "carrying": "token"
         }
       ],
       "nudge": "What does the out-of-hours notice say?",

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -22,8 +22,8 @@
         {
           "if": [
             {
-              "switched": "guide",
-              "not": true
+              "not": true,
+              "is": "guide.aligned"
             }
           ],
           "text": "The paper guide sits crooked in its slot."
@@ -31,7 +31,7 @@
         {
           "if": [
             {
-              "switched": "guide"
+              "is": "guide.aligned"
             }
           ],
           "text": "The paper guide sits square in its slot."
@@ -39,8 +39,8 @@
         {
           "if": [
             {
-              "switched": "block",
-              "not": true
+              "not": true,
+              "is": "block.inked"
             }
           ],
           "text": "The whale on the block is bare wood."
@@ -48,7 +48,7 @@
         {
           "if": [
             {
-              "switched": "block"
+              "is": "block.inked"
             }
           ],
           "text": "The whale glistens with blue ink."
@@ -94,8 +94,10 @@
         "rail"
       ],
       "startingLocation": "shop",
-      "switch": false,
-      "examination": "A pair of fine brass marks shows where the paper guide lines up with the stack."
+      "examination": "A pair of fine brass marks shows where the paper guide lines up with the stack.",
+      "properties": {
+        "aligned": false
+      }
     },
     {
       "id": "press",
@@ -115,8 +117,10 @@
         "woodblock"
       ],
       "startingLocation": "shop",
-      "switch": false,
-      "examination": "The ridges of the carving stand just high enough to catch ink from a roller."
+      "examination": "The ridges of the carving stand just high enough to catch ink from a roller.",
+      "properties": {
+        "inked": false
+      }
     },
     {
       "id": "roller",
@@ -146,8 +150,8 @@
         {
           "if": [
             {
-              "switched": "block",
-              "not": true
+              "not": true,
+              "is": "block.inked"
             }
           ],
           "otherwise": "The whale already has an even coat of ink."
@@ -155,16 +159,17 @@
         {
           "if": [
             {
-              "held": "roller"
+              "carrying": "roller"
             }
           ],
           "otherwise": "You need a roller in hand to spread the ink."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "The roller hisses across the grain. The whale shines blue."
+        "success": "The roller hisses across the grain. The whale shines blue.",
+        "property": "inked"
       }
     },
     {
@@ -181,17 +186,18 @@
         {
           "if": [
             {
-              "switched": "guide",
-              "not": true
+              "not": true,
+              "is": "guide.aligned"
             }
           ],
           "otherwise": "The guide is already square."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
-        "success": "The guide clicks into line with the edge of the paper."
+        "success": "The guide clicks into line with the edge of the paper.",
+        "property": "aligned"
       }
     },
     {
@@ -208,7 +214,7 @@
         {
           "if": [
             {
-              "switched": "block"
+              "is": "block.inked"
             }
           ],
           "otherwise": "A blank sheet slides out. The whale on the block has no ink."
@@ -216,7 +222,7 @@
         {
           "if": [
             {
-              "switched": "guide"
+              "is": "guide.aligned"
             }
           ],
           "otherwise": "Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked."

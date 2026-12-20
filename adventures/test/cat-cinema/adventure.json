@@ -1,5 +1,5 @@
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -14,7 +14,7 @@
       {
         "if": [
           {
-            "switched": "keypad"
+            "is": "keypad.unlocked"
           }
         ],
         "text": "Start the projector"
@@ -48,8 +48,8 @@
         {
           "if": [
             {
-              "switched": "keypad",
-              "not": true
+              "not": true,
+              "is": "keypad.unlocked"
             }
           ],
           "text": "A red padlock glows on the keypad."
@@ -57,7 +57,7 @@
         {
           "if": [
             {
-              "switched": "keypad"
+              "is": "keypad.unlocked"
             }
           ],
           "text": "The padlock is dark. The start button glows."
@@ -101,8 +101,10 @@
         "lock",
         "padlock"
       ],
-      "switch": false,
-      "examination": "Four little windows. The label reads SHOWTIME (HHMM)."
+      "examination": "Four little windows. The label reads SHOWTIME (HHMM).",
+      "properties": {
+        "unlocked": false
+      }
     },
     {
       "id": "projector",
@@ -132,15 +134,15 @@
         {
           "if": [
             {
-              "switched": "keypad",
-              "not": true
+              "not": true,
+              "is": "keypad.unlocked"
             }
           ],
           "otherwise": "The keypad is already unlocked."
         }
       ],
       "effect": {
-        "type": "switch",
+        "type": "set",
         "value": true,
         "success": "The padlock blinks out. The start button glows.",
         "answer": {
@@ -150,7 +152,8 @@
           ],
           "wrong": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME.",
           "unclear": "The keypad needs a single code."
-        }
+        },
+        "property": "unlocked"
       }
     },
     {
@@ -167,7 +170,7 @@
         {
           "if": [
             {
-              "switched": "keypad"
+              "is": "keypad.unlocked"
             }
           ],
           "otherwise": "The button clicks uselessly. A red padlock flashes on the keypad."
