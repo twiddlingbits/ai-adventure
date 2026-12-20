@@ -510,6 +510,58 @@ test("invalid or parallel calls fail before any mutation. A later failure keeps 
     assert.deepEqual(f.stats(), [2, 1]);
   }
 });
+test("two argument corrections are shared across the turn, including after a successful step", async () => {
+  const bad = action("take", "kite", { count: 1 });
+  const fail = fixture(bad, bad, bad, take);
+  await assert.rejects(fail.run(), { name: "InvalidProposal" });
+  assert.deepEqual(fail.stats(), [3, 0]);
+  assert.deepEqual(fail.requests.slice(1).map(r => result(r).remaining.actions), [4, 3]);
+
+  const noTarget = action("wait", "gate");
+  const partial = fixture(bad, take, noTarget, noTarget, open);
+  const turn = await partial.run();
+  assert.deepEqual(partial.stats(), [4, 1]);
+  assert.equal(turn.state.positions.kite.kind, "held");
+  assert.equal(turn.state.switches.gate, false);
+  assert.equal(result(partial.requests[3]).briefing.carrying, "Kite");
+  assert.equal(result(partial.requests[3]).outcome, undefined);
+  assert.doesNotMatch(turn.reply, /invalid_arguments|args\./);
+});
+
+test("a correctable mistake never hides an unlisted ID, even in a later option", async () => {
+  for (const invalid of [
+    action("move", "north", {count: 1}),
+    action("take", "kite", {item: "hidden"}),
+    control("clarify", [{verb: "take", target: "kite", count: 2}, {verb: "move", target: "north"}]),
+  ]) {
+    const f = fixture(invalid, take);
+    await assert.rejects(f.run(), { name: "InvalidProposal" });
+    assert.deepEqual(f.stats(), [1, 0]);
+  }
+  for (const extra of [{dropMethod: "drop"}, {destination: "here"}]) {
+    const f = fixture(action("take", "kite", extra), take, "You have the kite.");
+    assert.equal((await f.run()).state.positions.kite.kind, "held");
+    assert.match(result(f.requests[1]).reason, /Omit args\.(dropMethod|destination)/);
+  }
+});
+
+test("a rejected call ID cannot be reassigned and a correction never uses the narration slot", async () => {
+  const bad = action("take", "kite", { count: 1 }, "bad");
+  const reused = fixture(bad, action("take", "kite", {}, "bad"));
+  await assert.rejects(reused.run(), /invalid_reply/);
+  assert.deepEqual(reused.stats(), [2, 0]);
+  const readOnly = [read("inventory"), read("scene")];
+  const exhausted = fixture(...readOnly, take, open, action("move", "south", { item: "kite" }), south);
+  const stopped = await exhausted.run();
+  assert.deepEqual(exhausted.stats(), [5, 1]);
+  assert.equal(stopped.state.switches.gate, true);
+  assert.notEqual(stopped.state.location, "garden");
+  const fits = fixture(...readOnly, open, action("move", "south", { count: 1 }), south, answer);
+  assert.equal((await fits.run()).state.location, "garden");
+  assert.deepEqual(fits.stats(), [6, 0]);
+  assert.equal(fits.requests[5].tools, undefined);
+});
+
 test("replaying an older receipt never rewinds the current model briefing", async () => {
   const pickup = action("take", "kite", {}, "first");
   const f = fixture(

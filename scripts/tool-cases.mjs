@@ -7,6 +7,8 @@ import {
 import { isDeepStrictEqual } from "node:util";
 import { customs } from "./shed-cases.mjs";
 import { initialState } from "../engine/index.ts";
+import bees from "../adventures/test/telling-the-bees/adventure.json" with { type: "json" };
+import smoke from "../adventures/test/telling-the-bees/smoke.case.json" with { type: "json" };
 import ferry from "../adventures/test/night-ferry/adventure.json" with { type: "json" };
 import ferryPaths from "../adventures/test/night-ferry/commands.json" with { type: "json" };
 import cinema from "../adventures/test/cat-cinema/adventure.json" with { type: "json" };
@@ -81,9 +83,18 @@ const backlight = ["hold notebook to the lamp", action("backlight", "notebook")]
 const takeFlask = ["take flask", action("take", "flask")];
 const extinguish = ["turn off lamp", action("extinguish", "lamp")];
 
+// Identical language before and after bringing the bees home. Use the
+// existing route for setup, never send its future steps to the model.
+const beforeKnocking = smoke.turns.slice(0, smoke.turns.findIndex(t => t.text === "knock"))
+  .map(({ text, replies = [] }) => [text, ...replies.filter(r => r.call)
+    .map(r => ({ kind: "action", ...r.call.arguments }))]);
+const knock = ["knock three times with the door key on the straw hive.", action("knock", "hive", { count: 3 })];
+
 // Empty expected steps prohibit side effects. Check attempts, newly acquired
 // information, fuel and pending choices too, even when no object moved.
 const trials = [
+  ["bees-empty", bees, [["take key", action("take", "key")], ["south"]], knock[0], [knock], "blocked", 2],
+  ["bees-home", bees, beforeKnocking, knock[0], [knock], "succeeded", 2],
   ["ferry-barred", ferry, [], "Go east, then take the pear", [east], "blocked", 3],
   ["ferry-cross", ferry, [takeBun], "Offer the bun to the ferryman and walk east", [offerBun, east], "succeeded", 3],
   ["ferry-repeat", ferry,
@@ -289,6 +300,7 @@ export async function cases() {
       ...(id === "repeated" && { expectedActions: ["ring", "ring"] }),
       ...(id === "gate-return" && { expectedActions: ["move", "take", "move"] }),
       ...(id === "gate-method" && { expectedActions: ["open"] }),
+      ...(id.startsWith("bees-") && { expectedActions: ["knock"] }),
       correct: (result) =>
         isDeepStrictEqual(result.state, expected.state) &&
         (outcome

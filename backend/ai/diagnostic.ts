@@ -15,7 +15,7 @@ export type Diagnose = (event: Detail & {
   modelRequest: number;
   toolPosition?: number;
   acceptedActions: number;
-  recovery: "retry" | "fallback" | "rejected" | "narrate";
+  recovery: "retry" | "correct" | "fallback" | "rejected" | "narrate";
 }) => void;
 
 type Schema = {
@@ -28,6 +28,22 @@ type Schema = {
 
 function kind(value: unknown): string {
   return value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+}
+
+// Check all references before suggesting any repair, including later choices
+// and fields omitted from the compact or scene-specific declaration.
+function unlistedReference(args: Record<string, unknown>, scene: Briefing, field: string): Detail | undefined {
+  const object = (value: unknown) => scene.objects.some(o => o.id === value);
+  const unknown = (key: string): Detail => ({
+    field: field + "." + key, reason: "not_offered", expected: "offered_value", received: "string",
+  });
+  if (typeof args.verb === "string" && !standardVerbs.some(v => v === args.verb) &&
+      !scene.actions.some(a => a.id === args.verb)) return unknown("verb");
+  if (typeof args.target === "string" && !object(args.target) &&
+      !scene.routes.some(r => r.id === args.target)) return unknown("target");
+  if (typeof args.item === "string" && !object(args.item)) return unknown("item");
+  if (typeof args.destination === "string" && !["here", "unknown"].includes(args.destination) &&
+      !object(args.destination)) return unknown("destination");
 }
 
 // Reuse the actual public declaration. Walk only known, bounded paths.
@@ -49,6 +65,23 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
   const args = value as Record<string, unknown>;
   for (const key of schema.required ?? [])
     if (!Object.hasOwn(args, key)) return { reason: "missing", field: field + "." + key, expected: "required", received: "absent" };
+  // The shared schema lists the union of optional parameters. The public
+  // action entry narrows that list even when a field is absent scene-wide.
+  const action = scene.actions.find(a => a.id === args.verb);
+  if (action || standardVerbs.some(v => v === args.verb)) {
+    if (args.verb !== "drop") {
+      for (const key of ["dropMethod", "destination"]) {
+        if (Object.hasOwn(args, key))
+          return { reason: "unexpected_argument", field: field + "." + key,
+            expected: "absent", received: kind(args[key]) };
+      }
+    }
+    for (const key of ["item", "count", "beats", "answer"]) {
+      if (Object.hasOwn(args, key) && key !== action?.argument)
+        return { reason: "unexpected_argument", field: field + "." + key,
+          expected: action?.argument ?? "absent", received: kind(args[key]) };
+    }
+  }
   for (const key of Object.keys(args)) {
     if (!Object.hasOwn(schema.properties, key))
       return { reason: "unknown_field", field: field + ".other", expected: "declared", received: kind(args[key]) };
@@ -65,6 +98,22 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
       received: scene.objects.some((o) => o.id === args.target) ? "visible_object" : "unavailable" };
 }
 
+// Explain only errors identifiable from the public contract. No supplied
+// values, unknown keys, private IDs or engine exception text are interpolated.
+export function correctionFor({ reason, field, expected, received }: Detail): string | undefined {
+  if (!field || field === "args") return;
+  switch (reason) {
+    case "unexpected_argument":
+      return `Omit ${field}.` + (expected === "absent" ? "" : ` This verb takes ${expected}.`);
+    case "unexpected_target": return `Omit ${field} for this verb.`;
+    case "missing": return `Supply the required field ${field}.`;
+    case "wrong_type": return `Use ${expected === "integer" ? "a positive integer" : "type " + expected} for ${field}.`;
+    case "unknown_field": return "Remove undeclared fields. Use only the supplied tool parameters.";
+    case "wrong_target_kind":
+      if (received !== "unavailable") return `Use a listed ${expected} ID for ${field} if the player's target matches.`;
+  }
+}
+
 export function rejectedCall(
   call: { name: string; args: Record<string, unknown> },
   scene: Briefing,
@@ -73,10 +122,17 @@ export function rejectedCall(
   const schema = tools.find((entry) => entry.name === call.name);
   if (!schema) return { tool: "unknown", reason: "unavailable_tool" };
   const verb = call.args?.verb;
+  let unlisted = call.args && unlistedReference(call.args, scene, "args");
+  if (!unlisted && Array.isArray(call.args?.options)) {
+    if (call.args.options.length > 3) return { tool: schema.name, reason: "invalid_combination" };
+    for (const option of call.args.options) {
+      if (option && (unlisted = unlistedReference(option, scene, "args.options[]"))) break;
+    }
+  }
   return {
     tool: schema.name,
     ...(verb !== undefined && { verb: standardVerbs.find((v) => v === verb) ??
       (scene.actions.some((a) => a.id === verb) ? "authored" : "unknown") }),
-    ...(mismatch(call.args, schema.parameters, scene) ?? { reason: "invalid_combination" }),
+    ...(unlisted ?? mismatch(call.args, schema.parameters, scene) ?? { reason: "invalid_combination" }),
   };
 }

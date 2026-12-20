@@ -80,21 +80,24 @@ test("one public reference, distinct private attempts and bounded tool diagnosti
   });
   const before = await game.run([]);
   const request = game.command(marker);
-  for (let i = 0; i < 3; i++) {
-    const failure = await game.send(request, 503);
-    assert.equal(failure.reference, request.requestId.slice(0, 8));
-    assert.equal(failure.category, "invalid_reply");
-    assert.deepEqual(await game.send(start), before);
-  }
+  const failure = await game.send(request, 503);
+  assert.equal(failure.reference, request.requestId.slice(0, 8));
+  assert.equal(failure.category, "invalid_reply");
+  assert.deepEqual(await game.send(start), before);
+  // The guessed ID ended the first attempt. Both shape mistakes on the
+  // second attempt should be resolved without another browser submission.
   const result = await game.send(request);
   assert.deepEqual(await game.send(request), result);
   assert.equal(result.transcript.length, 1);
+  assert.doesNotMatch(result.transcript[0].reply, /invalid_arguments|args\./);
   const errors = records.filter((r) => r.stage === "arguments");
-  assert.equal(new Set(errors.map((r) => r.attemptId)).size, 3);
+  assert.equal(new Set(errors.map((r) => r.attemptId)).size, 2);
+  assert.deepEqual(errors.map(r => r.recovery), ["rejected", "correct", "correct"]);
   assert.deepEqual(errors.map((r) => [r.modelRequest, r.field, r.reason]), [
-    [2, "args.target", "not_offered"], [1, "args.target", "wrong_type"], [1, "args.other", "unknown_field"],
+    [2, "args.target", "not_offered"], [1, "args.target", "wrong_type"], [2, "args.other", "unknown_field"],
   ]);
-  assert.ok(errors.every((r) => r.toolPosition === 1 && r.acceptedActions === 0 && r.elapsedMs >= 0));
+  assert.deepEqual(errors.map(r => r.toolPosition), [1, 1, 2]);
+  assert.ok(errors.every((r) => r.acceptedActions === 0 && r.elapsedMs >= 0));
   assert.ok(records.some((r) => r.recovery === "retry" && r.attemptId === errors[0].attemptId));
   assert.ok(records.some((r) => r.stage === "prose" && r.recovery === "fallback" && r.acceptedActions === 1));
   for (const secret of [marker, request.requestId, request.runId])
