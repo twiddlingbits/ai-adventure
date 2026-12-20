@@ -34,7 +34,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.16 | Game execution lifecycle | Complete locally at `9f9db13` | [Plan](03e16-lifecycle/PLAN.md) · [Results](03e16-lifecycle/RESULTS.md) |
 | 03E.17 | Location properties and global timing | Complete locally at `f75ae8b` | [Plan](03e17-global-timing/PLAN.md) · [Results](03e17-global-timing/RESULTS.md) |
 | 03E.18 | Classic architecture review | Review complete · GM field names at `18cdb42` · remaining decisions open | [Plan](03e18-architecture-review/PLAN.md) · [Results](03e18-architecture-review/RESULTS.md) |
-| 03E.18a | Shared verbs and simpler author tests | Planned | [Plan](03e18a-shared-verbs/PLAN.md) |
+| 03E.18a | Shared verbs and simpler author tests | Complete | [Plan](03e18a-shared-verbs/PLAN.md) · [Results](03e18a-shared-verbs/RESULTS.md) |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
