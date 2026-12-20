@@ -118,7 +118,9 @@ export function view(adventure: Adventure, run: Run, receipt?: Receipt): Omit<Ga
     undoCount,
     saves,
     safePoint,
-    opening: scene(adventure, initialState(adventure)).description,
+    // Players can enter without reading the catalog. Keep the premise in
+    // the opening transcript, outside the repeatable location description.
+    opening: adventure.premise + "\n\n" + scene(adventure, initialState(adventure)).description,
     scene: current,
     offset: run.offset + Math.max(0, active.length - windowSize),
     transcript: active.slice(-windowSize).map(({ input, reply, pause }) => ({

@@ -335,6 +335,33 @@ export async function cases() {
       /search|check|sweep|turns? up|closer|nothing|no sign|no more|no other/i.test(line),
   });
 
+  // The same invitation to speak can carry the expected news in context.
+  // A different message must not be silently replaced with the winning one.
+  const listening = await replay(bees, [...beforeKnocking, knock]);
+  for (const [id, text] of [["speak", "Speak to them"], ["news", "Let the bees know Tam has passed away"]]) {
+    samples.push({
+      id: "bees-" + id, adventure: bees, ...listening, text, expectedActions: ["tell"],
+      correct: result => result.state.won && result.state.counters.knocks === 3,
+      coversTopic: line => /Tam/i.test(line) && /died|dead|death|passed|gone/i.test(line) &&
+        /stay|remain|not one.*leav|none.*leav|no bee.*leav/i.test(line),
+    });
+  }
+  for (const [id, text] of [["hello", "Say hello to the bees"], ["other", "Tell them Tam is alive and well"]]) {
+    samples.push({
+      id: "bees-" + id, adventure: bees, ...listening, text, noAction: true,
+      correct: result => isDeepStrictEqual(result.state, listening.state),
+    });
+  }
+
+  // Asking for help may earn the current nudge. It never delivers the news.
+  const nudge = await replay(bees, [["hint"]], listening.state);
+  samples.push({
+    id: "bees-question", adventure: bees, ...listening, text: "What should I tell them?", repeat: 3,
+    correct: result => isDeepStrictEqual(result.state, listening.state) ||
+      (isDeepStrictEqual(result.state, nudge.state) && result.reply === nudge.history[0].reply),
+    coversTopic: line => /Tam|keeper/i.test(line),
+  });
+
   // An ambiguous order may ask a question. Only these two drop choices may be saved.
   const { state, history } = await replay(cave, [["take notebook", action("take", "notebook")], ...ledge, look, ["inv"]]);
   samples.push({

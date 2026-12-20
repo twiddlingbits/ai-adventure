@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { replay, recordedMaster } from "../scripts/replay.mjs";
 import { play, scene } from "../engine/index.ts";
+import { view } from "../backend/run.ts";
 import { replay as evaluationSetup } from "../scripts/eval-replay.mjs";
 import kite from "../authoring/templates/starter.json" with { type: "json" };
 import win from "../authoring/templates/win.case.json" with { type: "json" };
@@ -46,6 +47,62 @@ test("smoker status identifies the object without prescribing a solution", async
   const { state: lit } = await evaluationSetup(bees, [["light smoker", {kind:"action", verb:"light", target:"smoker"}]]);
   assert.match(describe(lit), /white smoke/i);
   assert.doesNotMatch(describe(lit), /cold/i);
+});
+
+test("a direct start explains the stakes once and the almanac travels with its reader", async () => {
+  const first = view(bees, (await replay(bees, file())).run);
+  assert.equal(first.opening, bees.premise + "\n\n" + first.scene.description);
+  assert.match(first.opening, /Tam Wray died.*tell the bees/i);
+  assert.match(first.scene.description, /almanac lies open/i);
+  const words = bees.objects.find(o => o.id === "almanac").discovery.text;
+  const read = submit("Pick up the book and read it", call("take", "almanac"), call("examine", "almanac"), say(words));
+  const { run } = await replay(bees, file(read, { text: "south" }, { text: "north" }));
+  const back = view(bees, run);
+  assert.equal(back.opening, first.opening);
+  assert.doesNotMatch(back.scene.description, /almanac|Tam Wray died/i);
+  assert.deepEqual(back.scene.inventory, ["Almanac"]);
+  assert.deepEqual(run.state.clues, ["almanac"]);
+  assert.match(back.transcript[0].reply, /When I die/);
+});
+
+test("the final goal names the news and a failed second transfer keeps the bees home", async () => {
+  const { turns } = story("wrongHive");
+  const path = [...turns.slice(0, 5), submit("Gather balm", call("take", "balm"), say("A fresh sprig.")),
+    ...turns.slice(5, 11)];
+  const { run } = await replay(bees, file(...path));
+  assert.doesNotMatch(scene(bees, run.state).description, /stragglers/);
+  const both = submit("Put the swarm and the sprig in the old hive",
+    call("house", "hive", "swarm"), call("house", "hive", "balm"), say("The bees go in. You keep the sprig."));
+  both.expect = { outcome: "blocked", state: { positions: { swarm: { container: "hive" }, balm: { kind: "held" } } } };
+  const knock = count => submit("Knock " + count, { call: { name: "attempt_action",
+    arguments: { verb: "knock", target: "hive", count } } }, say("Iron raps on straw."));
+  const ready = await replay(bees, file(...path, both, knock(1), knock(2)));
+  assert.equal(ready.run.state.counters.knocks, 3);
+  assert.match(view(bees, ready.run).scene.objective, /tell the bees that Tam has died/i);
+  const help = await evaluationSetup(bees, [["hint"]], ready.run.state);
+  assert.match(help.history[0].reply, /what happened to Tam/i);
+  assert.deepEqual(help.state, { ...ready.run.state, advice: [{ id: "news", level: "nudge" }] });
+  const end = await evaluationSetup(bees, [["Speak to them", { kind: "action", verb: "tell", target: "hive" }]], ready.run.state);
+  assert.ok(end.state.won);
+  assert.match(end.history[0].reply, /Tam Wray has died.*They stayed/);
+  assert.match(scene(bees, end.state).objective, /home to stay/i);
+});
+
+test("looking inside each hive follows the swarm through a mistaken placement and recovery", async () => {
+  const { turns } = story("wrongHive");
+  for (const [length, occupied] of [[4, null], [12, "box"], [16, null], [17, "hive"]]) {
+    const { run } = await replay(bees, file(...turns.slice(0, length)));
+    for (const target of ["hive", "box"]) {
+      const result = await evaluationSetup(bees, [["Inspect", { kind: "action", verb: "examine", target }]], run.state);
+      const reply = result.history[0].reply;
+      if (target === occupied) {
+        assert.match(reply, /bees (cling|mill)/i);
+        assert.doesNotMatch(reply, /no bees|empty/i);
+      } else {
+        assert.match(reply, /no bees|empty/i);
+      }
+    }
+  }
 });
 
 test("the two solutions and emptying the wrong hive reach home on both adapters", async () => {

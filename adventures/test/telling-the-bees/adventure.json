@@ -6,7 +6,7 @@
   "duration": "5–10 min",
   "mode": "Classic",
   "gameMasterName": "Mrs. Pell",
-  "premise": "Old Tam Wray kept bees for sixty years and died in the night. Nobody told the bees. By morning his hive stood empty. Bring them home and break the news the way it has to be done.",
+  "premise": "Old Tam Wray died in the night. Around here, when a beekeeper dies, someone must tell the bees or they’ll leave. Nobody told Tam’s. By morning his hive stood empty. Bring them home and break the news.",
   "voice": "A neighbour telling it over the garden wall: plain, dry, fond of the bees and unsentimental about death. Short sentences. Treat the old customs as ordinary good manners, never as magic. Let a silence do some of the work.",
   "startingLocation": "kitchen",
   "objectives": {
@@ -21,7 +21,7 @@
             "complete": "knocks"
           }
         ],
-        "text": "Tell the bees"
+        "text": "Tell the bees that Tam has died"
       },
       {
         "if": [
@@ -29,7 +29,7 @@
             "stored": "house"
           }
         ],
-        "text": "Get the bees' attention, then tell them"
+        "text": "Get the bees’ attention, then tell them about Tam"
       },
       {
         "if": [
@@ -37,7 +37,7 @@
             "stored": "house-box"
           }
         ],
-        "text": "Get the bees' attention, then tell them"
+        "text": "Get the bees’ attention, then tell them about Tam"
       },
       {
         "if": [
@@ -56,13 +56,13 @@
         "text": "Bring the swarm back from the orchard"
       }
     ],
-    "won": "The bees were told"
+    "won": "Tam’s bees are home to stay"
   },
   "locations": [
     {
       "id": "kitchen",
       "name": "Tam's kitchen",
-      "description": "Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. His almanac lies open on the table. The door to the bee yard stands open to the south.",
+      "description": "Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. The door to the bee yard stands open to the south.",
       "details": [],
       "routes": [
         {
@@ -111,7 +111,16 @@
               "not": true
             }
           ],
-          "text": "Neither hive makes a sound. A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another."
+          "text": "Neither hive makes a sound."
+        },
+        {
+          "if": [
+            {
+              "known": "hive",
+              "not": true
+            }
+          ],
+          "text": "A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another."
         },
         {
           "if": [
@@ -193,7 +202,7 @@
     {
       "id": "orchard",
       "name": "Old orchard",
-      "description": "Pear trees gone wild, with grass to the knee. Low in the hawthorn to the west is the gap you crawled through. Beside it, a gate leads back to the bee yard.",
+      "description": "Pear trees gone wild, with grass to the knee. A gap runs under the hawthorn to the west. Beside it, a gate leads back to the bee yard.",
       "details": [
         {
           "if": [
@@ -260,17 +269,19 @@
   "objects": [
     {
       "id": "almanac",
-      "name": "Tam's almanac",
+      "name": "Almanac",
       "aliases": [
         "almanac",
         "book",
-        "table",
-        "page"
+        "page",
+        "Tam's almanac"
       ],
       "startingLocation": "kitchen",
+      "portable": true,
+      "initialDescription": "Tam’s almanac lies open on the table.",
       "examination": "Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand:",
       "discovery": {
-        "text": "When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else.",
+        "text": "When I die, knock three times with the door key and tell the bees plain that I’m gone. Tell them at the straw hive. They were born in it and will hear news nowhere else.",
         "verbatim": true
       }
     },
@@ -348,9 +359,18 @@
         "doorway"
       ],
       "startingLocation": "yard",
-      "examination": "A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand. From its doorway you can follow the stragglers by eye.",
+      "examination": "A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand.",
+      "status": [
+        {
+          "if": [{ "stored": "house" }],
+          "text": "Bees cling to the comb just inside the straw hive."
+        },
+        {
+          "text": "Through the straw hive’s doorway you see bare comb. No bees inside."
+        }
+      ],
       "discovery": {
-        "text": "There is a badger gap low in the east hedge of the bee yard. The stragglers leave that way."
+        "text": "From the hive doorway you can see a badger gap low in the east hedge. It leads to the orchard."
       }
     },
     {
@@ -364,7 +384,16 @@
         "box"
       ],
       "startingLocation": "yard",
-      "examination": "A wooden box hive in fresh white paint. Tam built it last spring. Pale drips have dried along the bottom board."
+      "examination": "A wooden box hive in fresh white paint. Tam built it last spring. Pale drips have dried along the bottom board.",
+      "status": [
+        {
+          "if": [{ "stored": "house-box" }],
+          "text": "Bees mill about inside the painted hive."
+        },
+        {
+          "text": "The board inside the painted hive is clean and empty."
+        }
+      ]
     },
     {
       "id": "bars",
@@ -415,7 +444,7 @@
       ],
       "startingLocation": "yard",
       "portable": true,
-      "initialDescription": "Lemon balm has run wild along the foot of the wall.",
+      "initialDescription": "A sprig of lemon balm trails over the foot of the wall.",
       "examination": "Soft green leaves. Crushed, they smell of lemon and honey. Bees have always loved it."
     },
     {
@@ -459,7 +488,7 @@
               "not": true
             }
           ],
-          "text": "The swarm is calm enough to take by shaking it into the catching basket."
+          "text": "The swarm is calm enough to gather into the catching basket."
         },
         {
           "text": "The cluster hums low and easy."
@@ -711,7 +740,7 @@
         "rap",
         "knock on straw hive"
       ],
-      "meaning": "Knock once on the straw hive.",
+      "meaning": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
       "requires": [
         {
           "if": {
@@ -730,7 +759,7 @@
         "type": "advance",
         "counter": "knocks",
         "event": "Iron raps on the hive stand",
-        "progress": "Inside, the hum breaks off short, as if every bee had turned to listen for the next.",
+        "progress": "The hum falters, as if every bee were listening for the next knock.",
         "complete": "The hive goes utterly silent. They are waiting.",
         "repeat": "continue",
         "after": "The hive is silent and waiting. It has been knocked enough."
@@ -747,7 +776,7 @@
         "tell them",
         "break the news"
       ],
-      "meaning": "Tell the bees in the straw hive that Tam has died, in whatever words the player chooses.",
+      "meaning": "Tell the bees that Tam has died. After the ritual knocks, a simple request to speak to them conveys this news. A different message, a greeting or a question does not.",
       "remote": "There is no hive here to tell. News like this is told at home.",
       "requires": [
         {
@@ -765,7 +794,7 @@
       ],
       "effect": {
         "type": "finish",
-        "ending": "You bend to the straw and tell them. The silence holds a moment longer. Then the hum comes back, lower than before, like a room full of people sitting down. Not one bee leaves. By evening there is a new line in Tam's almanac, in your hand: Told them. They stayed."
+        "ending": "You bend to the straw and tell the bees that Tam Wray has died. For a moment the whole yard is still. Then the hum comes back, low and steady, like a room full of people sitting down. Not one bee leaves. That evening you add a line to Tam’s almanac: Told them. They stayed."
       }
     }
   ],
@@ -785,6 +814,18 @@
       "solution": "Light the smoker at the kitchen stove and smoke the swarm. Or bring the lemon balm and the catching basket and lure them."
     },
     {
+      "id": "news",
+      "topic": "telling",
+      "location": "yard",
+      "if": [
+        { "stored": "house" },
+        { "complete": "knocks" }
+      ],
+      "nudge": "They’re listening now. What happened to Tam last night?",
+      "clue": "It’s the news of their keeper’s death the bees have been waiting for.",
+      "solution": "Tell the bees that Tam has died."
+    },
+    {
       "id": "telling",
       "topic": "telling",
       "location": "yard",
@@ -795,8 +836,8 @@
       ],
       "attempt": "tell",
       "nudge": "Tam wrote down how he wanted it done.",
-      "clue": "The almanac on the kitchen table says to knock before you speak, and what to knock with.",
-      "solution": "Holding the door key, knock on the straw hive three times. Then tell the bees."
+      "clue": "Tam’s almanac says to knock before you speak, and what to knock with.",
+      "solution": "Holding the door key, knock on the straw hive three times. Then tell the bees Tam has died."
     },
     {
       "id": "orchard-road",

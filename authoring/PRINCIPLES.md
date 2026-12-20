@@ -44,11 +44,17 @@ Put essential style direction in `voice`. A discovery can carry `guidance` such 
 
 Choose a cover that promises the right atmosphere. A lantern over dark water invites exploration. It cannot promise the player a lit lamp or tell them where to find one. Check the opening on a phone, then read it without the artwork. Can the player still tell what they have, what is within reach and how to begin?
 
+**Read the beginning and ending together.** Skip the catalog. Read the premise and first scene, the last objective, then the final reply and victory heading. Can you say what was at stake, what the player did and why it mattered? In *Telling the Bees*, “Tell them” only makes sense if the player knows the beekeeper died. “You tell the bees that Tam has died” closes the question. The returning hum and the bees staying home show the consequence.
+
+For an important conversation, decide what a short instruction means in context. Try “talk to them” before the ceremony and again when everyone is listening. Then try a greeting, a different message and the intended news in the player’s own words. A model can recognize intent from the action’s meaning. If exact words determine victory, use a checked answer instead.
+
 **Separate sight, reach and memory.** A jewel behind glass can be seen without being taken. A closed opaque chest hides its contents, even when the player guesses what is inside. After opening and closing it, the player can remember what they saw without reaching through the lid. Compare a closed empty chest with a closed occupied one, then open each. Try taking through glass and check the inventory. After undo or restore, check the current scene as well as the remembered discovery. An old result records the earlier turn and must not replace the current view.
 
 **Keep a route and its visible state in agreement.** In The Night Ferry, the east route uses `requires` with `stored: "pay"`; the chain description uses the same condition. Try crossing before and after paying, then undo payment. Check the route and chain together at each point.
 
 **Respect the order the player gives.** “Open the chest and take the jewel” should reveal the actual contents after opening, then attempt the pickup. A locked lid or an interrupting alarm stops the later action. Try the actions separately and together, a wrong guess about the contents, and one undo of the combined order. Check the chest, inventory and narration at every stop.
+
+**Follow ordinary objects through play.** If players can read a loose book, expect someone to pick it up first. Put its location on the object with `initialDescription`. Try taking and reading it together, then leaving it somewhere else. Check the original table, the new location and any hints about the book. Apply the same test to a moving clue. Bees flying away can point to a gap. Once the swarm is home, the gap remains and the departing bees should disappear from the description.
 
 **Try a second story on paper.** “Mae lets me through when I hand over my badge. I can't use it twice.” A checked transfer to Mae and a condition on the doorway can express that rule. Try returning empty-handed. If Mae is supposed to change her mind after an argument, that is a different mechanic. Identify that limitation before promising it works.
 

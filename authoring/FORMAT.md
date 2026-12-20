@@ -18,7 +18,7 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 | --- | --- | --- | --- |
 | `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":3, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that would invalidate saves. | `"id":"kite-line", "contentVersion":1` |
-| `title`, `premise` | Required text | The player can see these before play. The Game Master uses the premise as story context. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
+| `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
 | `gameMasterName` | Optional text, no personal name by default | The Game Master can answer to this public name. Use a single line up to 64 characters with no surrounding spaces. | `"gameMasterName":"Kit"` |
 | `duration`, `theme` | Optional text. The catalog uses `"3–5 min"` and the default art when omitted. | The player sees the estimated length and the cover. Themes `"lantern"` and `"railway"` also style the play screen. | `"duration":"5–10 min", "theme":"railway"` |
