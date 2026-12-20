@@ -5,6 +5,19 @@ import { defaultModel } from "../backend/ai/openai.ts";
 import { advance, fresh, restart, rewind, save } from "../backend/run.ts";
 import { play, scene } from "../engine/index.ts";
 
+// Match the callable adapter's serialized request budget.
+export const requestCharacterLimit = 60_000;
+
+function measuredRequests(report) {
+  return (report.sizes ?? []).map((characters, index) => ({
+    number: index + 1, characters, sent: index < report.requests.length,
+  }));
+}
+
+function blockedRequest(report) {
+  return measuredRequests(report).find(({ characters, sent }) => !sent && characters > requestCharacterLimit);
+}
+
 function fields(value, allowed, path) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw Error(path + " must be an object");
   for (const key of Object.keys(value))
@@ -109,7 +122,7 @@ function verify(expect, run, result, report) {
   fields(expect, ["outcome", "stop", "state", "actions", "visible", "absent", "offered", "hidden", "diagnostic"], "expect");
   const { visible, absent, offered: shown, hidden, diagnostic, ...checks } = expect;
   const failure = report.diagnostics.find(d => d.stage !== "ruling");
-  const problem = report.sizes.length > report.requests.length ? "request_size"
+  const problem = blockedRequest(report) ? "request_size"
     : failure?.reason ?? (report.fallback ? "fallback" : undefined);
   if (problem || diagnostic !== undefined) {
     if (!diagnostic || !expect.state || !Object.keys(expect.state).length) throw Error("Unexpected " + problem);
@@ -139,7 +152,7 @@ export function recent(run) {
   }));
 }
 
-export async function replay(story, file, { before, after, rehearse = false } = {}) {
+export async function replay(story, file, { before, after, onRequests, rehearse = false } = {}) {
   fields(file, ["version", "revision", "provider", "turns"], "case");
   if (file.version !== 1 || !Array.isArray(file.turns) || file.turns.length > 200)
     throw Error("Expected case version 1 and an array of up to 200 turns");
@@ -182,7 +195,8 @@ export async function replay(story, file, { before, after, rehearse = false } = 
         }
         if (failure) {
           const rejected = report.diagnostics.find(d => d.stage === "arguments" && d.recovery === "rejected");
-          if (!rejected || rejected.reason !== expect?.diagnostic || report.results.length) throw failure;
+          const reason = blockedRequest(report) ? "request_size" : rejected?.reason;
+          if (!reason || reason !== expect?.diagnostic || report.results.length) throw failure;
           // Rejection returns no turn and leaves history, revision and undo untouched.
           result = { reply: "" };
         } else run = advance(story, run, command, result);
@@ -192,11 +206,18 @@ export async function replay(story, file, { before, after, rehearse = false } = 
       after?.({ step, turn, result, report, run });
     } catch (error) {
       if (rehearse) throw Error("Rehearsal stopped at step " + step + ". Run the author check separately.");
+      const blocked = blockedRequest(report);
+      if (blocked) throw Error(
+        "Walkthrough step " + step + " failed. Request " + blocked.number + " needs " + blocked.characters +
+        " characters (limit " + requestCharacterLimit + ") and was not dispatched. " + error.message, { cause: error },
+      );
       const request = report.requests?.at(-1);
       const detail = report.diagnostics?.find(d => d.stage !== "ruling");
       const context = request ? " Request " + report.requests.length + ". Offered targets: " +
         (offered(request).join(", ") || "none") + (detail ? ". " + detail.reason : "") : "";
       throw Error("Walkthrough step " + step + " failed. " + error.message + context, { cause: error });
+    } finally {
+      onRequests?.(step, measuredRequests(report));
     }
   }
   before?.(run, undefined, file.turns.length + 1);

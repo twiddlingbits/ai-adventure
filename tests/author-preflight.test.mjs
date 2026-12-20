@@ -9,6 +9,7 @@ import shed from "../adventures/test/the-customs-shed/adventure.json" with { typ
 import { briefing, initialState, play } from "../engine/index.ts";
 import { callable } from "../backend/ai/callable.ts";
 import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../backend/ai/briefing.ts";
+import { recordedMaster } from "../scripts/replay.mjs";
 
 const privateMarker = "PRIVATE_DRAFT_MARKER";
 const sizedDetails = () => Array.from({ length: 18 }, () => ({ text: privateMarker.padEnd(500, "x") }));
@@ -46,7 +47,7 @@ test("local preflight diagnoses initial and mid-walk live opening overflow witho
   const initial = runDraft(atStart, "--check-live");
   assert.equal(initial.status, 1);
   assert.equal(initial.stdout, "");
-  const overflow = initial.stderr.match(/Live opening in "Dunes" at the opening needs (\d+) characters.*limit 9000/);
+  const overflow = initial.stderr.match(/Live opening estimate in "Dunes" at the opening needs (\d+) characters.*limit 9000/);
   assert.ok(overflow && Number(overflow[1]) > promptCharacterLimit);
   assert.doesNotMatch(initial.stderr, new RegExp(privateMarker));
 
@@ -56,11 +57,11 @@ test("local preflight diagnoses initial and mid-walk live opening overflow witho
     {call:{name:"attempt_action",arguments:{verb:"open",target:"gate"}}},{text:"The bolt slides back."}]},
     {text:"south"},{text:"look"});
   assert.equal(reached.status, 1);
-  assert.match(reached.stderr, /Live opening in "Garden" before step 3 needs (\d+) characters.*limit 9000/);
+  assert.match(reached.stderr, /Live opening estimate in "Garden" before step 3 needs (\d+) characters.*limit 9000/);
   assert.match(reached.stderr, /Shorten the location description or reduce the details/);
   assert.doesNotMatch(reached.stderr, new RegExp(privateMarker));
-  assert.deepEqual(traceLines(reached.stdout).filter((line) => line.liveOpening).map(({ liveOpening }) => liveOpening.location),
-    ["Dunes", "Dunes"]);
+  assert.deepEqual(traceLines(reached.stdout).flatMap(({ liveOpeningEstimate }) =>
+    liveOpeningEstimate ? [liveOpeningEstimate.location] : []), ["Dunes", "Dunes"]);
 });
 
 test("trace uses the actual next command and current history, then look at the last state", () => {
@@ -68,13 +69,75 @@ test("trace uses the actual next command and current history, then look at the l
   const result = runDraft(starter, "--check-live", "--trace", {text:"  wait for the wind  ", replies:[
     {call:{name:"attempt_action",arguments:{verb:"wait"}}},{text:"You wait a moment."}]});
   assert.equal(result.status, 0, result.stderr);
-  const checks = traceLines(result.stdout).filter(({ liveOpening }) => liveOpening).map(({ liveOpening }) => liveOpening);
+  const lines = traceLines(result.stdout);
+  const checks = lines.flatMap(({ liveOpeningEstimate }) => liveOpeningEstimate ? [liveOpeningEstimate] : []);
   assert.equal(checks.length, 2);
   assert.equal(checks[0].characters, callableOpening(opening(starter, initial, "wait for the wind"), []).length);
   assert.notEqual(checks[0].characters, callableOpening(opening(starter, initial, "look"), []).length);
   const history = [{ input: "  wait for the wind  ", reply: "You wait a moment." }];
   assert.equal(checks[1].characters, callableOpening(opening(starter, initial), history).length);
   assert.deepEqual(checks.map((line) => line.historyEntries), [0, 1]);
+  const { sizes } = lines.find(line => line.sizes);
+  assert.equal(sizes.length, 2);
+  assert.ok(sizes.every(size => size > checks[0].characters));
+  assert.match(result.stdout, new RegExp(`Largest at step 1, request 2, ${sizes[1]} characters\\. Limit 60000`));
+  assert.match(result.stdout, /Live opening estimates passed for 2 states/);
+});
+
+test("full-turn preflight pinpoints an oversized continuation even when play recovers", () => {
+  const story = structuredClone(starter);
+  story.locations[1].details = Array.from({ length: 100 }, () => ({ text: privateMarker.padEnd(500, "x") }));
+  const unbolt = { text: "slide bolt", replies: [
+    { call: { name: "attempt_action", arguments: { verb: "open", target: "gate" } } },
+    { text: "The bolt slides back." },
+  ] };
+  const enter = { text: "enter the garden now", replies: [
+    { call: { name: "attempt_action", arguments: { verb: "move", target: "south" } } },
+  ] };
+  const unexpected = runDraft(story, "--check-live", unbolt, enter);
+  assert.equal(unexpected.status, 1);
+  const match = unexpected.stderr.match(/Walkthrough step 2 failed\. Request 2 needs (\d+) characters \(limit 60000\) and was not dispatched/);
+  assert.ok(match && Number(match[1]) > 60_000, unexpected.stderr);
+  assert.match(unexpected.stderr, /Unexpected request_size/);
+  assert.match(unexpected.stdout, /Largest at step 2, request 2, \d+ characters \(unsent\)/);
+  assert.match(unexpected.stdout, /First oversized model request at step 2, request 2, \d+ characters \(unsent\)/);
+  assert.doesNotMatch(unexpected.stderr + unexpected.stdout, new RegExp(privateMarker));
+
+  const expected = runDraft(story, "--trace", unbolt, {
+    ...enter,
+    expect: { diagnostic: "request_size", state: { location: "garden" }, visible: [privateMarker] },
+  }, { control: "undo", expect: { state: { location: "dunes" } } });
+  assert.equal(expected.status, 0, expected.stderr);
+  const lines = traceLines(expected.stdout);
+  assert.equal(lines.find(line => line.step === 2).sizes[1], Number(match[1]));
+  assert.equal(lines.filter(line => line.modelRequests)[1].modelRequests.length, 1);
+  assert.match(expected.stdout, /First oversized model request at step 2, request 2/);
+});
+
+test("both serialized continuation formats are dispatched below and at the cap", async () => {
+  const cap = 60_000;
+  const input = opening(starter, initialState(starter), "wait for the wind");
+  for (const provider of ["openai", "gemini"]) {
+    async function measure(padding, blocked = false) {
+      const report = {};
+      const gm = recordedMaster([
+        { call: { name: "attempt_action", arguments: { verb: "wait" } } },
+        { text: "You wait a moment." },
+      ], { provider, report });
+      const reply = gm.converse(input, () => ({
+        briefing: input.briefing,
+        remaining: { actions: 4, reads: 2 },
+        result: { outcome: "succeeded", observations: ["x".repeat(padding)] },
+      }));
+      if (blocked) await assert.rejects(reply);
+      else assert.equal(await reply, "You wait a moment.");
+      assert.equal(report.requests.length, blocked ? 1 : 2);
+      return report.sizes[1];
+    }
+    const overhead = await measure(0);
+    for (const size of [cap - 1, cap, cap + 1])
+      assert.equal(await measure(size - overhead, size > cap), size);
+  }
 });
 
 test("the serialized limit includes escaping and keeps the newest history entries that fit", () => {

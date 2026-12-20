@@ -2,7 +2,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { briefing, scene } from "../engine/index.ts";
 import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../backend/ai/briefing.ts";
-import { recent, replay } from "./replay.mjs";
+import { recent, replay, requestCharacterLimit } from "./replay.mjs";
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 
@@ -38,13 +38,13 @@ function checkOpening(story, run, nextMove, step, trace) {
   } catch (error) {
     if (!(error instanceof PromptBudgetError)) throw error;
     throw new Error(
-      `Live opening in ${JSON.stringify(location)} ${when} needs ${error.characters} characters ` +
+      `Live opening estimate in ${JSON.stringify(location)} ${when} needs ${error.characters} characters ` +
       `after trimming (limit ${promptCharacterLimit}). Shorten the location description or reduce the details shown together.`,
     );
   }
   if (trace) {
     const actual = JSON.parse(prompt);
-    console.log(JSON.stringify({ liveOpening: {
+    console.log(JSON.stringify({ liveOpeningEstimate: {
       step, location, characters: prompt.length, limit: promptCharacterLimit,
       historyEntries: actual.recent.length, inventoryComplete: actual.briefing.inventoryComplete,
     } }));
@@ -100,6 +100,11 @@ try {
     await rehearse(story, draft, options.get("--append"), options.get("--out"));
   } else {
     let firstBlocked;
+    let largest;
+    let firstOversize;
+    const measured = checkLive || trace;
+    const describe = ({ step, number, characters, sent }) =>
+      `step ${step}, request ${number}, ${characters} characters${sent ? "" : " (unsent)"}`;
     let output = 0;
     const print = line => {
       output += line.length;
@@ -121,10 +126,23 @@ try {
         }
         if (["blocked", "clarify"].includes(result.event?.outcome)) firstBlocked ??= step;
       },
+      onRequests: measured ? (step, requests) => {
+        for (const request of requests) {
+          if (!largest || request.characters > largest.characters) largest = { step, ...request };
+          if (!firstOversize && request.characters > requestCharacterLimit) firstOversize = { step, ...request };
+        }
+      } : undefined,
+    }).finally(() => {
+      if (!measured) return;
+      if (largest) print(`Serialized model requests measured. Largest at ${describe(largest)}. Limit ${requestCharacterLimit}.`);
+      if (firstOversize) print(`First oversized model request at ${describe(firstOversize)}.`);
     });
     if (trace && !run.state.won && firstBlocked !== undefined)
       print("The walkthrough did not win. First blocked or unclear step " + firstBlocked + ".");
-    if (checkLive) print("Live opening checks passed for " + (draft.turns.length + 1) + " states.");
+    if (checkLive) {
+      print("Live opening estimates passed for " + (draft.turns.length + 1) + " states.");
+      if (!largest) print("No serialized model requests measured.");
+    }
     print(JSON.stringify(scene(story, run.state), null, 2));
   }
 } catch (error) {
