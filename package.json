@@ -2,6 +2,7 @@
   "name": "ai-adventure",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "docs:check": "tzdocs check --source authoring",

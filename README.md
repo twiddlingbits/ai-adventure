@@ -74,3 +74,7 @@ The hosted development handler defaults to OpenAI Terra. Select `GAME_MASTER_PRO
 ## Optional Codex integration
 
 If you use Codex, [`.codex/config.toml`](.codex/config.toml) tells it where to find the [Turn Zero MCP server](https://turnzero.ai/cloud/getting-started/connect-your-tool/). To connect, run `codex mcp login turnzero` from the repository root, sign in through your browser, and start a new Codex session.
+
+## License
+
+[MIT](LICENSE)
