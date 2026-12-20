@@ -10,7 +10,7 @@ export function recipient(a: Adventure, id: string) {
 
 export function acceptsDeposits(a: Adventure, target: AdventureObject) {
   return !!target.container && target.container.access !== 'never' &&
-    !a.interactions.some(i => i.targetId === target.id && i.effect?.type === 'store');
+    !a.interactions.some(i => i.targetId === target.id && (i.verb === 'put' || i.effect?.type === 'store'));
 }
 
 export function changesProperty(action: Interaction, property: string, value: boolean) {
@@ -31,17 +31,13 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
   if (!containers.length) return a.interactions;
   const actions: PlayInteraction[] = [...a.interactions];
   for (const object of containers) {
-    const { id: target, name } = object;
-    // A colon cannot occur in a draft ID. The same ID remains valid as the
-    // player moves and individual containers enter or leave view.
-    const uniqueVerb = (verb: string) => containers.length > 1 || a.interactions.some(i => i.verb === verb)
-      ? `${verb}:${target}` : verb;
+    const { id: target } = object;
     for (const value of [true, false]) {
-      if (a.interactions.some(i => i.targetId === target && changesProperty(i, 'open', value))) continue;
       const verb = value ? 'open' : 'close';
+      if (a.interactions.some(i => i.targetId === target && (i.verb === verb || changesProperty(i, 'open', value)))) continue;
       const state = value ? 'open' : 'closed';
       actions.push({
-        verb: uniqueVerb(verb), targetId: target, aliases: [verb], choiceText: `${verb} the ${name.toLowerCase()}`,
+        verb, targetId: target, aliases: [verb],
         gmActionMeaning: value ? 'Lift the lid.' : 'Close the lid.',
         blockers: [{ if: { [`${target}.open`]: value }, text: `The lid is already ${state}.` }],
         effect: { type: 'set', property: 'open', value },
@@ -49,8 +45,7 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
       });
     }
     if (acceptsDeposits(a, object)) actions.push({
-      verb: uniqueVerb('put'), targetId: target, aliases: ['put', 'add'], automaticPut: true,
-      choiceText: `put an item in the ${name.toLowerCase()}`,
+      verb: 'put', targetId: target, aliases: ['put', 'add'], automaticPut: true,
       gmActionMeaning: 'Put one carried item inside. Supply both targetId and item.',
     });
   }

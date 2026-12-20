@@ -1,5 +1,7 @@
 # 024 · Integer properties and comparisons
 
+[Decision 033](033-shared-verbs.md) replaces comparison words with mathematical symbols in format 22.
+
 [026](026-action-parameters.md) moves the count input under parameters and permits explicitly bounded value sources.
 
 [025](025-automatic-properties.md) extends these rules with bounded arithmetic and a separate reaction phase.

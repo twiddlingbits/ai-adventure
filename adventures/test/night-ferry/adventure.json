@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -162,7 +162,6 @@
   "interactions": [
     {
       "verb": "pay",
-      "choiceText": "offer a snack",
       "targetId": "ferryman",
       "aliases": [
         "offer",
@@ -194,7 +193,6 @@
     },
     {
       "verb": "depart",
-      "choiceText": "ring the departure bell",
       "targetId": "bell",
       "aliases": [
         "ring",

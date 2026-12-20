@@ -27,7 +27,7 @@ const predicates = {
   known: 'known', notKnown: 'known',
 } as const;
 type Predicate = keyof typeof predicates;
-type ParameterTest = ParameterValue | { ne: ParameterValue } | { in: ParameterValue[] } | { notIn: ParameterValue[] };
+type ParameterTest = ParameterValue | { '!=': ParameterValue } | { in: ParameterValue[] } | { notIn: ParameterValue[] };
 export type Condition =
   | Record<`parameters.${string}`, ParameterTest>
   | { item: string; inside: string }
@@ -209,7 +209,6 @@ type Change =
 export interface Interaction {
   verb: string;
   aliases?: string[];
-  choiceText: string;
   targetId: string;
   gmActionMeaning: string;
   gmNarrationGuidance?: string;
@@ -256,7 +255,7 @@ export type Objective = { id: string; text: string } & (
 );
 
 export interface Adventure {
-  formatVersion: 21;
+  formatVersion: 22;
   id: string;
   contentVersion: number;
   title: string;
@@ -286,6 +285,17 @@ export interface Adventure {
 }
 
 // Object discoveries use the object ID. A colon cannot occur in either kind of ID.
+// Event and state references name authored rules only. A generated lid
+// operation on another object cannot change an existing rule's identity.
+export function interactionKey(action: Interaction) {
+  return action.verb + '@' + action.targetId;
+}
+
+export function interactionRef(a: Adventure, action: Interaction) {
+  return a.interactions.some(i => i.verb === action.verb && i.targetId !== action.targetId)
+    ? interactionKey(action) : action.verb;
+}
+
 export function discoveryKey(actionId: string) {
   return 'action:' + actionId;
 }
@@ -359,7 +369,7 @@ function id(value: unknown, path: string) {
 
 // Include misspelled IDs in local author errors without echoing arbitrary draft text.
 function reference(value: unknown) {
-  return typeof value === 'string' && /^(action:)?[a-z][a-z0-9_-]{0,63}$/.test(value) ? ' "' + value + '"' : '';
+  return typeof value === 'string' && /^(action:)?[a-z][a-z0-9_-]{0,63}(@[a-z][a-z0-9_-]{0,63})?$/.test(value) ? ' "' + value + '"' : '';
 }
 
 function index<K extends string, T extends Record<K, string>>(values: T[], path: string, key: K) {
@@ -368,7 +378,7 @@ function index<K extends string, T extends Record<K, string>>(values: T[], path:
     const field = `${path}[${i}].${key}`;
     const value = entry?.[key];
     id(value, field);
-    check(!result.has(value), field, (key === 'verb' ? 'duplicate verb ' : 'duplicate ID ') + value);
+    check(!result.has(value), field, 'duplicate ID ' + value);
     result.set(value, entry);
   });
   return result;
@@ -476,17 +486,17 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
     check(p.type !== 'array' && Array.isArray(value) && value.length >= 1 && value.length <= 16, here,
       'expected 1–16 alternatives for a scalar parameter');
     value.forEach((v, i) => check(validInput(p, v), here + '[' + i + ']', 'expected a value allowed by this parameter'));
-  } else if (op === 'ne' || (op === 'eq' && p.type === 'integer')) {
+  } else if (op === '!=' || (op === '==' && p.type === 'integer')) {
     check(validInput(p, value), here, 'expected a value allowed by this parameter');
   } else {
-    check(p.type === 'integer' && ['gt', 'gte', 'lt', 'lte'].includes(op), here, 'invalid parameter comparison');
+    check(p.type === 'integer' && ['>', '>=', '<', '<='].includes(op), here, 'invalid parameter comparison');
     integer(value, here);
   }
 }
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 21, 'formatVersion', 'expected format 21 with named Game Master fields');
+  check(a.formatVersion === 22, 'formatVersion', 'expected format 22 with shared verbs');
   fields(
     a,
     'story',
@@ -516,7 +526,17 @@ export function validateAdventure(a: Adventure): void {
   const objects = index(a.objects, 'objects', 'id');
   check(!objects.has('parameters'), 'objects.parameters.id', 'reserved for action parameters');
   check(!objects.has('player'), 'objects.player.id', 'reserved for player properties');
-  const actions = index(a.interactions, 'interactions', 'verb');
+  const actions = new Map<string, Interaction>();
+  list(a.interactions, 'interactions').forEach((entry, i) => {
+    id(entry?.verb, 'interactions[' + i + '].verb');
+    check(entry.targetId !== undefined, 'interactions.' + entry.verb + '.targetId', 'required object ID');
+    id(entry.targetId, 'interactions.' + entry.verb + '.targetId');
+  });
+  a.interactions.forEach((entry, i) => {
+    const key = interactionRef(a, entry);
+    check(!actions.has(key), 'interactions[' + i + '].verb', 'duplicate verb and target ' + key);
+    actions.set(key, entry);
+  });
   const movedObjects = new Set<string>();
   for (const action of actions.values()) {
     const effects = Array.isArray(action.effects) ? action.effects : [action.effect];
@@ -664,7 +684,7 @@ export function validateAdventure(a: Adventure): void {
   }
   const discoveries = new Set([
     ...a.objects.filter((o) => o.discovery).map((o) => o.id),
-    ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.verb)),
+    ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(interactionRef(a, i))),
   ]);
   check(locations.has(a.startingLocation), 'startingLocation', 'unknown location' + reference(a.startingLocation));
   function canContain(item: string, container: string) {
@@ -693,7 +713,7 @@ export function validateAdventure(a: Adventure): void {
       check(keys.length === 1, path, one);
       const [key] = keys;
       check(!['partial', 'notPartial', 'complete', 'notComplete', 'justCompleted'].includes(key), path + '.' + key,
-        'use an integer comparison such as {"bell.ringCount":{"gte":2}}');
+        'use an integer comparison such as {"bell.ringCount":{">=":2}}');
       check(key.includes('.') || Object.hasOwn(predicates, key), path + '.' + key, 'unknown field');
     }
     if (isParameterTest(c)) {
@@ -1289,9 +1309,9 @@ export function validateAdventure(a: Adventure): void {
   }
 
   const parameterTypes = new Map<string, Parameter['type']>();
-  for (const action of actions.values()) {
-    const path = 'interactions.' + action.verb;
-    const common = 'verb choiceText targetId gmActionMeaning aliases blockers gmNarrationGuidance onSuccess parameters';
+  for (const [ref, action] of actions) {
+    const path = 'interactions.' + ref;
+    const common = 'verb targetId gmActionMeaning aliases blockers gmNarrationGuidance onSuccess parameters';
     fields(action, path, common + (action.effects !== undefined ? ' effects missing rejected' : ' effect'));
     const effect = action.effect;
     const here = path + '.effect';
@@ -1301,15 +1321,14 @@ export function validateAdventure(a: Adventure): void {
       check(typeof effect.type === 'string' && effect.type.trim(), here + '.type', 'expected an effect type such as "set"');
       check((effect.type as string) !== 'switch', here + '.type', 'use set with a property declared on the target');
     } else if (action.effects === undefined) {
-      check(finalActions.has(action.verb), here, 'required effect object or an unconditional ending after this interaction');
+      check(finalActions.has(ref), here, 'required effect object or an unconditional ending after this interaction');
     }
-    check(action.targetId !== undefined, path + '.targetId', 'required object ID');
     id(action.targetId, path + '.targetId');
     const target = objectAt(action.targetId, path + '.targetId');
     validateNarrationGuidance(action, path);
     check(!standard.some((verb) => verb === action.verb), path, 'reserved verb');
     if (action.aliases !== undefined) aliases({ id: action.verb, aliases: action.aliases }, path);
-    for (const key of ['choiceText', 'gmActionMeaning'] as const) text(action[key], path + '.' + key);
+    text(action.gmActionMeaning, path + '.gmActionMeaning');
     checkParameters(action, path + '.parameters', parameterTypes);
     if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action);
     if (action.effects !== undefined) checkGroup(action, target, path);

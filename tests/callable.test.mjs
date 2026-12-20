@@ -29,27 +29,27 @@ const south = action("move", "south");
 const take = action("take", "kite");
 const answer = "The bolt slides. Mint brushes your knees in the garden.";
 
-test("shared open alias keeps targets separate across refusal, choice, undo and restore", async () => {
+test("shared open verb keeps targets separate across refusal, choice, undo and restore", async () => {
   const story = twoOpenings();
   const run = fresh(story, "Traveler");
-  const wrong = fixture(action("open-gate", "chest"), "That bolt belongs to the gate.");
-  const refused = await wrong.run(story, run.state, "Open the chest");
+  const wrong = fixture(action("open", "kite"), "The kite has no lid.");
+  const refused = await wrong.run(story, run.state, "Open the kite");
   assert.equal(result(wrong.requests[1]).stop, "blocked");
   assert.deepEqual(refused.state, run.state);
-  const options = ["gate", "chest"].map(targetId => ({ verb: "open-" + targetId, targetId }));
+  const options = ["gate", "chest"].map(targetId => ({ verb: "open", targetId }));
   const text = "Open it";
   const choice = await fixture(control("clarify", options)).run(story, run.state, text);
-  assert.match(choice.reply, /open the gate.*open the chest/i);
+  assert.match(choice.reply, /1\. Gate.*2\. Sea chest/i);
   assert.deepEqual({ ...choice.state, pending: [] }, run.state);
   const asked = advance(story, run, { text }, choice);
   const first = await play(story, asked.state, "1", {});
   assert.deepEqual(first.state.properties, { "chest.open": false, "gate.open": true });
-  for (const input of ["2", "sea chest", "trunk", "open the chest"]) {
+  for (const input of ["2", "sea chest", "trunk"]) {
     const opened = advance(story, asked, { text: input }, await play(story, asked.state, input, {}));
     assert.deepEqual(opened.state.properties, { "chest.open": true, "gate.open": false });
     assert.deepEqual(rewind(story, opened, { action: "undo" }).state, run.state);
     const saved = save(story, opened, { action: "save", saveName: "Lid up" });
-    const gate = fixture(action("open-gate", "gate"), "The gate swings open.");
+    const gate = fixture(action("open", "gate"), "The gate swings open.");
     const both = advance(story, saved, { text: "Open gate" }, await gate.run(story, saved.state, "Open gate"));
     assert.deepEqual(both.state.properties, { "chest.open": true, "gate.open": true });
     assert.deepEqual(rewind(story, both, { action: "restore", saveName: "Lid up" }).state, opened.state);
@@ -297,7 +297,7 @@ const result = (request) => request.contents.at(-1).parts[0].functionResponse.re
 test("transport refreshes reach before the next step and preserves the first step on refusal", async () => {
   const a = structuredClone(starter);
   a.interactions.push({
-    verb: "press", targetId: "gate", choiceText: "press button", gmActionMeaning: "Press the transport button.",
+    verb: "press", targetId: "gate", gmActionMeaning: "Press the transport button.",
     effect: { type: "movePlayer", to: "garden" }, onSuccess: "You arrive in the garden.",
   });
   a.player = { properties: { steps: 3 },
@@ -577,19 +577,19 @@ test("invalid or parallel calls fail before any mutation. A later failure keeps 
 test("the plural evaluation requires two distinct hives even when the straw stand is wooden", async () => {
   const plural = (await cases()).find(c => c.id === "bees-plural");
   assert.equal(plural.coversTopic("The straw hive rests on its wooden stand."), false);
-  for (const second of ["hive", "box"]) {
+  for (const second of ["straw-hive", "painted-hive"]) {
     const seen = [];
     const targets = [];
     const gm = callable({ history: [], reserve: async () => {},
       trace: (name, target) => { seen.push(name); targets.push(target); },
       direct: async () => {
-        const part = [action("examine", "hive"), action("examine", second), { text: "You look closer." }][seen.length];
+        const part = [action("examine", "straw-hive"), action("examine", second), { text: "You look closer." }][seen.length];
         return Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }] });
       } });
     await play(plural.adventure, plural.state, plural.text, gm);
     assert.deepEqual(seen, plural.expectedActions);
-    assert.equal(plural.checkTargets(targets), second === "box");
-    assert.equal(plural.checkTargets(targets.reverse()), second === "box");
+    assert.equal(plural.checkTargets(targets), second === "painted-hive");
+    assert.equal(plural.checkTargets(targets.reverse()), second === "painted-hive");
   }
 });
 
@@ -667,7 +667,7 @@ test("overflow preserves the previous step, reports no repetitions and allows un
   const story = structuredClone(starter);
   story.objects.find(o => o.id === "gate").properties.taps = Number.MAX_SAFE_INTEGER - 1;
   story.interactions.push({
-    verb: "tap", targetId: "gate", choiceText: "tap the gate", gmActionMeaning: "Tap the gate.",
+    verb: "tap", targetId: "gate", gmActionMeaning: "Tap the gate.",
     effect: { type: "increment", property: "taps" }, onSuccess: "The gate rattles.",
   });
   const start = fresh(story, "Traveler");

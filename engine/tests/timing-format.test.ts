@@ -5,7 +5,7 @@ import { timingPhases, validateAdventure, type Adventure } from '../format/adven
 import { declaration, matchesProperty } from '../format/properties.ts';
 
 function draft() {
-  const story = { ...structuredClone(starter), formatVersion: 21 } as Adventure;
+  const story = { ...structuredClone(starter), formatVersion: 22 } as Adventure;
   const garden = story.locations.find(location => location.id === 'garden')!;
   const dunes = story.locations.find(location => location.id === 'dunes')!;
   const gate = story.objects.find(object => object.id === 'gate')!;
@@ -47,7 +47,7 @@ test('locations declare gauges and use the same property paths as the player and
     { text: 'You adjust the valve.' },
   ];
   story.interactions.push({
-    verb: 'vent', targetId: gate.id, choiceText: 'Vent the pressure', gmActionMeaning: 'Open the vent.',
+    verb: 'vent', targetId: gate.id, gmActionMeaning: 'Open the vent.',
     effect: { type: 'decrement', property: 'garden.pressure' }, onSuccess: 'Air hisses.',
   });
   validateAdventure(story);

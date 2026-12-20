@@ -57,7 +57,7 @@ A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetI
 
 Sitting and standing can be ordinary routes. For example, `{"verb":"move","targetId":"sit"}` takes the traveler to the bench position, and a `stand` route takes them back. Both use the same movement checks as any other route.
 
-Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their verbs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` verb, `targetId` and indicated extra argument. A transfer can use `item`. Other inputs belong in the nested `parameters` object, such as `{"parameters":{"count":2}}` for a counted action. An action can use both `item` and parameters. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows the input types and public `gmInputGuidance` as descriptions, with verb labels if guidance conflicts. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. They use the ordinary verb and container target together. An authored verb uses its `storyActions` verb, `targetId` and indicated extra argument. A transfer can use `item`. Other inputs belong in the nested `parameters` object, such as `{"parameters":{"count":2}}` for a counted action. An action can use both `item` and parameters. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows the input types and public `gmInputGuidance` as descriptions, with the relevant verb and target identified if guidance conflicts. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
 
 Two other tools handle information and choices.
 
@@ -74,7 +74,7 @@ The Game Master can ask the engine to try an action, see the result and then dec
 
 ### 1. Interpret the request
 
-The first briefing includes what the player can see, the objects in reach, known clues and possible actions. Here the gate is in reach, so the engine passes your interaction’s `gmActionMeaning` as `meaning` and `choiceText` as `label`. When an action has a first remote blocker and its target is elsewhere, the model sees the action verb as the label and “No target here.” as the meaning.
+The first briefing includes what the player can see, the objects in reach, known clues and possible actions. Here the gate is in reach, so the engine passes your interaction’s `gmActionMeaning` as `meaning`. A unique action with a remote blocker can instead report “No target here.” Shared verbs use public targets to distinguish their available pairs.
 
 ```json
 {
@@ -82,7 +82,6 @@ The first briefing includes what the player can see, the objects in reach, known
   "briefing": {
     "storyActions": [{
       "verb": "open", "targetId": "gate", "preconditionsMet": true,
-      "label": "open the gate",
       "meaning": "Open the garden gate by sliding the bolt."
     }]
   }
@@ -214,7 +213,7 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
 
 ```json
 {
-  "verb": "open", "choiceText": "open the gate", "targetId": "gate",
+  "verb": "open", "targetId": "gate",
   "aliases": ["open", "slide", "unbolt"],
   "gmActionMeaning": "Open the garden gate by sliding the bolt.",
   "blockers": [

@@ -12,6 +12,8 @@ Use one interaction per `verb` and `targetId` pair. The verb describes intent, t
 
 Keep a unique authored verb as its own reference. For a repeated verb use `verb@targetId` wherever a rule must refer to a particular interaction. Neither component can contain `@`. For example `"after":"put@straw-hive"` selects one successful transfer. This is a reference in adventure data, never a new verb to send to a tool. Reject ambiguous references. Generated container operations use the same public verbs and remain unavailable as authored event references.
 
+For recovery, remember the actual verb and target together even for a generated action. If the player takes a kite and then needs to answer a question about a gate, opening a chest instead begins a new order. Undoing it leaves the kite in hand.
+
 Remove `choiceText`. Use differences between validated public options to construct numbered choices. When two options cannot be distinguished safely, ask the player to specify what they mean. Never use a private reference or Game Master instructions as a label. Keep the option itself for selection and revalidate it.
 
 Use `<`, `<=`, `>`, `>=`, `==` and `!=` in place of the existing operator words where supported. Keep direct equality, membership, `becomes` and `crosses`. One compact mechanics entry drives one real command through the engine. A recorded exchange still tests the provider protocol and narration separately.

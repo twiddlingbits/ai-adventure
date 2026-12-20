@@ -1,6 +1,12 @@
 // Translate only retired fields. Keep the original object or list for each condition.
 export function updateConditions(entry) {
   if (!entry || typeof entry !== "object") return;
+  // Use the same targets as the current smoke recording and the padded scenery test.
+  for (const key of ["id", "target", "container", "known"]) {
+    if (entry[key] === "hive") entry[key] = "straw-hive";
+    if (entry[key] === "box") entry[key] = "painted-hive";
+  }
+  if (entry.id === "house" || entry.id === "house-box") entry.id = "put";
   const names = { smoker: "lit", swarm: "calm", gate: "open" };
   // Flip each archived prerequisite before translating the old "not"
   // spelling. Preserve misspelled fields for the diagnostic tests.
@@ -62,7 +68,7 @@ export function updateConditions(entry) {
   for (const key of ["complete", "notComplete"]) {
     if (Object.keys(entry).length !== 1 || !Object.hasOwn(entry, key)) continue;
     const name = entry[key] === "knocks" ? "knockCount" : entry[key];
-    entry["hive." + name] = key === "complete" ? {gte: "threshold"} : {lt: "threshold"};
+    entry["straw-hive." + name] = key === "complete" ? { ">=": "threshold" } : { "<": "threshold" };
     delete entry[key];
   }
   Object.values(entry).forEach(updateConditions);

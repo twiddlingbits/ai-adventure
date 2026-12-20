@@ -1,5 +1,7 @@
 # 013 · Test the same actions the Game Master uses
 
+[Decision 033](033-shared-verbs.md) adds compact mechanics cases alongside recorded tool exchanges.
+
 Accepted for Step 3E.2 planning. Extends [006](006-language.md). Supersedes the offline English interpreter provisions of [009](009-live-tools.md) and [011](011-provider-turns.md). The [plan](../build-plans/03e2-classic-simplification/PLAN.md) separates these boundaries from implementation choices still under review.
 
 ## Context

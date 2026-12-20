@@ -66,7 +66,7 @@ A usable handoff includes the file, a short list of test results and any unresol
 
 ## Test the draft locally
 
-Ask your assistant to create a separate case file with the player’s words, the tool calls and replies it wants to try, and the outcome each turn should produce. It can replay the same case whenever you change a rule. The runner needs Node 24 and local access to this project. These checks use no account, hosting or live model.
+Ask your assistant to create a separate case file with explicit actions and expected outcomes. A compact `steps` case checks mechanics without a model. A recorded `replies` case can also check the tool exchange and narration. It can replay the same case whenever you change a rule. The runner needs Node 24 and local access to this project. These checks use no account, hosting or live model.
 
 Start with [a winning case](templates/win.case.json). The first turn says “take kite” and supplies the pickup call. The engine checks that the kite is within reach and can be carried.
 

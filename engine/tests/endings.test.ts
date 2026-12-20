@@ -33,7 +33,7 @@ test('a property can win anywhere, with one score and no private alternatives in
     const a = draft();
     a.objects.push({ id: 'troll', name: 'Troll', startingLocation: place, properties: { dead: false },
       aliases: [], examination: 'A very large troll.' });
-    a.interactions.push({ verb: 'defeat', targetId: 'troll', choiceText: 'defeat the troll',
+    a.interactions.push({ verb: 'defeat', targetId: 'troll',
       gmActionMeaning: 'Challenge the troll.', onSuccess: 'The troll falls.', effect: { type: 'set', property: 'dead', value: true } });
     a.endings = [
       { outcome: 'win', if: [{ 'troll.dead': true }, { notAt: 'garden' }], text: 'The coast is safe.', points: 5 },
@@ -72,7 +72,7 @@ test('learning a fact and completing a free discover both end play on the observ
   for (const interaction of [false, true]) {
     const a = draft();
     a.objects[1].discovery = [{ text: 'Blue ink.' }];
-    a.interactions.push({ verb: 'read', targetId: 'gate', gmActionMeaning: 'Read the note.', choiceText: 'read',
+    a.interactions.push({ verb: 'read', targetId: 'gate', gmActionMeaning: 'Read the note.',
       effect: { type: 'discover', text: 'Blue ink.' } });
     const trigger = interaction ? { after: 'read' } : { if: { known: 'gate' } };
     a.endings = [{ outcome: 'win', ...trigger, text: 'Case closed.' }];

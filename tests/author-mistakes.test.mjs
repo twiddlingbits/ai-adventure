@@ -13,13 +13,13 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 21;
+  story.formatVersion = 22;
   story.gmVoice = story.voice;
   delete story.voice;
   const { start, when, won } = story.objectives;
   story.objectives = [{ id: "main", text: start, when, won }];
   updateConditions(story);
-  const hive = story.objects.find(o => o.id === "hive");
+  const hive = story.objects.find(o => o.id === "straw-hive");
   hive.properties = { ...hive.properties, knockCount: { initial: 0, threshold: story.counters[0].limit } };
   delete story.counters;
   for (const object of story.objects) {
@@ -44,17 +44,17 @@ function translated(name) {
       const {event, repeat, after, progress, complete} = effect;
       effect = { type: "increment", property: "knockCount" };
       rest.onSuccess = [
-        { if: { "hive.knockCount": { crosses: "threshold" } }, text: event + ". " + complete },
-        { if: { "hive.knockCount": { gte: "threshold" } }, text: after ?? complete },
+        { if: { "straw-hive.knockCount": { crosses: "threshold" } }, text: event + ". " + complete },
+        { if: { "straw-hive.knockCount": { ">=": "threshold" } }, text: after ?? complete },
         { text: event + ". " + progress },
       ];
       if (repeat !== "continue")
-        (rest.blockers ??= []).push({ if: { "hive.knockCount": { gte: "threshold" } }, text: "Already completed." });
+        (rest.blockers ??= []).push({ if: { "straw-hive.knockCount": { ">=": "threshold" } }, text: "Already completed." });
     } else if (effect && "success" in effect) {
       rest.onSuccess = effect.success;
       delete effect.success;
     }
-    return { verb, targetId, ...rest, choiceText: label, gmActionMeaning: meaning, effect };
+    return { verb, targetId, ...rest, gmActionMeaning: meaning, effect };
   });
   return story;
 }
@@ -105,9 +105,9 @@ test("removing a mistyped object names the offending ID before checking storage"
 test("an inside condition distinguishes a fixed item, a misspelled item and a missing container", () => {
   const story = translated("m08-not-portable.fixed");
   const when = story.hints.find(hint => hint.id === "telling").if;
-  when[0] = { item: "stove", inside: "hive" };
+  when[0] = { item: "stove", inside: "straw-hive" };
   assert.throws(() => initialState(story), /objects\.stove\.portable: hints\.telling\.if\[0\]\.item/);
-  when[0] = { item: "swram", inside: "hive" };
+  when[0] = { item: "swram", inside: "straw-hive" };
   assert.throws(() => initialState(story), /\.item: unknown object ID "swram"/);
   when[0] = { item: "swarm", inside: "hv" };
   assert.throws(() => initialState(story), /\.inside: unknown object ID "hv"/);
@@ -121,10 +121,10 @@ for (const [name, diagnostic] of [
   ["m06-field-typo", /interactions\.knock\.blockers\[1\]\.otherwize: unknown field/],
   ["m07-optional-field-typo", /objects\.key\.initalDescription: unknown field/],
   ["m08-not-portable", /objects\.swarm\.portable: .*true/],
-  ["m09-known-without-fact", /objects\.hive\.discovery: .*\.known.*"hive"/],
+  ["m09-known-without-fact", /objects\.straw-hive\.discovery: .*\.known.*"straw-hive"/],
   ["m11-builtin-name", /interactions\.take: reserved verb/],
-  ["m12-counter-typo", /interactions\.tell\.blockers\[2\]\.if\.hive\.knock: .*declare "knock"/],
-  ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID hive/],
+  ["m12-counter-typo", /interactions\.tell\.blockers\[2\]\.if\.straw-hive\.knock: .*declare "knock"/],
+  ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID straw-hive/],
   ["m15-text-too-long", /endings\[0\]\.text: expected at most 500 characters/],
 ]) {
   test(name + " points to the mistaken declaration or reference", () => {

@@ -17,16 +17,16 @@ function action(
   verb: string, targetId: string, label: string, effect: Interaction['effect'],
   options: Pick<Interaction, 'onSuccess' | 'blockers' | 'parameters'> = {},
 ): Interaction {
-  return { verb, targetId, choiceText: label, gmActionMeaning: label, aliases: [label], blockers: [], effect, ...options };
+  return { verb, targetId, gmActionMeaning: label, aliases: [label], blockers: [], effect, ...options };
 }
 
 const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const reachScanner = { if: { notReachable: 'scanner' }, text: "You can't reach the scanner." };
-const fullScanner = { if: { 'scanner.charge': { eq: 'max' as const } }, text: 'The UV scanner is already full.' };
+const fullScanner = { if: { 'scanner.charge': { '==': 'max' as const } }, text: 'The UV scanner is already full.' };
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 21,
+  formatVersion: 22,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -100,7 +100,7 @@ const depot: Adventure = {
       blockers: [reachScanner, fullScanner],
     }),
     {
-      verb: 'spare', targetId: 'pack', choiceText: 'use pack', gmActionMeaning: 'Use the spare cell.',
+      verb: 'spare', targetId: 'pack', gmActionMeaning: 'Use the spare cell.',
       aliases: ['use pack'],
       blockers: [
         { if: { notCarrying: 'pack' }, text: 'Take the pack first.' },
@@ -130,7 +130,7 @@ const depot: Adventure = {
           beats: { type: 'array', items: { type: 'string', enum: ['short', 'long'] },
             required: true, missing: 'What duration?' },
         },
-        blockers: [{ if: { 'parameters.beats': { ne: ['short'] } }, text: 'No answer.' }],
+        blockers: [{ if: { 'parameters.beats': { '!=': ['short'] } }, text: 'No answer.' }],
         onSuccess: 'Signal sent.',
       },
     ),
@@ -345,7 +345,7 @@ test('definition errors identify bad gauges, reactions, arithmetic and the retir
       /scanner\.onTurnStepEnd\[0\]\.onlyInLocations/],
     [(a) => { a.objects[0].onPropertyChange![0].if = { 'scanner.charge': { becomes: 1.5 } }; }, /scanner\.onPropertyChange\[0\]/],
     [(a) => { a.objects[0].onPropertyChange![2].if = { 'scanner.charge': { becomes: 1 } }; }, /scanner\.onPropertyChange\[2\]/],
-    [(a) => Object.assign(a.objects[0].onPropertyChange![0], { if: { 'scanner.charge': { gte: 3 } } }),
+    [(a) => Object.assign(a.objects[0].onPropertyChange![0], { if: { 'scanner.charge': { '>=': 3 } } }),
       /scanner\.onPropertyChange\[0\]\.if/],
     [(a) => { a.objects[0].properties!.charge = { initial: 8, label: 'charge' }; }, /scanner\.properties\.charge/],
     [(a) => Object.assign(a.interactions[2].effect!, { property: 'radio.sent' }), /recharge\.effect\.property/],

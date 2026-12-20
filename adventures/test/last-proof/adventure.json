@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -132,7 +132,6 @@
   "interactions": [
     {
       "verb": "ink",
-      "choiceText": "ink the block",
       "targetId": "block",
       "aliases": [
         "roll",
@@ -158,7 +157,6 @@
     },
     {
       "verb": "align",
-      "choiceText": "align the paper guide",
       "targetId": "guide",
       "aliases": [
         "square",
@@ -181,7 +179,6 @@
     },
     {
       "verb": "print",
-      "choiceText": "pull a proof",
       "targetId": "press",
       "aliases": [
         "pull",

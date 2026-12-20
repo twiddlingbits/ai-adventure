@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -17,16 +17,16 @@
         {
           "if": [
             {
-              "stored": "house"
+              "item": "swarm", "inside": "straw-hive"
             },
             {
-              "hive.knockCount": {"gte": "threshold"}
+              "straw-hive.knockCount": {">=": "threshold"}
             }
           ],
           "text": "Tell the bees that Tam has died"
         },
         {
-          "if": {"anyOf": [{"stored": "house"}, {"stored": "house-box"}]},
+          "if": {"anyOf": [{"item": "swarm", "inside": "straw-hive"}, {"item": "swarm", "inside": "painted-hive"}]},
           "text": "Get the bees’ attention, then tell them about Tam"
         },
         {
@@ -34,7 +34,7 @@
           "text": "Carry the swarm home"
         },
         {
-          "if": {"known": "hive"},
+          "if": {"known": "straw-hive"},
           "text": "Bring the swarm back from the orchard"
         }
       ],
@@ -74,26 +74,26 @@
       "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.",
       "details": [
         {
-          "if": {"stored": "house"},
+          "if": {"item": "swarm", "inside": "straw-hive"},
           "text": "A crowd of bees fills the straw hive’s doorway."
         },
         {
-          "if": {"stored": "house-box"},
+          "if": {"item": "swarm", "inside": "painted-hive"},
           "text": "A thin, unsettled hum comes from the painted hive. The straw hive is silent."
         },
         {
           "if": [
             {
-              "notStored": "house"
+              "item": "swarm", "notInside": "straw-hive"
             },
             {
-              "notStored": "house-box"
+              "item": "swarm", "notInside": "painted-hive"
             }
           ],
           "text": "Neither hive makes a sound."
         },
         {
-          "if": {"notKnown": "hive"},
+          "if": {"notKnown": "straw-hive"},
           "text": "A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another."
         },
         {
@@ -151,7 +151,7 @@
               "text": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ],
-          "visibleIf": {"known": "hive"}
+          "visibleIf": {"known": "straw-hive"}
         }
       ]
     },
@@ -294,7 +294,7 @@
       }
     },
     {
-      "id": "hive",
+      "id": "straw-hive",
       "properties": {"knockCount": {"initial": 0, "threshold": 3}},
       "name": "Straw hive",
       "aliases": [
@@ -307,7 +307,7 @@
       "examination": "A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand.",
       "status": [
         {
-          "if": {"stored": "house"},
+          "if": {"item": "swarm", "inside": "straw-hive"},
           "text": "Bees cling to the comb just inside the straw hive."
         },
         {
@@ -321,7 +321,7 @@
       ]
     },
     {
-      "id": "box",
+      "id": "painted-hive",
       "name": "Painted hive",
       "aliases": [
         "hive",
@@ -334,7 +334,7 @@
       "examination": "A wooden box hive in fresh white paint. Tam built it last spring. Pale drips have dried along the bottom board.",
       "status": [
         {
-          "if": {"stored": "house-box"},
+          "if": {"item": "swarm", "inside": "painted-hive"},
           "text": "Bees mill about inside the painted hive."
         },
         {
@@ -422,10 +422,10 @@
               "notCarrying": "swarm"
             },
             {
-              "notStored": "house"
+              "item": "swarm", "notInside": "straw-hive"
             },
             {
-              "notStored": "house-box"
+              "item": "swarm", "notInside": "painted-hive"
             }
           ],
           "text": "The swarm is calm enough to gather into the catching basket."
@@ -467,7 +467,6 @@
   "interactions": [
     {
       "verb": "light",
-      "choiceText": "light the smoker",
       "targetId": "smoker",
       "aliases": [
         "light",
@@ -494,7 +493,6 @@
     },
     {
       "verb": "smoke",
-      "choiceText": "smoke the swarm",
       "targetId": "swarm",
       "aliases": [
         "smoke",
@@ -526,7 +524,6 @@
     },
     {
       "verb": "lure",
-      "choiceText": "scent the basket with lemon balm",
       "targetId": "swarm",
       "aliases": [
         "lure",
@@ -560,7 +557,6 @@
     },
     {
       "verb": "unbolt",
-      "choiceText": "unbolt the orchard gate",
       "targetId": "gate",
       "aliases": [
         "unbolt",
@@ -587,9 +583,8 @@
       "onSuccess": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
     },
     {
-      "verb": "house",
-      "choiceText": "house the swarm in the straw hive",
-      "targetId": "hive",
+      "verb": "put",
+      "targetId": "straw-hive",
       "aliases": [
         "straw hive",
         "old hive"
@@ -604,9 +599,8 @@
       "onSuccess": "The bees pour through the straw doorway like dark water going home."
     },
     {
-      "verb": "house-box",
-      "choiceText": "house the swarm in the painted hive",
-      "targetId": "box",
+      "verb": "put",
+      "targetId": "painted-hive",
       "aliases": [
         "painted hive",
         "new hive"
@@ -622,8 +616,7 @@
     },
     {
       "verb": "empty-box",
-      "choiceText": "shake the swarm back out of the painted hive",
-      "targetId": "box",
+      "targetId": "painted-hive",
       "aliases": [
         "empty",
         "shake out",
@@ -633,7 +626,7 @@
       "gmActionMeaning": "Shake the swarm out of the painted hive and back into the catching basket.",
       "blockers": [
         {
-          "if": {"notStored": "house-box"},
+          "if": {"item": "swarm", "notInside": "painted-hive"},
           "text": "The painted hive is empty."
         },
         {
@@ -649,8 +642,7 @@
     },
     {
       "verb": "knock",
-      "choiceText": "knock on the straw hive",
-      "targetId": "hive",
+      "targetId": "straw-hive",
       "aliases": [
         "knock",
         "rap",
@@ -659,7 +651,7 @@
       "gmActionMeaning": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
       "blockers": [
         {
-          "if": {"notStored": "house"},
+          "if": {"item": "swarm", "notInside": "straw-hive"},
           "text": "You knock. An empty hive answers like an empty house."
         },
         {
@@ -669,15 +661,14 @@
       ],
       "effect": {"type": "increment", "property": "knockCount"},
       "onSuccess": [
-        {"if": {"hive.knockCount": {"crosses": "threshold"}}, "text": "Iron raps on the hive stand. The hive goes utterly silent. They are waiting."},
-        {"if": {"hive.knockCount": {"gte": "threshold"}}, "text": "Iron raps on the hive stand. The hive is silent and waiting. It has been knocked enough."},
+        {"if": {"straw-hive.knockCount": {"crosses": "threshold"}}, "text": "Iron raps on the hive stand. The hive goes utterly silent. They are waiting."},
+        {"if": {"straw-hive.knockCount": {">=": "threshold"}}, "text": "Iron raps on the hive stand. The hive is silent and waiting. It has been knocked enough."},
         {"text": "Iron raps on the hive stand. The hum falters, as if every bee were listening for the next knock."}
       ]
     },
     {
       "verb": "tell",
-      "choiceText": "tell the bees",
-      "targetId": "hive",
+      "targetId": "straw-hive",
       "aliases": [
         "tell",
         "tell the bees",
@@ -688,15 +679,15 @@
       "gmActionMeaning": "Tell the bees that Tam has died. After the ritual knocks, a simple request to speak to them conveys this news. A different message, a greeting or a question does not.",
       "blockers": [
         {
-          "if": {"notReachable": "hive"},
+          "if": {"notReachable": "straw-hive"},
           "text": "There is no hive here to tell. News like this is told at home."
         },
         {
-          "if": {"notStored": "house"},
+          "if": {"item": "swarm", "notInside": "straw-hive"},
           "text": "There is nobody in the straw hive to tell."
         },
         {
-          "if": {"hive.knockCount": {"lt": "threshold"}},
+          "if": {"straw-hive.knockCount": {"<": "threshold"}},
           "text": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
         }
       ]
@@ -718,10 +709,10 @@
       "location": "yard",
       "if": [
         {
-          "stored": "house"
+          "item": "swarm", "inside": "straw-hive"
         },
         {
-          "hive.knockCount": {"gte": "threshold"}
+          "straw-hive.knockCount": {">=": "threshold"}
         }
       ],
       "nudge": "They’re listening now. What happened to Tam last night?",
@@ -732,7 +723,7 @@
       "id": "telling",
       "topic": "telling",
       "location": "yard",
-      "if": {"stored": "house"},
+      "if": {"item": "swarm", "inside": "straw-hive"},
       "attempt": "tell",
       "nudge": "Tam wrote down how he wanted it done.",
       "clue": "Tam’s almanac says to knock before you speak, and what to knock with.",
@@ -744,7 +735,7 @@
       "location": "yard",
       "if": [
         {
-          "notKnown": "hive"
+          "notKnown": "straw-hive"
         },
         {
           "gate.open": false

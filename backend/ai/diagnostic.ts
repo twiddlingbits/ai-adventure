@@ -1,4 +1,4 @@
-import { standardVerbs, validInput, type Briefing } from "../../engine/index.ts";
+import { offeredInteraction, standardVerbs, validInput, type Briefing } from "../../engine/index.ts";
 
 // These labels describe a failed call. They never authorize it. No payload
 // fragments (even IDs or unknown field names) may enter the operational log.
@@ -71,7 +71,7 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
     if (!Object.hasOwn(args, key)) return { reason: "missing", field: field + "." + key, expected: "required", received: "absent" };
   // The shared schema lists the union of optional parameters. The public
   // action entry narrows that list even when a field is absent scene-wide.
-  const action = scene.actions.find(a => a.verb === args.verb);
+  const action = offeredInteraction(scene, args.verb, args.targetId);
   if (action || standardVerbs.some(v => v === args.verb)) {
     if (args.verb !== "drop") {
       for (const key of ["dropMethod", "destination"]) {
@@ -104,7 +104,7 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
     if (!Object.hasOwn(schema.properties, key))
       return { reason: "unknown_field", field: field + ".other", expected: "declared", received: kind(args[key]) };
     // Parameters are action-local data. A nested "verb" or "targetId" is
-    // never a routing field. Only the public rule for this verb applies.
+    // never a routing field. Only the selected entry's public rules apply.
     if (key === "parameters") continue;
     const failure = mismatch(args[key], schema.properties[key]!, scene, field + "." + key);
     if (failure) return failure;
@@ -127,12 +127,12 @@ export function correctionFor({ reason, field, expected, received }: Detail,
   switch (reason) {
     case "unexpected_argument":
       if (expected === "parameters" && parameters)
-        return `Omit ${field}. This verb takes ${Object.keys(parameters).map(k => "parameters." + k).join(", ")}.`;
+        return `Omit ${field}. This action takes ${Object.keys(parameters).map(k => "parameters." + k).join(", ")}.`;
       return `Omit ${field}.`;
     case "unexpected_target": return `Omit ${field} for this verb.`;
     case "missing": return `Supply the required field ${field}.`;
     case "wrong_type": return `Use type ${expected} for ${field}.`;
-    case "invalid_parameter": return `Check the ${expected} value in ${field} against this verb's parameter rules. Never guess.`;
+    case "invalid_parameter": return `Check the ${expected} value in ${field} against the parameter rules for this verb and target. Never guess.`;
     case "unknown_field": return "Remove undeclared fields. Use only the supplied tool parameters.";
     case "wrong_target_kind":
       if (received !== "unavailable") return `Use a listed ${expected} ID for ${field} if the player's target matches.`;

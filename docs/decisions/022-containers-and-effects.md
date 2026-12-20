@@ -1,5 +1,7 @@
 # 022 · Containers and atomic effects
 
+[Decision 033](033-shared-verbs.md) replaces generated verb suffixes with ordinary verb and target pairs.
+
 Accepted for Step 3E.7. [Decision 023](023-conditional-results.md) supersedes the success wording in format 10. Format 9 extends [010](010-visible-and-reachable.md) and [012](012-route-conditions.md). It supersedes the Tram example and version in [021](021-blockers.md). Its reach and blocker rules still apply.
 
 ## Decision

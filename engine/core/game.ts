@@ -10,6 +10,8 @@ import {
   caught,
   readCondition,
   discoveryKey,
+  interactionKey,
+  interactionRef,
   validateAdventure,
   type Adventure,
   type AdventureObject,
@@ -23,6 +25,7 @@ import {
   type Warning,
   type Route,
 } from '../format/adventure.ts';
+import { validateProposal } from '../gm/contract.ts';
 import type { Action, Briefing, Discovery, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
 import { returnRoute } from './shortcuts.ts';
 import { isParameterTest, parametersFor } from '../format/parameters.ts';
@@ -56,6 +59,7 @@ export interface GameState {
 export interface Resolution {
   state: GameState;
   request: Proposal;
+  interaction?: string;
   parameterRefusal?: true;
   outcome: NarrationInput['outcome'];
   reason?: string;
@@ -331,7 +335,7 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
     }
     case 'stored': {
       // Read present ownership. Returning an item also undoes its contribution.
-      const action = a.interactions.find((i) => i.verb === id)!;
+      const action = a.interactions.find(i => interactionRef(a, i) === id)!;
       return action.effect?.type === 'store' && acceptedItems(action.effect).some((item) => {
         const p = s.positions[item];
         return p.kind === 'inside' && p.container === action.targetId;
@@ -733,7 +737,7 @@ export function discoveries(a: Adventure, s: GameState) {
   return s.clues.flatMap((key) => {
     const object = a.objects.find((o) => o.id === key);
     if (object) return object.discovery?.map((entry) => entry.text) ?? [];
-    const effect = a.interactions.find((i) => discoveryKey(i.verb) === key)?.effect;
+    const effect = a.interactions.find((i) => discoveryKey(interactionRef(a, i)) === key)?.effect;
     if (effect?.type !== 'discover') return [];
     return [effect.text];
   });
@@ -768,10 +772,13 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       status: status(a, s, o),
     }));
   const freeRefusals: Record<string, string> = {};
-  const actions: Briefing['actions'] = playInteractions(a)
-    .filter((action) => (remoteRefusal(action) || reachable(a, s, action.targetId)) && !usesHiddenContents(a, s, action))
+  const rules = playInteractions(a);
+  const actions: Briefing['actions'] = rules
+    .filter(action => (reachable(a, s, action.targetId) ||
+      (remoteRefusal(action) && !rules.some(other => other !== action && other.verb === action.verb))) &&
+      !usesHiddenContents(a, s, action))
     .map((action) => {
-      const { verb, aliases, choiceText, targetId, gmActionMeaning, effect } = action;
+      const { verb, aliases, targetId, gmActionMeaning, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, targetId);
       const running = local ? observedCount(a, s, action) : undefined;
@@ -803,7 +810,6 @@ export function briefing(a: Adventure, s: GameState): Briefing {
           effect.source &&
           reachable(a, s, acceptedItems(effect)[0]) &&
           !needsSeparateTake(a, s, acceptedItems(effect)[0]) && { source: effect.source }),
-        label: local ? choiceText : verb,
         meaning: local ? gmActionMeaning : 'No target here.',
         targetId: local ? targetId : undefined,
         argument,
@@ -832,7 +838,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     focus: objects.some((o) => o.id === s.focus) ? s.focus : null,
     knownClues: discoveries(a, s),
     pending: s.pending.some(({ verb, target, item, destination }) => {
-      const custom = a.interactions.find((i) => i.verb === verb);
+      const custom = a.interactions.find(i => i.verb === verb && (!target || i.targetId === target));
       return (verb !== 'move' && hiddenContents(a, s, target)) || hiddenContents(a, s, item) ||
         hiddenContents(a, s, destination) || (custom && usesHiddenContents(a, s, custom));
     }) ? [] : structuredClone(s.pending),
@@ -854,21 +860,14 @@ export function narrationFacts(before: Briefing, after: Briefing): NarrationInpu
 }
 
 export function actionLabel(a: Adventure, s: GameState, action: Action): string {
-  const custom = playInteractions(a).find((i) => i.verb === action.verb);
-  if (custom) {
-    if (!reachable(a, s, custom.targetId)) return action.verb;
-    const item = a.objects.find((o) => o.id === action.item);
-    const target = a.objects.find((o) => o.id === action.target);
-    const label =
-      target && target.id !== custom.targetId ? `${action.verb} the ${target.name.toLowerCase()}` : custom.choiceText;
-    if (item) return `${label} with the ${item.name.toLowerCase()}`;
-    if (action.parameters) {
-      const entries = Object.entries(action.parameters);
-      if (entries.length === 1 && action.parameters.count !== undefined) return `${label} × ${action.parameters.count}`;
-      if (entries.length) return label + ' (' + entries.map(([key, value]) =>
-        Array.isArray(value) ? value.join(', ') : key + ' ' + value).join(', ') + ')';
-    }
-    return label;
+  if (playInteractions(a).some(i => i.verb === action.verb)) {
+    // Names come from public objects. Never turn a rule key into a sentence.
+    const name = (id?: string) => a.objects.find(o => o.id === id && addressable(a, s, id))?.name;
+    const label = [name(action.target), name(action.item)].filter(Boolean).join(' · ');
+    if (!label) return '';
+    const values = Object.entries(action.parameters ?? {}).sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => key + ' ' + (Array.isArray(value) ? value.join(', ') : String(value)));
+    return values.length ? label + ' (' + values.join(', ') + ')' : label;
   }
   if (action.verb === 'move') return routes(a, s).find((r) => r.id === action.target)?.label ?? 'move';
   const target = a.objects.find((o) => o.id === action.target);
@@ -885,12 +884,16 @@ export function matchesChoice(a: Adventure, s: GameState, option: Action, select
 }
 
 export function compatibleTarget(a: Adventure, action: Action) {
-  const interaction = playInteractions(a).find((i) => i.verb === action.verb);
-  return (
-    !action.target ||
-    !interaction ||
-    interaction.targetId === action.target
-  );
+  const rules = playInteractions(a).filter(i => i.verb === action.verb);
+  return !action.target || !rules.length || rules.some(rule => rule.targetId === action.target);
+}
+
+// Blockers express what will happen, never which target the player meant.
+function candidates(a: Adventure, state: GameState, request: Action) {
+  const rules = playInteractions(a).filter(i => i.verb === request.verb);
+  if (rules.length < 2) return rules.filter(i => !request.target || i.targetId === request.target);
+  return rules.filter(i => (!request.target || i.targetId === request.target) &&
+    reachable(a, state, i.targetId) && !usesHiddenContents(a, state, i));
 }
 
 export function resolve(
@@ -907,7 +910,11 @@ export function resolve(
       : undefined;
   const nearby = target && reachable(a, s, target.id) ? target : undefined;
   const seen = target && addressable(a, s, target.id) ? target : undefined;
-  const action = proposal.kind === 'action' ? playInteractions(a).find((i) => i.verb === proposal.verb) : undefined;
+  const options = proposal.kind === 'action' ? candidates(a, s, proposal) : [];
+  const action = options.length === 1 ? options[0] : undefined;
+  // Hidden variants cannot widen the input range, even for an ambiguous request.
+  if (options.length && proposal.kind === 'action' && !proposal.target) validateProposal(a, proposal, options);
+  const ref = action && a.interactions.includes(action) ? interactionRef(a, action) : undefined;
 
   let inputs: ActionInputs | undefined;
 
@@ -974,7 +981,7 @@ export function resolve(
     // A discovery is a completed interaction even though its ruling is observational.
     // A refusal can still spend fuel or change an encounter, but never completes the verb.
     const completed = outcome === 'succeeded' || (outcome === 'observed' && action?.effect?.type === 'discover');
-    const ending = step ? checkEnding(a, state, completed ? action?.verb : undefined, captured) : undefined;
+    const ending = step ? checkEnding(a, state, completed ? ref : undefined, captured) : undefined;
     rememberObjectives(a, state);
     // Losing a light source and losing visibility are different events.
     const layers = surroundings(a, state.location);
@@ -1013,6 +1020,7 @@ export function resolve(
     return {
       state,
       request: proposal,
+      ...(action && { interaction: interactionKey(action) }),
       warnings,
       ...(information.length && { notices: information }),
       ...(step && { tookStep: true }),
@@ -1085,7 +1093,9 @@ export function resolve(
       if (
         options.some((option) => {
           // An omitted or substituted target must not reveal a hidden interaction label.
-          const custom = playInteractions(a).find((i) => i.verb === option.verb);
+          const local = candidates(a, s, option);
+          if (!local.length && playInteractions(a).some(i => i.verb === option.verb)) return true;
+          const custom = local[0];
           if (!compatibleTarget(a, option)) return true;
           if (custom && usesHiddenContents(a, s, custom)) return true;
           if (custom && !remoteRefusal(custom) && !reachable(a, s, custom.targetId)) return true;
@@ -1108,7 +1118,7 @@ export function resolve(
       const concise = options.map((option) => actionLabel(a, s, sharedItem ? { ...option, item: undefined } : option));
       const labels = new Set(concise).size === concise.length
         ? concise : options.map((option) => actionLabel(a, s, option));
-      if (new Set(labels).size !== labels.length)
+      if (labels.some(label => !label) || new Set(labels.map(label => label.toLowerCase())).size !== labels.length)
         return answer('clarify', 'Which action do you want to try? Please describe just one.');
       return answer(
         'clarify',
@@ -1148,6 +1158,16 @@ export function resolve(
       return noAction('You can look around or examine something nearby.');
     }
   }
+  if (options.length > 1) {
+    if (options.length > 3 || proposal.parameters || proposal.description ||
+        (proposal.item && !options.every(takesItem)))
+      return answer('clarify', 'Which target do you mean?');
+    return resolve(a, previous, {
+      kind: 'clarify', options: options.map(i => ({ ...proposal, target: i.targetId })),
+    }, playerText);
+  }
+  if (!action && playInteractions(a).some(i => i.verb === proposal.verb))
+    return answer('blocked', 'That action is unavailable here.', undefined, { invalidInput: true });
   if (action && usesHiddenContents(a, s, action))
     return answer('blocked', 'You cannot do that from here.');
   if (action && !proposal.target && reachable(a, s, action.targetId) &&
@@ -1272,8 +1292,6 @@ export function resolve(
     )
       return answer('blocked', retained(effect.rejected, proposal.item));
   }
-  if (!compatibleTarget(a, proposal))
-    return answer('blocked', [], undefined, { invalidInput: true, reason: 'Wrong target', fallback: 'You cannot do that there.' });
   const definitions = parametersFor(action);
   const resolved = definitions && reachable(a, s, focus)
     ? resolveInputs(definitions, proposal.parameters, playerText) : undefined;
@@ -1329,7 +1347,7 @@ export function resolve(
     if (!selected && held.length > 1) {
       if (definitions && Object.values(definitions).some(field => field.source === 'player'))
         return answer('clarify', 'Which item do you mean? Include it with your answer.');
-      return resolve(a, previous, { kind: 'clarify', options: held.map(item => ({ ...proposal, item })) });
+      return resolve(a, previous, { kind: 'clarify', options: held.map(item => ({ ...proposal, target: focus, item })) });
     }
     selected ??= held[0];
     if (!(effect?.type === 'store' && effect.source) && (!selected || !held.includes(selected)))
@@ -1395,7 +1413,7 @@ export function resolve(
         focus: effect.item,
       });
     case 'discover': {
-      const key = discoveryKey(action.verb);
+      const key = discoveryKey(ref!);
       const evidence = effect.verbatim
         ? { literal: effect.text }
         : { discovery: { observation: effect.text, guidance: effect.gmNarrationGuidance } };
@@ -1416,14 +1434,14 @@ export function resolve(
           return [current ?? 'It is already set that way.'];
         });
       }
-      const firstUse = s.usedSetInteractions?.includes(action.verb) ? undefined : effect.firstUse;
+      const firstUse = s.usedSetInteractions?.includes(ref!) ? undefined : effect.firstUse;
       return answer(
         'succeeded',
         [],
         {
           properties: { ...s.properties, [key]: value },
           focus,
-          ...(firstUse && { usedSetInteractions: [...(s.usedSetInteractions ?? []), action.verb] }),
+          ...(firstUse && { usedSetInteractions: [...(s.usedSetInteractions ?? []), ref!] }),
         },
         firstUse ? { warnings: [firstUse] } : undefined,
       );

@@ -287,7 +287,9 @@ test('prose and explicit clarification preserve player choice', async () => {
   assert.deepEqual(compound.state.positions.token, { kind: 'consumed' });
   assert.equal(compound.state.won, false);
   const choice = await play(adventure, ready, 'Pay or board', operations({ kind: "clarify", options: [op("insert", "box"), op("board", "tram")] }));
-  assert.match(choice.reply, /1\. pay.*2\. board/);
+  assert.match(choice.reply, /1\. .*signal box.*2\. .*last tram/i);
+  const byName = await play(adventure, choice.state, 'Signal box', {});
+  assert.equal(byName.state.positions.token.kind, 'consumed');
   const paid = await play(adventure, choice.state, 'first', operations());
   assert.deepEqual(paid.state.positions.token, { kind: 'consumed' });
   assert.equal(paid.state.properties['bell.ringCount'], 0);
@@ -527,8 +529,9 @@ test('invalid definitions explain which field needs correction before play', () 
     [
       (a) => {
         a.interactions[1].verb = a.interactions[0].verb;
+        a.interactions[1].targetId = a.interactions[0].targetId;
       },
-      /interactions\[1\]\.verb: duplicate/,
+      /interactions\[1\]\.verb: duplicate verb and target/,
     ],
     [
       (a) => {
@@ -635,7 +638,7 @@ test('observable strikes outlast progress, availability and completion follow th
   assert.equal(available(extra.state), true);
 
   const oneShot = structuredClone(adventure);
-  oneShot.interactions[1].blockers!.push({ if: { 'bell.ringCount': { gte: 'threshold' } }, text: 'The bell is already answered.' });
+  oneShot.interactions[1].blockers!.push({ if: { 'bell.ringCount': { '>=': 'threshold' } }, text: 'The bell is already answered.' });
   initialState(oneShot);
   assert.equal(available(first.state, oneShot), true);
   const last = ring(first.state, 4, oneShot);
@@ -649,7 +652,7 @@ test('observable strikes outlast progress, availability and completion follow th
 test('ruling evidence reports relevant observations without private rules or an unread inscription', async () => {
   const story = structuredClone(adventure);
   const ring = story.interactions.find(({ verb }) => verb === 'ring')!;
-  story.interactions.push({ ...ring, verb: 'strike', choiceText: 'strike the bell' });
+  story.interactions.push({ ...ring, verb: 'strike' });
   const near = await progress([fixtureTurn('sit on bench', op('move', 'sit')), fixtureTurn('take token', op('take', 'token'))]);
   assert.match(briefing(adventure, near).scene.description, /sitting.*bench/);
   const platform = await progress(['east'], adventure, near);

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "turns": [
+    {"steps":[{"verb":"move","targetId":"up"}],"expect":{"state":{"location":"loft"}}},
+    {"steps":[{"verb":"play","targetId":"drum","parameters":{"beats":["long","short","short"]}}],"expect":{"outcome":"succeeded","state":{"location":"loft","properties":{"drum.phrases":1,"stage.lift":0}}}},
+    {"steps":[{"verb":"move","targetId":"down"}],"expect":{"visible":["The velvet pools"],"state":{"location":"stage","properties":{"stage.lift":0}}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"outcome":"blocked","visible":["The velvet bars your entrance."],"state":{"location":"stage","won":false},"stop":"blocked"}},
+    {"steps":[{"verb":"move","targetId":"up"}],"expect":{"visible":["The pawl rests halfway in."],"state":{"location":"loft","properties":{"drum.phrases":1}}}}
+  ]
+}

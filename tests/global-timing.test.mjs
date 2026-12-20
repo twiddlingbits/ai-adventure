@@ -28,7 +28,7 @@ function story(air = 6) {
   a.locations.push({id:"stream",name:"Stream",description:"A pool.",routes:[],
     properties:{fish:{initial:0,max:3,label:"trout"}},
     onTurnEnd:[{effect:{type:"increment",property:"fish",amount:1},text:"A fish returns."}]});
-  a.interactions.push({verb:"seal",aliases:["seal"],targetId:"gate",choiceText:"seal the leak",
+  a.interactions.push({verb:"seal",aliases:["seal"],targetId:"gate",
     gmActionMeaning:"Seal the cabin remotely.",effect:set("cabin.leaking",false),onSuccess:"You close the valve."});
   return a;
 }

@@ -43,36 +43,36 @@ test("a public placement remains visible independently of another item at the sa
   draft.objects.push({ id: "crepe", name: "Black crepe", aliases: ["cloth"], startingLocation: "yard",
     portable: true, examination: "A strip of mourning cloth." });
   draft.interactions.push(
-    { verb: "drape", targetId: "hive", choiceText: "drape cloth", gmActionMeaning: "Hang cloth on the hive.",
+    { verb: "drape", targetId: "straw-hive", gmActionMeaning: "Hang cloth on the hive.",
       effect: { type: "store", item: "crepe", missing: "No cloth.", rejected: "Wrong item." }, onSuccess: note },
-    { verb: "untie", targetId: "hive", choiceText: "untie cloth", gmActionMeaning: "Remove the cloth.",
+    { verb: "untie", targetId: "straw-hive", gmActionMeaning: "Remove the cloth.",
       effect: { type: "remove", item: "crepe" }, onSuccess: "The cloth comes free." },
   );
-  draft.locations.find(l => l.id === "yard").details.push({ about: "hive", if: [{ stored: "drape" }], text: note });
+  draft.locations.find(l => l.id === "yard").details.push({ about: "straw-hive", if: [{ stored: "drape" }], text: note });
   const path = [...story("wrongHive").turns.slice(0, 11),
-    submit("house swarm", call("house", "hive", "swarm"), say("Home.")),
+    submit("house swarm", call("put", "straw-hive", "swarm"), say("Home.")),
     submit("take cloth", call("take", "crepe"), say("Taken."))];
   const drape = target => submit("hang cloth", call("drape", target, "crepe"), say("You try the cloth."));
-  const untie = submit("remove cloth", call("untie", "hive"), say("It comes free."));
+  const untie = submit("remove cloth", call("untie", "straw-hive"), say("It comes free."));
   const check = async (visible, ...steps) => {
     const { run } = await replay(draft, file(...path, ...steps));
     const state = run.state;
-    assert.equal(state.positions.swarm.container, "hive");
+    assert.equal(state.positions.swarm.container, "straw-hive");
     assert.equal(state.positions.crepe.kind, visible ? "inside" : "held");
     assert.equal(scene(draft, state).description.includes(note), visible);
     assert.equal(briefing(draft, state).scene.description.includes(note), visible);
     const inspect = target => evaluationSetup(draft, [["Inspect", { kind: "action", verb: "examine", target }]], state);
-    const reply = (await inspect("hive")).history[0].reply;
+    const reply = (await inspect("straw-hive")).history[0].reply;
     assert.equal(reply.split(note).length, visible ? 2 : 1);
     assert.match(reply, /Bees cling/);
-    assert.ok(!(await inspect("box")).history[0].reply.includes(note));
+    assert.ok(!(await inspect("painted-hive")).history[0].reply.includes(note));
   };
   const back = [{ text: "north" }, { text: "south" }];
-  await check(false, drape("box"));
-  await check(true, drape("hive"), ...back);
-  await check(false, drape("hive"), control("undo"));
-  await check(true, drape("hive"), untie, control("undo"));
-  await check(false, drape("hive"), untie, ...back);
+  await check(false, drape("painted-hive"));
+  await check(true, drape("straw-hive"), ...back);
+  await check(false, drape("straw-hive"), control("undo"));
+  await check(true, drape("straw-hive"), untie, control("undo"));
+  await check(false, drape("straw-hive"), untie, ...back);
 });
 
 test("closed containers disclose the same public facts whether empty or occupied", async () => {
@@ -143,17 +143,17 @@ test("the final goal names the news and a failed second transfer keeps the bees 
   const { run } = await replay(bees, file(...path));
   assert.doesNotMatch(scene(bees, run.state).description, /stragglers/);
   const both = submit("Put the swarm and the sprig in the old hive",
-    call("house", "hive", "swarm"), call("house", "hive", "balm"), say("The bees go in. You keep the sprig."));
-  both.expect = { outcome: "blocked", state: { positions: { swarm: { container: "hive" }, balm: { kind: "held" } } } };
+    call("put", "straw-hive", "swarm"), call("put", "straw-hive", "balm"), say("The bees go in. You keep the sprig."));
+  both.expect = { outcome: "blocked", state: { positions: { swarm: { container: "straw-hive" }, balm: { kind: "held" } } } };
   const knock = count => submit("Knock " + count, { call: { name: "attempt_action",
-    arguments: { verb: "knock", targetId: "hive", parameters: { count } } } }, say("Iron raps on straw."));
+    arguments: { verb: "knock", targetId: "straw-hive", parameters: { count } } } }, say("Iron raps on straw."));
   const ready = await replay(bees, file(...path, both, knock(1), knock(2)));
-  assert.equal(ready.run.state.properties["hive.knockCount"], 3);
+  assert.equal(ready.run.state.properties["straw-hive.knockCount"], 3);
   assert.match(view(bees, ready.run).scene.objective, /tell the bees that Tam has died/i);
   const help = await evaluationSetup(bees, [["hint"]], ready.run.state);
   assert.match(help.history[0].reply, /what happened to Tam/i);
   assert.deepEqual(help.state, { ...ready.run.state, advice: [{ id: "news", level: "nudge" }] });
-  const end = await evaluationSetup(bees, [["Speak to them", { kind: "action", verb: "tell", target: "hive" }]], ready.run.state);
+  const end = await evaluationSetup(bees, [["Speak to them", { kind: "action", verb: "tell", target: "straw-hive" }]], ready.run.state);
   assert.ok(end.state.won);
   assert.match(end.history[0].reply, /Tam Wray has died.*They stayed/);
   assert.match(scene(bees, end.state).objective, /home to stay/i);
@@ -161,9 +161,9 @@ test("the final goal names the news and a failed second transfer keeps the bees 
 
 test("looking inside each hive follows the swarm through a mistaken placement and recovery", async () => {
   const { turns } = story("wrongHive");
-  for (const [length, occupied] of [[4, null], [12, "box"], [16, null], [17, "hive"]]) {
+  for (const [length, occupied] of [[4, null], [12, "painted-hive"], [16, null], [17, "straw-hive"]]) {
     const { run } = await replay(bees, file(...turns.slice(0, length)));
-    for (const target of ["hive", "box"]) {
+    for (const target of ["straw-hive", "painted-hive"]) {
       const result = await evaluationSetup(bees, [["Inspect", { kind: "action", verb: "examine", target }]], run.state);
       const reply = result.history[0].reply;
       if (target === occupied) {
@@ -210,8 +210,8 @@ test("the basket is a gathering tool, not a portable container", async () => {
   assert.deepEqual(scene(bees, run.state).inventory, ["Door key", "Bee smoker (lit)", "Swarm"]);
   const report = {};
   const turn = await play(bees, run.state, "Put the bees in the straw hive",
-    recordedMaster([call("house", "hive", "swarm"), say("They settle into the straw.")], { report }));
-  assert.equal(turn.state.positions.swarm.container, "hive");
+    recordedMaster([call("put", "straw-hive", "swarm"), say("They settle into the straw.")], { report }));
+  assert.equal(turn.state.positions.swarm.container, "straw-hive");
   assert.doesNotMatch(JSON.stringify(report.results[0].result.observations), /basket/i);
 });
 
@@ -220,10 +220,10 @@ test("the painted hive can have residents and the straw hive can fall silent", a
   const { run } = await replay(bees, file(...turns.slice(0, 12)));
   const report = {};
   await play(bees, run.state, "Examine the painted hive",
-    recordedMaster([call("examine", "box"), say("White paint.")], { report }));
+    recordedMaster([call("examine", "painted-hive"), say("White paint.")], { report }));
   assert.doesNotMatch(JSON.stringify(report.results), /nothing has ever lived/i);
   const quiet = await replay(bees, file(...turns.slice(0, 20)));
-  assert.equal(quiet.run.state.properties["hive.knockCount"], 3);
+  assert.equal(quiet.run.state.properties["straw-hive.knockCount"], 3);
   assert.doesNotMatch(scene(bees, quiet.run.state).description, /hums|humming/i);
   const drop = submit("Drop the key", { call: { name: "attempt_action", arguments: {
     verb: "drop", targetId: "key", dropMethod: "drop", destination: "here",
@@ -231,7 +231,7 @@ test("the painted hive can have residents and the straw hive can fall silent", a
   const noKey = await replay(bees, file(...turns.slice(0, 20), drop));
   const refusal = {};
   await play(bees, noKey.run.state, "Knock again",
-    recordedMaster([call("knock", "hive"), say("A faint rap.")], { report: refusal }));
+    recordedMaster([call("knock", "straw-hive"), say("A faint rap.")], { report: refusal }));
   assert.equal(refusal.results[0].result.outcome, "blocked");
   assert.doesNotMatch(JSON.stringify(refusal.results[0].result), /hum carries on/i);
 });
@@ -274,13 +274,13 @@ test("an invalid later call cannot silently become an evaluation's expected stat
 
 test("a clarification ends with an engine question and 2 uses the separate narration request", async () => {
   const turns = story("wrongHive").turns.slice(0, 11);
-  const options = [call("house", "hive", "swarm"), call("house-box", "box", "swarm")].map(r => r.call.arguments);
+  const options = [call("put", "straw-hive", "swarm"), call("put", "painted-hive", "swarm")].map(r => r.call.arguments);
   const question = submit("Put the bees in the hive", {
     call: { name: "game_control", arguments: { kind: "clarify", options } },
   });
   question.expect = { stop: "control", visible: ["1.", "2."] };
   const answer = submit("2", { narration: { outcome: "succeeded", line: "They settle in the painted box." } });
-  answer.expect = { state: { positions: { swarm: { kind: "inside", container: "box" } } }, visible: ["painted box"] };
+  answer.expect = { state: { positions: { swarm: { kind: "inside", container: "painted-hive" } } }, visible: ["painted box"] };
   for (const provider of ["openai", "gemini"]) {
     await replay(bees, { ...file(...turns, question, answer), provider });
     await assert.rejects(replay(bees, { ...file(...turns, question, submit("2", say("Done"))), provider }), /structured narration/);
@@ -328,7 +328,7 @@ test("two hive knocks outlast conversation history without giving away the thres
   const known = await check(bees);
   assert.equal(known.observedCount, 2);
   const more = structuredClone(bees);
-  more.objects.find(o => o.id === "hive").properties.knockCount.threshold = 7;
+  more.objects.find(o => o.id === "straw-hive").properties.knockCount.threshold = 7;
   assert.deepEqual(await check(more), known);
   const shared = structuredClone(bees);
   shared.interactions.push({ ...shared.interactions.find(i => i.verb === "knock"), verb: "tap", aliases: ["tap"] });
@@ -341,15 +341,15 @@ test("R4 preserves every ruling and only the latest scene in five-step narration
   updateConditions(padded.locations);
   const { run } = await replay(bees, file(...story("wrongHive").turns.slice(0, 7)));
   const replies = [call("smoke", "swarm"), call("take", "swarm"), call("unbolt", "gate"),
-    call("move", "west"), call("house", "hive", "swarm"), say("The bees go home into the straw.")];
+    call("move", "west"), call("put", "straw-hive", "swarm"), say("The bees go home into the straw.")];
   for (const provider of ["openai", "gemini"]) for (const locations of [bees.locations, padded.locations]) {
     const report = {};
     const result = await play({ ...bees, locations }, run.state,
       "Smoke the bees, shake them into the basket, unbolt the gate, carry them home through it and tip them into the old straw hive.",
       recordedMaster(replies, { report, provider }));
     assert.equal(report.sizes.length, 6);
-    assert.deepEqual(report.actions, ["smoke", "take", "unbolt", "move", "house"]);
-    assert.equal(result.state.positions.swarm.container, "hive");
+    assert.deepEqual(report.actions, ["smoke", "take", "unbolt", "move", "put"]);
+    assert.equal(result.state.positions.swarm.container, "straw-hive");
     assert.equal(report.requests.length, 6);
     assert.ok(report.sizes.every(size => size < 60000));
     assert.equal(result.reply, replies.at(-1).text);

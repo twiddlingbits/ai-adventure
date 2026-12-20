@@ -13,9 +13,9 @@ const pairs = {
   stored: [{ stored: 'stow' }, { notStored: 'stow' }],
   reachable: [{ reachable: 'gate' }, { notReachable: 'gate' }],
   known: [{ known: 'kite' }, { notKnown: 'kite' }],
-  complete: [{ 'gate.ringCount': { gte: 'threshold' } }, { 'gate.ringCount': { lt: 'threshold' } }],
+  complete: [{ 'gate.ringCount': { '>=': 'threshold' } }, { 'gate.ringCount': { '<': 'threshold' } }],
 } satisfies Record<string, [Condition, Condition]>;
-const partial: Condition[] = [{ 'gate.ringCount': { gt: 0 } }, { 'gate.ringCount': { lt: 'threshold' } }];
+const partial: Condition[] = [{ 'gate.ringCount': { '>': 0 } }, { 'gate.ringCount': { '<': 'threshold' } }];
 
 function draft(): Adventure {
   const story = structuredClone(starter) as Adventure;
@@ -26,18 +26,18 @@ function draft(): Adventure {
   });
   story.objects.find(({ id }) => id === 'gate')!.properties!.ringCount = { initial: 0, threshold: 2 };
   story.interactions.push({
-    verb: 'ring', targetId: 'gate', choiceText: 'ring the gate', gmActionMeaning: 'Ring a signal.',
-    blockers: [{ if: { 'gate.ringCount': { gte: 'threshold' } }, text: 'The signal is complete.' }],
+    verb: 'ring', targetId: 'gate', gmActionMeaning: 'Ring a signal.',
+    blockers: [{ if: { 'gate.ringCount': { '>=': 'threshold' } }, text: 'The signal is complete.' }],
     effect: { type: 'increment', property: 'ringCount' },
     onSuccess: [{ if: partial, text: 'One ring.' }, { text: 'Done.' }],
   }, {
-    verb: 'stow', targetId: 'box', choiceText: 'stow the kite', gmActionMeaning: 'Put the kite in the box.',
+    verb: 'stow', targetId: 'box', gmActionMeaning: 'Put the kite in the box.',
     onSuccess: 'Stowed.', effect: { type: 'store', item: 'kite', missing: 'Take the kite first.', rejected: 'Only the kite fits.' },
   }, {
-    verb: 'retrieve', targetId: 'box', choiceText: 'retrieve the kite', gmActionMeaning: 'Remove the kite.',
+    verb: 'retrieve', targetId: 'box', gmActionMeaning: 'Remove the kite.',
     onSuccess: 'Retrieved.', effect: { type: 'remove', item: 'kite' },
   }, {
-    verb: 'discard', targetId: 'gate', choiceText: 'discard the kite', gmActionMeaning: 'Throw the kite over the gate.',
+    verb: 'discard', targetId: 'gate', gmActionMeaning: 'Throw the kite over the gate.',
     onSuccess: 'The kite blows away.',
     effect: {
       type: 'store', item: 'kite', landing: { lost: true },
@@ -57,7 +57,7 @@ test('every named condition and its opposite follow the same recorded world fact
       ]),
       { text: '[partial:yes]', if: partial },
       { text: '[partial:no]', if: { 'gate.ringCount': 0 } },
-      { text: '[partial:no]', if: { 'gate.ringCount': { gte: 'threshold' } } },
+      { text: '[partial:no]', if: { 'gate.ringCount': { '>=': 'threshold' } } },
     ];
   }
   let state = initialState(story);
@@ -125,7 +125,7 @@ test('integer reads use the actual count, including an overshoot, and preserve o
   delete ring.blockers;
   ring.onSuccess = [
     { if: [{ 'gate.ringCount': { crosses: 'threshold' } }, { 'gate.ringCount': 4 }], text: 'Crossed at four.' },
-    { if: { 'gate.ringCount': { gte: 'threshold' } }, text: 'Still complete.' },
+    { if: { 'gate.ringCount': { '>=': 'threshold' } }, text: 'Still complete.' },
     { if: { 'gate.ringCount': 1 }, text: 'Only once.' },
     { text: 'The signal sounds.' },
   ];

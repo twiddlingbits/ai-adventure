@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "id": "mouse-matinee",
   "contentVersion": 2,
   "title": "The Mouse Matinee",
@@ -20,7 +20,7 @@
       "description":"A ladder leads up to the cue drum. A line of stitching across the curtain hem runs from a star to a moon. One long stitch, two short ones.",
       "properties":{"lift":{"initial":0,"max":2}},
       "onTurnStepEnd":[{
-        "if":[{"drum.phrases":2},{"stage.lift":{"lt":"max"}}],
+        "if":[{"drum.phrases":2},{"stage.lift":{"<":"max"}}],
         "effect":{"type":"increment","property":"lift","amount":1},
         "text":"The curtain climbs a paw's breadth."
       }],
@@ -32,7 +32,7 @@
       "routes":[
         {"id":"up","to":"loft","label":"Up to the loft","aliases":["up","u","loft"]},
         {"id":"east","to":"floor","label":"East onto the dance floor","aliases":["east","e","floor"],
-         "blockers":[{"if":{"stage.lift":{"lt":"max"}},"text":"The velvet bars your entrance."}]}
+         "blockers":[{"if":{"stage.lift":{"<":"max"}},"text":"The velvet bars your entrance."}]}
       ]
     },
     {
@@ -53,13 +53,13 @@
     "properties":{"phrases":{"initial":0,"max":2}}
   }],
   "interactions":[{
-    "verb":"play","choiceText":"play a rhythm","targetId":"drum","aliases":["play","beat","tap"],
+    "verb":"play","targetId":"drum","aliases":["play","beat","tap"],
     "gmActionMeaning":"Play a sequence of short and long beats on the cue drum.",
     "parameters":{"beats":{"type":"array","items":{"type":"string","enum":["short","long"]},"required":true}},
     "blockers":[
       {"if":{"drum.phrases":2},"text":"The drum is already turning."},
-      {"if":[{"drum.phrases":1},{"parameters.beats":{"ne":["short","short","long"]}}],"text":"The pawl holds halfway. The moon flashes at the far end of the hem diagram."},
-      {"if":[{"drum.phrases":0},{"parameters.beats":{"ne":["long","short","short"]}}],"text":"The pawl slips. A needle points to a sketch of the curtain stitches."}
+      {"if":[{"drum.phrases":1},{"parameters.beats":{"!=":["short","short","long"]}}],"text":"The pawl holds halfway. The moon flashes at the far end of the hem diagram."},
+      {"if":[{"drum.phrases":0},{"parameters.beats":{"!=":["long","short","short"]}}],"text":"The pawl slips. A needle points to a sketch of the curtain stitches."}
     ],
     "effect":{"type":"increment","property":"phrases","amount":1},
     "onSuccess":[

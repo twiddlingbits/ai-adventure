@@ -11,8 +11,8 @@ const knock = "knock three times with the door key on the straw hive.";
 const call = (verb, targetId, args = {}) => ({
   call: { name: "attempt_action", arguments: { verb, targetId, ...args } },
 });
-const misreadKnock = call("knock", "hive", { item: "key", parameters: { count: 3 } });
-const countedKnock = call("knock", "hive", { parameters: { count: 3 } });
+const misreadKnock = call("knock", "straw-hive", { item: "key", parameters: { count: 3 } });
+const countedKnock = call("knock", "straw-hive", { parameters: { count: 3 } });
 const accepted = { text: "Three raps sound on the stand. The hive falls silent." };
 
 function toolOutputs(request) {
@@ -75,8 +75,8 @@ for (const provider of ["openai", "gemini"]) {
     const opening = prompt(report.requests[0]);
     assert.ok(opening.includes(knock));
     assert.equal(prompt(report.requests[1]), opening);
-    assert.equal(run.state.properties["hive.knockCount"], 0);
-    assert.equal(result.state.properties["hive.knockCount"], 3);
+    assert.equal(run.state.properties["straw-hive.knockCount"], 0);
+    assert.equal(result.state.properties["straw-hive.knockCount"], 3);
     assert.deepEqual(report.actions, ["knock"]);
     assert.equal(report.results[0].result.outcome, "succeeded");
     assert.equal(report.requests.length, 3);
@@ -100,7 +100,7 @@ for (const provider of ["openai", "gemini"]) {
     assert.equal(report.diagnostics.length, 2);
     assert.equal(report.diagnostics[1].reason, "rule_refusal");
     assert.equal(report.diagnostics[1].recovery, "narrate");
-    assert.equal(result.state.properties["hive.knockCount"], 0);
+    assert.equal(result.state.properties["straw-hive.knockCount"], 0);
     assert.equal(result.reply, refusal.text);
   });
 
@@ -122,7 +122,7 @@ for (const provider of ["openai", "gemini"]) {
     const command = { action: "submit", runId: run.runId, revision: run.revision, requestId: "knock", text };
     const after = advance(bees, run, command, result);
     assert.equal(after.state.positions.key.kind, "held");
-    assert.equal(after.state.properties["hive.knockCount"], 3);
+    assert.equal(after.state.properties["straw-hive.knockCount"], 3);
     assert.equal(after.history.length, run.history.length + 1);
     assert.equal(view(bees, after).undoCount, view(bees, run).undoCount + 1);
     const undone = rewind(bees, after, { ...command, action: "undo", revision: after.revision, requestId: "undo" });

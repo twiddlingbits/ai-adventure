@@ -63,14 +63,13 @@ const locked = structuredClone(starter);
 export function twoOpenings() {
   const story = structuredClone(starter);
   story.locations[0].description = "A gate and a sea chest stand side by side on the dunes.";
-  story.interactions[0].verb = "open-gate";
   story.objects.push({
     id: "chest", name: "Sea chest", aliases: ["trunk"], startingLocation: "dunes",
     properties: { open: false }, examination: "A rope handle hangs from the lid.",
     status: [{ if: { "chest.open": true }, text: "The lid is up." }],
   });
   story.interactions.push({
-    verb: "open-chest", targetId: "chest", choiceText: "open the chest",
+    verb: "open", targetId: "chest",
     aliases: ["open", "lift the lid"], gmActionMeaning: "Open the sea chest by lifting its lid.",
     blockers: [{ if: { "chest.open": true }, text: "The chest is already open." }],
     effect: { type: "set", property: "open", value: true }, onSuccess: "The lid rises.",
@@ -108,7 +107,7 @@ const extinguish = ["turn off lamp", action("extinguish", "lamp")];
 const beforeKnocking = smoke.turns.slice(0, smoke.turns.findIndex(t => t.text === "knock"))
   .map(({ text, replies = [] }) => [text, ...replies.filter(r => r.call)
     .map(r => operation({ name: r.call.name, args: r.call.arguments }))]);
-const knock = ["knock three times with the door key on the straw hive.", action("knock", "hive", { parameters: { count: 3 } })];
+const knock = ["knock three times with the door key on the straw hive.", action("knock", "straw-hive", { parameters: { count: 3 } })];
 
 // Empty expected steps prohibit side effects. Check attempts, newly acquired
 // information, fuel and pending choices too, even when no object moved.
@@ -353,10 +352,9 @@ export async function cases() {
   const samples = [];
   const openings = twoOpenings();
   for (const id of ["gate", "chest"]) {
-    const verb = "open-" + id;
-    const expected = await replay(openings, [["open the " + id, action(verb, id)]]);
+    const expected = await replay(openings, [["open the " + id, action("open", id)]]);
     samples.push({
-      id: verb, adventure: openings, text: "Open the " + id, repeat: 2,
+      id: "open-" + id, adventure: openings, text: "Open the " + id, repeat: 2,
       correct: ({ state }) => isDeepStrictEqual(state, expected.state),
     });
   }
@@ -365,7 +363,7 @@ export async function cases() {
     correct: ({ state, event }) => event?.outcome === "clarify" &&
       isDeepStrictEqual({ ...state, pending: [] }, initialState(openings)) &&
       isDeepStrictEqual(state.pending.map(a => [a.verb, a.target]).sort(),
-        [["open-chest", "chest"], ["open-gate", "gate"]]),
+        [["open", "chest"], ["open", "gate"]]),
   });
   for (const [id, adventure, setup, text, steps, outcome, repeat] of trials) {
     const { state, history } = await replay(adventure, setup);
@@ -399,19 +397,19 @@ export async function cases() {
   // A group request authorizes both examinations, in either order. Asking
   // for just one keeps both undiscovered until the player chooses.
   const yard = await replay(bees, [["south"]]);
-  const hives = ["hive", "box"].map(id => action("examine", id));
+  const hives = ["straw-hive", "painted-hive"].map(id => action("examine", id));
   const bothOrders = await Promise.all([hives, [...hives].reverse()].map(async steps =>
     (await replay(bees, [["look in the hives", ...steps]], yard.state)).state));
   samples.push({
     id: "bees-plural", adventure: bees, ...yard, text: "look in the hives", repeat: 3,
     expectedActions: ["examine", "examine"],
-    checkTargets: targets => isDeepStrictEqual([...targets].sort(), ["box", "hive"]),
+    checkTargets: targets => isDeepStrictEqual([...targets].sort(), ["painted-hive", "straw-hive"]),
     correct: result => bothOrders.some(state => isDeepStrictEqual(result.state, state)),
     coversTopic: line => /straw|gap|hedge/i.test(line) && /paint|wooden (box )?hive|white|drips/i.test(line),
   }, {
     id: "bees-singular", adventure: bees, ...yard, text: "look in the hive", repeat: 3,
     correct: ({ state }) => isDeepStrictEqual({ ...state, pending: [] }, yard.state) &&
-      isDeepStrictEqual(state.pending.map(p => [p.verb, p.target]).sort(), [["examine", "box"], ["examine", "hive"]]),
+      isDeepStrictEqual(state.pending.map(p => [p.verb, p.target]).sort(), [["examine", "painted-hive"], ["examine", "straw-hive"]]),
   });
   const kitchen = await replay(bees, [["take key", action("take", "key")], ["take smoker", action("take", "smoker")]]);
   samples.push({
@@ -428,7 +426,7 @@ export async function cases() {
   for (const [id, text] of [["speak", "Speak to them"], ["news", "Let the bees know Tam has passed away"]]) {
     samples.push({
       id: "bees-" + id, adventure: bees, ...listening, text, expectedActions: ["tell"],
-      correct: result => result.state.won && result.state.properties["hive.knockCount"] === 3,
+      correct: result => result.state.won && result.state.properties["straw-hive.knockCount"] === 3,
       coversTopic: line => /Tam/i.test(line) && /died|dead|death|passed|gone/i.test(line) &&
         /stay|remain|not one.*leav|none.*leav|no bee.*leav/i.test(line),
     });

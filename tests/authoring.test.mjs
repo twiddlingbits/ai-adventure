@@ -41,11 +41,12 @@ test("the published reference command separates tram rules from nearby clues", (
 
 test("the reference compound case and both visits check arrival without the kite", async () => {
   const story = JSON.parse(readFileSync(starter, "utf8"));
-  const compound = snippets("authoring/FORMAT.md").find(clip => clip.turns);
+  const compounds = snippets("authoring/FORMAT.md").filter(clip => clip.turns);
+  assert.equal(compounds.length, 2);
   const visit = name => JSON.parse(readFileSync("authoring/templates/" + name + ".case.json", "utf8"));
   const wrong = structuredClone(story);
   wrong.locations[0].routes[0].to = "dunes";
-  for (const sample of [compound, visit("visit"), visit("return")]) {
+  for (const sample of [...compounds, visit("visit"), visit("return")]) {
     await replay(story, sample);
     await assert.rejects(replay(wrong, sample), /expect.state.location.*garden.*dunes/);
   }
@@ -231,7 +232,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
         const entry = opening.briefing.storyActions.find(a => a.verb === "insert");
         assert.deepEqual(entry, move.briefing.storyActions.find(a => a.verb === "insert"));
         const payment = story.interactions.find(a => a.verb === "insert");
-        assert.equal(entry.label, payment.choiceText);
+        assert.equal("label" in entry, false);
         assert.equal(entry.meaning, payment.gmActionMeaning);
         assert.deepEqual(call.arguments, { verb: entry.verb, targetId: entry.targetId, [entry.argument]: "token" });
       }
@@ -261,7 +262,8 @@ test("the independent cinema draft supports a direct win, a wrong code, a retry 
   assert.match(recovery, /already unlocked/);
   const rewind = run("rewind");
   assert.match(rewind, /"won": false/);
-  assert.match(rewind, /"action":"start","outcome":"blocked"/);
+  const turns = rewind.split("\n").filter(line => line.startsWith('{"step":')).map(line => JSON.parse(line));
+  assert.ok(turns.some(({ action, outcome }) => action === "start" && outcome === "blocked"));
   const book = JSON.parse(readFileSync(root + "adventure.json", "utf8"));
   assert.deepEqual(snippets("authoring/FORMAT.md").find(s => s.verb === "unlock"), book.interactions[0]);
 });

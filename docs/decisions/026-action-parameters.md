@@ -1,5 +1,7 @@
 # 026 · Action parameters
 
+[Decision 033](033-shared-verbs.md) changes comparison spelling and selects the parameter schema by verb and target.
+
 Accepted for Step 3E.11. Format 14 supersedes the specialized answer, beats and count arguments and extends [024](024-integer-properties.md) and [025](025-automatic-properties.md).
 
 ## Why

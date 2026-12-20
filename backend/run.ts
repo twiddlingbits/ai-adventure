@@ -207,7 +207,7 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
   // choices. Only an answer to that action belongs to the original undo.
   const answering =
     !result.event ||
-    (state.pending.length ? result.event.answeredChoice === true : result.event.action === run.awaiting);
+    (state.pending.length ? result.event.answeredChoice === true : (result.event.interaction ?? result.event.action) === run.awaiting);
   const current = capture(run);
   const before = (answering && run.clarification) || current;
   const { state: prior, history: entries, offset: priorOffset } = before;

@@ -20,7 +20,7 @@ test("the remote refusal exposes no local obstacle and permits no effect", () =>
   const action = view.actions.find(i => i.verb === "insert");
   assert.equal(action.available, false);
   assert.equal(action.targetId, undefined);
-  assert.equal(action.label, insert.verb);
+  assert.equal("label" in action, false);
   assert.equal(view.freeRefusals.insert, remote.text);
   assert.ok(!JSON.stringify(view).includes(local.text));
   const refusal = attempt(a, s, "insert");
@@ -78,7 +78,7 @@ test("a closed chest, an open chest and sealed glass have distinct reach and vis
   const a = structuredClone(shed);
   const chest = a.objects.find(o => o.id === "chest");
   a.interactions.push({
-    verb: "polish", targetId: "ruby", choiceText: "Polish the jewel", gmActionMeaning: "Polish the jewel.",
+    verb: "polish", targetId: "ruby", gmActionMeaning: "Polish the jewel.",
     blockers: [{ if: { notReachable: "ruby" }, text: "The ruby is behind glass." }],
     effect: { type: "discover", text: "A gleam." },
   });

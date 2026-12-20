@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -18,7 +18,7 @@
       "text": "Call and board the last tram",
       "when": [
         {
-          "if": {"bell.ringCount": {"gte": "threshold"}},
+          "if": {"bell.ringCount": {">=": "threshold"}},
           "text": "Board the tram"
         }
       ],
@@ -29,7 +29,7 @@
     {
       "id": "arrival",
       "topic": "signal",
-      "if": {"bell.ringCount": {"gte": "threshold"}},
+      "if": {"bell.ringCount": {">=": "threshold"}},
       "nudge": "Your ride has arrived.",
       "clue": "The tram doors are open at the platform.",
       "solution": "Go to the platform if needed and board the tram."
@@ -39,8 +39,8 @@
       "topic": "signal",
       "location": "platform",
       "if": [
-        {"bell.ringCount": {"gt": 0}},
-        {"bell.ringCount": {"lt": "threshold"}},
+        {"bell.ringCount": {">": 0}},
+        {"bell.ringCount": {"<": "threshold"}},
         {
           "known": "box"
         }
@@ -120,11 +120,11 @@
       "description": "You're alone in the waiting room of a mountain tram station.",
       "details": [
         {
-          "if": {"bell.ringCount": {"lt": "threshold"}},
+          "if": {"bell.ringCount": {"<": "threshold"}},
           "text": "Outside, the last tram sits across a ravine."
         },
         {
-          "if": {"bell.ringCount": {"gte": "threshold"}},
+          "if": {"bell.ringCount": {">=": "threshold"}},
           "text": "Outside, the last tram waits at the platform."
         },
         {
@@ -159,11 +159,11 @@
       "description": "The platform hangs over a steep ravine.",
       "details": [
         {
-          "if": {"bell.ringCount": {"lt": "threshold"}},
+          "if": {"bell.ringCount": {"<": "threshold"}},
           "text": "The last tram sits across the gorge."
         },
         {
-          "if": {"bell.ringCount": {"gte": "threshold"}},
+          "if": {"bell.ringCount": {">=": "threshold"}},
           "text": "The last tram waits at the platform with its doors open."
         },
         {
@@ -175,7 +175,7 @@
               "box.paid": true
             },
             {
-              "bell.ringCount": {"lt": "threshold"}
+              "bell.ringCount": {"<": "threshold"}
             }
           ],
           "text": "The signal box has accepted the fare and the bell is ready."
@@ -303,8 +303,8 @@
       "examination": "A bell hangs beside the signal box. Its brass handle is worn smooth.",
       "cue": {
         "if": [
-          {"bell.ringCount": {"gt": 0}},
-          {"bell.ringCount": {"lt": "threshold"}},
+          {"bell.ringCount": {">": 0}},
+          {"bell.ringCount": {"<": "threshold"}},
           {
             "notKnown": "box"
           }
@@ -325,11 +325,11 @@
       "examination": "The last tram hangs from a single cable.",
       "status": [
         {
-          "if": {"bell.ringCount": {"gte": "threshold"}},
+          "if": {"bell.ringCount": {">=": "threshold"}},
           "text": "The tram is at the platform, its doors open."
         },
         {
-          "if": {"bell.ringCount": {"lt": "threshold"}},
+          "if": {"bell.ringCount": {"<": "threshold"}},
           "text": "The tram is stationary on the far side of the gorge."
         }
       ]
@@ -338,7 +338,6 @@
   "interactions": [
     {
       "verb": "insert",
-      "choiceText": "pay",
       "targetId": "box",
       "aliases": [
         "pay",
@@ -371,7 +370,6 @@
     },
     {
       "verb": "ring",
-      "choiceText": "ring the bell",
       "targetId": "bell",
       "aliases": [
         "ring",
@@ -397,13 +395,12 @@
       "effect": {"type": "increment", "property": "ringCount"},
       "onSuccess": [
         {"if": {"bell.ringCount": {"crosses": "threshold"}}, "text": "The bell rings. The tram glides up to the platform and opens its doors."},
-        {"if": {"bell.ringCount": {"gte": "threshold"}}, "text": "The bell rings. The tram stays at the platform. Its doors stay open."},
+        {"if": {"bell.ringCount": {">=": "threshold"}}, "text": "The bell rings. The tram stays at the platform. Its doors stay open."},
         {"text": "The bell rings. Across the gorge, the tram hasn't moved."}
       ]
     },
     {
       "verb": "board",
-      "choiceText": "board the tram",
       "targetId": "tram",
       "aliases": [
         "board",
@@ -424,7 +421,7 @@
           "text": "There is nothing you can board here."
         },
         {
-          "if": {"bell.ringCount": {"lt": "threshold"}},
+          "if": {"bell.ringCount": {"<": "threshold"}},
           "text": "The tram is still across the ravine."
         }
       ]

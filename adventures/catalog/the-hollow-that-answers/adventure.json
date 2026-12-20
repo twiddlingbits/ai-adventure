@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -817,7 +817,6 @@
   "interactions": [
     {
       "verb": "light",
-      "choiceText": "light the lamp",
       "targetId": "lamp",
       "aliases": [
         "light",
@@ -851,7 +850,6 @@
     },
     {
       "verb": "extinguish",
-      "choiceText": "put out the lamp",
       "targetId": "lamp",
       "aliases": [
         "extinguish",
@@ -878,7 +876,6 @@
     },
     {
       "verb": "backlight",
-      "choiceText": "hold the page to the light",
       "targetId": "notebook",
       "aliases": [
         "hold",
@@ -907,7 +904,6 @@
     },
     {
       "verb": "call",
-      "choiceText": "call out",
       "targetId": "drip",
       "aliases": [
         "shout",
@@ -928,7 +924,6 @@
     },
     {
       "verb": "perform",
-      "choiceText": "sound a rhythm",
       "targetId": "slab",
       "aliases": [
         "tap",
@@ -968,7 +963,7 @@
           "text": "The claws are already open."
         },
         {
-          "if": {"parameters.beats":{"ne":["short","short","long"]}},
+          "if": {"parameters.beats":{"!=":["short","short","long"]}},
           "text": "The slab gives a hollow thud. A faint reply drifts in from the ledge."
         }
       ],
@@ -980,7 +975,6 @@
     },
     {
       "verb": "pull",
-      "choiceText": "pull the release",
       "targetId": "lever",
       "aliases": [
         "pull",
@@ -1007,7 +1001,6 @@
     },
     {
       "verb": "refill",
-      "choiceText": "fill the lamp from the drum",
       "targetId": "reservoir",
       "aliases": [
         "refill",
@@ -1031,7 +1024,7 @@
         {
           "if": {
             "lamp.fuel": {
-              "eq": "max"
+              "==": "max"
             }
           },
           "text": "The brass lamp is already full."
@@ -1049,7 +1042,6 @@
     },
     {
       "verb": "pour",
-      "choiceText": "refill from the flask",
       "targetId": "flask",
       "aliases": [
         "refill",
@@ -1090,7 +1082,7 @@
         {
           "if": {
             "lamp.fuel": {
-              "eq": "max"
+              "==": "max"
             }
           },
           "text": "The brass lamp is already full."
@@ -1112,7 +1104,6 @@
     },
     {
       "verb": "toss",
-      "choiceText": "toss a pebble toward the pool",
       "targetId": "pool-mouth",
       "aliases": [
         "throw pebble at pool",
@@ -1140,7 +1131,6 @@
     },
     {
       "verb": "whistle",
-      "choiceText": "whistle toward the pool",
       "targetId": "pool-mouth",
       "aliases": [
         "whistle toward the pool",
@@ -1165,7 +1155,6 @@
     },
     {
       "verb": "wrap",
-      "choiceText": "muffle the cricket",
       "targetId": "cricket",
       "aliases": [
         "wrap",
@@ -1197,7 +1186,6 @@
     },
     {
       "verb": "sign",
-      "choiceText": "sign the expedition register",
       "targetId": "register",
       "aliases": [
         "sign register",

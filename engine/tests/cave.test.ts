@@ -269,9 +269,17 @@ test('only a performed sequence frees the stone and a first guess works without 
   const ritual = alternate.interactions.find((i) => i.verb === 'perform')!;
   const wrongRhythm = ritual.blockers!.find(rule =>
     conditionList(rule.if).some(condition => Object.hasOwn(condition, 'parameters.beats')))!;
-  wrongRhythm.if = { 'parameters.beats': { ne: ['long', 'short'] } };
-  assert.equal((await run([fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } }))], alternate, s)).properties['slab.open'], false);
-  assert.equal((await run([fixtureTurn('tap long short', op("perform", "slab", { parameters: { beats: ['long', 'short'] } }))], alternate, s)).properties['slab.open'], true);
+  wrongRhythm.if = { 'parameters.beats': { '!=': ['long', 'short'] } };
+  const opens = async (beats: string[]) => {
+    const turn = fixtureTurn('tap ' + beats.join(' '), op('perform', 'slab', { parameters: { beats } }));
+    return (await run([turn], alternate, s)).properties['slab.open'];
+  };
+  assert.equal(await opens(['short', 'short', 'long']), false);
+  assert.equal(await opens(['short', 'long']), false);
+  assert.equal(await opens(['long', 'short']), true);
+  wrongRhythm.if = { 'parameters.beats': ['long', 'short'] };
+  assert.equal(await opens(['long', 'short']), false);
+  assert.equal(await opens(['short', 'long']), true);
 });
 
 test('a partial local match cannot replace the interpreter’s ordered performance', async () => {
@@ -470,7 +478,7 @@ test('the loader identifies invalid light dependencies, route conditions, parame
       const ritual = a.interactions[4];
       const wrongRhythm = ritual.blockers!.find(rule =>
         conditionList(rule.if).some(condition => Object.hasOwn(condition, 'parameters.beats')))!;
-      Object.assign(wrongRhythm, { if: { 'parameters.beats': { ne: ['short', 2] } } });
+      Object.assign(wrongRhythm, { if: { 'parameters.beats': { '!=': ['short', 2] } } });
     }, /perform\.blockers.*parameters\.beats/],
     [(a) => Object.assign(a.interactions[4], { targetId: 'chalk' }), /perform\.effects\[0\]\.property:.*objects\.chalk\.properties/],
     [(a) => Object.assign(a.objectives[1], { revealIf: { at: 'outside' } }), /objectives.*revealIf/],

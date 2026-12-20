@@ -95,7 +95,7 @@ test('an enclosed item uses the container listing and disappears from public fac
   kite.inside = 'gate';
   gate.container = { reveal: 'open', access: 'open' };
   story.interactions.push({
-    verb: 'discard', targetId: 'gate', choiceText: 'discard the kite', gmActionMeaning: 'Throw the kite away.',
+    verb: 'discard', targetId: 'gate', gmActionMeaning: 'Throw the kite away.',
     onSuccess: 'The kite blows away.',
     effect: {
       type: 'store', item: 'kite', landing: { lost: true },

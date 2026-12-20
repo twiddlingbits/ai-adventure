@@ -413,6 +413,25 @@ test("a story can change covers without changing the game or accepting external 
   }
 });
 
+test("format 21 retries and bookmarks cannot resume a format 22 adventure", async () => {
+  const story = structuredClone(starter);
+  const store = memoryStore();
+  let key;
+  const a = client({ adventures: [story], store: { ...store, update: (id, fn) => store.update(key = id, fn) } });
+  await a.start(story.id);
+  const retry = a.order("look around", look);
+  await a.send(retry);
+  await a.send({ ...a.request("", "save"), saveName: "Original" });
+  const restore = { ...a.request("", "restore"), saveName: "Original" };
+  await store.update(key, guest => {
+    guest.runs[0].definition = JSON.stringify([story.id, 21, story.contentVersion]);
+    return { value: guest };
+  });
+  await a.send(retry, 410);
+  await a.send(restore, 410);
+  assert.equal((await a.start(story.id)).revision, 0);
+});
+
 test("guest isolation, per-story versions, rolling expiry and no hidden catalog content", async () => {
   let time = 1;
   const now = () => time;
@@ -779,7 +798,7 @@ test("advice during a clarification preserves the choice and does not leak acros
   await a.move("get token", take);
   await a.move("east");
   const original = await a.move("pay or board", choice);
-  assert.match(original.transcript.at(-1).reply, /1\. pay/);
+  assert.match(original.transcript.at(-1).reply, /1\. Signal box.*2\. Last tram/);
   for (const command of ["hint", "hint", "hint cancel", "journal"]) await a.move(command);
   const paid = await a.move("first");
   assert.deepEqual(paid.scene.inventory, []);
@@ -876,7 +895,7 @@ test("a choice during a move keeps the original undo through answering or cancel
     await a.move("east");
     const before = await a.move("drop token", drop);
     const asked = await a.move("take token and use it", take, choice);
-    assert.match(asked.transcript.at(-1).reply, /1\. pay/);
+    assert.match(asked.transcript.at(-1).reply, /1\. Signal box.*2\. Last tram/);
     assert.deepEqual(asked.scene.inventory, ["Brass token"]);
     assert.deepEqual(await a.start(tram), asked);
     await a.move("journal");

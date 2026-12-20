@@ -210,7 +210,6 @@
               "put",
               "slip"
             ],
-            "label": "pay",
             "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
             "targetId": "box",
             "argument": "item"

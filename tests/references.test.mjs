@@ -12,7 +12,7 @@ const lookup = (story, id) => references(story, id).matches[0];
 
 test("a location detail can refer to a fixture independently of its condition", () => {
   const tram = read(tramFile);
-  const index = tram.locations[1].details.push({ about: "box", if: [{ "bell.ringCount": {gte: 2} }], text: "The dial stops." }) - 1;
+  const index = tram.locations[1].details.push({ about: "box", if: [{ "bell.ringCount": {">=": 2} }], text: "The dial stops." }) - 1;
   const path = "locations[1].details[" + index + "]";
   assert.ok(lookup(tram, "box").references.includes(path + ".about"));
   assert.ok(lookup(tram, "bell.ringCount").references.includes(path + ".if[0][\"bell.ringCount\"]"));
@@ -86,17 +86,17 @@ test("the same swarm leads to both hive transfers, distinct conditions and the r
     ["interactions[4].effect.item", "interactions[5].effect.item", "interactions[6].effect.item"]);
   for (const path of ["objects[4]", "objects[5]", "interactions[7]", "interactions[8]", "hints[2]"])
     assert.ok(swarm.review.includes(path), path);
-  assert.deepEqual(lookup(bees, "house").references, [
-    "objects[4].status[0].if.stored", "objects[9].status[1].if[2].notStored",
-    "interactions[7].blockers[0].if.notStored", "interactions[8].blockers[1].if.notStored",
-    "hints[1].if[0].stored", "hints[2].if.stored",
-    "locations[1].details[0].if.stored", "locations[1].details[2].if[0].notStored",
-    "objectives[0].when[0].if[0].stored", "objectives[0].when[1].if.anyOf[0].stored",
+  assert.deepEqual(lookup(bees, "straw-hive").references.filter(path => /\.(inside|notInside)$/.test(path)), [
+    "objects[4].status[0].if.inside", "objects[9].status[1].if[2].notInside",
+    "interactions[7].blockers[0].if.notInside", "interactions[8].blockers[1].if.notInside",
+    "hints[1].if[0].inside", "hints[2].if.inside",
+    "locations[1].details[0].if.inside", "locations[1].details[2].if[0].notInside",
+    "objectives[0].when[0].if[0].inside", "objectives[0].when[1].if.anyOf[0].inside",
   ]);
-  assert.deepEqual(lookup(bees, "house-box").references, [
-    "objects[5].status[0].if.stored", "objects[9].status[1].if[3].notStored",
-    "interactions[6].blockers[0].if.notStored", "locations[1].details[1].if.stored",
-    "locations[1].details[2].if[1].notStored", "objectives[0].when[1].if.anyOf[1].stored",
+  assert.deepEqual(lookup(bees, "painted-hive").references.filter(path => /\.(inside|notInside)$/.test(path)), [
+    "objects[5].status[0].if.inside", "objects[9].status[1].if[3].notInside",
+    "interactions[6].blockers[0].if.notInside", "locations[1].details[1].if.inside",
+    "locations[1].details[2].if[1].notInside", "objectives[0].when[1].if.anyOf[1].inside",
   ]);
 });
 
@@ -162,9 +162,9 @@ test("integer declarations named if are data, and shared writers link to the sam
   const story = read(tramFile);
   const bell = story.objects.find(o => o.id === "bell");
   bell.properties.if = { initial: 0, threshold: 4 };
-  const index = story.locations[0].details.push({ if: { "bell.if": { gte: "threshold" } }, text: "Four." }) - 1;
+  const index = story.locations[0].details.push({ if: { "bell.if": { ">=": "threshold" } }, text: "Four." }) - 1;
   const remote = story.interactions.push({
-    verb: "repeat", targetId: "box", choiceText: "use the repeater", gmActionMeaning: "Repeat the signal.",
+    verb: "repeat", targetId: "box", gmActionMeaning: "Repeat the signal.",
     effect: { type: "increment", property: "bell.ringCount" }, onSuccess: "The signal repeats."
   }) - 1;
   assert.deepEqual(lookup(story, "bell.if").references, ['locations[0].details[' + index + '].if["bell.if"]']);

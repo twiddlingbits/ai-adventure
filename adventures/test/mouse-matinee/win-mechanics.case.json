@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "turns": [
+    {"steps":[{"verb":"move","targetId":"up"}],"expect":{"state":{"location":"loft","properties":{"stage.lift":0}}}},
+    {"steps":[{"verb":"play","targetId":"drum","parameters":{"beats":["short","short","long"]}}],"expect":{"outcome":"blocked","state":{"location":"loft","properties":{"drum.phrases":0,"stage.lift":0}},"stop":"blocked"}},
+    {"steps":[{"verb":"play","targetId":"drum","parameters":{"beats":["long","short","short"]}}],"expect":{"outcome":"succeeded","state":{"location":"loft","properties":{"drum.phrases":1,"stage.lift":0}}}},
+    {"steps":[{"verb":"play","targetId":"drum","parameters":{"beats":["long","short","short"]}}],"expect":{"outcome":"blocked","state":{"properties":{"drum.phrases":1,"stage.lift":0}},"stop":"blocked"}},
+    {"steps":[{"verb":"play","targetId":"drum","parameters":{"beats":["short","short","long"]}}],"expect":{"outcome":"succeeded","state":{"location":"loft","properties":{"drum.phrases":2,"stage.lift":1}}}},
+    {"steps":[{"verb":"move","targetId":"down"}],"expect":{"visible":["The curtain hangs overhead."],"state":{"location":"stage","properties":{"stage.lift":2},"won":false}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"floor","won":true},"outcome":"succeeded","stop":"finished"}}
+  ]
+}

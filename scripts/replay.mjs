@@ -1,8 +1,9 @@
 // Disposable author checks. Nothing here loads credentials or creates a provider transport.
 import { isDeepStrictEqual } from "node:util";
-import { callable, requestCharacterLimit } from "../backend/ai/callable.ts";
+import { callable, operation, requestCharacterLimit } from "../backend/ai/callable.ts";
 import { defaultModel } from "../backend/ai/openai.ts";
 import { advance, fresh, restart, rewind, save } from "../backend/run.ts";
+import { validateProposal } from "../engine/gm/contract.ts";
 import { play, scene } from "../engine/index.ts";
 
 export { requestCharacterLimit };
@@ -98,9 +99,57 @@ export function recordedMaster(replies, {
   };
 }
 
+const stopReasons = ["blocked", "interrupted", "limit", "finished", "loss", "control"];
+
+async function mechanicsTurn(story, state, steps, text, expect, report) {
+  if (!Array.isArray(steps) || !steps.length) throw Error("Expected a nonempty steps array");
+  if (Object.hasOwn(expect, "stop") && !stopReasons.includes(expect.stop))
+    throw Error("expect.stop must be an exact stop reason");
+
+  // Validate the whole entry, even if an expected stop means some steps won't run.
+  // Actual offering, reach and player evidence are checked at each ruling.
+  const proposals = steps.map((step, index) => {
+    const where = "Mechanics step " + (index + 1);
+    fields(step, ["verb", "targetId", "item", "parameters", "dropMethod", "destination", "description"], where);
+    try {
+      return validateProposal(story, operation({ name: "attempt_action", args: step }));
+    } catch (error) {
+      throw Error(where + ": " + error.message, { cause: error });
+    }
+  });
+
+  let failure;
+  const result = await play(story, state, text, {
+    converse: async (_, perform) => {
+      for (const proposal of proposals) {
+        let evidence;
+        try {
+          evidence = perform(proposal);
+        } catch (error) {
+          failure = Error("Mechanics step " + (report.results.length + 1) + ": " + error.message, { cause: error });
+          throw failure;
+        }
+        report.actions.push(proposal.verb);
+        report.results.push(evidence);
+        if (evidence.stop) break;
+      }
+      return "";
+    },
+  });
+  // The production loop keeps earlier effects when a later call throws.
+  if (failure) throw failure;
+  // A local shortcut can return a result without invoking this Game Master.
+  const executed = report.results.length;
+  if (!executed) throw Error("Player text matched a shortcut or control. Omit it or supply the full wording for the steps.");
+  const stop = report.results.at(-1).stop;
+  if (executed < steps.length && (!stop || stop !== expect.stop))
+    throw Error("Unused mechanics step " + (executed + 1) + " after stop " + stop + ". Check steps or set expect.stop.");
+  return result;
+}
+
 function compare(expected, actual, path) {
   if (expected && typeof expected === "object" && !Array.isArray(expected)) {
-    if (!actual || typeof actual !== "object") throw Error(path + " missing");
+    if (!actual || typeof actual !== "object" || Array.isArray(actual)) throw Error(path + ": expected an object");
     for (const [key, child] of Object.entries(expected)) {
       if (!Object.hasOwn(actual, key)) throw Error(path + "." + key + " missing");
       compare(child, actual[key], path + "." + key);
@@ -157,6 +206,7 @@ export function recent(run) {
 
 export async function replay(story, file, { before, after, onRequests, rehearse = false } = {}) {
   fields(file, ["version", "revision", "provider", "turns"], "case");
+  if (file.provider !== undefined && !["openai", "gemini"].includes(file.provider)) throw Error("Unknown case provider");
   if (file.version !== 1 || !Array.isArray(file.turns) || file.turns.length > 200)
     throw Error("Expected case version 1 and an array of up to 200 turns");
   if (!Number.isSafeInteger(file.revision ?? 0) || (file.revision ?? 0) < 0) throw Error("Invalid case revision");
@@ -166,17 +216,31 @@ export async function replay(story, file, { before, after, onRequests, rehearse 
     const report = {};
     before?.(run, turn?.text, step);
     try {
-      fields(turn, ["text", "replies", "expect", "control", "slot"], "turn");
+      fields(turn, ["text", "replies", "steps", "expect", "control", "slot"], "turn");
+      const mechanics = Object.hasOwn(turn, "steps");
       const { text, control, slot, replies = [], expect = {} } = turn;
+      if (mechanics && ["replies", "control", "slot"].some(key => Object.hasOwn(turn, key)))
+        throw Error("Supply steps on their own turn without replies or recovery controls");
       if (control !== undefined && !["undo", "restart", "save", "restore"].includes(control))
         throw Error("Unknown control");
-      if (control ? text !== undefined : typeof text !== "string" || !text.trim() || text.length > 1000)
+      if (!(mechanics && text === undefined) &&
+          (control ? text !== undefined : typeof text !== "string" || !text.trim() || text.length > 1000))
         throw Error("Supply player text or one recovery control");
       if ((control === "save" || slot !== undefined) &&
           (!["save", "restore"].includes(control) || typeof slot !== "string" || !slot.trim()))
         throw Error("Use a named slot for save or restore");
-      const command = { action: control ?? "submit", text, saveName: slot, revision: run.revision,
+      const command = { action: control ?? "submit", text: mechanics ? text ?? "" : text, saveName: slot, revision: run.revision,
         runId: run.runId, requestId: "test-" + step };
+      if (mechanics) {
+        fields(expect, ["outcome", "stop", "state", "actions", "visible", "absent"], "expect");
+        if (run.state.lost || run.state.won) throw Error("Game ended before this turn");
+        Object.assign(report, { mechanics: true, requests: [], results: [], diagnostics: [], actions: [] });
+        const result = await mechanicsTurn(story, run.state, turn.steps, command.text, expect, report);
+        run = advance(story, run, command, result);
+        verify(expect, run, result, report);
+        after?.({ step, turn, result, report, run });
+        continue;
+      }
       const gm = recordedMaster(replies, { history: recent(run), playerName: run.playerName, provider: file.provider, report });
       let result;
       if (control) {

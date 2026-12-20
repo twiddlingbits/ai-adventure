@@ -26,6 +26,8 @@ Replay the two Mouse Matinee routes with compact cases and compare turn state an
 
 Count blocked but public targets as candidates. For shared verbs omit remote variants and never use a verb-only remote shortcut. Recheck the exact public pair even if the old target and another use of that verb remain visible. A stale or invalid pair spends no step. A real refusal spends one. Clarification spends none. Inferring which rule might apply never substitutes for explicit consent where a penalty, movement or transfer requires it. Pending alternatives must identify their target unambiguously and cannot rebind on later turns. Test two variants with different parameter bounds, reversed order and concealed options.
 
+Only authored interactions count when qualifying a reference. Check that a generated chest opening cannot trigger a gate ending or a hint. Verify format 21 retry and restore rejection. Test compact case completion outside the play loop, including shortcut interception and malformed later steps.
+
 ## D. Verification
 
 Run targeted tests, all built-in playthroughs, the three Bees recordings, both Mouse Matinee paths, provider substitutes, reference reports, author examples, `npm run check`, `npm run docs:build` and `npm test`. Independently review the implementation, guides and evidence. Document changes to player wording, decisions and remaining limits in results. Keep calibration of live storytelling, unrelated audit findings and Adaptive for later.

@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 21 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 22 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":21, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":22, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `gmVoice` | Required text | The Game Master uses it throughout play. | `"gmVoice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -267,8 +267,7 @@ A valve on the bridge can seal the leak with a qualified property name. Its acti
 
 ```json
 {
-  "verb":"seal","targetId":"valve","choiceText":"close the valve",
-  "aliases":["seal","close"],
+  "verb":"seal","targetId":"valve","aliases":["seal","close"],
   "gmActionMeaning":"Seal the cabin from the bridge.",
   "effect":{"type":"set","property":"cabin.leaking","value":false},
   "onSuccess":"You close the valve."
@@ -298,7 +297,7 @@ An optional top-level `player` record can have `description`, typed `properties`
   "player": {
     "description": "A traveler on the way to the fair.",
     "properties": {"strength": 1},
-    "status": [{"if":{"player.strength":{"gte":2}},"text":"You feel strong enough to lift a boulder."}]
+    "status": [{"if":{"player.strength":{">=":2}},"text":"You feel strong enough to lift a boulder."}]
   }
 }
 ```
@@ -335,7 +334,7 @@ A discovery entry needs `text`. Optional `verbatim` defaults to false, so the Ga
 
 ## Conditions, details and refusals
 
-Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object or location property by joining its owner ID and property name with a dot. Use `player` as the owner for a player property, such as `{"player.strength":{"gte":2}}`. Compare Booleans with `true` or `false` and integers with a number or an operator.
+Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object or location property by joining its owner ID and property name with a dot. Use `player` as the owner for a player property, such as `{"player.strength":{">=":2}}`. Compare Booleans with `true` or `false` and integers with a number or an operator.
 
 | Positive and negative tests | Meaning | Examples |
 | --- | --- | --- |
@@ -348,10 +347,10 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
 | `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction verb with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
-| Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"eq":1}}` |
+| Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"==":1}}` |
 | Exact change | Use `becomes` in [automatic changes](#light-and-automatic-changes) or the writing action’s `onSuccess` to check that a Boolean or number changed to this value during one step. | `{"gate.open":{"becomes":true}}` |
-| Integer comparisons | One of `gt`, `gte`, `lt` or `lte` compares the current value to a nonnegative safe integer, its declared `"threshold"`, or its declared `"max"`. | `{"bell.ringCount":{"gte":"threshold"}}` |
-| `anyOf` | At least one of two or more single tests holds. | `{"anyOf":[{"stored":"house"},{"stored":"house-box"}]}` |
+| Integer comparisons | One of `>`, `>=`, `<` or `<=` compares the current value to a nonnegative safe integer, its declared `"threshold"`, or its declared `"max"`. | `{"bell.ringCount":{">=":"threshold"}}` |
+| `anyOf` | At least one of two or more single tests holds. | `{"anyOf":[{"item":"swarm","inside":"straw-hive"},{"item":"swarm","inside":"painted-hive"}]}` |
 
 A list requires **all** its entries. Inside `anyOf`, **one** match is enough. This example shows a route only when you are in the courtyard and either have the key or find the gate broken.
 
@@ -359,9 +358,9 @@ A list requires **all** its entries. Inside `anyOf`, **one** match is enough. Th
 {"visibleIf":[{"at":"courtyard"},{"anyOf":[{"carrying":"key"},{"gate.broken":true}]}]}
 ```
 
-Use `anyOf` when either condition should give exactly the same result. In *Telling the Bees*, `{"anyOf":[{"stored":"house"},{"stored":"house-box"}]}` can show the same objective for either occupied hive. Each alternative is a single test and nested groups are not allowed. Context restrictions still apply to every alternative. For example, light conditions cannot hide a reach check inside `anyOf`. Every `onPropertyChange` rule still needs a transition on every possible matching path.
+Use `anyOf` when either condition should give exactly the same result. In *Telling the Bees*, `{"anyOf":[{"item":"swarm","inside":"straw-hive"},{"item":"swarm","inside":"painted-hive"}]}` can show the same objective for either occupied hive. Each alternative is a single test and nested groups are not allowed. Context restrictions still apply to every alternative. For example, light conditions cannot hide a reach check inside `anyOf`. Every `onPropertyChange` rule still needs a transition on every possible matching path.
 
-`notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
+`notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{">":0}},{"bell.ringCount":{"<":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
 
 For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notStored":"pay"}`. Then follow the [format 7 migration](#endings).
 
@@ -376,7 +375,7 @@ A **detail** has required `text` for the player and optional `if`, one condition
 **Show the same fact on closer inspection.** In a location’s `details` only, optional `about` names a fixed object in that location. A lit examination of that object includes every matching line in order, alongside the object’s own status. For example, this yard detail shows up on arrival and when the player examines the hive.
 
 ```json
-{"about":"hive","if":{"stored":"drape"},"text":"Black crepe hangs from the straw hive."}
+{"about":"straw-hive","if":{"stored":"drape"},"text":"Black crepe hangs from the straw hive."}
 ```
 
 Here `drape` is the verb of a `store` interaction that puts the cloth on the hive. Removing the cloth makes the line disappear. The detail is public as soon as its conditions hold. Put evidence that requires a closer look in `discovery` instead. Use `status` for alternatives such as an occupied or empty hive. Both versions can use the same cloth detail.
@@ -416,34 +415,31 @@ An interaction gives the player a new action with a rule for what happens. Use t
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `verb`, `targetId` | Required interaction verb and object ID | Rules identify the action by its verb and apply it to the target object. The Game Master sends the same fields in a tool call. | `"verb":"unbolt", "targetId":"gate"` |
-| `choiceText` | Required text | The engine can show this short label in a numbered choice. The Game Master sees it as `label` when the target is in reach. | `"choiceText":"play a rhythm"` |
 | `gmActionMeaning` | Required text | The Game Master sees this as `meaning` when the target is in reach. Describe which player requests fit the action. Leave the solution out. | `"gmActionMeaning":"Play a sequence of short and long beats on the cue drum."` |
-| `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the ID. | `"aliases":["unlatch","slide the bolt"]` |
+| `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the verb and target. | `"aliases":["unlatch","slide the bolt"]` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
 
-**Who reads each line?** Imagine the player is holding the swarm in *Telling the Bees* and says “Put the bees in the hive.” Both hives are within reach. If the Game Master asks for a choice between the two housing actions, the engine uses their `choiceText` values to show this prompt.
+**Who reads each line?** In *Telling the Bees*, the same `put` verb targets either `straw-hive` or `painted-hive`, with `swarm` as the item. A request for “the hive” can leave two public options. The engine distinguishes those options using their public targets and asks which the player means. The player can answer by name or number. If options cannot be distinguished safely, the engine asks for a more specific action. It does not use hidden facts or Game Master instructions as choice labels.
 
-> Which would you like? 1. house the swarm in the straw hive · 2. house the swarm in the painted hive
+The painted hive’s `gmActionMeaning` helps the Game Master recognize the action **before** a call. The action’s `onSuccess` supplies facts **after** success. Optional `gmNarrationGuidance` can suggest how to narrate those facts. The briefing calls the action meaning `meaning`.
 
-The player can type `2`. The painted hive’s `gmActionMeaning` says “Tip the carried swarm into the new painted hive.” That helps the Game Master recognize the action **before** a call. The action’s `onSuccess` supplies facts **after** success. Optional `gmNarrationGuidance` can suggest how to narrate those facts. `choiceText` is the player’s label, while `gmActionMeaning` and `gmNarrationGuidance` address the Game Master. The briefing calls the action meaning `meaning`.
+An interaction is normally offered only within reach. A unique verb can have a lone `notReachable` check on its own target first in `blockers` to offer a public remote refusal. This first blocker cannot have `failureEvent` or a consequence effect. Later blockers apply only locally. Shared verbs do not offer remote variants or a verb-only remote shortcut. Remote availability never bypasses reach or reveals hidden contents. Test nearby, elsewhere and against a concealed target.
 
-An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first remote blocker cannot have `failureEvent` or a consequence effect. Later blockers apply only locally. For a remote target the briefing uses the verb as the label and “No target here.” as the meaning. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
+An object or route keeps its `id`. An interaction is identified by the pair `verb` and `targetId`, and multiple interactions may share a verb with distinct targets. A tool call uses that pair, never a qualified reference. An explicit target cannot fall through to another interaction. If the target is omitted, the engine uses the only public match or asks the player to clarify. A blocked but public target still counts as a candidate. Selecting a candidate does not authorize a transfer, movement or penalty the player did not request. Clarification spends no step. Test both names, a numbered selection, cancellation, reversed order, a wrong target and a concealed sibling.
 
-An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then follow the migrations for formats [13](#light-and-automatic-changes), [14](#action-parameters-and-puzzle-answers) and [15](#objectives). Other IDs stay as they are.
+Other rules refer to a unique verb by itself. If a verb is shared, qualify the specific interaction as `verb@targetId`, as in `"after":"put@straw-hive"`. Only a rule with a `discover` effect creates a discovery. For example, if listening at the well reveals a clue and `listen` has several targets, check `{"known":"action:listen@well"}`. The qualifier is a reference in the adventure file, not a verb sent to the tool. Use the same form where an ending, hint, discovery, first use or storage reference needs one interaction. Search references by the bare verb or the qualified form. Generated container actions are not authored event references.
 
-Give each interaction its own verb. For example, `open-gate` and `open-chest` may both list `open` as an alias, with distinct `choiceText` values “open the gate” and “open the chest.” The Game Master selects the verb and target or asks which one. Test the named targets, an ambiguous request, both selections and a mismatched verb and target.
-
-These fragments show the shared alias. Give each opening action its own `gmActionMeaning` and `effect`.
+These fragments share a verb. Give each its own `gmActionMeaning` and effect.
 
 ```json
-{"verb":"open-gate","targetId":"gate","choiceText":"open the gate","aliases":["open"]}
+{"verb":"open","targetId":"gate","aliases":["open"]}
 ```
 
 ```json
-{"verb":"open-chest","targetId":"chest","choiceText":"open the chest","aliases":["open"]}
+{"verb":"open","targetId":"chest","aliases":["open"]}
 ```
 
-Make choice labels short enough to scan and distinct when two actions are plausible. For two hives use “House in the straw hive” and “House in the painted hive.” The game may append an item, count or sequence to the label, so avoid writing it twice. Keep secret targets, numbers and answers out of public labels, aliases and meanings.
+Keep secret targets, numbers and answers out of public aliases and meanings. Distinct public objects, items or parameters help the player choose. A `store` interaction transfers only its accepted items to the recipient. It does not make that recipient a general container.
 
 Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, fixed adjustments and movement. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and movement have their own sections below.
 
@@ -496,7 +492,7 @@ End every result list with one plain `{"text":"…"}`. It means “otherwise.”
 Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean or integer property on the target. A group can combine compatible moves, property writes, fixed adjustments and at most one `consume`. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
 
 ```json
-{"verb":"insert","targetId":"box","choiceText":"pay","gmActionMeaning":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
+{"verb":"insert","targetId":"box","gmActionMeaning":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
 ```
 
 Declare `"paid":false` in the box's `properties`. The engine checks reach, blockers, the offered item and possession before applying the whole group. A consumed item has position `{"kind":"consumed"}`. It leaves play without triggering a `lost` condition. Undo restores both item and property. A property-only group that changes nothing does not complete the action. Test a correct fare, a wrong offer, an empty hand, a repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
@@ -515,7 +511,11 @@ For one continuous motion, such as lifting a pebble and tossing it into a bucket
 
 ### How a later rule checks a transfer
 
-A `store` effect moves an item to a recipient. The `stored` condition names that interaction verb and checks whether its target currently holds any accepted item. This is different from a lasting record of payment: in [The Last Tram](TRAM.md), payment consumes the token and sets `box.paid`; the bell checks `{"box.paid":true}`. Undo restores both changes.
+A `store` effect moves an item to a recipient. In *Telling the Bees*, the player stands in the bee yard and says “Put the bees in the straw hive.” The Game Master calls `attempt_action` with `{"verb":"put","targetId":"straw-hive","item":"swarm"}`. The matching rule uses `{"type":"store","item":"swarm"}`. The swarm leaves the player’s inventory and `{"item":"swarm","inside":"straw-hive"}` becomes true. The player stays in the yard.
+
+The hive is an object with a rule for receiving bees. It needs no `container` capability. The engine uses the same internal position field, `container`, for any recipient. That field alone grants no permission to open the hive, take the bees back or put a key inside.
+
+The `stored` condition names a rule (for example, `{"stored":"put@straw-hive"}`) and checks whether its target currently holds any accepted item. This is different from a lasting record of payment: in [The Last Tram](TRAM.md), payment consumes the token and sets `box.paid`; the bell checks `{"box.paid":true}`. Undo restores both changes.
 
 For one particular item, use `{"item":"ruby","inside":"chest"}`. Placement does not grant sight or reach. If you write a line about a ruby in an opaque chest, include both checks, `"if":[{"chest.open":true},{"item":"ruby","inside":"chest"}]`, so it cannot reveal the ruby while the lid is closed. In a case, check placement with `{"positions":{"ruby":{"kind":"inside","container":"chest"}}}`.
 
@@ -524,7 +524,6 @@ For example, a library gate opens to donors. Define one interaction for the libr
 ```json
 {
   "verb": "donate", "targetId": "librarian",
-  "choiceText": "Donate to the librarian",
   "gmActionMeaning": "Give the librarian an item for the collection.",
   "effect": {
     "type": "store", "item": ["scroll", "book"],
@@ -568,7 +567,7 @@ If `container` is omitted, an object can still receive an item through a `store`
 | `container.reveal` | Optional text, `"open"` by default or `"always"` | Rules show names of contents to the player and Game Master in light, only while open or even when closed. | `"reveal":"always"` for a glass case |
 | `container.access` | Optional text, `"open"` by default or `"never"` | Rules allow contents to be reached while lit and open, or prevent reach entirely. | `"access":"never"` for a sealed display |
 
-With these two objects and `"interactions":[]`, try opening the chest, taking the ruby, putting it back and closing the lid. The Game Master can call `attempt_action` with `{"verb":"put","targetId":"chest","item":"ruby"}` after a successful `take`. The engine lists the contents by checking each item's position. Automatic actions use short verbs such as `open` when unambiguous. With multiple containers or a conflicting authored verb, the engine uses verbs such as `open:chest`. For an ending, check `{"chest.open":true}` or author an explicit interaction instead.
+With these two objects and `"interactions":[]`, try opening the chest, taking the ruby, putting it back and closing the lid. The Game Master can call `attempt_action` with `{"verb":"put","targetId":"chest","item":"ruby"}` after a successful `take`. The engine lists the contents by checking each item's position. Automatic container actions use ordinary verbs such as `open` with the container’s `targetId`. An authored override for that target still takes precedence. For an ending, check `{"chest.open":true}` or author an explicit interaction instead.
 
 An authored `set` of the lid in the same direction replaces that automatic action, even when its blockers refuse it. An authored `store` targeting the chest replaces automatic put. This lets a lock or restricted deposit enforce its rules. `access: "never"` suppresses all three defaults. Test a locked action, a rejected deposit, and any other container separately.
 
@@ -586,8 +585,7 @@ A `store` effect moves an item. By default the item goes inside the target. A `l
 
 ```json
 {
-  "verb":"throw-token", "choiceText":"throw the token over the railing",
-  "targetId":"railing", "aliases":["throw token over railing"],
+  "verb":"throw-token", "targetId":"railing", "aliases":["throw token over railing"],
   "gmActionMeaning":"Throw the carried token over the railing.", "blockers":[],
   "effect":{
     "type":"store", "item":"token",
@@ -621,7 +619,7 @@ An ending answers two questions. What ends play, and what happens to the player?
 Each entry needs an `outcome` of `win` or `lose`, closing `text` and at least one trigger.
 
 - Use `if` for a fact about the world. For example, `"if":{"troll.dead":true}` can win anywhere if the troll has a declared `dead` property. To require a location, add `at` to the list of checks. All must pass.
-- Use `after` for an authored interaction the player successfully completed on this action. Give its verb. A blocked action does not satisfy it. A property-only group that changes nothing does not complete an action. Trying to board too early, or merely having the tram waiting, cannot satisfy `"after":"board"`. For an automatic container action, test its resulting property with `if` instead.
+- Use `after` for an authored interaction the player successfully completed on this action. Give its verb, qualified with `@targetId` when shared. A blocked action does not satisfy it. A property-only group that changes nothing does not complete an action. Trying to board too early, or merely having the tram waiting, cannot satisfy `"after":"board"`. For an automatic container action, test its resulting property with `if` instead.
 - Combine the two when the result of an action depends on what the player has done. The engine checks the resulting state after step rules and reactions. A state condition can end play after a blocked attempt, but `after` requires that interaction to succeed in this step. The first matching entry decides the outcome. The rest of the player's order stops immediately.
 
 Boarding still checks that the tram is present and ready. Omit the interaction’s `effect` only if its `after` rule has no `if` and therefore always ends play on success.
@@ -661,27 +659,27 @@ A property can count events on the object that owns them. In [The Last Tram](TRA
 
 ```json
 {
-  "if": {"bell.ringCount": {"gte":"threshold"}},
+  "if": {"bell.ringCount": {">=":"threshold"}},
   "text": "Outside, the last tram waits at the platform."
 }
 ```
 
-A direct number tests equality. Alternatively use one of `eq`, `gt`, `gte`, `lt` or `lte` with a nonnegative safe integer, the property's own declared `"threshold"` or its declared `"max"`. Use a list for multiple checks. The comparison does not reveal the threshold to the player.
+A direct number tests equality. Alternatively use one of `==`, `>`, `>=`, `<` or `<=` with a nonnegative safe integer, the property's own declared `"threshold"` or its declared `"max"`. Use a list for multiple checks. The comparison does not reveal the threshold to the player.
 
-**Describe the arrival once.** The [conditional result](#conditional-action-results) selects the first matching entry. The first branch matches a crossing from below the threshold to the threshold or beyond it. It comes before `gte`, which is also true at the crossing and stays true on later rings.
+**Describe the arrival once.** The [conditional result](#conditional-action-results) selects the first matching entry. The first branch matches a crossing from below the threshold to the threshold or beyond it. It comes before `>=`, which is also true at the crossing and stays true on later rings.
 
 ```json
 {
   "effect":{"type":"increment","property":"ringCount"},
   "onSuccess":[
     {"if":{"bell.ringCount":{"crosses":"threshold"}},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
-    {"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
+    {"if":{"bell.ringCount":{">=":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
     {"text":"The bell rings. Across the gorge, the tram hasn't moved."}
   ]
 }
 ```
 
-`crosses` also accepts a nonnegative integer boundary. Use it only in the `onSuccess` of an action that writes that integer. It requires a value below the boundary before the action and at or above it afterward. A downward reset does not cross upward, but allows a later crossing. Repeats are allowed. To stop the bell once the tram arrives, add `{"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell cannot ring again."}` to `blockers`. Test the first ring, crossing in one action or an overshoot, a repeat, a blocked attempt and undo.
+`crosses` also accepts a nonnegative integer boundary. Use it only in the `onSuccess` of an action that writes that integer. It requires a value below the boundary before the action and at or above it afterward. A downward reset does not cross upward, but allows a later crossing. Repeats are allowed. To stop the bell once the tram arrives, add `{"if":{"bell.ringCount":{">=":"threshold"}},"text":"The bell cannot ring again."}` to `blockers`. Test the first ring, crossing in one action or an overshoot, a repeat, a blocked attempt and undo.
 
 A single counted increment automatically supplies `parameters.count` as an integer with minimum 1 and default 1. Its public input guidance is “Number of repetitions of this action.” Do not declare or override this standard parameter. A successful counted increment exposes `performedCount`, the number of repetitions confirmed for that action. It defaults to one. A failed attempt has no successful count. A local property with a single incrementing action can also expose the running total as `observedCount`. The briefing withholds this for shared, remote, initially nonzero, settable or automatically changed progress. Fixed adjustments do not accept a model-selected count. Neither field reveals the private threshold.
 
@@ -689,8 +687,7 @@ A single counted increment automatically supplies `parameters.count` as an integ
 
 ```json
 {
-  "verb":"set-clock","targetId":"clock","choiceText":"set the clock to ten thirty",
-  "gmActionMeaning":"Set the clock to ten thirty.",
+  "verb":"set-clock","targetId":"clock","gmActionMeaning":"Set the clock to ten thirty.",
   "effects":[{"type":"set","property":"hourHand","value":10},{"type":"set","property":"minuteHand","value":30}],
   "onSuccess":"The hands settle at ten thirty."
 }
@@ -718,7 +715,6 @@ A player can supply a code in their own words. The Game Master copies the code i
 ```json
 {
   "verb": "unlock",
-  "choiceText": "enter a code",
   "targetId": "keypad",
   "aliases": [
     "enter",
@@ -764,7 +760,7 @@ A player can supply a code in their own words. The Game Master copies the code i
 
 The tool call nests the value, for example `{"verb":"unlock","targetId":"keypad","parameters":{"answer":"0015"}}`. The engine checks target and reach, verifies that the literal answer came from the current player input, and then checks the blocker. A missing answer asks for clarification. An incorrect answer is a refusal. A malformed call needs correction. A question or bluff must not supply the code. The tool schema presents `gmInputGuidance` as a public description. Keep secret solutions in blockers, not input guidance or public enums. Only the appropriate refusal is revealed after an attempt.
 
-Use `parameters.name` only in that interaction's blockers or conditional `onSuccess`. Use direct equality for any type. For scalar values, `in` and `notIn` test membership in a list. For integers, use `gt`, `gte`, `lt` or `lte`. Use `ne` to test inequality, including ordered arrays. An ordered rhythm can use an array of public `short` and `long` choices with a private `ne` blocker. Inputs do not persist or cross between actions. The briefing lists each available action’s `parameterNames`. The standard tool schema describes the public inputs, including guidance under its `description` field. When two verbs use the same input name, give it the same type in both. The tool combines their ranges or choices, labels the instructions by verb and checks the selected verb’s limits. Availability checks use independent state blockers before the player supplies input. Test `15`, `0015`, a missing answer and a repeat, then try a wrong rhythm order and an extra beat. Check the actual calls, refusals and undo.
+Use `parameters.name` only in that interaction's blockers or conditional `onSuccess`. Use direct equality for any type. For scalar values, `in` and `notIn` test membership in a list. For integers, use `>`, `>=`, `<` or `<=`. Use `!=` to test inequality, including ordered arrays. An ordered rhythm can use an array of public `short` and `long` choices with a private `!=` blocker. Inputs do not persist or cross between actions. The briefing lists each available action’s `parameterNames`. The standard tool schema describes the public inputs, including guidance under its `description` field. When interactions use the same input name, give it the same type in each. The tool combines their public ranges or choices, identifies the instructions for each action and target, and checks the selected pair’s limits. Availability checks use independent state blockers before the player supplies input. Test `15`, `0015`, a missing answer and a repeat, then try a wrong rhythm order and an extra beat. Check the actual calls, refusals and undo.
 
 A **parameter** is input for one action. A **property** is part of the saved adventure state and remains until an action or rule changes it, or the player undoes or restores. For example, `parameters.hour` is supplied for one attempt to set the clock. After a successful `valueFrom` write, `clock.hour` retains that value for later actions. A later call does not inherit the earlier parameter.
 
@@ -772,8 +768,7 @@ A declared integer or Boolean can be copied to a target property with `valueFrom
 
 ```json
 {
-  "verb":"set-clock","targetId":"clock","choiceText":"set the clock",
-  "gmActionMeaning":"Set the clock hands to the requested time.",
+  "verb":"set-clock","targetId":"clock","gmActionMeaning":"Set the clock hands to the requested time.",
   "parameters":{
     "hour":{"type":"integer","min":0,"max":23,"required":true,"gmInputGuidance":"Hour in 24-hour time."},
     "minute":{"type":"integer","min":0,"max":59,"default":0,"gmInputGuidance":"Minute on the clock."}
@@ -845,11 +840,10 @@ The drum fills the lamp. The flask adds up to six units and records its use in t
 
 ```json
 {
-  "verb":"fill","targetId":"reservoir","choiceText":"fill the lamp",
-  "gmActionMeaning":"Fill the lamp from the reservoir.",
+  "verb":"fill","targetId":"reservoir","gmActionMeaning":"Fill the lamp from the reservoir.",
   "blockers":[
     {"if":{"notReachable":"lamp"},"text":"The lamp is out of reach."},
-    {"if":{"lamp.fuel":{"eq":"max"}},"text":"The lamp is already full."}
+    {"if":{"lamp.fuel":{"==":"max"}},"text":"The lamp is already full."}
   ],
   "effect":{"type":"increment","property":"lamp.fuel","amount":"max"},
   "onSuccess":"You fill the lamp."
@@ -858,11 +852,10 @@ The drum fills the lamp. The flask adds up to six units and records its use in t
 
 ```json
 {
-  "verb":"pour","targetId":"flask","choiceText":"pour oil into the lamp",
-  "gmActionMeaning":"Pour the flask into the lamp.",
+  "verb":"pour","targetId":"flask","gmActionMeaning":"Pour the flask into the lamp.",
   "blockers":[
     {"if":{"notReachable":"lamp"},"text":"The lamp is out of reach."},
-    {"if":{"lamp.fuel":{"eq":"max"}},"text":"The lamp is already full."},
+    {"if":{"lamp.fuel":{"==":"max"}},"text":"The lamp is already full."},
     {"if":{"notCarrying":"flask"},"text":"You need the flask in hand."},
     {"if":{"flask.spent":true},"text":"The flask is empty."}
   ],
@@ -942,7 +935,7 @@ Try lighting with empty fuel, switching on and off, a blocked attempt, a look, a
 | --- | --- | --- | --- |
 | `hints` | Optional list of hint records, empty by default | Rules select the first matching record per topic. Put the most specific records first. | `"hints":[]` |
 | `id`, `topic` | Required ID and text | Rules track which levels the player has seen by ID. The player chooses the public topic. It may be shared by several records. | `"id":"after-reading","topic":"signal"` |
-| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction verb | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}],"attempt":"board"` |
+| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction verb | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"bell.ringCount":{">":0}},{"bell.ringCount":{"<":"threshold"}}],"attempt":"board"` |
 | `nudge`, `clue`, `solution` | Required text | The player gets a light prompt first, more explicit evidence second, and the answer only on confirmation. | `"nudge":"Compare the instructions with what you have done.","clue":"The first ring counted.","solution":"Ring the bell once more."` |
 
 A topic starts with a letter or digit and has up to 40 characters. Letters, digits, spaces, apostrophes and hyphens are allowed. The names `solution`, `cancel` and `please` are reserved. Avoid giving away a hidden object in a topic. Test `HINT` twice, then `HINT SOLUTION` or `HINT CANCEL`. If several topics fit, use `HINT` followed by the topic. `JOURNAL` keeps advice separate from discovered evidence. Reading a hint leaves the game rules and earned knowledge alone.
@@ -1019,6 +1012,8 @@ The engine passes these author fields into the Game Master’s existing briefing
 
 **Moving from format 20.** Set `formatVersion` to 21. Rename the adventure’s `voice` to `gmVoice`, including `banter.voice` to `banter.gmVoice`. Rename each interaction’s `actionDescription` to `gmActionMeaning`, each parameter’s `inputGuidance` to `gmInputGuidance`, and each adventure `guidance` field to `gmNarrationGuidance`. Use the new names everywhere in the adventure file. Existing model briefings and tool schemas keep their own wire field names. Recheck a numbered choice, an action, a parameter and a narrated result.
 
+**Moving from format 21.** Set `formatVersion` to 22 and start a fresh run. Remove every `choiceText`. Interactions can share a verb when their targets differ. Update references to shared verbs to `verb@targetId` and convert each specific hive placement check to `item` with `inside` or `notInside`. Replace `lt`, `lte`, `gt`, `gte`, `eq` and `ne` with `<`, `<=`, `>`, `>=`, `==` and `!=`. Recheck named and ambiguous choices, hidden targets, refusals, undo and the winning path.
+
 ## Review a change by ID
 
 Run `node scripts/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell.ringCount` to find the bell’s count and its checks. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
@@ -1034,7 +1029,7 @@ For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell.ri
 
 To see which interactions act on the bell itself, use `--references bell`. The report includes `interactions[1].targetId`.
 
-The report follows a limited number of links through actions and targets. In *Telling the Bees*, a search for `hive.knockCount` can lead you to its checks. Tam’s almanac spells out how many times to knock without referring to the property by ID. Read that entry separately.
+The report follows a limited number of links through actions and targets. In *Telling the Bees*, a search for `straw-hive.knockCount` can lead you to its checks. Tam’s almanac spells out how many times to knock without referring to the property by ID. Read that entry separately.
 
 Search the rest of the story and the separate case files for unlinked wording and expectations. For the tram, look for “twice” and “once more” as well as “two”. Check the recorded calls, the expected count and the turn that should first allow boarding. Replay the old solution and a corrected one.
 
@@ -1042,7 +1037,21 @@ Search the rest of the story and the separate case files for unlinked wording an
 
 Keep the case in a separate JSON file. Set `version` to 1 and put the turns in order in `turns`. The optional `provider` selects which reply format to simulate, `openai` by default or `gemini`. Both run offline. Record only the replies the model would supply. The engine computes the rulings and checks the resulting state.
 
-Keep all calls for a compound order in one entry’s `replies` list. Splitting the same actions across entries gives each its own turn end and next turn start. For an assistant using the engine directly, use one `play` call with a tool loop. Each separate `resolveProposal` call runs its own order.
+For a mechanics check, use a compact case. Each entry's `steps` are explicit tool arguments and run as one player command. Supply `text` when the action needs literal player evidence. An early stop must be acknowledged with its reason, such as `"stop":"blocked"`. The runner does not interpret the words or contact a model.
+
+```json
+{
+  "version":1,
+  "turns":[{"text":"Open the gate and go south.","steps":[
+    {"verb":"open","targetId":"gate"},
+    {"verb":"move","targetId":"south"}
+  ],"expect":{"state":{"location":"garden","won":false}}}]
+}
+```
+
+A separate blocked case can use `{"steps":[{"verb":"open","targetId":"gate"},{"verb":"move","targetId":"south"}],"expect":{"stop":"blocked"}}` when the gate is already blocked. Omit `text` only when no literal input needs it. Do not mix `steps` and recorded `replies` in one entry. A passing mechanics case checks the engine’s ruling, not whether a live Game Master understands the player’s wording.
+
+Recorded cases remain useful for dialogue and tool-protocol checks. Keep all calls for a compound order in one entry’s `replies` list. Splitting the same actions across entries gives each its own turn end and next turn start. For an assistant using the engine directly, use one `play` call with a tool loop. Each separate `resolveProposal` call runs its own order.
 
 This complete case opens the gate and goes south in one turn. Run it against [the starter](templates/starter.json). A player who left the kite behind reaches the garden without winning.
 
@@ -1092,7 +1101,7 @@ To check a dropped object, include `"expect":{"state":{"positions":{"roller":{"k
 
 A `blocked` result can have several causes. If a rule changes, check the reason in the tool result with `--trace`. A recorded reply can still describe a jammed press when the actual problem is that the player needs both hands free. The runner checks exact quotations marked `verbatim`. If you change an inscription, update the recorded reply that quotes it.
 
-The local runner accepts up to 200 turns, 1,000 characters of player text per turn and six replies per turn. File limits are 4,000,000 bytes for the adventure, 1,000,000 for the case and 16,384 for an appended reply file.
+The local runner accepts up to 200 turns, 1,000 characters of player text per turn and six recorded replies per turn. File limits are 4,000,000 bytes for the adventure, 1,000,000 for the case and 16,384 for an appended reply file.
 
 ## Check the reference against a playthrough
 

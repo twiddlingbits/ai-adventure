@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function draft(): Adventure {
   return {
-    formatVersion: 21, contentVersion: 1, id: 'signal-box', title: 'Signal Box', mode: 'Classic',
+    formatVersion: 22, contentVersion: 1, id: 'signal-box', title: 'Signal Box', mode: 'Classic',
     startingLocation: 'hall', premise: 'Find the sleeper car.', gmVoice: 'Brief and observant.',
     gameMasterName: 'The Conductor', banter: { gmVoice: 'Dry and unhurried.', prefix: 'The guard says' },
     objectives: [{ id: 'find-car', text: 'Find the sleeper car.' }],
@@ -31,27 +31,27 @@ function draft(): Adventure {
     }],
     interactions: [
       {
-        verb: 'signal', targetId: 'switch', choiceText: 'Throw the switch',
+        verb: 'signal', targetId: 'switch',
         gmActionMeaning: 'Throw the switch to send a signal.', gmNarrationGuidance: 'The lever moves stiffly.',
         parameters: { force: { type: 'boolean', default: false, gmInputGuidance: 'Use true for a hard pull.' } },
         effect: { type: 'set', property: 'on', value: true }, onSuccess: 'The signal lights.',
       },
       {
-        verb: 'decode', targetId: 'switch', choiceText: 'Decode the mark', gmActionMeaning: 'Decode the engraved mark.',
+        verb: 'decode', targetId: 'switch', gmActionMeaning: 'Decode the engraved mark.',
         effect: { type: 'discover', text: 'The last train waits.', gmNarrationGuidance: 'Paraphrase the message.' },
       },
     ],
   };
 }
 
-test('format 21 Game Master fields reach the established briefing and narration fields', async () => {
+test('format 22 Game Master fields reach the established briefing and narration fields', async () => {
   const story = draft();
   const start = initialState(story);
   const view = briefing(story, start);
   assert.equal(view.voice, 'Brief and observant.');
   assert.equal(view.gameMasterName, 'The Conductor');
   const offered = view.actions.find(({ verb }) => verb === 'signal')!;
-  assert.equal(offered.label, 'Throw the switch');
+  assert.ok(!Object.hasOwn(offered, 'label'));
   assert.equal(offered.meaning, 'Throw the switch to send a signal.');
   assert.equal(offered.parameters?.force.gmInputGuidance, 'Use true for a hard pull.');
   assert.ok(!Object.hasOwn(view, 'gmVoice'));
@@ -79,10 +79,11 @@ test('format 21 Game Master fields reach the established briefing and narration 
   assert.doesNotMatch(moved.reply, /bell is distant|footsteps slow/);
 });
 
-test('format 21 rejects legacy Game Master spelling at its author path', () => {
+test('format 22 rejects legacy Game Master spelling at its author path', () => {
   const invalid: [(story: Adventure) => object, string, string][] = [
     [story => story, 'story', 'voice'],
     [story => story.banter!, 'banter', 'voice'],
+    [story => story.interactions[0], 'interactions.signal', 'choiceText'],
     [story => story.interactions[0], 'interactions.signal', 'actionDescription'],
     [story => story.interactions[0].parameters!.force, 'interactions.signal.parameters.force', 'inputGuidance'],
     [story => story.interactions[0], 'interactions.signal', 'guidance'],
@@ -98,5 +99,5 @@ test('format 21 rejects legacy Game Master spelling at its author path', () => {
     assert.throws(() => validateAdventure(story), (error: Error) =>
       error.message.startsWith('Invalid adventure at ' + path + '.' + field + ': unknown field'));
   }
-  assert.throws(() => validateAdventure(Object.assign(draft(), { formatVersion: 20 })), /formatVersion: expected format 21/);
+  assert.throws(() => validateAdventure(Object.assign(draft(), { formatVersion: 20 })), /formatVersion: expected format 22/);
 });

@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 21,
+  formatVersion: 22,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -64,7 +64,6 @@ const archive: Adventure = {
   interactions: [
     {
       verb: 'give',
-      choiceText: 'give badge',
       gmActionMeaning: 'Hand over a pass.',
       aliases: ['give'],
       targetId: 'reader',
@@ -80,7 +79,6 @@ const archive: Adventure = {
     },
     {
       verb: 'listen',
-      choiceText: 'listen',
       gmActionMeaning: 'Play the recording.',
       aliases: ['listen'],
       targetId: 'recorder',
@@ -89,7 +87,6 @@ const archive: Adventure = {
     },
     {
       verb: 'accuse',
-      choiceText: 'accuse the clerk',
       gmActionMeaning: 'File a charge.',
       aliases: ['accuse'],
       targetId: 'desk',

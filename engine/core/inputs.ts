@@ -36,14 +36,14 @@ function compare(field: Parameter, value: ParameterValue, expected: unknown) {
   if (!expected || typeof expected !== 'object' || Array.isArray(expected)) return equal(expected);
   const [[operator, operand]] = Object.entries(expected);
   switch (operator) {
-    case 'eq': return equal(operand);
-    case 'ne': return !equal(operand);
+    case '==': return equal(operand);
+    case '!=': return !equal(operand);
     case 'in': return operand.some(equal);
     case 'notIn': return !operand.some(equal);
-    case 'gt': return value > operand;
-    case 'gte': return value >= operand;
-    case 'lt': return value < operand;
-    case 'lte': return value <= operand;
+    case '>': return value > operand;
+    case '>=': return value >= operand;
+    case '<': return value < operand;
+    case '<=': return value <= operand;
     default: throw new Error('Unknown parameter comparison');
   }
 }

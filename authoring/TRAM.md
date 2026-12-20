@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the seven recorded moves offline against format 21. Every resolved action still counts as one step. The historical replies are unchanged and have not been re-recorded. We updated the recording’s field names and available choices to match this version, including `verb` and `targetId`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
+We replayed the seven recorded moves offline against format 21. The adventure excerpts and briefing shapes below are adapted for format 22. Every resolved action still counts as one step. The historical replies are unchanged and have not been re-recorded. We updated the recording’s field names and available choices to match this version, including `verb` and `targetId`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
 
 ## How to read the walkthrough
 
@@ -324,7 +324,6 @@ The box declares `"properties":{"paid":false}`. It accepts one particular object
   "interactions": [
     {
       "verb": "insert",
-      "choiceText": "pay",
       "gmActionMeaning": "Offer an item to the slot. Plain payment uses the usual fare.",
       "targetId": "box",
       "effects": [
@@ -341,7 +340,7 @@ The box declares `"properties":{"paid":false}`. It accepts one particular object
 
 **Briefing**
 
-The token is still in the player’s bag. The box is within reach. Compare your `choiceText` and `gmActionMeaning` above with `label` and `meaning` in the briefing below.
+The token is still in the player’s bag. The box is within reach. Compare your `gmActionMeaning` above with `meaning` in the briefing below.
 
 ```json
 {
@@ -353,7 +352,6 @@ The token is still in the player’s bag. The box is within reach. Compare your 
       {
         "verb": "insert",
         "aliases": ["pay", "insert", "deposit", "feed", "slot", "slide", "put", "slip"],
-        "label": "pay",
         "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
         "targetId": "box",
         "argument": "item",
@@ -372,7 +370,7 @@ The full `insert` entry explains how Terra connects “Put my token in the slot�
 
 | What Terra reads | What it sends to `attempt_action` |
 | --- | --- |
-| The label, meaning and aliases describe paying at the slot. | The action’s `verb` is `"insert"`. |
+| The meaning and aliases describe paying at the slot. | The action’s `verb` is `"insert"`. |
 | The signal box receives the payment. | The entry supplies `"targetId": "box"`. |
 | `argument` says this action takes an item. | Terra uses the player’s words and the list of objects to supply `"item": "token"`. |
 
@@ -447,7 +445,7 @@ A paid ring increments the bell’s `ringCount` property. Before payment the `fa
       "effect": {"type": "increment", "property": "ringCount"},
       "onSuccess": [
         {"if":{"bell.ringCount":{"crosses":"threshold"}},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
-        {"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
+        {"if":{"bell.ringCount":{">=":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
         {"text":"The bell rings. Across the gorge, the tram hasn't moved."}
       ]
     }
@@ -543,7 +541,7 @@ The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The 
     {
       "id": "main",
       "text": "Call and board the last tram",
-      "when": [{"if":{"bell.ringCount":{"gte":"threshold"}},"text":"Board the tram"}],
+      "when": [{"if":{"bell.ringCount":{">=":"threshold"}},"text":"Board the tram"}],
       "won": "Journey complete"
     }
   ],
@@ -559,7 +557,7 @@ The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The 
       "effect": {"type":"increment","property":"ringCount"},
       "onSuccess": [
         {"if":{"bell.ringCount":{"crosses":"threshold"}},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
-        {"if":{"bell.ringCount":{"gte":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
+        {"if":{"bell.ringCount":{">=":"threshold"}},"text":"The bell rings. The tram stays at the platform. Its doors stay open."},
         {"text":"The bell rings. Across the gorge, the tram hasn't moved."}
       ]
     }
@@ -610,7 +608,7 @@ Terra requests one more ring. Asking for two now would count the first ring twic
 
 **Result**
 
-The second ring crosses the threshold. The engine selects the first matching `onSuccess` entry and stops scanning that list. The player can still act. The `gte` test also matches at the crossing, so the crossing entry must come first. On later rings the crossing no longer matches and the second entry describes the waiting tram.
+The second ring crosses the threshold. The engine selects the first matching `onSuccess` entry and stops scanning that list. The player can still act. The `>=` test also matches at the crossing, so the crossing entry must come first. On later rings the crossing no longer matches and the second entry describes the waiting tram.
 
 ```json
 {
@@ -649,7 +647,7 @@ Boarding checks that the tram has arrived. Once `bell.ringCount` reaches its thr
       "blockers": [
         {"if":{"notReachable":"tram"},"text":"There is nothing you can board here."},
         {
-          "if": {"bell.ringCount":{"lt":"threshold"}},
+          "if": {"bell.ringCount":{"<":"threshold"}},
           "text": "The tram is still across the ravine."
         }
       ]

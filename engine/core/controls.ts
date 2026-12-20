@@ -1,6 +1,6 @@
 import { at } from './locations.ts';
 import { isParameterTest } from '../format/parameters.ts';
-import { alternatives, conditionList, type Adventure, type Hint } from '../format/adventure.ts';
+import { alternatives, conditionList, interactionKey, interactionRef, type Adventure, type Hint } from '../format/adventure.ts';
 import { discoveries, holds, scene, type GameState, type Resolution } from './game.ts';
 
 function available(a: Adventure, s: GameState) {
@@ -120,9 +120,9 @@ export function afterMove(a: Adventure, before: GameState, turn: Resolution) {
   if (outcome === 'succeeded' || state.clues.length > before.clues.length || state.cues.length > before.cues.length)
     delete state.attempts;
   if (state.lost || state.won || request.kind !== 'action' || outcome !== 'blocked') return '';
-  const id = request.verb;
-  const action = a.interactions.find((i) => i.verb === id);
-  if (!action || (request.target && request.target !== action.targetId)) return '';
+  const action = a.interactions.find(i => interactionKey(i) === turn.interaction);
+  if (!action) return '';
+  const id = interactionRef(a, action);
   // A puzzle hint needs a rejected guess. A reach or state blocker is not a guess.
   if (action.blockers?.some(rule => conditionList(rule.if).some(c => alternatives(c).some(isParameterTest))) && !turn.parameterRefusal) return '';
   const puzzle = [...available(a, state).values()].find((h) => h.attempt === id);

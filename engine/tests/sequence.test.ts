@@ -81,7 +81,7 @@ test('pickup survives a blocked or invalid second call without spending the fare
   assert.deepEqual(floor.positions.token, { kind: 'floor', location: 'platform' });
   assert.equal(success.event?.meaningful, true);
   const blocked = structuredClone(tram);
-  blocked.interactions[0].blockers!.splice(1, 0, { if: [{ 'bell.ringCount': { lt: 'threshold' } }], text: 'The slot is jammed.' });
+  blocked.interactions[0].blockers!.splice(1, 0, { if: [{ 'bell.ringCount': { '<': 'threshold' } }], text: 'The slot is jammed.' });
   const jammed = await play(blocked, floor, text, operations(take, pay));
   assert.equal(jammed.event?.outcome, 'blocked');
   assert.match(jammed.reply, /take the brass token.*jammed/);
@@ -205,7 +205,7 @@ test('an explicit performance can reveal the stone and a missing rhythm stops fo
   assert.equal(performed.state.properties['slab.open'], true);
   assert.equal(performed.state.positions.stone.kind, 'held');
   const pending = await play(cave, vault, 'Pull the lever and tap', operations(action('pull', 'lever'), action('perform', 'slab')));
-  assert.equal(pending.event?.awaiting, 'perform');
+  assert.equal(pending.event?.awaiting, 'perform@slab');
   assert.equal(pending.event?.meaningful, true);
   assert.equal(pending.state.properties['lever.pulled'], true);
   assert.equal(pending.state.attempts, undefined);

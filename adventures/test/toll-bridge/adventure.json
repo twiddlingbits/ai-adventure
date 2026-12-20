@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -11,7 +11,7 @@
   "player": {
     "description": "A traveler on the way to the fair.",
     "properties": {"strength": 1},
-    "status": [{"if": {"player.strength": {"gte": 2}}, "text": "You feel strong enough to lift a boulder."}]
+    "status": [{"if": {"player.strength": {">=": 2}}, "text": "You feel strong enough to lift a boulder."}]
   },
   "objectives": [
     {
@@ -163,7 +163,7 @@
       "take": {
         "blockers": [
           {
-            "if": {"player.strength": {"lt": 2}},
+            "if": {"player.strength": {"<": 2}},
             "text": "The boulder will not budge. You lack the strength to move it."
           }
         ]
@@ -209,7 +209,6 @@
   "interactions": [
     {
       "verb": "feed",
-      "choiceText": "feed the dog",
       "targetId": "dog",
       "aliases": [
         "feed",
@@ -226,7 +225,6 @@
     },
     {
       "verb": "drink",
-      "choiceText": "drink from the bottle",
       "targetId": "potion",
       "aliases": [
         "drink",
@@ -255,7 +253,6 @@
     },
     {
       "verb": "throw",
-      "choiceText": "throw or roll at the troll",
       "targetId": "troll",
       "aliases": [
         "throw the boulder at the troll",

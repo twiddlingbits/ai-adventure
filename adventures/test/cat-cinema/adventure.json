@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -118,7 +118,6 @@
   "interactions": [
     {
       "verb": "unlock",
-      "choiceText": "enter a code",
       "targetId": "keypad",
       "aliases": [
         "enter",
@@ -154,7 +153,6 @@
     },
     {
       "verb": "start",
-      "choiceText": "start the projector",
       "targetId": "projector",
       "aliases": [
         "start",

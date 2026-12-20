@@ -148,12 +148,20 @@ async function main() {
         if (step === 1) print(story.title + " · " + scene(story, run.state).description);
       },
       after({ step, turn, result, report }) {
-        print("› " + (turn.text ?? turn.control) + " [wording not checked]");
+        const label = turn.text ?? turn.control ?? turn.steps?.map(step => step.verb).join(", ");
+        print("› " + label + " [wording not checked]");
         print(result.reply);
         if (trace) {
           print(JSON.stringify({ step, ...result.event, sizes: report.sizes }));
-          print(JSON.stringify({ modelRequests: report.requests, recordedReplies: turn.replies ?? [],
-            stop: report.stop ?? report.results.at(-1)?.stop, diagnostics: report.diagnostics }));
+          const stop = report.stop ?? report.results.at(-1)?.stop;
+          if (report.mechanics) {
+            print(JSON.stringify({ mechanicsSteps: report.results.map(({ result }, index) => ({
+              ...turn.steps[index], outcome: result?.outcome, performedCount: result?.performedCount,
+            })), stop }));
+          } else {
+            print(JSON.stringify({ modelRequests: report.requests, recordedReplies: turn.replies ?? [],
+              stop, diagnostics: report.diagnostics }));
+          }
         }
         if (["blocked", "clarify"].includes(result.event?.outcome)) firstBlocked ??= step;
       },

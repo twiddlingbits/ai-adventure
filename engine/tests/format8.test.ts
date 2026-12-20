@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 21, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 22, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', gmVoice: 'Brief.', startingLocation: 'shop',
     objectives: [{ id: 'card', text: 'Print the card.', won: 'Done.' }],
     locations: [{
@@ -15,7 +15,7 @@ function workshop(): Adventure {
         id: 'out', to: 'street', label: 'Out', aliases: [],
         blockers: [
           { if: { notCarrying: 'card' }, text: 'Print the card first.' },
-          { if: { 'press.printCount': { lt: 'threshold' } }, text: 'Print the card first.' },
+          { if: { 'press.printCount': { '<': 'threshold' } }, text: 'Print the card first.' },
         ],
       }],
     }, { id: 'street', name: 'Street', description: 'Daylight.', routes: [] }],
@@ -32,17 +32,17 @@ function workshop(): Adventure {
       ] },
     }],
     interactions: [{
-      verb: 'pull', targetId: 'press', choiceText: 'Pull the handle', gmActionMeaning: 'Print a card.',
+      verb: 'pull', targetId: 'press', gmActionMeaning: 'Print a card.',
       blockers: [
         { if: { 'press.open': false }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: { notKnown: 'press' }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: [{ item: 'card', inside: 'press' }], text: 'Remove the sample card.' },
-        { if: { 'press.printCount': { gte: 'threshold' } }, text: 'The card is already printed.' },
+        { if: { 'press.printCount': { '>=': 'threshold' } }, text: 'The card is already printed.' },
       ],
       effect: { type: 'increment', property: 'printCount' },
       onSuccess: [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Printed.' }, { text: 'Only ink remains.' }],
     }, {
-      verb: 'listen', targetId: 'press', choiceText: 'Listen', gmActionMeaning: 'Listen to the press.',
+      verb: 'listen', targetId: 'press', gmActionMeaning: 'Listen to the press.',
       effect: { type: 'discover', text: 'A hiss.', gmNarrationGuidance: 'Softly.' },
     }],
   };
@@ -103,7 +103,7 @@ test('pickup, passage and interaction use the first matching blocker', () => {
   const ready = resolveProposal(a, read.state, take).state;
   const view = briefing(a, ready);
   const pullAction = view.actions.find(({ verb }) => verb === 'pull')!;
-  assert.equal(pullAction.label, 'Pull the handle');
+  assert.ok(!Object.hasOwn(pullAction, 'label'));
   assert.equal(pullAction.meaning, 'Print a card.');
   assert.equal(pullAction.available, true);
   assert.equal(view.routes[0].blocked, 'Print the card first.');
@@ -147,7 +147,7 @@ test('field order is irrelevant but the first matching result wins', () => {
   delete press.blockers;
   const print = () => resolveProposal(story, initialState(story), action('pull', 'press'));
   const crossing = { if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Fresh ink.' } as const;
-  const complete = { if: { 'press.printCount': { gte: 'threshold' } }, text: 'Ink already dry.' } as const;
+  const complete = { if: { 'press.printCount': { '>=': 'threshold' } }, text: 'Ink already dry.' } as const;
   const fallback = { text: 'Still working.' };
   press.onSuccess = [crossing, complete, fallback];
   const first = print();
@@ -179,8 +179,8 @@ test('success definitions reject legacy wording, invalid defaults and misplaced 
     [undefined, /interactions\.pull\.onSuccess:/],
     [' ', /interactions\.pull\.onSuccess:/],
     [[], /interactions\.pull\.onSuccess:/],
-    [[{ if: { 'press.printCount': { gte: 'threshold' } }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
-    [[fallback, { if: { 'press.printCount': { gte: 'threshold' } }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
+    [[{ if: { 'press.printCount': { '>=': 'threshold' } }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
+    [[fallback, { if: { 'press.printCount': { '>=': 'threshold' } }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
     [[{ if: [], text: 'Empty test.' }, fallback], /interactions\.pull\.onSuccess\[0\]\.if:/],
     [[{ if: { 'press.otherCount': { crosses: 1 } }, text: 'Other count finished.' }, fallback],
       /interactions\.pull\.onSuccess\[0\]\.if/],
@@ -197,7 +197,7 @@ test('success definitions reject legacy wording, invalid defaults and misplaced 
   assert.throws(() => initialState(misplaced), /locations\.shop\.details\[0\]\.if/);
   const wrongEffect = workshop();
   wrongEffect.interactions.push({
-    verb: 'shut', targetId: 'press', choiceText: 'Shut press', gmActionMeaning: 'Close the press.',
+    verb: 'shut', targetId: 'press', gmActionMeaning: 'Close the press.',
     effect: { type: 'set', property: 'open', value: false },
     onSuccess: [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Finished.' }, fallback],
   });
@@ -252,7 +252,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 21/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 22/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
     ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],

@@ -14,12 +14,12 @@ import type { GameState, Resolution } from './core/game.ts';
 import { afterMove, control, hint } from './core/controls.ts';
 import { standard, type Adventure } from './format/adventure.ts';
 export { validInput, type Parameter } from './format/parameters.ts';
-import { maxActions, parameterKey, validateProposal } from './gm/contract.ts';
+import { maxActions, offeredInteraction, parameterKey, validateProposal } from './gm/contract.ts';
 import type { Action, Briefing, GameMaster, Proposal, NarrationInput, Evidence } from './gm/contract.ts';
 import { narrate } from './gm/narration.ts';
 import { direction } from './core/shortcuts.ts';
 
-export { maxActions };
+export { maxActions, offeredInteraction };
 export { briefing, initialState, scene } from './core/game.ts';
 export type { GameState, Resolution } from './core/game.ts';
 
@@ -109,12 +109,14 @@ function enteredDanger(a: Adventure, before: GameState, after: GameState) {
 }
 
 // Each operation must use the current public vocabulary.
-function offered(b: Briefing, action: Action) {
+function offered(b: Briefing, action: Action, allowUnpaired = false) {
   const known = (id: string) => b.objects.some((o) => o.id === id);
   const { verb, target, item, destination } = action;
   return (
     (standard.some((v) => v === verb) || b.actions.some((a) => a.verb === verb)) &&
-    (!action.parameters || b.actions.some(a => a.verb === verb && a.parameters)) &&
+    (!target || allowUnpaired || standard.some(v => v === verb) || !!offeredInteraction(b, verb, target)) &&
+    (!action.parameters || !!offeredInteraction(b, verb, target)?.parameters ||
+      (!target && b.actions.some(a => a.verb === verb && a.parameters))) &&
     (!target || (verb === 'move' ? b.routes.some((r) => r.id === target) : known(target))) &&
     (!item || known(item)) &&
     (!destination || ['here', 'unknown'].includes(destination) || known(destination))
@@ -260,13 +262,15 @@ async function converse(
     const options = request.kind === 'clarify' ? request.options : request.kind === 'action' ? [request] : [];
     // A target from an earlier scene in this order can go out of reach.
     // Refuse the whole step without running its guards or confirming guessed IDs.
-    const unavailable = options.some(action => !offered(current, action));
+    const unpaired = request.kind === 'action' && !offered(current, request) &&
+      offered(current, request, true) && !earlierScenes.some(scene => offered(scene, request));
+    const unavailable = !unpaired && options.some(action => !offered(current, action));
     if (unavailable && (request.kind !== 'action' || !earlierScenes.some(scene => offered(scene, request)))) invalid();
     if (request.kind === 'clarify' && options.some((action) => !compatibleTarget(a, action))) invalid();
     // Separate enums allow a visible object to be paired with the wrong verb.
     // Stop without running that verb's guards, charging time or revealing its real target.
     const refusal = unavailable ? 'That is no longer available from here.'
-      : request.kind === 'action' && !compatibleTarget(a, request) ? "You can't do that with it." : undefined;
+      : unpaired ? "You can't do that with it." : undefined;
     const turn: Turn =
       refusal
         ? {
@@ -345,6 +349,7 @@ export async function play(
     changed: string[];
     meaningful: boolean;
     drops?: Turn['drops'];
+    interaction?: string;
     awaiting?: string;
     answeredChoice?: boolean;
     enteredDanger?: boolean;
@@ -408,9 +413,10 @@ export async function play(
       if (step.literal) changed.push(step.literal);
     }
   const last = steps?.at(-1);
-  const awaiting = last?.outcome === 'clarify' && !turn.state.pending.length ? last.action : undefined;
+  const awaiting = last?.outcome === 'clarify' && !turn.state.pending.length ? turn.interaction ?? last.action : undefined;
   const event = {
     action,
+    ...(!steps && turn.interaction && { interaction: turn.interaction }),
     outcome: turn.outcome,
     changed: [...new Set(changed)],
     ...(turn.drops?.length && { drops: turn.drops }),

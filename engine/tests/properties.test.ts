@@ -9,7 +9,7 @@ const object = (id: string, properties: Record<string, boolean>): Adventure['obj
   id, name: id, aliases: [], startingLocation: 'shed', examination: 'A sturdy fixture.', properties,
 });
 const set = (verb: string, targetId: string, property: string, value: boolean): Adventure['interactions'][number] => ({
-  verb, targetId, choiceText: verb.replaceAll('-', ' '), gmActionMeaning: 'Adjust the fixture.',
+  verb, targetId, gmActionMeaning: 'Adjust the fixture.',
   onSuccess: 'The fitting clicks.', effect: { type: 'set', property, value },
 });
 const attempt = (story: Adventure, state: GameState, verb: string, target?: string) =>
@@ -20,14 +20,14 @@ function lockedChest() {
   const chest = story.objects[0];
   chest.properties = { ...chest.properties, locked: true, polished: false };
   story.objects.push(object('gate', { open: false }), { ...object('key', {}), portable: true });
-  const open = set('open-chest', 'chest', 'open', true);
+  const open = set('open', 'chest', 'open', true);
   open.aliases = ['open'];
   open.blockers = [{ if: { 'chest.locked': true }, text: 'The chest is locked.' }];
   story.interactions.push(open);
   assert.equal(open.effect?.type, 'set');
   open.effect.firstUse = { text: 'The alarm rings.' };
   story.interactions.push(
-    { ...set('open-gate', 'gate', 'open', true), aliases: ['open'] },
+    { ...set('open', 'gate', 'open', true), aliases: ['open'] },
     { ...set('unlock-chest', 'chest', 'locked', false),
       blockers: [{ if: [{ notCarrying: 'key' }], text: 'You need the key.' }] },
     set('polish-chest', 'chest', 'polished', true),
@@ -35,15 +35,15 @@ function lockedChest() {
   return story;
 }
 
-test('isolates property changes, shared aliases, first-use warnings and fresh runs', () => {
+test('isolates property changes, shared verbs, first-use warnings and fresh runs', () => {
   const story = lockedChest();
   const start = initialState(story);
   const separate = initialState(story);
   assert.notStrictEqual(start.properties, separate.properties);
-  assert.equal(attempt(story, start, 'open-chest', 'chest').reply, 'The chest is locked.');
+  assert.equal(attempt(story, start, 'open', 'chest').reply, 'The chest is locked.');
   assert.equal(attempt(story, start, 'unlock-chest', 'chest').reply, 'You need the key.');
 
-  const gateOpen = attempt(story, start, 'open-gate', 'gate').state;
+  const gateOpen = attempt(story, start, 'open', 'gate').state;
   assert.deepEqual(gateOpen.properties, { ...start.properties, 'gate.open': true });
   const keyHeld = attempt(story, gateOpen, 'take', 'key').state;
   const unlocked = attempt(story, keyHeld, 'unlock-chest', 'chest').state;
@@ -52,11 +52,11 @@ test('isolates property changes, shared aliases, first-use warnings and fresh ru
   assert.ok(!closedView.objects.some(({ id }) => id === 'ruby'));
   assert.doesNotMatch(JSON.stringify(closedView), /chest\.(?:open|locked|polished)|gate\.open/);
 
-  const opened = attempt(story, unlocked, 'open-chest', 'chest');
+  const opened = attempt(story, unlocked, 'open', 'chest');
   assert.deepEqual(opened.state.properties, { ...unlocked.properties, 'chest.open': true });
   assert.deepEqual(opened.warnings, ['The alarm rings.']);
   assert.equal(opened.interrupted, true);
-  assert.deepEqual(opened.state.usedSetInteractions, ['open-chest']);
+  assert.deepEqual(opened.state.usedSetInteractions, ['open@chest']);
   assert.match(opened.reply, /Inside the chest.*Ruby/);
   const polished = attempt(story, opened.state, 'polish-chest', 'chest');
   assert.deepEqual(polished.state.properties, { ...opened.state.properties, 'chest.polished': true });
@@ -67,10 +67,10 @@ test('isolates property changes, shared aliases, first-use warnings and fresh ru
   assert.equal(closed.properties['chest.open'], false);
   assert.ok(!briefing(story, closed).objects.some(({ id }) => id === 'ruby'));
   assert.equal(attempt(story, closed, 'take', 'ruby').outcome, 'blocked');
-  const reopened = attempt(story, closed, 'open-chest', 'chest');
+  const reopened = attempt(story, closed, 'open', 'chest');
   assert.deepEqual(reopened.warnings, []);
   assert.deepEqual(attempt(story, reopened.state, 'take', 'ruby').state.positions.ruby, { kind: 'held' });
-  assert.deepEqual(attempt(story, unlocked, 'open-chest', 'chest').warnings, opened.warnings);
+  assert.deepEqual(attempt(story, unlocked, 'open', 'chest').warnings, opened.warnings);
   assert.deepEqual(separate.properties, {
     'chest.open': false, 'chest.locked': true, 'chest.polished': false, 'gate.open': false,
   });
@@ -107,11 +107,11 @@ function oilLamp() {
     { ...set('light-lamp', 'lamp', 'on', true), blockers: [{ if: { 'lamp.fuel': 0 }, text: 'Out of oil.' }] },
     set('clean-lamp', 'lamp', 'clean', true),
     set('cap-flask', 'flask', 'capped', true),
-    { verb: 'refill-lamp', targetId: 'flask', choiceText: 'refill lamp', gmActionMeaning: 'Pour in the oil.',
+    { verb: 'refill-lamp', targetId: 'flask', gmActionMeaning: 'Pour in the oil.',
       blockers: [
         { if: { notReachable: 'lamp' }, text: 'Bring the lamp closer.' },
         { if: { 'flask.spent': true }, text: 'The flask is empty.' },
-        { if: { 'lamp.fuel': { eq: 'max' } }, text: 'The lamp is already full.' },
+        { if: { 'lamp.fuel': { '==': 'max' } }, text: 'The lamp is already full.' },
       ],
       effects: [
         { type: 'increment', property: 'lamp.fuel', amount: 2 },
@@ -165,7 +165,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 21/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 22/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -200,7 +200,7 @@ test('authored guards use declared booleans and allow an explicit flask reset', 
   const story = oilLamp();
   story.objects[3].properties!.spent = true;
   story.interactions.push({
-    verb: 'reset-flask', targetId: 'flask', choiceText: 'reset', gmActionMeaning: 'Reset the flask.',
+    verb: 'reset-flask', targetId: 'flask', gmActionMeaning: 'Reset the flask.',
     effects: [{ type: 'set', property: 'spent', value: false }], onSuccess: 'Reset.',
   });
   const start = initialState(story);

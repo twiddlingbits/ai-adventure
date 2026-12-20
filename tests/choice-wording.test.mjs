@@ -13,8 +13,8 @@ function ready(story) {
   state.positions.swarm = {kind:'held'};
   return state;
 }
-const straw = action('house','hive',{item:'swarm'});
-const painted = action('house-box','box',{item:'swarm'});
+const straw = action('put','straw-hive',{item:'swarm'});
+const painted = action('put','painted-hive',{item:'swarm'});
 
 test('hive choices stay distinct and a numbered answer uses one narration request', async () => {
   for (const reverse of [false,true]) {
@@ -26,31 +26,31 @@ test('hive choices stay distinct and a numbered answer uses one narration reques
     assert.match(choice.reply,/Which would you like\?/);
     assert.match(choice.reply,/straw hive/i);
     assert.match(choice.reply,/painted hive/i);
-    assert.doesNotMatch(choice.reply,/try first|with the swarm/i);
+    assert.doesNotMatch(choice.reply,/try first|with the swarm|put@|straw-hive|painted-hive|tip the carried swarm/i);
     assert.deepEqual(choice.state.positions,start.positions);
     assert.equal(choice.state.pending.length,2);
     const report = {};
     const selected = await play(story,choice.state,reverse?'1':'2',recordedMaster([
       {narration:{outcome:'succeeded',line:'The bees settle in the painted hive.'}},
     ],{report}));
-    assert.deepEqual(selected.state.positions.swarm,{kind:'inside',container:'box'});
+    assert.deepEqual(selected.state.positions.swarm,{kind:'inside',container:'painted-hive'});
     assert.equal(report.requests.length,1);
     assert.equal(report.fallback,undefined);
     assert.equal(selected.event?.answeredChoice,true);
     assert.match(selected.reply,/painted hive/i);
     const named = await play(story,choice.state,'straw hive',operations());
-    assert.deepEqual(named.state.positions.swarm,{kind:'inside',container:'hive'});
-    for (const word of ['hive', 'house', 'swarm']) {
+    assert.deepEqual(named.state.positions.swarm,{kind:'inside',container:'straw-hive'});
+    for (const word of ['hive', 'put', 'swarm']) {
       const ambiguous = await play(story,choice.state,word,operations());
       assert.deepEqual(ambiguous.state.positions,start.positions);
       assert.equal(ambiguous.state.pending.length,2);
     }
-    const label = await play(story,choice.state,'house the swarm in the painted hive',operations());
-    assert.deepEqual(label.state.positions.swarm,{kind:'inside',container:'box'});
-    const wrong = resolveProposal(story,start,{kind:'clarify',options:[straw,{...painted,target:'hive'}]});
-    assert.equal(wrong.outcome,'blocked');
-    assert.deepEqual(wrong.state.positions,start.positions);
-    assert.deepEqual(wrong.state.pending,[]);
+    const other = await play(story,choice.state,'painted hive',operations());
+    assert.deepEqual(other.state.positions.swarm,{kind:'inside',container:'painted-hive'});
+    const invalid = {kind:'clarify',options:[straw,{...painted,target:'bars'}]};
+    const before = structuredClone(start);
+    assert.throws(() => resolveProposal(story,start,invalid), {name:'InvalidProposal'});
+    assert.deepEqual(start,before);
   }
 });
 

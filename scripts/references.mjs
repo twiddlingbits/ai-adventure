@@ -1,6 +1,6 @@
 // Local author reports can contain puzzle answers. Never add these to a briefing.
 import { propertyPath } from "../engine/format/properties.ts";
-import { caught, discoveryKey, readCondition, validateAdventure } from "../engine/format/adventure.ts";
+import { caught, discoveryKey, interactionRef, readCondition, validateAdventure } from "../engine/format/adventure.ts";
 
 const fields = {
   parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location",
@@ -47,7 +47,7 @@ function scan(value, path, link, condition = false) {
 function index(story) {
   const records = [];
   function add(kind, path, value, scope) {
-    records.push({ kind, path, value, scope, key: kind === "interaction" ? value.verb : value.id, incoming: [], neighbors: new Set() });
+    records.push({ kind, path, value, scope, key: kind === "interaction" ? interactionRef(story, value) : value.id, incoming: [], neighbors: new Set() });
   }
   add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
   if (story.player) {
@@ -82,7 +82,7 @@ function index(story) {
     const { kind, value } = record;
     if (record.key && kind !== "route") targets.set(kind + ":" + record.key, record);
     if (value.discovery) targets.set("discovery:" + value.id, record);
-    if (value.effect?.type === "discover") targets.set("discovery:" + discoveryKey(value.verb), record);
+    if (value.effect?.type === "discover") targets.set("discovery:" + discoveryKey(record.key), record);
   }
   for (const source of records) {
     function link(kind, id, path) {
@@ -146,7 +146,7 @@ function describe(record) {
 
 export function references(story, id) {
   validateAdventure(story);
-  const matches = index(story).filter(r => r.key === id).map(describe);
+  const matches = index(story).filter(r => r.key === id || (r.kind === 'interaction' && r.value.verb === id)).map(describe);
   if (!matches.length) throw Error("Unknown ID " + JSON.stringify(id) + ". Use an exact ID or interaction verb from this adventure.");
   return {
     id, matches,

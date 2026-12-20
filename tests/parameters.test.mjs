@@ -36,7 +36,7 @@ function guardedChest(multiple = false) {
     delete story.endings;
   }
   story.interactions = [{
-    verb: "admit", targetId: "chest", choiceText: "use a ticket", gmActionMeaning: "Offer a ticket and password.",
+    verb: "admit", targetId: "chest", gmActionMeaning: "Offer a ticket and password.",
     parameters: {
       password: { type: "string", source: "player", required: true, gmInputGuidance: "Copy their password.", missing: "Say the password." },
       unlock: { type: "boolean", default: true },
@@ -227,7 +227,6 @@ for (const provider of ["openai", "gemini"]) {
     const a = clock();
     const second = structuredClone(a.interactions.at(-1));
     second.verb = "set-alarm";
-    second.choiceText = "set the alarm";
     second.parameters.hour.max = 12;
     second.parameters.hour.gmInputGuidance = "Alarm hour in the morning.";
     a.interactions.push(second);

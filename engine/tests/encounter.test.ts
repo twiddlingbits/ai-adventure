@@ -27,14 +27,14 @@ function interaction(
   onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { verb, targetId, choiceText: phrase, aliases: [phrase], gmActionMeaning: phrase, blockers, effect, onSuccess };
+  return { verb, targetId, aliases: [phrase], gmActionMeaning: phrase, blockers, effect, onSuccess };
 }
 
 function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 21,
+    formatVersion: 22,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -103,7 +103,7 @@ function museum(charge = 30): Adventure {
         ]),
         aliases: ['pack', 'pack in the case'],
       },
-      { verb: 'lift', targetId: 'crown', gmActionMeaning: 'Lift the crown.', choiceText: 'lift crown',
+      { verb: 'lift', targetId: 'crown', gmActionMeaning: 'Lift the crown.',
         effects: [{ type: 'set', property: 'lifted', value: true }, { type: 'move', objectId: 'watch', to: 'gallery' }],
         onSuccess: 'You lift the crown.' },
     ],

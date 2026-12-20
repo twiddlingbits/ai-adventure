@@ -1,5 +1,5 @@
 {
-  "formatVersion": 21,
+  "formatVersion": 22,
   "id": "kite-line",
   "contentVersion": 1,
   "title": "The Kite Line",
@@ -100,7 +100,6 @@
   "interactions": [
     {
       "verb": "open",
-      "choiceText": "open the gate",
       "targetId": "gate",
       "aliases": [
         "open",

@@ -59,7 +59,6 @@ export interface Briefing {
   }[];
   actions: {
     verb: string;
-    label: string;
     meaning: string;
     aliases: string[];
     targetId?: string;
@@ -161,12 +160,23 @@ function validParameters(definitions: Parameters | undefined, values: unknown, c
     validInput(definitions[name], value));
 }
 
-function isAction(a: Adventure, value: unknown, choice = false): value is Action {
+// The provider can list a verb once even when its targets accept different inputs.
+export function offeredInteraction(scene: Briefing, verb: unknown, targetId: unknown) {
+  const rows = scene.actions.filter(row => row.verb === verb);
+  return targetId === undefined
+    ? (rows.length === 1 ? rows[0] : undefined)
+    : rows.find(row => row.targetId === targetId);
+}
+
+function isAction(a: Adventure, value: unknown, choice = false, rules = playInteractions(a)): value is Action {
   if (!record(value) || value.kind !== 'action') return false;
-  const custom = playInteractions(a).find((action) => action.verb === value.verb);
+  const matches = rules.filter(action => action.verb === value.verb);
+  const exact = matches.find(action => action.targetId === value.target);
+  const candidates = exact ? [exact] : matches;
+  if (choice && matches.length > 1 && !exact) return false;
   const known = (id: unknown) => a.objects.some((object) => object.id === id);
   return (
-    (custom !== undefined || standard.some((verb) => verb === value.verb)) &&
+    (matches.length > 0 || standard.some((verb) => verb === value.verb)) &&
     (value.target === undefined ||
       (value.verb === 'move'
         ? a.locations.some((location) => location.routes.some((exit) => exit.id === value.target))
@@ -175,19 +185,21 @@ function isAction(a: Adventure, value: unknown, choice = false): value is Action
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&
     (value.destination === undefined ||
-      ((value.verb === 'drop' || (custom !== undefined && takesItem(custom))) &&
+      ((value.verb === 'drop' || candidates.some(takesItem)) &&
         (value.destination === 'here' || value.destination === 'unknown' || known(value.destination)))) &&
     (value.description === undefined ||
       (typeof value.description === 'string' &&
         value.description.trim().length > 0 &&
         value.description.length <= 80)) &&
-    (value.item === undefined || (custom !== undefined && takesItem(custom) && known(value.item))) &&
-    validParameters(custom && parametersFor(custom), value.parameters, choice)
+    (value.item === undefined || known(value.item)) &&
+    ((value.parameters === undefined && value.item === undefined && (value.destination === undefined || value.verb === 'drop')) ||
+      candidates.some(rule => ((value.item === undefined && value.destination === undefined) || takesItem(rule)) &&
+        (value.parameters === undefined || validParameters(parametersFor(rule), value.parameters, choice))))
   );
 }
 
-export function validateProposal(a: Adventure, value: unknown): Proposal {
-  if (isAction(a, value)) return value;
+export function validateProposal(a: Adventure, value: unknown, rules = playInteractions(a)): Proposal {
+  if (isAction(a, value, false, rules)) return value;
   if (record(value)) {
     switch (value.kind) {
       case 'question':

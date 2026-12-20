@@ -8,7 +8,7 @@ import shed from "../adventures/test/the-customs-shed/adventure.json" with { typ
 
 const set = (property, value) => ({ type: "set", property, value });
 const command = (verb, targetId, fields) => ({
-  verb, targetId, choiceText: verb, aliases: [verb], gmActionMeaning: verb, onSuccess: "Done.", ...fields,
+  verb, targetId, aliases: [verb], gmActionMeaning: verb, onSuccess: "Done.", ...fields,
 });
 const step = (a, s, verb, id, args) => resolveProposal(a, s, action(verb, id, args));
 

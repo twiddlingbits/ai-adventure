@@ -2,7 +2,7 @@ import type { Adjustment, Adventure, Interaction } from './adventure.ts';
 
 export type Value = boolean | number;
 export type Property = Value | { initial: number; min?: number; max?: number; threshold?: number; label?: string };
-export const comparisons = ['eq', 'gt', 'gte', 'lt', 'lte', 'crosses'] as const;
+export const comparisons = ['==', '>', '>=', '<', '<=', 'crosses'] as const;
 type Operator = typeof comparisons[number];
 export type Comparison = { becomes: Value } | { [K in Operator]: Record<K, number | 'threshold' | 'max'> }[Operator];
 
@@ -39,11 +39,11 @@ export function matchesProperty(a: Adventure, key: string, value: Value, expecte
     n = property[operand];
   } else n = operand;
   switch (operator) {
-    case 'eq': return value === n;
-    case 'gt': return value > n;
-    case 'gte': return value >= n;
-    case 'lt': return value < n;
-    case 'lte': return value <= n;
+    case '==': return value === n;
+    case '>': return value > n;
+    case '>=': return value >= n;
+    case '<': return value < n;
+    case '<=': return value <= n;
     case 'crosses': return typeof before === 'number' && before < n && value >= n;
   }
 }

@@ -22,7 +22,7 @@ function clock(): Adventure {
 
 function wind(property: string, targetId = 'clock', verb = 'wind'): Interaction {
   return {
-    verb, targetId, choiceText: verb, gmActionMeaning: 'Wind the clock.',
+    verb, targetId, gmActionMeaning: 'Wind the clock.',
     effect: { type: 'increment', property },
     onSuccess: [{ if: { [hour]: { crosses: 'threshold' } }, text: 'The clock chimes.' }, { text: 'The hands move.' }],
   };
@@ -32,8 +32,8 @@ test('integer properties support direct equality, all five comparisons and a pro
   const story = clock();
   story.locations[0].details = [
     { if: { 'clock.if': 1 }, text: 'The marker is one.' },
-    { if: [{ [hour]: { eq: 0 } }, { [hour]: { lt: 'threshold' } }], text: 'It is still early.' },
-    { if: [{ [hour]: { gt: 0 } }, { [hour]: { gte: 'threshold' } }, { [hour]: { lte: 10 } }], text: 'Ten exactly.' },
+    { if: [{ [hour]: { '==': 0 } }, { [hour]: { '<': 'threshold' } }], text: 'It is still early.' },
+    { if: [{ [hour]: { '>': 0 } }, { [hour]: { '>=': 'threshold' } }, { [hour]: { '<=': 10 } }], text: 'Ten exactly.' },
     { if: { [hour]: 10 }, text: 'The hands show ten.' },
   ];
   story.interactions.push(wind('hourHand'));
@@ -45,6 +45,62 @@ test('integer properties support direct equality, all five comparisons and a pro
   assert.match(scene(story, ten.state).description, /Ten exactly.*hands show ten/);
   const eleven = resolveProposal(story, ten.state, action('wind', 'clock'));
   assert.doesNotMatch(scene(story, eleven.state).description, /still early|Ten exactly|hands show ten/);
+});
+
+test('property and parameter comparisons distinguish values below, at and above a bound', () => {
+  for (const [comparison, matches] of [
+    [{ '<': 10 }, [9]],
+    [{ '<=': 10 }, [9, 10]],
+    [{ '==': 10 }, [10]],
+    [{ '>=': 10 }, [10, 11]],
+    [{ '>': 10 }, [11]],
+    [{ '!=': 10 }, [9, 11]],
+  ] as const) {
+    const story = clock();
+    const windClock = wind('hourHand');
+    windClock.onSuccess = [
+      { if: { 'parameters.count': comparison }, text: 'Count matches.' },
+      { text: 'Count differs.' },
+    ];
+    story.interactions.push(windClock);
+    if (!('!=' in comparison))
+      story.locations[0].details = [{ if: { [hour]: comparison }, text: 'Hour matches.' }];
+    const start = initialState(story);
+    for (const count of [9, 10, 11]) {
+      const result = resolveProposal(story, start, action('wind', 'clock', { parameters: { count } }));
+      const expected = matches.some(value => value === count);
+      const description = count + ' against ' + JSON.stringify(comparison);
+      assert.deepEqual(result.observations, [expected ? 'Count matches.' : 'Count differs.'], description);
+      if (!('!=' in comparison))
+        assert.equal(scene(story, result.state).description.includes('Hour matches.'), expected, description);
+    }
+  }
+});
+
+test('retired comparison names report the exact property or parameter path', () => {
+  for (const operator of ['lt', 'lte', 'eq', 'ne', 'gte', 'gt']) {
+    const property = clock();
+    Object.assign(property.locations[0], { details: [{ if: { [hour]: { [operator]: 10 } }, text: 'Old rule.' }] });
+    assert.throws(() => initialState(property), (error: Error) =>
+      error.message.includes('locations.dunes.details[0].if.clock.hourHand.' + operator + ':'));
+
+    const parameter = clock();
+    const old = wind('hourHand');
+    Object.assign(old, { blockers: [{ if: { 'parameters.count': { [operator]: 10 } }, text: 'Old rule.' }] });
+    parameter.interactions.push(old);
+    assert.throws(() => initialState(parameter), (error: Error) =>
+      error.message.includes('interactions.wind.blockers[0].if.parameters.count.' + operator + ':'));
+  }
+});
+
+test('integer parameter comparisons require one operator and a numeric operand', () => {
+  for (const invalid of [{ '<': 5, '>': 1 }, { '>=': '2' }, { '!=': false }, { '==': [2] }]) {
+    const story = clock();
+    const bad = wind('hourHand');
+    Object.assign(bad, { blockers: [{ if: { 'parameters.count': invalid }, text: 'Bad rule.' }] });
+    story.interactions.push(bad);
+    assert.throws(() => initialState(story), /interactions\.wind\.blockers\[0\]\.if\.parameters\.count/);
+  }
 });
 
 test('two interactions can share a number without exposing the running total', async () => {
@@ -88,7 +144,7 @@ test('local and qualified increments preserve safe totals and grouped writes sup
     const observed = () => briefing(story, turn.state).actions.find(({ verb }) => verb === 'wind')?.observedCount;
     assert.equal(observed(), 3);
     story.interactions.push({
-      verb: 'reset', targetId: 'clock', choiceText: 'reset', gmActionMeaning: 'Reset the clock.',
+      verb: 'reset', targetId: 'clock', gmActionMeaning: 'Reset the clock.',
       effects: [{ type: 'set', property: 'hourHand', value: 0 }], onSuccess: 'The hands reset.',
     });
     initialState(story);
@@ -99,7 +155,7 @@ test('local and qualified increments preserve safe totals and grouped writes sup
 test('grouped clock assignments report one crossing, skip no-ops and can cross again after a reset', () => {
   const story = clock();
   const grouped = (verb: string, value: number): Interaction => ({
-    verb, targetId: 'clock', choiceText: verb, gmActionMeaning: 'Set the clock.',
+    verb, targetId: 'clock', gmActionMeaning: 'Set the clock.',
     effects: [{ type: 'set', property: 'hourHand', value: 10 }, { type: 'set', property: 'minuteHand', value }],
     onSuccess: [
       { if: [{ [hour]: { crosses: 'threshold' } }, { [minute]: 30 }], text: 'Both hands reach half past ten.' },
@@ -107,7 +163,7 @@ test('grouped clock assignments report one crossing, skip no-ops and can cross a
     ],
   });
   story.interactions.push(grouped('set-time', 30), grouped('set-minute', 45), {
-    verb: 'reset', targetId: 'clock', choiceText: 'reset', gmActionMeaning: 'Reset the hour hand.',
+    verb: 'reset', targetId: 'clock', gmActionMeaning: 'Reset the hour hand.',
     effect: { type: 'set', property: 'hourHand', value: 0 },
     onSuccess: [{ if: { [hour]: { crosses: 'threshold' } }, text: 'The clock chimes.' }, { text: 'The clock resets.' }],
   });
@@ -162,9 +218,9 @@ test('validation enforces integer bounds, comparison types and retired syntax at
     assert.throws(() => initialState(story), /objects\.clock\.properties\.hourHand/);
   }
   for (const condition of [
-    { [hour]: { gt: 0, lt: 10 } }, { [hour]: { eq: -1 } }, { [hour]: { lte: '10' } },
-    { [minute]: { gte: 'threshold' } }, { 'clock.on': { eq: 0 } }, { [hour]: false },
-    { [hour]: { crosses: 'threshold' } }, { justCompleted: 'prints' },
+    { [hour]: { '>': 0, '<': 10 } }, { [hour]: { '==': -1 } }, { [hour]: { '<=': '10' } },
+    { [minute]: { '>=': 'threshold' } }, { 'clock.on': { '==': 0 } }, { [hour]: false },
+    { [hour]: { '!=': 10 } }, { [hour]: { crosses: 'threshold' } }, { justCompleted: 'prints' },
   ]) {
     const story = clock();
     Object.assign(story.locations[0], { details: [{ if: condition, text: 'Bad condition.' }] });
