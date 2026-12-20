@@ -7,7 +7,7 @@ interface Named {
 export type Beat = 'short' | 'long';
 export interface Route extends Named {
   requires?: Pick<Requirement, 'if' | 'otherwise'>[];
-  if?: Condition[];
+  visibleIf?: Condition[];
   to: string;
   label: string;
 }
@@ -19,8 +19,8 @@ export type Condition = (
   | { complete: string }
   | { partial: string }
   | { near: string }
-  | { switched: string }
-  | { held: string }
+  | { is: string }
+  | { carrying: string }
   | { lost: string }
   | { known: string }
 ) & { not?: boolean };
@@ -61,7 +61,7 @@ export interface AdventureObject extends Named {
   container?: { reveal: 'open' | 'always'; access: 'open' | 'never' };
   portable?: boolean;
   touch?: string;
-  switch?: boolean;
+  properties?: Record<string, boolean>;
   supply?: {
     start: number;
     capacity: number;
@@ -126,7 +126,8 @@ export interface Interaction {
         onRepeat?: string;
       }
     | {
-        type: 'switch';
+        type: 'set';
+        property: string;
         value: boolean;
         success: string;
         firstUse?: { text: string; interrupt?: boolean };
@@ -151,7 +152,7 @@ export interface Hint {
 }
 
 export interface Adventure {
-  formatVersion: 4;
+  formatVersion: 5;
   id: string;
   contentVersion: number;
   title: string;
@@ -234,12 +235,12 @@ function list<T>(value: T[], path: string): T[] {
   return value;
 }
 
+function isId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value) && value !== 'constructor';
+}
+
 function id(value: unknown, path: string) {
-  check(
-    typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value) && value !== 'constructor',
-    path,
-    'invalid ID',
-  );
+  check(isId(value), path, 'invalid ID');
 }
 
 // Include misspelled IDs in local author errors without echoing arbitrary draft text.
@@ -263,7 +264,7 @@ function aliases(entry: Named, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 4, 'formatVersion', 'expected format 4');
+  check(a.formatVersion === 5, 'formatVersion', 'expected format 5 with named object properties');
   fields(
     a,
     'story',
@@ -307,15 +308,23 @@ export function validateAdventure(a: Adventure): void {
     );
     return object;
   }
+  function declaredProperty(object: AdventureObject, key: string, path: string) {
+    check(
+      object.properties && Object.hasOwn(object.properties, key),
+      path,
+      'declare "' + key + '" in objects.' + object.id + '.properties as true or false',
+    );
+  }
   // Check object declarations before scenery or other rules rely on these facts.
   for (const obj of objects.values()) {
     const path = 'objects.' + obj.id;
     for (const old of ['clue', 'fact'])
       check(!(old in obj), path + '.' + old, 'use discovery with text' + (old === 'clue' ? ' and verbatim: true' : ''));
+    check(!('switch' in obj), path + '.switch', 'use properties with a named Boolean, such as {"open":false}');
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable seat switch supply givesLightIf touch inventoryDescription take initialDescription examination status possibility cue discovery guidance',
+      'id name aliases startingLocation inside container portable seat properties supply givesLightIf touch inventoryDescription take initialDescription examination status possibility cue discovery guidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -333,8 +342,17 @@ export function validateAdventure(a: Adventure): void {
       });
     }
     check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
-    if (obj.switch !== undefined)
-      check(typeof obj.switch === 'boolean', path + '.switch', 'expected a boolean such as false without quotes');
+    if ('properties' in obj) {
+      const here = path + '.properties';
+      check(Object.hasOwn(obj, 'properties'), here, 'expected own property declarations');
+      const properties = record(obj.properties, here);
+      const prototype = Object.getPrototypeOf(properties);
+      check(prototype === Object.prototype || prototype === null, here, 'expected own property declarations');
+      for (const [key, value] of Object.entries(properties)) {
+        id(key, here + '.' + key);
+        check(typeof value === 'boolean', here + '.' + key, 'expected a boolean such as false without quotes');
+      }
+    }
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
     if (obj.take !== undefined) portableItem(obj.id, path + '.take');
     check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
@@ -367,13 +385,16 @@ export function validateAdventure(a: Adventure): void {
   const clueChecks: { clue: string; path: string }[] = [];
   const storageChecks: { interaction: string; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
-  const tests = ['item', 'stored', 'complete', 'partial', 'near', 'known', 'switched', 'held', 'lost'];
+  const tests = ['item', 'stored', 'complete', 'partial', 'near', 'known', 'is', 'carrying', 'lost'];
   function condition(c: Condition, path: string) {
+    const entry = record(c, path);
+    check(!Object.hasOwn(entry, 'switched'), path + '.switched', 'use is with an object.property reference');
+    check(!Object.hasOwn(entry, 'held'), path + '.held', 'use carrying with a portable object ID');
     fields(c, path, [...tests, 'inside', 'not'].join(' '));
     check(
       tests.filter((key) => Object.hasOwn(c, key)).length === 1,
       path,
-      'expected one test with optional not. Put multiple tests in separate list entries such as [{"held":"key"},{"switched":"gate"}]',
+      'expected one test with optional not. Put multiple tests in separate list entries such as [{"carrying":"key"},{"is":"gate.open"}]',
     );
     check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
     if ('item' in c) {
@@ -385,16 +406,19 @@ export function validateAdventure(a: Adventure): void {
     } else if ('stored' in c) {
       fields(c, path, 'stored not');
       storageChecks.push({ interaction: c.stored, path: path + '.stored' });
-    } else if ('switched' in c) {
-      fields(c, path, 'switched not');
-      const object = objectAt(c.switched, path + '.switched');
-      check(typeof object.switch === 'boolean', 'objects.' + object.id + '.switch', path + '.switched requires a switch');
+    } else if ('is' in c) {
+      fields(c, path, 'is not');
+      const here = path + '.is';
+      const parts = typeof c.is === 'string' ? c.is.split('.') : [];
+      check(parts.length === 2 && parts.every(isId), here, 'expected a property reference such as gate.open');
+      const [owner, key] = parts;
+      declaredProperty(objectAt(owner, here), key, here);
     } else if ('lost' in c) {
       fields(c, path, 'lost not');
       portableItem(c.lost, path + '.lost');
-    } else if ('held' in c) {
-      fields(c, path, 'held not');
-      portableItem(c.held, path + '.held');
+    } else if ('carrying' in c) {
+      fields(c, path, 'carrying not');
+      portableItem(c.carrying, path + '.carrying');
     } else if ('partial' in c || 'complete' in c) {
       fields(c, path, 'partial' in c ? 'partial not' : 'complete not');
       const counter = 'partial' in c ? c.partial : c.complete;
@@ -442,7 +466,7 @@ export function validateAdventure(a: Adventure): void {
     );
     conditions(e.noisy, 'encounter.noisy');
     check(
-      e.noisy.some((c) => 'held' in c && !c.not),
+      e.noisy.some((c) => 'carrying' in c && !c.not),
       'encounter.noisy',
       'expected a carried item',
     );
@@ -498,9 +522,10 @@ export function validateAdventure(a: Adventure): void {
     if (location.details !== undefined) details(location.details, path + '.details', location.id);
     for (const exit of index(location.routes, path + '.routes').values()) {
       const here = path + '.routes.' + exit.id;
-      fields(exit, here, 'id to label aliases if requires');
+      check(!('if' in exit), here + '.if', 'use visibleIf for route visibility or requires for a blocked route');
+      fields(exit, here, 'id to label aliases visibleIf requires');
       if (exit.requires !== undefined) requirements(exit.requires, here + '.requires', false);
-      if (exit.if !== undefined) conditions(exit.if, here + '.if');
+      if (exit.visibleIf !== undefined) conditions(exit.visibleIf, here + '.visibleIf');
       check(locations.has(exit.to), here + '.to', 'unknown destination' + reference(exit.to));
       aliases(exit, here);
       text(exit.label, here + '.label');
@@ -513,11 +538,11 @@ export function validateAdventure(a: Adventure): void {
       const supply = obj.supply;
       const here = path + '.supply';
       fields(supply, here, 'start capacity label locations warnings empty');
-      check(obj.switch !== undefined, here, 'expected a switch');
+      declaredProperty(obj, 'on', path + '.properties.on');
       const { start, capacity } = supply;
       check(Number.isSafeInteger(capacity) && capacity > 0, here + '.capacity', 'expected a positive capacity');
       check(
-        Number.isSafeInteger(start) && start >= 0 && start <= capacity && (start || !obj.switch),
+        Number.isSafeInteger(start) && start >= 0 && start <= capacity && (start || !obj.properties?.on),
         here + '.start',
         'expected 0 to capacity, with empty devices switched off',
       );
@@ -561,10 +586,11 @@ export function validateAdventure(a: Adventure): void {
       const here = path + '.container';
       fields(obj.container, here, 'reveal access');
       check(
-        obj.startingLocation !== undefined && !obj.portable && typeof obj.switch === 'boolean',
+        obj.startingLocation !== undefined && !obj.portable,
         here,
-        'expected a fixed container with a switch',
+        'expected a fixed container in a location',
       );
+      declaredProperty(obj, 'open', path + '.properties.open');
       check(
         obj.container.reveal === 'open' || obj.container.reveal === 'always',
         here + '.reveal',
@@ -592,11 +618,12 @@ export function validateAdventure(a: Adventure): void {
     const here = path + '.effect';
     check(effect !== undefined, here, 'required effect object with a type');
     record(effect, here);
-    check(effect.type !== undefined, here + '.type', 'required effect type such as "switch"');
-    check(typeof effect.type === 'string' && effect.type.trim(), here + '.type', 'expected an effect type such as "switch"');
+    check(effect.type !== undefined, here + '.type', 'required effect type such as "set"');
+    check(typeof effect.type === 'string' && effect.type.trim(), here + '.type', 'expected an effect type such as "set"');
+    check((effect.type as string) !== 'switch', here + '.type', 'use set with a property declared on the target');
     check(action.target !== undefined, path + '.target', 'required object ID');
     id(action.target, path + '.target');
-    objectAt(action.target, path + '.target');
+    const target = objectAt(action.target, path + '.target');
     check(action.cost === undefined || action.cost === 0 || action.cost === 1, path + '.cost', 'expected 0 or 1');
     if (action.outOfReach !== undefined) text(action.outOfReach, path + '.outOfReach');
     guidance(action, path);
@@ -607,7 +634,6 @@ export function validateAdventure(a: Adventure): void {
     switch (effect.type) {
       case 'divert': {
         fields(effect, here, 'type success');
-        const target = objects.get(action.target)!;
         check(
           a.encounter && target.startingLocation === a.encounter.home && !target.portable,
           path + '.target',
@@ -633,20 +659,20 @@ export function validateAdventure(a: Adventure): void {
           );
         if (once !== undefined) check(typeof once === 'boolean', here + '.once', 'expected boolean');
         if (once) {
-          const source = objects.get(action.target)!;
+          const spent = 'objects.' + target.id + '.properties.spent';
+          declaredProperty(target, 'spent', spent);
           check(
-            source.switch === false && !source.supply,
-            path + '.target',
-            'a single-use source needs an initially off switch and no supply of its own',
+            target.properties?.spent === false,
+            spent,
+            'a single-use source must start with spent set to false',
           );
+          check(!target.supply, path + '.target', 'a single-use source cannot have a supply of its own');
           check(
             !a.interactions.some(
-              (i) =>
-                i.target === source.id &&
-                (i.effect?.type === 'switch' || (i.effect?.type === 'refill' && !i.effect.once)),
+              (i) => i.target === target.id && i.effect?.type === 'refill' && !i.effect.once,
             ),
             path + '.target',
-            'a single-use source cannot also have a toggle or reusable refill',
+            'a single-use source cannot also have a reusable refill',
           );
         }
         text(effect.success, here + '.success');
@@ -715,9 +741,17 @@ export function validateAdventure(a: Adventure): void {
         text(effect.progress, here + '.progress');
         text(effect.complete, here + '.complete');
         break;
-      case 'switch': {
-        fields(effect, here, 'type value success firstUse sequence answer');
-        check(objects.get(action.target)?.switch !== undefined, path + '.target', 'expected a switch');
+      case 'set': {
+        fields(effect, here, 'type property value success firstUse sequence answer');
+        id(effect.property, here + '.property');
+        declaredProperty(target, effect.property, here + '.property');
+        check(
+          effect.property !== 'spent' || !a.interactions.some(
+            (i) => i.target === target.id && i.effect?.type === 'refill' && i.effect.once === true,
+          ),
+          here + '.property',
+          'a single-use source marks itself spent only when used',
+        );
         check(typeof effect.value === 'boolean', here + '.value', 'expected boolean');
         text(effect.success, here + '.success');
         if (effect.firstUse !== undefined) {

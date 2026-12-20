@@ -175,14 +175,14 @@ function isAction(a: Adventure, value: unknown): value is Action {
         value.description.length <= 80)) &&
     (value.item === undefined || (custom?.effect.type === 'store' && known(value.item))) &&
     (value.answer === undefined ||
-      (custom?.effect.type === 'switch' &&
+      (custom?.effect.type === 'set' &&
         custom.effect.answer !== undefined &&
         typeof value.answer === 'string' &&
         value.answer.trim() === value.answer &&
         value.answer.length > 0 &&
         value.answer.length <= 80)) &&
     (value.beats === undefined ||
-      (custom?.effect.type === 'switch' &&
+      (custom?.effect.type === 'set' &&
         custom.effect.sequence !== undefined &&
         Array.isArray(value.beats) &&
         value.beats.length > 0 &&

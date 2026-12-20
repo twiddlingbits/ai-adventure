@@ -23,8 +23,8 @@ export interface GameState {
   location: string;
   positions: Record<string, Position>;
   counters: Record<string, number>;
-  switches: Record<string, boolean>;
-  usedSwitchInteractions?: string[];
+  properties: Record<string, boolean>;
+  usedSetInteractions?: string[];
   supplies: Record<string, number>;
   visits: Record<string, number>;
   paths?: Record<string, Record<string, 'seen' | 'traveled'>>;
@@ -70,7 +70,8 @@ export function initialState(a: Adventure): GameState {
       o.id,
       o.inside ? { kind: 'inside' as const, container: o.inside } : { kind: 'initial' as const },
     ])),
-    switches: Object.fromEntries(a.objects.filter((o) => o.switch !== undefined).map((o) => [o.id, o.switch!])),
+    properties: Object.fromEntries(a.objects.flatMap((o) =>
+      Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, value] as const))),
     supplies: Object.fromEntries(a.objects.filter((o) => o.supply).map((o) => [o.id, o.supply!.start])),
     counters: Object.fromEntries(a.counters.map((c) => [c.id, 0])),
     won: false,
@@ -119,11 +120,11 @@ function containerOf(a: Adventure, s: GameState, id: string) {
 function canSeeContents(a: Adventure, s: GameState, container: AdventureObject) {
   return container.container !== undefined &&
     objectLocation(a, s, container.id) === s.location && lit(a, s) &&
-    (container.container.reveal === 'always' || s.switches[container.id]);
+    (container.container.reveal === 'always' || s.properties[`${container.id}.open`]);
 }
 
 function canReachContents(a: Adventure, s: GameState, container: AdventureObject) {
-  return container.container?.access === 'open' && !!s.switches[container.id] &&
+  return container.container?.access === 'open' && !!s.properties[`${container.id}.open`] &&
     objectLocation(a, s, container.id) === s.location && lit(a, s);
 }
 
@@ -181,7 +182,7 @@ function rememberTravel(a: Adventure, from: string, route: Route, state: GameSta
     route,
     location.routes.filter((r) => r.to === from),
   );
-  if (back && (!back.if || back.if.every((c) => holds(a, state, c))))
+  if (back && (!back.visibleIf || back.visibleIf.every((c) => holds(a, state, c))))
     paths[location.id] = { ...paths[location.id], [back.id]: 'traveled' };
   return paths;
 }
@@ -190,7 +191,7 @@ function routes(a: Adventure, s: GameState) {
   const location = a.locations.find((r) => r.id === s.location)!;
   const visible = lit(a, s);
   return location.routes.filter(
-    (r) => (!r.if || r.if.every((c) => holds(a, s, c))) && (visible || s.paths?.[s.location]?.[r.id]),
+    (r) => (!r.visibleIf || r.visibleIf.every((c) => holds(a, s, c))) && (visible || s.paths?.[s.location]?.[r.id]),
   );
 }
 
@@ -224,8 +225,8 @@ export function holds(a: Adventure, s: GameState, c: Condition) {
     });
   } else if ('complete' in c) result = s.counters[c.complete] >= limit(a, c.complete);
   else if ('partial' in c) result = s.counters[c.partial] > 0 && s.counters[c.partial] < limit(a, c.partial);
-  else if ('switched' in c) result = s.switches[c.switched];
-  else if ('held' in c) result = s.positions[c.held].kind === 'held';
+  else if ('is' in c) result = s.properties[c.is];
+  else if ('carrying' in c) result = s.positions[c.carrying].kind === 'held';
   else if ('lost' in c) result = s.positions[c.lost].kind === 'lost';
   else if ('near' in c) result = reachable(a, s, c.near);
   else result = s.clues.includes(c.known);
@@ -260,17 +261,17 @@ function status(a: Adventure, s: GameState, o: AdventureObject) {
 }
 
 // A step owns a fresh state. A refill has already taken effect, but whether
-// a device ran during the step depends on the switch at its start.
+// a device ran during the step depends on whether it was on at its start.
 function drain(a: Adventure, previous: GameState, state: GameState) {
   const warnings: Warning[] = [];
   for (const { id, supply } of a.objects) {
-    if (!supply || !previous.switches[id] || !supply.locations.includes(state.location)) continue;
+    if (!supply || !previous.properties[`${id}.on`] || !supply.locations.includes(state.location)) continue;
     const location = objectLocation(a, state, id);
     if (!location || !supply.locations.includes(location)) continue;
     const here = reachable(a, state, id);
     const amount = state.supplies[id] - 1;
     state.supplies = { ...state.supplies, [id]: amount };
-    if (!amount) state.switches = { ...state.switches, [id]: false };
+    if (!amount) state.properties = { ...state.properties, [`${id}.on`]: false };
     const warning = amount ? supply.warnings.find((w) => w.at === amount) : supply.empty;
     if (here && warning) warnings.push(warning);
   }
@@ -423,7 +424,7 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
     a.objects.some(
       (o) =>
         o.supply &&
-        s.switches[o.id] &&
+        s.properties[`${o.id}.on`] &&
         o.supply.locations.includes(s.location) &&
         o.supply.locations.includes(objectLocation(a, s, o.id) ?? ''),
     )
@@ -440,12 +441,12 @@ function blocked(a: Adventure, s: GameState, action: Interaction, wrongStoreItem
   const { effect } = action;
   if (effect.type === 'divert' && s.location !== s.encounter?.place)
     return { reason: 'There is nothing here to distract.' };
-  if (effect.type === 'switch' && effect.value && s.supplies[action.target] === 0)
+  if (effect.type === 'set' && effect.property === 'on' && effect.value && s.supplies[action.target] === 0)
     return { reason: wording(a.objects.find((o) => o.id === action.target)!.supply!.empty) };
   if (effect.type === 'refill') {
     if (!reachable(a, s, effect.device)) return { reason: "You can't reach what you want to refill." };
     const device = a.objects.find((o) => o.id === effect.device)!;
-    if (effect.once && s.switches[action.target])
+    if (effect.once && s.properties[`${action.target}.spent`])
       return { reason: `The ${a.objects.find((o) => o.id === action.target)!.name.toLowerCase()} is empty.` };
     if (s.supplies[device.id] === device.supply!.capacity)
       return { reason: `The ${device.name.toLowerCase()} is already full.` };
@@ -519,7 +520,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       let argument: Briefing['actions'][number]['argument'];
       if (effect.type === 'store') argument = 'item';
       else if (effect.type === 'advance') argument = 'count';
-      else if (effect.type === 'switch') {
+      else if (effect.type === 'set') {
         if (effect.answer) argument = 'answer';
         else if (effect.sequence) argument = 'beats';
       }
@@ -721,8 +722,8 @@ export function resolve(
     if (!state.won && !state.lost && (arrived || wasLit !== light)) {
       observations.push(...project(a, state, false).observations);
     } else if (
-      subject && outcome === 'succeeded' && action?.effect.type === 'switch' &&
-      previous.switches[subject.id] !== state.switches[subject.id]
+      subject?.container && outcome === 'succeeded' && action?.effect.type === 'set' &&
+      action.effect.property === 'open' && previous.properties[`${subject.id}.open`] !== state.properties[`${subject.id}.open`]
     ) {
       const contents = contentsDescription(a, state, subject);
       if (contents) observations.push(contents);
@@ -1014,7 +1015,7 @@ export function resolve(
   if (!compatibleTarget(a, proposal))
     return answer('blocked', [], undefined, { reason: 'Wrong target', fallback: 'You cannot do that there.' });
   if (
-    effect.type === 'switch' &&
+    effect.type === 'set' &&
     effect.answer &&
     reachable(a, s, focus) &&
     (!proposal.answer || !suppliedAnswer(playerText, proposal.answer))
@@ -1044,7 +1045,7 @@ export function resolve(
       const amount = Math.min(capacity, s.supplies[effect.device] + (effect.amount ?? capacity));
       return answer('succeeded', effect.success, {
         supplies: { ...s.supplies, [effect.device]: amount },
-        switches: effect.once ? { ...s.switches, [focus]: true } : s.switches,
+        properties: effect.once ? { ...s.properties, [`${focus}.spent`]: true } : s.properties,
         focus: effect.device,
       });
     }
@@ -1107,7 +1108,7 @@ export function resolve(
         { ...evidence, attempted: true },
       );
     }
-    case 'switch': {
+    case 'set': {
       const { sequence, answer: puzzle } = effect;
       if (sequence) {
         const beats = proposal.beats;
@@ -1120,7 +1121,8 @@ export function resolve(
         if (!puzzle.accepted.some((entry) => normalizeAnswer(entry, puzzle.mode) === guess))
           return answer('blocked', puzzle.wrong, undefined, { attempted: true });
       }
-      if (s.switches[focus] === effect.value) {
+      const key = `${focus}.${effect.property}`;
+      if (s.properties[key] === effect.value) {
         const subject = a.objects.find((o) => o.id === focus)!;
         const current = status(a, s, subject);
         return answer('observed', current ? [current] : [], undefined, {
@@ -1128,14 +1130,14 @@ export function resolve(
           fallback: current ?? 'It is already set that way.',
         });
       }
-      const firstUse = s.usedSwitchInteractions?.includes(action.id) ? undefined : effect.firstUse;
+      const firstUse = s.usedSetInteractions?.includes(action.id) ? undefined : effect.firstUse;
       return answer(
         'succeeded',
         effect.success,
         {
-          switches: { ...s.switches, [focus]: effect.value },
+          properties: { ...s.properties, [key]: effect.value },
           focus,
-          ...(firstUse && { usedSwitchInteractions: [...(s.usedSwitchInteractions ?? []), action.id] }),
+          ...(firstUse && { usedSetInteractions: [...(s.usedSetInteractions ?? []), action.id] }),
         },
         firstUse ? { warnings: [firstUse] } : undefined,
       );

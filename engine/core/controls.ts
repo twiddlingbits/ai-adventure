@@ -117,9 +117,9 @@ export function afterMove(a: Adventure, before: GameState, turn: Resolution) {
   const id = request.verb;
   const action = a.interactions.find((i) => i.id === id);
   if (!action || (request.target && request.target !== action.target)) return '';
-  if (action.effect.type === 'switch' && action.effect.sequence && !request.beats) return '';
+  if (action.effect.type === 'set' && action.effect.sequence && !request.beats) return '';
   if (
-    action.effect.type === 'switch' &&
+    action.effect.type === 'set' &&
     action.effect.answer &&
     !turn.observations.includes(action.effect.answer.wrong)
   )
