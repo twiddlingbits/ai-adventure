@@ -1,10 +1,11 @@
 import "./style.css";
 
 import type {
-  GameView as Game,
+  GameView,
   GameRequest as Request,
   CatalogView,
 } from "../../contracts/game.ts";
+type Game = GameView & { rehearsalNext?: string | null };
 const $ = <T extends Element>(selector: string) =>
   document.querySelector<T>(selector)!;
 const transcript = $("#transcript"),
@@ -100,12 +101,21 @@ function render() {
     $("#quest-title").textContent = scene.quest.title;
     $("#quest-objective").textContent = scene.quest.objective;
   }
+  const rehearsal = $<HTMLElement>("#rehearsal-next");
+  rehearsal.hidden = game.mode !== "local" || !!scene.won || !!scene.lost;
+  if (!rehearsal.hidden) {
+    rehearsal.textContent = game.rehearsalNext
+      ? `Next recorded line: ${game.rehearsalNext}. Sending plays this line; edits are not interpreted.`
+      : "This rehearsal has left its recorded path. Start again to replay it.";
+  }
   $("#service").textContent =
     game.mode === "local" ? "OFFLINE / RECORDED" : "LIVE SESSION";
   $("#turn-count").textContent =
     "TURN " + String(game.offset + game.transcript.length).padStart(2, "0");
   historyIndex = game.transcript.length;
   draft = "";
+  if (game.mode === "local" && game.rehearsalNext)
+    input.value = game.rehearsalNext;
   if (transcript.getAttribute("data-run") !== game.runId) {
     document.title = game.title + " · AI Adventure";
     const title = game.title.split(" ");
@@ -317,6 +327,8 @@ async function dispatch(request: Request) {
     if (request.action === "submit" || request.action === "restart")
       input.value = "";
     render();
+    if (data.mode === "local" && data.rehearsalNext && request.action === "submit")
+      input.value = data.rehearsalNext;
   } catch {
     pending = request;
     retryArea.hidden = false;
@@ -461,6 +473,14 @@ form.addEventListener("submit", (event) => {
     openRestart();
     return;
   }
+  if (game.mode === "local") {
+    if (!game.rehearsalNext) {
+      notice.textContent = "Start again to replay the recorded case.";
+      return;
+    }
+    void dispatch(request("submit", game.rehearsalNext));
+    return;
+  }
   void dispatch(request("submit", text));
 });
 $("#invite-form").addEventListener("submit", (event) => {
@@ -537,7 +557,7 @@ function renderCatalog() {
           catalog.provider === "vertex" ? "Gemini through Google Cloud." :
           catalog.provider === "turnzero" ? "Gemini through Turn Zero." : "Gemini.") +
         " Saves expire after 30 days of inactivity in this browser."
-      : "Offline developer rehearsal using one recorded case. Wording is not checked. Saves expire after 30 days of inactivity in this browser.";
+      : "Offline developer rehearsal using one recorded case. Each submitted line advances the next recorded step. Wording is not checked. Saves expire after 30 days of inactivity in this browser.";
   const list = $("#catalog-list");
   list.replaceChildren();
   catalog.stories.forEach((story) => {

@@ -2,22 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { gameHandler } from '../backend/game.ts';
 import { memoryStore } from '../backend/storage/index.ts';
-import { callable } from '../backend/ai/callable.ts';
+import { recordedMaster } from '../scripts/replay.mjs';
 import { privateStories } from '../backend/private-stories.ts';
-import { rehearsalMaster } from '../scripts/rehearsal.mjs';
+import { rehearsalMaster, rehearsalIndex, rehearsalCase } from '../scripts/rehearsal.mjs';
 
 const origin = 'http://127.0.0.1:5173';
-function fixtureMaster(replies, {reserve, history}) {
-  let index = 0;
-  return callable({ reserve, history, direct: async () => {
-    const reply = replies[index++];
-    if (!reply) throw Error('Missing recorded reply');
-    const part = reply.call
-      ? {functionCall:{name:reply.call.name,args:reply.call.arguments}}
-      : {text:reply.text};
-    return Response.json({candidates:[{finishReason:'STOP',content:{role:'model',parts:[part]}}]});
-  }});
-}
 function client(handler, initialCookie = '') {
   let cookie = initialCookie;
   return {
@@ -36,41 +25,44 @@ function client(handler, initialCookie = '') {
 function command(game, action, text = '') {
   return {action,text,runId:game.runId,revision:game.revision,requestId:crypto.randomUUID()};
 }
-test('recorded rehearsal uses handler receipts, isolation, undo and restart', async () => {
+test('recorded position checks outcomes, not a count or player wording', () => {
+  const reply = rehearsalCase.turns[0].reply;
+  assert.equal(rehearsalIndex([{input:'a typo',reply}]), 1);
+  assert.equal(rehearsalIndex([{input:'same length',reply:'Something else happened.'}]), -1);
+});
+test('recorded route survives typo, retry, stale tabs, undo and reset', async () => {
   const handler = gameHandler({origin, mode:'local', maxCalls:80, store:memoryStore(),
     adventures:privateStories.filter(s => s.id === 'the-last-tram'),
-    master:(reserve,history) => rehearsalMaster(fixtureMaster,reserve,history)});
-  const a = client(handler), b = client(handler);
-  const start = await a.send({action:'start',storyId:'the-last-tram'});
-  const other = await b.send({action:'start',storyId:'the-last-tram'});
-  const turn = command(start,'submit','take token');
-  const taken = await a.send(turn);
-  assert.deepEqual(taken.scene.inventory,['Brass token']);
-  const replay = await a.send(turn);
-  assert.deepEqual(replay.scene,taken.scene);
-  assert.deepEqual((await b.send(command(other,'refresh'))).scene.inventory,[]);
-  const reload = client(handler,a.cookie);
-  assert.deepEqual((await reload.send(command(taken,'refresh'))).scene.inventory,['Brass token']);
-  const blocked = await reload.send(command(taken,'submit','unrecorded move'));
-  assert.match(blocked.transcript.at(-1).reply,/recorded case/i);
-  assert.deepEqual(blocked.scene.inventory,['Brass token']);
-  await a.send(command(taken,'undo'),409);
-  const undone = await reload.send(command(blocked,'undo'));
-  assert.deepEqual(undone.scene.inventory,[]);
-  await reload.send(turn,409);
-  const repeated = await reload.send(command(undone,'submit','take token'));
-  assert.deepEqual(repeated.scene.inventory,['Brass token']);
-  const reset = await reload.send(command(repeated,'restart'));
-  assert.deepEqual(reset.scene.inventory,[]);
-});
-test('unrecorded input cannot choose an action', async () => {
-  const handler = gameHandler({origin,mode:'local',maxCalls:80,store:memoryStore(),
-    adventures:privateStories.filter(s => s.id === 'the-last-tram'),
-    master:(reserve,history) => rehearsalMaster(fixtureMaster,reserve,history)});
-  const a=client(handler);
+    master:(reserve,history) => rehearsalMaster(recordedMaster,reserve,history)});
+  const a=client(handler), b=client(handler);
   const start=await a.send({action:'start',storyId:'the-last-tram'});
-  const blocked=await a.send(command(start,'submit','take the token'));
-  assert.deepEqual(blocked.scene.inventory,[]);
-  assert.match(blocked.transcript.at(-1).reply,/recorded case/i);
+  const other=await b.send({action:'start',storyId:'the-last-tram'});
+  // Words are not mapped to actions; even a typo advances the recorded pickup.
+  const first=command(start,'submit','Tkae the token');
+  let game=await a.send(first);
+  assert.deepEqual(game.scene.inventory,['Brass token']);
+  assert.deepEqual((await a.send(first)).scene,game.scene);
+  assert.deepEqual((await b.send(command(other,'refresh'))).scene.inventory,[]);
+  const secondTab=client(handler,a.cookie);
+  assert.deepEqual((await secondTab.send(command(game,'refresh'))).scene.inventory,['Brass token']);
+  game=await a.send(command(game,'submit','anything')); // Recorded move east.
+  assert.equal(game.scene.location,'Platform');
+  const blocked=await a.send(command(game,'submit','anything')); // Ring before payment.
+  assert.match(blocked.transcript.at(-1).reply,/slot is empty/i);
+  assert.deepEqual(blocked.scene.inventory,['Brass token']);
+  await secondTab.send(command(game,'undo'),409);
+  const undone=await a.send(command(blocked,'undo'));
+  assert.equal(undone.scene.location,'Waiting room');
+  assert.deepEqual(undone.scene.inventory,['Brass token']);
+  await a.send(first,409);
+  game=await a.send(command(undone,'submit','corrected words'));
+  game=await a.send(command(game,'submit','anything'));
+  game=await a.send(command(game,'submit','anything'));
+  assert.deepEqual(game.scene.inventory,[]);
+  game=await a.send(command(game,'submit','anything'));
+  game=await a.send(command(game,'submit','anything'));
+  assert.equal(game.scene.won,true);
+  game=await a.send(command(game,'restart'));
+  assert.equal(game.scene.location,'Waiting room');
+  assert.deepEqual(game.scene.inventory,[]);
 });
-

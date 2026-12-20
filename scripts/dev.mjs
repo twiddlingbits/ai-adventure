@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { privateStories } from "../backend/private-stories.ts";
 import { gameHandler } from "../backend/game.ts";
 import { localDatabase } from "./local-database.mjs";
-import { rehearsalMaster } from "./rehearsal.mjs";
+import { rehearsalMaster, rehearsalNext } from "./rehearsal.mjs";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { callable } from "../backend/ai/callable.ts";
@@ -78,8 +78,16 @@ const server = await createServer({
                   : rehearsalMaster(recordedMaster, reserve, history),
             });
             const result = req.url === "/api/game" ? await handler(request) : await health.fetch(request);
+            let body = Buffer.from(await result.arrayBuffer());
+            if (!meter && req.url === "/api/game" && result.ok) {
+              const data = JSON.parse(body.toString());
+              if (Array.isArray(data.transcript)) {
+                data.rehearsalNext = rehearsalNext(data.transcript);
+                body = Buffer.from(JSON.stringify(data));
+              }
+            }
             res.writeHead(result.status, Object.fromEntries(result.headers));
-            res.end(Buffer.from(await result.arrayBuffer()));
+            res.end(body);
           } catch (error) {
             next(error);
           }
