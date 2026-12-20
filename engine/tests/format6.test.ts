@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { briefing, initialState, resolveProposal, type Adventure } from '../index.ts';
+import { conditionList } from '../format/adventure.ts';
 import { action } from './operations.ts';
 
 function workshop(): Adventure {
@@ -138,7 +139,7 @@ test('obsolete or misplaced fields fail even alongside valid replacements', () =
     ['locations.shop.routes.out.requires[0]', a => a.locations[0].routes[0].requires![0], ['failureEvent']],
     ['objects.card.take[0]', a => a.objects[1].take![0], ['failureEvent']],
     ['interactions.pull.requires[0]', a => a.interactions[0].requires![0], ['event']],
-    ['interactions.pull.requires[1].if[0]', a => a.interactions[0].requires![1].if[0], ['container']],
+    ['interactions.pull.requires[1].if[0]', a => conditionList(a.interactions[0].requires![1].if)[0], ['container']],
     ['interactions.pull.effect', a => a.interactions[0].effect, ['event', 'repeat', 'after']],
     ['interactions.listen.effect', a => a.interactions[1].effect, ['observation', 'literal']],
   ];
@@ -162,7 +163,8 @@ test('malformed lists and discoveries identify their declaration and index', () 
     ['interactions.pull.requires[0]', a.interactions[0].requires![0]],
   ] as const) {
     const original = rule.if;
-    for (const invalid of [[], original[0], [original[0], { carrying: 'missing' }]]) {
+    const [first] = conditionList(original);
+    for (const invalid of [[], 'missing', [first, { carrying: 'missing' }]]) {
       Object.assign(rule, { if: invalid });
       const suffix = Array.isArray(invalid) && invalid.length ? '.if[1].carrying:' : '.if:';
       assert.throws(() => initialState(a), (e: Error) => e.message.includes(path + suffix));

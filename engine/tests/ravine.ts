@@ -36,7 +36,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
       landing: ledge ? { location: 'ledge' } : {
         lost: true,
         ...(variant === 'fatal' && { defeat: {
-          if: [{ lost: 'token' }], text: 'That was your only fare. The last tram leaves without you.',
+          if: { lost: 'token' }, text: 'That was your only fare. The last tram leaves without you.',
         } }),
       },
     },

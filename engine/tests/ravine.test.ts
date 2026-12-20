@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initialState, play, resolveProposal } from '../index.ts';
+import { conditionList } from '../format/adventure.ts';
 import { action as op, operations } from './operations.ts';
 import { ravine } from './ravine.ts';
 
@@ -15,7 +16,7 @@ test('a landing requires both ends and evaluates defeat after the final cost', a
   });
   const effect = story.interactions.at(-1)!.effect;
   assert.ok(effect.type === 'store' && effect.landing && 'lost' in effect.landing && effect.landing.defeat);
-  effect.landing.defeat.if.push({ 'clock.on': false });
+  effect.landing.defeat.if = [...conditionList(effect.landing.defeat.if), { 'clock.on': false }];
   const taken = await play(story, initialState(story), 'take token', operations(op("take", "token")));
   const { state } = await play(story, taken.state, 'east', operations());
   assert.equal(state.supplies.clock, 1);
@@ -28,6 +29,18 @@ test('a landing requires both ends and evaluates defeat after the final cost', a
   assert.equal(result.state.supplies.clock, 0);
   assert.equal(result.state.lost, true);
   assert.match(result.reply, /only fare/);
+});
+
+test('a single defeat condition has the same result as a one-entry list', async () => {
+  const story = ravine('fatal');
+  const effect = story.interactions.at(-1)!.effect;
+  assert.ok(effect.type === 'store' && effect.landing && 'lost' in effect.landing && effect.landing.defeat);
+  const { state: carrying } = await play(story, initialState(story), 'take token', operations(op('take', 'token')));
+  const { state } = await play(story, carrying, 'east', operations());
+  const single = resolveProposal(story, state, transfer);
+  assert.equal(single.state.lost, true);
+  effect.landing.defeat.if = conditionList(effect.landing.defeat.if);
+  assert.deepEqual(resolveProposal(story, state, transfer), single);
 });
 
 test('a landing must name an existing room or explicit loss with a valid defeat condition', () => {

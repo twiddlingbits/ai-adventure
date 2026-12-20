@@ -322,3 +322,22 @@ test('invalid encounter references fail at load', () => {
   delete a.encounter;
   assert.throws(() => initialState(a), /fixed target/);
 });
+
+test('a single noisy condition behaves like a one-entry list and keeps its diagnostic path', async () => {
+  const outcomes = [];
+  const carrying = { carrying: 'clock' };
+  for (const noisy of [carrying, [carrying]]) {
+    const a = museum();
+    a.encounter!.noisy = noisy;
+    const dock = await run(a, fixtureTurn('take torch', op('take', 'torch')), 'east',
+      fixtureTurn('whistle at the alarm', op('whistle', 'alarm')), 'north');
+    const took = await step(a, dock, fixtureTurn('take clock', op('take', 'clock')));
+    assert.equal(took.state.encounter?.stage, 'alert');
+    once(took.reply, guards.noise);
+    outcomes.push(took);
+  }
+  assert.deepEqual(outcomes[0], outcomes[1]);
+  const a = museum();
+  a.encounter!.noisy = { carrying: 'missing' };
+  assert.throws(() => initialState(a), /encounter\.noisy\.carrying:/);
+});
