@@ -4,8 +4,9 @@ export function updateConditions(entry) {
   if (!entry || typeof entry !== "object") return;
   const names = { smoker: "lit", swarm: "calm", gate: "open" };
   if ("switched" in entry) {
-    entry.is = entry.switched + "." + names[entry.switched];
+    entry[entry.switched + "." + names[entry.switched]] = !entry.not;
     delete entry.switched;
+    delete entry.not;
   }
   if ("held" in entry) {
     entry.carrying = entry.held;
@@ -27,6 +28,14 @@ export function updateConditions(entry) {
     entry.item = entry.inside;
     entry.inside = entry.container;
     delete entry.container;
+  }
+  if ("not" in entry) {
+    const key = ["carrying", "known", "near", "inside", "complete", "partial", "lost", "stored"].find(k => k in entry);
+    if (entry.not && key) {
+      entry["not" + key[0].toUpperCase() + key.slice(1)] = entry[key];
+      delete entry[key];
+    }
+    delete entry.not;
   }
   if ("otherwise" in entry || "otherwize" in entry) entry.if = [entry.if];
   Object.values(entry).forEach(updateConditions);

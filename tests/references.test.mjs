@@ -28,8 +28,8 @@ test("an exact property report separates the lid from a second property and link
   const links = lookup(starter, "gate.open");
   assert.equal(links.definition, "objects[1].properties.open");
   assert.ok(links.references.includes("interactions[0].effect.property"));
-  assert.ok(links.references.includes("locations[0].routes[0].visibleIf[0].is"));
-  assert.ok(lookup(starter, "gate").references.includes("interactions[0].requires[0].if[0].is"));
+  assert.ok(links.references.includes("locations[0].routes[0].visibleIf[0][\"gate.open\"]"));
+  assert.ok(lookup(starter, "gate").references.includes("interactions[0].requires[0].if[0][\"gate.open\"]"));
   assert.deepEqual(lookup(starter, "gate.locked").references, []);
   assert.ok(lookup(starter, "kite").references.includes("locations[1].finish.if[0].carrying"));
   assert.ok(lookup(cave, "flask.spent").references.some(p => p.endsWith(".effect.once")));
@@ -45,12 +45,12 @@ test("the published local command separates exact counter links from clues and h
   assert.equal(counter.kind, "counter");
   assert.equal(counter.definition, "counters[0]");
   assert.deepEqual(counter.references, [
-    "objects[4].cue.if[0].partial", "objects[5].status[0].if[0].complete", "objects[5].status[1].if[0].complete",
+    "objects[4].cue.if[0].partial", "objects[5].status[0].if[0].complete", "objects[5].status[1].if[0].notComplete",
     "interactions[1].effect.counter", "interactions[2].requires[0].if[0].complete",
     "hints[0].if[0].complete", "hints[1].if[0].partial",
-    "locations[0].details[0].if[0].complete", "locations[0].details[1].if[0].complete",
-    "locations[1].details[0].if[0].complete", "locations[1].details[1].if[0].complete",
-    "locations[1].details[3].if[1].complete", "objectives.when[0].if[0].complete",
+    "locations[0].details[0].if[0].notComplete", "locations[0].details[1].if[0].complete",
+    "locations[1].details[0].if[0].notComplete", "locations[1].details[1].if[0].complete",
+    "locations[1].details[3].if[1].notComplete", "objectives.when[0].if[0].complete",
   ]);
   assert.ok(counter.review.includes("objects[3].discovery"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "One fare. Two rings.");
@@ -82,16 +82,16 @@ test("the same swarm leads to both hive transfers, distinct conditions and the r
   for (const path of ["objects[4]", "objects[5]", "interactions[7]", "interactions[8]", "hints[2]"])
     assert.ok(swarm.review.includes(path), path);
   assert.deepEqual(lookup(bees, "house").references, [
-    "objects[4].status[0].if[0].stored", "objects[9].status[1].if[2].stored",
+    "objects[4].status[0].if[0].stored", "objects[9].status[1].if[2].notStored",
     "interactions[7].requires[0].if[0].stored", "interactions[8].requires[0].if[0].stored",
     "hints[1].if[0].stored", "hints[2].if[0].stored",
-    "locations[1].details[0].if[0].stored", "locations[1].details[2].if[0].stored",
+    "locations[1].details[0].if[0].stored", "locations[1].details[2].if[0].notStored",
     "objectives.when[0].if[0].stored", "objectives.when[1].if[0].stored",
   ]);
   assert.deepEqual(lookup(bees, "house-box").references, [
-    "objects[5].status[0].if[0].stored", "objects[9].status[1].if[3].stored",
+    "objects[5].status[0].if[0].stored", "objects[9].status[1].if[3].notStored",
     "interactions[6].requires[0].if[0].stored", "locations[1].details[1].if[0].stored",
-    "locations[1].details[2].if[1].stored", "objectives.when[2].if[0].stored",
+    "locations[1].details[2].if[1].notStored", "objectives.when[2].if[0].stored",
   ]);
 });
 
@@ -104,14 +104,14 @@ test("repeated route IDs stay local and a hint ID cannot absorb an object's refe
   const [lamp, hint] = references(cave, "lamp").matches;
   assert.equal(lamp.kind, "object");
   assert.ok(lamp.references.includes("interactions[6].effect.device"));
-  assert.ok(lamp.references.includes("objects[0].inventoryDescription[0].if[0].is"));
+  assert.ok(lamp.references.includes("objects[0].inventoryDescription[0].if[0][\"lamp.on\"]"));
   assert.equal(hint.kind, "hint");
   assert.deepEqual(hint.references, []);
 });
 
 test("distinguish action discoveries, hint attempts, list items and specific placements", () => {
   assert.deepEqual(lookup(cave, "call").references,
-    ["hints[1].if[3].known", "hints[2].if[0].known", "hints[4].if[3].known"]);
+    ["hints[1].if[3].notKnown", "hints[2].if[0].notKnown", "hints[4].if[3].notKnown"]);
   assert.deepEqual(lookup(cave, "perform").references, ["hints[4].attempt", "hints[5].attempt", "encounter.returnsOn"]);
   const ferry = read("adventures/test/night-ferry/adventure.json");
   assert.deepEqual(lookup(ferry, "bun").references, ["interactions[0].effect.item[1]"]);

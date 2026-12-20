@@ -83,15 +83,15 @@ Every `if` is a list, even for one check. All conditions in the list must hold. 
 | `carrying` / `notCarrying` | The portable item is in inventory / is elsewhere or lost. | `{"carrying":"kite"}`, `{"notCarrying":"kite"}` |
 | `lost` / `notLost` | The portable item has been lost from play / has not. | `{"lost":"token"}`, `{"notLost":"token"}` |
 | `near` / `notNear` | The object is reachable / is not reachable. | `{"near":"bell"}`, `{"notNear":"bell"}` |
-| `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
-| `stored` / `notStored` | The target of the named store interaction currently holds an accepted item / holds none of its accepted items. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
-| `known` / `notKnown` | Evidence has been discovered / has not been discovered. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
+| `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
+| `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
+| `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction ID with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
 | `partial` / `notPartial` | The count is above zero and below its limit / is zero or has reached the limit. | `{"partial":"pulls"}`, `{"notPartial":"pulls"}` |
 | `complete` / `notComplete` | The count has reached its limit / is below the limit. | `{"complete":"pulls"}`, `{"notComplete":"pulls"}` |
 
 `notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. A `notPartial` count includes both zero and completion. Use `notComplete` when the test should hold at zero and at intermediate counts, but not after completion.
 
-To migrate an earlier file, update the version and rewrite every condition explicitly. For example, write `{"gate.open":false}` for a closed gate and `{"notStored":"pay"}` when no accepted fare is present. Keep `if` lists and the action effects unchanged. Reject mixed or older drafts, then start a fresh run for incompatible saves.
+To migrate a format 5 file, change `formatVersion` to 6. Replace `is` with the dotted property name as the key, using `false` for a negated property and `true` otherwise. Replace a negative test on an ID with its matching negative name from the table. For example, write `{"gate.open":false}` for a closed gate and `{"notStored":"pay"}` when no accepted fare is present. Keep `if` lists and the action effects unchanged. The loader rejects mixed or older drafts. Start a fresh run after conversion.
 
 Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and lost. For a counter, check zero, an intermediate count and the limit. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
 
@@ -341,7 +341,7 @@ Try `15` first, then `0015`, then repeat the right answer. An exact answer test 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | Location `dark` | Optional text, always lit if omitted | Player and Game Master get this description instead of the ordinary view when no local light shines. | `"dark":"Water drips somewhere ahead."` |
-| Object `touch`, `givesLightIf` | Optional text and condition list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all its conditions hold. An empty list always shines. Keep `near` out of the light checks. | `"touch":"A rough rope brushes your hand.", "givesLightIf":[{"lamp.on":true}]` |
+| Object `touch`, `givesLightIf` | Optional text and condition list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all its conditions hold. An empty list always shines. Omit both `near` and `notNear` because reach can depend on the light. | `"touch":"A rough rope brushes your hand.", "givesLightIf":[{"lamp.on":true}]` |
 | Object `supply` | Optional record, no spending or gauge by default | Rules track charge or fuel on an object with a Boolean `on` property. Player and Game Master can see the gauge on examination and in inventory. | Use the example below. |
 | `supply.start`, `capacity`, `label` | Required integers and text | Rules start from zero to capacity and cap refills at the positive capacity. An empty device starts off. The gauge uses the label, up to 40 characters. | `"start":8,"capacity":8,"label":"charge"` |
 | `supply.locations`, `warnings`, `empty` | Required nonempty list of location IDs, list of warnings, and an empty warning | Rules spend supply in the listed area. Each threshold warning has a distinct positive integer `at` below capacity and required `text` for the player. `empty` can be text or a record with `text`. Both accept optional boolean `interrupt`, false by default when using a record. The empty message is also used if someone tries to start the device empty. | Use the example below. |

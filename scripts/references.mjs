@@ -1,5 +1,5 @@
 // Local author reports can contain puzzle answers. Never add these to a briefing.
-import { discoveryKey, validateAdventure } from "../engine/format/adventure.ts";
+import { discoveryKey, readCondition, validateAdventure } from "../engine/format/adventure.ts";
 
 const fields = {
   startingLocation: "location", to: "location", location: "location", locations: "location",
@@ -8,14 +8,21 @@ const fields = {
 };
 const tests = {
   complete: "counter", partial: "counter", stored: "interaction", known: "discovery",
-  near: "object", is: "property", carrying: "object", lost: "object", item: "object", inside: "object",
+  near: "object", property: "property", carrying: "object", lost: "object", inside: "object",
 };
 
 // Only ID-bearing slots form edges. In particular an advance effect's "complete" is prose.
 function scan(value, path, link, condition = false) {
+  if (condition) {
+    const { kind, field, item, id } = readCondition(value);
+    if (item) link("object", item, path + ".item");
+    const suffix = kind === "property" ? "[" + JSON.stringify(field) + "]" : "." + field;
+    link(tests[kind], id, path + suffix);
+    return;
+  }
   for (const [key, child] of Object.entries(value)) {
     const field = path ? path + "." + key : key;
-    const kind = (condition ? tests : fields)[key];
+    const kind = fields[key];
     const each = (entry, here) => {
       if (kind && typeof entry === "string") {
         link(kind, entry, here);

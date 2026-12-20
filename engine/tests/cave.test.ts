@@ -448,6 +448,7 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
       /lamp.givesLightIf.*missing matching storage operation for lamp in lever/,
     ],
     [(a) => (a.objects[0].givesLightIf = [{ near: 'lamp' }]), /lamp.givesLightIf.*visibility/],
+    [(a) => (a.objects[0].givesLightIf = [{ notNear: 'lamp' }]), /lamp.givesLightIf.*notNear/],
     [(a) => (a.objects[0].givesLightIf = [{ 'stone.on': true }]), /lamp\.givesLightIf\[0\]\.stone\.on:.*objects\.stone\.properties/],
     [(a) => (a.locations[0].routes[0].visibleIf = [{ carrying: 'lever' }]), /routes.east.visibleIf.*portable/],
     [(a) => Object.assign(a.interactions[4].effect, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],

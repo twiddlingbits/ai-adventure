@@ -66,12 +66,12 @@ export function twoOpenings() {
   story.objects.push({
     id: "chest", name: "Sea chest", aliases: ["trunk"], startingLocation: "dunes",
     properties: { open: false }, examination: "A rope handle hangs from the lid.",
-    status: [{ if: [{ is: "chest.open" }], text: "The lid is up." }],
+    status: [{ if: [{ "chest.open": true }], text: "The lid is up." }],
   });
   story.interactions.push({
     id: "open-chest", target: "chest", choiceText: "open the chest",
     aliases: ["open", "lift the lid"], actionDescription: "Open the sea chest by lifting its lid.",
-    requires: [{ if: [{ is: "chest.open", not: true }], otherwise: "The chest is already open." }],
+    requires: [{ if: [{ "chest.open": false }], otherwise: "The chest is already open." }],
     effect: { type: "set", property: "open", value: true, success: "The lid rises." },
   });
   return story;

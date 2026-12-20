@@ -303,7 +303,7 @@ test("an opaque chest cannot be probed via the schema, hints, read or guessed ac
   const observed = [];
   for (const variant of ["ruby", "empty"]) {
     const a = customs(variant);
-    if (variant === "ruby") a.hints = [{ id: "stone", topic: "ruby", if: [{ is: "chest.open" }],
+    if (variant === "ruby") a.hints = [{ id: "stone", topic: "ruby", if: [{ "chest.open": true }],
       nudge: "A glint.", clue: "A jewel.", solution: "Take the ruby." }];
     const state = initialState(a);
     const f = fixture(read("scene", "chest"), "The lid is shut.");

@@ -1,5 +1,6 @@
 import {
   acceptedItems,
+  readCondition,
   discoveryKey,
   validateAdventure,
   type Adventure,
@@ -212,25 +213,29 @@ function limit(a: Adventure, id: string) {
 }
 
 export function holds(a: Adventure, s: GameState, c: Condition) {
-  let result: boolean;
-  if ('item' in c) {
-    const p = s.positions[c.item];
-    result = p.kind === 'inside' && p.container === c.inside;
-  } else if ('stored' in c) {
-    // Read present ownership. Returning an item also undoes its contribution.
-    const action = a.interactions.find((i) => i.id === c.stored)!;
-    result = action.effect.type === 'store' && acceptedItems(action.effect).some((item) => {
-      const p = s.positions[item];
-      return p.kind === 'inside' && p.container === action.target;
-    });
-  } else if ('complete' in c) result = s.counters[c.complete] >= limit(a, c.complete);
-  else if ('partial' in c) result = s.counters[c.partial] > 0 && s.counters[c.partial] < limit(a, c.partial);
-  else if ('is' in c) result = s.properties[c.is];
-  else if ('carrying' in c) result = s.positions[c.carrying].kind === 'held';
-  else if ('lost' in c) result = s.positions[c.lost].kind === 'lost';
-  else if ('near' in c) result = reachable(a, s, c.near);
-  else result = s.clues.includes(c.known);
-  return c.not ? !result : result;
+  const test = readCondition(c);
+  const { id, expected } = test;
+  switch (test.kind) {
+    case 'property': return s.properties[id] === expected;
+    case 'inside': {
+      const p = s.positions[test.item];
+      return (p.kind === 'inside' && p.container === id) === expected;
+    }
+    case 'stored': {
+      // Read present ownership. Returning an item also undoes its contribution.
+      const action = a.interactions.find((i) => i.id === id)!;
+      return action.effect.type === 'store' && acceptedItems(action.effect).some((item) => {
+        const p = s.positions[item];
+        return p.kind === 'inside' && p.container === action.target;
+      }) === expected;
+    }
+    case 'complete': return (s.counters[id] >= limit(a, id)) === expected;
+    case 'partial': return (s.counters[id] > 0 && s.counters[id] < limit(a, id)) === expected;
+    case 'carrying': return (s.positions[id].kind === 'held') === expected;
+    case 'lost': return (s.positions[id].kind === 'lost') === expected;
+    case 'near': return reachable(a, s, id) === expected;
+    case 'known': return s.clues.includes(id) === expected;
+  }
 }
 
 function details(a: Adventure, s: GameState, entries: Detail[] = []) {

@@ -82,10 +82,12 @@ test('every named condition and its opposite follow the same recorded world fact
 });
 
 test('named negatives validate their own reference paths', () => {
+  const inherited = Object.assign(Object.create({ inside: 'box' }), { notInside: 'missing', item: 'kite' });
   for (const condition of [
     { notCarrying: 'missing' }, { notLost: 'missing' }, { notStored: 'missing' },
     { notNear: 'missing' }, { notKnown: 'missing' }, { notComplete: 'missing' }, { notPartial: 'missing' },
     { notInside: 'missing', item: 'kite' },
+    inherited,
   ]) {
     const story = draft();
     story.locations[0].details = [{ text: 'A detail.', if: [condition] }];

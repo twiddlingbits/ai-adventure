@@ -77,7 +77,7 @@ test("a public placement remains visible independently of another item at the sa
 
 test("closed containers disclose the same public facts whether empty or occupied", async () => {
   const draft = structuredClone(shed);
-  draft.locations[0].details = [{ about: "chest", if: [{ is: "chest.open" }, { item: "ruby", inside: "chest" }],
+  draft.locations[0].details = [{ about: "chest", if: [{ "chest.open": true }, { item: "ruby", inside: "chest" }],
     text: "A red glint shows under the lid." }];
   const { run } = await replay(draft, file());
   const empty = structuredClone(run.state);

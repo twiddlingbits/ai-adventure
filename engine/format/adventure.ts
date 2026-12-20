@@ -13,17 +13,38 @@ export interface Route extends Named {
 }
 
 // Conditions refer only to existing facts. A list means all must hold.
-export type Condition = (
+const predicates = {
+  carrying: 'carrying', notCarrying: 'carrying',
+  lost: 'lost', notLost: 'lost',
+  near: 'near', notNear: 'near',
+  stored: 'stored', notStored: 'stored',
+  known: 'known', notKnown: 'known',
+  complete: 'complete', notComplete: 'complete',
+  partial: 'partial', notPartial: 'partial',
+} as const;
+type Predicate = keyof typeof predicates;
+export type Condition =
   | { item: string; inside: string }
-  | { stored: string }
-  | { complete: string }
-  | { partial: string }
-  | { near: string }
-  | { is: string }
-  | { carrying: string }
-  | { lost: string }
-  | { known: string }
-) & { not?: boolean };
+  | { item: string; notInside: string }
+  | Record<`${string}.${string}`, boolean>
+  | { [K in Predicate]: Record<K, string> }[Predicate];
+
+// Validation, evaluation and the author's reference report share this vocabulary.
+// A dotted key is a literal key in the private state map, never an expression.
+export function readCondition(c: Condition) {
+  const entries = Object.entries(c);
+  // A validated placement has exactly two own entries, in either order.
+  if (entries.length === 2) {
+    const [item, relation] = entries[0][0] === 'item' ? entries : entries.reverse();
+    const [field, id] = relation;
+    return { kind: 'inside', field, item: item[1] as string, id: id as string, expected: field === 'inside' } as const;
+  }
+  const [[field, value]] = entries;
+  if (field.includes('.')) return { kind: 'property', field, id: field, expected: value as boolean } as const;
+  const kind = predicates[field as Predicate];
+  return { kind, field, id: value as string, expected: field === kind } as const;
+}
+
 export interface Detail {
   if?: Condition[];
   text: string;
@@ -152,7 +173,7 @@ export interface Hint {
 }
 
 export interface Adventure {
-  formatVersion: 5;
+  formatVersion: 6;
   id: string;
   contentVersion: number;
   title: string;
@@ -264,7 +285,7 @@ function aliases(entry: Named, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 5, 'formatVersion', 'expected format 5 with named object properties');
+  check(a.formatVersion === 6, 'formatVersion', 'expected format 6 with direct property checks such as {"gate.open":false}');
   fields(
     a,
     'story',
@@ -387,48 +408,46 @@ export function validateAdventure(a: Adventure): void {
   const clueChecks: { clue: string; path: string }[] = [];
   const storageChecks: { interaction: string; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
-  const tests = ['item', 'stored', 'complete', 'partial', 'near', 'known', 'is', 'carrying', 'lost'];
   function condition(c: Condition, path: string) {
     const entry = record(c, path);
-    check(!Object.hasOwn(entry, 'switched'), path + '.switched', 'use is with an object.property reference');
+    const keys = Object.keys(entry);
+    const direct = 'write a property check such as {"gate.open":false}';
+    for (const old of ['switched', 'is']) check(!Object.hasOwn(entry, old), path + '.' + old, direct);
     check(!Object.hasOwn(entry, 'held'), path + '.held', 'use carrying with a portable object ID');
-    fields(c, path, [...tests, 'inside', 'not'].join(' '));
-    check(
-      tests.filter((key) => Object.hasOwn(c, key)).length === 1,
-      path,
-      'expected one test with optional not. Put multiple tests in separate list entries such as [{"carrying":"key"},{"is":"gate.open"}]',
-    );
-    check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
-    if ('item' in c) {
-      fields(c, path, 'item inside not');
-      portableItem(c.item, path + '.item');
-      objectAt(c.inside, path + '.inside');
-      check(c.inside !== c.item, path + '.inside', '"' + c.item + '" cannot be inside itself');
-      placements.push({ item: c.item, container: c.inside, path });
-    } else if ('stored' in c) {
-      fields(c, path, 'stored not');
-      storageChecks.push({ interaction: c.stored, path: path + '.stored' });
-    } else if ('is' in c) {
-      fields(c, path, 'is not');
-      const here = path + '.is';
-      const parts = typeof c.is === 'string' ? c.is.split('.') : [];
-      check(parts.length === 2 && parts.every(isId), here, 'expected a property reference such as gate.open');
-      const [owner, key] = parts;
-      declaredProperty(objectAt(owner, here), key, here);
-    } else if ('lost' in c) {
-      fields(c, path, 'lost not');
-      portableItem(c.lost, path + '.lost');
-    } else if ('carrying' in c) {
-      fields(c, path, 'carrying not');
-      portableItem(c.carrying, path + '.carrying');
-    } else if ('partial' in c || 'complete' in c) {
-      fields(c, path, 'partial' in c ? 'partial not' : 'complete not');
-      const counter = 'partial' in c ? c.partial : c.complete;
-      check(counters.has(counter), path + ('partial' in c ? '.partial' : '.complete'), 'unknown counter' + reference(counter));
+    check(!Object.hasOwn(entry, 'not'), path + '.not', 'use a negative test such as notCarrying or ' + direct);
+    const one = 'expected one test. Put multiple tests in separate list entries such as [{"carrying":"key"},{"gate.open":true}]';
+    if (keys.includes('item')) {
+      fields(c, path, 'item inside notInside');
+      check(keys.length === 2, path, one + '. Pair item with either inside or notInside');
     } else {
-      fields(c, path, 'near' in c ? 'near not' : 'known not');
-      if ('near' in c) objectAt(c.near, path + '.near');
-      else clueChecks.push({ clue: c.known, path: path + '.known' });
+      check(keys.length === 1, path, one);
+      const [key] = keys;
+      check(key.includes('.') || Object.hasOwn(predicates, key), path + '.' + key, 'unknown field');
+    }
+    const test = readCondition(c);
+    const here = path + '.' + test.field;
+    const { id } = test;
+    switch (test.kind) {
+      case 'property': {
+        const parts = id.split('.');
+        check(parts.length === 2 && parts.every(isId), here, 'expected a property reference such as gate.open');
+        check(typeof test.expected === 'boolean', here, 'expected a boolean such as false without quotes');
+        declaredProperty(objectAt(parts[0], here), parts[1], here);
+        break;
+      }
+      case 'inside':
+        portableItem(test.item, path + '.item');
+        objectAt(id, here);
+        check(id !== test.item, here, 'cannot be inside itself');
+        placements.push({ item: test.item, container: id, path });
+        break;
+      case 'stored': storageChecks.push({ interaction: id, path: here }); break;
+      case 'lost':
+      case 'carrying': portableItem(id, here); break;
+      case 'partial':
+      case 'complete': check(counters.has(id), here, 'unknown counter' + reference(id)); break;
+      case 'near': objectAt(id, here); break;
+      case 'known': clueChecks.push({ clue: id, path: here }); break;
     }
   }
   function conditions(entries: Condition[], path: string) {
@@ -468,7 +487,7 @@ export function validateAdventure(a: Adventure): void {
     );
     conditions(e.noisy, 'encounter.noisy');
     check(
-      e.noisy.some((c) => 'carrying' in c && !c.not),
+      e.noisy.some((c) => Object.hasOwn(c, 'carrying')),
       'encounter.noisy',
       'expected a carried item',
     );
@@ -570,7 +589,8 @@ export function validateAdventure(a: Adventure): void {
     }
     if (obj.givesLightIf !== undefined) {
       conditions(obj.givesLightIf, path + '.givesLightIf');
-      check(!obj.givesLightIf.some((c) => 'near' in c), path + '.givesLightIf', 'light must not depend on visibility');
+      check(!obj.givesLightIf.some((c) => readCondition(c).kind === 'near'),
+        path + '.givesLightIf', 'light must not depend on visibility through near or notNear');
     }
     if (obj.take !== undefined) requirements(obj.take, path + '.take', false);
     if (obj.startingLocation !== undefined)
