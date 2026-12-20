@@ -1,6 +1,6 @@
 # 012 · Visibility, passage and alternative items
 
-Accepted for Classic in Step 3E.1. Extends [010](010-visible-and-reachable.md).
+Accepted for Classic in Step 3E.1. [015](015-authoring-rules.md) supersedes the format version and placement test syntax. Extends [010](010-visible-and-reachable.md).
 
 A player can see a chained gangway and try to cross it. They cannot know about a secret stairway before finding the map. Hiding both exits made the engine unable to explain the chain. Separate definitions for each accepted fare also forced the writer to repeat a puzzle rule across the map and objectives.
 

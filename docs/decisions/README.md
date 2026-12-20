@@ -18,5 +18,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [012 · Visibility, passage and alternative items](012-route-conditions.md) | Accepted for Classic. Extend 010 to exits. |
 | [013 · Test the same actions the Game Master uses](013-author-testing.md) | Accepted for 3E.2 planning. Retires the offline English interpreter in 009 and 011. |
 | [014 · Let the Game Master correct tool arguments](014-tool-corrections.md) | Accepted. Bound corrections within the existing turn. |
+| [015 · Revise a puzzle with one authoring format](015-authoring-rules.md) | Accepted. Format 4 and local change review. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

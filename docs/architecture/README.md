@@ -20,6 +20,8 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
+**Format 4.** Validate author fields in the engine and project them into the established Game Master vocabulary. Keep reference reports local to the author. They may include hidden answers. Use the existing state, visible scene and authored observations when testing ways to describe a change. Narrative text never establishes a placement or unlocks a route. See [decision 015](../decisions/015-authoring-rules.md).
+
 ## The Game Master interprets player language
 
 Handle exact shortcuts such as `i`, `inv`, a bare direction and a numbered choice locally. For a pending choice, accept a unique display label or public object name. A private action ID alone cannot resolve a choice. Send free-form instructions to the Game Master intact. It decides whether the player is asking a question, describing a method or requesting several actions. There is no offline English interpreter. A case supplies explicit operations or recorded replies.

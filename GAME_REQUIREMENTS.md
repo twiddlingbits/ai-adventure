@@ -308,7 +308,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Play.** Use a short private Classic game to make a blocked route understandable and accept either of two authored solutions. A visible barred gate stays visible with a reason crossing fails. A secret passage stays undisclosed. A player who has both acceptable items chooses which to give up. Payment occurs once. Return, save, restore, retry and undo must agree with the map and narration.
 
-**Author.** A malformed draft should identify the faulty declaration and suggest a correction. Distinguish invalid data, valid but untested playability, and scenes too large for the current live briefing. Validate the example commands and explain which fields reach the live Game Master. Keep the smallest representation that survives adding a third solution without duplicating game logic. Format 3 uses `locations` for the map and `startingLocation` for the initial location of the player or an object. Objects can instead start `inside` a container. The engine tracks current `location` separately. Use `stored` to test whether a recipient currently has an accepted item. Use route `if` to control visibility and `requires` to govern passage. Keep a blocked exit addressable and explain why the player stayed put.
+**Author.** A malformed draft should identify the faulty declaration and suggest a correction. Distinguish invalid data, valid but untested playability, and scenes too large for the current live briefing. Validate the example commands and explain which fields reach the live Game Master. Keep the smallest representation that survives adding a third solution without duplicating game logic. The adventure file uses `locations` for the map and `startingLocation` for the initial location of the player or an object. Objects can instead start `inside` a container. The engine tracks current `location` separately. Use `stored` to test whether a recipient currently has an accepted item. Use route `if` to control visibility and `requires` to govern passage. Keep a blocked exit addressable and explain why the player stayed put.
 
 **Prove.** Repeat the Classic routes, interrupted orders and short conversational follow-ups. A failure before any ruling leaves the world alone. After partial success, show what happened and that play stopped. Retry must never duplicate a consequence. A single undo reverses the order. After undo or restore, an old request from the abandoned timeline must be rejected. Check the cave's fairness with a fresh player. Record unresolved limitations and separate optional-provider reliability from the default path. Start Adaptive only after reviewing these results.
 
@@ -316,7 +316,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 [Build plan](docs/build-plans/03e2-classic-simplification/PLAN.md) · [Decision 013](docs/decisions/013-author-testing.md)
 
-**Status.** [Phase evidence and remaining checks](docs/build-plans/03e2-classic-simplification/RESULTS.md) cover the recorded runner, shorter requests, format trials, independent guide audit and desktop and narrow-screen browser recovery checks. Format 3 remains current. Keep substantial schema revisions for owner review and require newcomer playtests before Step 4.
+**Status.** [Phase evidence and remaining checks](docs/build-plans/03e2-classic-simplification/RESULTS.md) cover the recorded runner, shorter requests, format trials, independent guide audit and desktop and narrow-screen browser recovery checks. The owner approved one breaking revision for 3E.3. Keep the newcomer playtests before Step 4.
 
 **Play.** In *Telling the Bees*, find the missing swarm, calm it with smoke or lemon balm, bring it home and complete the keeper's ritual. Keep this a private regression adventure. A player can distinguish the two hives, notice the hidden route when earned, recover from choosing the wrong hive and tell how many knocks have sounded. The player can try a solution without first finding its hint. Classic checks the ritual. Judging the sincerity of the player's speech belongs to Adaptive.
 
@@ -333,6 +333,18 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Format.** Actively redesign the authoring format where it removes repeated logic, ambiguous names or dependencies on the former interpreter. Compare complete rewrites on unrelated puzzles. Favor a clean cutover over maintaining obsolete fields. Preserve the underlying game rules and the experience the author intended.
 
 **Prove.** Replay earlier games, measure the effects of shorter prompts and revised vocabulary, and compare any format proposal on unrelated puzzles before adoption. Require evidence that the change makes a real task easier without weakening another adventure. Have a new author build and revise a game using the guide and local tools. Keep the browser recovery checks from 3E.1 and record the remaining newcomer playtests. Review readiness explicitly before Step 4.
+
+#### 3E.3. Revise a puzzle without breaking its story
+
+[Build plan](docs/build-plans/03e3-authoring/PLAN.md) · [Decision 015](docs/decisions/015-authoring-rules.md)
+
+**Goal.** Let a creator ask for a change in English and have an assistant locate the rules, clues, descriptions, goals, hints and tests that may need revision. Give the assistant a read-only local report of structural references and nearby material for editorial review. It must distinguish exact links from possible implications. Tests prove which behavior changed. A short file or a clean validation result alone proves neither playability nor consistency.
+
+**Format 4.** Make names describe what an author controls. Use one list shape for conditions, one placement vocabulary and one way to specify discovery text and exact quotations. Keep independent reasons for blocked steps. Remove redundant repeat settings and empty lists where absence is unambiguous. Change all active games, examples and tools together. Reject earlier formats and start fresh for incompatible saves. Keep historic evidence intact. Preserve the model’s public action schema, the player protocol and the recorded case format.
+
+**Who should do the work?** Test each boundary. The engine knows whether a strip of black crepe is on the hive. The live Game Master can put visible facts into the story. An authoring assistant can prepare a conditional detail when placement matters on a direct visit or when narration fails. A visit, removal, undo or return must never imply the cloth is still there if it is gone. Keep clues, unobserved contents and private conditions out of public facts. Require a demonstrated advantage across different puzzles before adding rules for named conditions, stages or object descriptions.
+
+**Evidence.** Revise the bee ritual, the number of tram rings and an unfamiliar puzzle. Check misleading clues, wrong turns, recovery and a second solution. Compare the editing work and what each assistant needed to see. Separate rehearsal, live language results and human evidence. Preserve the remaining human checks from 3E.2.
 
 ### Step 4. Short rescue
 
