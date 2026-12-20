@@ -1,5 +1,5 @@
 {
-  "formatVersion": 16,
+  "formatVersion": 17,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -26,11 +26,7 @@
           "text": "Tell the bees that Tam has died"
         },
         {
-          "if": {"stored": "house"},
-          "text": "Get the bees’ attention, then tell them about Tam"
-        },
-        {
-          "if": {"stored": "house-box"},
+          "if": {"anyOf": [{"stored": "house"}, {"stored": "house-box"}]},
           "text": "Get the bees’ attention, then tell them about Tam"
         },
         {

@@ -91,12 +91,12 @@ test("the same swarm leads to both hive transfers, distinct conditions and the r
     "interactions[7].blockers[0].if.notStored", "interactions[8].blockers[1].if.notStored",
     "hints[1].if[0].stored", "hints[2].if.stored",
     "locations[1].details[0].if.stored", "locations[1].details[2].if[0].notStored",
-    "objectives[0].when[0].if[0].stored", "objectives[0].when[1].if.stored",
+    "objectives[0].when[0].if[0].stored", "objectives[0].when[1].if.anyOf[0].stored",
   ]);
   assert.deepEqual(lookup(bees, "house-box").references, [
     "objects[5].status[0].if.stored", "objects[9].status[1].if[3].notStored",
     "interactions[6].blockers[0].if.notStored", "locations[1].details[1].if.stored",
-    "locations[1].details[2].if[1].notStored", "objectives[0].when[2].if.stored",
+    "locations[1].details[2].if[1].notStored", "objectives[0].when[1].if.anyOf[1].stored",
   ]);
 });
 
@@ -121,7 +121,10 @@ test("repeated route IDs stay local and a hint ID cannot absorb an object's refe
 test("distinguish action discoveries, hint attempts, list items and specific placements", () => {
   assert.deepEqual(lookup(cave, "call").references,
     ["hints[1].if[3].notKnown", "hints[2].if[0].notKnown", "hints[4].if[3].notKnown"]);
-  assert.deepEqual(lookup(cave, "perform").references, ["hints[4].attempt", "hints[5].attempt", "encounter.returnsOn"]);
+  assert.deepEqual(lookup(cave, "perform").references, ["hints[4].attempt", "hints[5].attempt"]);
+  assert.ok(lookup(cave, "stonewings").references.includes("encounter.objectId"));
+  const press = read("adventures/test/last-proof/adventure.json");
+  assert.ok(lookup(press, "press.spoiled").references.includes("interactions[2].blockers[1].effect.property"));
   const ferry = read("adventures/test/night-ferry/adventure.json");
   assert.deepEqual(lookup(ferry, "bun").references, [
     "objects[2].descriptions[0].if.unmoved", "interactions[0].effect.item[1]",

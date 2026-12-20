@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 16 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 17 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":16, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":17, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -97,6 +97,16 @@ In [The Night Ferry adventure](https://github.com/twiddlingbits/ai-adventure/blo
 
 For a shared gate, give each side its own route and use the same blocking condition, for example `{"gate.open":false}`, on both routes. If only one side has a bolt, place the gate on that side and give it the alias `bolt`. Target the gate to change `gate.open`. Write the refusal from each side's point of view. Keep a hidden destination out of the route label and aliases until the route appears.
 
+### A consequence on arrival
+
+A location can declare an ordered `onEnter` list. Each entry needs public `text` and one fixed property `effect`, with optional `if` and `interrupt`. The first matching entry runs for each newly entered layer, parent before position. Use a fully qualified property. For example, a haunted room can put out a declared lamp:
+
+```json
+{"onEnter":[{"if":{"lamp.on":true},"effect":{"type":"set","property":"lamp.on","value":false},"text":"A cold gust snuffs the lamp.","interrupt":true}]}
+```
+
+Arrival follows actual travel or an authored `movePlayer`, not initial placement, looking, a blocked move, restore or retry. Moving within the same parent does not re-enter it. The engine applies entry changes before time costs and reactions, then checks the ending. An unchanged value produces no change announcement. Interrupting text stops the rest of the order after the entry. Test first entry, walking between positions, returning, darkness, undo and a retry. Entry effects cannot move a character or launch another action.
+
 ### Positions within a location
 
 A position is a location with `parentLocation` naming an existing top-level location. The parent supplies shared scenery, light, objects and routes. The position adds its own description, details, fixtures and routes. A position cannot have another position as its parent or override the parent’s darkness. Effective route IDs must be distinct. Write entry and return routes explicitly, as in the Tram waiting room:
@@ -137,7 +147,7 @@ A potion interaction can write `{"type":"set","property":"player.strength","valu
 
 Try drinking, dropping the bottle and lifting. The strength should remain while the bottle stays empty. Try a refused second drink, undo and retry. Check status in light and darkness, and confirm the player cannot be named as an object target.
 
-**Moving from format 15.** Set `formatVersion` to 16 and start a fresh run. Replace each `seat` and any special sitting state with a position and explicit `sit` and `stand` routes. Use ordinary `move` calls for both. Add a `player` record only when the story needs one. Test movement, hidden fixtures, dropped items, blocked exits and recovery.
+**Moving from format 15.** Set `formatVersion` to 16 and start a fresh run. Replace each `seat` and any special sitting state with a position and explicit `sit` and `stand` routes. Use ordinary `move` calls for both. Add a `player` record only when the story needs one. Then follow the [format 17 migration](#a-guarded-passage). Test movement, hidden fixtures, dropped items, blocked exits and recovery.
 
 ## Objects and evidence
 
@@ -181,6 +191,15 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"eq":1}}` |
 | Exact change | Use `becomes` in [automatic changes](#light-and-automatic-changes) or the writing action’s `onSuccess` to check that a Boolean or number changed to this value during one step. | `{"gate.open":{"becomes":true}}` |
 | Integer comparisons | One of `gt`, `gte`, `lt` or `lte` compares the current value to a nonnegative safe integer, its declared `"threshold"`, or its declared `"max"`. | `{"bell.ringCount":{"gte":"threshold"}}` |
+| `anyOf` | At least one of two or more single tests holds. | `{"anyOf":[{"stored":"house"},{"stored":"house-box"}]}` |
+
+A list requires **all** its entries. Inside `anyOf`, **one** match is enough. This example shows a route only when you are in the courtyard and either have the key or find the gate broken.
+
+```json
+{"visibleIf":[{"at":"courtyard"},{"anyOf":[{"carrying":"key"},{"gate.broken":true}]}]}
+```
+
+Use `anyOf` when either condition should give exactly the same result. In *Telling the Bees*, `{"anyOf":[{"stored":"house"},{"stored":"house-box"}]}` can show the same objective for either occupied hive. Each alternative is a single test and nested groups are not allowed. Context restrictions still apply to every alternative. For example, light conditions cannot hide a reach check inside `anyOf`. Every `onChange` rule still needs a transition on every possible matching path.
 
 `notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
 
@@ -204,7 +223,7 @@ Here `drape` is the verb of a `store` interaction that puts the cloth on the hiv
 
 The player can see a location detail without ever examining its subject. Check the scene once before and once after the change.
 
-A **blocker** has a nonempty `if` condition or list and a refusal in `text`. `blockers` is an ordered list, even for one blocker. The first matching blocker stops the action and supplies its refusal. Only local interaction blockers may add `failureEvent` to describe what the player notices.
+A **blocker** has a nonempty `if` condition or list and a refusal in `text`. `blockers` is an ordered list, even for one blocker. The first matching blocker stops the action and supplies its refusal. Only local interaction blockers may add `failureEvent` to describe what the player notices. A local interaction, pickup or route blocker may also apply one fixed property consequence on a real rejected attempt.
 
 Here the badge and the reader's power are checked separately. The first matching refusal wins. The voiceprint is checked only when both earlier blockers do not match.
 
@@ -217,6 +236,14 @@ Here the badge and the reader's power are checked separately. The first matching
   ]
 }
 ```
+
+For example, pulling a press with its guide crooked spoils a sheet. Declare `guide.aligned` and a bounded integer `press.spoiled` first. A fixed increment needs a declared maximum.
+
+```json
+{"if":{"guide.aligned":false},"text":"Only the tail prints. The guide sits crooked.","effect":{"type":"increment","property":"press.spoiled","amount":1}}
+```
+
+The first matching blocker applies its one fully qualified property `set` or fixed increment or decrement once, then stops the order. It does not run the action's success effect or an `after` ending for that verb. Normal costs, reactions and state-based endings still follow. A consequential pickup or route refusal costs one physical step. An interaction refusal costs one unless `cost` is zero. Looking, previewing, clarification, a missing input, a misdirected call or an inaccessible target never apply the consequence. A pickup with a failure consequence needs a separate take before an implicit transfer. Try looking, pulling with the guide crooked, correcting it, pulling again and undoing. Confirm the sheet is spoiled only by the rejected pull.
 
 A condition list inside a blocker means all its tests must hold to block. To require both A and B, use separate blockers for not A and not B. Test each missing fact alone and together. Check the first refusal and repeat after undo.
 
@@ -233,7 +260,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 | `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the ID. | `"aliases":["unlatch","slide the bolt"]` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
 
-An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first blocker cannot have `failureEvent`. Later blockers apply only locally. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
+An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first remote blocker cannot have `failureEvent` or a consequence effect. Later blockers apply only locally. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
 
 An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then follow the migrations for formats [13](#light-and-automatic-changes), [14](#action-parameters-and-puzzle-answers) and [15](#objectives). Other IDs stay as they are.
 
@@ -251,7 +278,7 @@ These fragments show the shared alias. Give each opening action its own `actionD
 
 Make choice labels short enough to scan and distinct when two actions are plausible. For two hives use “House in the straw hive” and “House in the painted hive.” The game may append an item, count or sequence to the label, so avoid writing it twice. Keep secret targets, numbers and answers out of public labels, aliases and meanings.
 
-Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, fixed adjustments and diversions. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and diversions have their own sections below.
+Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, fixed adjustments and movement. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and movement have their own sections below.
 
 | `type` | Fields, defaults and readers | Example |
 | --- | --- | --- |
@@ -259,6 +286,18 @@ Each effect needs a `type` string. Every authored state-changing interaction req
 | `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `guidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","guidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
 | `store` | Required `item` is a portable object ID or a list of one to three distinct portable IDs. Required `missing` and `rejected` text explain no valid item in hand and a mismatched offering. The interaction’s `onSuccess` describes the completed transfer. Rules put the item inside the target by default. | `{"effect":{"type":"store","item":["pear","bun"],"missing":"You have no fare in hand.","rejected":"The ferryman accepts only a snack."},"onSuccess":"The ferryman loosens the chain."}` |
 | `remove` | Required `item` ID names an item the target starts with or can receive through a matching storage action. The interaction’s `onSuccess` describes taking it into hand. A declared container still applies its access and pickup checks. | `{"effect":{"type":"remove","item":"cell"},"onSuccess":"The cell is back in hand."}` |
+
+### Move a fixture or the player
+
+A successful interaction can relocate a free-standing, nonportable fixture to an authored top-level location. It must name an explicit interaction target. Use a guard or flock with its own object ID and starting location. Containers, storage recipients and portable items cannot be moved this way.
+
+```json
+{"type":"move","objectId":"guards","to":"dock"}
+```
+
+The object has one current position. Moving it to where it already is does nothing on its own, though it can be harmless in a group that changes something else. A group cannot move the same subject twice. Use a regular `store` for a portable item. Put changing scenery on the object so it follows the fixture, and keep a hidden destination out of public text until learned.
+
+A chute or portal can send the player to a top-level location. Use `{"type":"movePlayer","to":"cellar"}` in an interaction. The destination is authored, never chosen by the model. Arrival, costs, light, objectives, danger and endings follow the same rules as travel, but a relocation does not teach a route or a way back. A move can share an atomic group with property changes or spending an item. All checks use the original state, then the engine commits once and refreshes what the Game Master can try. Test wrong targets, arrival, a repeat, blocked actions, undo and retry.
 
 ### Conditional action results
 
@@ -287,7 +326,7 @@ End every result list with one plain `{"text":"…"}`. It means “otherwise.”
 
 ### Spending an item and recording a change
 
-Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean or integer property on the target. A group may include one `consume` and can consist of that alone. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
+Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean or integer property on the target. A group can combine compatible moves, property writes, fixed adjustments and at most one `consume`. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
 
 ```json
 {"verb":"insert","targetId":"box","choiceText":"pay","actionDescription":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
@@ -490,7 +529,7 @@ A single counted increment automatically supplies `parameters.count` as an integ
 }
 ```
 
-`set` uses a fixed author-supplied value or a checked parameter via `valueFrom`. An unqualified property belongs to the target. `player.propertyName` explicitly writes a player property. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic and at most one consume. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
+`set` uses a fixed author-supplied value or a checked parameter via `valueFrom`. An unqualified property belongs to the target. `player.propertyName` explicitly writes a player property. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic, authored movement and at most one consume. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
 
 **Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker, then follow the [format 13 migration](#light-and-automatic-changes).
 
@@ -719,32 +758,39 @@ A topic starts with a letter or digit and has up to 40 characters. Letters, digi
 
 ### A guarded passage
 
-An optional top-level `encounter` defines one threat. With no record there is no threat. All fields in the example are required. The [cave adventure](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json) uses this mechanic.
+An optional top-level `encounter` defines one threat. With no record there is no threat. Create a free-standing, nonportable `guard` fixture at a top-level location and use its ID here. Its actual position determines where the crossing is dangerous. The [cave adventure](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/catalog/the-hollow-that-answers/adventure.json) uses this mechanic for the stonewings.
 
 ```json
 {
-  "home":"hall","distraction":"yard","returnsOn":"pull",
+  "objectId":"guard",
   "noisy":{"carrying":"keys"},
   "arrival":"The guard listens for footsteps.","alert":"One more exposed step and you will be caught.",
-  "noise":"The keys rattle.","wait":"A passing train masks the next crossing.",
-  "return":"The guard returns to the hall."
+  "noise":"The keys rattle.","wait":"A passing train masks the next crossing."
 }
 ```
 
 | Field | Type | Who uses it and why |
 | --- | --- | --- |
-| `home`, `distraction` | Location IDs | Rules start the threat at `home`, beyond the player's start. A diversion sends it to the different `distraction` location. |
-| `returnsOn` | Interaction verb | Rules return the threat home when this physical interaction succeeds. Use a fixed target outside the home location. The effect cannot be `discover` or `divert`. |
+| `objectId` | Required fixture object ID | The threat starts outside the starting room. Rules follow its current top-level location. The fixture cannot be portable, a container or a storage recipient. |
 | `noisy` | Condition or list including a positive `carrying` condition | Rules treat the player as noisy when all hold. A player may need to drop or silence the item to retreat or use cover. |
-| `arrival`, `noise`, `return` | Warning text or a record with required `text` and optional boolean `interrupt` | The player receives the first warning, the noise warning and the news of the threat's return. They interrupt by default. Use a record such as `"return":{"text":"The guard hurries back.","interrupt":false}` to continue the order. |
+| `arrival`, `noise` | Warning text or a record with required `text` and optional boolean `interrupt` | The player receives the first warning and the noise warning. They interrupt by default. |
 | `alert`, `wait` | Text | The player gets the final interrupting warning and the sign of cover from waiting. |
-| `onSuccess` for `divert` | Text on the interaction | Target a fixed object at the encounter home. The rules advance the diversion. The player should hear where the threat went, for example `"onSuccess":"The guard runs into the yard."`. |
+
+Use an explicit targeted interaction with a `move` effect to send the threat away. Another interaction can move it back, including in a group with a property change. The cave's `perform` interaction targets the slab, opens it and returns the stonewings to the roost in one group:
+
+```json
+{"effects":[{"type":"set","property":"open","value":true},{"type":"move","objectId":"stonewings","to":"roost"}]}
+```
+
+Put the audible return in the interaction's `onSuccess`. A move to an already occupied destination does not repeat a standalone distraction. Test wrong targets, waiting, sound, a noisy pickup, retreat from each entry direction, darkness, capture, undo and retry. The crossing policy still handles warning, cover and recovery. It is not a general schedule for characters.
 
 An adventure with an encounter requires exactly one capture ending. Add this entry to `endings`. The engine supplies the special event `encounter:caught` when the player is caught. Leave off `if` and `points`.
 
 ```json
 {"outcome":"lose","after":"encounter:caught","text":"The guard catches you."}
 ```
+
+**Moving from format 16.** Set `formatVersion` to 17 and start a fresh run. Replace a `divert` action with an explicit fixture `move` and describe its result in `onSuccess`. Replace `home`, `distraction`, `returnsOn` and `return` with the fixture position and explicit moves. Keep `objectId`, `noisy`, `arrival`, `alert`, `noise`, `wait` and the capture ending. Check warning, return and recovery in each direction.
 
 Try waiting for cover, looking around and crossing. Free observations keep the cover. Another time-consuming action can use it up. Compare this with an exposed crossing, then try retreat with and without the noisy item.
 

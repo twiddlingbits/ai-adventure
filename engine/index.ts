@@ -97,7 +97,8 @@ function progressed(before: GameState, turn: Resolution) {
 }
 
 function enteredDanger(a: Adventure, before: GameState, after: GameState) {
-  return room(a, before.location) !== room(a, after.location) && after.encounter?.stage === 'listening';
+  return after.encounter?.stage === 'listening' && (before.encounter?.stage === 'quiet' ||
+    room(a, before.location) !== room(a, after.location));
 }
 
 // Each operation must use the current public vocabulary.
@@ -127,7 +128,7 @@ function stoppingPoint(turn: Turn, count: number): Evidence['stop'] {
 function combine(a: Adventure, turns: Turn[], last = turns.at(-1)!): Turn {
   const firstNotice = turns.find((t) => t.notices?.length);
   const replies = turns.map((t) => t.reply);
-  if (firstNotice) replies.push(...changedReadings(a, firstNotice.state, last.state));
+  if (firstNotice) replies.push(...changedReadings(a, firstNotice.state, last.state).filter(line => !last.reply.includes(line)));
   return {
     ...last,
     steps: turns.map((t) => ({

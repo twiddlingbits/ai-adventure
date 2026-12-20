@@ -184,12 +184,12 @@ test('a drip can be heard in darkness and a directed voice can divert the flock'
   assert.match(scene(game, dark).description, /drowns out your footsteps/);
   assert.doesNotMatch(scene(game, dark).description, /ears swing|ceiling/);
   const ledge = await run([...lit, 'east']);
-  assert.equal((await run([fixtureTurn('shout', op("call", "drip"))], cave, ledge)).encounter!.place, 'roost');
+  assert.equal((await run([fixtureTurn('shout', op("call", "drip"))], cave, ledge)).positions.stonewings.kind, 'initial');
   const home = await run(['east'], cave, ledge);
   for (const words of ['whistle south', 'yell down the tunnel toward the pool']) {
-    assert.equal((await run([fixtureTurn(words, op('whistle', 'pool-mouth'))], cave, home)).encounter!.place, 'pool');
+    assert.deepEqual((await run([fixtureTurn(words, op('whistle', 'pool-mouth'))], cave, home)).positions.stonewings, { kind: 'placed', location: 'pool' });
   }
-  assert.equal((await run(['yell toward the ledge'], cave, home)).encounter!.place, 'roost');
+  assert.equal((await run(['yell toward the ledge'], cave, home)).positions.stonewings.kind, 'initial');
 });
 
 test('daylight, ordinary examination and a lamp elsewhere never reveal the notebook clue', async () => {
@@ -472,12 +472,12 @@ test('the loader identifies invalid light dependencies, route conditions, parame
         conditionList(rule.if).some(condition => Object.hasOwn(condition, 'parameters.beats')))!;
       Object.assign(wrongRhythm, { if: { 'parameters.beats': { ne: ['short', 2] } } });
     }, /perform\.blockers.*parameters\.beats/],
-    [(a) => Object.assign(a.interactions[4], { targetId: 'chalk' }), /perform\.effect\.property:.*objects\.chalk\.properties/],
+    [(a) => Object.assign(a.interactions[4], { targetId: 'chalk' }), /perform\.effects\[0\]\.property:.*objects\.chalk\.properties/],
     [(a) => Object.assign(a.objectives[1], { revealIf: { at: 'outside' } }), /objectives.*revealIf/],
     [(a) => Object.assign(a.objectives[1], { completedIf: { carrying: 'absent' } }), /objectives.*completedIf/],
     [(a) => Object.assign(a.objectives[1], { points: -1 }), /objectives.*points:/],
     [(a) => Object.assign(a.endings!.find(rule => rule.outcome === 'win')!, { points: 1.5 }), /endings\[\d+\]\.points:/],
-    [(a) => Object.assign(a.interactions[4], { effect: { type: 'remove', item: 'notebook' } }), /perform.effect.item/],
+    [(a) => { delete a.interactions[4].effects; a.interactions[4].effect = { type: 'remove', item: 'notebook' }; }, /perform.effect.item/],
     [(a) => Object.assign(a.locations[0], { finish: { if: { at: 'hut' }, ending: 'Done.' } }), /hut\.finish:/],
     [(a) => a.endings!.push({ outcome: 'win', if: { carrying: 'ghost' }, text: 'Done.' }),
       /endings\[\d+\]\.if\.carrying:/],

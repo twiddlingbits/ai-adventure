@@ -13,7 +13,7 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 16;
+  story.formatVersion = 17;
   const { start, when, won } = story.objectives;
   story.objectives = [{ id: "main", text: start, when, won }];
   updateConditions(story);

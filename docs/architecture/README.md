@@ -20,7 +20,7 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
-**Format 17.** [Decision 029](../decisions/029-movement-and-consequences.md) keeps blocker previews read-only and commits the first refusal consequence only on an attempt. Resolve authored movement in the same step as other changes. Entry rules cannot trigger another move. Validate each alternative in its enclosing context.
+**Format 17.** [Decision 029](../decisions/029-movement-and-consequences.md) keeps blocker previews read-only and commits the first refusal consequence only on an attempt. Resolve authored movement in the same step as other changes. Entry rules cannot trigger another move. Validate each alternative in its enclosing context. Movement changes placement once. Derive encounter location from the referenced object. Resolve new layers, costs, reactions and danger before results and endings. A portal never grants a return path.
 
 **Format 16.** [Decision 028](../decisions/028-player-and-position.md) separates player properties from placement. Resolve at most one parent for scope. Keep exact position in the save and derive shared visibility, conditions and travel for every client and model. Never parse sitting or standing in code.
 

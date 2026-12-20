@@ -16,6 +16,7 @@ import { initialState } from "../engine/index.ts";
 import { action, operations } from "../engine/tests/operations.ts";
 import { take, drop, pay, choice, ring, twice, boardTram } from "./tram-turns.mjs";
 import { callable } from "../backend/ai/callable.ts";
+import proof from "../adventures/test/last-proof/adventure.json" with { type: "json" };
 import starter from "../authoring/templates/starter.json" with { type: "json" };
 import routes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
 
@@ -242,6 +243,24 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
   assert.deepEqual(undone.transcript, before.transcript);
   await game.send(command, 409);
   assert.equal(calls, 2);
+});
+
+test("a spoiled sheet belongs to the attempt, survives a retry and rolls back on undo", async () => {
+  const a = client({ adventures: [proof] });
+  const start = await a.start(proof.id);
+  const inspect = action("examine", "press");
+  const show = async () => (await a.move("check the counter", inspect)).transcript.at(-1).reply;
+  const attempt = a.order("pull the lever", action("print", "press"));
+  const failed = await a.send(attempt);
+  assert.match(failed.transcript.at(-1).reply, /blank sheet/i);
+  assert.match(failed.transcript.at(-1).reply, /1\/99 spoiled/);
+  assert.match(failed.scene.description, /1\/99 spoiled/);
+  assert.deepEqual(await a.send(attempt), failed);
+  const undone = await a.control("undo");
+  assert.deepEqual(undone.scene, start.scene);
+  assert.match(await show(), /0\/99 spoiled/);
+  await a.move("try again", action("print", "press"));
+  assert.match(await show(), /1\/99 spoiled/);
 });
 
 test("a retry and a single undo preserve the link between the dose and player strength", async () => {

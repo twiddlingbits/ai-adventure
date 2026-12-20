@@ -62,6 +62,8 @@ For an important conversation, decide what a short instruction means in context.
 
 Try it with the hive empty and with bees inside. Examine the other hive too. Take the cloth back, leave and return, then try undoing the removal in a separate run. For a closed container, check that the description reveals only what the player can see.
 
+**Let alternatives share a goal.** Either occupied hive can prompt the same next objective using `{"anyOf":[{"stored":"house"},{"stored":"house-box"}]}`. Test each solution separately and check that a later ritual still requires its own correct hive.
+
 **Keep a route and its visible state in agreement.** In The Night Ferry, the east route and the chain description both check `stored: "pay"`. Try crossing before paying. Pay, cross, undo the crossing and then undo the payment. Check the route and chain together at each point.
 
 **Respect the order the player gives.** “Open the chest and take the jewel” should reveal the actual contents after opening, then attempt the pickup. A locked lid or an interrupting alarm stops the later action. Try the actions separately and together, a wrong guess about the contents, and one undo of the combined order. Check the chest, inventory and narration at every stop.
@@ -75,6 +77,7 @@ Try it with the hive empty and with bees inside. Examine the other hive too. Tak
 - Try a playful request outside the rules. If the player tries to eat a jewel, a remark about the dentist can acknowledge the idea. Merely repeating its location misses the joke. Check that the jewel stayed put and that no examination, clue or pickup was awarded. Then try opening, examining, collecting and leaving in one request. Verify each step, including the examination, and undo the whole move.
 - Give the Game Master a name if it suits the story. Tell your assistant, “Call the narrator Kit. Give Kit a dry sense of humor.” Ask for the name twice, then ask for a free treasure. Look for a consistent identity, a fresh reply and an unchanged inventory. If every answer is a joke about the same thing, lighten the voice description.
 - A joke about eating the fare can come back when the player pays. Don't make a heckler answer every question just because a voice is available. Try a quiet exchange immediately after a joke.
+- A ledge can share the view of the floor. Check whether the player should still be able to pick up a sword far below. If the ledge and the leap are positions, try a pickup blocker with `{"anyOf":[{"at":"ledge"},{"at":"air"}]}`. Test the climb both with and without the sword. Also check whether actions other than pickup should work at that distance.
 - Sitting on the bench is a position within the waiting room. After several unrelated questions, “Where am I?” should mention the bench. Try a blocked exit, then stand, leave and return. The player should remain seated only until standing or leaving. Asking “Could I sit?” never seats them. Drop a token while seated, stand and retrieve it. Check the ordinary east exit is still available from the bench.
 - Some details eventually carry consequences. A raised sword stays raised until lowered or put away. Mud can wash off. A broken latch needs repair. If a detail changes what the player can do, specify the effect or identify it as a later Adaptive ruling. Test a return visit and, when available, an undo.
 
@@ -105,6 +108,8 @@ In the cave examples below, the player explores by lamplight with a limited supp
 For this test, set up the ledge with the lamp lit and five measures of oil. Try “take the flask and go east.” Did the player reach the roost with three left? Make the four-unit warning interrupt and repeat. The player should still be on the ledge holding the flask, with four left. Listen for a natural account of where play stopped. Check that the fallback describes the interrupted move and remaining oil if narration is unavailable, then undo each order.
 
 **Test what the player remembers.** See a passage by lamplight, extinguish the lamp and ask about it later. A remembered passage can be too dark to follow. Compare arriving in darkness without ever seeing it. The storyteller should describe the limits of sight without inventing a solid wall. Try retracing the way back as a third case.
+
+**Make a failed attempt matter without punishing curiosity.** A crooked press can spoil a sheet when pulled and explain what went wrong. Looking at it should not spend paper. Test inspection, the failed pull, a corrected pull, undo and retry. The failed pull stops the order and counts its consequence once.
 
 Give danger a sound or sight, a clear escalation and a chance to react. Try crossing without cover. Read the warning, ask three unrelated questions, then ask how to retreat. Repeat from the opposite direction. The way back must follow the actual journey. Check what happens if the light goes out just as the warning sounds. The player must still have a choice.
 

@@ -4,7 +4,7 @@ import { caught, discoveryKey, readCondition, validateAdventure } from "../engin
 
 const fields = {
   parentLocation: "location", startingLocation: "location", to: "location", location: "location", locations: "location",
-  home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction", after: "interaction",
+  objectId: "object", attempt: "interaction", after: "interaction",
   targetId: "object", inside: "object", item: "object", about: "object",
 };
 const tests = {
@@ -15,6 +15,10 @@ const tests = {
 // Only ID-bearing slots form edges. Never scan the contents of public prose.
 function scan(value, path, link, condition = false) {
   if (condition) {
+    if (value.anyOf) {
+      value.anyOf.forEach((test, index) => scan(test, path + ".anyOf[" + index + "]", link, true));
+      return;
+    }
     const { kind, field, item, id } = readCondition(value);
     if (kind === "property" && id.startsWith("parameters.")) return;
     if (item) link("object", item, path + ".item");
@@ -24,6 +28,8 @@ function scan(value, path, link, condition = false) {
   }
   for (const [key, child] of Object.entries(value)) {
     if (key === "properties" || key === "parameters") continue;
+    if (key === "property" && /\.(?:onEnter|blockers)\[\d+\]\.effect$/.test(path))
+      link("property", child, path + ".property");
     const field = path ? path + "." + key : key;
     const kind = fields[key];
     const each = (entry, here) => {

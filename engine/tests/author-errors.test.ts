@@ -68,7 +68,12 @@ test('missing and malformed effects identify the interaction before dependent re
     [(draft) => { Reflect.deleteProperty(draft.objects.find(({ id }) => id === 'cricket')!, 'startingLocation'); },
       /objects\.cricket: expected one initial placement.*startingLocation.*inside/],
   ];
-  for (const [edit, diagnostic] of cases) malformed(cave, edit, diagnostic);
+  for (const [edit, diagnostic] of cases) malformed(cave, draft => {
+    // The real vault now groups the opening and recall. Isolate single-effect diagnostics.
+    delete perform(draft).effects;
+    perform(draft).effect = { type: 'set', property: 'open', value: true };
+    edit(draft);
+  }, diagnostic);
   malformed(cave, (draft) => {
     draft.endings = draft.endings!.filter(rule => rule.after !== 'sign' || rule.if !== undefined);
     delete draft.interactions.find(({ verb }) => verb === 'sign')!.effect;
@@ -92,10 +97,10 @@ test('a missing discovery effect is reported before a hint referencing it', () =
       new RegExp('interactions[.]' + verb + '[.]effect:'));
 });
 
-test('format 16 rejects old drafts and old field names without guessing placements', () => {
-  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 16/);
-  for (const formatVersion of [11, 12, 13, 14, 15])
-    malformed(starter, a => { Object.assign(a, { formatVersion }); }, /formatVersion: expected format 16/);
+test('format 17 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 17/);
+  for (const formatVersion of [11, 12, 13, 14, 15, 16])
+    malformed(starter, a => { Object.assign(a, { formatVersion }); }, /formatVersion: expected format 17/);
   malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
 });
 

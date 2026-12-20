@@ -1,5 +1,5 @@
 {
-  "formatVersion": 16,
+  "formatVersion": 17,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -811,6 +811,13 @@
         {"text": "An expedition register lies open by the door."}
       ],
       "examination": "Signing the register ends the expedition and scores the treasures in hand. Until then the trail stays open."
+    },
+    {
+      "id": "stonewings",
+      "name": "Stonewings",
+      "aliases": ["flock", "wings"],
+      "startingLocation": "roost",
+      "examination": "A fringe of hooked feet clings to the rock. The wings turn toward the slightest sound."
     }
   ],
   "interactions": [
@@ -969,12 +976,11 @@
           "text": "The slab gives a hollow thud. A faint reply drifts in from the ledge."
         }
       ],
-      "effect": {
-        "type": "set",
-        "property": "open",
-        "value": true
-      },
-      "onSuccess": "The slab answers in tune. The iron claws fold away and the sunstone shines free.",
+      "effects": [
+        {"type":"set","property":"open","value":true},
+        {"type":"move","objectId":"stonewings","to":"roost"}
+      ],
+      "onSuccess": "The slab answers in tune. The iron claws fold away and the sunstone shines free. You hear the stonewings settling in the roost.",
       "cost": 1
     },
     {
@@ -1128,7 +1134,9 @@
         }
       ],
       "effect": {
-        "type": "divert"
+        "type": "move",
+        "objectId": "stonewings",
+        "to": "pool"
       },
       "onSuccess": "One pebble clatters down the tunnel. The stonewings rush after it toward the pool. You still have a handful."
     },
@@ -1151,7 +1159,9 @@
       ],
       "actionDescription": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
       "effect": {
-        "type": "divert"
+        "type": "move",
+        "objectId": "stonewings",
+        "to": "pool"
       },
       "onSuccess": "The sound echoes louder from the pool than from the tunnel mouth. The stonewings fly south toward the louder sound."
     },
@@ -1210,8 +1220,7 @@
     }
   ],
   "encounter": {
-    "home": "roost",
-    "distraction": "pool",
+    "objectId": "stonewings",
     "noisy": [
       {
         "carrying": "cricket"
@@ -1220,14 +1229,9 @@
         "cricket.wrapped": false
       }
     ],
-    "returnsOn": "perform",
     "arrival": "A rustle overhead. Blind stonewings track the scrape of your boots. Each booming drip drowns out your footsteps and the wings fall still for a heartbeat.",
     "alert": "A screech splits the air. The stonewings dive low, losing track of your boots only during the boom of a drip. Another exposed crossing will kill you.",
     "noise": "The cricket rattles. Muffle it or put it down before moving.",
-    "wait": "The next drop strikes. Its echo masks footsteps for one immediate crossing.",
-    "return": {
-      "text": "The stonewings wheel back to the roost. You hear them settling in the passage.",
-      "interrupt": false
-    }
+    "wait": "The next drop strikes. Its echo masks footsteps for one immediate crossing."
   }
 }

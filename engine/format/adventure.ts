@@ -34,11 +34,16 @@ export type Condition =
   | Record<`${string}.${string}`, Value | Comparison>
   | { [K in Predicate]: Record<K, string> }[Predicate];
 
-export type Conditions = Condition | Condition[];
+export type Clause = Condition | { anyOf: Condition[] };
+export type Conditions = Clause | Clause[];
 
 // Keep the draft intact so diagnostics and author reports can use its exact paths.
-export function conditionList(value: Conditions): Condition[] {
+export function conditionList(value: Conditions): Clause[] {
   return Array.isArray(value) ? value : [value];
+}
+
+export function alternatives(clause: Clause): Condition[] {
+  return 'anyOf' in clause ? clause.anyOf : [clause];
 }
 
 // Validation, evaluation and the author's reference report share this vocabulary.
@@ -79,6 +84,7 @@ export interface Location {
   details?: LocationDetail[];
   exitDescription?: string;
   afterWin?: string;
+  onEnter?: { if?: Conditions; effect: RuleEffect; text: string; interrupt?: boolean }[];
   routes: Route[];
 }
 
@@ -124,6 +130,7 @@ export interface AdventureObject extends Named, PropertyOwner {
 export interface Blocker {
   if: Conditions;
   text: string;
+  effect?: RuleEffect;
 }
 
 interface InteractionBlocker extends Blocker {
@@ -151,6 +158,14 @@ export function acceptedItems(effect: Pick<Store, 'item'>): string[] {
 
 export type Adjustment = { type: 'increment' | 'decrement'; property: string; amount?: number | 'max' };
 
+export type RuleEffect =
+  | { type: 'set'; property: string; value: Value }
+  | { type: 'increment' | 'decrement'; property: string; amount: number };
+
+type Movement =
+  | { type: 'move'; objectId: string; to: string }
+  | { type: 'movePlayer'; to: string };
+
 type Assignment = { type: 'set'; property: string } & (
   | { value: Value; valueFrom?: never }
   | { valueFrom: string; value?: never }
@@ -158,6 +173,7 @@ type Assignment = { type: 'set'; property: string } & (
 
 type Change =
   | Adjustment
+  | Movement
   | { type: 'consume'; item: string | string[] }
   | Assignment;
 
@@ -176,9 +192,9 @@ export interface Interaction {
   missing?: string;
   rejected?: string;
   effect?:
-    | { type: 'divert' }
     | Store
     | Adjustment
+    | Movement
     | (Assignment & { firstUse?: { text: string; interrupt?: boolean } })
     | { type: 'discover'; text: string; verbatim?: false; guidance?: string }
     | { type: 'discover'; text: string; verbatim: true; guidance?: never }
@@ -212,7 +228,7 @@ export type Objective = { id: string; text: string } & (
 );
 
 export interface Adventure {
-  formatVersion: 16;
+  formatVersion: 17;
   id: string;
   contentVersion: number;
   title: string;
@@ -230,15 +246,12 @@ export interface Adventure {
   interactions: Interaction[];
   endings?: Ending[];
   encounter?: {
-    home: string;
-    distraction: string;
+    objectId: string;
     noisy: Conditions;
-    returnsOn: string;
     arrival: Warning;
     alert: string;
     noise: Warning;
     wait: string;
-    return: Warning;
   };
   hints?: Hint[];
   objectives: Objective[];
@@ -445,7 +458,7 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 16, 'formatVersion', 'expected format 16 with player properties and sublocations');
+  check(a.formatVersion === 17, 'formatVersion', 'expected format 17 with movement and consequences');
   fields(
     a,
     'story',
@@ -476,6 +489,12 @@ export function validateAdventure(a: Adventure): void {
   check(!objects.has('parameters'), 'objects.parameters.id', 'reserved for action parameters');
   check(!objects.has('player'), 'objects.player.id', 'reserved for player properties');
   const actions = index(a.interactions, 'interactions', 'verb');
+  const movedObjects = new Set<string>();
+  for (const action of actions.values()) {
+    const effects = Array.isArray(action.effects) ? action.effects : [action.effect];
+    for (const effect of effects)
+      if (effect?.type === 'move') movedObjects.add(effect.objectId);
+  }
   for (const location of locations.values()) {
     if (location.parentLocation === undefined) continue;
     const path = 'locations.' + location.id;
@@ -491,6 +510,17 @@ export function validateAdventure(a: Adventure): void {
   function objectAt(id: string, path: string) {
     const object = objects.get(id);
     check(object, path, 'unknown object ID' + reference(id) + '. Use an ID from objects');
+    return object;
+  }
+  function freeStandingFixture(id: string, path: string) {
+    const object = objectAt(id, path);
+    check(
+      !object.portable && !object.container && object.inside === undefined &&
+        object.startingLocation !== undefined && locations.has(object.startingLocation) &&
+        roomOf(object.startingLocation) === object.startingLocation && !recipient(a, id),
+      path,
+      'expected a nonportable fixture in a top-level location without storage',
+    );
     return object;
   }
   function portableItem(id: string, path: string) {
@@ -609,7 +639,8 @@ export function validateAdventure(a: Adventure): void {
   const clueChecks: { clue: string; path: string }[] = [];
   const storageChecks: { interaction: string; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
-  function condition(c: Condition, path: string, writer?: Interaction | string, action?: Interaction) {
+  type ConditionScope = { writer?: Interaction | string; action?: Interaction; light?: boolean };
+  function condition(c: Condition, path: string, { writer, action, light }: ConditionScope) {
     const entry = record(c, path);
     const keys = Object.keys(entry);
     const direct = 'write a property check such as {"gate.open":false}';
@@ -677,27 +708,41 @@ export function validateAdventure(a: Adventure): void {
         check(portableItem(id, here).startingLocation, here, 'expected a portable object with a startingLocation');
         break;
       case 'at': check(locations.has(id), here, 'unknown location' + reference(id)); break;
-      case 'reachable': objectAt(id, here); break;
+      case 'reachable':
+        check(!light, here, 'light must not depend on visibility through reachable or notReachable');
+        objectAt(id, here);
+        break;
       case 'known': clueChecks.push({ clue: id, path: here }); break;
     }
   }
-  function conditions(entries: Conditions, path: string, writer?: Interaction | string, action = typeof writer === 'object' ? writer : undefined) {
+  function conditions(entries: Conditions, path: string, scope: ConditionScope = {}) {
     const checks = conditionList(entries);
-    checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path, writer, action));
+    checks.forEach((clause, i) => {
+      const here = Array.isArray(entries) ? `${path}[${i}]` : path;
+      record(clause, here);
+      if (!('anyOf' in clause)) return condition(clause, here, scope);
+      fields(clause, here, 'anyOf');
+      const field = here + '.anyOf';
+      const arms = list(clause.anyOf, field);
+      check(arms.length >= 2, field, 'expected at least two alternative tests');
+      arms.forEach((arm, j) => condition(arm, `${field}[${j}]`, scope));
+    });
     return checks;
   }
   function blockers(entries: InteractionBlocker[], path: string, action?: Interaction) {
     const target = action?.targetId;
     list(entries, path).forEach((rule, i) => {
       const here = `${path}[${i}]`;
-      fields(rule, here, target ? 'if text failureEvent' : 'if text');
+      fields(rule, here, target ? 'if text effect failureEvent' : 'if text effect');
       if (rule.failureEvent !== undefined) text(rule.failureEvent, here + '.failureEvent');
-      check(conditions(rule.if, here + '.if', undefined, action).length > 0, here + '.if', 'expected at least one condition');
+      check(conditions(rule.if, here + '.if', { action }).length > 0, here + '.if', 'expected at least one condition');
       text(rule.text, here + '.text');
       if (target && isRemoteBlocker(rule, target)) {
         check(i === 0, here, 'put the unreachable target refusal first');
         check(rule.failureEvent === undefined, here + '.failureEvent', 'a remote refusal cannot cause an event');
+        check(rule.effect === undefined, here + '.effect', 'a remote refusal cannot change a property');
       }
+      if (rule.effect !== undefined) checkRuleEffect(rule.effect, here + '.effect');
     });
   }
   function detail(entry: LocationDetail, path: string, location?: string) {
@@ -705,6 +750,7 @@ export function validateAdventure(a: Adventure): void {
     if (entry.about !== undefined) {
       const object = objectAt(entry.about, path + '.about');
       const parent = location ? locations.get(location)?.parentLocation : undefined;
+      check(!movedObjects.has(object.id), path + '.about', 'a movable object cannot be tied to a location detail');
       check(
         !object.portable && object.startingLocation !== undefined &&
           (object.startingLocation === location || object.startingLocation === parent),
@@ -720,21 +766,17 @@ export function validateAdventure(a: Adventure): void {
   }
   if (a.encounter !== undefined) {
     const e = a.encounter;
-    fields(e, 'encounter', 'home distraction noisy returnsOn arrival alert noise wait return');
-    check(locations.has(e.home) && roomOf(e.home) === e.home && e.home !== roomOf(a.startingLocation),
-      'encounter.home', 'expected a top-level location beyond the start');
-    check(
-      locations.has(e.distraction) && roomOf(e.distraction) === e.distraction && e.distraction !== e.home,
-      'encounter.distraction',
-      'expected a different top-level location',
-    );
+    fields(e, 'encounter', 'objectId noisy arrival alert noise wait');
+    const threat = freeStandingFixture(e.objectId, 'encounter.objectId');
+    check(threat.startingLocation !== roomOf(a.startingLocation), 'encounter.objectId',
+      'expected an encounter object beyond the starting room');
     const noise = conditions(e.noisy, 'encounter.noisy');
     check(
-      noise.some((c) => Object.hasOwn(c, 'carrying')),
+      noise.some(clause => alternatives(clause).every(c => Object.hasOwn(c, 'carrying'))),
       'encounter.noisy',
       'expected a carried item',
     );
-    for (const key of ['arrival', 'noise', 'return'] as const) validateWarning(e[key], 'encounter.' + key);
+    for (const key of ['arrival', 'noise'] as const) validateWarning(e[key], 'encounter.' + key);
     for (const key of ['alert', 'wait'] as const) text(e[key], 'encounter.' + key);
   }
   // Only a guaranteed ending can take the place of an interaction's effect.
@@ -814,7 +856,7 @@ export function validateAdventure(a: Adventure): void {
   check(main === 1, 'objectives', 'expected exactly one main objective without optional');
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
-    fields(location, path, 'id name parentLocation description dark details exitDescription afterWin routes guidance');
+    fields(location, path, 'id name parentLocation description dark details exitDescription afterWin onEnter routes guidance');
     guidance(location, path);
     if (location.dark !== undefined) text(location.dark, path + '.dark');
     text(location.name, path + '.name');
@@ -822,6 +864,18 @@ export function validateAdventure(a: Adventure): void {
     for (const key of ['exitDescription', 'afterWin'] as const)
       if (location[key] !== undefined) text(location[key], path + '.' + key);
     if (location.details !== undefined) details(location.details, path + '.details', location.id);
+    if (location.onEnter !== undefined) {
+      const rules = list(location.onEnter, path + '.onEnter');
+      check(rules.length > 0, path + '.onEnter', 'expected at least one entry rule');
+      rules.forEach((rule, i) => {
+        const here = `${path}.onEnter[${i}]`;
+        fields(rule, here, 'if effect text interrupt');
+        if (rule.if !== undefined)
+          check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
+        checkRuleEffect(rule.effect, here + '.effect');
+        validateWarning({ text: rule.text, interrupt: rule.interrupt }, here);
+      });
+    }
     for (const exit of index(location.routes, path + '.routes', 'id').values()) {
       const here = path + '.routes.' + exit.id;
       check(!('if' in exit), here + '.if', 'use visibleIf for route visibility or blockers for a blocked route');
@@ -873,20 +927,27 @@ export function validateAdventure(a: Adventure): void {
       rules.forEach((rule, i) => {
         const here = path + '.onChange[' + i + ']';
         fields(rule, here, 'if text interrupt effect');
-        const tests = conditions(rule.if, here + '.if', ownerId).map(readCondition);
+        const tests = conditions(rule.if, here + '.if', { writer: ownerId })
+          .map(clause => alternatives(clause).map(readCondition));
+        check(tests.some(arms => arms.every(test => test.kind === 'property' &&
+          typeof test.expected === 'object' && 'becomes' in test.expected)),
+          here + '.if', 'require a change such as {"gate.open":{"becomes":true}}');
         const watched = new Set<string>();
         const exact = new Map<string, Value>();
-        for (const test of tests) {
-          if (test.kind !== 'property') continue;
-          const { id, expected } = test;
-          if (typeof expected !== 'object') exact.set(id, expected);
-          else if ('becomes' in expected) {
-            watched.add(id);
-            exact.set(id, expected.becomes);
+        for (const arms of tests) {
+          for (const test of arms) {
+            if (test.kind !== 'property') continue;
+            const { id, expected } = test;
+            if (typeof expected !== 'object') {
+              if (arms.length === 1) exact.set(id, expected);
+            } else if ('becomes' in expected) {
+              watched.add(id);
+              if (arms.length === 1) exact.set(id, expected.becomes);
+            }
           }
         }
-        check(watched.size, here + '.if', 'include a change such as {"gate.open":{"becomes":true}}');
-        const trigger = JSON.stringify([...new Set(tests.map(t => JSON.stringify(t)))].sort());
+        const clauses = tests.map(arms => JSON.stringify([...new Set(arms.map(t => JSON.stringify(t)))].sort()));
+        const trigger = JSON.stringify([...new Set(clauses)].sort());
         check(!triggers.has(trigger), here + '.if', 'duplicate change trigger');
         triggers.add(trigger);
         if (rule.text !== undefined) text(rule.text, here + '.text');
@@ -923,11 +984,7 @@ export function validateAdventure(a: Adventure): void {
     const path = 'objects.' + obj.id;
     guidance(obj, path);
     checkAutomaticProperties(obj, obj.id, path);
-    if (obj.givesLightIf !== undefined) {
-      const light = conditions(obj.givesLightIf, path + '.givesLightIf');
-      check(!light.some((c) => readCondition(c).kind === 'reachable'),
-        path + '.givesLightIf', 'light must not depend on visibility through reachable or notReachable');
-    }
+    if (obj.givesLightIf !== undefined) conditions(obj.givesLightIf, path + '.givesLightIf', { light: true });
     if (obj.take !== undefined) {
       fields(obj.take, path + '.take', 'blockers');
       blockers(obj.take.blockers, path + '.take.blockers');
@@ -999,19 +1056,29 @@ export function validateAdventure(a: Adventure): void {
       }
       return;
     }
-    if (typeof property === 'boolean') check(typeof change.value === 'boolean', path + '.value', 'expected boolean');
-    else bounded(change.value, path + '.value', property);
+    checkLiteralValue(change.value, property, path + '.value');
   }
 
-  function checkAdjustment(ownerId: string, effect: Adjustment, path: string, use: 'single' | 'group' | 'step') {
+  function checkLiteralValue(value: unknown, property: Property, path: string) {
+    if (typeof property === 'boolean') check(typeof value === 'boolean', path, 'expected boolean');
+    else bounded(value, path, property);
+  }
+
+  function checkAdjustment(
+    ownerId: string | undefined,
+    effect: Adjustment,
+    path: string,
+    use: 'single' | 'group' | 'step' | 'rule',
+  ) {
     fields(effect, path, 'type property amount');
     const { type, amount } = effect;
     check(type === 'increment' || type === 'decrement', path + '.type', 'expected increment or decrement');
     const field = path + '.property';
     if (use === 'step') propertyName(effect.property, field);
     else text(effect.property, field);
-    const property = propertyAt(propertyPath(ownerId, effect.property), field);
+    const property = propertyAt(ownerId === undefined ? effect.property : propertyPath(ownerId, effect.property), field);
     check(typeof property !== 'boolean', field, type + ' requires an integer property');
+    if (use === 'rule') check(typeof amount === 'number', path + '.amount', 'expected an explicit numeric amount');
     if (type === 'increment') {
       if (amount === undefined) {
         check(use === 'single', path + '.amount', 'expected a fixed increment amount');
@@ -1024,6 +1091,28 @@ export function validateAdventure(a: Adventure): void {
     if (amount !== undefined)
       check(typeof amount === 'number' && Number.isSafeInteger(amount) && amount > 0, path + '.amount',
         'expected a positive safe integer');
+  }
+
+  function checkRuleEffect(effect: RuleEffect, path: string) {
+    record(effect, path);
+    if (effect.type === 'set') {
+      fields(effect, path, 'type property value');
+      text(effect.property, path + '.property');
+      const property = propertyAt(effect.property, path + '.property');
+      checkLiteralValue(effect.value, property, path + '.value');
+    } else {
+      check(effect.type === 'increment' || effect.type === 'decrement', path + '.type',
+        'expected set, increment or decrement');
+      checkAdjustment(undefined, effect, path, 'rule');
+    }
+  }
+
+  function checkMovement(effect: Movement, path: string): string {
+    fields(effect, path, effect.type === 'move' ? 'type objectId to' : 'type to');
+    check(locations.has(effect.to), path + '.to', 'unknown destination' + reference(effect.to));
+    check(roomOf(effect.to) === effect.to, path + '.to', 'expected a top-level destination');
+    if (effect.type === 'movePlayer') return 'player';
+    return freeStandingFixture(effect.objectId, path + '.objectId').id;
   }
 
   function checkItems(effect: Pick<Store, 'item'> & { type: 'consume' | 'store' }, here: string) {
@@ -1066,7 +1155,7 @@ export function validateAdventure(a: Adventure): void {
         check(branch.if === undefined, here + '.if', 'end with an unconditional text entry');
       } else {
         check(branch.if !== undefined, here + '.if', 'only the last entry can omit if');
-        const checks = conditions(branch.if, here + '.if', action);
+        const checks = conditions(branch.if, here + '.if', { writer: action, action });
         check(checks.length > 0, here + '.if', 'expected at least one condition');
       }
     });
@@ -1076,6 +1165,7 @@ export function validateAdventure(a: Adventure): void {
     const changes = list(action.effects!, path + '.effects');
     check(changes.length, path + '.effects', 'expected at least one effect');
     const writes = new Set<string>();
+    const moved = new Set<string>();
     let spends = false;
     changes.forEach((change, i) => {
       const here = path + '.effects[' + i + ']';
@@ -1086,6 +1176,11 @@ export function validateAdventure(a: Adventure): void {
         const items = checkItems(change, here);
         check(!items.some(item => recipient(a, item)), here + '.item', 'cannot consume a storage recipient');
         spends = true;
+      } else if (change.type === 'move' || change.type === 'movePlayer') {
+        const subject = checkMovement(change, here);
+        const field = change.type === 'move' ? '.objectId' : '.type';
+        check(!moved.has(subject), here + field, 'duplicate move subject');
+        moved.add(subject);
       } else {
         if (change.type === 'set') {
           fields(change, here, 'type property value valueFrom');
@@ -1133,15 +1228,10 @@ export function validateAdventure(a: Adventure): void {
       continue;
     }
     switch (effect.type) {
-      case 'divert': {
-        fields(effect, here, 'type');
-        check(
-          a.encounter && roomOf(target.startingLocation) === a.encounter.home && !target.portable,
-          path + '.targetId',
-          'expected a fixed target at the encounter home',
-        );
+      case 'move':
+      case 'movePlayer':
+        checkMovement(effect, here);
         break;
-      }
       case 'store':
         fields(effect, here, 'type item source missing rejected landing');
         if (effect.landing !== undefined) {
@@ -1207,20 +1297,6 @@ export function validateAdventure(a: Adventure): void {
         check(false, here + '.type', 'unsupported effect type');
     }
     checkResult(action, path + '.onSuccess');
-  }
-  // References to actions and scoring use definitions that have passed validation.
-  if (a.encounter !== undefined) {
-    const e = a.encounter;
-    const recall = actions.get(e.returnsOn);
-    const target = recall && objects.get(recall.targetId);
-    check(
-      target &&
-        !target.portable &&
-        roomOf(target.startingLocation) !== e.home &&
-        (recall.effects || (recall.effect && !['discover', 'divert'].includes(recall.effect.type))),
-      'encounter.returnsOn',
-      'expected a physical interaction on a fixed object outside the encounter home',
-    );
   }
   // Report malformed effect declarations before checking rules that reference them.
   for (const { clue, path } of clueChecks) {

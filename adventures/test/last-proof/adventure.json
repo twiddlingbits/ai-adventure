@@ -1,5 +1,5 @@
 {
-  "formatVersion": 16,
+  "formatVersion": 17,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -98,7 +98,8 @@
         "press"
       ],
       "startingLocation": "shop",
-      "examination": "Each pull feeds one sheet across the face of the block."
+      "properties": {"spoiled": {"initial": 0, "max": 99, "label": "spoiled sheets"}},
+      "examination": "Each pull feeds one sheet across the face of the block. A two-digit counter tracks spoiled sheets."
     },
     {
       "id": "block",
@@ -191,11 +192,13 @@
       "blockers": [
         {
           "if": {"block.inked": false},
-          "text": "A blank sheet slides out. The whale on the block has no ink."
+          "text": "A blank sheet slides out. The whale on the block has no ink.",
+          "effect": {"type": "increment", "property": "press.spoiled", "amount": 1}
         },
         {
           "if": {"guide.aligned": false},
-          "text": "Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked."
+          "text": "Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked.",
+          "effect": {"type": "increment", "property": "press.spoiled", "amount": 1}
         }
       ]
     }

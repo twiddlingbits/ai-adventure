@@ -13,3 +13,7 @@ Condition lists still require every entry. Use anyOf within the list for alterna
 ## Test of simplicity
 
 The press must charge for a spoiled proof only once. Either occupied hive can prompt the same instruction. A move should work for the guards as well as the flock. Try replacing the crossing behavior with ordinary rules. Retain specialized behavior only where removing it would cost clarity, fairness or recovery. Record the [trial](../03e15-cave-trial/PLAN.md) before choosing further work.
+
+## Outcome of the cave trial
+
+Remove the special distraction effect and automatic return verb. Use ordinary placement for the flock and guards. Keep the crossing policy with a reference to the object. Route blockers reproduced the warning and loss. They could not distinguish walking back toward the vault from crossing toward it for the first time, preserve waiting through free observations or establish a safe autosave. A relocation never teaches a retreat route. Enter danger even when the threat arrives at a stationary player.

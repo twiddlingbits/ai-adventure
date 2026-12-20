@@ -124,7 +124,7 @@ for (const [story, path, first, steps, require, repeat] of checks) {
       const actual = {
         lit: s.properties["lamp.on"],
         clues: s.clues,
-        flock: s.encounter?.place,
+        flock: s.positions.stonewings?.location ?? story.objects.find(o => o.id === "stonewings")?.startingLocation,
         location: s.location,
         covered: s.encounter?.covered,
         won: s.won,

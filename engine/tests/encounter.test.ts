@@ -5,16 +5,15 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 import type { Interaction } from '../format/adventure.ts';
 
 const guards = {
-  home: 'gallery',
-  distraction: 'dock',
+  objectId: 'watch',
   noisy: [{ carrying: 'clock' }, { 'clock.packed': false }],
-  returnsOn: 'lift',
   arrival: 'You hear guards patrolling.',
   alert: 'A guard turns. One more step will get you arrested.',
   noise: 'The clock ticks. Pack it or put it down.',
   wait: 'The shifts change. You have a moment to cross.',
-  return: 'The guards rush back to the gallery.',
+
 };
+const recallNotice = 'The guards rush back to the gallery.';
 const caught = 'The guards catch you. You spend the night in a cell.';
 const low = 'One minute of charge left.';
 const empty = 'The torch goes out.';
@@ -35,7 +34,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 16,
+    formatVersion: 17,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -58,6 +57,7 @@ function museum(charge = 30): Adventure {
       details: [],
     })),
     objects: [
+      { id: 'watch', name: 'Guards', aliases: [], startingLocation: 'gallery', examination: 'Uniformed guards.' },
       {
         id: 'torch',
         name: 'Torch',
@@ -90,20 +90,23 @@ function museum(charge = 30): Adventure {
         startingLocation: 'dock',
         examination: 'A ticking clock.',
       },
-      { id: 'crown', name: 'Crown', aliases: [], properties: { lifted: false }, startingLocation: 'office', examination: 'Pure gold.' },
+      { id: 'crown', name: 'Crown', aliases: [], properties: { lifted: false }, startingLocation: 'office',
+        onChange: [{ if: { 'crown.lifted': { becomes: true } }, text: recallNotice, interrupt: true }], examination: 'Pure gold.' },
     ],
     interactions: [
-      interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'divert' }, sent, [
+      interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'move', objectId: 'watch', to: 'dock' }, sent, [
         { if: [{ notCarrying: 'coins' }], text: 'You need some coins.' },
       ]),
-      interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'divert' }, sent),
+      interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'move', objectId: 'watch', to: 'dock' }, sent),
       {
         ...interaction('pack', 'clock', 'pack', { type: 'set', property: 'packed', value: true }, 'The ticking is muffled.', [
           { if: [{ notCarrying: 'case' }], text: 'You need the case.' },
         ]),
         aliases: ['pack', 'pack in the case'],
       },
-      interaction('lift', 'crown', 'lift crown', { type: 'set', property: 'lifted', value: true }, 'You lift the crown.'),
+      { verb: 'lift', targetId: 'crown', actionDescription: 'Lift the crown.', choiceText: 'lift crown',
+        effects: [{ type: 'set', property: 'lifted', value: true }, { type: 'move', objectId: 'watch', to: 'gallery' }],
+        onSuccess: 'You lift the crown.' },
     ],
   };
 }
@@ -225,7 +228,7 @@ test('the guards can be signalled two ways, never by ordinary transfers, a wrong
   for (const text of [throwCoin, fixtureTurn('whistle at the alarm', op('whistle', 'alarm'))]) {
     const clear = await step(a, here, text);
     assert.equal(clear.reply, sent);
-    assert.equal(clear.state.encounter?.place, 'dock');
+    assert.deepEqual(clear.state.positions.watch, { kind: 'placed', location: 'dock' });
     assert.equal(clear.state.positions.coins.kind, 'held');
     assert.equal((await step(a, clear.state, 'east')).state.location, 'office');
   }
@@ -266,8 +269,8 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
   assert.equal(packed.state.properties['clock.packed'], true);
   const office = await step(a, packed.state, 'east');
   const recall = await step(a, office.state, fixtureTurn('lift crown and west', op("lift", "crown"), op("move", "west")));
-  once(recall.reply, guards.return);
-  assert.equal(recall.state.encounter?.place, 'gallery');
+  once(recall.reply, recallNotice);
+  assert.deepEqual(recall.state.positions.watch, { kind: 'placed', location: 'gallery' });
   const back = await step(a, recall.state, 'west');
   assert.equal(back.event?.enteredDanger, true);
   assert.equal(back.state.encounter?.from, 'office');
@@ -311,6 +314,8 @@ test('an advisory arrival can continue, and the next alarm still protects the pl
 
 test('invalid encounter references fail at load', () => {
   for (const fields of [
+    { objectId: 'unknown' },
+    { objectId: 'torch' },
     { home: 'unknown' },
     { distraction: 'gallery' },
     { returnsOn: 'missing' },
@@ -332,7 +337,7 @@ test('invalid encounter references fail at load', () => {
   const a = museum();
   delete a.encounter;
   delete a.endings;
-  assert.throws(() => initialState(a), /fixed target/);
+  assert.doesNotThrow(() => initialState(a));
 });
 
 test('a single noisy condition behaves like a one-entry list and keeps its diagnostic path', async () => {
@@ -370,4 +375,40 @@ test('moving within danger preserves the alert, retreat and the cost of each ste
   assert.equal(briefing(a, turn.state).routes.find(r => r.wayBack)?.id, 'west');
   assert.equal(resolveProposal(a, turn.state, op('move', 'east')).state.lost, true);
   assert.equal(resolveProposal(a, turn.state, op('move', 'west')).state.location, 'entry');
+});
+
+test('relocation brings danger without granting a retreat route, even at zero cost', async () => {
+  for (const player of [true, false]) {
+    const a = museum();
+    a.objects.push({ id: 'switch', name: 'Switch', aliases: [], startingLocation: 'entry', examination: 'A switch.' });
+    a.interactions.push({
+      ...interaction('press', 'switch', 'press switch', player ? { type: 'movePlayer', to: 'gallery' }
+        : { type: 'move', objectId: 'watch', to: 'entry' }, 'The lift arrives.'), cost: 0,
+    });
+    const start = await run(a, fixtureTurn('take torch', op('take', 'torch')));
+    const trip = await step(a, start, fixtureTurn('press switch', op('press', 'switch')));
+    assert.equal(trip.event?.enteredDanger, true);
+    assert.equal(trip.state.encounter?.stage, 'listening');
+    assert.equal(trip.state.properties['torch.charge'], start.properties['torch.charge']);
+    assert.ok(briefing(a, trip.state).routes.every(r => !r.wayBack));
+    assert.equal(resolveProposal(a, trip.state, op('move', player ? 'west' : 'east')).outcome, 'blocked');
+  }
+});
+
+test('noise from a free refusal breaks cover without spending time', async () => {
+  const a = museum();
+  a.player = { properties: { rattling: false } };
+  a.encounter!.noisy = [{ carrying: 'coins' }, { 'player.rattling': true }];
+  a.interactions[0].blockers = [{ if: { carrying: 'coins' }, text: 'The coins slip.',
+    effect: { type: 'set', property: 'player.rattling', value: true } }];
+  a.interactions[0].cost = 0;
+  const start = await run(a, fixtureTurn('take torch', op('take','torch')), fixtureTurn('take coins', op('take','coins')),
+    'east', fixtureTurn('wait', op('wait')));
+  assert.equal(start.encounter?.covered, true);
+  const failed = await step(a, start, fixtureTurn('throw', op('throw','alarm')));
+  assert.equal(failed.state.encounter?.covered, false);
+  assert.equal(failed.state.encounter?.stage, 'alert');
+  assert.equal(failed.state.properties['torch.charge'], start.properties['torch.charge']);
+  once(failed.reply, guards.noise);
+  once(failed.reply, guards.alert);
 });

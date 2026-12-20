@@ -132,7 +132,7 @@ Within a compound move the model sees the opening scene and every confirmed call
 
 A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies an unsupported `item` alongside `parameters.count`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
 
-A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. The Game Master describes the obstacle and stops the order.
+A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. A local blocker can also have an authored consequence, such as spoiling a sheet when a crooked press is pulled. The engine applies that change once, checks costs and reactions, and stops the order. Merely inspecting the press does not spoil anything.
 
 ### When the path differs
 

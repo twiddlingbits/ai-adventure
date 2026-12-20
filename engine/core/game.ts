@@ -3,6 +3,8 @@ import { adjusted, initial, declaration, propertyPath, matchesProperty, writes, 
 import { consumes, playInteractions, recipient, takesItem, type PlayInteraction } from '../format/containers.ts';
 import {
   acceptedItems,
+  alternatives,
+  type RuleEffect,
   caught,
   readCondition,
   discoveryKey,
@@ -25,7 +27,7 @@ import { isParameterTest, parametersFor } from '../format/parameters.ts';
 import { assignment, matchesInput, publicParameters, resolveInputs, type ActionInputs } from './inputs.ts';
 
 type Position =
-  { kind: 'initial' | 'held' | 'lost' | 'consumed' } | { kind: 'floor'; location: string } | { kind: 'inside'; container: string };
+  { kind: 'initial' | 'held' | 'lost' | 'consumed' } | { kind: 'floor' | 'placed'; location: string } | { kind: 'inside'; container: string };
 
 export interface GameState {
   location: string;
@@ -39,7 +41,7 @@ export interface GameState {
   lossText?: string;
   revealedObjectives?: string[];
   score?: number;
-  encounter?: { place: string; stage: 'quiet' | 'listening' | 'alert'; from?: string; covered?: boolean };
+  encounter?: { stage: 'quiet' | 'listening' | 'alert'; from?: string; covered?: boolean };
   clues: string[];
   cues: string[];
   focus: string | null;
@@ -84,7 +86,7 @@ export function initialState(a: Adventure): GameState {
     properties: Object.fromEntries(propertyOwners(a).flatMap((o) =>
       Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, initial(value)] as const))),
     won: false,
-    ...(a.encounter && { encounter: { place: a.encounter.home, stage: 'quiet' } }),
+    ...(a.encounter && { encounter: { stage: 'quiet' } }),
     clues: [],
     cues: [],
     focus: null,
@@ -100,6 +102,7 @@ function objectLocation(a: Adventure, s: GameState, id: string) {
   switch (p.kind) {
     case 'initial':
       return a.objects.find((o) => o.id === id)!.startingLocation;
+    case 'placed':
     case 'floor':
       return p.location;
     case 'held':
@@ -240,7 +243,20 @@ function needsLight(a: Adventure, s: GameState, route: Route) {
 }
 
 export function holds(a: Adventure, s: GameState, checks: Conditions) {
-  return conditionList(checks).every((c) => holdsOne(a, s, c));
+  return !!matches(a, s, checks);
+}
+
+// The state alone may satisfy an alternative. Count a wrong answer only
+// when at least one required clause depended on the player's input.
+function matches(a: Adventure, s: GameState, checks: Conditions, previous?: GameState, inputs?: ActionInputs) {
+  let usedInput = false;
+  for (const clause of conditionList(checks)) {
+    const options = alternatives(clause);
+    if (options.some(c => !isParameterTest(c) && holdsOne(a, s, c, previous))) continue;
+    if (!inputs || !options.some(c => isParameterTest(c) && matchesInput(c, inputs))) return false;
+    usedInput = true;
+  }
+  return usedInput ? 'input' : true;
 }
 
 function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState) {
@@ -326,6 +342,34 @@ function stepApplies(a: Adventure, before: GameState, after: GameState, owner: s
     (!rule.if || holds(a, before, rule.if));
 }
 
+// Rule effects are literal writes. Queries only select a rule, never apply it.
+function consequence(a: Adventure, state: GameState, effect: RuleEffect) {
+  const key = effect.property;
+  const current = state.properties[key];
+  const next = effect.type === 'set' ? effect.value :
+    adjusted(declaration(a, key), current as number, effect)!;
+  return current === next ? undefined : { properties: { ...state.properties, [key]: next } };
+}
+
+function enter(a: Adventure, before: GameState, state: GameState) {
+  const notices: Warning[] = [];
+  for (const location of surroundings(a, state.location)) {
+    if (at(a, before.location, location.id)) continue;
+    const rule = location.onEnter?.find(rule => !rule.if || holds(a, state, rule.if));
+    if (!rule) continue;
+    const changes = consequence(a, state, rule.effect);
+    if (changes) {
+      state.properties = changes.properties;
+      notices.push({ text: rule.text, interrupt: rule.interrupt });
+    }
+  }
+  return notices;
+}
+
+function travel(s: GameState, to: string) {
+  return { location: to, visits: { ...s.visits, [to]: (s.visits[to] ?? 0) + 1 }, focus: null };
+}
+
 // Each writer has a distinct local number. Conditions see the same starting
 // facts. Arithmetic uses the values and places reached by the action.
 function automaticChanges(a: Adventure, before: GameState, state: GameState, costly: boolean) {
@@ -350,7 +394,7 @@ function automaticChanges(a: Adventure, before: GameState, state: GameState, cos
   const changes: Record<string, boolean> = {};
   for (const object of owners) {
     for (const rule of object.onChange ?? []) {
-      if (!conditionList(rule.if).every(test => holdsOne(a, state, test, before))) continue;
+      if (!matches(a, state, rule.if, before)) continue;
       if (rule.text && (object.id === 'player' || reachable(a, state, object.id)))
         warnings.push({ text: rule.text, interrupt: rule.interrupt });
       if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = rule.effect.value;
@@ -364,6 +408,10 @@ function wording(warning: Warning) {
   return typeof warning === 'string' ? warning : warning.text;
 }
 
+function inDanger(a: Adventure, s: GameState) {
+  return !!a.encounter && room(a, s.location) === objectLocation(a, s, a.encounter.objectId);
+}
+
 function noisy(a: Adventure, s: GameState) {
   return a.encounter && holds(a, s, a.encounter.noisy);
 }
@@ -373,28 +421,24 @@ function noisy(a: Adventure, s: GameState) {
 function signals(a: Adventure, s: GameState) {
   const e = a.encounter,
     active = s.encounter;
-  if (!e || active?.place !== room(a, s.location) || s.lost) return [];
+  if (!e || !active || !inDanger(a, s) || s.lost) return [];
   const signal = active.covered ? e.wait : active.stage === 'alert' ? e.alert : e.arrival;
   return noisy(a, s) ? [signal, e.noise] : [signal];
 }
 
-function afterStep(a: Adventure, previous: GameState, s: GameState, success?: string) {
+function afterStep(a: Adventure, previous: GameState, s: GameState, costly: boolean, success?: string) {
   const e = a.encounter,
     active = s.encounter;
   if (!e || !active || s.lost || s.won) return [];
-  if (success === e.returnsOn) {
-    s.encounter = { place: e.home, stage: 'quiet' };
-    return [e.return];
-  }
-  if (room(a, s.location) !== active.place) {
-    if (active.stage !== 'quiet') s.encounter = { place: active.place, stage: 'quiet' };
+  if (!inDanger(a, s)) {
+    if (active.stage !== 'quiet') s.encounter = { stage: 'quiet' };
     return [];
   }
-  if (room(a, previous.location) !== room(a, s.location)) {
-    s.encounter = { place: room(a, s.location), stage: 'listening', from: room(a, previous.location) };
+  if (!inDanger(a, previous) || room(a, previous.location) !== room(a, s.location)) {
+    s.encounter = { stage: 'listening', ...(success === 'move' && { from: room(a, previous.location) }) };
     return signals(a, s);
   }
-  const coverSpent = active.covered && success !== 'wait';
+  const coverSpent = costly && active.covered && success !== 'wait';
   if (coverSpent) s.encounter = { ...active, covered: false };
   if (noisy(a, s) && !noisy(a, previous)) {
     s.encounter = { ...active, covered: false, stage: 'alert' };
@@ -438,6 +482,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     else if (position.kind === 'floor') scenery.push(`You see the ${o.name.toLowerCase()} on the floor.`);
     else if (o.portable) scenery.push(`You see a ${o.name.toLowerCase()}.`);
     if (current && (description || o.portable || o.container)) scenery.push(current);
+    else if (current && gauge(o, s)) scenery.push(o.name + ' · ' + current);
     const contents = contentsDescription(a, s, o);
     if (contents) scenery.push(contents);
   }
@@ -499,29 +544,40 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
   // A pickup moves the item to the player's position before step costs apply.
   const held: GameState = { ...s, positions: { ...s.positions, [item]: { kind: 'held' } } };
   return (
-    s.encounter?.place === room(a, s.location) ||
+    inDanger(a, s) ||
+    !!firstBlocker(a, s, a.objects.find(o => o.id === item)?.take?.blockers)?.effect ||
     propertyOwners(a).some(o => o.onStep?.some(rule => stepApplies(a, s, held, o.id, rule)))
   );
 }
 
+type Refusal = { clarification: string; consequence?: never } | {
+  reason: string;
+  event?: string;
+  consequence?: RuleEffect;
+  parameterRefusal?: boolean;
+  overflow?: boolean;
+};
+
 // Availability and attempted actions use the same prerequisites, including after completion.
-function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem = false, inputs?: ActionInputs | string) {
+function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem = false, inputs?: ActionInputs | string): Refusal | undefined {
   if (s.won) return { reason: 'Your journey is complete.' };
   if (s.lost) return { reason: s.lossText! };
   if (!reachable(a, s, action.targetId)) return { reason: remoteRefusal(action) ?? "You can't do that from here." };
-  // When preparing a briefing there is no guess yet. A parameter-dependent
-  // refusal cannot decide availability, even in a mixed rule.
   for (const rule of action.blockers ?? []) {
-    const checks = conditionList(rule.if);
-    const parameterRefusal = checks.some(isParameterTest);
-    if (parameterRefusal) {
-      if (inputs === undefined) continue; // Briefing only
-      if (typeof inputs === 'string') return { clarification: inputs };
+    const match = matches(a, s, rule.if, undefined, typeof inputs === 'object' ? inputs : undefined);
+    if (match) {
+      if ((rule.effect || rule.failureEvent) && typeof inputs === 'string') return { clarification: inputs };
+      return { reason: rule.text, event: rule.failureEvent, parameterRefusal: match === 'input', consequence: rule.effect };
     }
-    if (checks.every(c => isParameterTest(c) ? typeof inputs === 'object' && matchesInput(c, inputs) : holdsOne(a, s, c)))
-      return { reason: rule.text, event: rule.failureEvent, parameterRefusal };
+    if (typeof inputs === 'string' && conditionList(rule.if).some(c => alternatives(c).some(isParameterTest)))
+      return { clarification: inputs };
   }
   if (typeof inputs === 'string') return { clarification: inputs };
+  return prerequisites(a, s, action, wrongItem, inputs);
+}
+
+// A consequential refusal requires the same valid inputs and resources as success.
+function prerequisites(a: Adventure, s: GameState, action: PlayInteraction, wrongItem: boolean, inputs?: ActionInputs) {
   const count = inputs?.values.count;
   const { effect } = action;
   for (const change of action.effects ?? (effect ? [effect] : [])) {
@@ -532,8 +588,10 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem 
     if (next === undefined) return { overflow: true, reason: 'That many repetitions would exceed the limit.' };
     if (next === current) return { reason: 'That is already at its limit.' };
   }
-  if (effect?.type === 'divert' && room(a, s.location) !== s.encounter?.place)
-    return { reason: 'There is nothing here to distract.' };
+  if (effect?.type === 'move' && objectLocation(a, s, effect.objectId) === effect.to)
+    return { reason: 'It is already there.' };
+  if (effect?.type === 'movePlayer' && s.location === effect.to)
+    return { reason: 'You are already there.' };
   if (action.automaticPut) {
     const target = a.objects.find(o => o.id === action.targetId)!;
     if (!canReachContents(a, s, target)) return { reason: 'You cannot reach inside from here.' };
@@ -596,7 +654,10 @@ function observedCount(a: Adventure, s: GameState, action: Interaction) {
   const count = s.properties[key];
   if (typeof count !== 'number' || !count || count === Number.MAX_SAFE_INTEGER) return;
   if (!key.startsWith(action.targetId + '.') || initial(declaration(a, key)) !== 0) return;
-  if (a.interactions.some(other => other !== action && writes(other, key)) ||
+  const writesCount = (rule: { effect?: RuleEffect }) => rule.effect?.property === key;
+  if (a.locations.some(l => l.onEnter?.some(writesCount) || l.routes.some(r => r.blockers?.some(writesCount))) ||
+      a.objects.some(o => o.take?.blockers.some(writesCount)) ||
+      a.interactions.some(other => (other !== action && writes(other, key)) || other.blockers?.some(writesCount)) ||
       a.objects.find(o => o.id === action.targetId)?.onStep?.some(rule => propertyPath(action.targetId, rule.effect.property) === key)) return;
   return count;
 }
@@ -764,11 +825,13 @@ export function resolve(
       direct?: boolean;
       fallback?: string;
       attempted?: boolean;
+      consequence?: RuleEffect;
       captured?: boolean;
     } = {},
   ): Resolution {
     const state = changes ? { ...s, ...changes } : s;
-    const { fallback, attempted, captured, warnings: encounter = [], ...metadata } = extra;
+    const { fallback, attempted, captured, consequence: penalty, warnings: encounter = [], ...metadata } = extra;
+    if (penalty) Object.assign(state, consequence(a, state, penalty));
     const warnings: string[] = [];
     const notices: string[] = [];
     function collect(entries: Warning[], defaultInterrupt: boolean) {
@@ -778,13 +841,14 @@ export function resolve(
       }
     }
     const verb = proposal.kind === 'action' ? proposal.verb : undefined;
-    const costly =
-      outcome === 'succeeded' ? action?.cost !== 0 : attempted && (action?.cost === 1 || verb === 'move');
-    if (costly || (outcome === 'succeeded' && verb === a.encounter?.returnsOn)) {
-      encounter.push(...afterStep(a, previous, state, outcome === 'succeeded' ? verb : undefined));
-    }
+    const costly = outcome === 'succeeded' || penalty
+      ? action?.cost !== 0 : !!attempted && (action?.cost === 1 || verb === 'move');
+    const arrived = previous.location !== state.location;
+    if (arrived) collect(enter(a, previous, state), false);
+    const reactions = automaticChanges(a, previous, state, costly);
+    encounter.push(...afterStep(a, previous, state, costly, outcome === 'succeeded' ? verb : undefined));
     collect(encounter, true);
-    collect(automaticChanges(a, previous, state, !!costly), false);
+    collect(reactions, false);
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
@@ -792,9 +856,10 @@ export function resolve(
     if (outcome === 'succeeded' && action?.onSuccess) {
       const result = action.onSuccess;
       observations.push(typeof result === 'string' ? result : result.find(
-        entry => !entry.if || conditionList(entry.if).every(c => isParameterTest(c) ? inputs && matchesInput(c, inputs) : holdsOne(a, state, c, previous)),
+        entry => !entry.if || matches(a, state, entry.if, previous, inputs),
       )!.text);
     }
+    if (penalty) observations.push(...changedReadings(a, previous, state));
     const baseCount = observations.length;
     // A discovery is a completed interaction even though its ruling is observational.
     // A refusal can still spend fuel or change an encounter, but never completes the verb.
@@ -828,9 +893,9 @@ export function resolve(
     }
     // Blocked movement can supply the same reason as an encounter notice.
     const information = notices.filter((notice) => !observations.includes(notice));
-    const arrived = proposal.kind === 'action' && proposal.verb === 'move' && outcome === 'succeeded';
     const subject = action ? a.objects.find((o) => o.id === action.targetId) : seen;
-    if (!state.won && !state.lost && (arrived || wasLit !== light)) {
+    const traveled = outcome === 'succeeded' && verb === 'move';
+    if (!state.won && !state.lost && (traveled || arrived || wasLit !== light)) {
       observations.push(...project(a, state, false).observations);
     } else if (
       subject?.container && outcome === 'succeeded' && previous.properties[`${subject.id}.open`] !== state.properties[`${subject.id}.open`]
@@ -982,8 +1047,9 @@ export function resolve(
   }
   if (action && usesHiddenContents(a, s, action))
     return answer('blocked', 'You cannot do that from here.');
-  if (action?.effect?.type === 'divert' && !proposal.target && reachable(a, s, action.targetId))
-    return answer('clarify', 'Where do you want to direct the distraction?');
+  if (action && !proposal.target && reachable(a, s, action.targetId) &&
+      (action.effects ?? [action.effect]).some(c => c?.type === 'move' || c?.type === 'movePlayer'))
+    return answer('clarify', 'Which target do you mean?');
   if (proposal.description && !proposal.target && action && !reachable(a, s, action.targetId)) {
     const refusal = remoteRefusal(action);
     if (refusal) return answer('blocked', refusal);
@@ -995,7 +1061,7 @@ export function resolve(
     });
   switch (proposal.verb) {
     case 'wait':
-      if (s.encounter?.place === room(a, s.location)) {
+      if (s.encounter && inDanger(a, s)) {
         const e = a.encounter!;
         if (noisy(a, s)) return answer('succeeded', 'A moment passes.', undefined, { warnings: [e.noise] });
         return answer('succeeded', e.wait, { encounter: { ...s.encounter, covered: true } });
@@ -1017,11 +1083,12 @@ export function resolve(
           'blocked',
           `You remember the passage leading ${route.label.toLowerCase()}, but it's too dark to find your footing.`,
         );
-      const obstacle = routeObstacle(a, s, route);
-      if (obstacle) return answer('blocked', lit(a, s) ? obstacle : 'The way is blocked.');
+      const obstacle = firstBlocker(a, s, route.blockers);
+      if (obstacle) return answer('blocked', lit(a, s) ? obstacle.text : 'The way is blocked.', undefined,
+        { consequence: needsLight(a, s, route) ? undefined : obstacle.effect });
       if (needsLight(a, s, route)) return answer('blocked', "It's too dark to explore that way without a light.");
       const active = s.encounter;
-      if (active?.place === room(a, s.location) && room(a, route.to) !== active.place) {
+      if (active && inDanger(a, s) && room(a, route.to) !== room(a, s.location)) {
         const e = a.encounter!;
         const retreat = active.from === room(a, route.to);
         const loud = noisy(a, s);
@@ -1038,15 +1105,17 @@ export function resolve(
           );
         }
       }
-      const visits = { ...s.visits, [route.to]: (s.visits[route.to] ?? 0) + 1 };
-      const next = { ...s, location: route.to, visits, focus: null };
+      const next = { ...s, ...travel(s, route.to) };
       next.paths = rememberTravel(a, s.location, route, next);
       return answer('succeeded', [], next);
     }
     case 'take': {
       if (!target) return answer('clarify', 'What do you want to take?');
       const obstacle = pickupObstacle(a, s, target);
-      if (obstacle) return answer('blocked', obstacle);
+      if (obstacle) return answer('blocked', obstacle, undefined, {
+        consequence: nearby && s.positions[target.id].kind !== 'held'
+          ? firstBlocker(a, s, target.take?.blockers)?.effect : undefined,
+      });
       return answer(
         'succeeded',
         `${target.name} added to inventory.`,
@@ -1106,9 +1175,23 @@ export function resolve(
     ? resolveInputs(definitions, proposal.parameters, playerText) : undefined;
   if (typeof resolved !== 'string') inputs = resolved;
   const unmatched = !!proposal.description || (!!proposal.destination && proposal.destination !== focus);
-  const failed = blocked(a, s, action, wrongItem || (offer?.type === 'consume' && unmatched), resolved);
+  let failed = blocked(a, s, action, wrongItem || (offer?.type === 'consume' && unmatched), resolved);
+  if (failed?.consequence) {
+    // Refusal effects require a real attempt. Pure preview checks may stop
+    // earlier, before an offered item or a repetition count is available.
+    if (!proposal.target) return answer('clarify', 'Which target do you mean?');
+    if (unmatched || (!offer && proposal.item))
+      return answer('blocked', 'That is not a supported way to do that.');
+    if (accepted && !proposal.item && accepted.filter(id => s.positions[id].kind === 'held').length > 1)
+      return answer('clarify', 'Which item do you mean?');
+    if (accepted && proposal.item && !wrongItem && s.positions[proposal.item].kind !== 'held' &&
+        !(effect?.type === 'store' && effect.source))
+      return answer('blocked', 'You need the item in hand.');
+    const prerequisite = prerequisites(a, s, action, wrongItem, inputs);
+    if (prerequisite) failed = prerequisite;
+  }
   if (failed) {
-    if (failed.clarification !== undefined) return answer('clarify', failed.clarification);
+    if ('clarification' in failed) return answer('clarify', failed.clarification);
     // An unrepresentable count isn't a puzzle attempt. Preserve even pending choices.
     if (failed.overflow) return { ...answer('blocked', failed.reason), state: previous };
     const offered = accepted?.[0];
@@ -1116,6 +1199,7 @@ export function resolve(
     if (failed.event) observations.unshift(failed.event);
     const refusal = answer('blocked', observations, undefined, {
       reason: failed.reason,
+      consequence: failed.consequence,
       attempted: !!failed.event || !!failed.parameterRefusal,
       event: failed.event ? { count: 0, description: failed.event } : undefined,
     });
@@ -1148,13 +1232,19 @@ export function resolve(
     if (!(effect?.type === 'store' && effect.source) && (!selected || !held.includes(selected)))
       return answer('blocked', effect?.type === 'store' ? effect.missing : action.missing ?? 'You need the item in hand.');
   }
-  if (action.effects) {
+  function applyGroup(group: NonNullable<Interaction['effects']>) {
     // Every guard ran on the original snapshot. No partial result, cost or
     // ending is visible until all the changes have been assembled.
     const changes: Partial<GameState> = {};
-    for (const change of action.effects) {
-      if (change.type === 'consume') changes.positions = transfer(selected!, { kind: 'consumed' });
-      else {
+    for (const change of group) {
+      if (change.type === 'consume') {
+        (changes.positions ??= { ...s.positions })[selected!] = { kind: 'consumed' };
+      } else if (change.type === 'move') {
+        if (objectLocation(a, s, change.objectId) !== change.to)
+          (changes.positions ??= { ...s.positions })[change.objectId] = { kind: 'placed', location: change.to };
+      } else if (change.type === 'movePlayer') {
+        if (change.to !== s.location) Object.assign(changes, travel(s, change.to));
+      } else {
         const key = propertyPath(focus, change.property);
         const value = change.type === 'set' ? assignment(change, inputs) :
           adjusted(declaration(a, key), s.properties[key] as number, change)!;
@@ -1162,17 +1252,15 @@ export function resolve(
           (changes.properties ??= { ...s.properties })[key] = value;
       }
     }
-    if (!changes.properties && !changes.positions) return answer('observed', 'It is already set that way.');
-    return answer('succeeded', [], { ...changes, focus });
+    if (!changes.properties && !changes.positions && !changes.location) return answer('observed', 'It is already set that way.');
+    return answer('succeeded', [], { focus, ...changes });
   }
+  if (action.effects) return applyGroup(action.effects);
   // The loader guarantees an unconditional ending for an interaction without an effect.
   if (!effect) return answer('succeeded', [], { focus });
   switch (effect.type) {
-    case 'divert':
-      return answer('succeeded', [], {
-        encounter: { place: a.encounter!.distraction, stage: 'quiet' },
-        focus,
-      });
+    case 'movePlayer':
+    case 'move': return applyGroup([effect]);
     case 'store': {
       const item = selected!;
       const landing = effect.landing;
