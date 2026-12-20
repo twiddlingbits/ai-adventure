@@ -74,7 +74,7 @@ The Game Master can ask the engine to try an action, see the result and then dec
 
 ### 1. Interpret the request
 
-The first briefing includes what the player can see, the objects in reach, known clues and possible actions. This excerpt shows how the engine passes your interaction’s `actionDescription` to the Game Master as `meaning`. It also passes `choiceText` as `label`.
+The first briefing includes what the player can see, the objects in reach, known clues and possible actions. Here the gate is in reach, so the engine passes your interaction’s `actionDescription` as `meaning` and `choiceText` as `label`. When an action has `outOfReach` and its target is elsewhere, the model sees the action ID as the label and “No target here.” as the meaning.
 
 ```json
 {
@@ -82,6 +82,7 @@ The first briefing includes what the player can see, the objects in reach, known
   "briefing": {
     "storyActions": [{
       "id": "open", "target": "gate", "preconditionsMet": true,
+      "label": "open the gate",
       "meaning": "Open the garden gate by sliding the bolt."
     }]
   }

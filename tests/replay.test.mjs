@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { replay, recordedMaster } from "../scripts/replay.mjs";
-import { play, scene } from "../engine/index.ts";
+import { briefing, play, scene } from "../engine/index.ts";
 import { view } from "../backend/run.ts";
 import { replay as evaluationSetup } from "../scripts/eval-replay.mjs";
 import kite from "../authoring/templates/starter.json" with { type: "json" };
@@ -22,6 +22,66 @@ const say = text => ({ text });
 const control = (control, slot) => ({ control, slot });
 const file = (...turns) => ({ version: 1, turns });
 const submit = (text, ...replies) => ({ text, replies });
+
+test("the author runner explains stale quotations without disclosing them in a blind rehearsal", async () => {
+  const usage = execFileSync(process.execPath, ["scripts/try-adventure.mjs", "--help"], { encoding: "utf8" });
+  assert.match(usage, /--references/);
+  const read = submit("read the almanac", call("examine", "almanac"), say("An old instruction."));
+  const quote = bees.objects.find(o => o.id === "almanac").discovery[0].text;
+  await assert.rejects(replay(bees, file(read)), error =>
+    /step 1.*verbatim discovery/.test(error.message) && error.message.includes(JSON.stringify(quote)));
+  await assert.rejects(replay(bees, file(read), { rehearse: true }), error =>
+    /Rehearsal stopped/.test(error.message) && !error.message.includes(quote));
+  read.replies[1] = say(quote);
+  await replay(bees, file(read));
+});
+
+test("a public placement remains visible independently of another item at the same target", async () => {
+  const draft = structuredClone(bees);
+  const note = "On the straw hive: black crepe.";
+  draft.objects.push({ id: "crepe", name: "Black crepe", aliases: ["cloth"], startingLocation: "yard",
+    portable: true, examination: "A strip of mourning cloth." });
+  draft.interactions.push(
+    { id: "drape", target: "hive", choiceText: "drape cloth", actionDescription: "Hang cloth on the hive.",
+      effect: { type: "store", item: "crepe", missing: "No cloth.", rejected: "Wrong item.", success: note } },
+    { id: "untie", target: "hive", choiceText: "untie cloth", actionDescription: "Remove the cloth.",
+      effect: { type: "remove", item: "crepe", success: "The cloth comes free." } },
+  );
+  draft.locations.find(l => l.id === "yard").details.push({ if: [{ stored: "drape" }], text: note });
+  const path = [...story("wrongHive").turns.slice(0, 11),
+    submit("house swarm", call("house", "hive", "swarm"), say("Home.")),
+    submit("take cloth", call("take", "crepe"), say("Taken."))];
+  const drape = target => submit("hang cloth", call("drape", target, "crepe"), say("You try the cloth."));
+  const untie = submit("remove cloth", call("untie", "hive"), say("It comes free."));
+  const check = async (visible, ...steps) => {
+    const { run } = await replay(draft, file(...path, ...steps));
+    const state = run.state;
+    assert.equal(state.positions.swarm.container, "hive");
+    assert.equal(state.positions.crepe.kind, visible ? "inside" : "held");
+    assert.equal(scene(draft, state).description.includes(note), visible);
+    assert.equal(briefing(draft, state).scene.description.includes(note), visible);
+  };
+  const back = [{ text: "north" }, { text: "south" }];
+  await check(false, drape("box"));
+  await check(true, drape("hive"), ...back);
+  await check(false, drape("hive"), control("undo"));
+  await check(true, drape("hive"), untie, control("undo"));
+  await check(false, drape("hive"), untie, ...back);
+});
+
+test("closed containers disclose the same public facts whether empty or occupied", async () => {
+  const draft = structuredClone(shed);
+  draft.locations[0].details = [{ if: [{ switched: "chest" }, { item: "ruby", inside: "chest" }],
+    text: "A red glint shows under the lid." }];
+  const { run } = await replay(draft, file());
+  const empty = structuredClone(run.state);
+  empty.positions.ruby = { kind: "lost" };
+  assert.deepEqual(scene(draft, empty), scene(draft, run.state));
+  assert.deepEqual(briefing(draft, empty), briefing(draft, run.state));
+  for (const state of [run.state, empty]) state.switches.chest = true;
+  assert.match(scene(draft, run.state).description, /red glint/);
+  assert.doesNotMatch(scene(draft, empty).description, /red glint/);
+});
 
 test("the independent print shop draft needs both ink and a straight paper guide", async () => {
   const folder = "adventures/test/last-proof/";

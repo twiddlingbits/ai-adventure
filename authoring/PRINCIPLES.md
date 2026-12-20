@@ -50,7 +50,7 @@ For an important conversation, decide what a short instruction means in context.
 
 **Separate sight, reach and memory.** A jewel behind glass can be seen without being taken. A closed opaque chest hides its contents, even when the player guesses what is inside. After opening and closing it, the player can remember what they saw without reaching through the lid. Compare a closed empty chest with a closed occupied one, then open each. Try taking through glass and check the inventory. After undo or restore, check the current scene as well as the remembered discovery. An old result records the earlier turn and must not replace the current view.
 
-**Show a lasting change on the next visit.** If the player drapes black crepe over a hive, a line in the success reply can tell them it worked. A [conditional detail](FORMAT.md#conditions-details-and-refusals) can show the cloth on the hive when they return. Check with the swarm in the same hive and with the cloth on a different hive. Take the cloth back, leave and return, then try undoing the removal in a separate run. A placement check alone says nothing about what the player can see through a closed lid.
+**Show a lasting change on the next visit.** If the player drapes black crepe over a hive, a line in the success reply can tell them it worked. Ask your assistant to write a [conditional detail](FORMAT.md#conditions-details-and-refusals) for the yard, such as `{"if":[{"stored":"drape"}],"text":"Black crepe hangs from the straw hive."}`. This gives the Game Master a fact to narrate long after the original turn. A player returning by a compass shortcut sees the line itself. Check with the swarm in the same hive and with the cloth on a different hive. Take the cloth back, leave and return, then try undoing the removal in a separate run. A placement check alone says nothing about what the player can see through a closed lid.
 
 **Keep a route and its visible state in agreement.** In The Night Ferry, the east route and the chain description both check `stored: "pay"`. Try crossing before paying. Pay, cross, undo the crossing and then undo the payment. Check the route and chain together at each point.
 
@@ -230,7 +230,7 @@ For a puzzle with an ordered answer, try a valid performance in several phrasing
 
 Before revising a puzzle, write down what you want the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
 
-Use the [reference report](FORMAT.md#review-a-change-by-id) to find nearby clues, then test the revised puzzle at each point where the advice might change. Suppose a third bell stroke is now required. “Ring once more” still works after two strokes, but it sends the player to the tram too early after one. Check both counts, with and without reading the inscription. A hint like “Finish the three paid rings” works from either count.
+Use the [reference report](FORMAT.md#review-a-change-by-id) to find nearby clues, then test the revised puzzle at each point where the advice might change. Suppose a third bell stroke is now required. “Ring once more” still works after two strokes, but it sends the player to the tram too early after one. Check both counts and the moment just after paying, with and without reading the inscription. A separate hint may only appear before the first ring. A hint like “Finish the three paid rings” works from either count.
 
 | Try this | Check this |
 | --- | --- |

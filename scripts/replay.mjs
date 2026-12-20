@@ -124,7 +124,11 @@ function verify(expect, run, result, report) {
   const problem = blockedRequest(report) ? "request_size"
     : failure?.reason ?? (report.fallback ? "fallback" : undefined);
   if (problem || diagnostic !== undefined) {
-    if (!diagnostic || !expect.state || !Object.keys(expect.state).length) throw Error("Unexpected " + problem);
+    if (!diagnostic || !expect.state || !Object.keys(expect.state).length) {
+      if (problem === "fallback" && report.missingQuote)
+        throw Error("Unexpected fallback. Include this verbatim discovery in the recorded reply: " + JSON.stringify(report.missingQuote));
+      throw Error("Unexpected " + problem);
+    }
     compare(diagnostic, problem, "diagnostic");
   }
   compare(checks, {
@@ -201,6 +205,11 @@ export async function replay(story, file, { before, after, onRequests, rehearse 
         } else run = advance(story, run, command, result);
       }
       if (replies.length > report.requests.length) throw Error("Unused reply " + (report.requests.length + 1));
+      if (report.fallback) {
+        const line = replies.at(-1)?.text ?? replies.at(-1)?.narration?.line;
+        if (typeof line === "string")
+          report.missingQuote = report.results.map(r => r.result?.literal).find(q => q && !line.includes(q));
+      }
       verify(expect, run, result, report);
       after?.({ step, turn, result, report, run });
     } catch (error) {

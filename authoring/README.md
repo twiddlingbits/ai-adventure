@@ -159,7 +159,7 @@ The bell counter has the ID `calls`. Your assistant can look it up in the origin
 node scripts/try-adventure.mjs adventures/test/the-last-tram/adventure.json --references calls
 ```
 
-The [reference report](FORMAT.md#review-a-change-by-id) separates direct links from related material to reread. The boarding rule checks the counter directly. It can stay as written. The inscription never names the counter, but “One fare. Two rings.” would now mislead the player. Check the advice after one ring and again after two. Try boarding after two rings, ring once more and confirm that boarding works.
+The [reference report](FORMAT.md#review-a-change-by-id) separates direct links from related material to reread. The boarding rule checks the counter directly. It can stay as written. The inscription never names the counter, but “One fare. Two rings.” would now mislead the player. Try all three hint levels immediately after paying, after one ring and after two. Run each check with and without reading the inscription. Try boarding after two rings, ring once more and confirm that boarding works.
 
 For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how the live Game Master will respond. The default AI model for live games is GPT-6.1 Terra.
 

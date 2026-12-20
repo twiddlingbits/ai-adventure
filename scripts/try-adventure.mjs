@@ -107,7 +107,8 @@ async function rehearse(story, draft, appendPath, outputPath) {
   console.log(JSON.stringify({ complete: !next.pending }));
 }
 
-try {
+async function main() {
+  if (file === "--help" || file === "-h") return console.log(usage);
   if (!file) throw Error(usage);
   const options = new Map();
   while (moves.length) {
@@ -175,7 +176,9 @@ try {
     }
     print(JSON.stringify(scene(story, run.state), null, 2));
   }
-} catch (error) {
+}
+
+await main().catch(error => {
   console.error(error.message);
   process.exitCode = 1;
-}
+});

@@ -36,7 +36,7 @@ An ID starts with a lowercase letter, followed by lowercase letters, digits, hyp
 | --- | --- | --- | --- |
 | Location `id`, `name` | Required ID and text | Rules refer to the place by ID. Player and Game Master see its name. | `"id":"landing", "name":"Ferry Landing"` |
 | `description`, `details` | Required text and optional list of details, empty by default | Player and Game Master see the stable description and all matching details, in order. | `"description":"Reeds crowd both sides of the dock.", "details":[{"text":"Mist drifts across the river."}]` |
-| `exitDescription`, `afterWin` | Optional text, no added prose by default | Player and Game Master see `exitDescription` after the usual lit scene details. After a win, `afterWin` replaces the details, object scenery and exit description while the stable description remains. | `"exitDescription":"The gangway leads east.", "afterWin":"The landing slips behind you."` |
+| `exitDescription`, `afterWin` | Optional text, no added prose by default | Player and Game Master see `exitDescription` after the usual lit scene details. In a lit location after a win, `afterWin` replaces the details, object scenery and exit description while the stable description remains. | `"exitDescription":"The gangway leads east.", "afterWin":"The landing slips behind you."` |
 | `routes` | Required list of route records | Rules use these paths out of this location. | `"routes":[]` |
 | Route `id`, `to` | Required ID and destination location ID | Rules select the path from the current location and place the player at the destination. | `"id":"east", "to":"deck"` |
 | Route `label`, `aliases` | Required text and list of text | The player sees the label. The Game Master sees it and the alternate names. Include each direction and abbreviation you want to work as a shortcut. | `"label":"East onto the ferry", "aliases":["east","e","gangway"]` |
@@ -105,7 +105,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `id`, `target` | Required interaction ID and object ID | Rules use the interaction ID as the action verb and apply it to the target. The Game Master can select the pair. | `"id":"unbolt", "target":"gate"` |
-| `choiceText`, `actionDescription` | Required text | The player can see `choiceText` in choices. `actionDescription` tells the Game Master when this action fits. In the briefing, these fields appear as `label` and `meaning`. | `"choiceText":"slide the garden bolt", "actionDescription":"Draw back the bolt on the garden gate."` |
+| `choiceText`, `actionDescription` | Required text | The player can see `choiceText` in choices. `actionDescription` tells the Game Master when this action fits. For a target in reach, the briefing calls these fields `label` and `meaning`. If `outOfReach` keeps the action available elsewhere, the briefing uses the action ID and “No target here.” | `"choiceText":"slide the garden bolt", "actionDescription":"Draw back the bolt on the garden gate."` |
 | `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the ID. | `"aliases":["unlatch","slide the bolt"]` |
 | `requires`, `effect` | Optional requirement list, empty by default, and required effect record | Rules test each requirement before applying the effect. Omit `requires` when there are no extra checks. | `"effect":{"type":"switch","value":true,"success":"The bolt slides back."}` |
 | `outOfReach` | Optional text, action normally offered only within reach | Gives the player a specific refusal elsewhere and lets the Game Master recognize the public verb there. The effect still requires reach. | `"outOfReach":"There is no fare box here."` |
@@ -140,7 +140,7 @@ Three similar words do different jobs in [The Last Tram](TRAM.md).
 | `"type":"store"` | The engine | If the offer succeeds, move the token into the box. |
 | `{"stored":"insert"}` | The engine | Does the box currently hold any fare accepted by `insert`? |
 
-The condition refers to the **interaction ID**. It reads the target and the accepted items from that rule. It works even if the item arrived another way. When one particular item matters, use `{"item":"token","inside":"box"}`. A placement condition checks possession. It never grants sight or reach. In a case file, check the resulting state with `{"positions":{"token":{"kind":"inside","container":"box"}}}`.
+The condition refers to the **interaction ID**. It reads the target and the accepted items from that rule. It works even if the item arrived another way. When one particular item matters, use `{"item":"token","inside":"box"}`. A placement condition checks possession. It never grants sight or reach. The engine handles ordinary container contents. If you add your own line about a ruby inside an opaque chest, include both checks, `"if":[{"switched":"chest"},{"item":"ruby","inside":"chest"}]`. Otherwise your line can give the ruby away while the lid is closed. In a case file, check the resulting state with `{"positions":{"token":{"kind":"inside","container":"box"}}}`.
 
 For example, a library gate opens to donors. Define one interaction for the librarian and two portable items.
 
@@ -422,6 +422,10 @@ Each turn can include an `expect` object. An unchecked case can finish without r
 | `visible`, `absent` | Nonempty lists of case-sensitive snippets in the player reply. Recorded prose can say a gate opened even if it stayed shut. Check the switch too. |
 | `offered`, `hidden` | Nonempty lists of IDs in or missing from the first model request’s target choices. These checks need a model request. A narration request has no target choices. An ID can be absent there and still appear elsewhere in the briefing. Review the full `--trace` for spoilers. |
 | `diagnostic` | The expected technical failure category. Include a nonempty `state` check to verify what the failure preserved. |
+
+To check a dropped object, include `"expect":{"state":{"positions":{"roller":{"kind":"floor","location":"shop"}}}}` in the turn. To check that the player picked it up, change the position to `{"kind":"held"}`.
+
+A `blocked` result can have several causes. If a rule changes, check the reason in the tool result with `--trace`. A recorded reply can still describe a jammed press when the actual problem is that the player needs both hands free. The runner checks exact quotations marked `verbatim`. If you change an inscription, update the recorded reply that quotes it.
 
 The local runner accepts up to 200 turns, 1,000 characters of player text per turn and six replies per turn. File limits are 4,000,000 bytes for the adventure, 1,000,000 for the case and 16,384 for an appended reply file.
 

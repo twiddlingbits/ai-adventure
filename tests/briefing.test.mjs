@@ -255,7 +255,7 @@ test("tool responses preserve a partial success with no future requirements", as
 test("both discoveries survive a malformed reply or an unavailable narrator", async () => {
   const state = await setup(ledge, cave);
   const clues = ["backlight", "call"].map(
-    (id) => cave.interactions.find((i) => i.id === id).effect.observation,
+    (id) => cave.interactions.find((i) => i.id === id).effect.text,
   );
   for (const timeout of [true, false]) {
     let fallback = 0;
