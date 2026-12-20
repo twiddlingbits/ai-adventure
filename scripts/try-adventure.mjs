@@ -9,18 +9,43 @@ import { stat } from "node:fs/promises";
 const [file, ...moves] = process.argv.slice(2);
 const usage = "Usage: node scripts/try-adventure.mjs adventure.json [--case file.json] [--check-live] [--trace] [--next | --append reply.json --out next-case.json]";
 
+function coordinates(source, offset) {
+  const lines = source.slice(0, offset).split(/\r\n|[\r\n]/);
+  return "line " + lines.length + " column " + (lines.at(-1).length + 1);
+}
+
+// V8 sometimes quotes the source around a closing bracket instead of giving its position.
+function trailingComma(source, position) {
+  let quoted = false;
+  let previous = -1;
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quoted && char === "\\") {
+      i++;
+      continue;
+    }
+    if (char === '"') quoted = !quoted;
+    if (quoted || /[ \t\r\n]/.test(char)) continue;
+    if ((char === "]" || char === "}") && source[previous] === "," && (!position || i === Number(position)))
+      return coordinates(source, previous);
+    previous = i;
+  }
+}
+
 function parseDraft(source) {
   try {
     return JSON.parse(source);
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     // The parser can quote draft text. Use only its numeric coordinates.
-    let location = error.message.match(/\(line (\d+) column (\d+)\)$/)?.[0].slice(1, -1);
-    if (!location && error.message === "Unexpected end of JSON input") {
-      const lines = source.split(/\r\n|[\r\n]/);
-      location = `line ${lines.length} column ${lines.at(-1).length + 1}`;
+    const [, position, location] = error.message.match(/(?:at position (\d+) )?\((line \d+ column \d+)\)$/) ?? [];
+    const comma = trailingComma(source, position);
+    if (comma) {
+      const where = location ? " at " + comma : "";
+      throw new Error("Invalid JSON at " + (location ?? comma) + ". Remove the trailing comma" + where + ".");
     }
-    throw new Error(`Invalid JSON${location ? " at " + location : ""}. Check quotes, commas and closing brackets.`);
+    const where = error.message === "Unexpected end of JSON input" ? coordinates(source, source.length) : location;
+    throw new Error(`Invalid JSON${where ? " at " + where : ""}. Check quotes, commas and closing brackets.`);
   }
 }
 

@@ -72,7 +72,7 @@ export interface AdventureObject extends Named {
   };
   light?: Condition[];
   inventory?: Detail[];
-  take?: Requirement[];
+  take?: Pick<Requirement, 'if' | 'otherwise'>[];
   seat?: boolean;
   guidance?: string;
   initialDescription?: string;
@@ -235,11 +235,16 @@ function id(value: unknown, path: string) {
   );
 }
 
+// Include misspelled IDs in local author errors without echoing arbitrary draft text.
+function reference(value: unknown) {
+  return typeof value === 'string' && /^(action:)?[a-z][a-z0-9_-]{0,63}$/.test(value) ? ' "' + value + '"' : '';
+}
+
 function index<T extends { id: string }>(values: T[], path: string) {
   const result = new Map<string, T>();
   list(values, path).forEach((entry, i) => {
     id(entry?.id, `${path}[${i}].id`);
-    check(!result.has(entry.id), path, 'duplicate ID ' + entry.id);
+    check(!result.has(entry.id), `${path}[${i}].id`, 'duplicate ID ' + entry.id);
     result.set(entry.id, entry);
   });
   return result;
@@ -281,6 +286,20 @@ export function validateAdventure(a: Adventure): void {
   const objects = index(a.objects, 'objects');
   const counters = index(a.counters, 'counters');
   const actions = index(a.interactions, 'interactions');
+  function objectAt(id: string, path: string) {
+    const object = objects.get(id);
+    check(object, path, 'unknown object ID' + reference(id) + '. Use an ID from objects');
+    return object;
+  }
+  function portableItem(id: string, path: string) {
+    const object = objectAt(id, path);
+    check(
+      object.portable,
+      'objects.' + id + '.portable',
+      path + ' requires a portable item. Set "portable" to true or change the rule',
+    );
+    return object;
+  }
   // Check object declarations before scenery or other rules rely on these facts.
   for (const obj of objects.values()) {
     const path = 'objects.' + obj.id;
@@ -312,6 +331,7 @@ export function validateAdventure(a: Adventure): void {
     if (obj.switch !== undefined)
       check(typeof obj.switch === 'boolean', path + '.switch', 'expected a boolean such as false without quotes');
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
+    if (obj.take !== undefined) portableItem(obj.id, path + '.take');
     check(obj.seat === undefined || typeof obj.seat === 'boolean', path + '.seat', 'expected boolean');
     check(!obj.seat || !obj.portable, path + '.seat', 'expected a fixed seat');
     check(
@@ -324,7 +344,7 @@ export function validateAdventure(a: Adventure): void {
     ...a.objects.filter((o) => o.discovery).map((o) => o.id),
     ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.id)),
   ]);
-  check(locations.has(a.startingLocation), 'startingLocation', 'unknown location');
+  check(locations.has(a.startingLocation), 'startingLocation', 'unknown location' + reference(a.startingLocation));
   for (const counter of counters.values()) {
     const path = 'counters.' + counter.id;
     fields(counter, path, 'id limit');
@@ -353,30 +373,30 @@ export function validateAdventure(a: Adventure): void {
     check(c.not === undefined || typeof c.not === 'boolean', path + '.not', 'expected boolean');
     if ('inside' in c) {
       fields(c, path, 'inside container not');
-      check(
-        objects.get(c.inside)?.portable && objects.has(c.container) && c.container !== c.inside,
-        path,
-        'expected a portable item and a distinct container',
-      );
+      portableItem(c.inside, path + '.inside');
+      objectAt(c.container, path + '.container');
+      check(c.container !== c.inside, path + '.container', '"' + c.inside + '" cannot be inside itself');
       placements.push({ item: c.inside, container: c.container, path });
     } else if ('stored' in c) {
       fields(c, path, 'stored not');
       storageChecks.push({ interaction: c.stored, path: path + '.stored' });
     } else if ('switched' in c) {
       fields(c, path, 'switched not');
-      check(typeof objects.get(c.switched)?.switch === 'boolean', path, 'unknown switch');
+      const object = objectAt(c.switched, path + '.switched');
+      check(typeof object.switch === 'boolean', 'objects.' + object.id + '.switch', path + '.switched requires a switch');
     } else if ('lost' in c) {
       fields(c, path, 'lost not');
-      check(objects.get(c.lost)?.portable, path, 'expected a portable item');
+      portableItem(c.lost, path + '.lost');
     } else if ('held' in c) {
       fields(c, path, 'held not');
-      check(objects.get(c.held)?.portable, path, 'expected a portable item');
+      portableItem(c.held, path + '.held');
     } else if ('partial' in c || 'complete' in c) {
       fields(c, path, 'partial' in c ? 'partial not' : 'complete not');
-      check(counters.has('partial' in c ? c.partial : c.complete), path, 'unknown counter');
+      const counter = 'partial' in c ? c.partial : c.complete;
+      check(counters.has(counter), path + ('partial' in c ? '.partial' : '.complete'), 'unknown counter' + reference(counter));
     } else {
       fields(c, path, 'near' in c ? 'near not' : 'known not');
-      if ('near' in c) check(objects.has(c.near), path + '.near', 'unknown object');
+      if ('near' in c) objectAt(c.near, path + '.near');
       else clueChecks.push({ clue: c.known, path: path + '.known' });
     }
   }
@@ -437,8 +457,10 @@ export function validateAdventure(a: Adventure): void {
         path + '.topic',
         'expected a usable hint topic',
       );
-      if (hint.location !== undefined) check(locations.has(hint.location), path + '.location', 'unknown location');
-      if (hint.attempt !== undefined) check(actions.has(hint.attempt), path + '.attempt', 'unknown interaction');
+      if (hint.location !== undefined)
+        check(locations.has(hint.location), path + '.location', 'unknown location' + reference(hint.location));
+      if (hint.attempt !== undefined)
+        check(actions.has(hint.attempt), path + '.attempt', 'unknown interaction' + reference(hint.attempt));
       if (hint.if !== undefined) conditions(hint.if, path + '.if');
       for (const key of ['nudge', 'clue', 'solution'] as const) text(hint[key], path + '.' + key);
     }
@@ -468,7 +490,7 @@ export function validateAdventure(a: Adventure): void {
       fields(exit, here, 'id to label aliases if requires');
       if (exit.requires !== undefined) requirements(exit.requires, here + '.requires', false);
       if (exit.if !== undefined) conditions(exit.if, here + '.if');
-      check(locations.has(exit.to), here + '.to', 'unknown destination');
+      check(locations.has(exit.to), here + '.to', 'unknown destination' + reference(exit.to));
       aliases(exit, here);
       text(exit.label, here + '.label');
     }
@@ -491,7 +513,10 @@ export function validateAdventure(a: Adventure): void {
       text(supply.label, here + '.label', 40);
       validateWarning(supply.empty, here + '.empty');
       const places = list(supply.locations, here + '.locations');
-      check(places.length && places.every((id) => locations.has(id)), here + '.locations', 'expected known locations');
+      check(places.length, here + '.locations', 'expected at least one location');
+      places.forEach((place, i) =>
+        check(locations.has(place), `${here}.locations[${i}]`, 'unknown location' + reference(place)),
+      );
       const seen = new Set<number>();
       list(supply.warnings, here + '.warnings').forEach((warning, i) => {
         const key = `${here}.warnings[${i}]`;
@@ -509,18 +534,16 @@ export function validateAdventure(a: Adventure): void {
       conditions(obj.light, path + '.light');
       check(!obj.light.some((c) => 'near' in c), path + '.light', 'light must not depend on visibility');
     }
-    if (obj.take !== undefined) {
-      check(obj.portable, path + '.take', 'expected a portable item');
-      requirements(obj.take, path + '.take');
-    }
+    if (obj.take !== undefined) requirements(obj.take, path + '.take', false);
     if (obj.startingLocation !== undefined)
-      check(locations.has(obj.startingLocation), path + '.startingLocation', 'unknown initial placement');
+      check(locations.has(obj.startingLocation), path + '.startingLocation',
+        'unknown initial placement' + reference(obj.startingLocation));
     if (obj.inside !== undefined) {
       const parent = objects.get(obj.inside);
       check(
         parent?.container && parent.startingLocation !== undefined && parent.inside === undefined,
         path + '.inside',
-        'expected a fixed location container',
+        'expected a fixed location container' + reference(obj.inside),
       );
     }
     if (obj.container !== undefined) {
@@ -562,7 +585,7 @@ export function validateAdventure(a: Adventure): void {
     check(typeof effect.type === 'string' && effect.type.trim(), here + '.type', 'expected an effect type such as "switch"');
     check(action.target !== undefined, path + '.target', 'required object ID');
     id(action.target, path + '.target');
-    check(objects.has(action.target), path + '.target', 'unknown object ID. Use an ID from objects');
+    objectAt(action.target, path + '.target');
     check(action.cost === undefined || action.cost === 0 || action.cost === 1, path + '.cost', 'expected 0 or 1');
     if (action.remote !== undefined) text(action.remote, path + '.remote');
     guidance(action, path);
@@ -626,7 +649,7 @@ export function validateAdventure(a: Adventure): void {
           fields(landing, path, 'location lost defeat');
           if ('location' in landing) {
             fields(landing, path, 'location');
-            check(locations.has(landing.location), path + '.location', 'unknown location');
+            check(locations.has(landing.location), path + '.location', 'unknown location' + reference(landing.location));
           } else {
             check(landing.lost === true, path, 'expected a location or lost: true');
             if (landing.defeat !== undefined) {
@@ -644,12 +667,12 @@ export function validateAdventure(a: Adventure): void {
         );
         const items = acceptedItems(effect);
         check(
-          items.length > 0 &&
-            items.length <= 3 &&
-            items.length === new Set(items).size &&
-            items.every((item) => objects.get(item)?.portable),
+          items.length > 0 && items.length <= 3 && items.length === new Set(items).size,
           here + '.item',
           'expected one to three distinct portable items',
+        );
+        items.forEach((item, i) =>
+          portableItem(item, Array.isArray(effect.item) ? `${here}.item[${i}]` : here + '.item'),
         );
         check(!effect.source || items.length === 1, here + '.source', 'direct handling requires one defined item');
         check(
@@ -686,7 +709,7 @@ export function validateAdventure(a: Adventure): void {
         );
         text(effect.event, here + '.event');
         if (effect.repeat === 'continue') text(effect.after, here + '.after');
-        check(counters.has(effect.counter), here + '.counter', 'unknown counter');
+        check(counters.has(effect.counter), here + '.counter', 'unknown counter' + reference(effect.counter));
         text(effect.progress, here + '.progress');
         text(effect.complete, here + '.complete');
         break;
@@ -773,9 +796,9 @@ export function validateAdventure(a: Adventure): void {
     fields(q, 'quest', 'title location item objective points ending');
     for (const key of ['title', 'objective', 'ending'] as const) text(q[key], 'quest.' + key);
     check(locations.has(q.location) && q.location !== a.startingLocation, 'quest.location', 'expected a location beyond the start');
-    const item = objects.get(q.item);
-    const parent = item?.inside ? objects.get(item.inside) : undefined;
-    check(item?.portable && (item.startingLocation ?? parent?.startingLocation) === q.location, 'quest.item', 'expected a portable item in the side location');
+    const item = portableItem(q.item, 'quest.item');
+    const parent = item.inside ? objects.get(item.inside) : undefined;
+    check((item.startingLocation ?? parent?.startingLocation) === q.location, 'quest.item', 'expected a portable item in the side location');
     check(parent?.container?.access !== 'never', 'quest.item', 'the prize must be retrievable from its container');
     points(q.points, 'quest.points');
     check(
@@ -786,11 +809,16 @@ export function validateAdventure(a: Adventure): void {
     );
   }
   // Report malformed effect declarations before checking rules that reference them.
-  for (const { clue, path } of clueChecks)
-    check(discoveries.has(clue), path, 'expected an object with a discovery or a discover interaction');
+  for (const { clue, path } of clueChecks) {
+    if (discoveries.has(clue)) continue;
+    if (objects.has(clue))
+      check(false, 'objects.' + clue + '.discovery', path + ' refers to "' + clue + '" but the object has no discovery');
+    check(false, path, 'unknown discovery' + reference(clue) + '. Use an object with a discovery or a discover interaction');
+  }
   for (const { interaction, path } of storageChecks) {
     const effect = actions.get(interaction)?.effect;
-    check(effect?.type === 'store' && !effect.landing, path, 'expected a storage interaction without a landing');
+    check(effect?.type === 'store' && !effect.landing, path,
+      'expected a storage interaction without a landing. Check interaction' + reference(interaction));
   }
   for (const { item, container, path } of placements)
     check(
