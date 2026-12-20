@@ -110,11 +110,15 @@ In a brief introduction, discovering that the bell is part of a signal may be en
 
 If finding fire is a puzzle, make it clear the lamp needs a flame. If it is routine, show a built-in striker when the player first sees the lamp. A word or two can prevent a fruitless search for matches. Save the thumb wheel and wick for closer inspection. Show “Brass lamp (lit)” in the inventory from the same fact that controls visibility. Check the opening scene, inspection, inventory and darkness after the lamp goes out. Ask a first-time player what they expect to need.
 
+Let players connect details for themselves. “The smoker’s tin spout is cold” pairs with embers visible in the grate. “It wants lighting from a fire” gives away the connection. Read the whole paragraph aloud with different objects present. Make sure a status still names the right object after the player picks it up or drops it elsewhere.
+
 #### Keep a fact recognizable when it changes
 
 When iron claws release a stone, the new scene may no longer describe the claws at all. Say “The iron claws fold away” in the outcome. Include the material once, even if the player last saw it ten turns ago. Test after a detour longer than the dialogue window. Read both the facts the Game Master received and the line the player got.
 
 #### Let players inspect what draws their eye
+
+Try “search”, “look in the hive” and “look in the hives” in the same yard. A general search can point out promising places in plain sight. It should leave discoveries for closer inspection. With two equally likely hives, the singular needs a choice. The plural asks for both. Check that the reply distinguishes them and preserves any clue earned along the way.
 
 A barred shaft is an invitation to look down. Give each end a local description and derive both the visible bars and the available route from the same state. Try looking from above and below before opening it, afterward and after undo. Background details like holes in a roof can stay in the location description. A focused question about them deserves a reply grounded in what is visible. The Game Master should ask for a subject only when one is missing or genuinely unclear.
 

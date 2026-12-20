@@ -300,7 +300,7 @@ export async function cases() {
       ...(id === "repeated" && { expectedActions: ["ring", "ring"] }),
       ...(id === "gate-return" && { expectedActions: ["move", "take", "move"] }),
       ...(id === "gate-method" && { expectedActions: ["open"] }),
-      ...(id.startsWith("bees-") && { expectedActions: ["knock"] }),
+      ...(["bees-empty", "bees-home"].includes(id) && { expectedActions: ["knock"] }),
       correct: (result) =>
         isDeepStrictEqual(result.state, expected.state) &&
         (outcome
@@ -308,6 +308,32 @@ export async function cases() {
           : !result.event?.meaningful && final(result.event) !== "succeeded"),
     });
   }
+
+  // A group request authorizes both examinations, in either order. Asking
+  // for just one keeps both undiscovered until the player chooses.
+  const yard = await replay(bees, [["south"]]);
+  const hives = ["hive", "box"].map(id => action("examine", id));
+  const bothOrders = await Promise.all([hives, [...hives].reverse()].map(async steps =>
+    (await replay(bees, [["look in the hives", ...steps]], yard.state)).state));
+  samples.push({
+    id: "bees-plural", adventure: bees, ...yard, text: "look in the hives", repeat: 3,
+    expectedActions: ["examine", "examine"],
+    checkTargets: targets => isDeepStrictEqual([...targets].sort(), ["box", "hive"]),
+    correct: result => bothOrders.some(state => isDeepStrictEqual(result.state, state)),
+    coversTopic: line => /straw|gap|hedge/i.test(line) && /paint|wooden (box )?hive|white|drips/i.test(line),
+  }, {
+    id: "bees-singular", adventure: bees, ...yard, text: "look in the hive", repeat: 3,
+    correct: ({ state }) => isDeepStrictEqual({ ...state, pending: [] }, yard.state) &&
+      isDeepStrictEqual(state.pending.map(p => [p.verb, p.target]).sort(), [["examine", "box"], ["examine", "hive"]]),
+  });
+  const kitchen = await replay(bees, [["take key", action("take", "key")], ["take smoker", action("take", "smoker")]]);
+  samples.push({
+    id: "bees-search", adventure: bees, ...kitchen, text: "search", repeat: 3,
+    expectedActions: ["look"],
+    correct: result => isDeepStrictEqual(result.state, kitchen.state),
+    coversTopic: line => /stove|table|almanac|grate|ember/i.test(line) &&
+      /search|check|sweep|turns? up|closer|nothing|no sign|no more|no other/i.test(line),
+  });
 
   // An ambiguous order may ask a question. Only these two drop choices may be saved.
   const { state, history } = await replay(cave, [["take notebook", action("take", "notebook")], ...ledge, look, ["inv"]]);

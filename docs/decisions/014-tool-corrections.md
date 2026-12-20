@@ -12,7 +12,7 @@ Use the existing tool conversation. When a single offered call fails argument va
 
 Keep the original order, prior receipts, current scene and call identities. A correction costs a model request, consumes no game time itself and creates no separate save or undo point. Allow two corrections in total, only when another tool request and the final narration fit within [011](011-provider-turns.md). Keep the same deadline, request size and spending limits. Never restart the turn to correct arguments.
 
-An in-world refusal is a ruling. Respect stops even if the model insists. Keep malformed envelopes, unknown tools, guessed private IDs, conflicting call identities and internal failures outside correction. Never suggest an unobserved target, disclose a prerequisite or echo arbitrary values in feedback. On exhaustion use normal recovery. Preserve confirmed progress once or leave the starting state untouched.
+An in-world refusal is a ruling. Respect stops even if the model insists. Keep malformed envelopes, unknown tools, guessed private IDs, invalid hint or cancel controls, conflicting call identities and internal failures outside correction. A model cannot supply the player's confirmation. Never suggest an unobserved target, disclose a prerequisite or echo arbitrary values in feedback. On exhaustion use normal recovery. Preserve confirmed progress once or leave the starting state untouched.
 
 ## Verification
 

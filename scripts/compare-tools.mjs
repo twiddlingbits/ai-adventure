@@ -22,8 +22,7 @@ async function trial(sample, path, repeat) {
   const history = [...(sample.history ?? [])];
   let passed = true;
   for (const [index, text] of (sample.commands ?? [sample.text]).entries()) {
-    const usage = [],
-      actions = [];
+    const usage = [], actions = [], targets = [];
     const row = { model: meter.name, id, path, repeat, index, text, usage, actions, fallback: false, calls: 0 };
     const options = {
       model: meter.model, direct: meter.transport((entry) => usage.push(entry)),
@@ -34,7 +33,7 @@ async function trial(sample, path, repeat) {
         row.fallback = true;
       },
       diagnose: (detail) => (row.diagnostics ??= []).push(detail),
-      trace: (name) => actions.push(name),
+      trace: (name, target) => { actions.push(name); targets.push(target); },
       reserve: async () => {
         if (++row.calls > 6) throw Error("call budget");
       },
@@ -53,7 +52,8 @@ async function trial(sample, path, repeat) {
         won: state.won,
         changed: result.event?.changed,
         correct: sample.correct ? sample.correct(result, index) : undefined,
-        ...(sample.expectedActions && { appropriateTools: JSON.stringify(actions) === JSON.stringify(sample.expectedActions) }),
+        ...(sample.expectedActions && { appropriateTools: JSON.stringify(actions) === JSON.stringify(sample.expectedActions)
+          && (!sample.checkTargets || sample.checkTargets(targets)) }),
         ...(sample.noAction && { appropriateTools: actions.every((call) => call === "inspect") }),
       });
       if (row.coversTopic === false) {

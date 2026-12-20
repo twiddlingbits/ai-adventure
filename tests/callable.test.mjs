@@ -510,6 +510,25 @@ test("invalid or parallel calls fail before any mutation. A later failure keeps 
     assert.deepEqual(f.stats(), [2, 1]);
   }
 });
+test("the plural evaluation requires two distinct hives even when the straw stand is wooden", async () => {
+  const plural = (await cases()).find(c => c.id === "bees-plural");
+  assert.equal(plural.coversTopic("The straw hive rests on its wooden stand."), false);
+  for (const second of ["hive", "box"]) {
+    const seen = [];
+    const targets = [];
+    const gm = callable({ history: [], reserve: async () => {},
+      trace: (name, target) => { seen.push(name); targets.push(target); },
+      direct: async () => {
+        const part = [action("examine", "hive"), action("examine", second), { text: "You look closer." }][seen.length];
+        return Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }] });
+      } });
+    await play(plural.adventure, plural.state, plural.text, gm);
+    assert.deepEqual(seen, plural.expectedActions);
+    assert.equal(plural.checkTargets(targets), second === "box");
+    assert.equal(plural.checkTargets(targets.reverse()), second === "box");
+  }
+});
+
 test("two argument corrections are shared across the turn, including after a successful step", async () => {
   const bad = action("take", "kite", { count: 1 });
   const fail = fixture(bad, bad, bad, take);

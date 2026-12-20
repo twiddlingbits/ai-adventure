@@ -35,6 +35,19 @@ test("the independent print shop draft needs both ink and a straight paper guide
   }
 });
 
+test("smoker status identifies the object without prescribing a solution", async () => {
+  const { run } = await replay(bees, file());
+  const describe = state => scene(bees, state).description;
+  assert.match(describe(run.state), /smoker[^.]*cold/i);
+  assert.doesNotMatch(describe(run.state), /lighting from a fire/i);
+  const { state: held } = await evaluationSetup(bees, [["take smoker", {kind:"action", verb:"take", target:"smoker"}]]);
+  assert.doesNotMatch(describe(held), /smoker/i);
+  assert.deepEqual(scene(bees, held).inventory, ["Bee smoker (cold)"]);
+  const { state: lit } = await evaluationSetup(bees, [["light smoker", {kind:"action", verb:"light", target:"smoker"}]]);
+  assert.match(describe(lit), /white smoke/i);
+  assert.doesNotMatch(describe(lit), /cold/i);
+});
+
 test("the two solutions and emptying the wrong hive reach home on both adapters", async () => {
   for (const provider of ["openai", "gemini"]) {
     for (const route of ["smoke", "balm", "wrongHive"]) {
