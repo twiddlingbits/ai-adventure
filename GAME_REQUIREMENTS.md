@@ -374,6 +374,8 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Engine.** Evaluate after each game action and its consequences, including costs, before another action can run. First match ends play. An unsuccessful attempt cannot satisfy an action ending. A failed attempt with a real cost can still change the world. Capture causes immediate defeat. Preserve the confirmed action, closing facts, score and stop even when narration fails. Give the Game Master only the selected outcome and public facts. Check retry, undo and recovery. See [Decision 019](docs/decisions/019-endings.md).
 
+**Object descriptions.** For the same format 7 cutover, let authors describe a visible object according to its surroundings and current state. Select the first matching line in `descriptions`. A final line without a condition covers other situations. On the dunes the kite can flutter in grass. Elsewhere it can lie with a loose ribbon. A dropped fare in its original location must not magically reappear under the bench. Use the existing placement to distinguish an unmoved item. Keep carried items, darkness, enclosed objects, examination and discoveries subject to their own visibility rules. Confirm the scene and Game Master's facts always agree.
+
 ### Step 4. Short rescue
 
 **Play.** Start in the Crooked Inn with the route known, rope and gauntlets in hand. Recruit Pip, cross the ridge and rescue Nell from the lair. Return to the inn with her to win. Use only those three locations from Step 5.
