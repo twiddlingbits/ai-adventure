@@ -534,3 +534,22 @@ test("a request for help cannot put later tiers in Gemini's prompt or authorize 
     for (const tier of [offered.nudge, offered.clue, offered.solution]) assert.ok(!wire.includes(tier));
   }
 });
+
+test("optional goals expose only public progress and fit the opening budget together", async () => {
+  const { default: bees } = await import("../adventures/test/telling-the-bees/adventure.json", { with: { type: "json" } });
+  const draft = structuredClone(bees);
+  draft.objectives[0].text = "a".repeat(500);
+  for (let i = 0; i < 8; i++) draft.objectives.push({
+    id: "private-" + i, optional: true, text: ("secret-" + i).padEnd(200, "!"),
+    revealIf: { at: "yard" }, completedIf: { at: "kitchen" },
+  });
+  const start = initialState(draft);
+  const opening = briefing(draft, start);
+  assert.doesNotMatch(JSON.stringify(interpretationBriefing(opening)), /private-|secret-|optionalObjectives/);
+  const { state } = await play(draft, start, "south", {});
+  const publicView = interpretationBriefing(briefing(draft, state));
+  assert.equal(publicView.optionalObjectives.length, 8);
+  assert.deepEqual(publicView.optionalObjectives[0], { text: draft.objectives[1].text, completed: false });
+  assert.doesNotMatch(JSON.stringify(publicView), /private-|revealIf|completedIf/);
+  serializePrompt({ text: "x".repeat(500), briefing: publicView }, []);
+});

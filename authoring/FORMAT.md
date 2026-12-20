@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 14 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 15 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":14, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":15, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -27,9 +27,56 @@ Use format 14 for adventure files. The runner rejects older drafts. Revise the f
 | `startingLocation` | Required location ID | Rules put the player here at the beginning. | `"startingLocation":"dunes"` |
 | `locations`, `objects`, `interactions` | Required lists of records | Rules use these declarations to place things and resolve actions. See each section below. | `"interactions":[]` |
 | `endings` | Optional ordered list of ending records | Rules select the first matching ending after a game step. An unfinished draft may omit it. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
-| `objectives.start`, `objectives.when`, `objectives.won` | Required text, list of details, and text | Player and Game Master see the starting goal, the first matching replacement, or the goal shown after victory. | `"objectives":{"start":"Find the kite","when":[{"if":{"carrying":"kite"},"text":"Bring the kite to the garden"}],"won":"Kite returned"}` |
+| [`objectives`](#objectives) | Required list of 1–9 goals | Player and Game Master see the main direction and any visible optional goals. | `"objectives":[{"id":"main","text":"Bring the kite to the garden","won":"Kite returned"}]` |
 
 An ID starts with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores. Use at most 64 characters. IDs must be unique within their list. A route ID only needs to be unique within its location. The ID `constructor` is reserved. Objects also reserve `here` and `unknown`. Aliases are nonempty strings of up to 80 characters. Most other text fields allow 500 characters, guidance 220 and duration 40.
+
+## Objectives
+
+Give each objective a unique `id` and nonempty public `text`. Exactly one is the main objective. Omit `optional` on that entry. Add up to eight others with `"optional":true`. The player and Game Master see the main direction and all visible optional goals in file order.
+
+```json
+{
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Bring the sunstone back to the survey hut",
+      "when": [
+        {
+          "if": [{"carrying":"stone"},{"reachable":"register"}],
+          "text": "Sign the register to finish, or keep exploring"
+        },
+        {"if":{"carrying":"stone"},"text":"Return to the survey hut"}
+      ],
+      "won": "Sunstone recovered"
+    },
+    {
+      "id": "cricket", "optional": true,
+      "text": "Bring the silver cricket back to the survey hut.",
+      "revealIf": {"at":"pool"},
+      "completedIf": [{"at":"hut"},{"carrying":"cricket"}]
+    }
+  ]
+}
+```
+
+**Main direction.** Only the main objective can have `when` and `won`. Each `when` entry needs `if` and `text`. The first match replaces the main text. At the hut with the stone, both tests pass, so put the invitation to sign first. If none matches, the original text returns. On victory the heading is `won` or, if omitted, “Adventure complete”. Allow up to 500 characters per text field.
+
+For every objective test, including `if` in `when`, use one [condition](#conditions-details-and-refusals) or a nonempty list of conditions. All must hold. Action parameters are unavailable here.
+
+**Optional goals.** Use up to 200 characters per goal. Only optional goals use the following fields.
+
+| Field | What the player sees |
+| --- | --- |
+| `visibleIf` | The goal appears only while the test holds. Use `{"at":"tower"}` for an opportunity that disappears on departure. |
+| `revealIf` | Once the test holds, the goal stays in the journal. Visiting the pool and leaving in one order still reveals the cricket goal. |
+| `completedIf` (required) | A visible goal shows as complete while the test holds. Dropping the cricket reopens the goal. Completion alone never reveals it. |
+
+Choose at most one of `visibleIf` and `revealIf`. Omit both to show a goal from the start. For example, `{"id":"signal","optional":true,"text":"Light the beacon","completedIf":{"beacon.lit":true}}` follows a declared Boolean property.
+
+The engine checks for discoveries at the start and after each action, including automatic changes. During play, each new lasting discovery gets one brief notice. Check `GOALS`, `JOURNAL` and the panel after leaving, undoing and restoring a save. Objectives never change pickup rules. Only [endings](#endings) determine victory, defeat and score.
+
+**Moving from format 14.** Set `formatVersion` to 15. Turn the old `objectives` record into the first list entry. Give it an ID, rename `start` to `text`, keep `won` and keep `when` if it has branches. Replace any top-level `quest` with an optional entry. Use its location for `revealIf` and decide exactly where the player must carry the item for `completedIf`. Start a fresh run and try winning with and without the prize.
 
 ## Locations and routes
 
@@ -96,13 +143,13 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 
 For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notStored":"pay"}`. Then follow the [format 7 migration](#endings).
 
-An omitted or empty optional `if` or `visibleIf` imposes no restriction. An omitted `givesLightIf` gives no light, while an empty list always shines. A blocker needs at least one condition. `noisy` must include a positive `carrying` condition.
+An omitted or empty route `visibleIf` imposes no restriction. [Objective tests](#objectives) must be nonempty. An omitted `givesLightIf` gives no light, while an empty list always shines. A blocker needs at least one condition. `noisy` must include a positive `carrying` condition.
 
 Validation and reference reports point to the shape you wrote. A missing verb is reported at `interactions[0].verb`. A reference report can point to `interactions[0].targetId`, while a target validation error can appear at `interactions.ring.targetId`. A single condition appears at its field path without an added list index.
 
 Examining an object does not move it. Taking and dropping it, even in its original location, makes `moved` true. Undo restores the earlier placement and its description. Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and lost. For a count, check zero, an intermediate value and the threshold. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
 
-A **detail** has required `text` for the player and optional `if`, one condition or a list of conditions the rules check. All must hold. An omitted or empty list always matches. Use `{"if":{"carrying":"kite"},"text":"A ribbon trails behind you."}` in `details`. For objectives, status and inventory, put more specific entries first. The first match supplies the text.
+A **detail** has required `text` for the player and optional `if`, one condition or a list of conditions the rules check. All must hold. An omitted or empty list always matches. Use `{"if":{"carrying":"kite"},"text":"A ribbon trails behind you."}` in `details`. For status and inventory, put more specific entries first. The first match supplies the text.
 
 **Show the same fact on closer inspection.** In a location’s `details` only, optional `about` names a fixed object in that location. A lit examination of that object includes every matching line in order, alongside the object’s own status. For example, this yard detail shows up on arrival and when the player examines the hive.
 
@@ -145,7 +192,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 
 An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first blocker cannot have `failureEvent`. Later blockers apply only locally. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
 
-An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then move on through formats 13 and 14 and start a fresh run. Other IDs stay as they are.
+An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then follow the migrations for formats [13](#light-and-automatic-changes), [14](#action-parameters-and-puzzle-answers) and [15](#objectives). Other IDs stay as they are.
 
 Give each interaction its own verb. For example, `open-gate` and `open-chest` may both list `open` as an alias, with distinct `choiceText` values “open the gate” and “open the chest.” The Game Master selects the verb and target or asks which one. Test the named targets, an ambiguous request, both selections and a mismatched verb and target.
 
@@ -215,7 +262,7 @@ To offer a snack to the ferryman, name the interaction as the verb, the ferryman
 
 The normal rule requires the item in hand. In a live order the Game Master can first ask the engine to take the item. Give a recorded case both calls to test that sequence. A failed pickup stops the offer. A failed offer after a successful pickup leaves the item in hand.
 
-For one continuous motion, such as lifting a pebble and tossing it into a bucket, give a single-item `store` effect the optional text field `"source":"reachable"`. Supply the item and target in the action. Normal pickup checks still apply. An encounter, active automatic step cost or side quest can require a separate pickup.
+For one continuous motion, such as lifting a pebble and tossing it into a bucket, give a single-item `store` effect the optional text field `"source":"reachable"`. Supply the item and target in the action. Normal pickup checks still apply. An encounter or active automatic step cost can require a separate pickup.
 
 ### How a later rule checks a transfer
 
@@ -521,7 +568,7 @@ If the action is blocked, the clock keeps its old time. The next action has its 
 
 Try “3:15 PM”, a missing hour, an out-of-range value and undo. After success, check `clock.hour` is `15`. On a later call, confirm that the hour must be supplied again. Undo restores the earlier clock properties. Both hands change together only after validation. `value` and `valueFrom` are alternatives, not expressions. Keep exact clues in discoveries and test the model's actual interpretation separately from recorded calls.
 
-**Moving from format 13.** Set `formatVersion` to 14 and start a fresh run. Move literal `answer` and ordered `sequence` rules into typed parameters and private blockers. Move unclear text to the required parameter's `missing` and wrong text to the blocker. Nest model calls under `parameters` instead of top-level `answer`, `beats` or `count`. Counted increments get the standard count automatically. Replay the winning path, wrong and missing attempts, ambiguity and undo.
+**Moving from format 13.** Apply these changes and then [update objectives for format 15](#objectives). Move literal `answer` and ordered `sequence` rules into typed parameters and private blockers. Move unclear text to the required parameter's `missing` and wrong text to the blocker. Nest model calls under `parameters` instead of top-level `answer`, `beats` or `count`. Counted increments get the standard count automatically. Replay the winning path, wrong and missing attempts, ambiguity and undo.
 
 ### Light and automatic changes
 
@@ -614,7 +661,7 @@ Give a rule text, a local Boolean `set`, or both. Every matching rule runs once.
 
 Try lighting with empty fuel, switching on and off, a costly mistake, a free look, a full refill, a near-full pour, leaving the lamp stored, undo and restore. Check that no flask is spent when the lamp is full, that a remote warning is not heard, and that reaching zero turns the lamp off before describing the destination. A lost light can stop the remaining order. Carried objects and previously traveled routes can remain usable in darkness.
 
-**Moving from format 12.** Set `formatVersion` to 13 and start a fresh run. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onChange`, and spending with `onStep`. Test the old winning path, failures, warnings and recovery, then follow the [format 14 migration](#action-parameters-and-puzzle-answers).
+**Moving from format 12.** Apply these changes before updating action parameters. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onChange`, and spending with `onStep`. Test the old winning path, failures, warnings and recovery, then follow the [format 14 migration](#action-parameters-and-puzzle-answers).
 
 ### Hints the player controls
 
@@ -658,17 +705,6 @@ An adventure with an encounter requires exactly one capture ending. Add this ent
 
 Try waiting for cover, looking around and crossing. Free observations keep the cover. Another time-consuming action can use it up. Compare this with an exposed crossing, then try retreat with and without the noisy item.
 
-### An optional prize
-
-An optional top-level `quest` is a single side quest. Omit the record to leave it out. All four fields are required if you add it.
-
-| Field | Type | Who uses it and why | Example |
-| --- | --- | --- | --- |
-| `title`, `objective` | Text | The player sees these in the side quest and journal. Describe a goal without naming a hidden prize. | `"title":"Lost cargo","objective":"Find the missing cargo."` |
-| `location`, `item` | Location ID and portable object ID | Visiting that location or taking the prize activates the quest. The prize starts there or inside a retrievable container there. Use a location beyond the start. | `"location":"hold","item":"parcel"` |
-
-Put score and closing text in ordered endings. Leaving the side location without the prize can pause the quest. Try `PAUSE SIDE QUEST`, `RESUME SIDE QUEST` and `ABANDON SIDE QUEST`. Re-entering the location or taking the prize can activate it again. Check that the first matching ending gives the intended total for what the player carries at victory.
-
 ### Additional narration fields
 
 These optional fields default to no extra text. Use public scenery, evidence and `voice` for information needed in ordinary live conversation.
@@ -689,7 +725,7 @@ For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell.ri
 | --- | --- |
 | `kind`, `scope` | Check which record the ID identifies. For example, the two `gap` routes in *Telling the Bees* have different source locations. |
 | `definition` | Open `objects[4].properties.ringCount` to see the initial value and threshold. |
-| `references` | These paths refer directly to `bell.ringCount`. The bell increments it at `interactions[1].effect.property`. Its first result checks the crossing at `interactions[1].onSuccess[0].if["bell.ringCount"]`. Boarding checks it at `interactions[2].blockers[1].if["bell.ringCount"]`. |
+| `references` | These paths refer directly to `bell.ringCount`. The bell increments it at `interactions[1].effect.property`. Its first result checks the crossing at `interactions[1].onSuccess[0].if["bell.ringCount"]`. The main direction checks it at `objectives[0].when[0].if["bell.ringCount"]`. Boarding checks it at `interactions[2].blockers[1].if["bell.ringCount"]`. |
 | `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery and the hints in the excerpts keyed by path. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
 
 To see which interactions act on the bell itself, use `--references bell`. The report includes `interactions[1].targetId`.

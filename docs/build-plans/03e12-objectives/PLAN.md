@@ -4,7 +4,7 @@
 
 ## 1. Authoring contract
 
-Replace the objectives object and root quest with one list of 1–9 entries. Give each a unique id and nonempty text. Exactly one main entry omits optional. Its optional when list provides the first matching conditional text, otherwise use text. On victory use won if present, otherwise a neutral victory heading. Other entries specify optional:true. Only optional entries can have visibleIf (true right now) or revealIf (once true, remembered), never both. Omitting both shows the goal from the start. Require completedIf on optional entries. Evaluate it against current facts. Reject unsupported fields, bad conditions, private action inputs, duplicate IDs and invalid lists with paths. Use shared ID and text bounds.
+Replace the objectives object and root quest with one list of 1–9 entries. Give each a unique id and nonempty text. Exactly one main entry omits optional. Its optional when list provides the first matching conditional text, otherwise use text. On victory use won if present, otherwise a neutral victory heading. Other entries specify optional:true. Only optional entries can have visibleIf (true right now) or revealIf (once true, remembered), never both. Omitting both shows the goal from the start. Require completedIf on optional entries. Evaluate it against current facts. Reject unsupported fields, bad conditions, private action inputs, duplicate IDs and invalid lists with paths. Use shared ID and text bounds, with optional text capped at 200 characters. The reviewer found eight 500-character entries could exceed the opening prompt budget. Test the shorter bound together.
 
 ```json
 "objectives": [

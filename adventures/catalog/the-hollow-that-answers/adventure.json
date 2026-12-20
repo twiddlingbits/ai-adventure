@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -9,27 +9,37 @@
   "premise": "Sixteen measures of oil. One very dark mountain. Bring the sunstone back to the survey hut. The silver cricket earns a bonus.",
   "voice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
   "startingLocation": "hut",
-  "objectives": {
-    "start": "Bring the sunstone back to the survey hut",
-    "when": [
-      {
-        "if": [
-          {
-            "carrying": "stone"
-          },
-          {
-            "reachable": "register"
-          }
-        ],
-        "text": "Sign the register to finish, or keep exploring"
-      },
-      {
-        "if": {"carrying": "stone"},
-        "text": "Return to the survey hut"
-      }
-    ],
-    "won": "Sunstone recovered"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Bring the sunstone back to the survey hut",
+      "when": [
+        {
+          "if": [
+            {
+              "carrying": "stone"
+            },
+            {
+              "reachable": "register"
+            }
+          ],
+          "text": "Sign the register to finish, or keep exploring"
+        },
+        {
+          "if": {"carrying": "stone"},
+          "text": "Return to the survey hut"
+        }
+      ],
+      "won": "Sunstone recovered"
+    },
+    {
+      "id": "cricket",
+      "optional": true,
+      "text": "Bring the silver cricket back to the survey hut.",
+      "revealIf": {"at": "pool"},
+      "completedIf": [{"at": "hut"}, {"carrying": "cricket"}]
+    }
+  ],
   "hints": [
     {
       "id": "lamp",
@@ -1199,12 +1209,6 @@
       ]
     }
   ],
-  "quest": {
-    "title": "The silver cricket",
-    "location": "pool",
-    "item": "cricket",
-    "objective": "Bring the silver cricket back with the sunstone."
-  },
   "encounter": {
     "home": "roost",
     "distraction": "pool",

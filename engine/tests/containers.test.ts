@@ -43,7 +43,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 14,
+    formatVersion: 15,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -67,7 +67,7 @@ function shed(): Adventure {
         routes: [{ id: 'east', aliases: ['east'], to: 'shed', label: 'East to the shed' }],
       },
     ],
-    objectives: { start: 'Find the missing jewel', when: [], won: 'Finished' },
+    objectives: [{ id: 'survey', text: 'Find the missing jewel', won: 'Finished' }],
     objects: [chest, gem],
     interactions: [opening, close],
   });
@@ -547,22 +547,31 @@ test('a side prize can start out of sight in a fixed container in the side room'
     { outcome: 'win', if: [{ at: 'quay' }, { carrying: gem.id }], points: 8, text: 'Cargo recovered.' },
     { outcome: 'win', if: { at: 'quay' }, points: 5, text: 'Survey complete.' },
   ];
-  a.quest = {
-    location: 'shed', item: gem.id, title: 'Extra cargo', objective: 'Recover the cargo',
-  };
+  const cargo = 'Recover the cargo';
+  a.objectives.push({
+    id: 'cargo', optional: true, text: cargo, revealIf: { at: 'shed' },
+    completedIf: [{ at: 'quay' }, { carrying: gem.id }],
+  });
   const start = initialState(a);
+  assert.equal(scene(a, start).optionalObjectives, undefined);
   const enter = (await play(a, start, 'east', operations())).state;
-  assert.equal(enter.quest, 'active');
+  assert.deepEqual(enter.revealedObjectives, ['cargo']);
+  assert.deepEqual(scene(a, enter).optionalObjectives, [{ text: cargo, completed: false }]);
   assert.doesNotMatch(JSON.stringify([scene(a, enter), briefing(a, enter)]), /ruby/i);
-  assert.equal((await play(a, enter, 'west', operations())).state.score, 5);
+  const basic = (await play(a, enter, 'west', operations())).state;
+  assert.equal(basic.score, 5);
+  assert.deepEqual(scene(a, basic).optionalObjectives, [{ text: cargo, completed: false }]);
   const open = (await play(a, enter, 'open chest', operations(op("open", "chest")))).state;
   const take = (await play(a, open, 'take ruby', operations(op("take", "concealed-ruby")))).state;
-  assert.equal((await play(a, take, 'west', operations())).state.score, 8);
+  const bonus = (await play(a, take, 'west', operations())).state;
+  assert.equal(bonus.score, 8);
+  assert.deepEqual(scene(a, bonus).optionalObjectives, [{ text: cargo, completed: true }]);
   a.objects[0].container!.access = 'never';
-  assert.throws(() => initialState(a), /retrievable/);
-  a.objects[0].container!.access = 'open';
-  a.objects[0].startingLocation = 'quay';
-  assert.throws(() => initialState(a), /quest.item/);
+  const inaccessible = (await play(a, initialState(a), 'east', operations())).state;
+  const unlocked = (await play(a, inaccessible, 'open chest', operations(op('open', 'chest')))).state;
+  const blocked = resolveProposal(a, unlocked, op('take', gem.id));
+  assert.equal(blocked.outcome, 'blocked');
+  assert.equal((await play(a, blocked.state, 'west', operations())).state.score, 5);
 });
 
 test('grouped opening and a guarded landing each replace the corresponding automatic action', () => {

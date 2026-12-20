@@ -30,7 +30,7 @@ function scan(value, path, link, condition = false) {
       if (kind && typeof entry === "string") {
         if (key !== "after" || entry !== caught) link(kind, entry, here);
       } else if (typeof entry === "object") {
-        scan(entry, here, link, ["if", "visibleIf", "givesLightIf", "noisy"].includes(key));
+        scan(entry, here, link, ["if", "visibleIf", "revealIf", "completedIf", "givesLightIf", "noisy"].includes(key));
       }
     };
     if (Array.isArray(child)) child.forEach((entry, i) => each(entry, field + "[" + i + "]"));
@@ -60,8 +60,8 @@ function index(story) {
     details?.forEach((detail, j) => add("detail", path + ".details[" + j + "]", detail));
   });
   story.endings?.forEach((ending, i) => add("ending", "endings[" + i + "]", ending));
-  story.objectives.when.forEach((goal, i) => add("objective", "objectives.when[" + i + "]", goal));
-  for (const key of ["quest", "encounter"]) if (story[key]) add(key, key, story[key]);
+  story.objectives.forEach((goal, i) => add("objective", "objectives[" + i + "]", goal));
+  if (story.encounter) add("encounter", "encounter", story.encounter);
 
   // Routes have room-local IDs and cannot be referenced by another record.
   const targets = new Map();

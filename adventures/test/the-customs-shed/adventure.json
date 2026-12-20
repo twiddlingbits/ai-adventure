@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -8,11 +8,13 @@
   "gameMasterName": "Kit",
   "voice": "Warm, brisk and observant. Enjoy the absurd side of customs paperwork, but let a good joke stand alone. Keep ordinary actions simple.",
   "startingLocation": "shed",
-  "objectives": {
-    "start": "Bring the missing jewel to the quay",
-    "when": [],
-    "won": "Jewel recovered"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Bring the missing jewel to the quay",
+      "won": "Jewel recovered"
+    }
+  ],
   "endings": [
     {
       "outcome": "win",

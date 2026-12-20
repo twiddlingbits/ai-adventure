@@ -55,7 +55,7 @@ test("the published local command separates exact counter links from clues and h
     'hints[0].if["bell.ringCount"]', 'hints[1].if[0]["bell.ringCount"]', 'hints[1].if[1]["bell.ringCount"]',
     'locations[0].details[0].if["bell.ringCount"]', 'locations[0].details[1].if["bell.ringCount"]',
     'locations[1].details[0].if["bell.ringCount"]', 'locations[1].details[1].if["bell.ringCount"]',
-    'locations[1].details[3].if[1]["bell.ringCount"]', 'objectives.when[0].if["bell.ringCount"]',
+    'locations[1].details[3].if[1]["bell.ringCount"]', 'objectives[0].when[0].if["bell.ringCount"]',
   ]);
   assert.ok(counter.review.includes("objects[3].discovery"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "One fare. Two rings.");
@@ -91,12 +91,12 @@ test("the same swarm leads to both hive transfers, distinct conditions and the r
     "interactions[7].blockers[0].if.notStored", "interactions[8].blockers[1].if.notStored",
     "hints[1].if[0].stored", "hints[2].if.stored",
     "locations[1].details[0].if.stored", "locations[1].details[2].if[0].notStored",
-    "objectives.when[0].if[0].stored", "objectives.when[1].if.stored",
+    "objectives[0].when[0].if[0].stored", "objectives[0].when[1].if.stored",
   ]);
   assert.deepEqual(lookup(bees, "house-box").references, [
     "objects[5].status[0].if.stored", "objects[9].status[1].if[3].notStored",
     "interactions[6].blockers[0].if.notStored", "locations[1].details[1].if.stored",
-    "locations[1].details[2].if[1].notStored", "objectives.when[2].if.stored",
+    "locations[1].details[2].if[1].notStored", "objectives[0].when[2].if.stored",
   ]);
 });
 
@@ -185,4 +185,15 @@ test("integer and Boolean reads link to distinct declarations", () => {
     assert.deepEqual(lookup(story, key).references, [ref]);
     assert.ok(!counter.references.includes(ref));
   }
+});
+
+test("a change report follows reveal, visibility and completion conditions", () => {
+  const draft = structuredClone(cave);
+  draft.objectives.push({ id: "light", text: "Signal", optional: true,
+    visibleIf: { at: "pool" }, completedIf: { carrying: "lamp" } });
+  const pool = lookup(draft, "pool").references;
+  assert.ok(pool.includes("objectives[1].revealIf.at"));
+  assert.ok(pool.includes("objectives[2].visibleIf.at"));
+  const cricket = references(draft, "cricket").matches.find(match => match.kind === "object");
+  assert.ok(cricket.references.includes("objectives[1].completedIf[1].carrying"));
 });

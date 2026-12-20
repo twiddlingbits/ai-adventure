@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 14,
+  formatVersion: 15,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -21,7 +21,7 @@ const archive: Adventure = {
   premise: 'The clerk denies entering the archive after midnight. Test her alibi.',
   voice: 'Brief and procedural.',
   startingLocation: 'lobby',
-  objectives: { start: 'Check the clerk’s alibi', when: [], won: 'Charge filed' },
+  objectives: [{ id: 'alibi', text: 'Check the clerk’s alibi', won: 'Charge filed' }],
   endings: [{ outcome: 'win', after: 'accuse', text: 'You file the charge with both pieces of evidence.' }],
   locations: [
     {
@@ -220,7 +220,7 @@ async function enter() {
 test('only a current literal offer reveals a solution, including after resume and decline', async () => {
   assert.match((await ask(lobby, 'JOURNAL')).reply, /empty/);
   assert.match((await ask(lobby, 'EXITS')).reply, /No exits/);
-  assert.equal((await ask(lobby, 'GOALS')).reply, mystery.objectives.start);
+  assert.equal((await ask(lobby, 'GOALS')).reply, mystery.objectives[0].text);
   assert.match((await ask(lobby, 'HELP')).reply, /LOOK.*HINT.*JOURNAL/);
   for (const text of ['hINt?!', 'please hint', 'hint please', 'Hint, please.', 'Could I have a hint?', 'Give me a hint!']) {
     const first = await ask(lobby, text, operations({ kind: 'hint' }));

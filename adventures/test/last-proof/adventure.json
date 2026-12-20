@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -8,11 +8,13 @@
   "premise": "The little museum needs one more whale print for its school tour. Pull a proof on the old press.",
   "voice": "Speak like a printmaker sharing a bench with a beginner. Keep it brief. Notice the sounds of the shop.",
   "startingLocation": "shop",
-  "objectives": {
-    "start": "Print a blue whale",
-    "when": [],
-    "won": "Whale printed"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Print a blue whale",
+      "won": "Whale printed"
+    }
+  ],
   "endings": [
     {
       "outcome": "win",

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -8,16 +8,19 @@
   "premise": "Catch the night ferry before the river mist settles. Its ferryman has a modest appetite and a very formal timetable.",
   "voice": "Warm, dry and concise. Treat the ferryman’s snack policy as a matter of maritime importance.",
   "startingLocation": "landing",
-  "objectives": {
-    "start": "Board the night ferry",
-    "when": [
-      {
-        "if": {"stored": "pay"},
-        "text": "Board the ferry and ring the departure bell"
-      }
-    ],
-    "won": "Under way"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Board the night ferry",
+      "when": [
+        {
+          "if": {"stored": "pay"},
+          "text": "Board the ferry and ring the departure bell"
+        }
+      ],
+      "won": "Under way"
+    }
+  ],
   "endings": [
     {
       "outcome": "win",

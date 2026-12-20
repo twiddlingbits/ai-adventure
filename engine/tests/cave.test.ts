@@ -473,9 +473,9 @@ test('the loader identifies invalid light dependencies, route conditions, parame
       Object.assign(wrongRhythm, { if: { 'parameters.beats': { ne: ['short', 2] } } });
     }, /perform\.blockers.*parameters\.beats/],
     [(a) => Object.assign(a.interactions[4], { targetId: 'chalk' }), /perform\.effect\.property:.*objects\.chalk\.properties/],
-    [(a) => (a.quest!.location = 'hut'), /quest.location/],
-    [(a) => (a.quest!.item = 'lamp'), /quest.item/],
-    [(a) => Object.assign(a.quest!, { points: -1 }), /quest\.points:/],
+    [(a) => Object.assign(a.objectives[1], { revealIf: { at: 'outside' } }), /objectives.*revealIf/],
+    [(a) => Object.assign(a.objectives[1], { completedIf: { carrying: 'absent' } }), /objectives.*completedIf/],
+    [(a) => Object.assign(a.objectives[1], { points: -1 }), /objectives.*points:/],
     [(a) => Object.assign(a.endings!.find(rule => rule.outcome === 'win')!, { points: 1.5 }), /endings\[\d+\]\.points:/],
     [(a) => Object.assign(a.interactions[4], { effect: { type: 'remove', item: 'notebook' } }), /perform.effect.item/],
     [(a) => Object.assign(a.locations[0], { finish: { if: { at: 'hut' }, ending: 'Done.' } }), /hut\.finish:/],

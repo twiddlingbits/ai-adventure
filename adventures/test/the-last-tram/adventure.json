@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -12,16 +12,19 @@
     "prefix": "A distant voice calls back"
   },
   "startingLocation": "waiting-room",
-  "objectives": {
-    "start": "Call and board the last tram",
-    "when": [
-      {
-        "if": {"bell.ringCount": {"gte": "threshold"}},
-        "text": "Board the tram"
-      }
-    ],
-    "won": "Journey complete"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Call and board the last tram",
+      "when": [
+        {
+          "if": {"bell.ringCount": {"gte": "threshold"}},
+          "text": "Board the tram"
+        }
+      ],
+      "won": "Journey complete"
+    }
+  ],
   "hints": [
     {
       "id": "arrival",

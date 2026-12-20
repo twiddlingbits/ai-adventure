@@ -10,7 +10,6 @@ import {
 } from './core/game.ts';
 import type { GameState, Resolution } from './core/game.ts';
 import { afterMove, control, hint } from './core/controls.ts';
-import { questNote } from './core/quest.ts';
 import { standard, type Adventure } from './format/adventure.ts';
 export { validInput, type Parameter } from './format/parameters.ts';
 import { maxActions, parameterKey, validateProposal } from './gm/contract.ts';
@@ -37,7 +36,7 @@ export function resolveProposal(adventure: Adventure, state: GameState, value: u
     };
   const turn = execute(adventure, state, request, text);
   turn.state = rememberExits(adventure, turn.state);
-  turn.reply = report(turn, turn.reply);
+  turn.reply = report(adventure, state, turn, turn.reply);
   return turn;
 }
 export type { Adventure } from './format/adventure.ts';
@@ -63,7 +62,7 @@ type Turn = Resolution & {
 };
 
 // Only critical warnings need exact delivery. The GM tells the rest in context.
-function report(turn: Turn, line: string) {
+function report(adventure: Adventure, before: GameState, turn: Turn, line: string) {
   const { invitation } = turn;
   const closing = (turn.state.won || turn.state.lost)
     ? (turn.steps?.at(-1) ?? turn).observations.at(-1)
@@ -74,7 +73,14 @@ function report(turn: Turn, line: string) {
     const without = line.replaceAll(warning, '');
     if ((turn.steps ?? [turn]).every(({ literal }) => !literal || without.includes(literal))) line = without;
   }
-  return [line.trim(), ...warnings].filter(Boolean).join(' ') + invitation;
+  let reply = [line.trim(), ...warnings].filter(Boolean).join(' ') + invitation;
+  for (const id of turn.state.revealedObjectives ?? []) {
+    if (before.revealedObjectives?.includes(id)) continue;
+    const goal = adventure.objectives.find(entry => entry.id === id)!;
+    const notice = 'New optional objective: ' + goal.text;
+    if (!reply.includes(notice)) reply += ' ' + notice;
+  }
+  return reply;
 }
 
 function progressed(before: GameState, turn: Resolution) {
@@ -322,8 +328,6 @@ export async function play(
   }
   const proposal = turn.request;
   turn.state = rememberExits(adventure, turn.state);
-  if (turn.state.quest && (turn.state.quest !== state.quest || turn.state.won))
-    turn.invitation += ' ' + questNote(adventure, turn.state);
   const { steps, meaningful } = turn;
   const after = briefing(adventure, turn.state);
   const facts = narrationFacts(before, after);
@@ -378,7 +382,7 @@ export async function play(
     turn.outcome === 'clarify' ||
     turn.outcome === 'cancelled'
   )
-    return { state: turn.state, reply: report(turn, turn.reply), event };
+    return { state: turn.state, reply: report(adventure, state, turn, turn.reply), event };
 
   const reply = await narrate(gm, {
     warnings: turn.warnings,
@@ -404,6 +408,6 @@ export async function play(
   });
   // A declined use on its own is conversational. Keep any pending choice
   // tied to its original undo point, just like a direct answer without a call.
-  if (!steps && proposal.kind === 'unsupported' && gm.converse) return { state, reply: report(turn, reply) };
-  return { state: turn.state, reply: report(turn, reply), event };
+  if (!steps && proposal.kind === 'unsupported' && gm.converse) return { state, reply: report(adventure, state, turn, reply) };
+  return { state: turn.state, reply: report(adventure, state, turn, reply), event };
 }

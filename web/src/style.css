@@ -1519,13 +1519,28 @@ body[data-theme="railway"] .panel-top::before {
     position: sticky;
   }
 }
-.quest-title {
-  font-weight: bold;
-  margin-bottom: 4px;
-}
-#objective-label,
-#quest-status {
+#objective-label {
   display: inline !important;
+}
+.optional-objectives-panel {
+  min-width: 0;
+}
+.optional-objectives {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.optional-objectives li {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.optional-objective-status {
+  font: 600 10px/1.4 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .save-list { display: grid; gap: 8px; margin: 16px 0; max-height: 45vh; overflow-y: auto; }
 #restore-choice-description, #save-message { overflow-wrap: anywhere; }
@@ -1621,7 +1636,7 @@ body[data-theme="railway"] .outcome {
   body[data-theme="lantern"] .side-panel,
   body[data-theme="railway"] .side-panel {
     position: static;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 14px;
   }
   .panel-heading {
@@ -1637,7 +1652,7 @@ body[data-theme="railway"] .outcome {
     order: 3;
     grid-column: 1 / -1;
   }
-  .quest-panel {
+  .optional-objectives-panel {
     order: 4;
     grid-column: 1 / -1;
   }

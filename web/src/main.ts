@@ -91,16 +91,23 @@ function render() {
   $("#exits").textContent = scene.exits.join(" · ") || "None";
   $("#inventory").textContent = scene.inventory.join(", ") || "Empty";
   $("#objective").textContent = scene.objective;
-  $("#objective-label").textContent = scene.quest
+  const optionalObjectives = scene.optionalObjectives ?? [];
+  $("#objective-label").textContent = optionalObjectives.length
     ? "MAIN OBJECTIVE"
     : "OBJECTIVE";
-  const questPanel = $<HTMLElement>("#quest-panel");
-  questPanel.hidden = !scene.quest;
-  if (scene.quest) {
-    $("#quest-status").textContent = scene.quest.status.toUpperCase();
-    $("#quest-title").textContent = scene.quest.title;
-    $("#quest-objective").textContent = scene.quest.objective;
-  }
+  const optionalPanel = $<HTMLElement>("#optional-objectives-panel");
+  optionalPanel.hidden = optionalObjectives.length === 0;
+  const optionalList = $("#optional-objectives");
+  optionalList.replaceChildren(...optionalObjectives.map((objective) => {
+    const item = document.createElement("li");
+    const status = document.createElement("span");
+    status.className = "optional-objective-status";
+    status.textContent = objective.completed ? "Complete" : "Not complete";
+    const text = document.createElement("span");
+    text.textContent = objective.text;
+    item.append(status, text);
+    return item;
+  }));
   const rehearsal = $<HTMLElement>("#rehearsal-next");
   rehearsal.hidden = game.mode !== "local" || !!scene.won || !!scene.lost;
   if (!rehearsal.hidden) {

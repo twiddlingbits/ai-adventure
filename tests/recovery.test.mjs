@@ -1020,32 +1020,30 @@ test("crossing between two dangers in one order keeps the last genuinely safe sn
   assert.match((await a.move("east")).transcript.at(-1).reply, /rustle/i);
 });
 
-test("quest focus survives reopening without spending oil or displacing the main goal", async () => {
+test("a discovered goal survives departure and reopening without displacing the main goal", async () => {
   const a = client();
   const start = await a.start(cave);
-  assert.equal(start.scene.quest, undefined);
-  assert.equal((await a.move("side quest")).scene.quest, undefined);
+  assert.equal(start.scene.optionalObjectives, undefined);
   for (const step of roost) await a.move(...step);
-  const pool = await a.move("south", action("move", "south"));
-  assert.match(pool.transcript.at(-1).reply, /side quest · active/i);
-  assert.equal(pool.scene.quest.status, "active");
-  assert.equal((await a.move("abandon side quest?", async () => "Do you want to leave the quest?")).scene.quest.status, "active");
+  const arrival = a.order("south", action("move", "south"));
+  const pool = await a.send(arrival);
+  assert.deepEqual(await a.send(arrival), pool);
+  const goal = { text: "Bring the silver cricket back to the survey hut.", completed: false };
+  assert.match(pool.transcript.at(-1).reply, /new optional objective/i);
+  assert.deepEqual(pool.scene.optionalObjectives, [goal]);
   assert.equal(pool.scene.objective, start.scene.objective);
-  for (const [command, expected] of [
-    ["back to main quest", "paused"],
-    ["abandon side quest", "abandoned"],
-    ["resume side quest", "active"],
-  ]) {
-    const current = await a.move(command);
-    assert.deepEqual(current.scene, { ...pool.scene, quest: { ...pool.scene.quest, status: expected } });
-    assert.deepEqual(await a.start(cave), current);
-    for (const control of ["journal", "goals"])
-      assert.ok((await a.move(control)).transcript.at(-1).reply.includes(expected));
+  assert.equal((await a.control("undo")).scene.optionalObjectives, undefined);
+  await a.move("south", action("move", "south"));
+  const left = await a.move("north");
+  assert.deepEqual(left.scene.optionalObjectives, [goal]);
+  assert.doesNotMatch(left.transcript.at(-1).reply, /new optional objective/i);
+  assert.match(left.transcript.at(-1).reply, /rustle/i);
+  assert.deepEqual(await a.start(cave), left);
+  for (const command of ["journal", "goals"]) {
+    const view = await a.move(command);
+    assert.deepEqual(view.scene, left.scene);
+    assert.ok(view.transcript.at(-1).reply.includes(goal.text));
   }
-  const paused = await a.move("north");
-  assert.equal(paused.scene.quest.status, "paused");
-  assert.match(paused.transcript.at(-1).reply, /rustle/i);
-  assert.equal((await a.control("undo")).scene.quest.status, "active");
 });
 
 test("score counts delivered treasures once, including after undo, retries and ending restore", async () => {
@@ -1066,7 +1064,7 @@ test("score counts delivered treasures once, including after undo, retries and e
     const won = await a.send(last);
     assert.equal(won.scene.won, true, route);
     assert.equal(won.scene.score, route === "treasures" ? 15 : 10);
-    assert.equal(won.scene.quest?.status, route === "treasures" ? "completed" : undefined);
+    assert.equal(won.scene.optionalObjectives?.[0].completed, route === "treasures" ? true : undefined);
     assert.match(won.transcript.at(-1).reply, route === "treasures" ? /chirp/i : /surveyor/i);
     assert.deepEqual(await a.send(last), won);
     assert.deepEqual((await a.control("restore")).scene, before.scene);

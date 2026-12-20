@@ -129,7 +129,7 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   assert.equal(before.briefing.storyActions[0].meaning, open.actionDescription);
   assert.deepEqual(after.observations, [open.onSuccess]);
   assert.deepEqual(after.briefing.exits, [south.label]);
-  for (const [key, value] of Object.entries(world)) assert.equal(example[key], value);
+  for (const [key, value] of Object.entries(world)) assert.deepEqual(example[key], value);
   assert.deepEqual(
     example.objects.find((o) => o.id === "gate"),
     gate,
@@ -138,7 +138,10 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   assert.deepEqual(example.interactions[0], open);
   assert.deepEqual(example.locations[0].routes[0], south);
   assert.deepEqual(example.endings, garden.endings);
-  assert.ok(snippets("authoring/FORMAT.md").length >= 6);
+  const reference = snippets("authoring/FORMAT.md");
+  assert.ok(reference.length >= 6);
+  const cave = JSON.parse(readFileSync("adventures/catalog/the-hollow-that-answers/adventure.json", "utf8"));
+  assert.deepEqual(reference.find(entry => entry.objectives)?.objectives, cave.objectives);
 });
 
 test("both documented target lists come from the callable schema at that exact step", async () => {

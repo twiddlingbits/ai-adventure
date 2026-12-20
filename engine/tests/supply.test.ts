@@ -26,14 +26,14 @@ const reachScanner = { if: { notReachable: 'scanner' }, text: "You can't reach t
 const fullScanner = { if: { 'scanner.charge': { eq: 'max' as const } }, text: 'The UV scanner is already full.' };
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 14,
+  formatVersion: 15,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
   premise: 'Find a lost package in the sorting tunnels.',
   voice: 'Concise.',
   startingLocation: 'dock',
-  objectives: { start: 'Read the shipping code', when: [], won: 'Delivered' },
+  objectives: [{ id: 'parcel', text: 'Read the shipping code', won: 'Delivered' }],
   locations: ['dock', 'aisle', 'bay'].map((id, i, locations) => ({
     id,
     name: id,

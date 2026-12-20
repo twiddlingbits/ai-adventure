@@ -13,7 +13,9 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 14;
+  story.formatVersion = 15;
+  const { start, when, won } = story.objectives;
+  story.objectives = [{ id: "main", text: start, when, won }];
   updateConditions(story);
   const hive = story.objects.find(o => o.id === "hive");
   hive.properties = { ...hive.properties, knockCount: { initial: 0, threshold: story.counters[0].limit } };

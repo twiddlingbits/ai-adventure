@@ -150,11 +150,14 @@ One JSON document contains the starting world and the rules. Each run has its ow
 {
   "premise": "A kite has landed on the dunes. Get it back to the garden before the wind picks up.",
   "voice": "Warm and brisk. Let the wind do most of the talking.",
-  "startingLocation": "dunes"
+  "startingLocation": "dunes",
+  "objectives": [
+    {"id":"main","text":"Bring the kite to the garden","won":"Kite returned"}
+  ]
 }
 ```
 
-The wind creates urgency in the writing. It doesn't start a countdown. If time should actually run out, choose a supported resource rule and test it. The objective in the interface is also separate from the rule that decides victory.
+The wind creates urgency in the writing. It doesn't start a countdown. If time should actually run out, choose a supported resource rule and test it. The [main objective](FORMAT.md#objectives) tells the player what to do. An ending checks that the player is in the garden with the kite.
 
 ### 2. Put each fact in one place
 

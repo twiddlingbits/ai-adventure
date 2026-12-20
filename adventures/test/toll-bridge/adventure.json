@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -8,20 +8,23 @@
   "premise": "Get to the river fair before the last pie is judged. The bridge collects tolls in kind.",
   "voice": "Tell a brisk riverside tall tale. Treat the absurd rules of the local toll collectors with perfect respect.",
   "startingLocation": "approach",
-  "objectives": {
-    "start": "Get past the first toll collector",
-    "when": [
-      {
-        "if": {"lost": "boulder"},
-        "text": "Cross to the fair"
-      },
-      {
-        "if": {"inside": "dog", "item": "meat"},
-        "text": "Get across the bridge"
-      }
-    ],
-    "won": "In time for pie"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Get past the first toll collector",
+      "when": [
+        {
+          "if": {"lost": "boulder"},
+          "text": "Cross to the fair"
+        },
+        {
+          "if": {"inside": "dog", "item": "meat"},
+          "text": "Get across the bridge"
+        }
+      ],
+      "won": "In time for pie"
+    }
+  ],
   "endings": [
     {
       "outcome": "win",

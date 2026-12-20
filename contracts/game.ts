@@ -54,11 +54,7 @@ export interface GameView {
     won: boolean;
     lost?: boolean;
     score?: number;
-    quest?: {
-      title: string;
-      status: "active" | "paused" | "abandoned" | "completed" | "unfinished";
-      objective: string;
-    };
+    optionalObjectives?: { text: string; completed: boolean }[];
   };
   transcript: { input: string; reply: string }[];
   mode: "local" | "live";

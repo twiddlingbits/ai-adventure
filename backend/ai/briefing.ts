@@ -29,7 +29,7 @@ function present(b: Briefing) {
     carrying: inventory.join(", ") || "nothing",
     exits,
     objective,
-    ...(b.scene.quest && { sideQuest: b.scene.quest }),
+    ...(b.scene.optionalObjectives && { optionalObjectives: b.scene.optionalObjectives }),
     knownClues: b.knownClues,
   };
 }

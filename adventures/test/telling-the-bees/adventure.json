@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -9,39 +9,42 @@
   "premise": "Old Tam Wray died in the night. Around here, when a beekeeper dies, someone must tell the bees or they’ll leave. Nobody told Tam’s. By morning his hive stood empty. Bring them home and break the news.",
   "voice": "A neighbour telling it over the garden wall: plain, dry, fond of the bees and unsentimental about death. Short sentences. Treat the old customs as ordinary good manners, never as magic. Let a silence do some of the work.",
   "startingLocation": "kitchen",
-  "objectives": {
-    "start": "Find Tam's bees and bring them home",
-    "when": [
-      {
-        "if": [
-          {
-            "stored": "house"
-          },
-          {
-            "hive.knockCount": {"gte": "threshold"}
-          }
-        ],
-        "text": "Tell the bees that Tam has died"
-      },
-      {
-        "if": {"stored": "house"},
-        "text": "Get the bees’ attention, then tell them about Tam"
-      },
-      {
-        "if": {"stored": "house-box"},
-        "text": "Get the bees’ attention, then tell them about Tam"
-      },
-      {
-        "if": {"carrying": "swarm"},
-        "text": "Carry the swarm home"
-      },
-      {
-        "if": {"known": "hive"},
-        "text": "Bring the swarm back from the orchard"
-      }
-    ],
-    "won": "Tam’s bees are home to stay"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Find Tam's bees and bring them home",
+      "when": [
+        {
+          "if": [
+            {
+              "stored": "house"
+            },
+            {
+              "hive.knockCount": {"gte": "threshold"}
+            }
+          ],
+          "text": "Tell the bees that Tam has died"
+        },
+        {
+          "if": {"stored": "house"},
+          "text": "Get the bees’ attention, then tell them about Tam"
+        },
+        {
+          "if": {"stored": "house-box"},
+          "text": "Get the bees’ attention, then tell them about Tam"
+        },
+        {
+          "if": {"carrying": "swarm"},
+          "text": "Carry the swarm home"
+        },
+        {
+          "if": {"known": "hive"},
+          "text": "Bring the swarm back from the orchard"
+        }
+      ],
+      "won": "Tam’s bees are home to stay"
+    }
+  ],
   "endings": [
     {
       "outcome": "win",

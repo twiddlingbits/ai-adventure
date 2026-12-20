@@ -18,10 +18,10 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
       id: 'down', label: 'Down to the ledge', aliases: ['down'], to: 'ledge',
     });
   }
-  if (variant === 'alternate') a.objectives.when.unshift({
-    if: [{ lost: 'token' }], text: 'Walk home along the footpath from the platform',
-  });
   if (variant === 'alternate') {
+    const main = a.objectives[0];
+    if (main.optional) throw new Error('Missing main objective');
+    main.when!.unshift({ if: [{ lost: 'token' }], text: 'Walk home along the footpath from the platform' });
     a.interactions.push({
       verb: 'walk', targetId: 'ravine', aliases: ['walk home'], actionDescription: 'Walk home.', choiceText: 'walk home',
     });

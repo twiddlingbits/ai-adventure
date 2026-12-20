@@ -129,7 +129,7 @@ for (const text of routes[route]) {
     // Compare physical outcomes with a separate recorded path by turn number.
     // Model wording and conversational focus can legitimately vary.
     reference = (await replay(story, [cavePaths[route][n - 1]], reference)).state;
-    for (const key of ["location", "properties", "positions", "encounter", "quest", "won", "lost", "clues"])
+    for (const key of ["location", "properties", "positions", "encounter", "revealedObjectives", "won", "lost", "clues"])
       assert.deepEqual(state[key], reference[key], text + " · " + key);
     const echo = route === "echo";
     const clueTurn = route === "notebook" ? 3 : 4;

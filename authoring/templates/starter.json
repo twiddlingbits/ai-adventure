@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "id": "kite-line",
   "contentVersion": 1,
   "title": "The Kite Line",
@@ -8,11 +8,13 @@
   "premise": "A kite has landed on the dunes. Get it back to the garden before the wind picks up.",
   "voice": "Warm and brisk. Let the wind do most of the talking.",
   "startingLocation": "dunes",
-  "objectives": {
-    "start": "Bring the kite to the garden",
-    "when": [],
-    "won": "Kite returned"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Bring the kite to the garden",
+      "won": "Kite returned"
+    }
+  ],
   "endings": [
     {
       "outcome": "win",

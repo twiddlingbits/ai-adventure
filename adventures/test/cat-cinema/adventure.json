@@ -1,5 +1,5 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -8,16 +8,19 @@
   "premise": "Every cat in town has bought a ticket. Get tonight's film rolling.",
   "voice": "Treat the cats as discerning film critics. Keep your observations short and perfectly serious.",
   "startingLocation": "stalls",
-  "objectives": {
-    "start": "Start the film in the projection booth",
-    "when": [
-      {
-        "if": {"keypad.unlocked": true},
-        "text": "Start the projector"
-      }
-    ],
-    "won": "Show underway"
-  },
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Start the film in the projection booth",
+      "when": [
+        {
+          "if": {"keypad.unlocked": true},
+          "text": "Start the projector"
+        }
+      ],
+      "won": "Show underway"
+    }
+  ],
   "endings": [
     {
       "outcome": "win",

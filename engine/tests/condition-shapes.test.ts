@@ -19,7 +19,9 @@ async function playthrough(wrap: (condition: Condition) => Conditions) {
   dunes.routes[0].blockers = [{ if: wrap({ notCarrying: 'kite' }), text: 'Bring the kite first.' }];
   story.endings = [{ outcome: 'win', if: wrap({ at: 'garden' }), text: 'You bring the kite home.' }];
   story.interactions[0].blockers![0].if = wrap(open);
-  story.objectives.when = [{ if: wrap(open), text: 'Remember to take the kite.' }];
+  const main = story.objectives[0];
+  assert.ok(!main.optional);
+  main.when = [{ if: wrap(open), text: 'Remember to take the kite.' }];
   story.hints = [{
     id: 'kite', topic: 'kite', if: wrap(open),
     nudge: 'Look at the kite.', clue: 'Its ribbon is caught.', solution: 'Inspect the gate, then take the kite.',

@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the recorded calls offline against format 12 to verify the results below. The adventure excerpts use format 14. The displayed tool schema, calls and briefings show the revised parameter shapes, adapted from the recording rather than a new model run. The examples and linked historical recording normalize interaction and briefing names to `verb` and `targetId`, including the original tool parameter `target`. This is not a new live playtest. The recording retains the older bell observations so you can compare them with the current results.
+We replayed the recorded calls offline against format 12 to verify the results below. The adventure excerpts use format 15. The displayed tool schema, calls and briefings show the revised parameter shapes, adapted from the recording rather than a new model run. The examples and linked historical recording normalize interaction and briefing names to `verb` and `targetId`, including the original tool parameter `target`. This is not a new live playtest. The recording retains the older bell observations so you can compare them with the current results.
 
 ## How to read the walkthrough
 
@@ -456,7 +456,7 @@ A paid ring increments the bell’s `ringCount` property. Before payment the `fa
 
 **Briefing**
 
-The box has accepted the fare. In format 14, `insert` consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
+The box has accepted the fare. The `insert` action consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
 
 ```json
 {
@@ -532,12 +532,20 @@ Neither threshold test matches, so the engine selects the fallback. It reports o
 
 **Player** · Ring it again
 
-The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The second branch describes further rings. Use a blocker if a different adventure should stop repeats.
+The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The second branch describes further rings. Use a blocker if a different adventure should stop repeats. The [main objective](FORMAT.md#objectives) checks the same count. “Board the tram” stays visible until the player boards.
 
 **Adventure file**
 
 ```json
 {
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Call and board the last tram",
+      "when": [{"if":{"bell.ringCount":{"gte":"threshold"}},"text":"Board the tram"}],
+      "won": "Journey complete"
+    }
+  ],
   "objects": [
     {
       "id": "bell",

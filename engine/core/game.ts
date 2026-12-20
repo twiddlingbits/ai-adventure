@@ -20,7 +20,6 @@ import {
 } from '../format/adventure.ts';
 import type { Action, Briefing, Discovery, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
 import { returnRoute } from './shortcuts.ts';
-import { questView, trackQuest, type QuestFocus } from './quest.ts';
 import { isParameterTest, parametersFor } from '../format/parameters.ts';
 import { assignment, matchesInput, publicParameters, resolveInputs, type ActionInputs } from './inputs.ts';
 
@@ -37,7 +36,7 @@ export interface GameState {
   won: boolean;
   lost?: boolean;
   lossText?: string;
-  quest?: QuestFocus;
+  revealedObjectives?: string[];
   score?: number;
   encounter?: { place: string; stage: 'quiet' | 'listening' | 'alert'; from?: string; covered?: boolean };
   clues: string[];
@@ -87,6 +86,7 @@ export function initialState(a: Adventure): GameState {
     pending: [],
     advice: [],
   };
+  rememberObjectives(a, state);
   return rememberExits(a, state);
 }
 
@@ -254,6 +254,26 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
 
 function details(a: Adventure, s: GameState, entries: Detail[] = []) {
   return entries.filter((d) => !d.if || holds(a, s, d.if)).map((d) => d.text);
+}
+
+// Called only on a fresh state. Never append to a list held by an earlier save.
+function rememberObjectives(a: Adventure, s: GameState) {
+  for (const goal of a.objectives) {
+    if (goal.optional && goal.revealIf && !s.revealedObjectives?.includes(goal.id) && holds(a, s, goal.revealIf))
+      s.revealedObjectives = [...(s.revealedObjectives ?? []), goal.id];
+  }
+}
+
+function objectives(a: Adventure, s: GameState) {
+  const main = a.objectives.find(goal => goal.optional === undefined)!;
+  const objective = s.won ? main.won ?? 'Adventure complete'
+    : main.when?.find(entry => holds(a, s, entry.if))?.text ?? main.text;
+  const optionalObjectives = a.objectives.flatMap(goal => {
+    if (!goal.optional || (goal.revealIf && !s.revealedObjectives?.includes(goal.id)) ||
+        (goal.visibleIf && !holds(a, s, goal.visibleIf))) return [];
+    return [{ text: goal.text, completed: holds(a, s, goal.completedIf) }];
+  });
+  return { objective, ...(optionalObjectives.length && { optionalObjectives }) };
 }
 
 function gauge(o: AdventureObject, s: GameState) {
@@ -424,10 +444,9 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
               : route.label,
         ),
     inventory,
-    objective: s.won ? a.objectives.won : (details(a, s, a.objectives.when)[0] ?? a.objectives.start),
+    ...objectives(a, s),
     won: s.won,
     ...(s.lost && { lost: true }),
-    ...(s.quest && { quest: questView(a, s) }),
     ...(s.score !== undefined && { score: s.score }),
   };
   return { scene, observations };
@@ -439,7 +458,7 @@ function posture(a: Adventure, s: GameState) {
 }
 
 // Lift and transfer share all pickup checks. A direct transfer must never
-// silently spend an extra turn, disturb an encounter or advance a side quest.
+// silently spend an extra turn or disturb an encounter.
 function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
   const p = s.positions[object.id];
   if (!reachable(a, s, object.id)) {
@@ -455,9 +474,8 @@ function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
   if (p.kind === 'held') return `You already have the ${object.name.toLowerCase()}.`;
 }
 
-function needsSeparateTake(a: Adventure, s: GameState, item: string) {
+function needsSeparateTake(a: Adventure, s: GameState) {
   return (
-    a.quest?.item === item ||
     s.encounter?.place === s.location ||
     a.objects.some(o => o.onStep?.some(rule => stepApplies(a, s, s, o.id, rule)))
   );
@@ -517,7 +535,7 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem 
     const position = s.positions[item];
     if (!effect.landing && position.kind === 'inside' && position.container === action.targetId)
       return { reason: 'It is already inside.' };
-    if (needsSeparateTake(a, s, item)) return { reason: 'Pick it up separately first.' };
+    if (needsSeparateTake(a, s)) return { reason: 'Pick it up separately first.' };
     const reason = pickupObstacle(
       a,
       s,
@@ -606,7 +624,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
           effect?.type === 'store' &&
           effect.source &&
           reachable(a, s, acceptedItems(effect)[0]) &&
-          !needsSeparateTake(a, s, acceptedItems(effect)[0]) && { source: effect.source }),
+          !needsSeparateTake(a, s) && { source: effect.source }),
         label: local ? choiceText : verb,
         meaning: local ? actionDescription : 'No target here.',
         targetId: local ? targetId : undefined,
@@ -732,7 +750,6 @@ export function resolve(
     } = {},
   ): Resolution {
     const state = changes ? { ...s, ...changes } : s;
-    trackQuest(a, previous, state);
     const { fallback, attempted, captured, warnings: encounter = [], ...metadata } = extra;
     const warnings: string[] = [];
     const notices: string[] = [];
@@ -778,6 +795,7 @@ export function resolve(
       state.won = true;
       if (ending.points !== undefined) state.score = ending.points;
     }
+    rememberObjectives(a, state);
     // Losing a light source and losing visibility are different events.
     const place = a.locations.find((r) => r.id === state.location)!;
     if (

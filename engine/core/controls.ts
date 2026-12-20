@@ -1,6 +1,5 @@
 import { isParameterTest } from '../format/parameters.ts';
 import { conditionList, type Adventure, type Hint } from '../format/adventure.ts';
-import { chooseQuest, questNote } from './quest.ts';
 import { discoveries, holds, scene, type GameState, type Resolution } from './game.ts';
 
 function available(a: Adventure, s: GameState) {
@@ -53,7 +52,7 @@ function journal(a: Adventure, s: GameState) {
     const h = a.hints!.find((hint) => hint.id === id)!;
     return `${h.topic} (${level}) · ${h[level]}`;
   });
-  if (!clues.length && !advice.length) return s.quest ? '' : 'Your journal is empty. Examine things or ask for a HINT.';
+  if (!clues.length && !advice.length) return '';
   return [clues.length && ['Discoveries', ...clues].join('\n'), advice.length && ['Hints', ...advice].join('\n')]
     .filter(Boolean)
     .join('\n\n');
@@ -78,19 +77,22 @@ export function control(a: Adventure, state: GameState, command: string) {
           : 'Type HINT SOLUTION to reveal the answer.'
         : 'No solution is on offer. Type HINT to ask for help.',
     };
-  const focus = chooseQuest(a, state, raw);
-  if (focus) return focus;
-  const note = questNote(a, state);
+
   switch (words) {
     case 'help':
       return {
         state,
-        reply: `${a.title} · Classic mode follows the adventure’s rules. Try LOOK or give several actions in order. Longer requests may stop partway. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS shows your objective. HINT offers help in stages. JOURNAL recalls discoveries and hints. SAVE names a checkpoint. RESTORE lists saved turns. UNDO steps back one command at a time. RESTART offers a new run. QUIT returns home.`,
+        reply: `${a.title} · Classic mode follows the adventure’s rules. Try LOOK or give several actions in order. Longer requests may stop partway. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS lists your main and optional objectives. HINT offers help in stages. JOURNAL recalls discoveries, hints and optional objectives. SAVE names a checkpoint. RESTORE lists saved turns. UNDO steps back one command at a time. RESTART offers a new run. QUIT returns home.`,
       };
     case 'journal':
-      return { state, reply: [note, journal(a, state)].filter(Boolean).join('\n\n') };
-    case 'goals':
-      return { state, reply: [scene(a, state).objective, note].filter(Boolean).join('\n') };
+    case 'goals': {
+      const { objective, optionalObjectives } = scene(a, state);
+      const notes = optionalObjectives?.map(goal =>
+        (goal.completed ? 'Optional · complete: ' : 'Optional: ') + goal.text).join('\n');
+      if (words === 'goals') return { state, reply: [objective, notes].filter(Boolean).join('\n') };
+      const reply = [notes, journal(a, state)].filter(Boolean).join('\n\n');
+      return { state, reply: reply || 'Your journal is empty. Examine things or ask for a HINT.' };
+    }
     case 'exits':
       return { state, reply: scene(a, state).exits.join(' · ') || 'No exits are visible. Try looking around.' };
     case 'i':

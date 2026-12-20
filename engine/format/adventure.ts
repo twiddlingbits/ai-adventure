@@ -199,8 +199,13 @@ export interface Ending {
   points?: number;
 }
 
+export type Objective = { id: string; text: string } & (
+  | { optional?: never; when?: { if: Conditions; text: string }[]; won?: string }
+  | { optional: true; visibleIf?: Conditions; revealIf?: Conditions; completedIf: Conditions }
+);
+
 export interface Adventure {
-  formatVersion: 14;
+  formatVersion: 15;
   id: string;
   contentVersion: number;
   title: string;
@@ -216,7 +221,6 @@ export interface Adventure {
   objects: AdventureObject[];
   interactions: Interaction[];
   endings?: Ending[];
-  quest?: { title: string; location: string; item: string; objective: string };
   encounter?: {
     home: string;
     distraction: string;
@@ -229,7 +233,7 @@ export interface Adventure {
     return: Warning;
   };
   hints?: Hint[];
-  objectives: { start: string; when: Detail[]; won: string };
+  objectives: Objective[];
 }
 
 // Object discoveries use the object ID. A colon cannot occur in either kind of ID.
@@ -433,11 +437,11 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 14, 'formatVersion', 'expected format 14 with action parameters');
+  check(a.formatVersion === 15, 'formatVersion', 'expected format 15 with an objectives list');
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation locations objects interactions endings objectives hints encounter quest',
+    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation locations objects interactions endings objectives hints encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -744,10 +748,35 @@ export function validateAdventure(a: Adventure): void {
       for (const key of ['nudge', 'clue', 'solution'] as const) text(hint[key], path + '.' + key);
     }
   }
-  fields(a.objectives, 'objectives', 'start when won');
-  text(a.objectives.start, 'objectives.start');
-  text(a.objectives.won, 'objectives.won');
-  details(a.objectives.when, 'objectives.when');
+  function objectiveTest(value: Conditions, path: string) {
+    check(conditions(value, path).length, path, 'expected at least one condition');
+  }
+  index(a.objectives, 'objectives', 'id');
+  check(a.objectives.length <= 9, 'objectives', 'expected one main objective and up to eight optional ones');
+  let main = 0;
+  a.objectives.forEach((goal, i) => {
+    const path = 'objectives[' + i + ']';
+    if (goal.optional === true) {
+      fields(goal, path, 'id text optional visibleIf revealIf completedIf');
+      text(goal.text, path + '.text', 200);
+      check(goal.visibleIf === undefined || goal.revealIf === undefined, path, 'choose either visibleIf or revealIf');
+      if (goal.visibleIf !== undefined) objectiveTest(goal.visibleIf, path + '.visibleIf');
+      if (goal.revealIf !== undefined) objectiveTest(goal.revealIf, path + '.revealIf');
+      objectiveTest(goal.completedIf, path + '.completedIf');
+    } else {
+      main++;
+      fields(goal, path, 'id text when won');
+      text(goal.text, path + '.text');
+      if (goal.won !== undefined) text(goal.won, path + '.won');
+      if (goal.when !== undefined) list(goal.when, path + '.when').forEach((branch, j) => {
+        const here = path + '.when[' + j + ']';
+        fields(branch, here, 'if text');
+        objectiveTest(branch.if, here + '.if');
+        text(branch.text, here + '.text');
+      });
+    }
+  });
+  check(main === 1, 'objectives', 'expected exactly one main objective without optional');
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
     fields(location, path, 'id name description dark details exitDescription afterWin routes guidance');
@@ -1135,16 +1164,6 @@ export function validateAdventure(a: Adventure): void {
       'encounter.returnsOn',
       'expected a physical interaction on a fixed object outside the encounter home',
     );
-  }
-  if (a.quest !== undefined) {
-    const q = a.quest;
-    fields(q, 'quest', 'title location item objective');
-    for (const key of ['title', 'objective'] as const) text(q[key], 'quest.' + key);
-    check(locations.has(q.location) && q.location !== a.startingLocation, 'quest.location', 'expected a location beyond the start');
-    const item = portableItem(q.item, 'quest.item');
-    const parent = item.inside ? objects.get(item.inside) : undefined;
-    check((item.startingLocation ?? parent?.startingLocation) === q.location, 'quest.item', 'expected a portable item in the side location');
-    check(parent?.container?.access !== 'never', 'quest.item', 'the prize must be retrievable from its container');
   }
   // Report malformed effect declarations before checking rules that reference them.
   for (const { clue, path } of clueChecks) {

@@ -29,7 +29,9 @@ export function twoFoods() {
   location.details![0].if = [unpaid];
   location.details![1].if = [paid];
   location.routes[0].visibleIf = [paid];
-  a.objectives.when[1].if = [paid];
+  const main = a.objectives[0];
+  if (main.optional) throw new Error('Missing main objective');
+  main.when![1].if = [paid];
   return a;
 }
 

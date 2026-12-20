@@ -13,11 +13,7 @@ export interface Scene {
   won: boolean;
   lost?: boolean;
   score?: number;
-  quest?: {
-    title: string;
-    status: 'active' | 'paused' | 'abandoned' | 'completed' | 'unfinished';
-    objective: string;
-  };
+  optionalObjectives?: { text: string; completed: boolean }[];
 }
 
 export interface Action {
