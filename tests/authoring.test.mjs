@@ -3,7 +3,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { initialState, play } from "../engine/index.ts";
+import { holds } from "../engine/core/game.ts";
 import { callable } from "../backend/ai/callable.ts";
+import { replay } from "../scripts/replay.mjs";
 
 const snippets = (file) =>
   Array.from(readFileSync(file, "utf8").matchAll(/```json\r?\n([\s\S]+?)```/g), (match) =>
@@ -23,6 +25,54 @@ test("the three guide routes win, leave a way back and recover", () => {
   assert.match(draft("win"), /"won": true/);
   assert.match(draft("visit"), /"won": false/);
   assert.match(draft("return"), /"won": true/);
+});
+
+test("the reference compound case and both visits check arrival without the kite", async () => {
+  const story = JSON.parse(readFileSync(starter, "utf8"));
+  const compound = snippets("authoring/FORMAT.md").find(clip => clip.turns);
+  const visit = name => JSON.parse(readFileSync("authoring/templates/" + name + ".case.json", "utf8"));
+  const wrong = structuredClone(story);
+  wrong.locations[0].routes[0].to = "dunes";
+  for (const sample of [compound, visit("visit"), visit("return")]) {
+    await replay(story, sample);
+    await assert.rejects(replay(wrong, sample), /expect.state.location.*garden.*dunes/);
+  }
+});
+
+test("the guide's donation condition reads current possession of either accepted item", () => {
+  const story = JSON.parse(readFileSync(starter, "utf8"));
+  const examples = snippets("authoring/FORMAT.md");
+  const donate = examples.find(clip => clip.id === "donate");
+  const guard = examples.find(clip => clip.requires?.[0]?.if?.stored === "donate");
+  for (const id of ["scroll", "book", "librarian"]) {
+    story.objects.push({ id, name: id, startingLocation: "dunes", aliases: [],
+      portable: id !== "librarian", examination: "In the library." });
+  }
+  story.interactions.push(donate);
+  Object.assign(story.locations[0].routes[0], guard);
+  const state = initialState(story);
+  const admits = () => holds(story, state, guard.requires[0].if);
+  const gift = { kind: "inside", container: "librarian" };
+  state.positions.kite = gift;
+  assert.equal(admits(), false);
+  state.positions.scroll = gift;
+  assert.equal(admits(), true);
+  state.positions.book = gift;
+  state.positions.scroll = { kind: "held" };
+  assert.equal(admits(), true);
+  state.positions.book = { kind: "held" };
+  assert.equal(admits(), false);
+});
+
+test("the bee cases detect a successful action that left the gate shut", async () => {
+  const folder = "adventures/test/telling-the-bees/";
+  const read = name => JSON.parse(readFileSync(folder + name + ".json", "utf8"));
+  const story = read("adventure");
+  story.interactions.find(i => i.id === "unbolt").effect =
+    structuredClone(story.interactions.find(i => i.id === "knock").effect);
+  for (const name of ["smoke", "balm", "wrongHive"]) {
+    await assert.rejects(replay(story, read(name + ".case")), /expect.state.switches.gate.*true.*false/);
+  }
 });
 
 test("guide examples parse as JSON and starter excerpts reflect the actual file", () => {

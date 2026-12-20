@@ -163,7 +163,7 @@ The backend sends Terra the original request again, this time with Terra’s too
 | Engine’s result | — | Pickup succeeded |
 | Updated briefing inside the result | — | Player carries the brass token |
 
-The two briefings answer different questions. Where did the player find the token? Only the original briefing mentions the bench. Where is the token now? The updated briefing lists it in the player’s inventory. Terra uses the latest facts for the current state. It can mention the bench if that detail helps tell the story.
+The original `currentLocationFacts` places the token under the bench. The updated briefing still lists the bench, but the token now appears in the player’s inventory. Terra can recall where the player found it while using the latest facts to say where it is now.
 
 **What the player saw**
 
@@ -457,7 +457,7 @@ A paid ring advances the `calls` counter. The rule below describes what happens 
 
 **Briefing**
 
-The box has accepted the fare. The condition `stored: "insert"` checks whether a fare accepted by the insert action is still in its box. The tram is still across the gorge.
+The box has accepted the fare. Terra called `insert`. The engine ran its `store` effect. Now the bell’s [condition `{"stored":"insert"}`](FORMAT.md#how-a-later-rule-checks-a-transfer) asks whether an accepted fare is still in that box. The tram is still across the gorge.
 
 ```json
 {
@@ -509,7 +509,7 @@ Terra requests a single ring of the bell.
 
 **Result**
 
-The engine reports the sound and the stationary tram. It remembers the ring privately, so the visible changes list is empty.
+The engine reports the sound and the stationary tram. The visible scene is unchanged, so `facts.changed` is empty. The refreshed `storyActions` entry for `ring` shows `observedCount: 1`. The number of rings required to summon the tram stays private unless a clue reveals it.
 
 ```json
 {
@@ -720,4 +720,4 @@ The engine confirms that the journey is complete. The final change to `won` ends
 
 > You step aboard. The doors fold shut, and the last tram carries you over the ravine toward home. Journey complete.
 
-Next, [follow the tool loop](ENGINE.md#when-the-first-action-reveals-the-next) when one command changes what the player can do next. The [format reference](FORMAT.md) describes each field.
+Next, [see how a move works](ENGINE.md) or [follow an order that opens a new route](ENGINE.md#when-the-first-action-reveals-the-next). The [format reference](FORMAT.md) describes each field.

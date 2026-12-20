@@ -56,7 +56,10 @@
         }
       ],
       "expect": {
+        "actions": [],
+        "stop": null,
         "state": {
+          "location": "garden",
           "won": true
         }
       }

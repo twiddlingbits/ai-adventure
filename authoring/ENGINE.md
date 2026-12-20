@@ -28,6 +28,20 @@ The engine gives the Game Master a set of actions to choose from. The backend co
 
 Three tools cover live play. `inspect` reads public facts. `attempt_action` tries one checked action, including an examination that can uncover a clue. `game_control` handles hints, clarification or cancellation. The Game Master can also answer a question directly without a tool call.
 
+### What did the player ask for?
+
+The Game Master interprets intent before choosing a tool. “Could I open the gate?” asks about a possibility. “Open it” authorizes an attempt. “Drink the potion” can include picking up the one visible bottle first. “Open the gate” gives no permission to fetch a missing key. Each step still needs its own ruling. A failed pickup stops the order.
+
+Consider three ways a player might search.
+
+| Player’s words | What the Game Master should try |
+| --- | --- |
+| “Search” | Unless the adventure supplies a specific search action, use `look`. Describe a quick sweep and what stands out in plain sight. Leave hidden details for closer inspection. |
+| “Search the desk” | Use `examine` on the desk. The engine can reveal a discovery and record it in the journal. |
+| “Look in the hives” | Examine each matching hive. For “look in the hive” with two equally plausible hives, ask which one. |
+
+These are instructions to the live model. Test the actual words in live play as well as recording the calls you expect in a case.
+
 ### Which arguments to supply
 
 A call to `attempt_action` has one `verb`. For example, `{"verb":"take","target":"kite"}` uses an object ID from the current briefing. The eight built-in verbs are always in the vocabulary. Whether they can succeed depends on the current scene.
@@ -91,7 +105,7 @@ The engine validates the request, checks that the gate is in reach and applies t
 | Gate shut | `succeeded`. Set the gate switch to `true`. | Go south or stay to pick up the kite. |
 | Gate already open | `blocked`. Leave the switch alone. | The south exit remains open. |
 
-The gate, its description and the exit all read the same switch. Neither attempt moves the kite. An unsupported request cannot grant a shortcut. If interpretation fails altogether, the move makes no change.
+The gate, its description and the exit all read the same switch. Neither attempt moves the kite. An unsupported request cannot grant a shortcut. If interpretation fails before the first ruling, the move makes no change. A later failure can leave earlier steps complete.
 
 ### 3. Describe and save the result
 
@@ -113,10 +127,16 @@ The opening briefing can include up to three recent exchanges. It drops the olde
 
 Within a compound move the model sees the opening scene and every confirmed call and public result in order. Only the latest result carries another complete briefing. For example, after opening a chest and taking a ruby, the model can still see that opening the lid revealed the ruby. The newest briefing places it in the player's bag. Copying the full contents of the chest after every step would repeat outdated information.
 
+### What happens if a call is wrong?
+
+A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies both `count` and `item`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
+
+A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. The Game Master describes the obstacle and stops the order.
+
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
-- **A request can contain several actions.** Live play has room for up to five tool calls before the final reply. At most two of those calls can be read-only lookups. A model retry also uses a slot. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
+- **A request can contain several actions.** The live tool loop has 25 seconds and up to six model requests, reserving the last for narration. That leaves at most five tool calls, including up to two read-only lookups. Retries and argument corrections use the same request budget. The model gets up to two opportunities to correct arguments per turn when time and requests permit. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-battery-life-and-other-limited-supplies).
 - **Offline testing** supplies recorded calls and replies. The engine refreshes the available actions after each call. Use live play to judge how the Game Master interprets the order.
 
 ## How the file fits together
@@ -229,12 +249,15 @@ The engine checks the bolt, changes the switch and rebuilds the visible routes. 
 {
   "outcome":"succeeded",
   "observations":["The bolt slides back. The gate swings open to the south."],
-  "briefing":{"exits":["South to the garden"]},
+  "briefing":{
+    "exits":["South to the garden"],
+    "routes":[{"id":"south","label":"South to the garden"}]
+  },
   "remaining":{"actions":4,"reads":2}
 }
 ```
 
-Because the player also asked to go south, Terra can now request travel.
+The player sees the exit label. Terra uses the route ID `south` from the updated briefing to request the second step.
 
 ```json
 {"name":"attempt_action","arguments":{"verb":"move","target":"south"}}

@@ -24,7 +24,10 @@
     {
       "text": "south",
       "expect": {
+        "actions": [],
         "state": {
+          "location": "garden",
+          "positions": { "kite": { "kind": "initial" } },
           "won": false
         }
       }

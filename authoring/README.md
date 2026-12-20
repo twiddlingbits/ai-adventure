@@ -60,7 +60,7 @@ Ask “Who are you?” and “Can you hand me the treasure?” A named narrator 
 
 > Use the starter as a model. Write my adventure as one complete Classic JSON file in a new draft. Keep the starter intact. Check the format, run the winning path and try a blocked move, a repeat and a recovery. Show me the commands you ran, the replies and the final state. Identify anything you could only review on paper.
 
-A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like. Saving a draft does not list it on the website.
+A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like. Saving a draft does not list it on the website. For a local live playtest, ask your developer to add the draft explicitly to `localLiveStories` in `scripts/local-stories.mjs` and restart the local live server. Live play requires a configured model and incurs usage costs.
 
 ## Test the draft locally
 
@@ -118,9 +118,9 @@ node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json -
 node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json --case adventures/test/telling-the-bees/wrongHive.case.json
 ```
 
-Each path should win. In the smoke case, find the `unbolt gate` turn. Its `expect.outcome` checks that the gate opened immediately, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json).
+Each path should win. In the smoke case, find the `unbolt gate` turn. Its case checks both that the action succeeded and that `state.switches.gate` became `true`, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json).
 
-A case has `version: 1` and a `turns` list. Each ordinary turn has `text` and, when a model would be involved, `replies` in request order. In an optional `expect`, check `actions` in order, `outcome`, `stop` and the parts of `state` that matter. Use `visible` or `absent` for snippets of the reply. Use `offered` or `hidden` for target IDs on the first request. Expected technical failures need a `diagnostic` and a nonempty `state` check. The runner compares the recorded operation to your expectations. A case with no expectations can finish without winning.
+**Test the consequence.** An action can succeed without delivering what the player expected. Reaching the garden without the kite and never leaving the dunes both give `won: false`. The [visit case](templates/visit.case.json) also checks that the player is in the garden and the kite is still on the dunes. See [how to write a test case](FORMAT.md#how-to-write-a-test-case) for shortcuts, reply types and assertions.
 
 ### Let your assistant try the Game Master's role
 

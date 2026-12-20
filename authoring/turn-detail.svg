@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 810" width="100%" role="img" aria-labelledby="t d">
 <title id="t">Inside a callable turn</title><desc id="d">The player sends a command. The backend gives the Game Master a briefing. The Game Master can answer directly or call a tool. The engine returns the result and refreshed facts, and the Game Master can call again or reply. The backend saves the confirmed turn once.</desc>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#635738" d="M0 0L6 3L0 6Z"/></marker></defs>
-<style>text{font:19px system-ui,sans-serif;fill:#172d36}.label{font:bold 15px system-ui,sans-serif;letter-spacing:.5px}.mono{font:17px Consolas,monospace;fill:#f8f5e9}.arrow{stroke:#635738;stroke-width:2;fill:none;marker-end:url(#a)}</style>
 <rect width="670" height="810" rx="16" fill="#fcf8ee"/><g font-family="system-ui,sans-serif" font-size="19" fill="#172d36">
 <g transform="translate(20 15)"><rect width="560" height="78" rx="10" fill="#f5e7c8"/><text font-size="15" font-weight="700" x="18" y="27">PLAYER</text><text x="18" y="57">“Slide the bolt.”</text></g>
 <g transform="translate(20 117)"><rect width="560" height="88" rx="10" fill="#d9eee9"/><text font-size="15" font-weight="700" x="18" y="27">BACKEND → GAME MASTER</text><text x="18" y="57">Current scene, actions and recent conversation</text></g>
