@@ -66,4 +66,16 @@ In the independent bee draft this replaced two extra occupancy-specific status r
 
 - `npm run check`, `npm test` (343 passed) and `npm run docs:build` passed. Chrome checked the five generated guide pages at 1280 and 375 pixels and found no missing targets among 102 distinct URLs.
 - The independent guide review caught the zero-ring checkpoint, remote action wording, dark victory behavior and visibility guidance. The independent integration review exercised the format, references and linked details. The automated suite replays all built-in adventures.
-- The remaining gate before Adaptive is a fresh human playtest of The Night Ferry, The Hollow That Answers and Telling the Bees. Let players try without coaching. Observe what they think changed, what they try when stuck and whether the ending makes sense. Across bee runs check both solutions, a missed clue, wrong-hive recovery and partial knocks. The optional Gemini latency issue remains separate. No live Gemini trial ran here.
+- At initial closeout, human checks remained for The Night Ferry, The Hollow That Answers and Telling the Bees. The optional Gemini latency issue remains separate. No live Gemini trial ran here.
+
+## Classic dialogue follow-up
+
+A human completed The Night Ferry. The game handled the fare correctly, but the Game Master repeated questions addressed to the ferryman and reported silence. A synthetic exchange reproduced this. The shared instructions now ask the model to play a present speaker, follow the conversation and distinguish a question about a transfer from the transfer itself. An authored message still needs a ruling. No new tool or adventure field was needed. See `b139138`, `1a19e37` and `429c5b6`.
+
+An intermediate prompt attempted the bee ritual for a greeting and an unrelated message. Both attempts were refused, but neither should have been made. The revised prompt checks the message against the action’s meaning before using an alias. In the final seven-turn synthetic Ferry playthrough, the first five exchanges preserved state. The requested payment and crossing then succeeded in order. Departure won with the other snack still held.
+
+The final Terra run passed 45 live checks with 62 requests and no fallback. An independent reader found an in-character response in all 16 exchanges that called for one. Two replies conveyed interest indirectly and a greeting to the bees used a mock quotation to describe their silence. This is a small sample. Review voice separately from action and state assertions.
+
+To rerun the nine paired dialogue scenarios with a configured provider, use `npm run eval:tools -- cases tools "^classic-chat-" gpt-6.1-terra`. Read replies against the `proseReview` notes in `scripts/tool-cases.mjs`. The full offline suite passed 345 tests. Type checks and the five-page guide build passed.
+
+Fresh human checks remain for the cave and the revised bee ending. Let players try without coaching. Across bee runs observe both solutions, a missed clue, recovery from the wrong hive and partial knocks. Check how players understand the ending before Adaptive.
