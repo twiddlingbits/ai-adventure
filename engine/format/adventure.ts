@@ -7,7 +7,7 @@ interface Named {
 export type Beat = 'short' | 'long';
 export interface Route extends Named {
   requires?: Pick<Requirement, 'if' | 'otherwise'>[];
-  visibleIf?: Condition[];
+  visibleIf?: Conditions;
   to: string;
   label: string;
 }
@@ -29,6 +29,13 @@ export type Condition =
   | Record<`${string}.${string}`, boolean>
   | { [K in Predicate]: Record<K, string> }[Predicate];
 
+export type Conditions = Condition | Condition[];
+
+// Keep the draft intact so diagnostics and author reports can use its exact paths.
+export function conditionList(value: Conditions): Condition[] {
+  return Array.isArray(value) ? value : [value];
+}
+
 // Validation, evaluation and the author's reference report share this vocabulary.
 // A dotted key is a literal key in the private state map, never an expression.
 export function readCondition(c: Condition) {
@@ -46,7 +53,7 @@ export function readCondition(c: Condition) {
 }
 
 export interface Detail {
-  if?: Condition[];
+  if?: Conditions;
   text: string;
 }
 
@@ -62,7 +69,7 @@ export interface Location {
   name: string;
   description: string;
   dark?: string;
-  finish?: { if: Condition[]; ending: string; points?: number };
+  finish?: { if: Conditions; ending: string; points?: number };
   guidance?: string;
   details?: LocationDetail[];
   exitDescription?: string;
@@ -91,7 +98,7 @@ export interface AdventureObject extends Named {
     warnings: { at: number; text: string; interrupt?: boolean }[];
     empty: Warning;
   };
-  givesLightIf?: Condition[];
+  givesLightIf?: Conditions;
   inventoryDescription?: Detail[];
   take?: Pick<Requirement, 'if' | 'otherwise'>[];
   seat?: boolean;
@@ -105,7 +112,7 @@ export interface AdventureObject extends Named {
 }
 
 export interface Requirement {
-  if: Condition[];
+  if: Conditions;
   otherwise: string;
   failureEvent?: string;
 }
@@ -114,7 +121,7 @@ export interface Store {
   type: 'store';
   item: string | string[];
   source?: 'reachable';
-  landing?: { location: string } | { lost: true; defeat?: { if: Condition[]; text: string } };
+  landing?: { location: string } | { lost: true; defeat?: { if: Conditions; text: string } };
   missing: string;
   rejected: string;
   success: string;
@@ -165,7 +172,7 @@ export interface Hint {
   id: string;
   topic: string;
   location?: string;
-  if?: Condition[];
+  if?: Conditions;
   attempt?: string;
   nudge: string;
   clue: string;
@@ -193,7 +200,7 @@ export interface Adventure {
   encounter?: {
     home: string;
     distraction: string;
-    noisy: Condition[];
+    noisy: Conditions;
     returnsOn: string;
     arrival: Warning;
     alert: string;
@@ -450,16 +457,17 @@ export function validateAdventure(a: Adventure): void {
       case 'known': clueChecks.push({ clue: id, path: here }); break;
     }
   }
-  function conditions(entries: Condition[], path: string) {
-    list(entries, path).forEach((c, i) => condition(c, `${path}[${i}]`));
+  function conditions(entries: Conditions, path: string) {
+    const checks = conditionList(entries);
+    checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path));
+    return checks;
   }
   function requirements(entries: Requirement[], path: string, allowEvent = true) {
     list(entries, path).forEach((rule, i) => {
       const here = `${path}[${i}]`;
       fields(rule, here, allowEvent ? 'if otherwise failureEvent' : 'if otherwise');
       if (rule.failureEvent !== undefined) text(rule.failureEvent, here + '.failureEvent');
-      conditions(rule.if, here + '.if');
-      check(rule.if.length > 0, here + '.if', 'expected at least one condition');
+      check(conditions(rule.if, here + '.if').length > 0, here + '.if', 'expected at least one condition');
       text(rule.otherwise, here + '.otherwise');
     });
   }
@@ -485,9 +493,9 @@ export function validateAdventure(a: Adventure): void {
       'encounter.distraction',
       'expected a different location',
     );
-    conditions(e.noisy, 'encounter.noisy');
+    const noise = conditions(e.noisy, 'encounter.noisy');
     check(
-      e.noisy.some((c) => Object.hasOwn(c, 'carrying')),
+      noise.some((c) => Object.hasOwn(c, 'carrying')),
       'encounter.noisy',
       'expected a carried item',
     );
@@ -588,8 +596,8 @@ export function validateAdventure(a: Adventure): void {
       });
     }
     if (obj.givesLightIf !== undefined) {
-      conditions(obj.givesLightIf, path + '.givesLightIf');
-      check(!obj.givesLightIf.some((c) => readCondition(c).kind === 'near'),
+      const light = conditions(obj.givesLightIf, path + '.givesLightIf');
+      check(!light.some((c) => readCondition(c).kind === 'near'),
         path + '.givesLightIf', 'light must not depend on visibility through near or notNear');
     }
     if (obj.take !== undefined) requirements(obj.take, path + '.take', false);
@@ -713,8 +721,7 @@ export function validateAdventure(a: Adventure): void {
             check(landing.lost === true, path, 'expected a location or lost: true');
             if (landing.defeat !== undefined) {
               fields(landing.defeat, path + '.defeat', 'if text');
-              conditions(landing.defeat.if, path + '.defeat.if');
-              check(landing.defeat.if.length > 0, path, 'expected a defeat condition');
+              check(conditions(landing.defeat.if, path + '.defeat.if').length > 0, path, 'expected a defeat condition');
               text(landing.defeat.text, path + '.defeat.text');
             }
           }

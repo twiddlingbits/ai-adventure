@@ -1,5 +1,4 @@
-// Adapt just the historical bee fixtures. Keep deliberate mistakes, including
-// the old requirement with an extra level of nesting, at their original sites.
+// Translate only retired fields. Keep the original object or list for each condition.
 export function updateConditions(entry) {
   if (!entry || typeof entry !== "object") return;
   const names = { smoker: "lit", swarm: "calm", gate: "open" };
@@ -37,6 +36,5 @@ export function updateConditions(entry) {
     }
     delete entry.not;
   }
-  if ("otherwise" in entry || "otherwize" in entry) entry.if = [entry.if];
   Object.values(entry).forEach(updateConditions);
 }

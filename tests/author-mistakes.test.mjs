@@ -92,15 +92,13 @@ test("an inside condition distinguishes a fixed item, a misspelled item and a mi
 
 for (const [name, diagnostic] of [
   ["m02-route-typo", /locations\.yard\.routes\.gap\.to: unknown destination "orchrad"/],
-  ["m03-condition-typo", /objects\.swarm\.take\[1\]\.if\[0\]\.carrying: unknown object ID "baskt"/],
-  ["m04-if-shape-detail", /locations\.yard\.details\[4\]\.if: expected a list/],
-  ["m05-if-shape-requires", /interactions\.tell\.requires\[1\]\.if\[0\]: expected an object/],
+  ["m03-condition-typo", /objects\.swarm\.take\[1\]\.if\.carrying: unknown object ID "baskt"/],
   ["m06-field-typo", /interactions\.knock\.requires\[1\]\.otherwize: unknown field/],
   ["m07-optional-field-typo", /objects\.key\.initalDescription: unknown field/],
   ["m08-not-portable", /objects\.swarm\.portable: .*true/],
   ["m09-known-without-fact", /objects\.hive\.discovery: .*\.known.*"hive"/],
   ["m11-builtin-name", /interactions\.take: reserved action ID/],
-  ["m12-counter-typo", /interactions\.tell\.requires\[1\]\.if\[0\]\.complete: unknown counter "knock"/],
+  ["m12-counter-typo", /interactions\.tell\.requires\[1\]\.if\.complete: unknown counter "knock"/],
   ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID hive/],
   ["m15-text-too-long", /interactions\.tell\.effect\.ending: expected at most 500 characters/],
 ]) {
@@ -112,6 +110,7 @@ for (const [name, diagnostic] of [
 // Claude's original 16-turn route starts with taking the key, without reading the almanac.
 const route = { version: 1, turns: smoke.turns.slice(1) };
 for (const name of [
+  "m04-if-shape-detail", "m05-if-shape-requires", // Both original condition shapes are now supported.
   "m02-route-typo.fixed", "m04-if-shape-detail.fixed", "m08-not-portable.fixed",
   "m10-missing-implicit", // This parser-only field is now obsolete.
 ]) {

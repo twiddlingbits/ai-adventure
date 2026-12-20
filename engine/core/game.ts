@@ -5,6 +5,8 @@ import {
   validateAdventure,
   type Adventure,
   type AdventureObject,
+  conditionList,
+  type Conditions,
   type Condition,
   type Detail,
   type Requirement,
@@ -104,7 +106,7 @@ function objectLocation(a: Adventure, s: GameState, id: string) {
 // Light follows its source. Its conditions never depend on visibility.
 function illuminates(a: Adventure, s: GameState, o: AdventureObject) {
   return o.givesLightIf && objectLocation(a, s, o.id) === s.location &&
-    o.givesLightIf.every((c) => holds(a, s, c));
+    holds(a, s, o.givesLightIf);
 }
 
 function lit(a: Adventure, s: GameState): boolean {
@@ -183,7 +185,7 @@ function rememberTravel(a: Adventure, from: string, route: Route, state: GameSta
     route,
     location.routes.filter((r) => r.to === from),
   );
-  if (back && (!back.visibleIf || back.visibleIf.every((c) => holds(a, state, c))))
+  if (back && (!back.visibleIf || holds(a, state, back.visibleIf)))
     paths[location.id] = { ...paths[location.id], [back.id]: 'traveled' };
   return paths;
 }
@@ -192,12 +194,12 @@ function routes(a: Adventure, s: GameState) {
   const location = a.locations.find((r) => r.id === s.location)!;
   const visible = lit(a, s);
   return location.routes.filter(
-    (r) => (!r.visibleIf || r.visibleIf.every((c) => holds(a, s, c))) && (visible || s.paths?.[s.location]?.[r.id]),
+    (r) => (!r.visibleIf || holds(a, s, r.visibleIf)) && (visible || s.paths?.[s.location]?.[r.id]),
   );
 }
 
 function firstFailure(a: Adventure, s: GameState, rules?: Requirement[]) {
-  return rules?.find((rule) => !rule.if.every((c) => holds(a, s, c)));
+  return rules?.find((rule) => !holds(a, s, rule.if));
 }
 
 function routeObstacle(a: Adventure, s: GameState, route: Route) {
@@ -212,7 +214,11 @@ function limit(a: Adventure, id: string) {
   return a.counters.find((c) => c.id === id)!.limit;
 }
 
-export function holds(a: Adventure, s: GameState, c: Condition) {
+export function holds(a: Adventure, s: GameState, checks: Conditions) {
+  return conditionList(checks).every((c) => holdsOne(a, s, c));
+}
+
+function holdsOne(a: Adventure, s: GameState, c: Condition) {
   const test = readCondition(c);
   const { id, expected } = test;
   switch (test.kind) {
@@ -239,7 +245,7 @@ export function holds(a: Adventure, s: GameState, c: Condition) {
 }
 
 function details(a: Adventure, s: GameState, entries: Detail[] = []) {
-  return entries.filter((d) => !d.if || d.if.every((c) => holds(a, s, c))).map((d) => d.text);
+  return entries.filter((d) => !d.if || holds(a, s, d.if)).map((d) => d.text);
 }
 
 function gauge(o: AdventureObject, s: GameState) {
@@ -288,7 +294,7 @@ function wording(warning: Warning) {
 }
 
 function noisy(a: Adventure, s: GameState) {
-  return a.encounter?.noisy.every((condition) => holds(a, s, condition));
+  return a.encounter && holds(a, s, a.encounter.noisy);
 }
 
 // Only the signals in the occupied location are observable. Free observations
@@ -701,7 +707,7 @@ export function resolve(
     if (outcome === 'succeeded' && !state.lost && action?.effect.type === 'store') {
       const landing = action.effect.landing;
       const defeat = landing && 'lost' in landing && landing.defeat;
-      if (defeat && defeat.if.every((condition) => holds(a, state, condition))) {
+      if (defeat && holds(a, state, defeat.if)) {
         state.lost = true;
         state.lossText = defeat.text;
         observations.push(defeat.text);
@@ -957,7 +963,7 @@ export function resolve(
       const next = { ...s, location: route.to, visits, focus: null };
       next.paths = rememberTravel(a, s.location, route, next);
       const finish = a.locations.find((r) => r.id === next.location)!.finish;
-      if (finish && finish.if.every((c) => holds(a, next, c))) return finishGame(finish, next);
+      if (finish && holds(a, next, finish.if)) return finishGame(finish, next);
       return answer('succeeded', [], next);
     }
     case 'take': {

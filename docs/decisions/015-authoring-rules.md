@@ -1,6 +1,6 @@
 # 015 · Revise a puzzle with one authoring format
 
-Accepted for Step 3E.3. [016](016-named-properties.md) replaces the version and names the visibility condition on routes. Extends [005](005-adventure-boundary.md) and [013](013-author-testing.md). Replaces the format version in [012](012-route-conditions.md). Visibility, passage, current possession and the public model interface remain unchanged.
+Accepted for Step 3E.3. [018](018-single-condition.md) supersedes the requirement to wrap a single test in a list. [016](016-named-properties.md) replaces the version and names the visibility condition on routes. Extends [005](005-adventure-boundary.md) and [013](013-author-testing.md). Replaces the format version in [012](012-route-conditions.md). Visibility, passage, current possession and the public model interface remain unchanged.
 
 ## Context
 

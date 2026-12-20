@@ -7,7 +7,7 @@ function available(a: Adventure, s: GameState) {
   for (const hint of a.hints ?? []) {
     const key = hint.topic.toLowerCase();
     if (topics.has(key) || (hint.location && hint.location !== s.location)) continue;
-    if (!hint.if || hint.if.every((c) => holds(a, s, c))) topics.set(key, hint);
+    if (!hint.if || holds(a, s, hint.if)) topics.set(key, hint);
   }
   return topics;
 }

@@ -21,5 +21,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [015 · Revise a puzzle with one authoring format](015-authoring-rules.md) | Accepted. Format 4 and local change review. |
 | [016 · Name the state an object can change](016-named-properties.md) | Accepted. Format 5, inventory and route vocabulary. |
 | [017 · Read each condition directly](017-condition-syntax.md) | Accepted. Format 6 Boolean comparisons and explicit negatives. |
+| [018 · Write a single condition directly](018-single-condition.md) | Accepted. One object or an all-of list in format 6. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.
