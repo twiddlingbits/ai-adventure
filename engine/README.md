@@ -12,12 +12,16 @@ The `GameMaster.converse` callback receives the original input and a function th
 
 The [callable adapter](../backend/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
-## Step 2A.1
+## Adventure format 4
 
-The loader accepts format 3 only. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`. Earlier saves and drafts are incompatible. Start a fresh run.
+The loader accepts format 4 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
 
-Each game supplies a premise and voice. Add short optional guidance to a location, object or interaction. Keep secrets out of guidance and aliases. Examining an object can reveal its exact inscription. A `discover` effect can instead earn an observation with optional direction or an exact quotation. See the [format guide](../authoring/FORMAT.md). Use a fixed object with `seat: true` to support sitting. A seated character stays in the same location with the same reach.
+Each game supplies a premise and voice. Add short optional guidance to a location, object or interaction. Keep secrets out of guidance and aliases. The engine projects an interaction’s `choiceText` and `actionDescription` into the Game Master’s existing `label` and `meaning` fields. Use a fixed object with `seat: true` to support sitting. A seated character stays in the same location with the same reach.
 
-An `advance` effect names an observable event such as “The bell rings”. The engine adds the requested count. Use `repeat: "stop"` to disable the action at completion. With `repeat: "continue"`, supply an `after` observation that describes what stays true on later attempts. A failed prerequisite can specify a separate event (a click) and a reason (an empty slot).
+An object’s `discovery` list can include one exact inscription. A `discover` effect supplies a single observation. Both use `text` and optional `verbatim`. Only a paraphrasable effect can add guidance to its text. The journal remembers the original words. See the [format guide](../authoring/FORMAT.md).
+
+A prerequisite for passage, pickup or interaction needs a nonempty `if` list. All tests must hold. The first failed prerequisite supplies its own refusal. An interaction can add a `failureEvent`, such as a click before an empty slot is noticed.
+
+An `advance` effect supplies a `countPhrase` such as “The bell rings”. The engine adds the requested count. Completion blocks further attempts unless `onRepeat` describes what happens on later attempts.
 
 Use `resolveProposal(adventure, state, proposal)` to test a ruling independently of the model. It returns the proposed state, observations, event where applicable, required literal, relevant guidance and fallback reply. Keep that state private. For a local drop, name the held target with `method: "drop"` and `destination: "here"`. An unrecognized destination uses `"unknown"` and an optional short description. Descriptions never grant an effect.

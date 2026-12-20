@@ -1,18 +1,17 @@
 import {
   acceptedItems,
   discoveryKey,
-  objectDiscoveries,
   validateAdventure,
   type Adventure,
   type AdventureObject,
   type Condition,
   type Detail,
-  type Discovery,
+  type Requirement,
   type Interaction,
   type Warning,
   type Route,
 } from '../format/adventure.ts';
-import type { Action, Briefing, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
+import type { Action, Briefing, Discovery, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
 import { returnRoute } from './shortcuts.ts';
 import { questView, trackQuest, type QuestFocus } from './quest.ts';
 import { normalizeAnswer, suppliedAnswer } from './answers.ts';
@@ -102,7 +101,8 @@ function objectLocation(a: Adventure, s: GameState, id: string) {
 
 // Light follows its source. Its conditions never depend on visibility.
 function illuminates(a: Adventure, s: GameState, o: AdventureObject) {
-  return o.light && objectLocation(a, s, o.id) === s.location && o.light.every((c) => holds(a, s, c));
+  return o.givesLightIf && objectLocation(a, s, o.id) === s.location &&
+    o.givesLightIf.every((c) => holds(a, s, c));
 }
 
 function lit(a: Adventure, s: GameState): boolean {
@@ -194,8 +194,12 @@ function routes(a: Adventure, s: GameState) {
   );
 }
 
+function firstFailure(a: Adventure, s: GameState, rules?: Requirement[]) {
+  return rules?.find((rule) => !rule.if.every((c) => holds(a, s, c)));
+}
+
 function routeObstacle(a: Adventure, s: GameState, route: Route) {
-  return route.requires?.find((rule) => !holds(a, s, rule.if))?.otherwise;
+  return firstFailure(a, s, route.requires)?.otherwise;
 }
 
 function needsLight(a: Adventure, s: GameState, route: Route) {
@@ -208,9 +212,9 @@ function limit(a: Adventure, id: string) {
 
 export function holds(a: Adventure, s: GameState, c: Condition) {
   let result: boolean;
-  if ('inside' in c) {
-    const p = s.positions[c.inside];
-    result = p.kind === 'inside' && p.container === c.container;
+  if ('item' in c) {
+    const p = s.positions[c.item];
+    result = p.kind === 'inside' && p.container === c.inside;
   } else if ('stored' in c) {
     // Read present ownership. Returning an item also undoes its contribution.
     const action = a.interactions.find((i) => i.id === c.stored)!;
@@ -332,7 +336,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     const position = s.positions[o.id];
     if (position.kind === 'inside' || !reachable(a, s, o.id)) continue;
     if (position.kind === 'held') {
-      const label = [details(a, s, o.inventory)[0], gauge(o, s)].filter(Boolean).join(', ');
+      const label = [details(a, s, o.inventoryDescription)[0], gauge(o, s)].filter(Boolean).join(', ');
       inventory.push(label ? `${o.name} (${label})` : o.name);
       continue;
     }
@@ -359,9 +363,9 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   }
   const view = !light
     ? scenery
-    : s.won && location.departed
-      ? [location.departed]
-      : [...details(a, s, location.details), ...scenery, location.approach];
+    : s.won && location.afterWin
+      ? [location.afterWin]
+      : [...details(a, s, location.details), ...scenery, location.exitDescription];
   const observations = [light ? location.description : location.dark, ...view].filter((fact): fact is string => !!fact);
   const back = routes(a, s).find((route) => route.to === s.encounter?.from);
   if (back) observations.push(`The way you came in · ${back.label}.`);
@@ -406,7 +410,7 @@ function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
     }
     return 'You cannot reach that from here.';
   }
-  const failed = object.take?.find((rule) => !holds(a, s, rule.if));
+  const failed = firstFailure(a, s, object.take);
   if (failed) return failed.otherwise;
   if (!object.portable) return `The ${object.name.toLowerCase()} stays where it is.`;
   if (p.kind === 'held') return `You already have the ${object.name.toLowerCase()}.`;
@@ -430,9 +434,9 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
 function blocked(a: Adventure, s: GameState, action: Interaction, wrongStoreItem = false) {
   if (s.won) return { reason: 'Your journey is complete.' };
   if (s.lost) return { reason: s.lossText ?? a.encounter!.loss };
-  if (!reachable(a, s, action.target)) return { reason: action.remote ?? "You can't do that from here." };
-  const failed = action.requires.find((rule) => !holds(a, s, rule.if));
-  if (failed) return { reason: failed.otherwise, event: failed.event };
+  if (!reachable(a, s, action.target)) return { reason: action.outOfReach ?? "You can't do that from here." };
+  const failed = firstFailure(a, s, action.requires);
+  if (failed) return { reason: failed.otherwise, event: failed.failureEvent };
   const { effect } = action;
   if (effect.type === 'divert' && s.location !== s.encounter?.place)
     return { reason: 'There is nothing here to distract.' };
@@ -468,7 +472,7 @@ function blocked(a: Adventure, s: GameState, action: Interaction, wrongStoreItem
     const target = a.objects.find((o) => o.id === action.target)!;
     if (target.container && !canReachContents(a, s, target))
       return { reason: 'You cannot reach inside from here.' };
-    if (!holds(a, s, { inside: effect.item, container: action.target }))
+    if (!holds(a, s, { item: effect.item, inside: action.target }))
       return { reason: 'There is nothing to remove.' };
     if (target.container) {
       const reason = pickupObstacle(a, s, a.objects.find((o) => o.id === effect.item)!);
@@ -477,7 +481,7 @@ function blocked(a: Adventure, s: GameState, action: Interaction, wrongStoreItem
   }
   if (
     effect.type === 'advance' &&
-    effect.repeat === 'stop' &&
+    effect.onRepeat === undefined &&
     s.counters[effect.counter] >= limit(a, effect.counter)
   )
     return { reason: 'That has already happened.' };
@@ -486,10 +490,10 @@ function blocked(a: Adventure, s: GameState, action: Interaction, wrongStoreItem
 export function discoveries(a: Adventure, s: GameState) {
   return s.clues.flatMap((key) => {
     const object = a.objects.find((o) => o.id === key);
-    if (object) return objectDiscoveries(object).map((entry) => entry.text);
+    if (object) return object.discovery?.map((entry) => entry.text) ?? [];
     const effect = a.interactions.find((i) => discoveryKey(i.id) === key)?.effect;
     if (effect?.type !== 'discover') return [];
-    return ['literal' in effect ? effect.literal : effect.observation];
+    return [effect.text];
   });
 }
 
@@ -507,9 +511,9 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     }));
   const freeRefusals: Record<string, string> = {};
   const actions: Briefing['actions'] = a.interactions
-    .filter((action) => (action.remote || reachable(a, s, action.target)) && !usesHiddenContents(a, s, action))
+    .filter((action) => (action.outOfReach || reachable(a, s, action.target)) && !usesHiddenContents(a, s, action))
     .map((action) => {
-      const { id, aliases, label, target, meaning, effect } = action;
+      const { id, aliases, choiceText, target, actionDescription, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, target);
       let argument: Briefing['actions'][number]['argument'];
@@ -523,7 +527,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       // close an outstanding question or dismiss a hint without a ruling.
       if (
         !local &&
-        action.remote &&
+        action.outOfReach &&
         !objects.some((o) => o.held) &&
         !s.attempts &&
         !s.hintOffer &&
@@ -532,7 +536,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         !s.won &&
         !s.lost
       )
-        freeRefusals[id] = action.remote;
+        freeRefusals[id] = action.outOfReach;
       return {
         id,
         aliases: [...(aliases ?? [])],
@@ -548,8 +552,8 @@ export function briefing(a: Adventure, s: GameState): Briefing {
           effect.source &&
           reachable(a, s, acceptedItems(effect)[0]) &&
           !needsSeparateTake(a, s, acceptedItems(effect)[0]) && { source: effect.source }),
-        label: local ? label : id,
-        meaning: local ? meaning : 'No target here.',
+        label: local ? choiceText : id,
+        meaning: local ? actionDescription : 'No target here.',
         target: local ? target : undefined,
         argument,
       };
@@ -608,7 +612,7 @@ export function actionLabel(a: Adventure, s: GameState, action: Action): string 
     const item = a.objects.find((o) => o.id === action.item);
     const target = a.objects.find((o) => o.id === action.target);
     const label =
-      target && target.id !== custom.target ? `${action.verb} the ${target.name.toLowerCase()}` : custom.label;
+      target && target.id !== custom.target ? `${action.verb} the ${target.name.toLowerCase()}` : custom.choiceText;
     if (item) return `${label} with the ${item.name.toLowerCase()}`;
     if (action.beats) return `${label} (${action.beats.join(', ')})`;
     if (action.count) return `${label} × ${action.count}`;
@@ -769,7 +773,7 @@ export function resolve(
   function examine(object: AdventureObject) {
     if (!lit(a, s)) return answer('observed', status(a, s, object) ?? 'It is too dark to see any detail.');
     const cue = object.cue && !s.cues.includes(object.id) && details(a, s, [object.cue])[0];
-    const entries = objectDiscoveries(object);
+    const entries = object.discovery ?? [];
     const learned = entries.length > 0 && !s.clues.includes(object.id);
     const observation = entries.filter((entry) => !entry.verbatim).map((entry) => entry.text).join(' ');
     const observations = [object.examination];
@@ -810,7 +814,7 @@ export function resolve(
           const custom = a.interactions.find((i) => i.id === option.verb);
           if (!compatibleTarget(a, option)) return true;
           if (custom && usesHiddenContents(a, s, custom)) return true;
-          if (custom && !custom.remote && !reachable(a, s, custom.target)) return true;
+          if (custom && !custom.outOfReach && !reachable(a, s, custom.target)) return true;
           if (option.item && !reachable(a, s, option.item)) return true;
           if (
             option.destination &&
@@ -873,8 +877,8 @@ export function resolve(
   }
   if (action?.effect.type === 'divert' && !proposal.target)
     return answer('clarify', 'Where do you want to direct the distraction?');
-  if (proposal.description && !proposal.target && action?.remote && !reachable(a, s, action.target))
-    return answer('blocked', action.remote);
+  if (proposal.description && !proposal.target && action?.outOfReach && !reachable(a, s, action.target))
+    return answer('blocked', action.outOfReach);
   if (proposal.description && proposal.verb !== 'drop' && action?.effect.type !== 'store')
     return answer('blocked', [], undefined, {
       reason: 'Unsupported method',
@@ -1068,10 +1072,10 @@ export function resolve(
       const count = proposal.count ?? 1;
       const value = Math.min(Number.MAX_SAFE_INTEGER, old + count);
       // All requested events occur. Only newly reaching the limit fires completion.
-      const description = `${effect.event} ${count === 1 ? 'once' : count === 2 ? 'twice' : count + ' times'}.`;
+      const description = `${effect.countPhrase} ${count === 1 ? 'once' : count === 2 ? 'twice' : count + ' times'}.`;
       const result =
-        old >= max && effect.repeat === 'continue'
-          ? effect.after
+        old >= max && effect.onRepeat !== undefined
+          ? effect.onRepeat
           : value >= max
             ? effect.complete
             : effect.progress;
@@ -1092,10 +1096,9 @@ export function resolve(
       });
     case 'discover': {
       const key = discoveryKey(action.id);
-      const evidence =
-        'literal' in effect
-          ? { literal: effect.literal }
-          : { discovery: { observation: effect.observation, guidance: effect.guidance } };
+      const evidence = effect.verbatim
+        ? { literal: effect.text }
+        : { discovery: { observation: effect.text, guidance: effect.guidance } };
       return answer(
         'observed',
         [],

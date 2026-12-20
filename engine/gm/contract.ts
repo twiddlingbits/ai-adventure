@@ -1,4 +1,4 @@
-import { standard, type Adventure, type Beat, type Discovery } from '../format/adventure.ts';
+import { standard, type Adventure, type Beat } from '../format/adventure.ts';
 
 export const maxActions = 5;
 
@@ -84,6 +84,11 @@ export interface Briefing {
 export interface InterpretationInput {
   text: string;
   briefing: Briefing;
+}
+
+export interface Discovery {
+  observation: string;
+  guidance?: string;
 }
 
 export interface NarrationInput {
