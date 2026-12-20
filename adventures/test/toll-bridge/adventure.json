@@ -1,5 +1,5 @@
 {
-  "formatVersion": 9,
+  "formatVersion": 10,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -213,9 +213,9 @@
         "type": "store",
         "item": "meat",
         "missing": "You have no food in hand.",
-        "rejected": "The dog sniffs the offering and turns away.",
-        "success": "The dog eats one serving, wags its tail and releases the north turnstile."
-      }
+        "rejected": "The dog sniffs the offering and turns away."
+      },
+      "onSuccess": "The dog eats one serving, wags its tail and releases the north turnstile."
     },
     {
       "id": "drink",
@@ -243,9 +243,9 @@
       "effect": {
         "type": "set",
         "property": "drunk",
-        "value": true,
-        "success": "You drain the bottle. A great strength surges through your arms."
-      }
+        "value": true
+      },
+      "onSuccess": "You drain the bottle. A great strength surges through your arms."
     },
     {
       "id": "throw",
@@ -267,9 +267,9 @@
           "lost": true
         },
         "missing": "You need the boulder within reach.",
-        "rejected": "That cannot reach its mark.",
-        "success": "The boulder strikes the troll. Both tumble into the river. The way north is clear."
-      }
+        "rejected": "That cannot reach its mark."
+      },
+      "onSuccess": "The boulder strikes the troll. Both tumble into the river. The way north is clear."
     }
   ]
 }

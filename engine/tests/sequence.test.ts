@@ -3,7 +3,7 @@ import test from 'node:test';
 import starter from '../../authoring/templates/starter.json' with { type: 'json' };
 import tramData from '../../adventures/test/the-last-tram/adventure.json' with { type: 'json' };
 import caveData from '../../adventures/catalog/the-hollow-that-answers/adventure.json' with { type: 'json' };
-import { briefing, initialState, maxActions, play, resolveProposal, type Adventure, type GameState } from '../index.ts';
+import { briefing, initialState, maxActions, play, resolveProposal, type Adventure, type Evidence, type GameState } from '../index.ts';
 import { action, operations, playTurn, turn, type TestTurn } from './operations.ts';
 
 const tram = tramData as Adventure;
@@ -120,11 +120,27 @@ test('a blocked boarding stops before another ring and a win stops before anothe
   const win = await play(tram, stopped.state, 'Ring, board, then go west', operations(ring, board, action('move', 'west')));
   assert.equal(win.state.won, true);
   assert.equal(win.state.location, 'platform');
-  const repeated = await play(tram, start, 'Ring and ring', operations(ring, ring));
-  const counted = await play(tram, start, 'Ring twice', operations(action('ring', 'bell', { count: 2 })));
+  const receipts: Evidence[] = [];
+  const repeated = await play(tram, start, 'Ring and ring', {
+    async converse(_input, perform) {
+      receipts.push(perform(ring), perform(ring));
+      return '';
+    },
+  });
+  const counted = await play(tram, start, 'Ring twice', {
+    async converse(_input, perform) {
+      receipts.push(perform(action('ring', 'bell', { count: 2 })));
+      return '';
+    },
+  });
+  assert.deepEqual(receipts.map(r => r.result?.performedCount), [1, 1, 2]);
+  assert.match(receipts[0].result!.observations[0], /hasn't moved/);
+  assert.match(receipts[1].result!.observations[0], /glides up/);
+  assert.match(receipts[2].result!.observations[0], /glides up/);
   assert.equal(repeated.state.counters["bell-rings"], counted.state.counters["bell-rings"]);
-  assert.equal(repeated.reply.match(/rings once/g)?.length, 2);
-  assert.match(counted.reply, /rings twice/);
+  assert.match(repeated.reply, /hasn't moved.*glides up/);
+  assert.doesNotMatch(counted.reply, /hasn't moved/);
+  assert.match(counted.reply, /twice|\b2\b/i);
 });
 
 test('the operation limit and malformed operations cannot silently extend an order', async () => {

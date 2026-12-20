@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 9,
+  formatVersion: 10,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
@@ -51,9 +51,10 @@ function action(
   target: string,
   label: string,
   effect: Interaction['effect'],
+  onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { id, target, choiceText: label, aliases: [label], actionDescription: label, blockers, effect };
+  return { id, target, choiceText: label, aliases: [label], actionDescription: label, blockers, effect, onSuccess };
 }
 
 const inserted = { item: 'battery', inside: 'flashlight' };
@@ -76,17 +77,15 @@ export const flashlight: Adventure = {
       item: 'battery',
       missing: 'You need a battery.',
       rejected: 'That does not fit.',
-      success: 'The battery clicks into place.',
-    }),
+    }, 'The battery clicks into place.'),
     action('remove', 'flashlight', 'remove battery', {
       type: 'remove',
       item: 'battery',
-      success: 'You remove the battery.',
-    }),
-    action('on', 'flashlight', 'turn on', { type: 'set', property: 'on', value: true, success: 'A narrow beam shines out.' }, [
+    }, 'You remove the battery.'),
+    action('on', 'flashlight', 'turn on', { type: 'set', property: 'on', value: true }, 'A narrow beam shines out.', [
       { if: [{ item: 'battery', notInside: 'flashlight' }], text: 'The switch springs back. The room stays dark.' },
     ]),
-    action('off', 'flashlight', 'turn off', { type: 'set', property: 'on', value: false, success: 'The flashlight goes out.' }),
+    action('off', 'flashlight', 'turn off', { type: 'set', property: 'on', value: false }, 'The flashlight goes out.'),
   ],
 };
 
@@ -116,8 +115,8 @@ export const chest: Adventure = {
     { ...object('lamp', 'Lamp'), properties: { on: false }, givesLightIf: [{ 'lamp.on': true }] },
   ],
   interactions: [
-    action('close', 'chest', 'close chest', { type: 'set', property: 'open', value: false, success: 'You close the lid.' }),
-    action('open', 'chest', 'open chest', { type: 'set', property: 'open', value: true, success: 'The lid opens.' }),
-    action('light', 'lamp', 'light lamp', { type: 'set', property: 'on', value: true, success: 'A flame catches.' }),
+    action('close', 'chest', 'close chest', { type: 'set', property: 'open', value: false }, 'You close the lid.'),
+    action('open', 'chest', 'open chest', { type: 'set', property: 'open', value: true }, 'The lid opens.'),
+    action('light', 'lamp', 'light lamp', { type: 'set', property: 'on', value: true }, 'A flame catches.'),
   ],
 };

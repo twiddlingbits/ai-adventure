@@ -25,6 +25,7 @@ const predicates = {
   known: 'known', notKnown: 'known',
   complete: 'complete', notComplete: 'complete',
   partial: 'partial', notPartial: 'partial',
+  justCompleted: 'justCompleted',
 } as const;
 type Predicate = keyof typeof predicates;
 export type Condition =
@@ -136,7 +137,6 @@ export interface Store {
   landing?: { location: string } | { lost: true };
   missing: string;
   rejected: string;
-  success: string;
 }
 
 export function acceptedItems(effect: Pick<Store, 'item'>): string[] {
@@ -157,33 +157,28 @@ export interface Interaction {
   blockers?: InteractionBlocker[];
   cost?: 0 | 1;
   effects?: Change[];
-  success?: string;
+  onSuccess?: string | Detail[];
   missing?: string;
   rejected?: string;
   effect?:
-    | { type: 'divert'; success: string }
-    | { type: 'refill'; device: string; amount?: number; once?: boolean; success: string }
+    | { type: 'divert' }
+    | { type: 'refill'; device: string; amount?: number; once?: boolean }
     | Store
     | {
         type: 'advance';
         counter: string;
-        countPhrase: string;
-        progress: string;
-        complete: string;
-        onRepeat?: string;
       }
     | {
         type: 'set';
         property: string;
         value: boolean;
-        success: string;
         firstUse?: { text: string; interrupt?: boolean };
         sequence?: { beats: Beat[]; wrong: string; unclear: string };
         answer?: { mode: 'exact' | 'concept'; accepted: string[]; wrong: string; unclear: string };
       }
     | { type: 'discover'; text: string; verbatim?: false; guidance?: string }
     | { type: 'discover'; text: string; verbatim: true; guidance?: never }
-    | { type: 'remove'; item: string; success: string };
+    | { type: 'remove'; item: string };
 }
 
 export interface Hint {
@@ -208,7 +203,7 @@ export interface Ending {
 }
 
 export interface Adventure {
-  formatVersion: 9;
+  formatVersion: 10;
   id: string;
   contentVersion: number;
   title: string;
@@ -320,7 +315,7 @@ function aliases(entry: Named, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 9, 'formatVersion', 'expected format 9 with containers and atomic effects');
+  check(a.formatVersion === 10, 'formatVersion', 'expected format 10 with onSuccess results');
   fields(
     a,
     'story',
@@ -446,7 +441,7 @@ export function validateAdventure(a: Adventure): void {
   const clueChecks: { clue: string; path: string }[] = [];
   const storageChecks: { interaction: string; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
-  function condition(c: Condition, path: string) {
+  function condition(c: Condition, path: string, advancedCounter?: string) {
     const entry = record(c, path);
     const keys = Object.keys(entry);
     const direct = 'write a property check such as {"gate.open":false}';
@@ -482,6 +477,10 @@ export function validateAdventure(a: Adventure): void {
       case 'stored': storageChecks.push({ interaction: id, path: here }); break;
       case 'lost':
       case 'carrying': portableItem(id, here); break;
+      case 'justCompleted':
+        check(advancedCounter !== undefined && id === advancedCounter, here,
+          'justCompleted requires the counter advanced by this interaction and is only valid in onSuccess');
+        break;
       case 'partial':
       case 'complete': check(counters.has(id), here, 'unknown counter' + reference(id)); break;
       case 'unmoved':
@@ -492,9 +491,9 @@ export function validateAdventure(a: Adventure): void {
       case 'known': clueChecks.push({ clue: id, path: here }); break;
     }
   }
-  function conditions(entries: Conditions, path: string) {
+  function conditions(entries: Conditions, path: string, advancedCounter?: string) {
     const checks = conditionList(entries);
-    checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path));
+    checks.forEach((c, i) => condition(c, Array.isArray(entries) ? `${path}[${i}]` : path, advancedCounter));
     return checks;
   }
   function blockers(entries: InteractionBlocker[], path: string, target?: string) {
@@ -736,6 +735,32 @@ export function validateAdventure(a: Adventure): void {
     return items;
   }
 
+  function checkResult(action: Interaction, path: string) {
+    const { effect, onSuccess } = action;
+    if (effect?.type === 'discover' || (!effect && !action.effects)) {
+      check(onSuccess === undefined, path, 'discoveries and ending-only actions supply their own text');
+      return;
+    }
+    if (!Array.isArray(onSuccess)) {
+      text(onSuccess, path);
+      return;
+    }
+    check(onSuccess.length > 0, path, 'expected at least one result');
+    const counter = effect?.type === 'advance' ? effect.counter : undefined;
+    onSuccess.forEach((branch, i) => {
+      const here = path + '[' + i + ']';
+      fields(branch, here, 'if text');
+      text(branch.text, here + '.text');
+      if (i === onSuccess.length - 1) {
+        check(branch.if === undefined, here + '.if', 'end with an unconditional text entry');
+      } else {
+        check(branch.if !== undefined, here + '.if', 'only the last entry can omit if');
+        const checks = conditions(branch.if, here + '.if', counter);
+        check(checks.length > 0, here + '.if', 'expected at least one condition');
+      }
+    });
+  }
+
   function checkGroup(action: Interaction, target: AdventureObject, path: string) {
     const changes = list(action.effects!, path + '.effects');
     check(changes.length, path + '.effects', 'expected at least one effect');
@@ -758,7 +783,6 @@ export function validateAdventure(a: Adventure): void {
         writes.add(change.property);
       }
     });
-    text(action.success, path + '.success');
     for (const key of ['missing', 'rejected'] as const) if (action[key] !== undefined) {
       check(spends, path + '.' + key, 'requires a consume effect');
       text(action[key], path + '.' + key);
@@ -767,8 +791,8 @@ export function validateAdventure(a: Adventure): void {
 
   for (const action of actions.values()) {
     const path = 'interactions.' + action.id;
-    const common = 'id choiceText target actionDescription aliases blockers guidance cost';
-    fields(action, path, common + (action.effects !== undefined ? ' effects success missing rejected' : ' effect'));
+    const common = 'id choiceText target actionDescription aliases blockers guidance cost onSuccess';
+    fields(action, path, common + (action.effects !== undefined ? ' effects missing rejected' : ' effect'));
     const effect = action.effect;
     const here = path + '.effect';
     if (effect !== undefined) {
@@ -789,20 +813,22 @@ export function validateAdventure(a: Adventure): void {
     for (const key of ['choiceText', 'actionDescription'] as const) text(action[key], path + '.' + key);
     if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action.target);
     if (action.effects !== undefined) checkGroup(action, target, path);
-    if (effect === undefined) continue;
+    if (effect === undefined) {
+      checkResult(action, path + '.onSuccess');
+      continue;
+    }
     switch (effect.type) {
       case 'divert': {
-        fields(effect, here, 'type success');
+        fields(effect, here, 'type');
         check(
           a.encounter && target.startingLocation === a.encounter.home && !target.portable,
           path + '.target',
           'expected a fixed target at the encounter home',
         );
-        text(effect.success, here + '.success');
         break;
       }
       case 'refill': {
-        fields(effect, here, 'type device amount once success');
+        fields(effect, here, 'type device amount once');
         const supply = objects.get(effect.device)?.supply;
         check(
           supply && effect.device !== action.target,
@@ -834,11 +860,10 @@ export function validateAdventure(a: Adventure): void {
             'a single-use source cannot also have a reusable refill',
           );
         }
-        text(effect.success, here + '.success');
         break;
       }
       case 'store':
-        fields(effect, here, 'type item source missing rejected success landing');
+        fields(effect, here, 'type item source missing rejected landing');
         if (effect.landing !== undefined) {
           const landing = effect.landing;
           const path = here + '.landing';
@@ -869,20 +894,15 @@ export function validateAdventure(a: Adventure): void {
           path + '.target',
           'nested storage is not supported',
         );
-        for (const key of ['missing', 'rejected', 'success'] as const) text(effect[key], here + '.' + key);
+        for (const key of ['missing', 'rejected'] as const) text(effect[key], here + '.' + key);
         break;
       case 'advance':
-        fields(effect, here, 'type counter countPhrase progress complete onRepeat');
-        text(effect.countPhrase, here + '.countPhrase');
-        if (effect.onRepeat !== undefined) text(effect.onRepeat, here + '.onRepeat');
+        fields(effect, here, 'type counter');
         check(counters.has(effect.counter), here + '.counter', 'unknown counter' + reference(effect.counter));
-        text(effect.progress, here + '.progress');
-        text(effect.complete, here + '.complete');
         break;
       case 'set': {
-        fields(effect, here, 'type property value success firstUse sequence answer');
+        fields(effect, here, 'type property value firstUse sequence answer');
         checkWrite(target, effect, here);
-        text(effect.success, here + '.success');
         if (effect.firstUse !== undefined) {
           const path = here + '.firstUse';
           fields(effect.firstUse, path, 'text interrupt');
@@ -926,14 +946,14 @@ export function validateAdventure(a: Adventure): void {
         else guidance(effect, here);
         break;
       case 'remove':
-        fields(effect, here, 'type item success');
+        fields(effect, here, 'type item');
         portableItem(effect.item, here + '.item');
         check(canContain(effect.item, action.target), here + '.item', 'missing matching storage operation or initial placement');
-        text(effect.success, here + '.success');
         break;
       default:
         check(false, here + '.type', 'unsupported effect type');
     }
+    checkResult(action, path + '.onSuccess');
   }
   // References to actions and scoring use definitions that have passed validation.
   if (a.encounter !== undefined) {

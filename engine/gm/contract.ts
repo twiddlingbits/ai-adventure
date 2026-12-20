@@ -127,7 +127,7 @@ export type Evidence = {
   briefing: Briefing;
   remaining: { actions: number; reads: number };
   stop?: 'blocked' | 'interrupted' | 'limit' | 'finished' | 'loss' | 'control';
-  result?: Pick<
+  result?: { performedCount?: number } & Pick<
     NarrationInput,
     'outcome' | 'observations' | 'discovery' | 'literal' | 'notices' | 'warnings' | 'facts'
   >;

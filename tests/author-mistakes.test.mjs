@@ -13,7 +13,7 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 9;
+  story.formatVersion = 10;
   updateConditions(story);
   for (const object of story.objects) {
     if (object.initialDescription) {
@@ -34,8 +34,18 @@ function translated(name) {
       effect = undefined;
     } else delete effect.implicit;
     if (effect?.type === "advance") {
-      const {event, repeat, after, ...fields} = effect;
-      effect = { ...fields, countPhrase: event, ...(repeat === "continue" && {onRepeat: after}) };
+      const {event, repeat, after, progress, complete, counter, ...fields} = effect;
+      effect = { ...fields, counter };
+      rest.onSuccess = [
+        { if: { partial: counter }, text: event + ". " + progress },
+        { if: { justCompleted: counter }, text: event + ". " + complete },
+        { text: after ?? complete },
+      ];
+      if (repeat !== "continue")
+        (rest.blockers ??= []).push({ if: { complete: counter }, text: "Already completed." });
+    } else if (effect && "success" in effect) {
+      rest.onSuccess = effect.success;
+      delete effect.success;
     }
     return { ...rest, choiceText: label, actionDescription: meaning, effect };
   });

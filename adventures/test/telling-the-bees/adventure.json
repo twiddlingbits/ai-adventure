@@ -1,5 +1,5 @@
 {
-  "formatVersion": 9,
+  "formatVersion": 10,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -494,9 +494,9 @@
       "effect": {
         "type": "set",
         "property": "lit",
-        "value": true,
-        "success": "You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."
-      }
+        "value": true
+      },
+      "onSuccess": "You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."
     },
     {
       "id": "smoke",
@@ -526,9 +526,9 @@
       "effect": {
         "type": "set",
         "property": "calm",
-        "value": true,
-        "success": "Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."
-      }
+        "value": true
+      },
+      "onSuccess": "Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."
     },
     {
       "id": "lure",
@@ -560,9 +560,9 @@
       "effect": {
         "type": "set",
         "property": "calm",
-        "value": true,
-        "success": "You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum."
-      }
+        "value": true
+      },
+      "onSuccess": "You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum."
     },
     {
       "id": "unbolt",
@@ -588,9 +588,9 @@
       "effect": {
         "type": "set",
         "property": "open",
-        "value": true,
-        "success": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
-      }
+        "value": true
+      },
+      "onSuccess": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
     },
     {
       "id": "house",
@@ -605,9 +605,9 @@
         "type": "store",
         "item": "swarm",
         "missing": "You have no bees to give it.",
-        "rejected": "The straw hive is for bees and nothing else.",
-        "success": "The bees pour through the straw doorway like dark water going home."
-      }
+        "rejected": "The straw hive is for bees and nothing else."
+      },
+      "onSuccess": "The bees pour through the straw doorway like dark water going home."
     },
     {
       "id": "house-box",
@@ -622,9 +622,9 @@
         "type": "store",
         "item": "swarm",
         "missing": "You have no bees to give it.",
-        "rejected": "The painted hive is for bees and nothing else.",
-        "success": "The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced."
-      }
+        "rejected": "The painted hive is for bees and nothing else."
+      },
+      "onSuccess": "The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced."
     },
     {
       "id": "empty-box",
@@ -649,9 +649,9 @@
       ],
       "effect": {
         "type": "remove",
-        "item": "swarm",
-        "success": "You lift the painted hive and shake. The cluster drops back into the basket, grumbling but whole."
-      }
+        "item": "swarm"
+      },
+      "onSuccess": "You lift the painted hive and shake. The cluster drops back into the basket, grumbling but whole."
     },
     {
       "id": "knock",
@@ -673,14 +673,12 @@
           "text": "You rap the straw with your knuckles. It makes no sound worth the name."
         }
       ],
-      "effect": {
-        "type": "advance",
-        "counter": "knocks",
-        "progress": "The hum falters, as if every bee were listening for the next knock.",
-        "complete": "The hive goes utterly silent. They are waiting.",
-        "countPhrase": "Iron raps on the hive stand",
-        "onRepeat": "The hive is silent and waiting. It has been knocked enough."
-      }
+      "effect": {"type": "advance", "counter": "knocks"},
+      "onSuccess": [
+        {"if": {"partial": "knocks"}, "text": "Iron raps on the hive stand. The hum falters, as if every bee were listening for the next knock."},
+        {"if": {"justCompleted": "knocks"}, "text": "Iron raps on the hive stand. The hive goes utterly silent. They are waiting."},
+        {"text": "Iron raps on the hive stand. The hive is silent and waiting. It has been knocked enough."}
+      ]
     },
     {
       "id": "tell",

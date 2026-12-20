@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { briefing, initialState, play, resolveProposal, scene } from '../index.ts';
 import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
-import type { Adventure, GameMaster, GameState } from '../index.ts';
+import type { Adventure, Evidence, GameMaster, GameState } from '../index.ts';
 
 const adventure: Adventure = JSON.parse(
   readFileSync(new URL('../../adventures/test/the-last-tram/adventure.json', import.meta.url), 'utf8'),
@@ -569,7 +569,7 @@ test('seeing an inscription differs from reading it and unrelated speech cannot 
 test('a read-only scene request sees the outcome of the first strike without discovering a clue', async () => {
   const ready = await progress([fixtureTurn('take token', op('take', 'token')), 'east', fixtureTurn('pay', op('insert', 'box'))]);
   const first = await play(adventure, ready, 'ring', operations(op('ring', 'bell')));
-  assert.match(first.reply, /rings once.*hasn't moved/);
+  assert.match(first.reply, /bell rings.*hasn't moved/);
   const question = await play(adventure, first.state, 'Is the tram moving?', {
     async converse({ briefing: b }, perform) {
       assert.match(b.scene.description, /across the gorge/);
@@ -593,33 +593,33 @@ test('observable strikes outlast progress, availability and completion follow th
   assert.equal(unpaid.outcome, 'blocked');
   assert.match(unpaid.reason!, /empty/);
   assert.equal(unpaid.event?.count, 0);
-  assert.match(unpaid.event!.description, /click/);
+  assert.ok(unpaid.event && 'description' in unpaid.event);
+  assert.match(unpaid.event.description, /click/);
   assert.equal(unpaid.state.counters["bell-rings"], 0);
 
   const first = ring(paid, 1);
   assert.equal(available(paid), true);
   assert.equal(first.outcome, 'succeeded');
-  assert.deepEqual(first.event, { count: 1, description: 'The bell rings once.' });
-  assert.match(first.observations[1], /hasn't moved/);
+  assert.deepEqual(first.event, { count: 1 });
+  assert.equal(first.observations[0], "The bell rings. Across the gorge, the tram hasn't moved.");
   assert.equal(first.state.counters["bell-rings"], 1);
   assert.equal(available(first.state), true);
   const arrived = ring(first.state, 2);
   assert.equal(arrived.event?.count, 2);
-  assert.match(arrived.reply, /rings twice.*glides up.*opens its doors/);
+  assert.match(arrived.reply, /twice|\b2\b/i);
+  assert.equal(arrived.observations[0], 'The bell rings. The tram glides up to the platform and opens its doors.');
   assert.equal(arrived.state.counters["bell-rings"], 3);
   assert.equal(available(arrived.state), true);
   const extra = ring(arrived.state, 1);
   assert.equal(extra.outcome, 'succeeded');
   assert.equal(extra.event?.count, 1);
   assert.doesNotMatch(extra.reply, /glides up/);
-  assert.match(extra.observations[1], /doors stay open/);
+  assert.equal(extra.observations[0], 'The bell rings. The tram stays at the platform. Its doors stay open.');
   assert.deepEqual(extra.state, { ...arrived.state, counters: { "bell-rings": 4 } });
   assert.equal(available(extra.state), true);
 
   const oneShot = structuredClone(adventure);
-  const effect = oneShot.interactions[1].effect;
-  assert.ok(effect?.type === 'advance' && effect.onRepeat);
-  delete effect.onRepeat;
+  oneShot.interactions[1].blockers!.push({ if: { complete: 'bell-rings' }, text: 'The bell is already answered.' });
   initialState(oneShot);
   assert.equal(available(first.state, oneShot), true);
   const last = ring(first.state, 4, oneShot);
@@ -631,19 +631,36 @@ test('observable strikes outlast progress, availability and completion follow th
 });
 
 test('ruling evidence reports relevant observations without private rules or an unread inscription', async () => {
+  const story = structuredClone(adventure);
+  const ring = story.interactions.find(({ id }) => id === 'ring')!;
+  story.interactions.push({ ...ring, id: 'strike', choiceText: 'strike the bell' });
   const near = await progress([fixtureTurn('sit on bench', op('sit', 'bench')), fixtureTurn('take token', op('take', 'token'))]);
   assert.match(briefing(adventure, near).posture!, /sitting.*bench/);
   const platform = await progress(['east'], adventure, near);
   assert.equal(briefing(adventure, platform).posture, undefined);
-  const first = await play(adventure, platform, 'Pay and ring once', {
+  const evidence: Evidence[] = [];
+  const unpaid = await play(story, platform, 'Ring while unpaid', {
     async converse(_input, perform) {
-      perform(op('insert', 'box'));
-      const evidence = perform(op('ring', 'bell', { count: 1 }));
-      assert.match(evidence.result!.observations.join(' '), /bell rings once.*hasn't moved/);
-      assert.doesNotMatch(JSON.stringify(evidence), /One fare|two rings|"limit"|"effect"|"blockers"/i);
+      evidence.push(perform(op('ring', 'bell', { count: 2 })));
       return '';
     },
   });
+  assert.equal(unpaid.state.counters['bell-rings'], 0);
+  const first = await play(story, platform, 'Pay and ring once', {
+    async converse(_input, perform) {
+      perform(op('insert', 'box'));
+      evidence.push(perform(op('ring', 'bell', { count: 1 })));
+      return '';
+    },
+  });
+  const [blocked, paid] = evidence;
+  assert.equal(blocked.result?.outcome, 'blocked');
+  assert.equal(blocked.result?.performedCount, undefined);
+  assert.match(blocked.result!.observations.join(' '), /click/);
+  assert.equal(paid.result?.performedCount, 1);
+  assert.equal(paid.briefing.actions.find(action => action.id === 'ring')?.observedCount, undefined);
+  assert.deepEqual(paid.result?.observations, ["The bell rings. Across the gorge, the tram hasn't moved."]);
+  assert.doesNotMatch(JSON.stringify(paid), /One fare|two rings|"limit"|"effect"|"blockers"/i);
   const cue = await play(adventure, first.state, 'inspect bell', operations(op('examine', 'bell')));
   assert.match(cue.reply, /glint/);
   assert.deepEqual(cue.state.cues, ['bell']);

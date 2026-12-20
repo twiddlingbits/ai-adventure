@@ -1,5 +1,5 @@
 {
-  "formatVersion": 9,
+  "formatVersion": 10,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -150,9 +150,9 @@
       "effect": {
         "type": "set",
         "property": "inked",
-        "value": true,
-        "success": "The roller hisses across the grain. The whale shines blue."
-      }
+        "value": true
+      },
+      "onSuccess": "The roller hisses across the grain. The whale shines blue."
     },
     {
       "id": "align",
@@ -173,9 +173,9 @@
       "effect": {
         "type": "set",
         "property": "aligned",
-        "value": true,
-        "success": "The guide clicks into line with the edge of the paper."
-      }
+        "value": true
+      },
+      "onSuccess": "The guide clicks into line with the edge of the paper."
     },
     {
       "id": "print",

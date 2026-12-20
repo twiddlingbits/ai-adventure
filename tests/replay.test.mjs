@@ -44,9 +44,9 @@ test("a public placement remains visible independently of another item at the sa
     portable: true, examination: "A strip of mourning cloth." });
   draft.interactions.push(
     { id: "drape", target: "hive", choiceText: "drape cloth", actionDescription: "Hang cloth on the hive.",
-      effect: { type: "store", item: "crepe", missing: "No cloth.", rejected: "Wrong item.", success: note } },
+      effect: { type: "store", item: "crepe", missing: "No cloth.", rejected: "Wrong item." }, onSuccess: note },
     { id: "untie", target: "hive", choiceText: "untie cloth", actionDescription: "Remove the cloth.",
-      effect: { type: "remove", item: "crepe", success: "The cloth comes free." } },
+      effect: { type: "remove", item: "crepe" }, onSuccess: "The cloth comes free." },
   );
   draft.locations.find(l => l.id === "yard").details.push({ about: "hive", if: [{ stored: "drape" }], text: note });
   const path = [...story("wrongHive").turns.slice(0, 11),

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 9,
+  "formatVersion": 10,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -354,7 +354,7 @@
       ],
       "missing": "You have no fare to put in the slot.",
       "rejected": "The signal box only has a round slot.",
-      "success": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
+      "onSuccess": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
     },
     {
       "id": "ring",
@@ -381,14 +381,12 @@
           "failureEvent": "The bell gives a dry click."
         }
       ],
-      "effect": {
-        "type": "advance",
-        "counter": "bell-rings",
-        "progress": "Across the gorge, the tram hasn't moved.",
-        "complete": "The tram glides up to the platform and opens its doors.",
-        "countPhrase": "The bell rings",
-        "onRepeat": "The tram stays at the platform. Its doors stay open."
-      }
+      "effect": {"type": "advance", "counter": "bell-rings"},
+      "onSuccess": [
+        {"if": {"partial": "bell-rings"}, "text": "The bell rings. Across the gorge, the tram hasn't moved."},
+        {"if": {"justCompleted": "bell-rings"}, "text": "The bell rings. The tram glides up to the platform and opens its doors."},
+        {"text": "The bell rings. The tram stays at the platform. Its doors stay open."}
+      ]
     },
     {
       "id": "board",

@@ -10,7 +10,7 @@ const object = (id: string, properties: Record<string, boolean>): Adventure['obj
 });
 const set = (id: string, target: string, property: string, value: boolean): Adventure['interactions'][number] => ({
   id, target, choiceText: id.replaceAll('-', ' '), actionDescription: 'Adjust the fixture.',
-  effect: { type: 'set', property, value, success: 'The fitting clicks.' },
+  onSuccess: 'The fitting clicks.', effect: { type: 'set', property, value },
 });
 const attempt = (story: Adventure, state: GameState, verb: string, target?: string) =>
   resolveProposal(story, state, action(verb, target));
@@ -103,7 +103,7 @@ function supplies() {
     set('light-lamp', 'lamp', 'on', true), set('clean-lamp', 'lamp', 'clean', true),
     set('cap-flask', 'flask', 'capped', true),
     { id: 'refill-lamp', target: 'flask', choiceText: 'refill lamp', actionDescription: 'Pour in the oil.',
-      effect: { type: 'refill', device: 'lamp', once: true, success: 'The oil fills the lamp.' } },
+      onSuccess: 'The oil fills the lamp.', effect: { type: 'refill', device: 'lamp', once: true } },
   );
   return story;
 }
@@ -153,7 +153,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 8 }), /formatVersion.*expected format 9/);
+  invalid(story => Object.assign(story, { formatVersion: 9 }), /formatVersion.*expected format 10/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -185,7 +185,7 @@ test('validates the reserved supply properties and one-use refill combinations',
   invalid(story => story.interactions.push(set('reset-flask', 'flask', 'spent', false)), /reset-flask\.effect\.property.*single-use/);
   invalid(story => story.interactions.push({
     id: 'refill-again', target: 'flask', choiceText: 'refill again', actionDescription: 'Pour more oil.',
-    effect: { type: 'refill', device: 'lamp', success: 'The lamp fills.' },
+    onSuccess: 'The lamp fills.', effect: { type: 'refill', device: 'lamp' },
   }), /refill-lamp\.target.*reusable refill/);
 });
 
@@ -193,7 +193,10 @@ test('grouped property changes preserve supply guards and the whole group rolls 
   const story = supplies();
   const light = story.interactions.find(i => i.id === 'light-lamp')!;
   delete light.effect;
-  light.success = 'The glass gleams in the lamplight.';
+  light.onSuccess = [
+    { if: [{ 'lamp.clean': true }, { 'lamp.on': true }], text: 'The glass gleams in the lamplight.' },
+    { text: 'The dim glass is unchanged.' },
+  ];
   light.effects = [
     { type: 'set', property: 'clean', value: true },
     { type: 'set', property: 'on', value: true },
@@ -202,14 +205,42 @@ test('grouped property changes preserve supply guards and the whole group rolls 
   const refused = attempt(story, start, light.id);
   assert.equal(refused.outcome, 'blocked');
   assert.deepEqual(refused.state, start);
+  assert.doesNotMatch(refused.reply, /gleams|dim glass/);
   const full = attempt(story, start, 'refill-lamp').state;
   const lit = attempt(story, full, light.id);
   assert.equal(lit.state.properties['lamp.clean'], true);
   assert.equal(lit.state.properties['lamp.on'], true);
-  assert.equal(attempt(story, lit.state, light.id).outcome, 'observed');
+  assert.deepEqual(lit.observations, ['The glass gleams in the lamplight.']);
+  const repeated = attempt(story, lit.state, light.id);
+  assert.equal(repeated.outcome, 'observed');
+  assert.doesNotMatch(repeated.reply, /gleams|dim glass/);
   story.interactions.push({
     id: 'reset', target: 'flask', choiceText: 'reset', actionDescription: 'Reset the flask.',
-    effects: [{ type: 'set', property: 'spent', value: false }], success: 'Reset.',
+    effects: [{ type: 'set', property: 'spent', value: false }], onSuccess: 'Reset.',
   });
   assert.throws(() => initialState(story), /reset\.effects\[0\]\.property.*single-use/);
+});
+
+test('result selection sees the last unit of fuel and keeps warnings and the ending', () => {
+  const story = supplies();
+  const clean = story.interactions.find(({ id }) => id === 'clean-lamp')!;
+  clean.onSuccess = [
+    { if: { 'lamp.on': false }, text: 'The lamp goes dark while you polish it.' },
+    { if: { 'lamp.clean': true }, text: 'The clean lamp shines.' },
+    { text: 'You rub the lamp.' },
+  ];
+  story.endings = [{
+    outcome: 'win', after: clean.id, if: { 'lamp.on': false }, text: 'You finish the work by touch.',
+  }];
+  const filled = attempt(story, initialState(story), 'refill-lamp').state;
+  const lit = attempt(story, filled, 'light-lamp').state;
+  assert.equal(lit.supplies.lamp, 1);
+  const final = attempt(story, lit, clean.id);
+  assert.equal(final.state.supplies.lamp, 0);
+  assert.equal(final.state.properties['lamp.on'], false);
+  assert.equal(final.state.properties['lamp.clean'], true);
+  assert.equal(final.state.won, true);
+  assert.deepEqual(final.observations, ['The lamp goes dark while you polish it.', 'You finish the work by touch.']);
+  assert.match(final.reply, /Out of oil/);
+  assert.doesNotMatch(final.reply, /clean lamp shines|rub the lamp/);
 });

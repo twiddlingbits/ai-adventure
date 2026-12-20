@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 9,
+  formatVersion: 10,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -70,13 +70,13 @@ const archive: Adventure = {
       aliases: ['give'],
       target: 'reader',
       blockers: [],
+      onSuccess: 'The reader swallows the badge. The north door opens.',
       effect: {
         type: 'store',
         item: 'badge',
 
         missing: 'You need a pass.',
         rejected: 'Wrong pass.',
-        success: 'The reader swallows the badge. The north door opens.',
       },
     },
     {

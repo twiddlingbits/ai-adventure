@@ -96,9 +96,10 @@ test('an enclosed item uses the container listing and disappears from public fac
   gate.container = { reveal: 'open', access: 'open' };
   story.interactions.push({
     id: 'discard', target: 'gate', choiceText: 'discard the kite', actionDescription: 'Throw the kite away.',
+    onSuccess: 'The kite blows away.',
     effect: {
       type: 'store', item: 'kite', landing: { lost: true },
-      missing: 'You need the kite first.', rejected: 'That cannot be discarded.', success: 'The kite blows away.',
+      missing: 'You need the kite first.', rejected: 'That cannot be discarded.',
     },
   });
   const start = initialState(story);

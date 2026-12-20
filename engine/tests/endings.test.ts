@@ -34,7 +34,7 @@ test('a property can win anywhere, with one score and no private alternatives in
     a.objects.push({ id: 'troll', name: 'Troll', startingLocation: place, properties: { dead: false },
       aliases: [], examination: 'A very large troll.' });
     a.interactions.push({ id: 'defeat', target: 'troll', choiceText: 'defeat the troll',
-      actionDescription: 'Challenge the troll.', effect: { type: 'set', property: 'dead', value: true, success: 'The troll falls.' } });
+      actionDescription: 'Challenge the troll.', onSuccess: 'The troll falls.', effect: { type: 'set', property: 'dead', value: true } });
     a.endings = [
       { outcome: 'win', if: [{ 'troll.dead': true }, { notAt: 'garden' }], text: 'The coast is safe.', points: 5 },
       { outcome: 'win', if: { 'troll.dead': true }, text: 'The garden is safe.', points: 2 },

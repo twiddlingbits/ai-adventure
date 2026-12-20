@@ -1,5 +1,5 @@
 {
-  "formatVersion": 9,
+  "formatVersion": 10,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -134,7 +134,6 @@
         "type": "set",
         "property": "unlocked",
         "value": true,
-        "success": "The padlock blinks out. The start button glows.",
         "answer": {
           "mode": "exact",
           "accepted": [
@@ -143,7 +142,8 @@
           "wrong": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME.",
           "unclear": "The keypad needs a single code."
         }
-      }
+      },
+      "onSuccess": "The padlock blinks out. The start button glows."
     },
     {
       "id": "start",

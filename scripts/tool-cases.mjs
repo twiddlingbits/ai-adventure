@@ -72,7 +72,7 @@ export function twoOpenings() {
     id: "open-chest", target: "chest", choiceText: "open the chest",
     aliases: ["open", "lift the lid"], actionDescription: "Open the sea chest by lifting its lid.",
     blockers: [{ if: { "chest.open": true }, text: "The chest is already open." }],
-    effect: { type: "set", property: "open", value: true, success: "The lid rises." },
+    effect: { type: "set", property: "open", value: true }, onSuccess: "The lid rises.",
   });
   return story;
 }

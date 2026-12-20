@@ -7,11 +7,11 @@ const fields = {
   target: "object", inside: "object", item: "object", device: "object", counter: "counter", about: "object",
 };
 const tests = {
-  at: "location", complete: "counter", partial: "counter", stored: "interaction", known: "discovery",
+  at: "location", complete: "counter", justCompleted: "counter", partial: "counter", stored: "interaction", known: "discovery",
   unmoved: "object", reachable: "object", property: "property", carrying: "object", lost: "object", inside: "object",
 };
 
-// Only ID-bearing slots form edges. In particular an advance effect's "complete" is prose.
+// Only ID-bearing slots form edges. Never scan the contents of public prose.
 function scan(value, path, link, condition = false) {
   if (condition) {
     const { kind, field, item, id } = readCondition(value);

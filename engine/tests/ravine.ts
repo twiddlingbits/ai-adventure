@@ -35,9 +35,9 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     aliases: ['throw token into ravine', 'throw the token into the ravine', 'throw the token over the railing into the ravine'],
     choiceText: 'throw into the ravine',
     actionDescription: 'Throw a held object into the ravine.', blockers: [],
+    onSuccess: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
     effect: {
       type: 'store', item: 'token', missing: 'You need the token.', rejected: 'Keep that.',
-      success: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
       landing: ledge ? { location: 'ledge' } : { lost: true },
     },
   });

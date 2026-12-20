@@ -25,16 +25,17 @@ function interaction(
   target: string,
   phrase: string,
   effect: Interaction['effect'],
+  onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { id, target, choiceText: phrase, aliases: [phrase], actionDescription: phrase, blockers, effect };
+  return { id, target, choiceText: phrase, aliases: [phrase], actionDescription: phrase, blockers, effect, onSuccess };
 }
 
 function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 9,
+    formatVersion: 10,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -91,17 +92,17 @@ function museum(charge = 30): Adventure {
       { id: 'crown', name: 'Crown', aliases: [], properties: { lifted: false }, startingLocation: 'office', examination: 'Pure gold.' },
     ],
     interactions: [
-      interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'divert', success: sent }, [
+      interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'divert' }, sent, [
         { if: [{ notCarrying: 'coins' }], text: 'You need some coins.' },
       ]),
-      interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'divert', success: sent }),
+      interaction('whistle', 'alarm', 'whistle at the alarm', { type: 'divert' }, sent),
       {
-        ...interaction('pack', 'clock', 'pack', { type: 'set', property: 'packed', value: true, success: 'The ticking is muffled.' }, [
+        ...interaction('pack', 'clock', 'pack', { type: 'set', property: 'packed', value: true }, 'The ticking is muffled.', [
           { if: [{ notCarrying: 'case' }], text: 'You need the case.' },
         ]),
         aliases: ['pack', 'pack in the case'],
       },
-      interaction('lift', 'crown', 'lift crown', { type: 'set', property: 'lifted', value: true, success: 'You lift the crown.' }),
+      interaction('lift', 'crown', 'lift crown', { type: 'set', property: 'lifted', value: true }, 'You lift the crown.'),
     ],
   };
 }

@@ -44,7 +44,8 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
         id: id(verb), target, aliases: [verb], choiceText: `${verb} the ${name.toLowerCase()}`,
         actionDescription: value ? 'Lift the lid.' : 'Close the lid.',
         blockers: [{ if: { [`${target}.open`]: value }, text: `The lid is already ${state}.` }],
-        effect: { type: 'set', property: 'open', value, success: value ? 'The lid swings open.' : 'The lid closes.' },
+        effect: { type: 'set', property: 'open', value },
+        onSuccess: value ? 'The lid swings open.' : 'The lid closes.',
       });
     }
     if (acceptsDeposits(a, object)) actions.push({

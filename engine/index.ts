@@ -236,6 +236,7 @@ async function converse(
       stop,
       result: {
         outcome,
+        ...(turn.event?.count && { performedCount: turn.event.count }),
         observations,
         discovery,
         literal,

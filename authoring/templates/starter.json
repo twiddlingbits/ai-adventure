@@ -1,5 +1,5 @@
 {
-  "formatVersion": 9,
+  "formatVersion": 10,
   "id": "kite-line",
   "contentVersion": 1,
   "title": "The Kite Line",
@@ -116,9 +116,9 @@
       "effect": {
         "type": "set",
         "property": "open",
-        "value": true,
-        "success": "The bolt slides back. The gate swings open to the south."
-      }
+        "value": true
+      },
+      "onSuccess": "The bolt slides back. The gate swings open to the south."
     }
   ]
 }

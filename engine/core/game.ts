@@ -55,7 +55,7 @@ export interface Resolution {
   request: Proposal;
   outcome: NarrationInput['outcome'];
   reason?: string;
-  event?: { count: number; description: string };
+  event?: { count: number; description?: string };
   observations: string[];
   discovery?: Discovery;
   literal?: string;
@@ -229,7 +229,7 @@ export function holds(a: Adventure, s: GameState, checks: Conditions) {
   return conditionList(checks).every((c) => holdsOne(a, s, c));
 }
 
-function holdsOne(a: Adventure, s: GameState, c: Condition) {
+function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState) {
   const test = readCondition(c);
   const { id, expected } = test;
   switch (test.kind) {
@@ -248,6 +248,8 @@ function holdsOne(a: Adventure, s: GameState, c: Condition) {
         return p.kind === 'inside' && p.container === action.target;
       }) === expected;
     }
+    case 'justCompleted':
+      return !!previous && previous.counters[id] < limit(a, id) && s.counters[id] >= limit(a, id);
     case 'complete': return (s.counters[id] >= limit(a, id)) === expected;
     case 'partial': return (s.counters[id] > 0 && s.counters[id] < limit(a, id)) === expected;
     case 'carrying': return (s.positions[id].kind === 'held') === expected;
@@ -491,6 +493,9 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem 
     const item = items[0];
     if (!effect.source || !addressable(a, s, item)) return { reason: effect.missing };
     if (!reachable(a, s, item)) return { reason: 'That is out of reach.' };
+    const position = s.positions[item];
+    if (!effect.landing && position.kind === 'inside' && position.container === action.target)
+      return { reason: 'It is already inside.' };
     if (needsSeparateTake(a, s, item)) return { reason: 'Pick it up separately first.' };
     const reason = pickupObstacle(
       a,
@@ -510,12 +515,6 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, wrongItem 
       if (reason) return { reason };
     }
   }
-  if (
-    effect?.type === 'advance' &&
-    effect.onRepeat === undefined &&
-    s.counters[effect.counter] >= limit(a, effect.counter)
-  )
-    return { reason: 'That has already happened.' };
 }
 
 export function discoveries(a: Adventure, s: GameState) {
@@ -724,6 +723,13 @@ export function resolve(
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'string' ? [facts] : facts;
+    // Select once for this action, after costs and before any ending is appended.
+    if (outcome === 'succeeded' && action?.onSuccess) {
+      const result = action.onSuccess;
+      observations.push(typeof result === 'string' ? result : result.find(
+        entry => !entry.if || conditionList(entry.if).every(c => holdsOne(a, state, c, previous)),
+      )!.text);
+    }
     const baseCount = observations.length;
     // A discovery is a completed interaction even though its ruling is observational.
     // A refusal can still spend fuel or change an encounter, but never completes the verb.
@@ -786,6 +792,7 @@ export function resolve(
       direct: action?.effect?.type === 'advance',
       ...metadata,
       reply: [
+        ...(extra.event && extra.event.count > 1 ? [`Repetitions: ${extra.event.count}.`] : []),
         ...(fallback ? [fallback, ...observations.slice(baseCount)] : observations),
         extra.discovery?.observation,
         extra.literal,
@@ -1100,20 +1107,20 @@ export function resolve(
       }
     }
     if (!changes.properties && !changes.positions) return answer('observed', 'It is already set that way.');
-    return answer('succeeded', action.success!, { ...changes, focus });
+    return answer('succeeded', [], { ...changes, focus });
   }
   // The loader guarantees an unconditional ending for an interaction without an effect.
   if (!effect) return answer('succeeded', [], { focus });
   switch (effect.type) {
     case 'divert':
-      return answer('succeeded', effect.success, {
+      return answer('succeeded', [], {
         encounter: { place: a.encounter!.distraction, stage: 'quiet' },
         focus,
       });
     case 'refill': {
       const { capacity } = a.objects.find((o) => o.id === effect.device)!.supply!;
       const amount = Math.min(capacity, s.supplies[effect.device] + (effect.amount ?? capacity));
-      return answer('succeeded', effect.success, {
+      return answer('succeeded', [], {
         supplies: { ...s.supplies, [effect.device]: amount },
         properties: effect.once ? { ...s.properties, [`${focus}.spent`]: true } : s.properties,
         focus: effect.device,
@@ -1122,40 +1129,28 @@ export function resolve(
     case 'store': {
       const item = selected!;
       const landing = effect.landing;
-      if (!landing) return answer('succeeded', effect.success, {
+      if (!landing) return answer('succeeded', [], {
         positions: transfer(item, { kind: 'inside', container: focus }), focus,
       });
-      if ('location' in landing) return answer('succeeded', effect.success, {
+      if ('location' in landing) return answer('succeeded', [], {
         positions: transfer(item, { kind: 'floor', location: landing.location }), focus,
       });
       const positions = transfer(item, { kind: 'lost' });
-      return answer('succeeded', effect.success, { positions, focus });
+      return answer('succeeded', [], { positions, focus });
     }
     case 'advance': {
       const old = s.counters[effect.counter];
-      const max = limit(a, effect.counter);
       const count = proposal.count ?? 1;
       const value = Math.min(Number.MAX_SAFE_INTEGER, old + count);
-      // All requested events occur. Only newly reaching the limit fires completion.
-      const description = `${effect.countPhrase} ${count === 1 ? 'once' : count === 2 ? 'twice' : count + ' times'}.`;
-      const result =
-        old >= max && effect.onRepeat !== undefined
-          ? effect.onRepeat
-          : value >= max
-            ? effect.complete
-            : effect.progress;
       return answer(
         'succeeded',
-        [description, result],
-        {
-          counters: { ...s.counters, [effect.counter]: value },
-          focus,
-        },
-        { event: { count, description } },
+        [],
+        { counters: { ...s.counters, [effect.counter]: value }, focus },
+        { event: { count } },
       );
     }
     case 'remove':
-      return answer('succeeded', effect.success, {
+      return answer('succeeded', [], {
         positions: transfer(effect.item, { kind: 'held' }),
         focus: effect.item,
       });
@@ -1196,7 +1191,7 @@ export function resolve(
       const firstUse = s.usedSetInteractions?.includes(action.id) ? undefined : effect.firstUse;
       return answer(
         'succeeded',
-        effect.success,
+        [],
         {
           properties: { ...s.properties, [key]: effect.value },
           focus,

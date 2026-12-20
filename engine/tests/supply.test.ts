@@ -13,15 +13,18 @@ import {
 import { action as op, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
 import type { Interaction } from '../format/adventure.ts';
 
-function action(id: string, target: string, label: string, effect: Interaction['effect'], cost?: 0 | 1): Interaction {
-  return { id, target, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, cost };
+function action(
+  id: string, target: string, label: string, effect: Interaction['effect'],
+  options: Pick<Interaction, 'onSuccess' | 'cost'> = {},
+): Interaction {
+  return { id, target, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, ...options };
 }
 
 const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 9,
+  formatVersion: 10,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -88,21 +91,20 @@ const depot: Adventure = {
     },
   ],
   interactions: [
-    action('on', 'scanner', 'start scanner', { type: 'set', property: 'on', value: true, success: 'The beam shines.' }),
-    action('off', 'scanner', 'stop scanner', { type: 'set', property: 'on', value: false, success: 'The beam fades.' }),
-    action('recharge', 'socket', 'recharge', { type: 'refill', device: 'scanner', success: 'Charged.' }),
+    action('on', 'scanner', 'start scanner', { type: 'set', property: 'on', value: true }, { onSuccess: 'The beam shines.' }),
+    action('off', 'scanner', 'stop scanner', { type: 'set', property: 'on', value: false }, { onSuccess: 'The beam fades.' }),
+    action('recharge', 'socket', 'recharge', { type: 'refill', device: 'scanner' }, { onSuccess: 'Charged.' }),
     {
       ...action('spare', 'pack', 'use pack', {
         type: 'refill',
         device: 'scanner',
         amount: 3,
         once: true,
-        success: 'You plug in the cell.',
-      }),
+      }, { onSuccess: 'You plug in the cell.' }),
       blockers: [{ if: [{ notCarrying: 'pack' }], text: 'Take the pack first.' }],
     },
     action('readcode', 'radio', 'decode', { type: 'discover', verbatim: true, text: 'Parcel number 9.' }),
-    action('contact', 'radio', 'call', { type: 'discover', text: 'The parcel is red.' }, 1),
+    action('contact', 'radio', 'call', { type: 'discover', text: 'The parcel is red.' }, { cost: 1 }),
     action(
       'signal',
       'radio',
@@ -111,12 +113,11 @@ const depot: Adventure = {
         type: 'set',
         property: 'sent',
         value: true,
-        success: 'Signal sent.',
         sequence: { beats: ['short'], wrong: 'No answer.', unclear: 'What duration?' },
       },
-      1,
+      { cost: 1, onSuccess: 'Signal sent.' },
     ),
-    action('reset', 'radio', 'reset', { type: 'set', property: 'sent', value: false, success: 'Reset.' }, 0),
+    action('reset', 'radio', 'reset', { type: 'set', property: 'sent', value: false }, { cost: 0, onSuccess: 'Reset.' }),
   ],
   hints: [
     {

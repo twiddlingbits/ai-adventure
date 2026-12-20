@@ -198,11 +198,12 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
   "blockers": [
     {"if": {"gate.open":true}, "text": "The gate is already open."}
   ],
-  "effect": {"type": "set", "property": "open", "value": true, "success": "The bolt slides back. The gate swings open to the south."}
+  "effect": {"type": "set", "property": "open", "value": true},
+  "onSuccess": "The bolt slides back. The gate swings open to the south."
 }
 ```
 
-The words in `actionDescription` help the Game Master recognize the intention. The actual change comes from `effect`. Optional aliases suggest other natural wording. A player using the live Game Master can say it another way. Try a wrong target too. “Slide the kite” must never open the gate.
+The words in `actionDescription` help the Game Master recognize the intention. The actual change comes from `effect`; `onSuccess` supplies the observation after it succeeds. Optional aliases suggest other natural wording. A player using the live Game Master can say it another way. Try a wrong target too. “Slide the kite” must never open the gate.
 
 ### 4. Let the world react
 

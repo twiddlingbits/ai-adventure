@@ -1,5 +1,5 @@
 {
-  "formatVersion": 9,
+  "formatVersion": 10,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -805,9 +805,9 @@
       "effect": {
         "type": "set",
         "property": "on",
-        "value": true,
-        "success": "The built-in striker lights the wick. The lamp gives amber light."
-      }
+        "value": true
+      },
+      "onSuccess": "The built-in striker lights the wick. The lamp gives amber light."
     },
     {
       "id": "extinguish",
@@ -832,9 +832,9 @@
       "effect": {
         "type": "set",
         "property": "on",
-        "value": false,
-        "success": "The lamp goes out."
-      }
+        "value": false
+      },
+      "onSuccess": "The lamp goes out."
     },
     {
       "id": "backlight",
@@ -918,7 +918,6 @@
         "type": "set",
         "property": "open",
         "value": true,
-        "success": "The slab answers in tune. The iron claws fold away and the sunstone shines free.",
         "sequence": {
           "beats": [
             "short",
@@ -929,6 +928,7 @@
           "unclear": "How does your rhythm go? You can give the beats in words or use a dot for a short sound and a dash for a long one."
         }
       },
+      "onSuccess": "The slab answers in tune. The iron claws fold away and the sunstone shines free.",
       "cost": 1
     },
     {
@@ -954,9 +954,9 @@
       "effect": {
         "type": "set",
         "property": "pulled",
-        "value": true,
-        "success": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut."
-      }
+        "value": true
+      },
+      "onSuccess": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut."
     },
     {
       "id": "refill",
@@ -978,9 +978,9 @@
       "actionDescription": "Fill the lamp at the hut. Use the drum for a general refill here.",
       "effect": {
         "type": "refill",
-        "device": "lamp",
-        "success": "The brass gauge rises to the top."
-      }
+        "device": "lamp"
+      },
+      "onSuccess": "The brass gauge rises to the top."
     },
     {
       "id": "pour",
@@ -1019,9 +1019,9 @@
         "type": "refill",
         "device": "lamp",
         "amount": 6,
-        "once": true,
-        "success": "The last drop runs from the flask into the lamp. The flask is empty."
-      }
+        "once": true
+      },
+      "onSuccess": "The last drop runs from the flask into the lamp. The flask is empty."
     },
     {
       "id": "toss",
@@ -1045,9 +1045,9 @@
         }
       ],
       "effect": {
-        "type": "divert",
-        "success": "One pebble clatters down the tunnel. The stonewings rush after it toward the pool. You still have a handful."
-      }
+        "type": "divert"
+      },
+      "onSuccess": "One pebble clatters down the tunnel. The stonewings rush after it toward the pool. You still have a handful."
     },
     {
       "id": "whistle",
@@ -1068,9 +1068,9 @@
       ],
       "actionDescription": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
       "effect": {
-        "type": "divert",
-        "success": "The sound echoes louder from the pool than from the tunnel mouth. The stonewings fly south toward the louder sound."
-      }
+        "type": "divert"
+      },
+      "onSuccess": "The sound echoes louder from the pool than from the tunnel mouth. The stonewings fly south toward the louder sound."
     },
     {
       "id": "wrap",
@@ -1100,9 +1100,9 @@
       "effect": {
         "type": "set",
         "property": "wrapped",
-        "value": true,
-        "success": "The notebook cover muffles the rattle of the cricket's bell."
-      }
+        "value": true
+      },
+      "onSuccess": "The notebook cover muffles the rattle of the cricket's bell."
     },
     {
       "id": "sign",

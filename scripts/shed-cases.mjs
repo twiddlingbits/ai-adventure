@@ -6,7 +6,7 @@ export function customs(variant = "ruby") {
   const [chest, ruby] = a.objects;
   const open = {
     id: "open", target: "chest", choiceText: "open the chest", actionDescription: "Raise the lid.",
-    effect: { type: "set", property: "open", value: true, success: "The lid swings open." },
+    effect: { type: "set", property: "open", value: true }, onSuccess: "The lid swings open.",
   };
   if (variant === "alarm" || variant === "locked") a.interactions.push(open);
   if (variant === "alarm")

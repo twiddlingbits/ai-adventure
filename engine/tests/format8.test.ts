@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 9, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 10, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
@@ -37,8 +37,10 @@ function workshop(): Adventure {
         { if: { 'press.open': false }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: { notKnown: 'press' }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: [{ item: 'card', inside: 'press' }], text: 'Remove the sample card.' },
+        { if: { complete: 'prints' }, text: 'The card is already printed.' },
       ],
-      effect: { type: 'advance', counter: 'prints', countPhrase: 'The press turns', progress: 'Turning.', complete: 'Printed.' },
+      effect: { type: 'advance', counter: 'prints' },
+      onSuccess: [{ if: { justCompleted: 'prints' }, text: 'Printed.' }, { text: 'Only ink remains.' }],
     }, {
       id: 'listen', target: 'press', choiceText: 'Listen', actionDescription: 'Listen to the press.',
       effect: { type: 'discover', text: 'A hiss.', guidance: 'Softly.' },
@@ -107,7 +109,8 @@ test('pickup, passage and interaction use the first matching blocker', () => {
   assert.equal(view.routes[0].blocked, 'Print the card first.');
   assert.equal(resolveProposal(a, ready, exit).outcome, 'blocked');
   const printed = resolveProposal(a, ready, pull);
-  assert.deepEqual(printed.observations, ['The press turns once.', 'Printed.']);
+  assert.deepEqual(printed.observations, ['Printed.']);
+  assert.deepEqual(printed.event, { count: 1 });
   assert.equal(resolveProposal(a, printed.state, exit).state.location, 'street');
   assert.equal(resolveProposal(a, printed.state, pull).outcome, 'blocked');
 });
@@ -125,16 +128,34 @@ test('a blocker list of checks matches only when every check holds', () => {
   assert.equal(resolveProposal(a, read.state, pull).reply, 'Remove the sample card.');
 });
 
-test('onRepeat keeps counting without repeating the completion observation', () => {
+test('an advance without a complete blocker keeps counting without repeating the completion observation', () => {
   const a = workshop();
   const pull = a.interactions[0];
   delete pull.blockers;
   assert.ok(pull.effect?.type === 'advance');
-  pull.effect.onRepeat = 'Only ink remains.';
   const once = resolveProposal(a, initialState(a), action('pull', 'press'));
   const more = resolveProposal(a, once.state, action('pull', 'press', { count: 2 }));
+  assert.deepEqual(once.observations, ['Printed.']);
   assert.equal(more.state.counters.prints, 3);
-  assert.deepEqual(more.observations, ['The press turns twice.', 'Only ink remains.']);
+  assert.deepEqual(more.observations, ['Only ink remains.']);
+  assert.deepEqual(more.event, { count: 2 });
+});
+
+test('field order is irrelevant but the first matching result wins', () => {
+  const story = workshop();
+  const press = story.interactions[0];
+  delete press.blockers;
+  const print = () => resolveProposal(story, initialState(story), action('pull', 'press'));
+  const crossing = { if: { justCompleted: 'prints' }, text: 'Fresh ink.' };
+  const complete = { if: { complete: 'prints' }, text: 'Ink already dry.' };
+  const fallback = { text: 'Still working.' };
+  press.onSuccess = [crossing, complete, fallback];
+  const first = print();
+  assert.deepEqual(first.observations, ['Fresh ink.']);
+  press.onSuccess = [{ text: crossing.text, if: crossing.if }, complete, fallback];
+  assert.deepEqual(print(), first);
+  press.onSuccess = [complete, crossing, fallback];
+  assert.deepEqual(print().observations, ['Ink already dry.']);
 });
 
 test('discoveries retain public wording and journal order across repeats', () => {
@@ -150,6 +171,44 @@ test('discoveries retain public wording and journal order across repeats', () =>
     const again = resolveProposal(a, sound.state, listen);
     assert.deepEqual(briefing(a, again.state).knownClues, ['A worn handle.', 'PULL', 'A hiss.']);
   }
+});
+
+test('success definitions reject legacy wording, invalid defaults and misplaced completion checks', () => {
+  const fallback = { text: 'The press settles.' };
+  const cases: [unknown, RegExp][] = [
+    [undefined, /interactions\.pull\.onSuccess:/],
+    [' ', /interactions\.pull\.onSuccess:/],
+    [[], /interactions\.pull\.onSuccess:/],
+    [[{ if: { complete: 'prints' }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
+    [[fallback, { if: { complete: 'prints' }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
+    [[{ if: [], text: 'Empty test.' }, fallback], /interactions\.pull\.onSuccess\[0\]\.if:/],
+    [[{ if: { justCompleted: 'other' }, text: 'Other count finished.' }, fallback],
+      /interactions\.pull\.onSuccess\[0\]\.if(?:\.justCompleted)?:/],
+    [[{ text: 'Bad entry.', effect: { type: 'advance' } }], /interactions\.pull\.onSuccess\[0\]\.effect:/],
+  ];
+  for (const [onSuccess, path] of cases) {
+    const a = workshop();
+    a.counters.push({ id: 'other', limit: 1 });
+    Object.assign(a.interactions[0], { onSuccess });
+    assert.throws(() => initialState(a), path);
+  }
+
+  const misplaced = workshop();
+  misplaced.locations[0].details = [{ if: { justCompleted: 'prints' } as never, text: 'New ink.' }];
+  assert.throws(() => initialState(misplaced), /locations\.shop\.details\[0\]\.if(?:\.justCompleted)?:/);
+  const wrongEffect = workshop();
+  wrongEffect.interactions.push({
+    id: 'shut', target: 'press', choiceText: 'Shut press', actionDescription: 'Close the press.',
+    effect: { type: 'set', property: 'open', value: false },
+    onSuccess: [{ if: { justCompleted: 'prints' }, text: 'Finished.' }, fallback],
+  });
+  assert.throws(() => initialState(wrongEffect), /interactions\.shut\.onSuccess\[0\]\.if(?:\.justCompleted)?:/);
+  const discovery = workshop();
+  Object.assign(discovery.interactions[1], { onSuccess: 'Extra noise.' });
+  assert.throws(() => initialState(discovery), /interactions\.listen\.onSuccess:/);
+  const legacy = workshop();
+  Object.assign(legacy.interactions[0].effect!, { success: 'Printed.' });
+  assert.throws(() => initialState(legacy), /interactions\.pull\.effect\.success:/);
 });
 
 test('obsolete or misplaced fields fail even alongside valid replacements', () => {
@@ -194,7 +253,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 9/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 10/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
     ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],
@@ -214,7 +273,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   assert.throws(() => initialState(singleton), /objects.press.discovery: expected a list/);
   const repeat = workshop();
   Object.assign(repeat.interactions[0].effect!, { onRepeat: '' });
-  assert.throws(() => initialState(repeat), /interactions.pull.effect.onRepeat: expected non-empty text/);
+  assert.throws(() => initialState(repeat), /interactions\.pull\.effect\.onRepeat:/);
   Object.assign(a.interactions[1].effect!, { verbatim: 'true' });
   assert.throws(() => initialState(a), /interactions.listen.effect.verbatim: expected true or false/);
   Object.assign(a.interactions[1].effect!, { verbatim: true });

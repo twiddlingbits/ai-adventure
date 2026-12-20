@@ -626,6 +626,47 @@ test("replaying an older receipt never rewinds the current model briefing", asyn
   assert.equal(result(f.requests[1]).briefing.carrying, "Kite");
   assert.equal(last.remaining.actions, 2);
 });
+test("a receipt describes this successful count and only the matching branch, even on replay", async () => {
+  const samples = await cases();
+  const { adventure, state } = samples.find(c => c.id === "paid-bell");
+  const ring = id => action("ring", "bell", { count: 1 }, id);
+  const f = fixture(ring("a"), ring("b"), ring("a"), "The tram arrives.");
+  const turn = await f.run(adventure, state, "Ring once, then once more.");
+  assert.equal(turn.state.counters["bell-rings"], 2);
+  const first = result(f.requests[1]);
+  const second = result(f.requests[2]);
+  const duplicate = result(f.requests[3]);
+  assert.equal(first.performedCount, 1);
+  assert.match(first.observations.join(" "), /hasn't moved/);
+  assert.doesNotMatch(JSON.stringify(first), /glides up|doors stay open|justCompleted|bell-rings|onSuccess/);
+  assert.equal(second.performedCount, 1);
+  assert.match(second.observations.join(" "), /glides up/);
+  assert.equal(second.briefing.storyActions.find(a => a.id === "ring").observedCount, 2);
+  assert.equal(duplicate.duplicate, true);
+  assert.deepEqual(duplicate.originalReceipt.observations, first.observations);
+  assert.equal(duplicate.originalReceipt.performedCount, 1);
+  assert.equal(duplicate.briefing.storyActions.find(a => a.id === "ring").observedCount, 2);
+
+  const shared = structuredClone(adventure);
+  const bell = shared.interactions.find(a => a.id === "ring");
+  shared.interactions.push({ ...bell, id: "chime", aliases: ["chime"] });
+  const again = fixture(action("ring", "bell", { count: 3 }), "Three more rings.");
+  const repeated = await again.run(shared, turn.state, "Ring three times.");
+  assert.equal(repeated.state.counters["bell-rings"], 5);
+  const receipt = result(again.requests[1]);
+  assert.equal(receipt.performedCount, 3);
+  assert.match(receipt.observations.join(" "), /doors stay open/);
+  assert.doesNotMatch(JSON.stringify(receipt), /observedCount|glides up|justCompleted|bell-rings/);
+
+  const blocked = samples.find(c => c.id === "blocked");
+  const unpaid = fixture(ring("c"), "A dry click.");
+  await unpaid.run(adventure, blocked.state, "Ring once.");
+  const click = result(unpaid.requests[1]);
+  assert.equal(click.outcome, "blocked");
+  assert.match(click.observations.join(" "), /dry click/);
+  assert.equal("performedCount" in click, false);
+});
+
 test("same ID returns its receipt once, distinct calls repeat, changed arguments do not", async () => {
   const { adventure, state, text } = (await cases()).find((c) => c.id === "paid-bell");
   const ring = (id) => action("ring", "bell", { count: 1 }, id);

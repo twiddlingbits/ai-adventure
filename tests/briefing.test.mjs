@@ -350,7 +350,7 @@ test("world direction persists while place and interaction guidance follow the a
     assert.equal(after.wire.includes(ring), presentation === "guided");
     assert.equal(after.prompt.briefing.storyActions, undefined);
     assert.equal(after.prompt.consequence, undefined);
-    assert.match(turn.reply, /once/);
+    assert.match(turn.reply, /bell rings.*hasn't moved/i);
     assert.equal(turn.state.counters["bell-rings"], 1);
   }
   await run(state, "look", { kind: "action", verb: "look" });

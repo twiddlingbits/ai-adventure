@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 9 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 10 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":9, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":10, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -129,7 +129,7 @@ Here the badge and the reader's power are checked separately. The first matching
 
 A condition list inside a blocker means all its tests must hold to block. To require both A and B, use separate blockers for not A and not B. Test each missing fact alone and together. Check the first refusal and repeat after undo.
 
-For a format 7 draft, rename `near` and `notNear` to `reachable` and `notReachable`. Replace `requires` with `blockers`. Reverse each condition, rename `otherwise` to `text` and keep the original order. A permission requiring A and B needs a blocker for not A followed by one for not B. Put pickup blockers inside `take: {"blockers":[...]}`. Replace `outOfReach` with the first blocker described below. Update the version to 8, then follow the format 9 guidance below and start a fresh run.
+For a format 7 draft, rename `near` and `notNear` to `reachable` and `notReachable`. Replace `requires` with `blockers`. Reverse each condition, rename `otherwise` to `text` and keep the original order. A permission requiring A and B needs a blocker for not A followed by one for not B. Put pickup blockers inside `take: {"blockers":[...]}`. Replace `outOfReach` with the first blocker described below. Update the version to 8, then follow the format 9 and 10 migration guidance below and start a fresh run.
 
 ## What changes the world
 
@@ -140,7 +140,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 | `id`, `target` | Required interaction ID and object ID | Rules use the interaction ID as the action verb and apply it to the target. The Game Master can select the pair. | `"id":"unbolt", "target":"gate"` |
 | `choiceText`, `actionDescription` | Required text | The player can see `choiceText` in choices. `actionDescription` tells the Game Master when this action fits. For a target in reach, the briefing calls these fields `label` and `meaning`. If a first remote blocker keeps the action available elsewhere, the briefing uses the action ID and “No target here.” | `"choiceText":"slide the garden bolt", "actionDescription":"Draw back the bolt on the garden gate."` |
 | `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the ID. | `"aliases":["unlatch","slide the bolt"]` |
-| `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true,"success":"The bolt slides back."}` |
+| `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
 
 An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first blocker cannot have `failureEvent`. Later blockers apply only locally. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
 
@@ -158,28 +158,53 @@ These fragments show the shared alias. Give each opening action its own `actionD
 
 Make choice labels short enough to scan and distinct when two actions are plausible. For two hives use “House in the straw hive” and “House in the painted hive.” The game may append an item, count or sequence to the label, so avoid writing it twice. Keep secret targets, numbers and answers out of public labels, aliases and meanings.
 
-Each effect needs a `type` string. The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Counters, puzzles, refills and diversions have their own sections below.
+Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, refills and diversions. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Counters, puzzles, refills and diversions have their own sections below.
 
 | `type` | Fields, defaults and readers | Example |
 | --- | --- | --- |
-| `set` | Required `property` names a Boolean declared on the target. Required `value` sets it and `success` describes the change. Setting the current value describes the current state instead. | `{"type":"set","property":"open","value":true,"success":"The gate opens."}` |
+| `set` | Required `property` names a Boolean declared on the target. Required `value` sets it. An unchanged property does not produce a success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
 | `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `guidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","guidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
-| `store` | Required `item` is a portable object ID or a list of one to three distinct portable IDs. Required `missing`, `rejected` and `success` text explain no valid item in hand, a mismatched offering and a completed transfer. Rules put the item inside the target by default. | `{"type":"store","item":["pear","bun"],"missing":"You have no fare in hand.","rejected":"The ferryman accepts only a snack.","success":"The ferryman loosens the chain."}` |
-| `remove` | Required `item` ID names an item the target starts with or can receive through a matching storage action. Required `success` text describes taking it into hand. A declared container still applies its access and pickup checks. | `{"type":"remove","item":"cell","success":"The cell is back in hand."}` |
+| `store` | Required `item` is a portable object ID or a list of one to three distinct portable IDs. Required `missing` and `rejected` text explain no valid item in hand and a mismatched offering. The interaction’s `onSuccess` describes the completed transfer. Rules put the item inside the target by default. | `{"effect":{"type":"store","item":["pear","bun"],"missing":"You have no fare in hand.","rejected":"The ferryman accepts only a snack."},"onSuccess":"The ferryman loosens the chain."}` |
+| `remove` | Required `item` ID names an item the target starts with or can receive through a matching storage action. The interaction’s `onSuccess` describes taking it into hand. A declared container still applies its access and pickup checks. | `{"effect":{"type":"remove","item":"cell"},"onSuccess":"The cell is back in hand."}` |
+
+### Conditional action results
+
+Use `onSuccess` to describe what the player can observe after the action succeeds. The engine has already applied the effects, encounter changes and costs. Your text cannot change any of them. The Game Master receives the selected observation and can put it into the story’s voice. The engine adds any ending separately.
+
+For a fixed result, write `"onSuccess": "The bolt slides back."` If the right description depends on what else is true, write a list. For example, suppose you open a gate while carrying a kite.
+
+**Read from top to bottom. Use the first match and stop.**
+
+```json
+{
+  "effect": {"type": "set", "property": "open", "value": true},
+  "onSuccess": [
+    {"if": {"carrying": "kite"}, "text": "The gate opens. The kite tugs at your wrist."},
+    {"if": {"gate.open": true}, "text": "The gate swings open."},
+    {"text": "The bolt slides back."}
+  ]
+}
+```
+
+Both tests are true. The player hears about the kite because that entry comes first. Put the more general gate test first and the kite line would never be selected. In this particular puzzle you could drop the second test and use its text as the fallback.
+
+The order of **entries in the list** matters. The order of **fields within one entry** does not. Writing `{"text":"The gate swings open.","if":{"gate.open":true}}` tests the same condition.
+
+End every result list with one plain `{"text":"…"}`. It means “otherwise.” Every earlier entry requires a nonempty `if`. Use a single condition or a list of conditions that must all hold. A failed attempt, clarification or unchanged property gets no success observation. Discoveries and ending-only actions supply their own text.
 
 ### Spending an item and recording a change
 
-Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean property on the target. A group may include one `consume` and can consist of that alone. Put one `success` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
+Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean property on the target. A group may include one `consume` and can consist of that alone. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
 
 ```json
-{"id":"insert","target":"box","choiceText":"pay","actionDescription":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","success":"The token drops out of reach and the bell clicks free."}
+{"id":"insert","target":"box","choiceText":"pay","actionDescription":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
 ```
 
 Declare `"paid":false` in the box's `properties`. The engine checks reach, blockers, the offered item and possession before applying the whole group. A consumed item has position `{"kind":"consumed"}`. It leaves play without triggering a `lost` condition. Undo restores both item and property. A property-only group that changes nothing does not complete the action. Test a correct fare, a wrong offer, an empty hand, a repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
 
 A single `consume` spends one held item. Give `item` one portable object ID or a list of up to three alternatives, such as `["token","pass"]`. The engine can infer the only accepted item in hand. With both in hand it asks the player to choose. Offering a credit card never spends the token. Keep items that can be concealed inside a container out of alternative lists. Use separate interactions instead. An object that receives items through a storage rule cannot itself be consumed or placed inside a container.
 
-For a format 8 draft, update `formatVersion` to 9 and start a fresh run. Ordinary fixed containers can use `container:{}` and `properties.open`; remove redundant authored lid and deposit actions only if they add no special rules. Keep real `store` transfers and their `stored` conditions. For a spent fare, replace storage with grouped `consume` and `set`, and check the new Boolean property wherever payment matters. Retest refusals, visibility, undo and the winning path.
+For a format 8 draft, update `formatVersion` to 9 and start a fresh run. Ordinary fixed containers can use `container:{}` and `properties.open`; remove redundant authored lid and deposit actions only if they add no special rules. Keep real `store` transfers and their `stored` conditions. For a spent fare, replace storage with grouped `consume` and `set`, and check the new Boolean property wherever payment matters. Retest refusals, visibility, undo and the winning path, then follow the [format 10 migration](#counters-and-public-progress).
 
 ### Offering an item
 
@@ -205,9 +230,9 @@ For example, a library gate opens to donors. Define one interaction for the libr
   "effect": {
     "type": "store", "item": ["scroll", "book"],
     "missing": "You have nothing suitable in hand.",
-    "rejected": "The librarian declines that offering.",
-    "success": "The librarian accepts your donation."
-  }
+    "rejected": "The librarian declines that offering."
+  },
+  "onSuccess": "The librarian accepts your donation."
 }
 ```
 
@@ -256,7 +281,7 @@ The Game Master gets the ruby as a target after the opaque chest opens. With `re
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `landing` on `store` | Optional record, store inside the target by default | Rules can put the item on the floor of a location or mark it lost. The player sees the transfer's `success` text. | `"landing":{"location":"ledge"}` or `"landing":{"lost":true}` |
+| `landing` on `store` | Optional record, store inside the target by default | Rules can put the item on the floor of a location or mark it lost. The player sees the interaction's selected `onSuccess` text. | `"landing":{"location":"ledge"}` or `"landing":{"lost":true}` |
 
 A `store` effect moves an item. By default the item goes inside the target. A `landing` says where it ends up instead. For this example, define a portable `token` and a fixed `railing` at the same location.
 
@@ -269,9 +294,9 @@ A `store` effect moves an item. By default the item goes inside the target. A `l
     "type":"store", "item":"token",
     "missing":"You need the token in hand.",
     "rejected":"That cannot be thrown over the railing.",
-    "success":"The token vanishes into the gorge.",
     "landing":{"lost":true}
-  }
+  },
+  "onSuccess":"The token vanishes into the gorge."
 }
 ```
 
@@ -329,7 +354,7 @@ Move each location’s `finish` into a win with `at` and its other conditions. T
 
 ### Counters and public progress
 
-A counter remembers how often something has happened. In [The Last Tram](TRAM.md), `{"id":"bell-rings","limit":2}` counts successful rings, starting at zero.
+A counter remembers how often something has happened. Declare it in the top-level `counters` list with a unique `id` and positive integer `limit`. In [The Last Tram](TRAM.md), `{"id":"bell-rings","limit":2}` counts successful rings, starting at zero.
 
 **Change the count with an effect.** For “ring twice” the Game Master calls `attempt_action` with `{"verb":"ring","target":"bell","count":2}`. If the fare is paid, the engine applies the bell’s `advance` effect once, adding two. A blocked attempt adds nothing. There is no subtraction, direct assignment or reset.
 
@@ -344,26 +369,24 @@ A counter remembers how often something has happened. In [The Last Tram](TRAM.md
 
 Before the first ring, `notComplete` is true. After one ring, both `partial` and `notComplete` are true. From the second ring onward, `complete` stays true, so the player can still see the tram on a return visit.
 
-**Describe the arrival once.** The `advance` effect compares the old count with the new one. Its `complete` text describes the moment the tram arrives. Its `onRepeat` text explains what happens if the player rings again.
-
-| Field | Type and default | Who uses it and why | Example |
-| --- | --- | --- | --- |
-| Counter `id`, `limit` | Required ID and positive integer | Rules start the count at zero and use the limit for `partial` and `complete`. The limit stays private. | `{"id":"pulls","limit":2}` |
-| `advance.counter` | Required counter ID | Rules add the actual number of successful repetitions. A call without `count` does the action once. | `"counter":"pulls"` |
-| `advance.countPhrase`, `progress`, `complete` | Required text | The engine appends this action’s count and a period to `countPhrase`. Use `progress` for the next line below the limit and `complete` when the count first reaches or passes it. | `"countPhrase":"The chain rattles", "progress":"The bridge is halfway down.", "complete":"The bridge lands on the bank."` |
-| `advance.onRepeat` | Optional text, later attempts blocked by default | Supply this text to keep counting after completion. The player hears the count and this observation on each later success. | `"onRepeat":"The bridge stays down."` |
-
-Here is an effect for `{"id":"pulls","limit":2}` in the `counters` list.
+**Describe the arrival once.** The `advance` effect contains only its type and counter. Put the observation in a sibling `onSuccess`: a nonblank string, or an ordered list of conditional `text` entries followed by one unconditional final `text`. Each earlier entry needs a nonempty `if` condition or all-of list. The first match wins after this action's changes, encounter updates and costs, before ending text. Only the chosen observation reaches the Game Master. A blocked action, clarification or no-op has no success observation. Discovery evidence and an ending-only interaction do not use `onSuccess`.
 
 ```json
 {
-  "type":"advance","counter":"pulls","countPhrase":"The chain rattles",
-  "progress":"The bridge is halfway down.","complete":"The bridge lands on the bank.",
-  "onRepeat":"The bridge stays down."
+  "effect":{"type":"advance","counter":"bell-rings"},
+  "onSuccess":[
+    {"if":{"partial":"bell-rings"},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
+    {"if":{"justCompleted":"bell-rings"},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
+    {"text":"The bell rings. The tram stays at the platform. Its doors stay open."}
+  ]
 }
 ```
 
-Three pulls in one operation on a new counter with a limit of two count as three pulls and trigger completion once. For a local counter with a single advancing interaction, the Game Master's briefing can include the accumulated successful count as `observedCount`. That is separate from the count on the current call and keeps the limit private. Check the reply to “How many times have I pulled it?” after enough turns that the earlier pulls are out of recent dialogue.
+`justCompleted` is valid only in the result of an `advance` of that same counter. It matches when this action crosses the limit, including an overshoot. It is not a general world condition. `complete` remains true on later visits. Repeating an advance is allowed; add a `{"if":{"complete":"bell-rings"},"text":"The bell cannot ring again."}` blocker if it must be one-shot. Test the first ring, the crossing, an overshoot, a repeat, a blocked attempt and undo. Check that only one result branch appears each time.
+
+A successful advance exposes `performedCount`, the number of repetitions in this action: the requested count or one. A failed attempt has no successful count. For a local counter with a single advancing interaction, the briefing can also expose `observedCount`, the running total; it may be withheld when that total would not be safe to report. Neither reveals the private limit. Test “How many times have I pulled it?” after earlier dialogue has faded.
+
+**Moving from format 9.** Change `formatVersion` to 10 and start a fresh run. Move each state-changing effect's `success` to sibling `onSuccess` on the interaction, including grouped effects. Leave `missing` and `rejected` where their effect or group defines them. Replace `advance`'s `countPhrase`, `progress`, `complete` and `onRepeat` with the ordered result branches above; explicitly block `complete` if the old rule prohibited repeats. Keep discovery evidence and ending-only actions separate. Replay successful, failed, repeated and undo cases and inspect the selected observations.
 
 ### A word or code opens a gate
 
@@ -399,7 +422,6 @@ In *One Night at the Cat Cinema* a poster gives the screening time as 00:15. The
     "type": "set",
     "value": true,
     "property": "unlocked",
-    "success": "The padlock blinks out. The start button glows.",
     "answer": {
       "mode": "exact",
       "accepted": [
@@ -408,7 +430,8 @@ In *One Night at the Cat Cinema* a poster gives the screening time as 00:15. The
       "wrong": "A sharp beep. Four empty digit windows blink beneath the word SHOWTIME.",
       "unclear": "The keypad needs a single code."
     }
-  }
+  },
+  "onSuccess": "The padlock blinks out. The start button glows."
 }
 ```
 
@@ -423,7 +446,7 @@ Try `15` first, then `0015`, then repeat the right answer. An exact answer test 
 | Object `supply` | Optional record, no spending or gauge by default | Rules track charge or fuel on an object with a Boolean `on` property. Player and Game Master can see the gauge on examination and in inventory. | Use the example below. |
 | `supply.start`, `capacity`, `label` | Required integers and text | Rules start from zero to capacity and cap refills at the positive capacity. An empty device starts off. The gauge uses the label, up to 40 characters. | `"start":8,"capacity":8,"label":"charge"` |
 | `supply.locations`, `warnings`, `empty` | Required nonempty list of location IDs, list of warnings, and an empty warning | Rules spend supply in the listed area. Each threshold warning has a distinct positive integer `at` below capacity and required `text` for the player. `empty` can be text or a record with `text`. Both accept optional boolean `interrupt`, false by default when using a record. The empty message is also used if someone tries to start the device empty. | Use the example below. |
-| `refill.device`, `success`, `amount`, `once` | Required device ID and text, optional positive integer and boolean | Give a `"type":"refill"` effect to the source interaction and name a different, reachable object with a supply. Set `amount` from 1 through the device capacity. Refilling stops at capacity. Omit `amount` to fill the device. `once` defaults to false. When true, the source declares `"properties":{"spent":false}`, has no supply, and the engine marks it spent on use. Give it no action that sets `spent` or reusable refill action. The player sees `success`. | `{"type":"refill","device":"lamp","amount":2,"once":true,"success":"You pour the last of the flask into the lamp."}` |
+| `refill.device`, `amount`, `once` | Required device ID, optional positive integer and boolean | Give a `"type":"refill"` effect to the source interaction and name a different, reachable object with a supply. Set `amount` from 1 through the device capacity. Refilling stops at capacity. Omit `amount` to fill the device. `once` defaults to false. When true, the source declares `"properties":{"spent":false}`, has no supply, and the engine marks it spent on use. Give it no action that sets `spent` or reusable refill action. The player sees the interaction’s `onSuccess`. | `"effect":{"type":"refill","device":"lamp","amount":2,"once":true}, "onSuccess":"You pour the last of the flask into the lamp."` |
 | Interaction `cost` | Optional number, `0` or `1` | Rules normally charge successful physical changes and waiting. Use 0 to make a costly interaction free, or 1 to charge attempts such as a discovery, a wrong answer or a matching local blocker with a `failureEvent`. Looking, examining and ordinary advice are free. | `"cost":1` on a noisy discovery or a badge reader that buzzes when refused |
 
 ```json
@@ -475,7 +498,7 @@ An optional top-level `encounter` defines one threat. With no record there is no
 | `noisy` | Condition or list including a positive `carrying` condition | Rules treat the player as noisy when all hold. A player may need to drop or silence the item to retreat or use cover. |
 | `arrival`, `noise`, `return` | Warning text or a record with required `text` and optional boolean `interrupt` | The player receives the first warning, the noise warning and the news of the threat's return. They interrupt by default. Use a record such as `"return":{"text":"The guard hurries back.","interrupt":false}` to continue the order. |
 | `alert`, `wait` | Text | The player gets the final interrupting warning and the sign of cover from waiting. |
-| `divert.success` | Text on a `"type":"divert"` effect | Target a fixed object at the encounter home. The rules advance the diversion. The player should hear where the threat went, for example `"success":"The guard runs into the yard."`. |
+| `onSuccess` for `divert` | Text on the interaction | Target a fixed object at the encounter home. The rules advance the diversion. The player should hear where the threat went, for example `"onSuccess":"The guard runs into the yard."`. |
 
 An adventure with an encounter requires exactly one capture ending. Add this entry to `endings`. The engine supplies the special event `encounter:caught` when the player is caught. Leave off `if` and `points`.
 

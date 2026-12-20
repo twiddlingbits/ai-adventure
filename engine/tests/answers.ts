@@ -21,11 +21,11 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
     aliases: ['answer', 'enter code'],
     choiceText: 'answer the plaque',
     actionDescription: 'Offer a single answer to the plaque on the gate.',
+    onSuccess: 'The plaque glows and the gate opens.',
     effect: {
       type: 'set',
       property: 'open',
       value: true,
-      success: 'The plaque glows and the gate opens.',
       answer: { mode, accepted, wrong, unclear },
     },
   };

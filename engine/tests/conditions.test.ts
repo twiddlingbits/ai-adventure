@@ -27,18 +27,21 @@ function draft(): Adventure {
   story.counters.push({ id: 'rings', limit: 2 });
   story.interactions.push({
     id: 'ring', target: 'gate', choiceText: 'ring the gate', actionDescription: 'Ring a signal.',
-    effect: { type: 'advance', counter: 'rings', countPhrase: 'The gate rings', progress: 'One ring.', complete: 'Done.' },
+    blockers: [{ if: { complete: 'rings' }, text: 'The signal is complete.' }],
+    effect: { type: 'advance', counter: 'rings' },
+    onSuccess: [{ if: { partial: 'rings' }, text: 'One ring.' }, { text: 'Done.' }],
   }, {
     id: 'stow', target: 'box', choiceText: 'stow the kite', actionDescription: 'Put the kite in the box.',
-    effect: { type: 'store', item: 'kite', missing: 'Take the kite first.', rejected: 'Only the kite fits.', success: 'Stowed.' },
+    onSuccess: 'Stowed.', effect: { type: 'store', item: 'kite', missing: 'Take the kite first.', rejected: 'Only the kite fits.' },
   }, {
     id: 'retrieve', target: 'box', choiceText: 'retrieve the kite', actionDescription: 'Remove the kite.',
-    effect: { type: 'remove', item: 'kite', success: 'Retrieved.' },
+    onSuccess: 'Retrieved.', effect: { type: 'remove', item: 'kite' },
   }, {
     id: 'discard', target: 'gate', choiceText: 'discard the kite', actionDescription: 'Throw the kite over the gate.',
+    onSuccess: 'The kite blows away.',
     effect: {
       type: 'store', item: 'kite', landing: { lost: true },
-      missing: 'Take the kite first.', rejected: 'You keep it.', success: 'The kite blows away.',
+      missing: 'Take the kite first.', rejected: 'You keep it.',
     },
   });
   return story;

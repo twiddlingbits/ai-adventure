@@ -49,7 +49,8 @@ test("the published local command separates exact counter links from clues and h
   assert.equal(counter.definition, "counters[0]");
   assert.deepEqual(counter.references, [
     "objects[4].cue.if[0].partial", "objects[5].status[0].if.complete", "objects[5].status[1].if.notComplete",
-    "interactions[1].effect.counter", "interactions[2].blockers[1].if.notComplete",
+    "interactions[1].effect.counter", "interactions[1].onSuccess[0].if.partial",
+    "interactions[1].onSuccess[1].if.justCompleted", "interactions[2].blockers[1].if.notComplete",
     "hints[0].if.complete", "hints[1].if[0].partial",
     "locations[0].details[0].if.notComplete", "locations[0].details[1].if.complete",
     "locations[1].details[0].if.notComplete", "locations[1].details[1].if.complete",
@@ -67,12 +68,12 @@ test("the published local command separates exact counter links from clues and h
 test("follow a prerequisite through its transfer target even without another clue link or matching prose", () => {
   const story = read(tramFile);
   delete story.objects[4].cue;
-  story.interactions[1].effect.complete = "bell-rings"; // legal prose, even though it matches an ID
+  story.interactions[1].onSuccess[1].text = "bell-rings"; // legal prose, even though it matches an ID
   story.objects[3].discovery[1].text = "A different inscription.";
   story.counters[0].limit = 3;
   const before = structuredClone(story);
   const counter = lookup(story, "bell-rings");
-  assert.ok(!counter.references.includes("interactions[1].effect.complete"));
+  assert.ok(!counter.references.includes("interactions[1].onSuccess[1].text"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "A different inscription.");
   assert.ok(!counter.review.includes("objects[0]")); // the bench is only connected via the map
   assert.deepEqual(story, before);

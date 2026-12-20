@@ -12,9 +12,9 @@ The `GameMaster.converse` callback receives the original input and a function th
 
 The [callable adapter](../backend/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
-## Adventure format 9
+## Adventure format 10
 
-The loader accepts format 9 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+The loader accepts format 10 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
 
 Fixed containers can use `"container":{}` and a declared open property. The engine offers lid actions and deposits through the same callable interface as story actions. See [decision 022](../docs/decisions/022-containers-and-effects.md) for overrides and grouped effects. A group can consume one carried item and update declared properties together. A spent item disappears from play without being lost.
 
@@ -30,6 +30,6 @@ Declare independent Boolean properties on each object. An interaction can `set` 
 
 Put ordered `blockers` on a route or interaction and `take.blockers` on an object. Each blocker needs `if` and `text`. The first match supplies the refusal. A list of conditions within one rule means every test must hold. An interaction can add a local `failureEvent`, such as a bell clicking. The engine always checks reach. See [decision 021](../docs/decisions/021-blockers.md) for public remote refusals and the distinction between storage and reach.
 
-An `advance` effect supplies a `countPhrase` such as “The bell rings”. The engine adds the requested count. Completion blocks further attempts unless `onRepeat` describes what happens on later attempts.
+Give each authored state change an `onSuccess` string or ordered list. After costs, the engine chooses the first matching entry and stops. Only the final entry omits `if`. An `advance` effect names a counter. Use `justCompleted` in its result for crossing the threshold and a `complete` blocker for a one-shot action. The tool returns `performedCount` for the current successful advance. A visible cumulative total, when available, is separate. See [decision 023](../docs/decisions/023-conditional-results.md).
 
 Use `resolveProposal(adventure, state, proposal)` to test a ruling independently of the model. It returns the proposed state, observations, event where applicable, required literal, relevant guidance and fallback reply. Keep that state private. For a local drop, name the held target with `method: "drop"` and `destination: "here"`. An unrecognized destination uses `"unknown"` and an optional short description. Descriptions never grant an effect.
