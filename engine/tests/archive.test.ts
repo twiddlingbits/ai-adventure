@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 11,
+  formatVersion: 12,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -63,11 +63,11 @@ const archive: Adventure = {
   ],
   interactions: [
     {
-      id: 'give',
+      verb: 'give',
       choiceText: 'give badge',
       actionDescription: 'Hand over a pass.',
       aliases: ['give'],
-      target: 'reader',
+      targetId: 'reader',
       blockers: [],
       onSuccess: 'The reader swallows the badge. The north door opens.',
       effect: {
@@ -79,20 +79,20 @@ const archive: Adventure = {
       },
     },
     {
-      id: 'listen',
+      verb: 'listen',
       choiceText: 'listen',
       actionDescription: 'Play the recording.',
       aliases: ['listen'],
-      target: 'recorder',
+      targetId: 'recorder',
       blockers: [],
       effect: { type: 'discover', text: 'The clerk says she alone carries key 17.' },
     },
     {
-      id: 'accuse',
+      verb: 'accuse',
       choiceText: 'accuse the clerk',
       actionDescription: 'File a charge.',
       aliases: ['accuse'],
-      target: 'desk',
+      targetId: 'desk',
       blockers: [
         { if: [{ notKnown: 'log' }], text: 'The form needs a time.' },
         { if: [{ notKnown: 'action:listen' }], text: 'The form needs a name.' },
@@ -129,15 +129,15 @@ test('the archive needs a badge for entry and two independent discoveries to fil
   }
 });
 
-test('interactions without aliases are still offered by ID and require the authored evidence', async () => {
+test('interactions without aliases are still offered by verb and require the authored evidence', async () => {
   const story = structuredClone(archive);
-  delete story.interactions.find((i) => i.id === 'listen')!.aliases;
-  delete story.interactions.find((i) => i.id === 'accuse')!.aliases;
+  delete story.interactions.find((i) => i.verb === 'listen')!.aliases;
+  delete story.interactions.find((i) => i.verb === 'accuse')!.aliases;
   let state = initialState(story);
   for (const step of [fixtureTurn('take badge', op('take', 'badge')), fixtureTurn('give badge', op('give', 'reader', { item: 'badge' })), 'north', fixtureTurn('inspect log', op('examine', 'log'))])
     state = (await playTurn(story, state, step)).state;
   assert.deepEqual(state.clues, ['log']);
-  assert.deepEqual(briefing(story, state).actions.find(({ id }) => id === 'listen')!.aliases, []);
+  assert.deepEqual(briefing(story, state).actions.find(({ verb }) => verb === 'listen')!.aliases, []);
   state = (await play(story, state, 'tilt recorder', operations(op("listen", "recorder")))).state;
   assert.ok(state.clues.includes('action:listen'));
 
@@ -151,11 +151,11 @@ test('known accepts only genuine discoveries, even with matching object and inte
     assert.throws(() => initialState(story), /accuse\.blockers\[0\]\.if\[0\]\.notKnown(?: refers to|: unknown discovery)/);
   }
   const story = structuredClone(archive);
-  story.interactions[1].id = 'log';
+  story.interactions[1].verb = 'log';
   story.interactions[2].blockers![1].if = [{ notKnown: 'action:log' }];
   const s = { ...initialState(story), location: 'archive', visits: { archive: 1 } };
   const available = (clues: string[]) =>
-    briefing(story, { ...s, clues }).actions.find((a) => a.id === 'accuse')!.available;
+    briefing(story, { ...s, clues }).actions.find((a) => a.verb === 'accuse')!.available;
   assert.equal(available(['log']), false);
   assert.equal(available(['action:log']), false);
   assert.equal(available(['log', 'action:log']), true);

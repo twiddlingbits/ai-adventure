@@ -5,7 +5,7 @@ export function customs(variant = "ruby") {
   const a = structuredClone(shed);
   const [chest, ruby] = a.objects;
   const open = {
-    id: "open", target: "chest", choiceText: "open the chest", actionDescription: "Raise the lid.",
+    verb: "open", targetId: "chest", choiceText: "open the chest", actionDescription: "Raise the lid.",
     effect: { type: "set", property: "open", value: true }, onSuccess: "The lid swings open.",
   };
   if (variant === "alarm" || variant === "locked") a.interactions.push(open);

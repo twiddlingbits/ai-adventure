@@ -18,7 +18,7 @@ export function propertyPath(target: string, property: string): string {
 export function writes(action: Interaction, key: string): boolean {
   const changes = action.effects ?? (action.effect ? [action.effect] : []);
   return changes.some(change => (change.type === 'set' || change.type === 'increment') &&
-    propertyPath(action.target, change.property) === key);
+    propertyPath(action.targetId, change.property) === key);
 }
 
 export function declaration(a: Adventure, key: string): Property {

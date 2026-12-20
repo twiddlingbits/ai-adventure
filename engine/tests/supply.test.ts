@@ -14,17 +14,17 @@ import { action as op, playTurn, turn as fixtureTurn, type TestTurn } from './op
 import type { Interaction } from '../format/adventure.ts';
 
 function action(
-  id: string, target: string, label: string, effect: Interaction['effect'],
+  verb: string, targetId: string, label: string, effect: Interaction['effect'],
   options: Pick<Interaction, 'onSuccess' | 'cost'> = {},
 ): Interaction {
-  return { id, target, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, ...options };
+  return { verb, targetId, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, ...options };
 }
 
 const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 11,
+  formatVersion: 12,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -334,15 +334,15 @@ test('definition errors identify bad supplies, warning amounts, sources and cost
     [(a) => Object.assign(a.interactions[2].effect!, { device: 'missing' }), /recharge.effect.device/],
     [(a) => Object.assign(a.interactions[3].effect!, { amount: 9 }), /spare.effect.amount/],
     [(a) => Object.assign(a.interactions[3], { cost: -1 }), /spare.cost/],
-    [(a) => Object.assign(a.objects[2], { properties: { on: false, spent: false }, supply: a.objects[0].supply }), /spare\.target:.*cannot have a supply/],
+    [(a) => Object.assign(a.objects[2], { properties: { on: false, spent: false }, supply: a.objects[0].supply }), /spare\.targetId:.*cannot have a supply/],
     [
       (a) => {
-        a.interactions[1].target = 'pack';
+        a.interactions[1].targetId = 'pack';
         Object.assign(a.interactions[1].effect!, { property: 'spent' });
       },
       /off\.effect\.property:.*spent/,
     ],
-    [(a) => Object.assign(a.interactions[2], { target: 'pack' }), /spare.target.*reusable/],
+    [(a) => Object.assign(a.interactions[2], { targetId: 'pack' }), /spare.targetId.*reusable/],
     [
       (a) => {
         a.objects[2].properties!.spent = true;

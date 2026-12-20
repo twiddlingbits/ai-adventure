@@ -17,7 +17,7 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
   const old = a.interactions[0];
   a.interactions[0] = {
     ...old,
-    id: 'answer',
+    verb: 'answer',
     aliases: ['answer', 'enter code'],
     choiceText: 'answer the plaque',
     actionDescription: 'Offer a single answer to the plaque on the gate.',

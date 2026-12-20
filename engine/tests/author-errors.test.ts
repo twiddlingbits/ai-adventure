@@ -55,7 +55,7 @@ test('a cue is a single detail with its own text and condition paths', () => {
 });
 
 test('missing and malformed effects identify the interaction before dependent references', () => {
-  const perform = (draft: Adventure) => draft.interactions.find(({ id }) => id === 'perform')!;
+  const perform = (draft: Adventure) => draft.interactions.find(({ verb }) => verb === 'perform')!;
   const cases: [(draft: Adventure) => void, RegExp][] = [
     [(draft) => { Reflect.deleteProperty(perform(draft), 'effect'); }, /interactions\.perform\.effect:/],
     [(draft) => { Object.assign(perform(draft), { effect: "set" }); }, /interactions\.perform\.effect: expected an object/],
@@ -64,21 +64,21 @@ test('missing and malformed effects identify the interaction before dependent re
     [(draft) => { Object.assign(perform(draft), { effect: { tyep: 'set' } }); }, /interactions\.perform\.effect\.type: required effect type/],
     [(draft) => { Object.assign(perform(draft), { effect: { type: 7 } }); }, /interactions\.perform\.effect\.type: expected/],
     [(draft) => { Object.assign(perform(draft), { effect: { type: "ste" } }); }, /interactions\.perform\.effect\.type: unsupported effect/],
-    [(draft) => { Reflect.deleteProperty(perform(draft), 'target'); }, /interactions\.perform\.target: required object ID/],
+    [(draft) => { Reflect.deleteProperty(perform(draft), 'targetId'); }, /interactions\.perform\.targetId: required object ID/],
     [(draft) => { Reflect.deleteProperty(draft.objects.find(({ id }) => id === 'cricket')!, 'startingLocation'); },
       /objects\.cricket: expected one initial placement.*startingLocation.*inside/],
   ];
   for (const [edit, diagnostic] of cases) malformed(cave, edit, diagnostic);
   malformed(cave, (draft) => {
     draft.endings = draft.endings!.filter(rule => rule.after !== 'sign' || rule.if !== undefined);
-    delete draft.interactions.find(({ id }) => id === 'sign')!.effect;
+    delete draft.interactions.find(({ verb }) => verb === 'sign')!.effect;
   }, /interactions\.sign\.effect:/);
 });
 
 test('references, unknown fields and non-list values point to the faulty author declaration', () => {
   malformed(cinema, (draft) => {
-    draft.interactions.find(({ id }) => id === 'unlock')!.target = 'keyapd';
-  }, /interactions\.unlock\.target: unknown object ID.*use an ID from objects/i);
+    draft.interactions.find(({ verb }) => verb === 'unlock')!.targetId = 'keyapd';
+  }, /interactions\.unlock\.targetId: unknown object ID.*use an ID from objects/i);
   malformed(cinema, (draft) => {
     Object.assign(draft.objects.find(({ id }) => id === 'keypad')!, { examinaton: 'Four windows.' });
   }, /objects\.keypad\.examinaton: unknown field/);
@@ -87,12 +87,22 @@ test('references, unknown fields and non-list values point to the faulty author 
 });
 
 test('a missing discovery effect is reported before a hint referencing it', () => {
-  for (const id of ['call', 'backlight'])
-    malformed(cave, (draft) => { Reflect.deleteProperty(draft.interactions.find((i) => i.id === id)!, 'effect'); },
-      new RegExp('interactions[.]' + id + '[.]effect:'));
+  for (const verb of ['call', 'backlight'])
+    malformed(cave, (draft) => { Reflect.deleteProperty(draft.interactions.find((i) => i.verb === verb)!, 'effect'); },
+      new RegExp('interactions[.]' + verb + '[.]effect:'));
 });
 
-test('format 11 rejects old drafts and old field names without guessing placements', () => {
-  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 11/);
+test('format 12 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 12/);
+  malformed(starter, a => { Object.assign(a, { formatVersion: 11 }); }, /formatVersion: expected format 12/);
   malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
+});
+
+test('obsolete interaction keys and a missing verb name the offending field', () => {
+  malformed(starter, a => { Object.assign(a.interactions[0], { id: 'open' }); },
+    /interactions\.open\.id: unknown field/);
+  malformed(starter, a => { Object.assign(a.interactions[0], { target: 'gate' }); },
+    /interactions\.open\.target: unknown field/);
+  malformed(starter, a => { Reflect.deleteProperty(a.interactions[0], 'verb'); },
+    /interactions\[0\]\.verb:/);
 });

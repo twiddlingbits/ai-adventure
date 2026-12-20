@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 11 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 12 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":11, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":12, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -87,7 +87,7 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a declared container need light, an open lid and permission to reach inside. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
 | `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
-| `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction ID with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
+| `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction verb with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
 | Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"eq":1}}` |
 | Integer comparisons | One of `gt`, `gte`, `lt` or `lte` compares the current value to a nonnegative safe integer or its declared `"threshold"`. | `{"bell.ringCount":{"gte":"threshold"}}` |
 
@@ -97,7 +97,7 @@ For format 5 drafts, first replace `is` with a direct property check such as `{"
 
 An omitted or empty optional `if` or `visibleIf` imposes no restriction. An omitted `givesLightIf` gives no light, while an empty list always shines. A blocker needs at least one condition. `noisy` must include a positive `carrying` condition.
 
-Validation and reference reports point to the shape you wrote. A single condition appears at its field path without an added list index.
+Validation and reference reports point to the shape you wrote. A missing verb is reported at `interactions[0].verb`. A reference report can point to `interactions[0].targetId`, while a target validation error can appear at `interactions.ring.targetId`. A single condition appears at its field path without an added list index.
 
 Examining an object does not move it. Taking and dropping it, even in its original location, makes `moved` true. Undo restores the earlier placement and its description. Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and lost. For a count, check zero, an intermediate value and the threshold. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
 
@@ -109,7 +109,7 @@ A **detail** has required `text` for the player and optional `if`, one condition
 {"about":"hive","if":{"stored":"drape"},"text":"Black crepe hangs from the straw hive."}
 ```
 
-Here `drape` is the ID of a `store` interaction that puts the cloth on the hive. Removing the cloth makes the line disappear. The detail is public as soon as its conditions hold. Put evidence that requires a closer look in `discovery` instead. Use `status` for alternatives such as an occupied or empty hive. Both versions can use the same cloth detail.
+Here `drape` is the verb of a `store` interaction that puts the cloth on the hive. Removing the cloth makes the line disappear. The detail is public as soon as its conditions hold. Put evidence that requires a closer look in `discovery` instead. Use `status` for alternatives such as an occupied or empty hive. Both versions can use the same cloth detail.
 
 The player can see a location detail without ever examining its subject. Check the scene once before and once after the change.
 
@@ -137,23 +137,25 @@ An interaction gives the player a new action with a rule for what happens. Use t
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `id`, `target` | Required interaction ID and object ID | Rules use the interaction ID as the action verb and apply it to the target. The Game Master selects the interaction ID and sends its target as `targetId` in a tool call. | `"id":"unbolt", "target":"gate"` |
-| `choiceText`, `actionDescription` | Required text | The player can see `choiceText` in choices. `actionDescription` tells the Game Master when this action fits. For a target in reach, the briefing calls these fields `label` and `meaning`. If a first remote blocker keeps the action available elsewhere, the briefing uses the action ID and “No target here.” | `"choiceText":"slide the garden bolt", "actionDescription":"Draw back the bolt on the garden gate."` |
+| `verb`, `targetId` | Required interaction verb and object ID | Rules identify the action by its verb and apply it to the target object. The Game Master sends the same fields in a tool call. | `"verb":"unbolt", "targetId":"gate"` |
+| `choiceText`, `actionDescription` | Required text | The player can see `choiceText` in choices. `actionDescription` tells the Game Master when this action fits. For a target in reach, the briefing calls these fields `label` and `meaning`. If a first remote blocker keeps the action available elsewhere, the briefing uses the action verb and “No target here.” | `"choiceText":"slide the garden bolt", "actionDescription":"Draw back the bolt on the garden gate."` |
 | `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the ID. | `"aliases":["unlatch","slide the bolt"]` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
 
 An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first blocker cannot have `failureEvent`. Later blockers apply only locally. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
 
-Give each target its own interaction ID. For example, `open-gate` and `open-chest` may both list `open` as an alias, with distinct `choiceText` values “open the gate” and “open the chest.” The Game Master selects the ID and target or asks which one. Test the named targets, an ambiguous request, both selections and a mismatched ID and target.
+An object or route keeps its `id`, which other fields can reference. An interaction is identified by `verb`, and its `targetId` refers to an object ID. References such as `after`, `stored` and `attempt` name the interaction verb. In a format 11 draft, rename each interaction’s `id` to `verb` and `target` to `targetId`, then set `formatVersion` to 12 and start a fresh run. Other IDs stay as they are.
+
+Give each interaction its own verb. For example, `open-gate` and `open-chest` may both list `open` as an alias, with distinct `choiceText` values “open the gate” and “open the chest.” The Game Master selects the verb and target or asks which one. Test the named targets, an ambiguous request, both selections and a mismatched verb and target.
 
 These fragments show the shared alias. Give each opening action its own `actionDescription` and `effect`.
 
 ```json
-{"id":"open-gate","target":"gate","choiceText":"open the gate","aliases":["open"]}
+{"verb":"open-gate","targetId":"gate","choiceText":"open the gate","aliases":["open"]}
 ```
 
 ```json
-{"id":"open-chest","target":"chest","choiceText":"open the chest","aliases":["open"]}
+{"verb":"open-chest","targetId":"chest","choiceText":"open the chest","aliases":["open"]}
 ```
 
 Make choice labels short enough to scan and distinct when two actions are plausible. For two hives use “House in the straw hive” and “House in the painted hive.” The game may append an item, count or sequence to the label, so avoid writing it twice. Keep secret targets, numbers and answers out of public labels, aliases and meanings.
@@ -197,7 +199,7 @@ End every result list with one plain `{"text":"…"}`. It means “otherwise.”
 Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean or integer property on the target. A group may include one `consume` and can consist of that alone. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
 
 ```json
-{"id":"insert","target":"box","choiceText":"pay","actionDescription":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
+{"verb":"insert","targetId":"box","choiceText":"pay","actionDescription":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
 ```
 
 Declare `"paid":false` in the box's `properties`. The engine checks reach, blockers, the offered item and possession before applying the whole group. A consumed item has position `{"kind":"consumed"}`. It leaves play without triggering a `lost` condition. Undo restores both item and property. A property-only group that changes nothing does not complete the action. Test a correct fare, a wrong offer, an empty hand, a repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
@@ -216,7 +218,7 @@ For one continuous motion, such as lifting a pebble and tossing it into a bucket
 
 ### How a later rule checks a transfer
 
-A `store` effect moves an item to a recipient. The `stored` condition names that interaction ID and checks whether its target currently holds any accepted item. This is different from a lasting record of payment: in [The Last Tram](TRAM.md), payment consumes the token and sets `box.paid`; the bell checks `{"box.paid":true}`. Undo restores both changes.
+A `store` effect moves an item to a recipient. The `stored` condition names that interaction verb and checks whether its target currently holds any accepted item. This is different from a lasting record of payment: in [The Last Tram](TRAM.md), payment consumes the token and sets `box.paid`; the bell checks `{"box.paid":true}`. Undo restores both changes.
 
 For one particular item, use `{"item":"ruby","inside":"chest"}`. Placement does not grant sight or reach. If you write a line about a ruby in an opaque chest, include both checks, `"if":[{"chest.open":true},{"item":"ruby","inside":"chest"}]`, so it cannot reveal the ruby while the lid is closed. In a case, check placement with `{"positions":{"ruby":{"kind":"inside","container":"chest"}}}`.
 
@@ -224,7 +226,7 @@ For example, a library gate opens to donors. Define one interaction for the libr
 
 ```json
 {
-  "id": "donate", "target": "librarian",
+  "verb": "donate", "targetId": "librarian",
   "choiceText": "Donate to the librarian",
   "actionDescription": "Give the librarian an item for the collection.",
   "effect": {
@@ -269,7 +271,7 @@ If `container` is omitted, an object can still receive an item through a `store`
 | `container.reveal` | Optional text, `"open"` by default or `"always"` | Rules show names of contents to the player and Game Master in light, only while open or even when closed. | `"reveal":"always"` for a glass case |
 | `container.access` | Optional text, `"open"` by default or `"never"` | Rules allow contents to be reached while lit and open, or prevent reach entirely. | `"access":"never"` for a sealed display |
 
-With these two objects and `"interactions":[]`, try opening the chest, taking the ruby, putting it back and closing the lid. The Game Master can call `attempt_action` with `{"verb":"put","targetId":"chest","item":"ruby"}` after a successful `take`. The engine lists the contents by checking each item's position. Automatic actions use short IDs such as `open` when unambiguous. With multiple containers or a conflicting authored ID, the engine uses IDs such as `open:chest`. For an ending, check `{"chest.open":true}` or author an explicit interaction instead.
+With these two objects and `"interactions":[]`, try opening the chest, taking the ruby, putting it back and closing the lid. The Game Master can call `attempt_action` with `{"verb":"put","targetId":"chest","item":"ruby"}` after a successful `take`. The engine lists the contents by checking each item's position. Automatic actions use short verbs such as `open` when unambiguous. With multiple containers or a conflicting authored verb, the engine uses verbs such as `open:chest`. For an ending, check `{"chest.open":true}` or author an explicit interaction instead.
 
 An authored `set` of the lid in the same direction replaces that automatic action, even when its blockers refuse it. An authored `store` targeting the chest replaces automatic put. This lets a lock or restricted deposit enforce its rules. `access: "never"` suppresses all three defaults. Test a locked action, a rejected deposit, and any other container separately.
 
@@ -287,8 +289,8 @@ A `store` effect moves an item. By default the item goes inside the target. A `l
 
 ```json
 {
-  "id":"throw-token", "choiceText":"throw the token over the railing",
-  "target":"railing", "aliases":["throw token over railing"],
+  "verb":"throw-token", "choiceText":"throw the token over the railing",
+  "targetId":"railing", "aliases":["throw token over railing"],
   "actionDescription":"Throw the carried token over the railing.", "blockers":[],
   "effect":{
     "type":"store", "item":"token",
@@ -309,7 +311,7 @@ Suppose the player types “Chuck my fare over the railing.” The Game Master c
 }
 ```
 
-1. The engine finds the interaction whose ID matches the verb. It checks the railing is within reach and the player carries the token. The empty `blockers` list means the author added no extra checks. If the token is still on the ground, the throw fails and the token stays there.
+1. The engine finds the interaction with that verb. It checks the railing is within reach and the player carries the token. The empty `blockers` list means the author added no extra checks. If the token is still on the ground, the throw fails and the token stays there.
 2. On success the engine applies the `store` effect. The destination `"landing":{"lost":true}` changes the token’s position from `{"kind":"held"}` to `{"kind":"lost"}`. The player can no longer retrieve it.
 3. After the move, `{"lost":"token"}` asks whether the token is gone. A separate ending can make that loss terminal. If another fare is available, add an appropriate condition or leave the game open.
 
@@ -322,7 +324,7 @@ An ending answers two questions. What ends play, and what happens to the player?
 Each entry needs an `outcome` of `win` or `lose`, closing `text` and at least one trigger.
 
 - Use `if` for a fact about the world. For example, `"if":{"troll.dead":true}` can win anywhere if the troll has a declared `dead` property. To require a location, add `at` to the list of checks. All must pass.
-- Use `after` for an authored interaction the player successfully completed on this action. Give its ID. A blocked action does not satisfy it. A property-only group that changes nothing does not complete an action. Trying to board too early, or merely having the tram waiting, cannot satisfy `"after":"board"`. For an automatic container action, test its resulting property with `if` instead.
+- Use `after` for an authored interaction the player successfully completed on this action. Give its verb. A blocked action does not satisfy it. A property-only group that changes nothing does not complete an action. Trying to board too early, or merely having the tram waiting, cannot satisfy `"after":"board"`. For an automatic container action, test its resulting property with `if` instead.
 - Combine the two when the result of an action depends on what the player has done. The engine checks the resulting state after costs. The first matching entry decides the outcome. The rest of the player's order stops immediately.
 
 Boarding still checks that the tram is present and ready. Omit the interaction’s `effect` only if its `after` rule has no `if` and therefore always ends play on success.
@@ -390,7 +392,7 @@ A successful increment exposes `performedCount`, the number of repetitions confi
 
 ```json
 {
-  "id":"set-clock","target":"clock","choiceText":"set the clock to ten thirty",
+  "verb":"set-clock","targetId":"clock","choiceText":"set the clock to ten thirty",
   "actionDescription":"Set the clock to ten thirty.",
   "effects":[{"type":"set","property":"hourHand","value":10},{"type":"set","property":"minuteHand","value":30}],
   "onSuccess":"The hands settle at ten thirty."
@@ -416,9 +418,9 @@ In *One Night at the Cat Cinema* a poster gives the screening time as 00:15. The
 
 ```json
 {
-  "id": "unlock",
+  "verb": "unlock",
   "choiceText": "enter a code",
-  "target": "keypad",
+  "targetId": "keypad",
   "aliases": [
     "enter",
     "type",
@@ -485,7 +487,7 @@ Carried objects and previously traveled routes can remain usable in darkness. An
 | --- | --- | --- | --- |
 | `hints` | Optional list of hint records, empty by default | Rules select the first matching record per topic. Put the most specific records first. | `"hints":[]` |
 | `id`, `topic` | Required ID and text | Rules track which levels the player has seen by ID. The player chooses the public topic. It may be shared by several records. | `"id":"after-reading","topic":"signal"` |
-| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction ID | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}],"attempt":"board"` |
+| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction verb | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}],"attempt":"board"` |
 | `nudge`, `clue`, `solution` | Required text | The player gets a light prompt first, more explicit evidence second, and the answer only on confirmation. | `"nudge":"Compare the instructions with what you have done.","clue":"The first ring counted.","solution":"Ring the bell once more."` |
 
 A topic starts with a letter or digit and has up to 40 characters. Letters, digits, spaces, apostrophes and hyphens are allowed. The names `solution`, `cancel` and `please` are reserved. Avoid giving away a hidden object in a topic. Test `HINT` twice, then `HINT SOLUTION` or `HINT CANCEL`. If several topics fit, use `HINT` followed by the topic. `JOURNAL` keeps advice separate from discovered evidence. Reading a hint leaves the game rules and earned knowledge alone.
@@ -507,7 +509,7 @@ An optional top-level `encounter` defines one threat. With no record there is no
 | Field | Type | Who uses it and why |
 | --- | --- | --- |
 | `home`, `distraction` | Location IDs | Rules start the threat at `home`, beyond the player's start. A diversion sends it to the different `distraction` location. |
-| `returnsOn` | Interaction ID | Rules return the threat home when this physical interaction succeeds. Use a fixed target outside the home location. The effect cannot be `discover` or `divert`. |
+| `returnsOn` | Interaction verb | Rules return the threat home when this physical interaction succeeds. Use a fixed target outside the home location. The effect cannot be `discover` or `divert`. |
 | `noisy` | Condition or list including a positive `carrying` condition | Rules treat the player as noisy when all hold. A player may need to drop or silence the item to retreat or use cover. |
 | `arrival`, `noise`, `return` | Warning text or a record with required `text` and optional boolean `interrupt` | The player receives the first warning, the noise warning and the news of the threat's return. They interrupt by default. Use a record such as `"return":{"text":"The guard hurries back.","interrupt":false}` to continue the order. |
 | `alert`, `wait` | Text | The player gets the final interrupting warning and the sign of cover from waiting. |
@@ -552,8 +554,10 @@ For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell.ri
 | --- | --- |
 | `kind`, `scope` | Check which record the ID identifies. For example, the two `gap` routes in *Telling the Bees* have different source locations. |
 | `definition` | Open `objects[4].properties.ringCount` to see the initial value and threshold. |
-| `references` | These paths name the ID directly. The `ring` action increments the property at `interactions[1].effect.property`. The `board` action checks it at `interactions[2].blockers[1].if["bell.ringCount"]`. |
+| `references` | These paths refer directly to `bell.ringCount`. The bell increments it at `interactions[1].effect.property`. Its first result checks the crossing at `interactions[1].onSuccess[0].if["bell.ringCount"]`. Boarding checks it at `interactions[2].blockers[1].if["bell.ringCount"]`. |
 | `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery and the hints in the excerpts keyed by path. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
+
+To see which interactions act on the bell itself, use `--references bell`. The report includes `interactions[1].targetId`.
 
 The report follows a limited number of links through actions and targets. In *Telling the Bees*, a search for `hive.knockCount` can lead you to its checks. Tam’s almanac spells out how many times to knock without referring to the property by ID. Read that entry separately.
 

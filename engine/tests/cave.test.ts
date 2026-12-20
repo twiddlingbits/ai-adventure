@@ -114,7 +114,7 @@ test('discovery text must have an unambiguous purpose', () => {
   ]) {
     const story = structuredClone(cave);
     Object.assign(
-      story.interactions.find((i) => i.id === 'call')!,
+      story.interactions.find((i) => i.verb === 'call')!,
       { effect: { type: 'discover', ...fields } },
     );
     assert.throws(() => initialState(story), /call.effect/);
@@ -252,7 +252,7 @@ test('only a performed sequence frees the stone and a first guess works without 
     assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 7/16 fuel)', 'Sunstone (glowing, lights the way)']);
   }
   const alternate = structuredClone(cave);
-  const effect = alternate.interactions.find((i) => i.id === 'perform')!.effect;
+  const effect = alternate.interactions.find((i) => i.verb === 'perform')!.effect;
   assert.ok(effect?.type === 'set' && effect.sequence);
   effect.sequence.beats = ['long', 'short'];
   assert.equal((await run([fixtureTurn('tap short short long', op("perform", "slab", {"beats":["short","short","long"]}))], alternate, s)).properties['slab.open'], false);
@@ -452,7 +452,7 @@ test('the loader identifies invalid light dependencies, route conditions, sequen
     [(a) => (a.objects[0].givesLightIf = [{ 'stone.on': true }]), /lamp\.givesLightIf\[0\]\.stone\.on:.*objects\.stone\.properties/],
     [(a) => (a.locations[0].routes[0].visibleIf = [{ carrying: 'lever' }]), /routes.east.visibleIf.*portable/],
     [(a) => Object.assign(a.interactions[4].effect!, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
-    [(a) => Object.assign(a.interactions[4], { target: 'chalk' }), /perform\.effect\.property:.*objects\.chalk\.properties/],
+    [(a) => Object.assign(a.interactions[4], { targetId: 'chalk' }), /perform\.effect\.property:.*objects\.chalk\.properties/],
     [(a) => (a.quest!.location = 'hut'), /quest.location/],
     [(a) => (a.quest!.item = 'lamp'), /quest.item/],
     [(a) => Object.assign(a.quest!, { points: -1 }), /quest\.points:/],

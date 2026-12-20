@@ -1,5 +1,5 @@
 {
-  "formatVersion": 11,
+  "formatVersion": 12,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -114,9 +114,9 @@
   ],
   "interactions": [
     {
-      "id": "unlock",
+      "verb": "unlock",
       "choiceText": "enter a code",
-      "target": "keypad",
+      "targetId": "keypad",
       "aliases": [
         "enter",
         "type",
@@ -145,9 +145,9 @@
       "onSuccess": "The padlock blinks out. The start button glows."
     },
     {
-      "id": "start",
+      "verb": "start",
       "choiceText": "start the projector",
-      "target": "projector",
+      "targetId": "projector",
       "aliases": [
         "start",
         "press",

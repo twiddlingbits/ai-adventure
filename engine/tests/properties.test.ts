@@ -8,8 +8,8 @@ import { action } from './operations.ts';
 const object = (id: string, properties: Record<string, boolean>): Adventure['objects'][number] => ({
   id, name: id, aliases: [], startingLocation: 'shed', examination: 'A sturdy fixture.', properties,
 });
-const set = (id: string, target: string, property: string, value: boolean): Adventure['interactions'][number] => ({
-  id, target, choiceText: id.replaceAll('-', ' '), actionDescription: 'Adjust the fixture.',
+const set = (verb: string, targetId: string, property: string, value: boolean): Adventure['interactions'][number] => ({
+  verb, targetId, choiceText: verb.replaceAll('-', ' '), actionDescription: 'Adjust the fixture.',
   onSuccess: 'The fitting clicks.', effect: { type: 'set', property, value },
 });
 const attempt = (story: Adventure, state: GameState, verb: string, target?: string) =>
@@ -102,7 +102,7 @@ function supplies() {
   story.interactions.push(
     set('light-lamp', 'lamp', 'on', true), set('clean-lamp', 'lamp', 'clean', true),
     set('cap-flask', 'flask', 'capped', true),
-    { id: 'refill-lamp', target: 'flask', choiceText: 'refill lamp', actionDescription: 'Pour in the oil.',
+    { verb: 'refill-lamp', targetId: 'flask', choiceText: 'refill lamp', actionDescription: 'Pour in the oil.',
       onSuccess: 'The oil fills the lamp.', effect: { type: 'refill', device: 'lamp', once: true } },
   );
   return story;
@@ -153,7 +153,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 11/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 12/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -171,7 +171,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
   }
   invalid(story => Object.assign(story.interactions[0].effect!, { type: 'switch' }), /effect\.type.*use set/);
   invalid(story => Object.assign(story.interactions[0].effect!, { property: 'gate.open' }), /effect\.property.*invalid ID/);
-  invalid(story => Object.assign(story.interactions[0], { target: 'key' }), /effect\.property.*objects\.key\.properties/);
+  invalid(story => Object.assign(story.interactions[0], { targetId: 'key' }), /effect\.property.*objects\.key\.properties/);
 });
 
 test('validates the reserved supply properties and one-use refill combinations', () => {
@@ -188,14 +188,14 @@ test('validates the reserved supply properties and one-use refill combinations',
   invalid(story => { story.objects[3].properties!.spent = true; }, /flask\.properties\.spent.*start/);
   invalid(story => story.interactions.push(set('reset-flask', 'flask', 'spent', false)), /reset-flask\.effect\.property.*single-use/);
   invalid(story => story.interactions.push({
-    id: 'refill-again', target: 'flask', choiceText: 'refill again', actionDescription: 'Pour more oil.',
+    verb: 'refill-again', targetId: 'flask', choiceText: 'refill again', actionDescription: 'Pour more oil.',
     onSuccess: 'The lamp fills.', effect: { type: 'refill', device: 'lamp' },
-  }), /refill-lamp\.target.*reusable refill/);
+  }), /refill-lamp\.targetId.*reusable refill/);
 });
 
 test('grouped property changes preserve supply guards and the whole group rolls back', () => {
   const story = supplies();
-  const light = story.interactions.find(i => i.id === 'light-lamp')!;
+  const light = story.interactions.find(i => i.verb === 'light-lamp')!;
   delete light.effect;
   light.onSuccess = [
     { if: [{ 'lamp.clean': true }, { 'lamp.on': true }], text: 'The glass gleams in the lamplight.' },
@@ -206,20 +206,20 @@ test('grouped property changes preserve supply guards and the whole group rolls 
     { type: 'set', property: 'on', value: true },
   ];
   const start = initialState(story);
-  const refused = attempt(story, start, light.id);
+  const refused = attempt(story, start, light.verb);
   assert.equal(refused.outcome, 'blocked');
   assert.deepEqual(refused.state, start);
   assert.doesNotMatch(refused.reply, /gleams|dim glass/);
   const full = attempt(story, start, 'refill-lamp').state;
-  const lit = attempt(story, full, light.id);
+  const lit = attempt(story, full, light.verb);
   assert.equal(lit.state.properties['lamp.clean'], true);
   assert.equal(lit.state.properties['lamp.on'], true);
   assert.deepEqual(lit.observations, ['The glass gleams in the lamplight.']);
-  const repeated = attempt(story, lit.state, light.id);
+  const repeated = attempt(story, lit.state, light.verb);
   assert.equal(repeated.outcome, 'observed');
   assert.doesNotMatch(repeated.reply, /gleams|dim glass/);
   story.interactions.push({
-    id: 'reset', target: 'flask', choiceText: 'reset', actionDescription: 'Reset the flask.',
+    verb: 'reset', targetId: 'flask', choiceText: 'reset', actionDescription: 'Reset the flask.',
     effects: [{ type: 'set', property: 'spent', value: false }], onSuccess: 'Reset.',
   });
   assert.throws(() => initialState(story), /reset\.effects\[0\]\.property.*single-use/);
@@ -227,19 +227,19 @@ test('grouped property changes preserve supply guards and the whole group rolls 
 
 test('result selection sees the last unit of fuel and keeps warnings and the ending', () => {
   const story = supplies();
-  const clean = story.interactions.find(({ id }) => id === 'clean-lamp')!;
+  const clean = story.interactions.find(({ verb }) => verb === 'clean-lamp')!;
   clean.onSuccess = [
     { if: { 'lamp.on': false }, text: 'The lamp goes dark while you polish it.' },
     { if: { 'lamp.clean': true }, text: 'The clean lamp shines.' },
     { text: 'You rub the lamp.' },
   ];
   story.endings = [{
-    outcome: 'win', after: clean.id, if: { 'lamp.on': false }, text: 'You finish the work by touch.',
+    outcome: 'win', after: clean.verb, if: { 'lamp.on': false }, text: 'You finish the work by touch.',
   }];
   const filled = attempt(story, initialState(story), 'refill-lamp').state;
   const lit = attempt(story, filled, 'light-lamp').state;
   assert.equal(lit.supplies.lamp, 1);
-  const final = attempt(story, lit, clean.id);
+  const final = attempt(story, lit, clean.verb);
   assert.equal(final.state.supplies.lamp, 0);
   assert.equal(final.state.properties['lamp.on'], false);
   assert.equal(final.state.properties['lamp.clean'], true);

@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 11, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 12, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
@@ -32,7 +32,7 @@ function workshop(): Adventure {
       ] },
     }],
     interactions: [{
-      id: 'pull', target: 'press', choiceText: 'Pull the handle', actionDescription: 'Print a card.',
+      verb: 'pull', targetId: 'press', choiceText: 'Pull the handle', actionDescription: 'Print a card.',
       blockers: [
         { if: { 'press.open': false }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: { notKnown: 'press' }, text: 'Check the rollers.', failureEvent: 'Click.' },
@@ -42,7 +42,7 @@ function workshop(): Adventure {
       effect: { type: 'increment', property: 'printCount' },
       onSuccess: [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Printed.' }, { text: 'Only ink remains.' }],
     }, {
-      id: 'listen', target: 'press', choiceText: 'Listen', actionDescription: 'Listen to the press.',
+      verb: 'listen', targetId: 'press', choiceText: 'Listen', actionDescription: 'Listen to the press.',
       effect: { type: 'discover', text: 'A hiss.', guidance: 'Softly.' },
     }],
   };
@@ -102,7 +102,7 @@ test('pickup, passage and interaction use the first matching blocker', () => {
   assert.equal(second.event, undefined);
   const ready = resolveProposal(a, read.state, take).state;
   const view = briefing(a, ready);
-  const pullAction = view.actions.find(({ id }) => id === 'pull')!;
+  const pullAction = view.actions.find(({ verb }) => verb === 'pull')!;
   assert.equal(pullAction.label, 'Pull the handle');
   assert.equal(pullAction.meaning, 'Print a card.');
   assert.equal(pullAction.available, true);
@@ -197,7 +197,7 @@ test('success definitions reject legacy wording, invalid defaults and misplaced 
   assert.throws(() => initialState(misplaced), /locations\.shop\.details\[0\]\.if/);
   const wrongEffect = workshop();
   wrongEffect.interactions.push({
-    id: 'shut', target: 'press', choiceText: 'Shut press', actionDescription: 'Close the press.',
+    verb: 'shut', targetId: 'press', choiceText: 'Shut press', actionDescription: 'Close the press.',
     effect: { type: 'set', property: 'open', value: false },
     onSuccess: [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Finished.' }, fallback],
   });
@@ -252,7 +252,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 11/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 12/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
     ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],

@@ -54,7 +54,7 @@ test("the reference compound case and both visits check arrival without the kite
 test("the guide's donation condition reads current possession of either accepted item", () => {
   const story = JSON.parse(readFileSync(starter, "utf8"));
   const examples = snippets("authoring/FORMAT.md");
-  const donate = examples.find(clip => clip.id === "donate");
+  const donate = examples.find(clip => clip.verb === "donate");
   const guard = examples.find(clip => clip.blockers?.[0]?.if?.notStored === "donate");
   assert.ok(guard);
   for (const id of ["scroll", "book", "librarian"]) {
@@ -82,8 +82,8 @@ test("the guide's donation condition reads current possession of either accepted
 test("the guide's throw checks possession before applying loss and optional defeat", () => {
   const story = JSON.parse(readFileSync(starter, "utf8"));
   const clips = snippets("authoring/FORMAT.md");
-  const rule = clips.find(clip => clip.id === "throw-token");
-  const call = clips.find(clip => clip.arguments?.verb === rule.id);
+  const rule = clips.find(clip => clip.verb === "throw-token");
+  const call = clips.find(clip => clip.arguments?.verb === rule.verb);
   assert.equal(call.name, "attempt_action");
   story.interactions.push(rule);
   const defeat = clips.flatMap(clip => clip.endings ?? []).find(e => e.if?.lost === "token");
@@ -112,7 +112,7 @@ test("the bee cases detect a successful action that left the gate shut", async (
   const read = name => JSON.parse(readFileSync(folder + name + ".json", "utf8"));
   const story = read("adventure");
   story.objects.find(o => o.id === "gate").properties.rattled = false;
-  story.interactions.find(i => i.id === "unbolt").effect =
+  story.interactions.find(i => i.verb === "unbolt").effect =
     { type: "set", property: "rattled", value: true };
   for (const name of ["smoke", "balm", "wrongHive"]) {
     await assert.rejects(replay(story, read(name + ".case")), /expect\.state\.properties\.gate\.open.*true.*false/);
@@ -123,7 +123,7 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   const example = JSON.parse(readFileSync(starter, "utf8"));
   const [before, proposal, after, world, gate, kite, open, south, garden] =
     snippets("authoring/ENGINE.md").filter((clip) => !clip.targetId?.enum);
-  assert.deepEqual(proposal, { name: "attempt_action", arguments: { verb: open.id, targetId: gate.id } });
+  assert.deepEqual(proposal, { name: "attempt_action", arguments: { verb: open.verb, targetId: gate.id } });
   assert.equal(before.briefing.storyActions[0].targetId, gate.id);
   assert.ok(!Object.hasOwn(before.briefing.storyActions[0], "target"));
   assert.equal(before.briefing.storyActions[0].meaning, open.actionDescription);
@@ -213,17 +213,17 @@ test("the published tram playtest replays offline with the recorded Terra calls"
       assert.partialDeepStrictEqual(opening, { text, briefing: move.briefing, recent: history.slice(-3) });
       const properties = move.tool.parameters.properties;
       for (const action of opening.briefing.storyActions) {
-        assert.ok(properties.verb.enum.includes(action.id));
+        assert.ok(properties.verb.enum.includes(action.verb));
         if (action.targetId) assert.ok(properties.targetId.enum.includes(action.targetId));
         if (action.argument) assert.ok(properties[action.argument]);
       }
       if (call.arguments.verb === "insert") {
-        const entry = opening.briefing.storyActions.find(a => a.id === "insert");
-        assert.deepEqual(entry, move.briefing.storyActions.find(a => a.id === "insert"));
-        const payment = story.interactions.find(a => a.id === "insert");
+        const entry = opening.briefing.storyActions.find(a => a.verb === "insert");
+        assert.deepEqual(entry, move.briefing.storyActions.find(a => a.verb === "insert"));
+        const payment = story.interactions.find(a => a.verb === "insert");
         assert.equal(entry.label, payment.choiceText);
         assert.equal(entry.meaning, payment.actionDescription);
-        assert.deepEqual(call.arguments, { verb: entry.id, targetId: entry.targetId, [entry.argument]: "token" });
+        assert.deepEqual(call.arguments, { verb: entry.verb, targetId: entry.targetId, [entry.argument]: "token" });
       }
       const returned = calls[1].at(-1);
       assert.equal(returned.call_id, "example");
@@ -253,5 +253,5 @@ test("the independent cinema draft supports a direct win, a wrong code, a retry 
   assert.match(rewind, /"won": false/);
   assert.match(rewind, /"action":"start","outcome":"blocked"/);
   const book = JSON.parse(readFileSync(root + "adventure.json", "utf8"));
-  assert.deepEqual(snippets("authoring/FORMAT.md").find(s => s.id === "unlock"), book.interactions[0]);
+  assert.deepEqual(snippets("authoring/FORMAT.md").find(s => s.verb === "unlock"), book.interactions[0]);
 });

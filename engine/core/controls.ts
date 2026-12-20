@@ -117,8 +117,8 @@ export function afterMove(a: Adventure, before: GameState, turn: Resolution) {
     delete state.attempts;
   if (state.lost || state.won || request.kind !== 'action' || outcome !== 'blocked') return '';
   const id = request.verb;
-  const action = a.interactions.find((i) => i.id === id);
-  if (!action || (request.target && request.target !== action.target)) return '';
+  const action = a.interactions.find((i) => i.verb === id);
+  if (!action || (request.target && request.target !== action.targetId)) return '';
   if (action.effect?.type === 'set' && action.effect.sequence && !request.beats) return '';
   if (
     action.effect?.type === 'set' &&

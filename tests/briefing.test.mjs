@@ -11,7 +11,7 @@ import { interpretationBriefing, narrationBriefing, serializePrompt } from "../b
 
 const inscription = "One fare. Two rings.";
 const platform = story.locations.find((r) => r.id === "platform").guidance;
-const ring = story.interactions.find((a) => a.id === "ring").guidance;
+const ring = story.interactions.find((a) => a.verb === "ring").guidance;
 const paid = [take, "east", pay];
 const sit = action("sit", "bench");
 const light = action("light", "lamp");
@@ -101,6 +101,25 @@ function recordExchange(history, ...parts) {
 
 const sound = { kind: "action", verb: "ring", target: "bell" };
 const examine = (target) => ({ kind: "action", verb: "examine", target });
+
+test("an empty supply blocks lighting without hiding the verb or requiring an authored blocker", async () => {
+  const draft = structuredClone(cave);
+  const lamp = draft.objects.find(o => o.id === "lamp");
+  const interaction = draft.interactions.find(a => a.verb === "light");
+  delete interaction.blockers;
+  lamp.supply.start = 0;
+  const start = initialState(draft);
+  const entry = interpretationBriefing(briefing(draft, start)).storyActions.find(a => a.verb === "light");
+  assert.equal(entry.targetId, lamp.id);
+  assert.equal(entry.preconditionsMet, false);
+  const { requests, gm } = recordCalls(toolAction(entry.verb, entry.targetId), { text: "The lamp is dry." });
+  const turn = await play(draft, start, "Light the lamp", gm);
+  const schema = tools(requests[0]).find(tool => tool.name === "attempt_action").parameters.properties;
+  assert.ok(schema.verb.enum.includes(entry.verb));
+  assert.equal(evidence(requests[1]).stop, "blocked");
+  assert.deepEqual(evidence(requests[1]).observations, [lamp.supply.empty]);
+  assert.equal(turn.state.properties["lamp.on"], false);
+});
 
 test("tool vocabulary exposes current targets and leaves future clues private", async () => {
   const { gm, requests } = recordCalls(toolAction("move", "east"));
@@ -261,7 +280,7 @@ test("tool responses preserve a partial success with no future requirements", as
 test("both discoveries survive a malformed reply or an unavailable narrator", async () => {
   const state = await setup(ledge, cave);
   const clues = ["backlight", "call"].map(
-    (id) => cave.interactions.find((i) => i.id === id).effect.text,
+    (id) => cave.interactions.find((i) => i.verb === id).effect.text,
   );
   for (const timeout of [true, false]) {
     let fallback = 0;
@@ -441,7 +460,7 @@ test("each location fits even after every discovery and a long command", async (
     const state = await setup(route);
     state.clues = story.objects.filter((o) => o.discovery).map((o) => o.id);
     const input = briefing(story, state);
-    input.pending = input.actions.map((a) => ({ kind: "action", verb: a.id, target: a.target }));
+    input.pending = input.actions.map((a) => ({ kind: "action", verb: a.verb, target: a.targetId }));
     serializePrompt({ text, briefing: interpretationBriefing(input) }, []);
     const options = [action("look"), action("examine", "token"), pay];
     if (state.location === "platform") options.push(examine("box"), sound);

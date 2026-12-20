@@ -1,5 +1,5 @@
 {
-  "formatVersion": 11,
+  "formatVersion": 12,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -317,9 +317,9 @@
   ],
   "interactions": [
     {
-      "id": "insert",
+      "verb": "insert",
       "choiceText": "pay",
-      "target": "box",
+      "targetId": "box",
       "aliases": [
         "pay",
         "insert",
@@ -350,9 +350,9 @@
       "onSuccess": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
     },
     {
-      "id": "ring",
+      "verb": "ring",
       "choiceText": "ring the bell",
-      "target": "bell",
+      "targetId": "bell",
       "aliases": [
         "ring",
         "ding",
@@ -382,9 +382,9 @@
       ]
     },
     {
-      "id": "board",
+      "verb": "board",
       "choiceText": "board the tram",
-      "target": "tram",
+      "targetId": "tram",
       "aliases": [
         "board",
         "hop aboard",

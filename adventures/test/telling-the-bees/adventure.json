@@ -1,5 +1,5 @@
 {
-  "formatVersion": 11,
+  "formatVersion": 12,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -467,9 +467,9 @@
   ],
   "interactions": [
     {
-      "id": "light",
+      "verb": "light",
       "choiceText": "light the smoker",
-      "target": "smoker",
+      "targetId": "smoker",
       "aliases": [
         "light",
         "light smoker",
@@ -494,9 +494,9 @@
       "onSuccess": "You hold the spout to the embers and work the bellows. The burlap catches, and cool white smoke begins to roll."
     },
     {
-      "id": "smoke",
+      "verb": "smoke",
       "choiceText": "smoke the swarm",
-      "target": "swarm",
+      "targetId": "swarm",
       "aliases": [
         "smoke",
         "puff",
@@ -526,9 +526,9 @@
       "onSuccess": "Cool smoke rolls up through the cluster. The roar drops to a drowsy, well-fed hum."
     },
     {
-      "id": "lure",
+      "verb": "lure",
       "choiceText": "scent the basket with lemon balm",
-      "target": "swarm",
+      "targetId": "swarm",
       "aliases": [
         "lure",
         "rub",
@@ -560,9 +560,9 @@
       "onSuccess": "You crush the balm round the rim of the basket and hold it up. The cluster leans toward the scent, and its roar softens to a hum."
     },
     {
-      "id": "unbolt",
+      "verb": "unbolt",
       "choiceText": "unbolt the orchard gate",
-      "target": "gate",
+      "targetId": "gate",
       "aliases": [
         "unbolt",
         "open",
@@ -588,9 +588,9 @@
       "onSuccess": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
     },
     {
-      "id": "house",
+      "verb": "house",
       "choiceText": "house the swarm in the straw hive",
-      "target": "hive",
+      "targetId": "hive",
       "aliases": [
         "straw hive",
         "old hive"
@@ -605,9 +605,9 @@
       "onSuccess": "The bees pour through the straw doorway like dark water going home."
     },
     {
-      "id": "house-box",
+      "verb": "house-box",
       "choiceText": "house the swarm in the painted hive",
-      "target": "box",
+      "targetId": "box",
       "aliases": [
         "painted hive",
         "new hive"
@@ -622,9 +622,9 @@
       "onSuccess": "The bees go in, slowly. They walk about inside the painted box like guests in a stranger's parlour. The hum is thin and unconvinced."
     },
     {
-      "id": "empty-box",
+      "verb": "empty-box",
       "choiceText": "shake the swarm back out of the painted hive",
-      "target": "box",
+      "targetId": "box",
       "aliases": [
         "empty",
         "shake out",
@@ -649,9 +649,9 @@
       "onSuccess": "You lift the painted hive and shake. The cluster drops back into the basket, grumbling but whole."
     },
     {
-      "id": "knock",
+      "verb": "knock",
       "choiceText": "knock on the straw hive",
-      "target": "hive",
+      "targetId": "hive",
       "aliases": [
         "knock",
         "rap",
@@ -676,9 +676,9 @@
       ]
     },
     {
-      "id": "tell",
+      "verb": "tell",
       "choiceText": "tell the bees",
-      "target": "hive",
+      "targetId": "hive",
       "aliases": [
         "tell",
         "tell the bees",

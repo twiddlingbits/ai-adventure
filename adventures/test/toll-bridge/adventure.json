@@ -1,5 +1,5 @@
 {
-  "formatVersion": 11,
+  "formatVersion": 12,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -200,9 +200,9 @@
   ],
   "interactions": [
     {
-      "id": "feed",
+      "verb": "feed",
       "choiceText": "feed the dog",
-      "target": "dog",
+      "targetId": "dog",
       "aliases": [
         "feed",
         "give"
@@ -217,9 +217,9 @@
       "onSuccess": "The dog eats one serving, wags its tail and releases the north turnstile."
     },
     {
-      "id": "drink",
+      "verb": "drink",
       "choiceText": "drink from the bottle",
-      "target": "potion",
+      "targetId": "potion",
       "aliases": [
         "drink",
         "swallow"
@@ -247,9 +247,9 @@
       "onSuccess": "You drain the bottle. A great strength surges through your arms."
     },
     {
-      "id": "throw",
+      "verb": "throw",
       "choiceText": "throw or roll at the troll",
-      "target": "troll",
+      "targetId": "troll",
       "aliases": [
         "throw the boulder at the troll",
         "throw it at the troll",

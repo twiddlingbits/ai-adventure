@@ -21,21 +21,21 @@ const empty = 'The torch goes out.';
 const sent = 'The guards run to the dock.';
 
 function interaction(
-  id: string,
-  target: string,
+  verb: string,
+  targetId: string,
   phrase: string,
   effect: Interaction['effect'],
   onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { id, target, choiceText: phrase, aliases: [phrase], actionDescription: phrase, blockers, effect, onSuccess };
+  return { verb, targetId, choiceText: phrase, aliases: [phrase], actionDescription: phrase, blockers, effect, onSuccess };
 }
 
 function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 11,
+    formatVersion: 12,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',

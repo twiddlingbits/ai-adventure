@@ -633,7 +633,7 @@ test("overflow preserves the previous step, reports no repetitions and allows un
   const story = structuredClone(starter);
   story.objects.find(o => o.id === "gate").properties.taps = Number.MAX_SAFE_INTEGER - 1;
   story.interactions.push({
-    id: "tap", target: "gate", choiceText: "tap the gate", actionDescription: "Tap the gate.",
+    verb: "tap", targetId: "gate", choiceText: "tap the gate", actionDescription: "Tap the gate.",
     effect: { type: "increment", property: "taps" }, onSuccess: "The gate rattles.",
   });
   const start = fresh(story, "Traveler");
@@ -663,15 +663,15 @@ test("a receipt describes this successful count and only the matching branch, ev
   assert.doesNotMatch(JSON.stringify(first), /glides up|doors stay open|ringCount|crosses|threshold|onSuccess/);
   assert.equal(second.performedCount, 1);
   assert.match(second.observations.join(" "), /glides up/);
-  assert.equal(second.briefing.storyActions.find(a => a.id === "ring").observedCount, 2);
+  assert.equal(second.briefing.storyActions.find(a => a.verb === "ring").observedCount, 2);
   assert.equal(duplicate.duplicate, true);
   assert.deepEqual(duplicate.originalReceipt.observations, first.observations);
   assert.equal(duplicate.originalReceipt.performedCount, 1);
-  assert.equal(duplicate.briefing.storyActions.find(a => a.id === "ring").observedCount, 2);
+  assert.equal(duplicate.briefing.storyActions.find(a => a.verb === "ring").observedCount, 2);
 
   const shared = structuredClone(adventure);
-  const bell = shared.interactions.find(a => a.id === "ring");
-  shared.interactions.push({ ...bell, id: "chime", aliases: ["chime"] });
+  const bell = shared.interactions.find(a => a.verb === "ring");
+  shared.interactions.push({ ...bell, verb: "chime", aliases: ["chime"] });
   const again = fixture(action("ring", "bell", { count: 3 }), "Three more rings.");
   const repeated = await again.run(shared, turn.state, "Ring three times.");
   assert.equal(repeated.state.properties["bell.ringCount"], 5);

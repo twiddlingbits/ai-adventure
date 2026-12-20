@@ -13,7 +13,7 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 11;
+  story.formatVersion = 12;
   updateConditions(story);
   const hive = story.objects.find(o => o.id === "hive");
   hive.properties = { ...hive.properties, knockCount: { initial: 0, threshold: story.counters[0].limit } };
@@ -31,9 +31,9 @@ function translated(name) {
     delete object.clue;
     delete object.fact;
   }
-  story.interactions = story.interactions.map(({label, meaning, effect, ...rest}) => {
+  story.interactions = story.interactions.map(({id: verb, target: targetId, label, meaning, effect, ...rest}) => {
     if (effect.type === "finish") {
-      story.endings = [{ outcome: "win", after: rest.id, text: effect.ending }];
+      story.endings = [{ outcome: "win", after: verb, text: effect.ending }];
       effect = undefined;
     } else delete effect.implicit;
     if (effect?.type === "advance") {
@@ -50,7 +50,7 @@ function translated(name) {
       rest.onSuccess = effect.success;
       delete effect.success;
     }
-    return { ...rest, choiceText: label, actionDescription: meaning, effect };
+    return { verb, targetId, ...rest, choiceText: label, actionDescription: meaning, effect };
   });
   return story;
 }
@@ -88,7 +88,7 @@ test("pickup rules reject a failure event that only interaction prerequisites ca
   swarm.take.blockers[0].event = "The swarm buzzes.";
   assert.throws(() => initialState(story), /objects\.swarm\.take\.blockers\[0\]\.event: unknown field/);
   delete swarm.take.blockers[0].event;
-  story.interactions.find(action => action.id === "tell").blockers[1].failureEvent = "The hive falls quiet.";
+  story.interactions.find(action => action.verb === "tell").blockers[1].failureEvent = "The hive falls quiet.";
   initialState(story);
 });
 
@@ -118,7 +118,7 @@ for (const [name, diagnostic] of [
   ["m07-optional-field-typo", /objects\.key\.initalDescription: unknown field/],
   ["m08-not-portable", /objects\.swarm\.portable: .*true/],
   ["m09-known-without-fact", /objects\.hive\.discovery: .*\.known.*"hive"/],
-  ["m11-builtin-name", /interactions\.take: reserved action ID/],
+  ["m11-builtin-name", /interactions\.take: reserved verb/],
   ["m12-counter-typo", /interactions\.tell\.blockers\[2\]\.if\.hive\.knock: .*declare "knock"/],
   ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID hive/],
   ["m15-text-too-long", /endings\[0\]\.text: expected at most 500 characters/],

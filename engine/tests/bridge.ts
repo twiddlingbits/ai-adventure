@@ -18,12 +18,12 @@ export function twoFoods() {
     descriptions: [{ if: { unmoved: 'ration' }, text: 'A single healing ration lies beside the counter.' }],
     examination: 'Your last healing ration.',
   });
-  const feed = a.interactions.find((i) => i.id === 'feed')!;
+  const feed = a.interactions.find((i) => i.verb === 'feed')!;
   if (feed.effect?.type !== 'store') throw new Error('Missing offer');
   feed.effect.item = ['meat', 'ration'];
   // The same dog accepts either toll only once.
-  const paid = { stored: feed.id };
-  const unpaid = { notStored: feed.id };
+  const paid = { stored: feed.verb };
+  const unpaid = { notStored: feed.verb };
   feed.blockers = [{ if: [paid], text: 'The dog has had its lunch.' }];
   const location = a.locations[0];
   location.details![0].if = [unpaid];
@@ -45,7 +45,7 @@ export function costlyDrink() {
     examination: 'A hand sweeps around the dial.',
     supply: { start: 10, capacity: 10, label: 'ticks', locations: ['bridge'], warnings: [], empty: 'The clock stops.' },
   });
-  const drink = a.interactions.find((i) => i.id === 'drink')!;
+  const drink = a.interactions.find((i) => i.verb === 'drink')!;
   drink.cost = 1;
   drink.blockers!.find(rule =>
     conditionList(rule.if).some(condition => 'notCarrying' in condition))!.failureEvent = 'You rattle the shelf.';

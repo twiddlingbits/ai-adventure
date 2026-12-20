@@ -1,5 +1,5 @@
 {
-  "formatVersion": 11,
+  "formatVersion": 12,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -128,9 +128,9 @@
   ],
   "interactions": [
     {
-      "id": "ink",
+      "verb": "ink",
       "choiceText": "ink the block",
-      "target": "block",
+      "targetId": "block",
       "aliases": [
         "roll",
         "coat"
@@ -154,9 +154,9 @@
       "onSuccess": "The roller hisses across the grain. The whale shines blue."
     },
     {
-      "id": "align",
+      "verb": "align",
       "choiceText": "align the paper guide",
-      "target": "guide",
+      "targetId": "guide",
       "aliases": [
         "square",
         "straighten",
@@ -177,9 +177,9 @@
       "onSuccess": "The guide clicks into line with the edge of the paper."
     },
     {
-      "id": "print",
+      "verb": "print",
       "choiceText": "pull a proof",
-      "target": "press",
+      "targetId": "press",
       "aliases": [
         "pull",
         "print",

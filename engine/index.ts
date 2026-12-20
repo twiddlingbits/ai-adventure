@@ -97,7 +97,7 @@ function offered(b: Briefing, action: Action) {
   const known = (id: string) => b.objects.some((o) => o.id === id);
   const { verb, target, item, destination } = action;
   return (
-    (standard.some((v) => v === verb) || b.actions.some((a) => a.id === verb)) &&
+    (standard.some((v) => v === verb) || b.actions.some((a) => a.verb === verb)) &&
     (!target || (verb === 'move' ? b.routes.some((r) => r.id === target) : known(target))) &&
     (!item || known(item)) &&
     (!destination || ['here', 'unknown'].includes(destination) || known(destination))

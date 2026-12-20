@@ -146,10 +146,10 @@ type Change =
   | { type: 'set'; property: string; value: Value };
 
 export interface Interaction {
-  id: string;
+  verb: string;
   aliases?: string[];
   choiceText: string;
-  target: string;
+  targetId: string;
   actionDescription: string;
   guidance?: string;
   blockers?: InteractionBlocker[];
@@ -198,7 +198,7 @@ export interface Ending {
 }
 
 export interface Adventure {
-  formatVersion: 11;
+  formatVersion: 12;
   id: string;
   contentVersion: number;
   title: string;
@@ -302,12 +302,14 @@ function reference(value: unknown) {
   return typeof value === 'string' && /^(action:)?[a-z][a-z0-9_-]{0,63}$/.test(value) ? ' "' + value + '"' : '';
 }
 
-function index<T extends { id: string }>(values: T[], path: string) {
+function index<K extends string, T extends Record<K, string>>(values: T[], path: string, key: K) {
   const result = new Map<string, T>();
   list(values, path).forEach((entry, i) => {
-    id(entry?.id, `${path}[${i}].id`);
-    check(!result.has(entry.id), `${path}[${i}].id`, 'duplicate ID ' + entry.id);
-    result.set(entry.id, entry);
+    const field = `${path}[${i}].${key}`;
+    const value = entry?.[key];
+    id(value, field);
+    check(!result.has(value), field, (key === 'verb' ? 'duplicate verb ' : 'duplicate ID ') + value);
+    result.set(value, entry);
   });
   return result;
 }
@@ -318,7 +320,7 @@ function aliases(entry: Named, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 11, 'formatVersion', 'expected format 11 with integer properties');
+  check(a.formatVersion === 12, 'formatVersion', 'expected format 12 with verb and targetId on interactions');
   fields(
     a,
     'story',
@@ -344,9 +346,9 @@ export function validateAdventure(a: Adventure): void {
     fields(a.banter, 'banter', 'voice prefix');
     for (const key of ['voice', 'prefix'] as const) text(a.banter[key], 'banter.' + key);
   }
-  const locations = index(a.locations, 'locations');
-  const objects = index(a.objects, 'objects');
-  const actions = index(a.interactions, 'interactions');
+  const locations = index(a.locations, 'locations', 'id');
+  const objects = index(a.objects, 'objects', 'id');
+  const actions = index(a.interactions, 'interactions', 'verb');
   function objectAt(id: string, path: string) {
     const object = objects.get(id);
     check(object, path, 'unknown object ID' + reference(id) + '. Use an ID from objects');
@@ -436,14 +438,14 @@ export function validateAdventure(a: Adventure): void {
   }
   const discoveries = new Set([
     ...a.objects.filter((o) => o.discovery).map((o) => o.id),
-    ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.id)),
+    ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(i.verb)),
   ]);
   check(locations.has(a.startingLocation), 'startingLocation', 'unknown location' + reference(a.startingLocation));
   function canContain(item: string, container: string) {
     const target = objects.get(container);
     if (target && acceptsDeposits(a, target) && objects.get(item)?.portable && !recipient(a, item)) return true;
     return objects.get(item)?.inside === container || a.interactions.some(
-      (i) => i.effect?.type === 'store' && !i.effect.landing && i.target === container && acceptedItems(i.effect).includes(item),
+      (i) => i.effect?.type === 'store' && !i.effect.landing && i.targetId === container && acceptedItems(i.effect).includes(item),
     );
   }
   const clueChecks: { clue: string; path: string }[] = [];
@@ -583,7 +585,7 @@ export function validateAdventure(a: Adventure): void {
   }
   if (a.encounter) check(finalActions.has(caught), 'endings', 'expected a loss after encounter:caught');
   if (a.hints !== undefined) {
-    for (const hint of index(a.hints, 'hints').values()) {
+    for (const hint of index(a.hints, 'hints', 'id').values()) {
       const path = 'hints.' + hint.id;
       fields(hint, path, 'id topic location if attempt nudge clue solution');
       text(hint.topic, path + '.topic', 40);
@@ -616,7 +618,7 @@ export function validateAdventure(a: Adventure): void {
     for (const key of ['exitDescription', 'afterWin'] as const)
       if (location[key] !== undefined) text(location[key], path + '.' + key);
     if (location.details !== undefined) details(location.details, path + '.details', location.id);
-    for (const exit of index(location.routes, path + '.routes').values()) {
+    for (const exit of index(location.routes, path + '.routes', 'id').values()) {
       const here = path + '.routes.' + exit.id;
       check(!('if' in exit), here + '.if', 'use visibleIf for route visibility or blockers for a blocked route');
       fields(exit, here, 'id to label aliases visibleIf blockers');
@@ -722,7 +724,7 @@ export function validateAdventure(a: Adventure): void {
     const property = declaredProperty(target, change.property, path + '.property');
     check(
       change.property !== 'spent' || !a.interactions.some(
-        i => i.target === target.id && i.effect?.type === 'refill' && i.effect.once === true,
+        i => i.targetId === target.id && i.effect?.type === 'refill' && i.effect.once === true,
       ),
       path + '.property',
       'a single-use source marks itself spent only when used',
@@ -806,8 +808,8 @@ export function validateAdventure(a: Adventure): void {
   }
 
   for (const action of actions.values()) {
-    const path = 'interactions.' + action.id;
-    const common = 'id choiceText target actionDescription aliases blockers guidance cost onSuccess';
+    const path = 'interactions.' + action.verb;
+    const common = 'verb choiceText targetId actionDescription aliases blockers guidance cost onSuccess';
     fields(action, path, common + (action.effects !== undefined ? ' effects missing rejected' : ' effect'));
     const effect = action.effect;
     const here = path + '.effect';
@@ -817,17 +819,17 @@ export function validateAdventure(a: Adventure): void {
       check(typeof effect.type === 'string' && effect.type.trim(), here + '.type', 'expected an effect type such as "set"');
       check((effect.type as string) !== 'switch', here + '.type', 'use set with a property declared on the target');
     } else if (action.effects === undefined) {
-      check(finalActions.has(action.id), here, 'required effect object or an unconditional ending after this interaction');
+      check(finalActions.has(action.verb), here, 'required effect object or an unconditional ending after this interaction');
     }
-    check(action.target !== undefined, path + '.target', 'required object ID');
-    id(action.target, path + '.target');
-    const target = objectAt(action.target, path + '.target');
+    check(action.targetId !== undefined, path + '.targetId', 'required object ID');
+    id(action.targetId, path + '.targetId');
+    const target = objectAt(action.targetId, path + '.targetId');
     check(action.cost === undefined || action.cost === 0 || action.cost === 1, path + '.cost', 'expected 0 or 1');
     guidance(action, path);
-    check(!standard.some((verb) => verb === action.id), path, 'reserved action ID');
-    if (action.aliases !== undefined) aliases({ id: action.id, aliases: action.aliases }, path);
+    check(!standard.some((verb) => verb === action.verb), path, 'reserved verb');
+    if (action.aliases !== undefined) aliases({ id: action.verb, aliases: action.aliases }, path);
     for (const key of ['choiceText', 'actionDescription'] as const) text(action[key], path + '.' + key);
-    if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action.target);
+    if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action.targetId);
     if (action.effects !== undefined) checkGroup(action, target, path);
     if (effect === undefined) {
       checkResult(action, path + '.onSuccess');
@@ -838,7 +840,7 @@ export function validateAdventure(a: Adventure): void {
         fields(effect, here, 'type');
         check(
           a.encounter && target.startingLocation === a.encounter.home && !target.portable,
-          path + '.target',
+          path + '.targetId',
           'expected a fixed target at the encounter home',
         );
         break;
@@ -847,7 +849,7 @@ export function validateAdventure(a: Adventure): void {
         fields(effect, here, 'type device amount once');
         const supply = objects.get(effect.device)?.supply;
         check(
-          supply && effect.device !== action.target,
+          supply && effect.device !== action.targetId,
           here + '.device',
           'expected a different object with a supply',
         );
@@ -867,12 +869,12 @@ export function validateAdventure(a: Adventure): void {
             spent,
             'a single-use source must start with spent set to false',
           );
-          check(!target.supply, path + '.target', 'a single-use source cannot have a supply of its own');
+          check(!target.supply, path + '.targetId', 'a single-use source cannot have a supply of its own');
           check(
             !a.interactions.some(
-              (i) => i.target === target.id && i.effect?.type === 'refill' && !i.effect.once,
+              (i) => i.targetId === target.id && i.effect?.type === 'refill' && !i.effect.once,
             ),
-            path + '.target',
+            path + '.targetId',
             'a single-use source cannot also have a reusable refill',
           );
         }
@@ -899,15 +901,15 @@ export function validateAdventure(a: Adventure): void {
         const items = checkItems(effect, here);
         check(!effect.source || items.length === 1, here + '.source', 'direct handling requires one defined item');
         check(
-          effect.landing || objects.get(action.target)?.inside === undefined,
-          path + '.target',
+          effect.landing || objects.get(action.targetId)?.inside === undefined,
+          path + '.targetId',
           'nested storage is not supported',
         );
         check(
           !a.interactions.some(
-            (i) => i.effect?.type === 'store' && acceptedItems(i.effect).includes(action.target),
+            (i) => i.effect?.type === 'store' && acceptedItems(i.effect).includes(action.targetId),
           ),
-          path + '.target',
+          path + '.targetId',
           'nested storage is not supported',
         );
         for (const key of ['missing', 'rejected'] as const) text(effect[key], here + '.' + key);
@@ -916,7 +918,7 @@ export function validateAdventure(a: Adventure): void {
         fields(effect, here, 'type property');
         const path = here + '.property';
         text(effect.property, path);
-        const property = propertyAt(propertyPath(action.target, effect.property), path);
+        const property = propertyAt(propertyPath(action.targetId, effect.property), path);
         check(typeof property !== 'boolean', path, 'increment requires an integer property');
         break;
       }
@@ -968,7 +970,7 @@ export function validateAdventure(a: Adventure): void {
       case 'remove':
         fields(effect, here, 'type item');
         portableItem(effect.item, here + '.item');
-        check(canContain(effect.item, action.target), here + '.item', 'missing matching storage operation or initial placement');
+        check(canContain(effect.item, action.targetId), here + '.item', 'missing matching storage operation or initial placement');
         break;
       default:
         check(false, here + '.type', 'unsupported effect type');
@@ -979,7 +981,7 @@ export function validateAdventure(a: Adventure): void {
   if (a.encounter !== undefined) {
     const e = a.encounter;
     const recall = actions.get(e.returnsOn);
-    const target = recall && objects.get(recall.target);
+    const target = recall && objects.get(recall.targetId);
     check(
       target &&
         !target.portable &&

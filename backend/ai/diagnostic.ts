@@ -38,7 +38,7 @@ function unlistedReference(args: Record<string, unknown>, scene: Briefing, field
     field: field + "." + key, reason: "not_offered", expected: "offered_value", received: "string",
   });
   if (typeof args.verb === "string" && !standardVerbs.some(v => v === args.verb) &&
-      !scene.actions.some(a => a.id === args.verb)) return unknown("verb");
+      !scene.actions.some(a => a.verb === args.verb)) return unknown("verb");
   // Check even a rejected internal spelling before offering a correction.
   for (const key of ["targetId", "target"]) {
     const value = args[key];
@@ -71,7 +71,7 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
     if (!Object.hasOwn(args, key)) return { reason: "missing", field: field + "." + key, expected: "required", received: "absent" };
   // The shared schema lists the union of optional parameters. The public
   // action entry narrows that list even when a field is absent scene-wide.
-  const action = scene.actions.find(a => a.id === args.verb);
+  const action = scene.actions.find(a => a.verb === args.verb);
   if (action || standardVerbs.some(v => v === args.verb)) {
     if (args.verb !== "drop") {
       for (const key of ["dropMethod", "destination"]) {
@@ -136,7 +136,7 @@ export function rejectedCall(
   return {
     tool: schema.name,
     ...(verb !== undefined && { verb: standardVerbs.find((v) => v === verb) ??
-      (scene.actions.some((a) => a.id === verb) ? "authored" : "unknown") }),
+      (scene.actions.some((a) => a.verb === verb) ? "authored" : "unknown") }),
     ...(unlisted ?? mismatch(call.args, schema.parameters, scene) ?? { reason: "invalid_combination" }),
   };
 }

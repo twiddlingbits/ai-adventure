@@ -63,14 +63,14 @@ const locked = structuredClone(starter);
 export function twoOpenings() {
   const story = structuredClone(starter);
   story.locations[0].description = "A gate and a sea chest stand side by side on the dunes.";
-  story.interactions[0].id = "open-gate";
+  story.interactions[0].verb = "open-gate";
   story.objects.push({
     id: "chest", name: "Sea chest", aliases: ["trunk"], startingLocation: "dunes",
     properties: { open: false }, examination: "A rope handle hangs from the lid.",
     status: [{ if: { "chest.open": true }, text: "The lid is up." }],
   });
   story.interactions.push({
-    id: "open-chest", target: "chest", choiceText: "open the chest",
+    verb: "open-chest", targetId: "chest", choiceText: "open the chest",
     aliases: ["open", "lift the lid"], actionDescription: "Open the sea chest by lifting its lid.",
     blockers: [{ if: { "chest.open": true }, text: "The chest is already open." }],
     effect: { type: "set", property: "open", value: true }, onSuccess: "The lid rises.",

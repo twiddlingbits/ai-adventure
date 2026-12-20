@@ -1,5 +1,5 @@
 {
-  "formatVersion": 11,
+  "formatVersion": 12,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -782,9 +782,9 @@
   ],
   "interactions": [
     {
-      "id": "light",
+      "verb": "light",
       "choiceText": "light the lamp",
-      "target": "lamp",
+      "targetId": "lamp",
       "aliases": [
         "light",
         "relight",
@@ -809,9 +809,9 @@
       "onSuccess": "The built-in striker lights the wick. The lamp gives amber light."
     },
     {
-      "id": "extinguish",
+      "verb": "extinguish",
       "choiceText": "put out the lamp",
-      "target": "lamp",
+      "targetId": "lamp",
       "aliases": [
         "extinguish",
         "snuff",
@@ -836,9 +836,9 @@
       "onSuccess": "The lamp goes out."
     },
     {
-      "id": "backlight",
+      "verb": "backlight",
       "choiceText": "hold the page to the light",
-      "target": "notebook",
+      "targetId": "notebook",
       "aliases": [
         "hold",
         "raise",
@@ -865,9 +865,9 @@
       }
     },
     {
-      "id": "call",
+      "verb": "call",
       "choiceText": "call out",
-      "target": "drip",
+      "targetId": "drip",
       "aliases": [
         "shout",
         "shout across the hollow",
@@ -887,9 +887,9 @@
       "cost": 1
     },
     {
-      "id": "perform",
+      "verb": "perform",
       "choiceText": "sound a rhythm",
-      "target": "slab",
+      "targetId": "slab",
       "aliases": [
         "tap",
         "taps",
@@ -931,9 +931,9 @@
       "cost": 1
     },
     {
-      "id": "pull",
+      "verb": "pull",
       "choiceText": "pull the release",
-      "target": "lever",
+      "targetId": "lever",
       "aliases": [
         "pull",
         "open shaft",
@@ -958,9 +958,9 @@
       "onSuccess": "The lever drops. Bars lift at both ends of the shaft, exposing a ladder up to the hut."
     },
     {
-      "id": "refill",
+      "verb": "refill",
       "choiceText": "fill the lamp from the drum",
-      "target": "reservoir",
+      "targetId": "reservoir",
       "aliases": [
         "refill",
         "refuel",
@@ -982,9 +982,9 @@
       "onSuccess": "The brass gauge rises to the top."
     },
     {
-      "id": "pour",
+      "verb": "pour",
       "choiceText": "refill from the flask",
-      "target": "flask",
+      "targetId": "flask",
       "aliases": [
         "refill",
         "refuel",
@@ -1023,9 +1023,9 @@
       "onSuccess": "The last drop runs from the flask into the lamp. The flask is empty."
     },
     {
-      "id": "toss",
+      "verb": "toss",
       "choiceText": "toss a pebble toward the pool",
-      "target": "pool-mouth",
+      "targetId": "pool-mouth",
       "aliases": [
         "throw pebble at pool",
         "throw a pebble toward the pool",
@@ -1049,9 +1049,9 @@
       "onSuccess": "One pebble clatters down the tunnel. The stonewings rush after it toward the pool. You still have a handful."
     },
     {
-      "id": "whistle",
+      "verb": "whistle",
       "choiceText": "whistle toward the pool",
-      "target": "pool-mouth",
+      "targetId": "pool-mouth",
       "aliases": [
         "whistle toward the pool",
         "whistle down the tunnel",
@@ -1072,9 +1072,9 @@
       "onSuccess": "The sound echoes louder from the pool than from the tunnel mouth. The stonewings fly south toward the louder sound."
     },
     {
-      "id": "wrap",
+      "verb": "wrap",
       "choiceText": "muffle the cricket",
-      "target": "cricket",
+      "targetId": "cricket",
       "aliases": [
         "wrap",
         "muffle",
@@ -1104,9 +1104,9 @@
       "onSuccess": "The notebook cover muffles the rattle of the cricket's bell."
     },
     {
-      "id": "sign",
+      "verb": "sign",
       "choiceText": "sign the expedition register",
-      "target": "register",
+      "targetId": "register",
       "aliases": [
         "sign register",
         "sign the register",

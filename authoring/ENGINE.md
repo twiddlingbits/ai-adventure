@@ -44,7 +44,7 @@ These are instructions to the live model. Test the actual words in live play as 
 
 ### Which arguments to supply
 
-A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetId":"kite"}` uses an object ID from the current briefing. The adventure declares the object as `"id":"kite"` and an authored interaction uses `target`. The tool call names the same ID with `targetId`. The eight built-in verbs are always in the vocabulary. Whether they can succeed depends on the current scene.
+A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetId":"kite"}` uses an object ID from the current briefing. The adventure declares the object as `"id":"kite"` and an authored interaction refers to it with `targetId`. The tool call uses the same field. The eight built-in verbs are always in the vocabulary. Whether they can succeed depends on the current scene.
 
 | Verb | Arguments | What the engine checks |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetI
 | `stand` | No target | Ends a seated posture. |
 | `wait` | No target | Lets a moment pass. Waiting can matter during an encounter. |
 
-Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their IDs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` ID, `targetId` and indicated extra argument. The extra argument can be `item` for a transfer, a positive integer `count` for this action, a list of up to 32 `short` or `long` values in `beats`, or an `answer` taken from the player's words. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their verbs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` verb, `targetId` and indicated extra argument. The extra argument can be `item` for a transfer, a positive integer `count` for this action, a list of up to 32 `short` or `long` values in `beats`, or an `answer` taken from the player's words. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
 
 Two other tools handle information and choices.
 
@@ -74,14 +74,14 @@ The Game Master can ask the engine to try an action, see the result and then dec
 
 ### 1. Interpret the request
 
-The first briefing includes what the player can see, the objects in reach, known clues and possible actions. Here the gate is in reach, so the engine passes your interaction’s `actionDescription` as `meaning` and `choiceText` as `label`. When an action has a first remote blocker and its target is elsewhere, the model sees the action ID as the label and “No target here.” as the meaning.
+The first briefing includes what the player can see, the objects in reach, known clues and possible actions. Here the gate is in reach, so the engine passes your interaction’s `actionDescription` as `meaning` and `choiceText` as `label`. When an action has a first remote blocker and its target is elsewhere, the model sees the action verb as the label and “No target here.” as the meaning.
 
 ```json
 {
   "text": "Slide the bolt.",
   "briefing": {
     "storyActions": [{
-      "id": "open", "targetId": "gate", "preconditionsMet": true,
+      "verb": "open", "targetId": "gate", "preconditionsMet": true,
       "label": "open the gate",
       "meaning": "Open the garden gate by sliding the bolt."
     }]
@@ -95,7 +95,7 @@ The Game Master can request this action.
 {"name":"attempt_action","arguments":{"verb":"open","targetId":"gate"}}
 ```
 
-The engine checks the general requirements before listing `preconditionsMet`. Even when this is true, an attempt can still fail. For instance, a traveler may have enough to pay a fare but offer the wrong item. The tool result tells the Game Master what actually happened.
+For each story action, `preconditionsMet` summarizes the author’s blockers and the engine’s own checks. An empty lamp cannot be lit even if the author wrote no fuel blocker. A blocked verb can still appear so the Game Master can try it and learn what went wrong. A value of `true` leaves the specific arguments to check. A traveler may be carrying the fare but offer the wrong item. The tool result tells the Game Master what actually happened.
 
 ### 2. Check the rule and update the world
 
@@ -192,7 +192,7 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
 
 ```json
 {
-  "id": "open", "choiceText": "open the gate", "target": "gate",
+  "verb": "open", "choiceText": "open the gate", "targetId": "gate",
   "aliases": ["open", "slide", "unbolt"],
   "actionDescription": "Open the garden gate by sliding the bolt.",
   "blockers": [

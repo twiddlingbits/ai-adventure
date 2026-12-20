@@ -10,17 +10,17 @@ const attempt = (a, s, verb, target, extra) => resolve(a, s, { kind: "action", v
 
 test("the remote refusal exposes no local obstacle and permits no effect", () => {
   const a = structuredClone(tram);
-  const insert = a.interactions.find(i => i.id === "insert");
+  const insert = a.interactions.find(i => i.verb === "insert");
   const [remote, local] = insert.blockers;
   remote.if = [remote.if];
   local.if = { "box.paid": false };
   local.text = "Private local refusal.";
   const s = initialState(a);
   const view = briefing(a, s);
-  const action = view.actions.find(i => i.id === "insert");
+  const action = view.actions.find(i => i.verb === "insert");
   assert.equal(action.available, false);
-  assert.equal(action.target, undefined);
-  assert.equal(action.label, insert.id);
+  assert.equal(action.targetId, undefined);
+  assert.equal(action.label, insert.verb);
   assert.equal(view.freeRefusals.insert, remote.text);
   assert.ok(!JSON.stringify(view).includes(local.text));
   const refusal = attempt(a, s, "insert");
@@ -30,7 +30,7 @@ test("the remote refusal exposes no local obstacle and permits no effect", () =>
   // Neither a compound test nor a different object's reach publishes a verb.
   for (const check of [[...remote.if, { "box.paid": false }], { notReachable: "bell" }]) {
     insert.blockers = [{ if: check, text: "Local only." }];
-    assert.ok(!briefing(a, initialState(a)).actions.some(i => i.id === "insert"));
+    assert.ok(!briefing(a, initialState(a)).actions.some(i => i.verb === "insert"));
     assert.equal(attempt(a, s, "insert").outcome, "blocked");
     assert.doesNotMatch(attempt(a, s, "insert").reply, /Local only/);
   }
@@ -48,9 +48,9 @@ test("a remote refusal must be first and cannot trigger a failure event", () => 
 
 test("ask for a direction only when a distraction is within reach", () => {
   const a = structuredClone(cave);
-  const whistle = a.interactions.find(i => i.id === "whistle");
+  const whistle = a.interactions.find(i => i.verb === "whistle");
   const text = "No place to whistle here.";
-  whistle.blockers = [{ if: [{ notReachable: whistle.target }], text }];
+  whistle.blockers = [{ if: [{ notReachable: whistle.targetId }], text }];
   const s = initialState(a);
   assert.equal(briefing(a, s).freeRefusals.whistle, text);
   const remote = attempt(a, s, "whistle");
@@ -78,7 +78,7 @@ test("a closed chest, an open chest and sealed glass have distinct reach and vis
   const a = structuredClone(shed);
   const chest = a.objects.find(o => o.id === "chest");
   a.interactions.push({
-    id: "polish", target: "ruby", choiceText: "Polish the jewel", actionDescription: "Polish the jewel.",
+    verb: "polish", targetId: "ruby", choiceText: "Polish the jewel", actionDescription: "Polish the jewel.",
     blockers: [{ if: { notReachable: "ruby" }, text: "The ruby is behind glass." }],
     effect: { type: "discover", text: "A gleam." },
   });

@@ -226,7 +226,7 @@ test("JSON syntax and draft validation fail cleanly while a blocked walkthrough 
   assert.match(draft.stderr, /Invalid adventure at objects\.gate\.properties\.open/);
 
   const broken = structuredClone(shed);
-  broken.interactions = broken.interactions.filter(({ id }) => id !== "open");
+  broken.interactions = broken.interactions.filter(({ verb }) => verb !== "open");
   const walk = runDraft(broken, "--trace", {text:"take chest", replies:[
     {call:{name:"attempt_action",arguments:{verb:"take",targetId:"chest"}}},{text:"The chest is fixed."}]}, {text:"west"});
   assert.equal(walk.status, 0, walk.stderr);

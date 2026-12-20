@@ -129,7 +129,7 @@ test("distinguish action discoveries, hint attempts, list items and specific pla
 
 test("validate before lookup, reject unknown IDs and keep reports separate from play and writes", () => {
   const broken = read(tramFile);
-  broken.interactions[0].target = "missing";
+  broken.interactions[0].targetId = "missing";
   assert.throws(() => references(broken, "unknown"), /unknown object ID "missing"/);
   for (const [args, error] of [
     [[], /--references <id>/], [["unknown"], /Unknown ID "unknown"/],
@@ -157,7 +157,7 @@ test("integer declarations named if are data, and shared writers link to the sam
   bell.properties.if = { initial: 0, threshold: 4 };
   const index = story.locations[0].details.push({ if: { "bell.if": { gte: "threshold" } }, text: "Four." }) - 1;
   const remote = story.interactions.push({
-    id: "repeat", target: "box", choiceText: "use the repeater", actionDescription: "Repeat the signal.",
+    verb: "repeat", targetId: "box", choiceText: "use the repeater", actionDescription: "Repeat the signal.",
     effect: { type: "increment", property: "bell.ringCount" }, onSuccess: "The signal repeats."
   }) - 1;
   assert.deepEqual(lookup(story, "bell.if").references, ['locations[0].details[' + index + '].if["bell.if"]']);

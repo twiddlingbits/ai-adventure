@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 11,
+  formatVersion: 12,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
@@ -46,14 +46,14 @@ function object(id: string, name: string): AdventureObject {
   };
 }
 function action(
-  id: string,
-  target: string,
+  verb: string,
+  targetId: string,
   label: string,
   effect: Interaction['effect'],
   onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { id, target, choiceText: label, aliases: [label], actionDescription: label, blockers, effect, onSuccess };
+  return { verb, targetId, choiceText: label, aliases: [label], actionDescription: label, blockers, effect, onSuccess };
 }
 
 const inserted = { item: 'battery', inside: 'flashlight' };

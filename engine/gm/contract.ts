@@ -64,11 +64,11 @@ export interface Briefing {
     status?: string;
   }[];
   actions: {
-    id: string;
+    verb: string;
     label: string;
     meaning: string;
     aliases: string[];
-    target?: string;
+    targetId?: string;
     argument?: 'item' | 'count' | 'beats' | 'answer';
     available: boolean;
     observedCount?: number;
@@ -156,7 +156,7 @@ function hasKeys(value: Record<string, unknown>, allowed: string[]): boolean {
 
 function isAction(a: Adventure, value: unknown): value is Action {
   if (!record(value) || value.kind !== 'action') return false;
-  const custom = playInteractions(a).find((action) => action.id === value.verb);
+  const custom = playInteractions(a).find((action) => action.verb === value.verb);
   const known = (id: unknown) => a.objects.some((object) => object.id === id);
   return (
     (custom !== undefined || standard.some((verb) => verb === value.verb)) &&

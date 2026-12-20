@@ -20,9 +20,9 @@ function clock(): Adventure {
   return story;
 }
 
-function wind(property: string, target = 'clock', id = 'wind'): Interaction {
+function wind(property: string, targetId = 'clock', verb = 'wind'): Interaction {
   return {
-    id, target, choiceText: id, actionDescription: 'Wind the clock.',
+    verb, targetId, choiceText: verb, actionDescription: 'Wind the clock.',
     effect: { type: 'increment', property },
     onSuccess: [{ if: { [hour]: { crosses: 'threshold' } }, text: 'The clock chimes.' }, { text: 'The hands move.' }],
   };
@@ -65,8 +65,8 @@ test('two interactions can share a number without exposing the running total', a
   assert.deepEqual(receipts.map(({ result }) => result?.performedCount), [4, 6]);
   assert.deepEqual(receipts.map(({ result }) => result?.observations[0]), ['The hands move.', 'The clock chimes.']);
   for (const receipt of receipts) {
-    for (const id of [local.id, shared.id])
-      assert.equal(receipt.briefing.actions.find(action => action.id === id)?.observedCount, undefined);
+    for (const verb of [local.verb, shared.verb])
+      assert.equal(receipt.briefing.actions.find(action => action.verb === verb)?.observedCount, undefined);
   }
   assert.doesNotMatch(JSON.stringify(receipts), /hourHand|crosses|threshold/);
 });
@@ -76,7 +76,7 @@ test('a remote writer alone does not make the property owner’s total public', 
   story.interactions.push(wind(hour, 'lever', 'pull-lever'));
   const turn = resolveProposal(story, initialState(story), action('pull-lever', 'lever'));
   assert.equal(turn.state.properties[hour], 1);
-  const lever = briefing(story, turn.state).actions.find(a => a.id === 'pull-lever')!;
+  const lever = briefing(story, turn.state).actions.find(a => a.verb === 'pull-lever')!;
   assert.ok(!Object.hasOwn(lever, 'observedCount'));
 });
 
@@ -85,10 +85,10 @@ test('local and qualified increments preserve safe totals and grouped writes sup
     const story = clock();
     story.interactions.push(wind(property));
     const turn = resolveProposal(story, initialState(story), action('wind', 'clock', { count: 3 }));
-    const observed = () => briefing(story, turn.state).actions.find(({ id }) => id === 'wind')?.observedCount;
+    const observed = () => briefing(story, turn.state).actions.find(({ verb }) => verb === 'wind')?.observedCount;
     assert.equal(observed(), 3);
     story.interactions.push({
-      id: 'reset', target: 'clock', choiceText: 'reset', actionDescription: 'Reset the clock.',
+      verb: 'reset', targetId: 'clock', choiceText: 'reset', actionDescription: 'Reset the clock.',
       effects: [{ type: 'set', property: 'hourHand', value: 0 }], onSuccess: 'The hands reset.',
     });
     initialState(story);
@@ -98,8 +98,8 @@ test('local and qualified increments preserve safe totals and grouped writes sup
 
 test('grouped clock assignments report one crossing, skip no-ops and can cross again after a reset', () => {
   const story = clock();
-  const grouped = (id: string, value: number): Interaction => ({
-    id, target: 'clock', choiceText: id, actionDescription: 'Set the clock.',
+  const grouped = (verb: string, value: number): Interaction => ({
+    verb, targetId: 'clock', choiceText: verb, actionDescription: 'Set the clock.',
     effects: [{ type: 'set', property: 'hourHand', value: 10 }, { type: 'set', property: 'minuteHand', value }],
     onSuccess: [
       { if: [{ [hour]: { crosses: 'threshold' } }, { [minute]: 30 }], text: 'Both hands reach half past ten.' },
@@ -107,7 +107,7 @@ test('grouped clock assignments report one crossing, skip no-ops and can cross a
     ],
   });
   story.interactions.push(grouped('set-time', 30), grouped('set-minute', 45), {
-    id: 'reset', target: 'clock', choiceText: 'reset', actionDescription: 'Reset the hour hand.',
+    verb: 'reset', targetId: 'clock', choiceText: 'reset', actionDescription: 'Reset the hour hand.',
     effect: { type: 'set', property: 'hourHand', value: 0 },
     onSuccess: [{ if: { [hour]: { crosses: 'threshold' } }, text: 'The clock chimes.' }, { text: 'The clock resets.' }],
   });
@@ -134,7 +134,7 @@ test('the safe integer maximum succeeds and an overflow in the same order leaves
   story.interactions.push(wind('hourHand'));
   story.hints = [{ id: 'clock', topic: 'clock', attempt: 'wind', nudge: 'Look.', clue: 'A hand.', solution: 'Wind it.' }];
   const start = initialState(story);
-  assert.equal(briefing(story, start).actions.find(a => a.id === 'wind')?.observedCount, undefined);
+  assert.equal(briefing(story, start).actions.find(a => a.verb === 'wind')?.observedCount, undefined);
   const offered = { ...start, hintOffer: 'clock', attempts: { id: 'wind', count: 2 } };
   const original = structuredClone(offered);
   const rejected = await play(story, offered, 'Wind twice.', operations(action('wind', 'clock', { count: 2 })));
@@ -145,7 +145,7 @@ test('the safe integer maximum succeeds and an overflow in the same order leaves
   assert.equal(result.state.properties[hour], Number.MAX_SAFE_INTEGER);
   assert.equal(result.state.supplies.clock, 1);
   assert.equal(result.state.properties['clock.on'], true);
-  assert.equal(briefing(story, result.state).actions.find(({ id }) => id === 'wind')?.observedCount, undefined);
+  assert.equal(briefing(story, result.state).actions.find(({ verb }) => verb === 'wind')?.observedCount, undefined);
   const expected = resolveProposal(story, start, step).state;
   assert.deepEqual(result.state, expected);
 });

@@ -26,18 +26,18 @@ function draft(): Adventure {
   });
   story.objects.find(({ id }) => id === 'gate')!.properties!.ringCount = { initial: 0, threshold: 2 };
   story.interactions.push({
-    id: 'ring', target: 'gate', choiceText: 'ring the gate', actionDescription: 'Ring a signal.',
+    verb: 'ring', targetId: 'gate', choiceText: 'ring the gate', actionDescription: 'Ring a signal.',
     blockers: [{ if: { 'gate.ringCount': { gte: 'threshold' } }, text: 'The signal is complete.' }],
     effect: { type: 'increment', property: 'ringCount' },
     onSuccess: [{ if: partial, text: 'One ring.' }, { text: 'Done.' }],
   }, {
-    id: 'stow', target: 'box', choiceText: 'stow the kite', actionDescription: 'Put the kite in the box.',
+    verb: 'stow', targetId: 'box', choiceText: 'stow the kite', actionDescription: 'Put the kite in the box.',
     onSuccess: 'Stowed.', effect: { type: 'store', item: 'kite', missing: 'Take the kite first.', rejected: 'Only the kite fits.' },
   }, {
-    id: 'retrieve', target: 'box', choiceText: 'retrieve the kite', actionDescription: 'Remove the kite.',
+    verb: 'retrieve', targetId: 'box', choiceText: 'retrieve the kite', actionDescription: 'Remove the kite.',
     onSuccess: 'Retrieved.', effect: { type: 'remove', item: 'kite' },
   }, {
-    id: 'discard', target: 'gate', choiceText: 'discard the kite', actionDescription: 'Throw the kite over the gate.',
+    verb: 'discard', targetId: 'gate', choiceText: 'discard the kite', actionDescription: 'Throw the kite over the gate.',
     onSuccess: 'The kite blows away.',
     effect: {
       type: 'store', item: 'kite', landing: { lost: true },
@@ -121,7 +121,7 @@ test('a property test needs a Boolean and a placement needs exactly one relation
 test('integer reads use the actual count, including an overshoot, and preserve other properties', () => {
   const story = draft();
   Object.assign(story.objects.find(o => o.id === 'gate')!.properties!, { value: true, partial: false, complete: false });
-  const ring = story.interactions.find(i => i.id === 'ring')!;
+  const ring = story.interactions.find(i => i.verb === 'ring')!;
   delete ring.blockers;
   ring.onSuccess = [
     { if: [{ 'gate.ringCount': { crosses: 'threshold' } }, { 'gate.ringCount': 4 }], text: 'Crossed at four.' },

@@ -9,15 +9,15 @@
         "carrying": "nothing",
         "storyActions": [
           {
-            "id": "insert",
+            "verb": "insert",
             "preconditionsMet": false
           },
           {
-            "id": "ring",
+            "verb": "ring",
             "preconditionsMet": false
           },
           {
-            "id": "board",
+            "verb": "board",
             "preconditionsMet": false
           }
         ]
@@ -103,15 +103,15 @@
         "carrying": "Brass token",
         "storyActions": [
           {
-            "id": "insert",
+            "verb": "insert",
             "preconditionsMet": true
           },
           {
-            "id": "ring",
+            "verb": "ring",
             "preconditionsMet": false
           },
           {
-            "id": "board",
+            "verb": "board",
             "preconditionsMet": false
           }
         ]
@@ -196,7 +196,7 @@
         "carrying": "Brass token",
         "storyActions": [
           {
-            "id": "insert",
+            "verb": "insert",
             "preconditionsMet": true,
             "aliases": [
               "pay",
@@ -214,11 +214,11 @@
             "argument": "item"
           },
           {
-            "id": "ring",
+            "verb": "ring",
             "preconditionsMet": false
           },
           {
-            "id": "board",
+            "verb": "board",
             "preconditionsMet": false
           }
         ]
@@ -302,15 +302,15 @@
         "carrying": "nothing",
         "storyActions": [
           {
-            "id": "insert",
+            "verb": "insert",
             "preconditionsMet": false
           },
           {
-            "id": "ring",
+            "verb": "ring",
             "preconditionsMet": true
           },
           {
-            "id": "board",
+            "verb": "board",
             "preconditionsMet": false
           }
         ]
@@ -391,16 +391,16 @@
         "carrying": "nothing",
         "storyActions": [
           {
-            "id": "insert",
+            "verb": "insert",
             "preconditionsMet": false
           },
           {
-            "id": "ring",
+            "verb": "ring",
             "preconditionsMet": true,
             "observedCount": 1
           },
           {
-            "id": "board",
+            "verb": "board",
             "preconditionsMet": false
           }
         ]
@@ -483,16 +483,16 @@
         "carrying": "nothing",
         "storyActions": [
           {
-            "id": "insert",
+            "verb": "insert",
             "preconditionsMet": false
           },
           {
-            "id": "ring",
+            "verb": "ring",
             "preconditionsMet": true,
             "observedCount": 2
           },
           {
-            "id": "board",
+            "verb": "board",
             "preconditionsMet": true
           }
         ]

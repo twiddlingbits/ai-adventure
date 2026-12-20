@@ -98,7 +98,7 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
 
 test('a risky or costly pickup requires a separate instruction and a failed throw preserves possession', async () => {
   const a = bridge();
-  const action = a.interactions.find((i) => i.id === 'throw')!;
+  const action = a.interactions.find((i) => i.verb === 'throw')!;
   if (action.effect?.type !== 'store') throw new Error('Expected a transfer');
   delete action.effect.source;
   action.effect.missing = 'Lift it first. The gravel beneath it looks loose.';

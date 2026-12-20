@@ -1,5 +1,5 @@
 {
-  "formatVersion": 11,
+  "formatVersion": 12,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -158,9 +158,9 @@
   ],
   "interactions": [
     {
-      "id": "pay",
+      "verb": "pay",
       "choiceText": "offer a snack",
-      "target": "ferryman",
+      "targetId": "ferryman",
       "aliases": [
         "offer",
         "give",
@@ -190,9 +190,9 @@
       "onSuccess": "The ferryman accepts the snack with a solemn nod and unhooks the chain."
     },
     {
-      "id": "depart",
+      "verb": "depart",
       "choiceText": "ring the departure bell",
-      "target": "bell",
+      "targetId": "bell",
       "aliases": [
         "ring",
         "ring bell",

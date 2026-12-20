@@ -5,7 +5,7 @@ import { caught, discoveryKey, readCondition, validateAdventure } from "../engin
 const fields = {
   startingLocation: "location", to: "location", location: "location", locations: "location",
   home: "location", distraction: "location", returnsOn: "interaction", attempt: "interaction", after: "interaction",
-  target: "object", inside: "object", item: "object", device: "object", about: "object",
+  targetId: "object", inside: "object", item: "object", device: "object", about: "object",
 };
 const tests = {
   at: "location", stored: "interaction", known: "discovery",
@@ -40,7 +40,7 @@ function scan(value, path, link, condition = false) {
 function index(story) {
   const records = [];
   function add(kind, path, value, scope) {
-    records.push({ kind, path, value, scope, incoming: [], neighbors: new Set() });
+    records.push({ kind, path, value, scope, key: kind === "interaction" ? value.verb : value.id, incoming: [], neighbors: new Set() });
   }
   add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
   for (const kind of ["object", "interaction", "hint"]) {
@@ -66,9 +66,9 @@ function index(story) {
   const targets = new Map();
   for (const record of records) {
     const { kind, value } = record;
-    if (value.id && kind !== "route") targets.set(kind + ":" + value.id, record);
+    if (record.key && kind !== "route") targets.set(kind + ":" + record.key, record);
     if (value.discovery) targets.set("discovery:" + value.id, record);
-    if (value.effect?.type === "discover") targets.set("discovery:" + discoveryKey(value.id), record);
+    if (value.effect?.type === "discover") targets.set("discovery:" + discoveryKey(value.verb), record);
   }
   for (const source of records) {
     function link(kind, id, path) {
@@ -76,11 +76,11 @@ function index(story) {
       target.incoming.push(path);
       source.neighbors.add(target);
       target.neighbors.add(source);
-      if (path === source.path + ".target") source.target = target;
+      if (path === source.path + ".targetId") source.target = target;
       if (kind === "property") link("object", id.split(".")[0], path);
     }
     scan(source.value, source.path, link);
-    const { effect, target } = source.value;
+    const { effect, targetId: target } = source.value;
     if (effect?.type === "set" || effect?.type === "increment")
       link("property", propertyPath(target, effect.property), source.path + ".effect.property");
     source.value.effects?.forEach((change, index) => {
@@ -127,8 +127,8 @@ function describe(record) {
 
 export function references(story, id) {
   validateAdventure(story);
-  const matches = index(story).filter(r => r.value.id === id).map(describe);
-  if (!matches.length) throw Error("Unknown ID " + JSON.stringify(id) + ". Use an exact id from this adventure.");
+  const matches = index(story).filter(r => r.key === id).map(describe);
+  if (!matches.length) throw Error("Unknown ID " + JSON.stringify(id) + ". Use an exact ID or interaction verb from this adventure.");
   return {
     id, matches,
     note: "Only references are direct links. Review nearby records and excerpts for possible wording changes. Check unlinked prose, test inputs and assertions separately.",

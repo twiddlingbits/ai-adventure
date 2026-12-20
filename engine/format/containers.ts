@@ -5,12 +5,12 @@ import type { Adventure, AdventureObject, Interaction } from './adventure.ts';
 export type PlayInteraction = Interaction & { automaticPut?: true };
 
 export function recipient(a: Adventure, id: string) {
-  return a.interactions.some(i => i.target === id && i.effect?.type === 'store' && !i.effect.landing);
+  return a.interactions.some(i => i.targetId === id && i.effect?.type === 'store' && !i.effect.landing);
 }
 
 export function acceptsDeposits(a: Adventure, target: AdventureObject) {
   return !!target.container && target.container.access !== 'never' &&
-    !a.interactions.some(i => i.target === target.id && i.effect?.type === 'store');
+    !a.interactions.some(i => i.targetId === target.id && i.effect?.type === 'store');
 }
 
 export function changesProperty(action: Interaction, property: string, value: boolean) {
@@ -34,14 +34,14 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
     const { id: target, name } = object;
     // A colon cannot occur in a draft ID. The same ID remains valid as the
     // player moves and individual containers enter or leave view.
-    const id = (verb: string) => containers.length > 1 || a.interactions.some(i => i.id === verb)
+    const uniqueVerb = (verb: string) => containers.length > 1 || a.interactions.some(i => i.verb === verb)
       ? `${verb}:${target}` : verb;
     for (const value of [true, false]) {
-      if (a.interactions.some(i => i.target === target && changesProperty(i, 'open', value))) continue;
+      if (a.interactions.some(i => i.targetId === target && changesProperty(i, 'open', value))) continue;
       const verb = value ? 'open' : 'close';
       const state = value ? 'open' : 'closed';
       actions.push({
-        id: id(verb), target, aliases: [verb], choiceText: `${verb} the ${name.toLowerCase()}`,
+        verb: uniqueVerb(verb), targetId: target, aliases: [verb], choiceText: `${verb} the ${name.toLowerCase()}`,
         actionDescription: value ? 'Lift the lid.' : 'Close the lid.',
         blockers: [{ if: { [`${target}.open`]: value }, text: `The lid is already ${state}.` }],
         effect: { type: 'set', property: 'open', value },
@@ -49,9 +49,9 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
       });
     }
     if (acceptsDeposits(a, object)) actions.push({
-      id: id('put'), target, aliases: ['put', 'add'], automaticPut: true,
+      verb: uniqueVerb('put'), targetId: target, aliases: ['put', 'add'], automaticPut: true,
       choiceText: `put an item in the ${name.toLowerCase()}`,
-      actionDescription: 'Put one carried item inside. Supply both target and item.',
+      actionDescription: 'Put one carried item inside. Supply both targetId and item.',
     });
   }
   return actions;

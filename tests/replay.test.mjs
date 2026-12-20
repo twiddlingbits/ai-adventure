@@ -43,9 +43,9 @@ test("a public placement remains visible independently of another item at the sa
   draft.objects.push({ id: "crepe", name: "Black crepe", aliases: ["cloth"], startingLocation: "yard",
     portable: true, examination: "A strip of mourning cloth." });
   draft.interactions.push(
-    { id: "drape", target: "hive", choiceText: "drape cloth", actionDescription: "Hang cloth on the hive.",
+    { verb: "drape", targetId: "hive", choiceText: "drape cloth", actionDescription: "Hang cloth on the hive.",
       effect: { type: "store", item: "crepe", missing: "No cloth.", rejected: "Wrong item." }, onSuccess: note },
-    { id: "untie", target: "hive", choiceText: "untie cloth", actionDescription: "Remove the cloth.",
+    { verb: "untie", targetId: "hive", choiceText: "untie cloth", actionDescription: "Remove the cloth.",
       effect: { type: "remove", item: "crepe" }, onSuccess: "The cloth comes free." },
   );
   draft.locations.find(l => l.id === "yard").details.push({ about: "hive", if: [{ stored: "drape" }], text: note });
@@ -189,7 +189,7 @@ test("one accepted-item edit allows a second fare without changing the ring or b
   const tram = JSON.parse(readFileSync("adventures/test/the-last-tram/adventure.json", "utf8"));
   tram.objects.push({ id: "pass", name: "Pass", portable: true, aliases: [],
     examination: "A round pass.", startingLocation: tram.startingLocation });
-  tram.interactions.find(i => i.id === "insert").effects[0].item = ["token", "pass"];
+  tram.interactions.find(i => i.verb === "insert").effects[0].item = ["token", "pass"];
   for (const [first, second] of [["pass", "token"], ["token", "pass"]]) {
     const check = (verb, target, item) => submit(verb + " " + target, call(verb, target, item), say("Checked."));
     const duplicate = check("insert", "box", second);
@@ -323,7 +323,7 @@ test("two hive knocks outlast conversation history without giving away the thres
     const report = {};
     await play(adventure, run.state, "How many times did I knock?",
       recordedMaster([say("Twice.")], { history: [], report }));
-    return JSON.parse(report.requests[0].input[0].content).briefing.storyActions.find(a => a.id === "knock");
+    return JSON.parse(report.requests[0].input[0].content).briefing.storyActions.find(a => a.verb === "knock");
   };
   const known = await check(bees);
   assert.equal(known.observedCount, 2);
@@ -331,7 +331,7 @@ test("two hive knocks outlast conversation history without giving away the thres
   more.objects.find(o => o.id === "hive").properties.knockCount.threshold = 7;
   assert.deepEqual(await check(more), known);
   const shared = structuredClone(bees);
-  shared.interactions.push({ ...shared.interactions.find(i => i.id === "knock"), id: "tap", aliases: ["tap"] });
+  shared.interactions.push({ ...shared.interactions.find(i => i.verb === "knock"), verb: "tap", aliases: ["tap"] });
   assert.equal((await check(shared)).observedCount, undefined);
 });
 

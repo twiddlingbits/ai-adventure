@@ -19,7 +19,7 @@ const route = [
 
 test('an unknown counter target fails closed while the declared interaction is available without aliases', async () => {
   const story = structuredClone(adventure);
-  delete story.interactions.find(({ id }) => id === 'ring')!.aliases;
+  delete story.interactions.find(({ verb }) => verb === 'ring')!.aliases;
   const ready = await progress([fixtureTurn('take token', op('take', 'token')), 'east', fixtureTurn('pay', op('insert', 'box'))], story);
   await assert.rejects(play(story, ready, 'press the wrong button', operations(op('ring', 'missing'))));
   assert.equal(ready.properties['bell.ringCount'], 0);
@@ -161,7 +161,7 @@ test('effect groups reject mixed forms, unsupported entries and duplicate change
     { effects: [{ type: 'set', property: 'paid', value: true }, { type: 'set', property: 'paid', value: false }] },
   ]) {
     const story = structuredClone(adventure);
-    Object.assign(story.interactions.find(({ id }) => id === 'insert')!, patch);
+    Object.assign(story.interactions.find(({ verb }) => verb === 'insert')!, patch);
     assert.throws(() => initialState(story), /interactions\.insert\.effects?\b/);
   }
 });
@@ -219,7 +219,7 @@ test('the explicit tram route wins and each call sees only current or earned evi
       async converse({ briefing: b }, perform) {
         if (index === 1) assert.doesNotMatch(b.scene.description, /glint/);
         if (index === 2) assert.doesNotMatch(JSON.stringify(b), /One fare\. Two rings\./);
-        if (index === 5) assert.equal(b.actions.find(({ id }) => id === 'board')?.available, true);
+        if (index === 5) assert.equal(b.actions.find(({ verb }) => verb === 'board')?.available, true);
         const evidence = perform(next.steps[0]);
         if (index === 0) assert.deepEqual(evidence.briefing.scene.inventory, ['Brass token']);
         if (index === 2) assert.match(evidence.result!.literal!, /One fare\. Two rings\./);
@@ -409,7 +409,7 @@ test('renaming items, actions and properties and changing the clue and threshold
     const extra = resolveProposal(fixture, state, { kind: 'action', verb: 'strike', count: 2 });
     assert.equal(extra.event?.count, 2);
     assert.equal(extra.state.properties['bell.strikeCount'], 5);
-    assert.equal(briefing(fixture, extra.state).actions.find((a) => a.id === 'strike')?.observedCount, 5);
+    assert.equal(briefing(fixture, extra.state).actions.find((a) => a.verb === 'strike')?.observedCount, 5);
     assert.equal((await progress([fixtureTurn('hop aboard', op("board", "tram"))], fixture, extra.state)).won, true);
     assert.doesNotMatch(extra.reply, /glides/);
     assert.equal((await progress([fixtureTurn('hop aboard', op("board", "tram"))], fixture, state)).won, true);
@@ -512,9 +512,9 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.interactions[1].id = a.interactions[0].id;
+        a.interactions[1].verb = a.interactions[0].verb;
       },
-      /duplicate ID/,
+      /interactions\[1\]\.verb: duplicate/,
     ],
     [
       (a) => {
@@ -588,7 +588,7 @@ test('observable strikes outlast progress, availability and completion follow th
   const ring = (state: GameState, count: number, game = adventure) =>
     resolveProposal(game, state, { kind: 'action', verb: 'ring', target: 'bell', count });
   const available = (state: GameState, game = adventure) =>
-    briefing(game, state).actions.find((action) => action.id === 'ring')!.available;
+    briefing(game, state).actions.find((action) => action.verb === 'ring')!.available;
 
   const unpaid = ring(ready, 2);
   assert.equal(available(ready), false);
@@ -634,8 +634,8 @@ test('observable strikes outlast progress, availability and completion follow th
 
 test('ruling evidence reports relevant observations without private rules or an unread inscription', async () => {
   const story = structuredClone(adventure);
-  const ring = story.interactions.find(({ id }) => id === 'ring')!;
-  story.interactions.push({ ...ring, id: 'strike', choiceText: 'strike the bell' });
+  const ring = story.interactions.find(({ verb }) => verb === 'ring')!;
+  story.interactions.push({ ...ring, verb: 'strike', choiceText: 'strike the bell' });
   const near = await progress([fixtureTurn('sit on bench', op('sit', 'bench')), fixtureTurn('take token', op('take', 'token'))]);
   assert.match(briefing(adventure, near).posture!, /sitting.*bench/);
   const platform = await progress(['east'], adventure, near);
@@ -660,7 +660,7 @@ test('ruling evidence reports relevant observations without private rules or an 
   assert.equal(blocked.result?.performedCount, undefined);
   assert.match(blocked.result!.observations.join(' '), /click/);
   assert.equal(paid.result?.performedCount, 1);
-  assert.equal(paid.briefing.actions.find(action => action.id === 'ring')?.observedCount, undefined);
+  assert.equal(paid.briefing.actions.find(action => action.verb === 'ring')?.observedCount, undefined);
   assert.deepEqual(paid.result?.observations, ["The bell rings. Across the gorge, the tram hasn't moved."]);
   assert.doesNotMatch(JSON.stringify(paid), /One fare|two rings|"limit"|"effect"|"blockers"/i);
   const cue = await play(adventure, first.state, 'inspect bell', operations(op('examine', 'bell')));
