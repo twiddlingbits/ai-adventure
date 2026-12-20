@@ -29,5 +29,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [023 · Conditional action results](023-conditional-results.md) | Accepted. Format 10 selects one public observation after a successful change. |
 | [024 · Integer properties and comparisons](024-integer-properties.md) | Accepted. Format 11 replaces standalone counters with integer object properties. |
 | [025 · Automatic property changes](025-automatic-properties.md) | Accepted. Format 13 replaces supply and refill. |
+| [026 · Action parameters](026-action-parameters.md) | Accepted. Format 14 separates checked inputs from effects. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

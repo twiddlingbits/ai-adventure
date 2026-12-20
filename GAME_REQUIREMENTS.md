@@ -92,7 +92,7 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. [3E.9](#3e9-integer-properties-and-comparisons) moves counts onto their objects in format 11. The format 12 follow-up aligns interaction names with the tools. [3E.10](#3e10-automatic-property-changes) replaces device supplies with rules over integer properties. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. [3E.9](#3e9-integer-properties-and-comparisons) moves counts onto their objects in format 11. The format 12 follow-up aligns interaction names with the tools. [3E.10](#3e10-automatic-property-changes) replaces device supplies with rules over integer properties. [3E.11](#3e11-action-parameters) introduces typed inputs for individual actions. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
 **Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
@@ -117,6 +117,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.8. Conditional action results](#3e8-conditional-action-results) | Hear the bell, call the tram and ring again without a second arrival. |
 | [3E.9. Integer properties and comparisons](#3e9-integer-properties-and-comparisons) | Ring three times at once or build progress from two levers. |
 | [3E.10. Automatic property changes](#3e10-automatic-property-changes) | Spend the last oil crossing a ledge, drain a boat or stop a ticking bomb. |
+| [3E.11. Action parameters](#3e11-action-parameters) | Supply a code, force, rhythm or time in ordinary language. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -255,6 +256,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.8 · Conditional action results](docs/build-plans/03e8-conditional-results/PLAN.md) | Choose one observation from the confirmed state after each successful action. |
 | [3E.9 · Integer properties and comparisons](docs/build-plans/03e9-integer-properties/PLAN.md) | Track quantities directly on objects and compare the current value or a crossing. |
 | [3E.10 · Automatic property changes](docs/build-plans/03e10-automatic-properties/PLAN.md) | Keep time and consequences in the book using general integer properties. |
+| [3E.11 · Action parameters](docs/build-plans/03e11-action-parameters/PLAN.md) | Reuse parameter tests and checked assignments across interactions. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -425,6 +427,14 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Author.** Keep one number per quantity in `properties`. A label opts a value into a public gauge. Use bounded arithmetic for a fixed amount or a top-up. Put automatic local arithmetic in `onStep`. Use `onChange` for a message, an interruption or a local Boolean assignment when a number or Boolean changes to the specified value. Write a transition explicitly with `becomes`. In `onChange` combine one or more local transitions with ordinary conditions. A timer that reaches zero only sounds the alarm if still armed. Disarming on the last tick must work. A dry lamp can turn itself off after any step. An authored blocker refuses a later request to light it. Use ordinary endings for a bomb or sinking boat.
 
 **Engine.** Apply the requested effects once, then charge time where applicable, react once to the resulting property values and only then decide the ending and brief the model. Never ask the model to count, schedule effects or decide whether a warning was delivered. Keep `onSuccess` descriptive and free of writes. See [decision 025](docs/decisions/025-automatic-properties.md).
+
+#### 3E.11. Action parameters
+
+**Play.** “Set the hands to 3:15 PM” sets both hands together. “Yank the string” can supply hard force. “Try 0015” preserves leading zeros. The Game Master can interpret the way a player acts but must never answer a riddle on the player’s behalf.
+
+**Author.** Declare named inputs on an interaction. Use an optional public description to explain meaning, typed constraints and a default or a clarification. Make secret tests ordinary private blockers. Reuse the same inputs in successful result conditions or copy a validated number or Boolean with `valueFrom`. A valid code may both unlock a door and spend a ticket. A wrong code must do neither.
+
+**Engine.** Keep parameters local to one action. Validate them before effects, preserve literal player evidence for puzzles, and distinguish malformed calls, missing input and wrong attempts. Preserve the costs, hints, object visibility, atomic effects, undo, replay and provider parity of earlier games. See [decision 026](docs/decisions/026-action-parameters.md).
 
 ### Step 4. Short rescue
 

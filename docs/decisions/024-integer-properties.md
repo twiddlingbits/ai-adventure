@@ -1,5 +1,7 @@
 # 024 · Integer properties and comparisons
 
+[026](026-action-parameters.md) moves the count input under parameters and permits explicitly bounded value sources.
+
 [025](025-automatic-properties.md) extends these rules with bounded arithmetic and a separate reaction phase.
 
 Accepted for 3E.9. Supersedes standalone counters and `justCompleted` from [023](023-conditional-results.md) and extends the Boolean properties in [016](016-named-properties.md). Use format 11 with fresh saves.
