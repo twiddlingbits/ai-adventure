@@ -20,6 +20,8 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
+**Format 15.** [Decision 027](../decisions/027-objectives.md) keeps only lasting objective discoveries in saved state. Derive visible goals and completion from the same facts for the player and Game Master. Keep scoring and termination in endings.
+
 **Format 14.** [Decision 026](../decisions/026-action-parameters.md) makes parameters action-local. Share the same validated definitions across the engine, author runner and model adapters. Publish descriptions and allowed input types. Keep correct answers, blockers and private state out of schemas. Only an authored effect can persist a value.
 
 **Format 13.** [Decision 025](../decisions/025-automatic-properties.md) replaces the separate supply state, drain and refill mechanisms. Evaluate one batch of local step effects after the primary action. Evaluate every `onChange` rule against the same post-cost state. A `becomes` test compares a Boolean or integer with its value before the action. Ordinary guards test current facts. Apply a single layer of reactions before action results and endings. Only explicitly labeled numbers are gauges. Preserve player visibility, interruption, retry and undo boundaries.

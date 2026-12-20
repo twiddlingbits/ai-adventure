@@ -56,7 +56,7 @@ The two main sample adventures are a **Classic cave expedition** inspired by Col
 
 Facts can change through play. When the merchant accepts two coins, the player has one left. The Game Master can invent the merchant's parting remark. A promise to pay the balance becomes a remembered obligation. Nobody can spend a fourth coin.
 
-**Classic** can be a very good natural-language parser with personality. The pleasure comes from solving the author's puzzles in your own words. The Game Master interprets, clarifies, gives clues fairly and brings the author's voice to life. A general authored rule can admit a solution the writer never thought of. Useful properties, lasting changes, rewards and quests must follow from the adventure. A faithful, concise reply is a success even when the AI invents nothing.
+**Classic** can be a very good natural-language parser with personality. The pleasure comes from solving the author's puzzles in your own words. The Game Master interprets, clarifies, gives clues fairly and brings the author's voice to life. A general authored rule can admit a solution the writer never thought of. Useful properties, lasting changes, rewards and optional objectives must follow from the adventure. A faithful, concise reply is a success even when the AI invents nothing.
 
 **Adaptive** invites the Game Master to judge new methods, establish consistent details and improvise consequences within the author's boundaries. An author can still protect a puzzle or require specific evidence. The test is whether a sound idea can genuinely change what happens and whether that change still matters later. Start with local rulings in Step 4, add richer interactions in Step 5 and let optional stories grow in Step 6. Use Adaptive as the proposed default for new adventures. Show the mode and explain it in **HELP**.
 
@@ -92,7 +92,7 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. [3E.9](#3e9-integer-properties-and-comparisons) moves counts onto their objects in format 11. The format 12 follow-up aligns interaction names with the tools. [3E.10](#3e10-automatic-property-changes) replaces device supplies with rules over integer properties. [3E.11](#3e11-action-parameters) introduces typed inputs for individual actions. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. [3E.9](#3e9-integer-properties-and-comparisons) moves counts onto their objects in format 11. The format 12 follow-up aligns interaction names with the tools. [3E.10](#3e10-automatic-property-changes) replaces device supplies with rules over integer properties. [3E.11](#3e11-action-parameters) introduces typed inputs for individual actions. [3E.12](#3e12-objectives) unifies main and optional goals. Complete the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
 **Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
@@ -118,6 +118,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.9. Integer properties and comparisons](#3e9-integer-properties-and-comparisons) | Ring three times at once or build progress from two levers. |
 | [3E.10. Automatic property changes](#3e10-automatic-property-changes) | Spend the last oil crossing a ledge, drain a boat or stop a ticking bomb. |
 | [3E.11. Action parameters](#3e11-action-parameters) | Supply a code, force, rhythm or time in ordinary language. |
+| [3E.12. Objectives](#3e12-objectives) | See optional goals without losing sight of the main one. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -257,6 +258,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.9 · Integer properties and comparisons](docs/build-plans/03e9-integer-properties/PLAN.md) | Track quantities directly on objects and compare the current value or a crossing. |
 | [3E.10 · Automatic property changes](docs/build-plans/03e10-automatic-properties/PLAN.md) | Keep time and consequences in the book using general integer properties. |
 | [3E.11 · Action parameters](docs/build-plans/03e11-action-parameters/PLAN.md) | Reuse parameter tests and checked assignments across interactions. |
+| [3E.12 · Objectives](docs/build-plans/03e12-objectives/PLAN.md) | Track several optional goals from ordinary conditions. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -286,7 +288,7 @@ Remember the way back independently of recent dialogue. Show it alongside the ex
 
 The sunstone glows enough to guide the return journey. Show this in inventory. When the lamp goes out, explain what still lights the room. A warning about low fuel must not promise darkness. In darkness before finding it, allow a player to relight or refuel by touch, retrace a known safe step, or undo. Never require a blind guess to continue.
 
-**Add** the full text commands, compound actions, score, progressive hints, journal, named saves, repeated undo, safe recovery after death and an authored side quest for the cricket. Use the shared object state and effects for fuel, refill and light. The engine advances time and enforces thresholds. The adventure specifies burn costs, warnings and the flock's responses. No invented oil caches, shortcuts or rescue characters.
+**Add** the full text commands, compound actions, score, progressive hints, journal, named saves, repeated undo, safe recovery after death and an optional objective for the cricket. Use the shared object state and effects for fuel, refill and light. The engine advances time and enforces thresholds. The adventure specifies burn costs, warnings and the flock's responses. No invented oil caches, shortcuts or rescue characters.
 
 **Prove** both endings are reachable. Distract the flock toward the treasure, try to reclaim points twice, and restore a safe autosave after a fatal encounter. Check fuel, inventory and flock position. Reject a request to talk the vault into opening. Test exact and conceptual answers with the [word puzzle examples](#puzzles-and-hints). Ask whether the dwindling fuel made the optional detour feel like a real choice. Run the same compound action with and without an interrupting fuel warning. Undo the entire command in both cases.
 
@@ -382,7 +384,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Player.** Taking the kite on the dunes leaves the game open. Carry it into the garden or pick it up there and win. Defeating a roaming troll can win anywhere. Calling the tram only brings it to the platform. Successfully boarding it wins. Returning to the hut for oil still leaves time to seek the cricket.
 
-**Author.** Put victory and defeat in one ordered `endings` list. Each rule gives an `outcome` of `win` or `lose`, closing `text` and optionally a positive total score in `points` for victory. Test the resulting world with `if`, the just-completed interaction with `after`, or both. Use `at` and `notAt` anywhere a location check helps. List the special case before the general case. Signing with both treasures and signing with only the sunstone award different totals. The side quest tracks the player's interest independently.
+**Author.** Put victory and defeat in one ordered `endings` list. Each rule gives an `outcome` of `win` or `lose`, closing `text` and optionally a positive total score in `points` for victory. Test the resulting world with `if`, the just-completed interaction with `after`, or both. Use `at` and `notAt` anywhere a location check helps. List the special case before the general case. Signing with both treasures and signing with only the sunstone award different totals. Optional objectives show progress independently.
 
 **Engine.** Evaluate after each game action and its consequences, including costs, before another action can run. First match ends play. An unsuccessful attempt cannot satisfy an action ending. A failed attempt with a real cost can still change the world. Capture causes immediate defeat. Preserve the confirmed action, closing facts, score and stop even when narration fails. Give the Game Master only the selected outcome and public facts. Check retry, undo and recovery. See [Decision 019](docs/decisions/019-endings.md).
 
@@ -435,6 +437,14 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Author.** Declare named inputs on an interaction. Use optional `inputGuidance` to explain how to read the player’s words. The tool schema carries it as `description` and the briefing lists `parameterNames` per verb. Give typed constraints and a default or a clarification. Make secret tests ordinary private blockers. Reuse the same inputs in successful result conditions or copy a validated number or Boolean with `valueFrom`. A valid code may both unlock a door and spend a ticket. A wrong code must do neither.
 
 **Engine.** Keep parameters local to one action. Validate them before effects, preserve literal player evidence for puzzles, and distinguish malformed calls, missing input and wrong attempts. Preserve the costs, hints, object visibility, atomic effects, undo, replay and provider parity of earlier games. See [decision 026](docs/decisions/026-action-parameters.md).
+
+#### 3E.12. Objectives
+
+**Play.** The premise mentions a bonus. Visit the pool and the journal adds the optional silver cricket goal. Leave without it and the goal stays in the journal. Return to the hut carrying it and see it marked complete. Drop it before signing and the goal reopens. The main objective stays visible throughout.
+
+**Author.** Define one main objective and up to eight optional ones. Give each an ID and public text. Use ordinary conditions to change the main direction, reveal optional goals permanently or show them only while relevant, and tell when each is complete. A lit beacon works as well as a recovered treasure. Endings alone determine victory, defeat and score.
+
+**Engine.** Remember lasting discoveries at the start and after each action. Derive the rest from current state. Keep GOALS, JOURNAL, the panel and Game Master consistent. Label optional goals and their completion in words. Retire the one-prize quest record and Classic focus controls. Keep discovery private until earned and restore it with the rest of a save. See [decision 027](docs/decisions/027-objectives.md).
 
 ### Step 4. Short rescue
 
@@ -589,6 +599,8 @@ Recognize a request for help such as **hint?** outside the fiction. In 3A, offer
 
 ### Side quests
 
+Classic uses [optional objectives](#3e12-objectives). The following focus rules apply to Adaptive play in Step 6.
+
 A passing comment or an unaccepted offer leaves the main objective active. On acceptance or clear pursuit of an optional goal, announce the switch once in the transcript and show the current focus in words on desktop, mobile and screen readers.
 
 > **Side quest · Active** — The Missing Spoon
@@ -599,7 +611,7 @@ A passing comment or an unaccepted offer leaves the main objective active. On ac
 >
 > Find the entrance to the dragon's lair.
 
-In Adaptive play, asking about an unmentioned scar might prompt the innkeeper to blame a one-eyed goose and offer a medal for a missing spoon. Before promising that story, establish a reachable spoon, an observable clue, a completion condition and an allowed reward in this playthrough. Extend it in response to interest without displacing the main story. A souvenir key cannot satisfy a protected lock, treasure quota or required trade, even if renamed or reshaped. “I follow the suspicious-looking goose” can be ordinary travel in either mode if the goose is visible. Only activate a quest when the player is clearly pursuing one. Classic needs an authored quest.
+In Adaptive play, asking about an unmentioned scar might prompt the innkeeper to blame a one-eyed goose and offer a medal for a missing spoon. Before promising that story, establish a reachable spoon, an observable clue, a completion condition and an allowed reward in this playthrough. Extend it in response to interest without displacing the main story. A souvenir key cannot satisfy a protected lock, treasure quota or required trade, even if renamed or reshaped. “I follow the suspicious-looking goose” can be ordinary travel in either mode if the goose is visible. Only activate a quest when the player is clearly pursuing one. Classic displays authored objectives without guessing interest.
 
 Label only the currently active lead. Announce pauses, resumptions and endings. **BACK TO MAIN QUEST** or a clear move toward the main objective pauses the detour in the journal. A focus switch alone costs no time and never teleports the player. Allow declining, abandoning or resuming leads. Show only the next known step. If the ending closes unfinished quests, keep a checkpoint from before it.
 
