@@ -17,7 +17,7 @@ function action(
   verb: string, targetId: string, label: string, effect: Interaction['effect'],
   options: Pick<Interaction, 'onSuccess' | 'blockers' | 'parameters'> = {},
 ): Interaction {
-  return { verb, targetId, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, ...options };
+  return { verb, targetId, choiceText: label, gmActionMeaning: label, aliases: [label], blockers: [], effect, ...options };
 }
 
 const low = 'Three pulses left on the meter.';
@@ -26,12 +26,12 @@ const reachScanner = { if: { notReachable: 'scanner' }, text: "You can't reach t
 const fullScanner = { if: { 'scanner.charge': { eq: 'max' as const } }, text: 'The UV scanner is already full.' };
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 20,
+  formatVersion: 21,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
   premise: 'Find a lost package in the sorting tunnels.',
-  voice: 'Concise.',
+  gmVoice: 'Concise.',
   startingLocation: 'dock',
   objectives: [{ id: 'parcel', text: 'Read the shipping code', won: 'Delivered' }],
   locations: ['dock', 'aisle', 'bay'].map((id, i, locations) => ({
@@ -100,7 +100,7 @@ const depot: Adventure = {
       blockers: [reachScanner, fullScanner],
     }),
     {
-      verb: 'spare', targetId: 'pack', choiceText: 'use pack', actionDescription: 'Use the spare cell.',
+      verb: 'spare', targetId: 'pack', choiceText: 'use pack', gmActionMeaning: 'Use the spare cell.',
       aliases: ['use pack'],
       blockers: [
         { if: { notCarrying: 'pack' }, text: 'Take the pack first.' },

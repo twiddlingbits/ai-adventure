@@ -1,12 +1,12 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "id": "mouse-matinee",
   "contentVersion": 2,
   "title": "The Mouse Matinee",
   "duration": "2 min",
   "mode": "Classic",
   "premise": "A hundred mice have paid a crumb apiece to see you dance. Raise the curtain and take the floor.",
-  "voice": "Treat the tiny theatre with absolute seriousness. Keep the pace of a quickstep.",
+  "gmVoice": "Treat the tiny theatre with absolute seriousness. Keep the pace of a quickstep.",
   "startingLocation": "stage",
   "objectives": [{"id":"main","text":"Step onto the dance floor","won":"The show begins"}],
   "endings": [{
@@ -54,7 +54,7 @@
   }],
   "interactions":[{
     "verb":"play","choiceText":"play a rhythm","targetId":"drum","aliases":["play","beat","tap"],
-    "actionDescription":"Play a sequence of short and long beats on the cue drum.",
+    "gmActionMeaning":"Play a sequence of short and long beats on the cue drum.",
     "parameters":{"beats":{"type":"array","items":{"type":"string","enum":["short","long"]},"required":true}},
     "blockers":[
       {"if":{"drum.phrases":2},"text":"The drum is already turning."},

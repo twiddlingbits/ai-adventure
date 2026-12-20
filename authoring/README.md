@@ -52,7 +52,7 @@ For a second example, [The Night Ferry](FORMAT.md#locations-and-routes) shows a 
 
 ## Give the storyteller a voice
 
-Tell your assistant how the Game Master should sound on an ordinary move and when the player does something unexpected. You can also give the storyteller a name. Here’s how you might describe the voice for a different adventure, *The Customs Shed*.
+Tell your assistant how the Game Master should sound on an ordinary move and when the player does something unexpected. The adventure stores that direction in `gmVoice`. You can also give the storyteller a name. Here’s how you might describe the voice for a different adventure, *The Customs Shed*.
 
 > Call the storyteller Kit. Enjoy the absurdity of customs paperwork, but keep routine actions brief. If someone tries to eat a jewel, acknowledge the joke and make it clear where the jewel stayed.
 

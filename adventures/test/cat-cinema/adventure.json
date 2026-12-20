@@ -1,12 +1,12 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
   "duration": "1-2 min",
   "mode": "Classic",
   "premise": "Every cat in town has bought a ticket. Get tonight's film rolling.",
-  "voice": "Treat the cats as discerning film critics. Keep your observations short and perfectly serious.",
+  "gmVoice": "Treat the cats as discerning film critics. Keep your observations short and perfectly serious.",
   "startingLocation": "stalls",
   "objectives": [
     {
@@ -125,13 +125,13 @@
         "type",
         "answer"
       ],
-      "actionDescription": "Enter a numerical code on the keypad.",
+      "gmActionMeaning": "Enter a numerical code on the keypad.",
       "parameters": {
         "answer": {
           "type": "string",
           "source": "player",
           "required": true,
-          "inputGuidance": "Copy the code as entered, including leading zeros.",
+          "gmInputGuidance": "Copy the code as entered, including leading zeros.",
           "missing": "The keypad needs a single code."
         }
       },
@@ -161,7 +161,7 @@
         "press",
         "play"
       ],
-      "actionDescription": "Start the projector by pressing its green button.",
+      "gmActionMeaning": "Start the projector by pressing its green button.",
       "blockers": [
         {
           "if": {"keypad.unlocked": false},

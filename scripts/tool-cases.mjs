@@ -71,7 +71,7 @@ export function twoOpenings() {
   });
   story.interactions.push({
     verb: "open-chest", targetId: "chest", choiceText: "open the chest",
-    aliases: ["open", "lift the lid"], actionDescription: "Open the sea chest by lifting its lid.",
+    aliases: ["open", "lift the lid"], gmActionMeaning: "Open the sea chest by lifting its lid.",
     blockers: [{ if: { "chest.open": true }, text: "The chest is already open." }],
     effect: { type: "set", property: "open", value: true }, onSuccess: "The lid rises.",
   });

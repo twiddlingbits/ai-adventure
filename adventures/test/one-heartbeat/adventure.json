@@ -1,12 +1,12 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "contentVersion": 1,
   "id": "one-heartbeat",
   "title": "One Heartbeat",
   "mode": "Classic",
   "duration": "2–4 min",
   "premise": "You wake up naked on a dragon’s hoard. One of you has armor. The other had better think fast.",
-  "voice": "Dry, vivid, terse. Count the danger in breaths. Never supply the player’s aim.",
+  "gmVoice": "Dry, vivid, terse. Count the danger in breaths. Never supply the player’s aim.",
   "startingLocation": "lair",
   "objectives": [{"id":"survive","text":"Slay the armored dragon","won":"The last heartbeat"}],
   "player": {
@@ -15,7 +15,7 @@
   "locations": [
     {
       "id":"lair","name":"The dragon’s lair",
-      "onTurnStart":[{"if":[{"at":"lair"},{"notAt":"air"},{"notAt":"path"},{"notAt":"ledge"},{"dragon.awake":true}],"effect":{"type":"set","property":"player.caught","value":true},"text":"A claw pins you against the hoard.","guidance":"Give the player a beat of relief before the claw comes down."}],
+      "onTurnStart":[{"if":[{"at":"lair"},{"notAt":"air"},{"notAt":"path"},{"notAt":"ledge"},{"dragon.awake":true}],"effect":{"type":"set","property":"player.caught","value":true},"text":"A claw pins you against the hoard.","gmNarrationGuidance":"Give the player a beat of relief before the claw comes down."}],
       "description":"A black dragon coils around a mountain of coins. A narrow path zigzags up the cave wall to a ledge.",
       "details":[
         {"if":{"dragon.stirring":false},"text":"You have no clothes, no memory of getting here and a gold coin stuck to your cheek. The dragon snores."},
@@ -38,14 +38,14 @@
       "onTurnStepEnd":[{"if":{"at":"ledge"},"effect":{"type":"decrement","property":"timeLeft","amount":1}}],
       "onEnter":[{"effect":{"type":"set","property":"ledge.timeLeft","value":2},"text":"The dragon turns away again."}],
       "description":"Your toes curl over the lip of the ledge. A leap would bring you level with the dragon’s face.",
-      "routes":[{"id":"jump","to":"air","guidance":"End the leap with the world held still.","label":"Jump toward the dragon","aliases":["jump","leap","jump at the dragon"]}]
+      "routes":[{"id":"jump","to":"air","gmNarrationGuidance":"End the leap with the world held still.","label":"Jump toward the dragon","aliases":["jump","leap","jump at the dragon"]}]
     },
     {
       "id":"air","name":"In midair","parentLocation":"lair",
       "parentObjects":"visibleOnly","dropsTo":"lair",
       "description":"You hang beside an enormous yellow eye. The hoard glitters far below.",
       "onEnter":[{"effect":{"type":"set","property":"dragon.awake","value":true},"text":"The dragon’s eye is within reach. You have one action before you hit the floor.","interrupt":true}],
-      "onTurnStepEnd":[{"effect":{"type":"movePlayer","to":"lair"},"interrupt":true,"text":"You hit the coins, roll and get to your feet with a few bruises.","guidance":"Describe the attempted action before the landing. Keep the flight to a heartbeat."}],
+      "onTurnStepEnd":[{"effect":{"type":"movePlayer","to":"lair"},"interrupt":true,"text":"You hit the coins, roll and get to your feet with a few bruises.","gmNarrationGuidance":"Describe the attempted action before the landing. Keep the flight to a heartbeat."}],
       "routes":[]
     }
   ],
@@ -59,8 +59,8 @@
     {
       "verb":"strike","targetId":"sword","choiceText":"strike with the sword",
       "aliases":["stab","thrust","attack","plunge","swing"],
-      "actionDescription":"Attack the dragon with the sword. Report the player's stated aim.",
-      "parameters":{"aim":{"type":"string","enum":["eye","other"],"default":"other","inputGuidance":"Use eye only if the player specifies the eye, eyes or pupil. Any other or unspecified aim is other."}},
+      "gmActionMeaning":"Attack the dragon with the sword. Report the player's stated aim.",
+      "parameters":{"aim":{"type":"string","enum":["eye","other"],"default":"other","gmInputGuidance":"Use eye only if the player specifies the eye, eyes or pupil. Any other or unspecified aim is other."}},
       "effect":{"type":"set","property":"player.struck","value":true},
       "onSuccess":"The point of your sword finds the open eye.",
       "blockers":[

@@ -271,6 +271,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.15a · One tick per action](docs/build-plans/03e15a-step-timing/PLAN.md) | Charge one step per resolved action. |
 | [3E.16 · Game execution lifecycle](docs/build-plans/03e16-lifecycle/PLAN.md) | Specify and verify phase order across all play paths. |
 | [3E.17 · Global timing](docs/build-plans/03e17-global-timing/PLAN.md) | Give locations properties and let the author distinguish turns from steps. |
+| [3E.18 · Architecture review](docs/build-plans/03e18-architecture-review/PLAN.md) | Identify duplicate paths and clarify which fields instruct the Game Master. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -446,7 +447,7 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 
 **Play.** “Set the hands to 3:15 PM” sets both hands together. “Yank the string” can supply hard force. “Try 0015” preserves leading zeros. The Game Master can interpret the way a player acts but must never answer a riddle on the player’s behalf.
 
-**Author.** Declare named inputs on an interaction. Use optional `inputGuidance` to explain how to read the player’s words. The tool schema carries it as `description` and the briefing lists `parameterNames` per verb. Give typed constraints and a default or a clarification. Make secret tests ordinary private blockers. Reuse the same inputs in successful result conditions or copy a validated number or Boolean with `valueFrom`. A valid code may both unlock a door and spend a ticket. A wrong code must do neither.
+**Author.** Declare named inputs on an interaction. Use optional `gmInputGuidance` to explain how to read the player’s words. The tool schema carries it as `description` and the briefing lists `parameterNames` per verb. Give typed constraints and a default or a clarification. Make secret tests ordinary private blockers. Reuse the same inputs in successful result conditions or copy a validated number or Boolean with `valueFrom`. A valid code may both unlock a door and spend a ticket. A wrong code must do neither.
 
 **Engine.** Keep parameters local to one action. Validate them before effects, preserve literal player evidence for puzzles, and distinguish malformed calls, missing input and wrong attempts. Preserve the costs, hints, object visibility, atomic effects, undo, replay and provider parity of earlier games. See [decision 026](docs/decisions/026-action-parameters.md).
 
@@ -495,6 +496,12 @@ Verify the lamp, the ledge, attempted grabs, transport, timing collisions, input
 A location can own Boolean and integer properties. Property maintenance runs everywhere by default. Test `at` to depend on player presence, including child positions. A leak drains air on each step until repaired. The player gasps only in the cabin. A stream gains one fish on `onTurnEnd` even if the player takes three actions. A remote event cannot reveal local text, interrupt play or move the player from afar. An author can make an alarm public where it is heard.
 
 Use [Decision 032](docs/decisions/032-global-timing.md). Setup prepares the first turn. After an order with steps, settle turn end once, then start the next turn unless an ending has intervened. Controls, retries, loading a save and conversation alone never tick. Preserve one undo boundary. Follow with a simplification audit (3E.18) and independent creation and Classic acceptance (3E.19) before deciding on Adaptive.
+
+#### 3E.18. Classic architecture review
+
+[Review scope](docs/build-plans/03e18-architecture-review/PLAN.md). Compare the authoring effort, execution rules and Game Master interface with simpler alternatives. Use the independent author trial, late edits and offline replays. Review significant changes with the project owner before implementation.
+
+**Approved naming change.** In format 21, use `gmVoice` for the adventure’s voice, `gmActionMeaning` to explain the intent of an interaction, `gmInputGuidance` for parameter instructions and `gmNarrationGuidance` for storytelling advice. These instructions can reach the model. Keep secrets in rules. Keep `gameMasterName` as the public identity, `choiceText` as the player’s choice label and `aliases` as shared vocabulary. Preserve the existing Game Master briefing, tool schema and turn behavior. Migrate every game and the starter. Reject previous formats and begin fresh runs.
 
 ### Step 4. Short rescue
 
@@ -575,7 +582,7 @@ These requirements describe the complete text experience. Each capability enters
 
 ### Screen and conversation
 
-**Game Master identity.** A creator may name the narrator with `gameMasterName`. Use `voice` for temperament. Answer greetings and personal questions in character, carry recent conversation forward and avoid repetitive introductions. Distinguish the storyteller from the player and characters in the room. A social exchange alone cannot reveal an undiscovered object or earn progress. Test a name, a follow-up, a request for a favor and then a real action, both with and without an authored name.
+**Game Master identity.** A creator may name the narrator with `gameMasterName`. Use `gmVoice` for temperament. Answer greetings and personal questions in character, carry recent conversation forward and avoid repetitive introductions. Distinguish the storyteller from the player and characters in the room. A social exchange alone cannot reveal an undiscovered object or earn progress. Test a name, a follow-up, a request for a favor and then a real action, both with and without an authored name.
 
 **Classic character dialogue.** When the player addresses a speaking character in the scene, let that character answer greetings and questions naturally. Carry the addressee through short follow-ups and indirect speech. Respect the world’s established limits on who can speak and what they know. Asking whether the ferryman wants a pear can elicit a reply while the player keeps it. Giving him the pear requires a successful transfer before he can accept it or open the way. A spoken message that is itself an authored action still needs its own ruling. Test conversation quality and unchanged state separately.
 

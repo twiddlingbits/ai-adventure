@@ -116,7 +116,7 @@ test('discovery text must have an unambiguous purpose', () => {
     { text: '  ' },
     { literal: 'X', observation: 'Y' },
     { clue: 'X' },
-    { text: 'X', guidance: '' },
+    { text: 'X', gmNarrationGuidance: '' },
   ]) {
     const story = structuredClone(cave);
     Object.assign(

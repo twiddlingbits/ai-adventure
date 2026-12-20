@@ -11,8 +11,8 @@ const climb = action('move', 'up');
 
 function yard(): Adventure {
   return {
-    formatVersion: 20, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
-    premise: 'Start the crane.', voice: 'Brisk.', startingLocation: 'yard',
+    formatVersion: 21, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
+    premise: 'Start the crane.', gmVoice: 'Brisk.', startingLocation: 'yard',
     objectives: [{ id: 'start', text: 'Start the crane.' }],
     player: {
       properties: { power: 9, awake: false },
@@ -37,9 +37,9 @@ function yard(): Adventure {
       { id: 'pass', name: 'Pass', aliases: [], portable: true, startingLocation: 'yard', examination: 'One ride.' },
     ],
     interactions: [
-      { verb: 'send', targetId: 'panel', choiceText: 'send crane', actionDescription: 'Send the crane.',
+      { verb: 'send', targetId: 'panel', choiceText: 'send crane', gmActionMeaning: 'Send the crane.',
         effect: { type: 'move', objectId: 'crane', to: 'bay' }, onSuccess: 'The crane rolls away.' },
-      { verb: 'ride', targetId: 'panel', choiceText: 'ride', actionDescription: 'Spend a pass to ride.',
+      { verb: 'ride', targetId: 'panel', choiceText: 'ride', gmActionMeaning: 'Spend a pass to ride.',
         effects: [{ type: 'movePlayer', to: 'bay' }, { type: 'move', objectId: 'crane', to: 'bay' },
           { type: 'consume', item: 'pass' }],
         onSuccess: [{ if: { 'player.power': 5 }, text: 'Ride complete.' }, { text: 'Other reading.' }] },
@@ -152,7 +152,7 @@ test('internal reads are free, look and a local refusal each spend one step', as
 test('an implicit transfer cannot pay a pickup penalty and a held pass cannot incur it again', () => {
   const a = yard();
   delete a.player!.onTurnStepEnd;
-  a.interactions.push({ verb: 'toss', targetId: 'panel', choiceText: 'toss pass', actionDescription: 'Toss a pass.',
+  a.interactions.push({ verb: 'toss', targetId: 'panel', choiceText: 'toss pass', gmActionMeaning: 'Toss a pass.',
     effect: { type: 'store', item: 'pass', source: 'reachable', landing: { lost: true },
       missing: 'No pass.', rejected: 'Wrong item.' }, onSuccess: 'Gone.' });
   a.objects[2].take = { blockers: [strike] };
@@ -263,7 +263,7 @@ test('an alternative transition fires once and cannot disguise a competing write
 
 test('a rule that can write a private count keeps it out of the action vocabulary', () => {
   const a = yard();
-  a.interactions.push({ verb: 'tap', targetId: 'panel', choiceText: 'tap panel', actionDescription: 'Tap the panel.',
+  a.interactions.push({ verb: 'tap', targetId: 'panel', choiceText: 'tap panel', gmActionMeaning: 'Tap the panel.',
     effect: { type: 'increment', property: 'strikes' }, onSuccess: 'A ping.' });
   a.locations[0].routes[0].blockers = [strike];
   const failed = resolveProposal(a, initialState(a), climb);
@@ -273,7 +273,7 @@ test('a rule that can write a private count keeps it out of the action vocabular
 
 test('a property written by the location is never advertised as a count of the player’s actions', () => {
   const a = yard();
-  a.interactions.push({ verb: 'tap', targetId: 'panel', choiceText: 'tap panel', actionDescription: 'Tap the panel.',
+  a.interactions.push({ verb: 'tap', targetId: 'panel', choiceText: 'tap panel', gmActionMeaning: 'Tap the panel.',
     effect: { type: 'increment', property: 'strikes' }, onSuccess: 'A ping.' });
   a.locations[0].onTurnStepEnd = [{effect: {type: 'increment', property: 'panel.strikes', amount: 1}}];
   const s = resolveProposal(a, initialState(a), action('look')).state;
@@ -285,7 +285,7 @@ test('the step-end batch sees post-action guards and cannot see sibling writes',
   const a = yard();
   a.locations[0].onTurnStepEnd = [
     { if: { 'player.power': 9 }, effect: { type: 'set', property: 'player.awake', value: true },
-      text: 'You stir.', guidance: 'Only briefly.', interrupt: true },
+      text: 'You stir.', gmNarrationGuidance: 'Only briefly.', interrupt: true },
     { effect: { type: 'set', property: 'player.power', value: 3 } },
   ];
   assert.throws(() => initialState(a), /duplicate step writer/);
@@ -307,7 +307,7 @@ test('action travel wins, refusal falls, loops suppress a move, unchanged proper
   const yardRoom = a.locations[0];
   yardRoom.routes.push(route('loop', 'yard'));
   yardRoom.onTurnStepEnd = [
-    { effect: { type: 'movePlayer', to: 'pit' }, text: 'Falling!', interrupt: true, guidance: 'Dramatic.' },
+    { effect: { type: 'movePlayer', to: 'pit' }, text: 'Falling!', interrupt: true, gmNarrationGuidance: 'Dramatic.' },
     { effect: { type: 'set', property: 'player.awake', value: true } },
   ];
   const start = initialState(a);

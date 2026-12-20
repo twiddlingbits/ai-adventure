@@ -14,4 +14,8 @@ Review format 20 at `3bb306a`. Can an author and their assistant describe, chang
 
 ## Decision boundary
 
-Only the guides and review records change here. Present the alternatives, evidence, risks, recommendation and next checks to the owner before coding. A different lifecycle requires explicit human approval of the proposed specification. Keep live trials, independent Classic acceptance and the decision to begin Adaptive separate.
+The initial review changes only the guides and review records. Present the alternatives, evidence, risks, recommendation and next checks to the owner before coding. A different lifecycle requires explicit human approval of the proposed specification. Keep live trials, independent Classic acceptance and the decision to begin Adaptive separate.
+
+## Owner-approved follow-up during review
+
+After the initial review, the owner requested the four Game Master instruction names. Apply this naming change alone as [format 21](../../../GAME_REQUIREMENTS.md#3e18-classic-architecture-review). Migrate active adventure files, validation, tests and author documentation together. Check loader errors, clarification labels and both providers’ recorded requests. Keep the approved format 20 lifecycle intact. Comparison symbols, generated choices and the other design proposals remain separate.

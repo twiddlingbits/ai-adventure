@@ -6,8 +6,8 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 20, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
-    premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
+    formatVersion: 21, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    premise: 'Make a print.', gmVoice: 'Brief.', startingLocation: 'shop',
     objectives: [{ id: 'card', text: 'Print the card.', won: 'Done.' }],
     locations: [{
       id: 'shop', name: 'Shop', description: 'Ink hangs in the air.',
@@ -32,7 +32,7 @@ function workshop(): Adventure {
       ] },
     }],
     interactions: [{
-      verb: 'pull', targetId: 'press', choiceText: 'Pull the handle', actionDescription: 'Print a card.',
+      verb: 'pull', targetId: 'press', choiceText: 'Pull the handle', gmActionMeaning: 'Print a card.',
       blockers: [
         { if: { 'press.open': false }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: { notKnown: 'press' }, text: 'Check the rollers.', failureEvent: 'Click.' },
@@ -42,8 +42,8 @@ function workshop(): Adventure {
       effect: { type: 'increment', property: 'printCount' },
       onSuccess: [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Printed.' }, { text: 'Only ink remains.' }],
     }, {
-      verb: 'listen', targetId: 'press', choiceText: 'Listen', actionDescription: 'Listen to the press.',
-      effect: { type: 'discover', text: 'A hiss.', guidance: 'Softly.' },
+      verb: 'listen', targetId: 'press', choiceText: 'Listen', gmActionMeaning: 'Listen to the press.',
+      effect: { type: 'discover', text: 'A hiss.', gmNarrationGuidance: 'Softly.' },
     }],
   };
 }
@@ -197,7 +197,7 @@ test('success definitions reject legacy wording, invalid defaults and misplaced 
   assert.throws(() => initialState(misplaced), /locations\.shop\.details\[0\]\.if/);
   const wrongEffect = workshop();
   wrongEffect.interactions.push({
-    verb: 'shut', targetId: 'press', choiceText: 'Shut press', actionDescription: 'Close the press.',
+    verb: 'shut', targetId: 'press', choiceText: 'Shut press', gmActionMeaning: 'Close the press.',
     effect: { type: 'set', property: 'open', value: false },
     onSuccess: [{ if: { 'press.printCount': { crosses: 'threshold' } }, text: 'Finished.' }, fallback],
   });
@@ -252,7 +252,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 20/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 21/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
     ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],
@@ -276,5 +276,5 @@ test('malformed lists and discoveries identify their declaration and index', () 
   Object.assign(a.interactions[1].effect!, { verbatim: 'true' });
   assert.throws(() => initialState(a), /interactions.listen.effect.verbatim: expected true or false/);
   Object.assign(a.interactions[1].effect!, { verbatim: true });
-  assert.throws(() => initialState(a), /interactions.listen.effect.guidance: only paraphrasable/);
+  assert.throws(() => initialState(a), /interactions.listen.effect.gmNarrationGuidance: only paraphrasable/);
 });

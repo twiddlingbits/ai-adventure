@@ -23,7 +23,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     if (main.optional) throw new Error('Missing main objective');
     main.when!.unshift({ if: [{ lost: 'token' }], text: 'Walk home along the footpath from the platform' });
     a.interactions.push({
-      verb: 'walk', targetId: 'ravine', aliases: ['walk home'], actionDescription: 'Walk home.', choiceText: 'walk home',
+      verb: 'walk', targetId: 'ravine', aliases: ['walk home'], gmActionMeaning: 'Walk home.', choiceText: 'walk home',
     });
     (a.endings ??= []).push({ outcome: 'win', after: 'walk', text: 'You take the footpath home.' });
   }
@@ -34,7 +34,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     verb: 'toss', targetId: 'ravine',
     aliases: ['throw token into ravine', 'throw the token into the ravine', 'throw the token over the railing into the ravine'],
     choiceText: 'throw into the ravine',
-    actionDescription: 'Throw a held object into the ravine.', blockers: [],
+    gmActionMeaning: 'Throw a held object into the ravine.', blockers: [],
     onSuccess: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
     effect: {
       type: 'store', item: 'token', missing: 'You need the token.', rejected: 'Keep that.',

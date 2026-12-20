@@ -11,7 +11,7 @@ test('exact answers retain spelling and leading zeros, and the inscription stays
   const view = briefing(a, start);
   assert.equal(view.actions[0].argument, undefined);
   assert.equal(view.actions[0].parameters?.answer.type, 'string');
-  assert.equal(view.actions[0].parameters?.answer.inputGuidance, 'Copy the answer exactly as the player gave it.');
+  assert.equal(view.actions[0].parameters?.answer.gmInputGuidance, 'Copy the answer exactly as the player gave it.');
   assert.doesNotMatch(JSON.stringify(view), /WON|The answer is|accepted|wrong|unclear|Give the plaque one answer|stays dark/);
   const missing = resolveProposal(a, start, offer);
   assert.equal(missing.reply, unclear);

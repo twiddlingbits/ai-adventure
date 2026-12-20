@@ -28,7 +28,7 @@ const opening: Interaction = {
   aliases: ['open'],
   targetId: chest.id,
   choiceText: 'open the chest',
-  actionDescription: 'Lift the lid.',
+  gmActionMeaning: 'Lift the lid.',
   blockers: [],
   onSuccess: 'You lift the lid.', effect: { type: 'set', property: 'open', value: true },
 };
@@ -37,18 +37,18 @@ const close: Interaction = {
   verb: 'close',
   aliases: ['close'],
   choiceText: 'close the chest',
-  actionDescription: 'Lower the lid.',
+  gmActionMeaning: 'Lower the lid.',
   onSuccess: 'You lower the lid.', effect: { type: 'set', property: 'open', value: false },
 };
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 20,
+    formatVersion: 21,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
     premise: 'Find the missing jewel.',
-    voice: 'Plain and observant.',
+    gmVoice: 'Plain and observant.',
     mode: 'Classic',
     startingLocation: 'shed',
     locations: [
@@ -176,7 +176,7 @@ test('opaque contents, their interactions, focus and choices stay private until 
   const emptyStart = initialState(empty);
   full.interactions.push({
     verb: 'weigh-secret-ruby', aliases: ['weigh the ruby'], choiceText: 'weigh the ruby',
-    targetId: gem.id, actionDescription: 'Weigh the oval ruby.',
+    targetId: gem.id, gmActionMeaning: 'Weigh the oval ruby.',
     blockers: [{ if: { notReachable: gem.id }, text: 'The ruby is too far away.' }],
     effect: { type: 'discover', text: 'The scale settles.' },
   });
@@ -235,7 +235,7 @@ test('a renamed chest and two distinct contents share the same projection and or
 test('putting a reachable item back in its own container cannot claim another success', () => {
   const a = shed();
   a.interactions.push({
-    verb: 'return', targetId: chest.id, choiceText: 'return the ruby', actionDescription: 'Replace the jewel.',
+    verb: 'return', targetId: chest.id, choiceText: 'return the ruby', gmActionMeaning: 'Replace the jewel.',
     effect: { type: 'store', item: gem.id, source: 'reachable', missing: 'No jewel.', rejected: 'Wrong jewel.' },
     onSuccess: [
       { if: { stored: 'return' }, text: 'The jewel settles into its recess.' },
@@ -262,7 +262,7 @@ test('visible glass contents can be examined while take and direct transfer both
   });
   const offer: Interaction = {
     verb: 'display', choiceText: 'display the ruby', aliases: ['display'], targetId: 'plinth',
-    actionDescription: 'Place the ruby on the plinth.', blockers: [],
+    gmActionMeaning: 'Place the ruby on the plinth.', blockers: [],
     onSuccess: 'The jewel is displayed.',
     effect: {
       type: 'store', item: gem.id, source: 'reachable',
@@ -308,7 +308,7 @@ test('explicit unlocking leaves the lid shut and a failed attempt leaves the ala
   open.effect.firstUse = { text: 'A brass alarm rings.' };
   a.interactions.push({
     verb: 'unlock', aliases: ['unlock'], targetId: 'lock', choiceText: 'unlock the chest',
-    actionDescription: 'Unlock the chest with the key.',
+    gmActionMeaning: 'Unlock the chest with the key.',
     blockers: [{ if: [{ notCarrying: 'key' }], text: 'You need the key.' }],
     onSuccess: 'The lock clicks.', effect: { type: 'set', property: 'locked', value: false },
   });
@@ -436,7 +436,7 @@ test('an explicit removal from an opted-in container still checks the item’s o
   a.objects[1].take = { blockers: [{ if: [{ notCarrying: 'mitt' }], text: 'Put on the protective mitt first.' }] };
   a.interactions.push({
     verb: 'lift', choiceText: 'lift the stone from the chest', aliases: ['lift'], targetId: chest.id,
-    actionDescription: 'Remove the stone.', blockers: [], onSuccess: 'You lift it.', effect: { type: 'remove', item: gem.id },
+    gmActionMeaning: 'Remove the stone.', blockers: [], onSuccess: 'You lift it.', effect: { type: 'remove', item: gem.id },
   });
   const opened = resolveProposal(a, initialState(a), action('open'));
   for (const attempted of [action('take', gem.id), action('lift')]) {
@@ -455,7 +455,7 @@ test('storage cannot use an initially contained item as another container', () =
   a.objects.push({ id: 'tag', name: 'Tag', startingLocation: 'shed', aliases: [], portable: true, examination: 'A tag.' });
   a.interactions.push({
     verb: 'nest', choiceText: 'nest the tag', aliases: ['nest'], targetId: gem.id,
-    actionDescription: 'Put the tag inside the jewel.', blockers: [],
+    gmActionMeaning: 'Put the tag inside the jewel.', blockers: [],
     onSuccess: 'Stored.',
     effect: {
       type: 'store', item: 'tag', missing: 'No tag.', rejected: 'That cannot fit.',
@@ -471,7 +471,7 @@ test('an explicitly rejected item stays held after a successful transfer in the 
   a.objects.push({ id: 'tag', name: 'Tag', startingLocation: 'shed', aliases: [], portable: true, examination: 'A tag.' });
   a.interactions.push({
     verb: 'stash', choiceText: 'stash the ruby', targetId: chest.id,
-    actionDescription: 'Put the ruby inside the chest.',
+    gmActionMeaning: 'Put the ruby inside the chest.',
     blockers: [{ if: [{ notKnown: gem.id }], text: 'Check the ruby first.' }],
     onSuccess: 'The ruby rests inside the chest.',
     effect: {
@@ -508,7 +508,7 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
   );
   const deposit: Interaction = {
     verb: 'deposit', choiceText: 'deposit a key or ruby', aliases: ['deposit'], targetId: 'tray',
-    actionDescription: 'Deposit a key or ruby.', blockers: [],
+    gmActionMeaning: 'Deposit a key or ruby.', blockers: [],
     onSuccess: 'The item rests on the tray.',
     effect: {
       type: 'store', item: ['key', gem.id], missing: 'Nothing to deposit.',
@@ -580,11 +580,11 @@ test('a side prize can start out of sight in a fixed container in the side room'
 test('grouped opening and a guarded landing each replace the corresponding automatic action', () => {
   const a = shed();
   a.interactions = [{
-    verb: 'raise', targetId: chest.id, actionDescription: 'Raise the lid.', choiceText: 'raise lid',
+    verb: 'raise', targetId: chest.id, gmActionMeaning: 'Raise the lid.', choiceText: 'raise lid',
     blockers: [{ if: { 'chest.open': false }, text: 'A chain holds the lid shut.' }],
     effects: [{ type: 'set', property: 'open', value: true }], onSuccess: 'The lid rises.',
   }, {
-    verb: 'discard', targetId: chest.id, actionDescription: 'Feed the chute.', choiceText: 'discard',
+    verb: 'discard', targetId: chest.id, gmActionMeaning: 'Feed the chute.', choiceText: 'discard',
     blockers: [{ if: { 'chest.open': true }, text: 'The chute is blocked.' }],
     onSuccess: 'It disappears.',
     effect: { type: 'store', item: gem.id, landing: { lost: true }, missing: 'No item.', rejected: 'It does not fit.' },
@@ -606,7 +606,7 @@ test('automatic deposits count for placement, retrieval and concealed alternativ
   const a = shed();
   a.objects.push({ ...gem, id: 'coin', name: 'Coin', inside: undefined, startingLocation: 'shed' });
   a.interactions.push({
-    verb: 'recover', targetId: chest.id, choiceText: 'recover', actionDescription: 'Retrieve the coin.',
+    verb: 'recover', targetId: chest.id, choiceText: 'recover', gmActionMeaning: 'Retrieve the coin.',
     blockers: [{ if: { item: 'coin', notInside: chest.id }, text: 'No coin inside.' }],
     onSuccess: 'Coin recovered.', effect: { type: 'remove', item: 'coin' },
   });
@@ -615,7 +615,7 @@ test('automatic deposits count for placement, retrieval and concealed alternativ
     s = resolveProposal(a, s, request).state;
   assert.equal(resolveProposal(a, s, op('recover', chest.id)).state.positions.coin.kind, 'held');
   a.interactions.push({
-    verb: 'spend', targetId: chest.id, choiceText: 'spend', actionDescription: 'Spend one.',
+    verb: 'spend', targetId: chest.id, choiceText: 'spend', gmActionMeaning: 'Spend one.',
     effects: [{ type: 'consume', item: ['coin', gem.id] }], onSuccess: 'Spent.',
   });
   assert.throws(() => initialState(a), /spend\.effects\[0\]\.item.*concealed/);

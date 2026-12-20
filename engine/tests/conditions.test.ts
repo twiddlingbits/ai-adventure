@@ -26,18 +26,18 @@ function draft(): Adventure {
   });
   story.objects.find(({ id }) => id === 'gate')!.properties!.ringCount = { initial: 0, threshold: 2 };
   story.interactions.push({
-    verb: 'ring', targetId: 'gate', choiceText: 'ring the gate', actionDescription: 'Ring a signal.',
+    verb: 'ring', targetId: 'gate', choiceText: 'ring the gate', gmActionMeaning: 'Ring a signal.',
     blockers: [{ if: { 'gate.ringCount': { gte: 'threshold' } }, text: 'The signal is complete.' }],
     effect: { type: 'increment', property: 'ringCount' },
     onSuccess: [{ if: partial, text: 'One ring.' }, { text: 'Done.' }],
   }, {
-    verb: 'stow', targetId: 'box', choiceText: 'stow the kite', actionDescription: 'Put the kite in the box.',
+    verb: 'stow', targetId: 'box', choiceText: 'stow the kite', gmActionMeaning: 'Put the kite in the box.',
     onSuccess: 'Stowed.', effect: { type: 'store', item: 'kite', missing: 'Take the kite first.', rejected: 'Only the kite fits.' },
   }, {
-    verb: 'retrieve', targetId: 'box', choiceText: 'retrieve the kite', actionDescription: 'Remove the kite.',
+    verb: 'retrieve', targetId: 'box', choiceText: 'retrieve the kite', gmActionMeaning: 'Remove the kite.',
     onSuccess: 'Retrieved.', effect: { type: 'remove', item: 'kite' },
   }, {
-    verb: 'discard', targetId: 'gate', choiceText: 'discard the kite', actionDescription: 'Throw the kite over the gate.',
+    verb: 'discard', targetId: 'gate', choiceText: 'discard the kite', gmActionMeaning: 'Throw the kite over the gate.',
     onSuccess: 'The kite blows away.',
     effect: {
       type: 'store', item: 'kite', landing: { lost: true },

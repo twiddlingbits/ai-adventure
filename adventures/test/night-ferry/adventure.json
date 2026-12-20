@@ -1,12 +1,12 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
   "mode": "Classic",
   "duration": "3–5 min",
   "premise": "Catch the night ferry before the river mist settles. Its ferryman has a modest appetite and a very formal timetable.",
-  "voice": "Warm, dry and concise. Treat the ferryman’s snack policy as a matter of maritime importance.",
+  "gmVoice": "Warm, dry and concise. Treat the ferryman’s snack policy as a matter of maritime importance.",
   "startingLocation": "landing",
   "objectives": [
     {
@@ -174,7 +174,7 @@
         "give a snack",
         "pay ferryman"
       ],
-      "actionDescription": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
+      "gmActionMeaning": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
       "blockers": [
         {
           "if": {"stored": "pay"},
@@ -202,7 +202,7 @@
         "ring the bell",
         "ring departure bell"
       ],
-      "actionDescription": "Ring the departure bell to begin the ferry trip."
+      "gmActionMeaning": "Ring the departure bell to begin the ferry trip."
     }
   ]
 }

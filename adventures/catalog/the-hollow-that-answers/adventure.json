@@ -1,5 +1,5 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -7,7 +7,7 @@
   "duration": "10–15 min",
   "mode": "Classic",
   "premise": "Twenty measures of oil. One very dark mountain. Bring the sunstone back to the survey hut. The silver cricket earns a bonus.",
-  "voice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
+  "gmVoice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
   "startingLocation": "hut",
   "objectives": [
     {
@@ -274,7 +274,7 @@
       "name": "Drip ledge",
       "description": "A narrow ledge skirts a well of black water.",
       "dark": "It's dark.",
-      "guidance": "Let the distance register in the delay between a sound and its return.",
+      "gmNarrationGuidance": "Let the distance register in the delay between a sound and its return.",
       "details": [
         {
           "text": "A drip lands far below and comes back a little louder."
@@ -384,7 +384,7 @@
       "name": "Sunstone vault",
       "description": "A stone slab hums under your feet. Its rim is cut with the words ANSWER THE HOLLOW.",
       "dark": "It's dark. A low hum travels through the floor.",
-      "guidance": "Give the slab a deep, physical resonance. Keep the space otherwise still.",
+      "gmNarrationGuidance": "Give the slab a deep, physical resonance. Keep the space otherwise still.",
       "routes": [
         {
           "id": "west",
@@ -828,7 +828,7 @@
         "strike a light",
         "turn the lamp on"
       ],
-      "actionDescription": "Ignite the lamp, by touch if necessary.",
+      "gmActionMeaning": "Ignite the lamp, by touch if necessary.",
       "blockers": [
         {
           "if": {"lamp.on": true},
@@ -862,7 +862,7 @@
         "switch off",
         "turn the lamp off"
       ],
-      "actionDescription": "Extinguish the lamp.",
+      "gmActionMeaning": "Extinguish the lamp.",
       "blockers": [
         {
           "if": {"lamp.on": false},
@@ -889,7 +889,7 @@
         "read notebook by lamplight",
         "read the notebook by lamplight"
       ],
-      "actionDescription": "Hold the page to the light to see the pinpricks. This action includes handling the page in place. Ordinary reading uses examine.",
+      "gmActionMeaning": "Hold the page to the light to see the pinpricks. This action includes handling the page in place. Ordinary reading uses examine.",
       "blockers": [
         {
           "if": {"notReachable": "lamp"},
@@ -919,10 +919,10 @@
         "sing",
         "cry out"
       ],
-      "actionDescription": "Shout or call across the water.",
+      "gmActionMeaning": "Shout or call across the water.",
       "effect": {
         "type": "discover",
-        "guidance": "Make the echo feel mysterious and unnatural.",
+        "gmNarrationGuidance": "Make the echo feel mysterious and unnatural.",
         "text": "The echo returns as two short notes and one long note, in that order. The sound dies at the bend in the low passage."
       }
     },
@@ -946,7 +946,7 @@
         "sound",
         "clap"
       ],
-      "actionDescription": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
+      "gmActionMeaning": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
       "parameters": {
         "beats": {
           "type": "array",
@@ -958,7 +958,7 @@
             ]
           },
           "required": true,
-          "inputGuidance": "Transcribe every beat in order. Use short or long for each duration.",
+          "gmInputGuidance": "Transcribe every beat in order. Use short or long for each duration.",
           "missing": "How does your rhythm go? You can give the beats in words or use a dot for a short sound and a dash for a long one."
         }
       },
@@ -991,7 +991,7 @@
         "tug",
         "yank"
       ],
-      "actionDescription": "Pull the release lever by the shaft.",
+      "gmActionMeaning": "Pull the release lever by the shaft.",
       "blockers": [
         {
           "if": {"lever.pulled": true},
@@ -1022,7 +1022,7 @@
         "use the oil drum",
         "use the drum"
       ],
-      "actionDescription": "Fill the lamp at the hut. Use the drum for a general refill here.",
+      "gmActionMeaning": "Fill the lamp at the hut. Use the drum for a general refill here.",
       "blockers": [
         {
           "if": {"notReachable": "lamp"},
@@ -1073,7 +1073,7 @@
         "use the flask again",
         "refill the lamp with the flask"
       ],
-      "actionDescription": "Empty the carried flask into the lamp, only for an oil refill. Never substitute the flask for another source.",
+      "gmActionMeaning": "Empty the carried flask into the lamp, only for an oil refill. Never substitute the flask for another source.",
       "blockers": [
         {
           "if": {"notCarrying": "flask"},
@@ -1124,7 +1124,7 @@
         "throw pebble into pool",
         "toss a pebble down the tunnel"
       ],
-      "actionDescription": "Aim a pebble down the tunnel toward the pool.",
+      "gmActionMeaning": "Aim a pebble down the tunnel toward the pool.",
       "blockers": [
         {
           "if": {"notCarrying": "pebbles"},
@@ -1155,7 +1155,7 @@
         "yell toward the pool",
         "yell down the tunnel toward the pool"
       ],
-      "actionDescription": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
+      "gmActionMeaning": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
       "effect": {
         "type": "move",
         "objectId": "stonewings",
@@ -1177,7 +1177,7 @@
         "wrap the cricket in cloth",
         "muffle the cricket with the notebook cover"
       ],
-      "actionDescription": "Silence the cricket's bell with the notebook's loose cloth cover.",
+      "gmActionMeaning": "Silence the cricket's bell with the notebook's loose cloth cover.",
       "blockers": [
         {
           "if": {"cricket.wrapped": true},
@@ -1208,7 +1208,7 @@
         "turn in the sunstone",
         "turn in sunstone"
       ],
-      "actionDescription": "Explicitly sign the register, turn in the sunstone, or finish the expedition. Merely returning or refilling does not end it.",
+      "gmActionMeaning": "Explicitly sign the register, turn in the sunstone, or finish the expedition. Merely returning or refilling does not end it.",
       "blockers": [
         {
           "if": {"notCarrying": "stone"},

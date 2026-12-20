@@ -13,7 +13,9 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 20;
+  story.formatVersion = 21;
+  story.gmVoice = story.voice;
+  delete story.voice;
   const { start, when, won } = story.objectives;
   story.objectives = [{ id: "main", text: start, when, won }];
   updateConditions(story);
@@ -52,7 +54,7 @@ function translated(name) {
       rest.onSuccess = effect.success;
       delete effect.success;
     }
-    return { verb, targetId, ...rest, choiceText: label, actionDescription: meaning, effect };
+    return { verb, targetId, ...rest, choiceText: label, gmActionMeaning: meaning, effect };
   });
   return story;
 }

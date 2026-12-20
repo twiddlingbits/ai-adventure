@@ -10,8 +10,8 @@ const travel = (a: Adventure, s: GameState, id: string) => resolveProposal(a, s,
 
 function lair(): Adventure {
   return {
-    formatVersion: 20, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
-    premise: 'Find the dragon.', voice: 'Quiet.', startingLocation: 'cavern',
+    formatVersion: 21, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
+    premise: 'Find the dragon.', gmVoice: 'Quiet.', startingLocation: 'cavern',
     objectives: [{ id: 'find', text: 'Find the dragon.' }],
     locations: [
       { id: 'cavern', name: 'Lair', description: 'A glacier fills the cave.', routes: [
@@ -61,7 +61,7 @@ test('entering a driver position exposes its controls within the same order', as
   a.objects.push({ id: 'ignition', name: 'Ignition', aliases: [], startingLocation: 'tail',
     examination: 'A tiny key.', properties: { running: false } });
   a.interactions.push({ verb: 'start', targetId: 'ignition', choiceText: 'turn key',
-    actionDescription: 'Start the engine.', aliases: ['turn key'],
+    gmActionMeaning: 'Start the engine.', aliases: ['turn key'],
     effect: { type: 'set', property: 'running', value: true }, onSuccess: 'The motor starts.' });
   const start = initialState(a);
   assert.doesNotMatch(JSON.stringify(briefing(a, start)), /ignition/);
@@ -115,7 +115,7 @@ test('players share typed effects and step rules but never enter the object voca
 test('a typed player setting and grouped adjustment use the same bounds as object effects', () => {
   const a = lair();
   a.player = { properties: { energy: { initial: 1, max: 5 }, tired: true } };
-  const base = { targetId: 'ice', choiceText: 'rest', actionDescription: 'Rest.', aliases: ['pause'], onSuccess: 'Rested.' };
+  const base = { targetId: 'ice', choiceText: 'rest', gmActionMeaning: 'Rest.', aliases: ['pause'], onSuccess: 'Rested.' };
   a.interactions.push({ ...base, verb: 'rest', parameters: { amount: { type: 'integer', min: 0, max: 5, required: true } },
     effect: { type: 'set', property: 'player.energy', valueFrom: 'parameters.amount' } },
     { ...base, verb: 'recover', effects: [
@@ -184,7 +184,7 @@ test('a shared item cannot skip a pickup cost that applies at the destination po
   const effect = { type: 'store' as const, item: 'lamp', source: 'reachable' as const,
     landing: { lost: true as const }, missing: 'Take it first.', rejected: 'Wrong item.' };
   a.interactions.push({ verb: 'throw', targetId: 'ice', aliases: ['throw'], choiceText: 'throw the lamp',
-    actionDescription: 'Throw the lamp.', effect, onSuccess: 'It falls.' });
+    gmActionMeaning: 'Throw the lamp.', effect, onSuccess: 'It falls.' });
   const start = initialState(a);
   const held = resolveProposal(a, start, action('take', 'lamp')).state;
   for (const from of [held, travel(a, held, 'north')]) {

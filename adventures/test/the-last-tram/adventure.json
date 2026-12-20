@@ -1,14 +1,14 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
   "theme": "railway",
   "mode": "Classic",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
-  "voice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
+  "gmVoice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
   "banter": {
-    "voice": "An unseen heckler across the ravine. A wry retort, never a helpful attendant.",
+    "gmVoice": "An unseen heckler across the ravine. A wry retort, never a helpful attendant.",
     "prefix": "A distant voice calls back"
   },
   "startingLocation": "waiting-room",
@@ -195,7 +195,7 @@
           ]
         }
       ],
-      "guidance": "Keep the drop below the rail and the distance across the gorge tangible. Let small sounds carry.",
+      "gmNarrationGuidance": "Keep the drop below the rail and the distance across the gorge tangible. Let small sounds carry.",
       "exitDescription": "The waiting room is west.",
       "afterWin": "The last tram has left the station."
     },
@@ -222,7 +222,7 @@
         {"if": {"at": "bench-seat"}, "text": "You're already sitting on the bench."},
         {"text": "You can sit on the bench."}
       ],
-      "guidance": "The wood has been polished smooth by generations of waiting passengers."
+      "gmNarrationGuidance": "The wood has been polished smooth by generations of waiting passengers."
     },
     {
       "id": "notice",
@@ -311,7 +311,7 @@
         ],
         "text": "A glint catches your eye on the tiny lettering beneath the slot."
       },
-      "guidance": "Bring out the chill of the brass handle."
+      "gmNarrationGuidance": "Bring out the chill of the brass handle."
     },
     {
       "id": "tram",
@@ -350,7 +350,7 @@
         "put",
         "slip"
       ],
-      "actionDescription": "Offer an item to the slot. Plain payment uses the usual fare.",
+      "gmActionMeaning": "Offer an item to the slot. Plain payment uses the usual fare.",
       "blockers": [
         {
           "if": {"notReachable": "box"},
@@ -381,8 +381,8 @@
         "another ding",
         "give it one more ding"
       ],
-      "actionDescription": "Sound the bell. Count only the strikes requested now.",
-      "guidance": "Let the valley go quiet after the sound. Leave the traveler to draw conclusions.",
+      "gmActionMeaning": "Sound the bell. Count only the strikes requested now.",
+      "gmNarrationGuidance": "Let the valley go quiet after the sound. Leave the traveler to draw conclusions.",
       "blockers": [
         {
           "if": {"notReachable": "bell"},
@@ -417,7 +417,7 @@
         "step onto",
         "embark"
       ],
-      "actionDescription": "Get aboard the tram.",
+      "gmActionMeaning": "Get aboard the tram.",
       "blockers": [
         {
           "if": {"notReachable": "tram"},

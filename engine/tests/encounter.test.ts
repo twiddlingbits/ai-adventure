@@ -27,19 +27,19 @@ function interaction(
   onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { verb, targetId, choiceText: phrase, aliases: [phrase], actionDescription: phrase, blockers, effect, onSuccess };
+  return { verb, targetId, choiceText: phrase, aliases: [phrase], gmActionMeaning: phrase, blockers, effect, onSuccess };
 }
 
 function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 20,
+    formatVersion: 21,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
     premise: 'Steal the crown.',
-    voice: 'Concise.',
+    gmVoice: 'Concise.',
     startingLocation: 'entry',
     objectives: [{ id: 'crown', text: 'Reach the crown', won: 'Crown stolen' }],
     encounter: structuredClone(guards),
@@ -103,7 +103,7 @@ function museum(charge = 30): Adventure {
         ]),
         aliases: ['pack', 'pack in the case'],
       },
-      { verb: 'lift', targetId: 'crown', actionDescription: 'Lift the crown.', choiceText: 'lift crown',
+      { verb: 'lift', targetId: 'crown', gmActionMeaning: 'Lift the crown.', choiceText: 'lift crown',
         effects: [{ type: 'set', property: 'lifted', value: true }, { type: 'move', objectId: 'watch', to: 'gallery' }],
         onSuccess: 'You lift the crown.' },
     ],

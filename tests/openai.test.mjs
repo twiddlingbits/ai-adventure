@@ -188,7 +188,7 @@ test("a Game Master name is optional, bounded and stays out of the tool vocabula
     const request = requests[0];
     const { briefing } = JSON.parse(request.input[0].content);
     assert.equal(briefing.gameMasterName, name);
-    assert.equal(briefing.voice, book.voice);
+    assert.equal(briefing.voice, book.gmVoice);
     assert.equal(Object.hasOwn(briefing, "gameMasterName"), !!name);
     if (name) assert.ok(!JSON.stringify(request.tools).includes(name));
     assert.doesNotMatch(JSON.stringify(briefing), /ruby|facets/i);

@@ -22,7 +22,7 @@ function clock(): Adventure {
 
 function wind(property: string, targetId = 'clock', verb = 'wind'): Interaction {
   return {
-    verb, targetId, choiceText: verb, actionDescription: 'Wind the clock.',
+    verb, targetId, choiceText: verb, gmActionMeaning: 'Wind the clock.',
     effect: { type: 'increment', property },
     onSuccess: [{ if: { [hour]: { crosses: 'threshold' } }, text: 'The clock chimes.' }, { text: 'The hands move.' }],
   };
@@ -88,7 +88,7 @@ test('local and qualified increments preserve safe totals and grouped writes sup
     const observed = () => briefing(story, turn.state).actions.find(({ verb }) => verb === 'wind')?.observedCount;
     assert.equal(observed(), 3);
     story.interactions.push({
-      verb: 'reset', targetId: 'clock', choiceText: 'reset', actionDescription: 'Reset the clock.',
+      verb: 'reset', targetId: 'clock', choiceText: 'reset', gmActionMeaning: 'Reset the clock.',
       effects: [{ type: 'set', property: 'hourHand', value: 0 }], onSuccess: 'The hands reset.',
     });
     initialState(story);
@@ -99,7 +99,7 @@ test('local and qualified increments preserve safe totals and grouped writes sup
 test('grouped clock assignments report one crossing, skip no-ops and can cross again after a reset', () => {
   const story = clock();
   const grouped = (verb: string, value: number): Interaction => ({
-    verb, targetId: 'clock', choiceText: verb, actionDescription: 'Set the clock.',
+    verb, targetId: 'clock', choiceText: verb, gmActionMeaning: 'Set the clock.',
     effects: [{ type: 'set', property: 'hourHand', value: 10 }, { type: 'set', property: 'minuteHand', value }],
     onSuccess: [
       { if: [{ [hour]: { crosses: 'threshold' } }, { [minute]: 30 }], text: 'Both hands reach half past ten.' },
@@ -107,7 +107,7 @@ test('grouped clock assignments report one crossing, skip no-ops and can cross a
     ],
   });
   story.interactions.push(grouped('set-time', 30), grouped('set-minute', 45), {
-    verb: 'reset', targetId: 'clock', choiceText: 'reset', actionDescription: 'Reset the hour hand.',
+    verb: 'reset', targetId: 'clock', choiceText: 'reset', gmActionMeaning: 'Reset the hour hand.',
     effect: { type: 'set', property: 'hourHand', value: 0 },
     onSuccess: [{ if: { [hour]: { crosses: 'threshold' } }, text: 'The clock chimes.' }, { text: 'The clock resets.' }],
   });

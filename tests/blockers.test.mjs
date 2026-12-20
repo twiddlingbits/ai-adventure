@@ -78,7 +78,7 @@ test("a closed chest, an open chest and sealed glass have distinct reach and vis
   const a = structuredClone(shed);
   const chest = a.objects.find(o => o.id === "chest");
   a.interactions.push({
-    verb: "polish", targetId: "ruby", choiceText: "Polish the jewel", actionDescription: "Polish the jewel.",
+    verb: "polish", targetId: "ruby", choiceText: "Polish the jewel", gmActionMeaning: "Polish the jewel.",
     blockers: [{ if: { notReachable: "ruby" }, text: "The ruby is behind glass." }],
     effect: { type: "discover", text: "A gleam." },
   });

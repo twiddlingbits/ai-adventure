@@ -164,7 +164,7 @@ test("integer declarations named if are data, and shared writers link to the sam
   bell.properties.if = { initial: 0, threshold: 4 };
   const index = story.locations[0].details.push({ if: { "bell.if": { gte: "threshold" } }, text: "Four." }) - 1;
   const remote = story.interactions.push({
-    verb: "repeat", targetId: "box", choiceText: "use the repeater", actionDescription: "Repeat the signal.",
+    verb: "repeat", targetId: "box", choiceText: "use the repeater", gmActionMeaning: "Repeat the signal.",
     effect: { type: "increment", property: "bell.ringCount" }, onSuccess: "The signal repeats."
   }) - 1;
   assert.deepEqual(lookup(story, "bell.if").references, ['locations[0].details[' + index + '].if["bell.if"]']);

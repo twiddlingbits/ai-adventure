@@ -457,7 +457,7 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
     }
     if (!at(a, state.location, location.id)) continue;
     if (rule.text) text.push(rule.text);
-    if (rule.guidance) guidance.push(rule.guidance);
+    if (rule.gmNarrationGuidance) guidance.push(rule.gmNarrationGuidance);
     if ('interrupt' in rule && rule.interrupt) {
       interrupt = true;
       // Forced travel pauses the order but the GM may narrate the landing.
@@ -771,7 +771,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
   const actions: Briefing['actions'] = playInteractions(a)
     .filter((action) => (remoteRefusal(action) || reachable(a, s, action.targetId)) && !usesHiddenContents(a, s, action))
     .map((action) => {
-      const { verb, aliases, choiceText, targetId, actionDescription, effect } = action;
+      const { verb, aliases, choiceText, targetId, gmActionMeaning, effect } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, targetId);
       const running = local ? observedCount(a, s, action) : undefined;
@@ -804,7 +804,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
           reachable(a, s, acceptedItems(effect)[0]) &&
           !needsSeparateTake(a, s, acceptedItems(effect)[0]) && { source: effect.source }),
         label: local ? choiceText : verb,
-        meaning: local ? actionDescription : 'No target here.',
+        meaning: local ? gmActionMeaning : 'No target here.',
         targetId: local ? targetId : undefined,
         argument,
         ...(parameters && { parameters }),
@@ -813,7 +813,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
   return {
     premise: a.premise,
     ...(!lit(a, s) && { dark: true }),
-    voice: a.voice,
+    voice: a.gmVoice,
     gameMasterName: a.gameMasterName,
     mode: a.mode,
     scene: scene(a, s),
@@ -1004,9 +1004,9 @@ export function resolve(
       subject && (!target || subject.id === target.id) && addressable(a, state, subject.id) && state.location === s.location;
     const guidance = !light
       ? []
-      : [...layers.map(location => location.guidance), relevant && subject.guidance,
-          (relevant || (arrived && outcome === 'succeeded' && wasLit && nearby)) && action?.guidance,
-          ...(local?.guidance ?? []), route?.guidance].filter(
+      : [...layers.map(location => location.gmNarrationGuidance), relevant && subject.gmNarrationGuidance,
+          (relevant || (arrived && outcome === 'succeeded' && wasLit && nearby)) && action?.gmNarrationGuidance,
+          ...(local?.guidance ?? []), route?.gmNarrationGuidance].filter(
           (note): note is string => Boolean(note),
         );
     const actionFacts = fallback ? [fallback] : observations.slice(0, baseCount);
@@ -1398,7 +1398,7 @@ export function resolve(
       const key = discoveryKey(action.verb);
       const evidence = effect.verbatim
         ? { literal: effect.text }
-        : { discovery: { observation: effect.text, guidance: effect.guidance } };
+        : { discovery: { observation: effect.text, guidance: effect.gmNarrationGuidance } };
       return answer(
         'observed',
         [],

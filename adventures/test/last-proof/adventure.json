@@ -1,12 +1,12 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
   "title": "A Whale in Blue",
   "duration": "1–2 min",
   "premise": "The little museum needs one more whale print for its school tour. Pull a proof on the old press.",
-  "voice": "Speak like a printmaker sharing a bench with a beginner. Keep it brief. Notice the sounds of the shop.",
+  "gmVoice": "Speak like a printmaker sharing a bench with a beginner. Keep it brief. Notice the sounds of the shop.",
   "startingLocation": "shop",
   "objectives": [
     {
@@ -138,7 +138,7 @@
         "roll",
         "coat"
       ],
-      "actionDescription": "Roll ink onto the carved whale.",
+      "gmActionMeaning": "Roll ink onto the carved whale.",
       "blockers": [
         {
           "if": {"block.inked": true},
@@ -165,7 +165,7 @@
         "straighten",
         "line up"
       ],
-      "actionDescription": "Set the paper guide square with the stack.",
+      "gmActionMeaning": "Set the paper guide square with the stack.",
       "blockers": [
         {
           "if": {"guide.aligned": true},
@@ -188,7 +188,7 @@
         "print",
         "run the press"
       ],
-      "actionDescription": "Operate the press by pulling its lever to make a print.",
+      "gmActionMeaning": "Operate the press by pulling its lever to make a print.",
       "blockers": [
         {
           "if": {"block.inked": false},

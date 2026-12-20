@@ -297,7 +297,7 @@ const result = (request) => request.contents.at(-1).parts[0].functionResponse.re
 test("transport refreshes reach before the next step and preserves the first step on refusal", async () => {
   const a = structuredClone(starter);
   a.interactions.push({
-    verb: "press", targetId: "gate", choiceText: "press button", actionDescription: "Press the transport button.",
+    verb: "press", targetId: "gate", choiceText: "press button", gmActionMeaning: "Press the transport button.",
     effect: { type: "movePlayer", to: "garden" }, onSuccess: "You arrive in the garden.",
   });
   a.player = { properties: { steps: 3 },
@@ -667,7 +667,7 @@ test("overflow preserves the previous step, reports no repetitions and allows un
   const story = structuredClone(starter);
   story.objects.find(o => o.id === "gate").properties.taps = Number.MAX_SAFE_INTEGER - 1;
   story.interactions.push({
-    verb: "tap", targetId: "gate", choiceText: "tap the gate", actionDescription: "Tap the gate.",
+    verb: "tap", targetId: "gate", choiceText: "tap the gate", gmActionMeaning: "Tap the gate.",
     effect: { type: "increment", property: "taps" }, onSuccess: "The gate rattles.",
   });
   const start = fresh(story, "Traveler");

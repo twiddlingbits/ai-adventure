@@ -10,8 +10,8 @@ import { shortcutNarration } from "../backend/ai/gemini.ts";
 import { interpretationBriefing, narrationBriefing, serializePrompt } from "../backend/ai/briefing.ts";
 
 const inscription = "One fare. Two rings.";
-const platform = story.locations.find((r) => r.id === "platform").guidance;
-const ring = story.interactions.find((a) => a.verb === "ring").guidance;
+const platform = story.locations.find((r) => r.id === "platform").gmNarrationGuidance;
+const ring = story.interactions.find((a) => a.verb === "ring").gmNarrationGuidance;
 const paid = [take, "east", pay];
 const sit = action("move", "sit");
 const light = action("light", "lamp");
@@ -384,7 +384,7 @@ test("world direction persists while place and interaction guidance follow the a
     const turn = await run(state, "ring", sound, { presentation });
     const [after] = calls;
     for (const { wire, prompt } of calls) {
-      assert.equal(prompt.briefing.voice, story.voice);
+      assert.equal(prompt.briefing.voice, story.gmVoice);
       assert.doesNotMatch(wire, /One fare\. Two rings\.|"blockers"|"effect"|"counter"|"limit"/);
     }
     assert.equal(after.wire.includes(platform), presentation === "guided");
@@ -398,7 +398,7 @@ test("world direction persists while place and interaction guidance follow the a
   assert.ok(calls[0].wire.includes(platform));
   assert.ok(!calls[0].wire.includes(ring));
   await run(state, "walk west", { kind: "action", verb: "move", target: "west" });
-  assert.equal(calls[0].prompt.briefing.voice, story.voice);
+  assert.equal(calls[0].prompt.briefing.voice, story.gmVoice);
   assert.ok(!calls[0].wire.includes(platform) && !calls[0].wire.includes(ring));
 });
 

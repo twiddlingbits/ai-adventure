@@ -48,7 +48,7 @@ function parameterSchema(actions: Briefing["actions"]) {
     const values = [...new Set(inputs.flatMap(input => choices(input) ?? []))];
     const description = group.map(({ verb, input }) => [
       group.length > 1 && verb + ":",
-      input.inputGuidance,
+      input.gmInputGuidance,
       input.source === "player" && "Copy from player verbatim.",
       input.required && "Required.",
       input.default !== undefined && "Default " + JSON.stringify(input.default) + ".",

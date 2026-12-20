@@ -1,5 +1,5 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -7,7 +7,7 @@
   "mode": "Classic",
   "gameMasterName": "Mrs. Pell",
   "premise": "Old Tam Wray died in the night. Around here, when a beekeeper dies, someone must tell the bees or they’ll leave. Nobody told Tam’s. By morning his hive stood empty. Bring them home and break the news.",
-  "voice": "A neighbour telling it over the garden wall: plain, dry, fond of the bees and unsentimental about death. Short sentences. Treat the old customs as ordinary good manners, never as magic. Let a silence do some of the work.",
+  "gmVoice": "A neighbour telling it over the garden wall: plain, dry, fond of the bees and unsentimental about death. Short sentences. Treat the old customs as ordinary good manners, never as magic. Let a silence do some of the work.",
   "startingLocation": "kitchen",
   "objectives": [
     {
@@ -474,7 +474,7 @@
         "light smoker",
         "kindle"
       ],
-      "actionDescription": "Light the bee smoker from a fire.",
+      "gmActionMeaning": "Light the bee smoker from a fire.",
       "blockers": [
         {
           "if": {"smoker.lit": true},
@@ -502,7 +502,7 @@
         "smoke the swarm",
         "smoke the bees"
       ],
-      "actionDescription": "Puff smoke from the bee smoker over the swarm to settle it.",
+      "gmActionMeaning": "Puff smoke from the bee smoker over the swarm to settle it.",
       "blockers": [
         {
           "if": {"swarm.calm": true},
@@ -536,7 +536,7 @@
         "lure the swarm",
         "lure the bees"
       ],
-      "actionDescription": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
+      "gmActionMeaning": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
       "blockers": [
         {
           "if": {"swarm.calm": true},
@@ -568,7 +568,7 @@
         "slide",
         "draw"
       ],
-      "actionDescription": "Draw back the bolt on the orchard gate.",
+      "gmActionMeaning": "Draw back the bolt on the orchard gate.",
       "blockers": [
         {
           "if": {"notReachable": "gate"},
@@ -594,7 +594,7 @@
         "straw hive",
         "old hive"
       ],
-      "actionDescription": "Tip the carried swarm into the old straw hive.",
+      "gmActionMeaning": "Tip the carried swarm into the old straw hive.",
       "effect": {
         "type": "store",
         "item": "swarm",
@@ -611,7 +611,7 @@
         "painted hive",
         "new hive"
       ],
-      "actionDescription": "Tip the carried swarm into the new painted hive.",
+      "gmActionMeaning": "Tip the carried swarm into the new painted hive.",
       "effect": {
         "type": "store",
         "item": "swarm",
@@ -630,7 +630,7 @@
         "turn out",
         "empty painted hive"
       ],
-      "actionDescription": "Shake the swarm out of the painted hive and back into the catching basket.",
+      "gmActionMeaning": "Shake the swarm out of the painted hive and back into the catching basket.",
       "blockers": [
         {
           "if": {"notStored": "house-box"},
@@ -656,7 +656,7 @@
         "rap",
         "knock on straw hive"
       ],
-      "actionDescription": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
+      "gmActionMeaning": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
       "blockers": [
         {
           "if": {"notStored": "house"},
@@ -685,7 +685,7 @@
         "tell them",
         "break the news"
       ],
-      "actionDescription": "Tell the bees that Tam has died. After the ritual knocks, a simple request to speak to them conveys this news. A different message, a greeting or a question does not.",
+      "gmActionMeaning": "Tell the bees that Tam has died. After the ritual knocks, a simple request to speak to them conveys this news. A different message, a greeting or a question does not.",
       "blockers": [
         {
           "if": {"notReachable": "hive"},

@@ -9,7 +9,7 @@ const object = (id: string, properties: Record<string, boolean>): Adventure['obj
   id, name: id, aliases: [], startingLocation: 'shed', examination: 'A sturdy fixture.', properties,
 });
 const set = (verb: string, targetId: string, property: string, value: boolean): Adventure['interactions'][number] => ({
-  verb, targetId, choiceText: verb.replaceAll('-', ' '), actionDescription: 'Adjust the fixture.',
+  verb, targetId, choiceText: verb.replaceAll('-', ' '), gmActionMeaning: 'Adjust the fixture.',
   onSuccess: 'The fitting clicks.', effect: { type: 'set', property, value },
 });
 const attempt = (story: Adventure, state: GameState, verb: string, target?: string) =>
@@ -107,7 +107,7 @@ function oilLamp() {
     { ...set('light-lamp', 'lamp', 'on', true), blockers: [{ if: { 'lamp.fuel': 0 }, text: 'Out of oil.' }] },
     set('clean-lamp', 'lamp', 'clean', true),
     set('cap-flask', 'flask', 'capped', true),
-    { verb: 'refill-lamp', targetId: 'flask', choiceText: 'refill lamp', actionDescription: 'Pour in the oil.',
+    { verb: 'refill-lamp', targetId: 'flask', choiceText: 'refill lamp', gmActionMeaning: 'Pour in the oil.',
       blockers: [
         { if: { notReachable: 'lamp' }, text: 'Bring the lamp closer.' },
         { if: { 'flask.spent': true }, text: 'The flask is empty.' },
@@ -165,7 +165,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 20/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 21/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -200,7 +200,7 @@ test('authored guards use declared booleans and allow an explicit flask reset', 
   const story = oilLamp();
   story.objects[3].properties!.spent = true;
   story.interactions.push({
-    verb: 'reset-flask', targetId: 'flask', choiceText: 'reset', actionDescription: 'Reset the flask.',
+    verb: 'reset-flask', targetId: 'flask', choiceText: 'reset', gmActionMeaning: 'Reset the flask.',
     effects: [{ type: 'set', property: 'spent', value: false }], onSuccess: 'Reset.',
   });
   const start = initialState(story);

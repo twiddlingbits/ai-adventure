@@ -14,14 +14,14 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 20 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 21 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":20, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":21, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
-| `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
+| `gmVoice` | Required text | The Game Master uses it throughout play. | `"gmVoice":"Warm and brisk. Let the wind do most of the talking."` |
 | `gameMasterName` | Optional text, no personal name by default | The Game Master can answer to this public name. Use a single line up to 64 characters with no surrounding spaces. | `"gameMasterName":"Kit"` |
 | `duration`, `theme` | Optional text. The catalog uses `"3–5 min"` and the default art when omitted. | The player sees the estimated length and the cover. Themes `"lantern"` and `"railway"` also style the play screen. | `"duration":"5–10 min", "theme":"railway"` |
 | [`player`](#a-player-and-their-properties) | Optional record | Describe the player and define personal properties and status. | `"player":{"properties":{"strength":1}}` |
@@ -30,7 +30,7 @@ Use format 20 for adventure files. The runner rejects older drafts. Revise the f
 | `endings` | Optional ordered list of ending records | Rules select the first matching ending after a game step. An unfinished draft may omit it. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
 | [`objectives`](#objectives) | Required list of 1–9 goals | Player and Game Master see the main direction and any visible optional goals. | `"objectives":[{"id":"main","text":"Bring the kite to the garden","won":"Kite returned"}]` |
 
-An ID starts with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores. Use at most 64 characters. IDs must be unique within their list. A route ID only needs to be unique within its location. The ID `constructor` is reserved. Objects also reserve `here`, `unknown` and `player`. Locations reserve `player` and `parameters`. A location declaring properties cannot share its ID with an object. Aliases are nonempty strings of up to 80 characters. Most other text fields allow 500 characters, guidance 220 and duration 40.
+An ID starts with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores. Use at most 64 characters. IDs must be unique within their list. A route ID only needs to be unique within its location. The ID `constructor` is reserved. Objects also reserve `here`, `unknown` and `player`. Locations reserve `player` and `parameters`. A location declaring properties cannot share its ID with an object. Aliases are nonempty strings of up to 80 characters. Most other text fields allow 500 characters. Both `gmInputGuidance` and `gmNarrationGuidance` allow 220 characters each. The limit for `duration` is 40.
 
 ## Objectives
 
@@ -146,7 +146,7 @@ A bench shares the room’s objects. A high ledge can put them out of reach. In 
     "effect": {"type":"movePlayer","to":"lair"},
     "text": "You hit the coins, roll and get to your feet with a few bruises.",
     "interrupt": true,
-    "guidance": "Describe the attempted action before the landing."
+    "gmNarrationGuidance": "Describe the attempted action before the landing."
   }]
 }
 ```
@@ -186,7 +186,7 @@ A win or loss skips all later phases. Questions answered without acting, control
 
 Two rules cannot write the same property in one phase unless they are alternatives in a single location list. Different phases can change it. If a location’s first rule always subtracts one from an empty air supply, a second rule in that list never runs. A change from one unit to zero **does** count, even if the requested decrement was larger.
 
-On a location, property updates may be silent. Automatic travel needs `text`. Both `guidance` and `interrupt: true` require text. Of the three timing phases, only `onTurnStepEnd` allows an interruption. Entry and property reactions can also interrupt. An interruption stops later actions after the current step has settled. An ending takes priority.
+On a location, property updates may be silent. Automatic travel needs `text`. Both `gmNarrationGuidance` and `interrupt: true` require text. Of the three timing phases, only `onTurnStepEnd` allows an interruption. Entry and property reactions can also interrupt. An interruption stops later actions after the current step has settled. An ending takes priority.
 
 For example, here is the turn-start rule on the dragon’s lair.
 
@@ -196,12 +196,12 @@ For example, here is the turn-start rule on the dragon’s lair.
     "if": [{"dragon.awake":true},{"at":"lair"},{"notAt":"air"},{"notAt":"path"},{"notAt":"ledge"}],
     "effect": {"type":"set","property":"player.caught","value":true},
     "text": "A claw pins you against the hoard.",
-    "guidance": "Give the player a beat of relief before the claw comes down."
+    "gmNarrationGuidance": "Give the player a beat of relief before the claw comes down."
   }]
 }
 ```
 
-Declare the two Boolean properties first. The first matching rule on that location applies one property effect. Property text is optional. If present, `guidance` requires text. A changed value can trigger reactions and satisfy a state ending. This spends no extra step. In One Heartbeat, a loss ending tests `{"player.caught":true}`. Try grabbing the gold in midair. The grab fails, you land, and the dragon eats you before you can act again. Undo returns you to the air.
+Declare the two Boolean properties first. The first matching rule on that location applies one property effect. Property text is optional. If present, `gmNarrationGuidance` requires text. A changed value can trigger reactions and satisfy a state ending. This spends no extra step. In One Heartbeat, a loss ending tests `{"player.caught":true}`. Try grabbing the gold in midair. The grab fails, you land, and the dragon eats you before you can act again. Undo returns you to the air.
 
 Location property rules run globally. In *One Heartbeat*, the rule above belongs to `lair`, but its explicit conditions keep the dragon from catching a player outside the lair or at its `air`, `path` and `ledge` positions. The dragon can be awake while you are beside its eye.
 
@@ -269,7 +269,7 @@ A valve on the bridge can seal the leak with a qualified property name. Its acti
 {
   "verb":"seal","targetId":"valve","choiceText":"close the valve",
   "aliases":["seal","close"],
-  "actionDescription":"Seal the cabin from the bridge.",
+  "gmActionMeaning":"Seal the cabin from the bridge.",
   "effect":{"type":"set","property":"cabin.leaking","value":false},
   "onSuccess":"You close the valve."
 }
@@ -417,7 +417,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 | --- | --- | --- | --- |
 | `verb`, `targetId` | Required interaction verb and object ID | Rules identify the action by its verb and apply it to the target object. The Game Master sends the same fields in a tool call. | `"verb":"unbolt", "targetId":"gate"` |
 | `choiceText` | Required text | The engine can show this short label in a numbered choice. The Game Master sees it as `label` when the target is in reach. | `"choiceText":"play a rhythm"` |
-| `actionDescription` | Required text | The Game Master sees this as `meaning` when the target is in reach. Describe which player requests fit the action. Leave the solution out. | `"actionDescription":"Play a sequence of short and long beats on the cue drum."` |
+| `gmActionMeaning` | Required text | The Game Master sees this as `meaning` when the target is in reach. Describe which player requests fit the action. Leave the solution out. | `"gmActionMeaning":"Play a sequence of short and long beats on the cue drum."` |
 | `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the ID. | `"aliases":["unlatch","slide the bolt"]` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
 
@@ -425,7 +425,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 
 > Which would you like? 1. house the swarm in the straw hive · 2. house the swarm in the painted hive
 
-The player can type `2`. The painted hive’s `actionDescription` says “Tip the carried swarm into the new painted hive.” That helps the Game Master recognize the action **before** a call. The action’s `onSuccess` supplies facts **after** success. Optional `guidance` can suggest how to narrate those facts.
+The player can type `2`. The painted hive’s `gmActionMeaning` says “Tip the carried swarm into the new painted hive.” That helps the Game Master recognize the action **before** a call. The action’s `onSuccess` supplies facts **after** success. Optional `gmNarrationGuidance` can suggest how to narrate those facts. `choiceText` is the player’s label, while `gmActionMeaning` and `gmNarrationGuidance` address the Game Master. The briefing calls the action meaning `meaning`.
 
 An interaction is normally offered only within reach. To make its public verb available elsewhere with a specific refusal, put a lone `notReachable` check on its own target first in `blockers`. For a fare box, use `{"if":{"notReachable":"box"},"text":"There is nowhere to pay here."}`. A singleton list containing that condition also works. This first remote blocker cannot have `failureEvent` or a consequence effect. Later blockers apply only locally. For a remote target the briefing uses the verb as the label and “No target here.” as the meaning. Remote availability never bypasses reach or reveals hidden contents. Test the same verb nearby, elsewhere and against a concealed target.
 
@@ -433,7 +433,7 @@ An object or route keeps its `id`, which other fields can reference. An interact
 
 Give each interaction its own verb. For example, `open-gate` and `open-chest` may both list `open` as an alias, with distinct `choiceText` values “open the gate” and “open the chest.” The Game Master selects the verb and target or asks which one. Test the named targets, an ambiguous request, both selections and a mismatched verb and target.
 
-These fragments show the shared alias. Give each opening action its own `actionDescription` and `effect`.
+These fragments show the shared alias. Give each opening action its own `gmActionMeaning` and `effect`.
 
 ```json
 {"verb":"open-gate","targetId":"gate","choiceText":"open the gate","aliases":["open"]}
@@ -450,7 +450,7 @@ Each effect needs a `type` string. Every authored state-changing interaction req
 | `type` | Fields, defaults and readers | Example |
 | --- | --- | --- |
 | `set` | Required `property` names a property declared on the target or an explicitly qualified player or location property. Required `value` sets a fixed Boolean or nonnegative safe integer of the matching type. An unchanged property does not produce a success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
-| `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `guidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","guidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
+| `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `gmNarrationGuidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","gmNarrationGuidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
 | `store` | Required `item` is a portable object ID or a list of one to three distinct portable IDs. Required `missing` and `rejected` text explain no valid item in hand and a mismatched offering. The interaction’s `onSuccess` describes the completed transfer. Rules put the item inside the target by default. | `{"effect":{"type":"store","item":["pear","bun"],"missing":"You have no fare in hand.","rejected":"The ferryman accepts only a snack."},"onSuccess":"The ferryman loosens the chain."}` |
 | `remove` | Required `item` ID names an item the target starts with or can receive through a matching storage action. The interaction’s `onSuccess` describes taking it into hand. A declared container still applies its access and pickup checks. | `{"effect":{"type":"remove","item":"cell"},"onSuccess":"The cell is back in hand."}` |
 
@@ -496,7 +496,7 @@ End every result list with one plain `{"text":"…"}`. It means “otherwise.”
 Use `effects` instead of `effect` when one action must make several changes together. Include at least one change. Each `set` writes a declared Boolean or integer property on the target. A group can combine compatible moves, property writes, fixed adjustments and at most one `consume`. Put `onSuccess` on the interaction, with optional `missing` and `rejected` messages for the item. Do not mix the two forms or write a property twice.
 
 ```json
-{"verb":"insert","targetId":"box","choiceText":"pay","actionDescription":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
+{"verb":"insert","targetId":"box","choiceText":"pay","gmActionMeaning":"Offer an item to the slot.","blockers":[{"if":{"box.paid":true},"text":"You already paid."}],"effects":[{"type":"consume","item":"token"},{"type":"set","property":"paid","value":true}],"missing":"You have no fare to put in the slot.","rejected":"The signal box only has a round slot.","onSuccess":"The token drops out of reach and the bell clicks free."}
 ```
 
 Declare `"paid":false` in the box's `properties`. The engine checks reach, blockers, the offered item and possession before applying the whole group. A consumed item has position `{"kind":"consumed"}`. It leaves play without triggering a `lost` condition. Undo restores both item and property. A property-only group that changes nothing does not complete the action. Test a correct fare, a wrong offer, an empty hand, a repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
@@ -525,7 +525,7 @@ For example, a library gate opens to donors. Define one interaction for the libr
 {
   "verb": "donate", "targetId": "librarian",
   "choiceText": "Donate to the librarian",
-  "actionDescription": "Give the librarian an item for the collection.",
+  "gmActionMeaning": "Give the librarian an item for the collection.",
   "effect": {
     "type": "store", "item": ["scroll", "book"],
     "missing": "You have nothing suitable in hand.",
@@ -588,7 +588,7 @@ A `store` effect moves an item. By default the item goes inside the target. A `l
 {
   "verb":"throw-token", "choiceText":"throw the token over the railing",
   "targetId":"railing", "aliases":["throw token over railing"],
-  "actionDescription":"Throw the carried token over the railing.", "blockers":[],
+  "gmActionMeaning":"Throw the carried token over the railing.", "blockers":[],
   "effect":{
     "type":"store", "item":"token",
     "missing":"You need the token in hand.",
@@ -690,7 +690,7 @@ A single counted increment automatically supplies `parameters.count` as an integ
 ```json
 {
   "verb":"set-clock","targetId":"clock","choiceText":"set the clock to ten thirty",
-  "actionDescription":"Set the clock to ten thirty.",
+  "gmActionMeaning":"Set the clock to ten thirty.",
   "effects":[{"type":"set","property":"hourHand","value":10},{"type":"set","property":"minuteHand","value":30}],
   "onSuccess":"The hands settle at ten thirty."
 }
@@ -702,7 +702,7 @@ A single counted increment automatically supplies `parameters.count` as an integ
 
 ### Action parameters and puzzle answers
 
-An interaction may declare one to eight named `parameters`. Each declaration supplies a type and either `required:true` or a valid `default`. A required input can have private `missing` text for a clarification. A default cannot also have `required` or `missing`. Optional `inputGuidance` is public. Explain what the player means rather than exposing an answer. Parameter names use property-style spelling. The engine reserves `parameters` for action inputs. Use another name for an object ID.
+An interaction may declare one to eight named `parameters`. Each declaration supplies a type and either `required:true` or a valid `default`. A required input can have private `missing` text for a clarification. A default cannot also have `required` or `missing`. Optional `gmInputGuidance` is public. Explain what the player means rather than exposing an answer. Parameter names use property-style spelling. The engine reserves `parameters` for action inputs. Use another name for an object ID.
 
 | Type | Constraints and examples |
 | --- | --- |
@@ -725,13 +725,13 @@ A player can supply a code in their own words. The Game Master copies the code i
     "type",
     "answer"
   ],
-  "actionDescription": "Enter a numerical code on the keypad.",
+  "gmActionMeaning": "Enter a numerical code on the keypad.",
   "parameters": {
     "answer": {
       "type": "string",
       "source": "player",
       "required": true,
-      "inputGuidance": "Copy the code as entered, including leading zeros.",
+      "gmInputGuidance": "Copy the code as entered, including leading zeros.",
       "missing": "The keypad needs a single code."
     }
   },
@@ -762,7 +762,7 @@ A player can supply a code in their own words. The Game Master copies the code i
 }
 ```
 
-The tool call nests the value, for example `{"verb":"unlock","targetId":"keypad","parameters":{"answer":"0015"}}`. The engine checks target and reach, verifies that the literal answer came from the current player input, and then checks the blocker. A missing answer asks for clarification. An incorrect answer is a refusal. A malformed call needs correction. A question or bluff must not supply the code. The tool schema presents `inputGuidance` as a public description. Keep secret solutions in blockers, not input guidance or public enums. Only the appropriate refusal is revealed after an attempt.
+The tool call nests the value, for example `{"verb":"unlock","targetId":"keypad","parameters":{"answer":"0015"}}`. The engine checks target and reach, verifies that the literal answer came from the current player input, and then checks the blocker. A missing answer asks for clarification. An incorrect answer is a refusal. A malformed call needs correction. A question or bluff must not supply the code. The tool schema presents `gmInputGuidance` as a public description. Keep secret solutions in blockers, not input guidance or public enums. Only the appropriate refusal is revealed after an attempt.
 
 Use `parameters.name` only in that interaction's blockers or conditional `onSuccess`. Use direct equality for any type. For scalar values, `in` and `notIn` test membership in a list. For integers, use `gt`, `gte`, `lt` or `lte`. Use `ne` to test inequality, including ordered arrays. An ordered rhythm can use an array of public `short` and `long` choices with a private `ne` blocker. Inputs do not persist or cross between actions. The briefing lists each available action’s `parameterNames`. The standard tool schema describes the public inputs, including guidance under its `description` field. When two verbs use the same input name, give it the same type in both. The tool combines their ranges or choices, labels the instructions by verb and checks the selected verb’s limits. Availability checks use independent state blockers before the player supplies input. Test `15`, `0015`, a missing answer and a repeat, then try a wrong rhythm order and an extra beat. Check the actual calls, refusals and undo.
 
@@ -773,10 +773,10 @@ A declared integer or Boolean can be copied to a target property with `valueFrom
 ```json
 {
   "verb":"set-clock","targetId":"clock","choiceText":"set the clock",
-  "actionDescription":"Set the clock hands to the requested time.",
+  "gmActionMeaning":"Set the clock hands to the requested time.",
   "parameters":{
-    "hour":{"type":"integer","min":0,"max":23,"required":true,"inputGuidance":"Hour in 24-hour time."},
-    "minute":{"type":"integer","min":0,"max":59,"default":0,"inputGuidance":"Minute on the clock."}
+    "hour":{"type":"integer","min":0,"max":23,"required":true,"gmInputGuidance":"Hour in 24-hour time."},
+    "minute":{"type":"integer","min":0,"max":59,"default":0,"gmInputGuidance":"Minute on the clock."}
   },
   "effects":[{"type":"set","property":"hour","valueFrom":"parameters.hour"},{"type":"set","property":"minute","valueFrom":"parameters.minute"}],
   "onSuccess":"You set the clock."
@@ -789,7 +789,7 @@ A declared integer or Boolean can be copied to a target property with `valueFrom
 {"verb":"set-clock","targetId":"clock","parameterNames":["hour","minute"]}
 ```
 
-The backend puts the author’s `inputGuidance` in the tool schema’s standard `description` field. The model sees it alongside the type and limits when selecting a value. Here is the hour field in the OpenAI schema. The backend adds “Required.” because the author marked the hour as required. If several verbs share an input name, it labels their instructions by verb.
+The backend puts the author’s `gmInputGuidance` (up to 220 characters) in the tool schema’s standard `description` field. The model sees it alongside the type and limits when selecting a value. Here is the hour field in the OpenAI schema. The backend adds “Required.” because the author marked the hour as required. If several verbs share an input name, it labels their instructions by verb.
 
 ```json
 {"hour":{"type":"integer","minimum":0,"maximum":23,"description":"Hour in 24-hour time. Required."}}
@@ -846,7 +846,7 @@ The drum fills the lamp. The flask adds up to six units and records its use in t
 ```json
 {
   "verb":"fill","targetId":"reservoir","choiceText":"fill the lamp",
-  "actionDescription":"Fill the lamp from the reservoir.",
+  "gmActionMeaning":"Fill the lamp from the reservoir.",
   "blockers":[
     {"if":{"notReachable":"lamp"},"text":"The lamp is out of reach."},
     {"if":{"lamp.fuel":{"eq":"max"}},"text":"The lamp is already full."}
@@ -859,7 +859,7 @@ The drum fills the lamp. The flask adds up to six units and records its use in t
 ```json
 {
   "verb":"pour","targetId":"flask","choiceText":"pour oil into the lamp",
-  "actionDescription":"Pour the flask into the lamp.",
+  "gmActionMeaning":"Pour the flask into the lamp.",
   "blockers":[
     {"if":{"notReachable":"lamp"},"text":"The lamp is out of reach."},
     {"if":{"lamp.fuel":{"eq":"max"}},"text":"The lamp is already full."},
@@ -993,19 +993,19 @@ Try waiting for cover and crossing immediately. A resolved look or examination u
 
 ### Additional narration fields
 
-These optional fields default to no extra text. Use public scenery, evidence and `voice` for information needed in ordinary live conversation.
+These optional fields default to no extra text. Use public scenery, evidence and `gmVoice` for information needed in ordinary live conversation.
 
 | Field | Type | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `guidance` | Optional text up to 220 characters | The Game Master uses it when narrating a relevant result. | `"guidance":"Let the slow creak carry the moment."` |
+| `gmNarrationGuidance` | Optional text up to 220 characters | The Game Master uses it when narrating a relevant result. | `"gmNarrationGuidance":"Let the slow creak carry the moment."` |
 | Object `possibility` | List of details | A direct engine question about what an object can do can use the first matching text. Ordinary live conversation does not receive this field. | `"possibility":[{"text":"The stool is sturdy enough to sit on."}]` |
-| Top-level `banter.voice`, `banter.prefix` | Optional `banter` record with two required text fields | In a separate narration mode, the Game Master can use the voice for a spoken aside and the player sees the prefix when the aside is spoken. | `"banter":{"voice":"Dry and distant","prefix":"A distant voice calls back"}` |
+| Top-level `banter.gmVoice`, `banter.prefix` | Optional `banter` record with two required text fields | In a separate narration mode, the Game Master can use the voice for a spoken aside and the player sees the prefix when the aside is spoken. | `"banter":{"gmVoice":"Dry and distant","prefix":"A distant voice calls back"}` |
 
 ### Where does the Game Master see guidance?
 
-Use `voice` for the whole adventure. Use `inputGuidance` in a parameter definition to help the model choose a value **before** it calls a tool. Use `guidance` for a storytelling note **after** an action. The note is optional. Essential facts belong in the public result, and only rules can change the world.
+Use `gmVoice` for the whole adventure. Use `gmActionMeaning` to explain when an interaction fits. Use `gmInputGuidance` in a parameter definition to help the model choose a value **before** it calls a tool. Use `gmNarrationGuidance` for a storytelling note **after** an action. The note is optional. Essential facts belong in the public result, and only rules can change the world.
 
-| Put `guidance` on | When it reaches the narrator | Example |
+| Put `gmNarrationGuidance` on | When it reaches the narrator | Example |
 | --- | --- | --- |
 | Location | When the resulting scene is lit, including the parent of a position | Let the echo suggest distance. |
 | Object | When it is the relevant visible subject and the player stays in place | Make the bell sound cracked. |
@@ -1015,7 +1015,9 @@ Use `voice` for the whole adventure. Use `inputGuidance` in a parameter definiti
 | Location’s `onTurnStart` or `onTurnEnd` rule | When the rule changes a value at a stop that still awaits narration | Allow a breath of relief before the claw descends. |
 | A `discover` effect | In the discovery result when the text may be paraphrased | Let the valley fall quiet after the note. |
 
-Never put puzzle solutions or private conditions in a note. Ordinary object `discovery` entries and verbatim effects have no guidance field. An engine-only reply, the opening scene or a fallback uses the public text directly. If the model has already replied when an order ends, the engine appends the next turn’s public result without another model request.
+The engine passes these author fields into the Game Master’s existing briefing and tool format. For example, the action meaning appears as `meaning`, parameter input guidance appears in the schema as `description`, and a narration note can appear in results as `guidance`. Never put puzzle solutions or private conditions in a note. Ordinary object `discovery` entries and verbatim effects have no narration guidance field. An engine-only reply, the opening scene or a fallback uses the public text directly. If the model has already replied when an order ends, the engine appends the next turn’s public result without another model request.
+
+**Moving from format 20.** Set `formatVersion` to 21. Rename the adventure’s `voice` to `gmVoice`, including `banter.voice` to `banter.gmVoice`. Rename each interaction’s `actionDescription` to `gmActionMeaning`, each parameter’s `inputGuidance` to `gmInputGuidance`, and each adventure `guidance` field to `gmNarrationGuidance`. Use the new names everywhere in the adventure file. Existing model briefings and tool schemas keep their own wire field names. Recheck a numbered choice, an action, a parameter and a narrated result.
 
 ## Review a change by ID
 

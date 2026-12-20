@@ -5,7 +5,7 @@ import { timingPhases, validateAdventure, type Adventure } from '../format/adven
 import { declaration, matchesProperty } from '../format/properties.ts';
 
 function draft() {
-  const story = { ...structuredClone(starter), formatVersion: 20 } as Adventure;
+  const story = { ...structuredClone(starter), formatVersion: 21 } as Adventure;
   const garden = story.locations.find(location => location.id === 'garden')!;
   const dunes = story.locations.find(location => location.id === 'dunes')!;
   const gate = story.objects.find(object => object.id === 'gate')!;
@@ -47,7 +47,7 @@ test('locations declare gauges and use the same property paths as the player and
     { text: 'You adjust the valve.' },
   ];
   story.interactions.push({
-    verb: 'vent', targetId: gate.id, choiceText: 'Vent the pressure', actionDescription: 'Open the vent.',
+    verb: 'vent', targetId: gate.id, choiceText: 'Vent the pressure', gmActionMeaning: 'Open the vent.',
     effect: { type: 'decrement', property: 'garden.pressure' }, onSuccess: 'Air hisses.',
   });
   validateAdventure(story);
@@ -122,7 +122,7 @@ test('timing rule diagnostics enforce fixed effects, text, and phase-specific mo
       effect: { type: 'set', property: 'pressure', value: 2 }, text: 'The valve opens.', interrupt: false,
     }] });
     rejects(story, 'locations.garden.' + phase + '[0].interrupt');
-    garden[phase] = [{ effect: { type: 'set', property: 'pressure', value: 2 }, guidance: 'Read aloud.' }];
+    garden[phase] = [{ effect: { type: 'set', property: 'pressure', value: 2 }, gmNarrationGuidance: 'Read aloud.' }];
     rejects(story, 'locations.garden.' + phase + '[0].text');
     delete garden[phase];
   }
@@ -134,5 +134,5 @@ test('timing rule diagnostics enforce fixed effects, text, and phase-specific mo
   delete garden.onEnter;
   story.player!.onTurnEnd = [{ effect: { type: 'decrement', property: 'player.focus' } }];
   rejects(story, 'player.onTurnEnd[0].effect.property');
-  rejects(Object.assign(story, { formatVersion: 19 }), 'formatVersion');
+  rejects(Object.assign(story, { formatVersion: 20 }), 'formatVersion');
 });

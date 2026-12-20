@@ -43,9 +43,9 @@ test("a public placement remains visible independently of another item at the sa
   draft.objects.push({ id: "crepe", name: "Black crepe", aliases: ["cloth"], startingLocation: "yard",
     portable: true, examination: "A strip of mourning cloth." });
   draft.interactions.push(
-    { verb: "drape", targetId: "hive", choiceText: "drape cloth", actionDescription: "Hang cloth on the hive.",
+    { verb: "drape", targetId: "hive", choiceText: "drape cloth", gmActionMeaning: "Hang cloth on the hive.",
       effect: { type: "store", item: "crepe", missing: "No cloth.", rejected: "Wrong item." }, onSuccess: note },
-    { verb: "untie", targetId: "hive", choiceText: "untie cloth", actionDescription: "Remove the cloth.",
+    { verb: "untie", targetId: "hive", choiceText: "untie cloth", gmActionMeaning: "Remove the cloth.",
       effect: { type: "remove", item: "crepe" }, onSuccess: "The cloth comes free." },
   );
   draft.locations.find(l => l.id === "yard").details.push({ about: "hive", if: [{ stored: "drape" }], text: note });

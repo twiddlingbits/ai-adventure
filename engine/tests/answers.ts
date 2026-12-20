@@ -20,10 +20,10 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
     verb: 'answer',
     aliases: ['answer', 'enter code'],
     choiceText: 'answer the plaque',
-    actionDescription: 'Offer a single answer to the plaque on the gate.',
+    gmActionMeaning: 'Offer a single answer to the plaque on the gate.',
     parameters: {
       answer: { type: 'string', source: 'player', match: mode, required: true,
-        inputGuidance: 'Copy the answer exactly as the player gave it.', missing: unclear },
+        gmInputGuidance: 'Copy the answer exactly as the player gave it.', missing: unclear },
     },
     blockers: [...(old.blockers ?? []), { if: { 'parameters.answer': { notIn: accepted } }, text: wrong }],
     onSuccess: 'The plaque glows and the gate opens.',

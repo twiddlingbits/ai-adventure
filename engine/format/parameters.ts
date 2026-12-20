@@ -6,7 +6,7 @@ export type Parameters = Record<string, Parameter>;
 
 export interface Parameter {
   type: 'string' | 'integer' | 'boolean' | 'array';
-  inputGuidance?: string;
+  gmInputGuidance?: string;
   required?: true;
   missing?: string;
   default?: ParameterValue;
@@ -24,7 +24,7 @@ export function parametersFor(action: Interaction): Parameters | undefined {
   if (action.effect?.type !== 'increment' || action.effect.amount !== undefined) return action.parameters;
   return {
     ...action.parameters,
-    count: { type: 'integer', min: 1, default: 1, inputGuidance: 'Number of repetitions of this action.' },
+    count: { type: 'integer', min: 1, default: 1, gmInputGuidance: 'Number of repetitions of this action.' },
   };
 }
 

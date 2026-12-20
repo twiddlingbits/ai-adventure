@@ -106,7 +106,7 @@ test("reject obsolete timing, invalid reach, landing and movement declarations",
     [a => a.locations[0].parentObjects = "visibleOnly", /parentObjects/],
     [a => a.locations[1].dropsTo = "ledge", /dropsTo/],
     [a => a.locations[3].onTurnStepEnd[0].effect.to = "path", /top-level/],
-    [a => a.locations[3].onTurnStepEnd[0].guidance = 1, /guidance/],
+    [a => a.locations[3].onTurnStepEnd[0].gmNarrationGuidance = 1, /gmNarrationGuidance/],
     [a => a.locations[3].onTurnStepEnd[0].effect.type = "move", /increment or decrement/],
   ]) {
     const a = structuredClone(dragon);

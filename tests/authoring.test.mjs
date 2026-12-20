@@ -126,7 +126,7 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   assert.deepEqual(proposal, { name: "attempt_action", arguments: { verb: open.verb, targetId: gate.id } });
   assert.equal(before.briefing.storyActions[0].targetId, gate.id);
   assert.ok(!Object.hasOwn(before.briefing.storyActions[0], "target"));
-  assert.equal(before.briefing.storyActions[0].meaning, open.actionDescription);
+  assert.equal(before.briefing.storyActions[0].meaning, open.gmActionMeaning);
   assert.deepEqual(after.observations, [open.onSuccess]);
   assert.deepEqual(after.briefing.exits, [south.label]);
   for (const [key, value] of Object.entries(world)) assert.deepEqual(example[key], value);
@@ -232,7 +232,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
         assert.deepEqual(entry, move.briefing.storyActions.find(a => a.verb === "insert"));
         const payment = story.interactions.find(a => a.verb === "insert");
         assert.equal(entry.label, payment.choiceText);
-        assert.equal(entry.meaning, payment.actionDescription);
+        assert.equal(entry.meaning, payment.gmActionMeaning);
         assert.deepEqual(call.arguments, { verb: entry.verb, targetId: entry.targetId, [entry.argument]: "token" });
       }
       const returned = calls[1].at(-1);

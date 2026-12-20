@@ -42,7 +42,7 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
       const state = value ? 'open' : 'closed';
       actions.push({
         verb: uniqueVerb(verb), targetId: target, aliases: [verb], choiceText: `${verb} the ${name.toLowerCase()}`,
-        actionDescription: value ? 'Lift the lid.' : 'Close the lid.',
+        gmActionMeaning: value ? 'Lift the lid.' : 'Close the lid.',
         blockers: [{ if: { [`${target}.open`]: value }, text: `The lid is already ${state}.` }],
         effect: { type: 'set', property: 'open', value },
         onSuccess: value ? 'The lid swings open.' : 'The lid closes.',
@@ -51,7 +51,7 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
     if (acceptsDeposits(a, object)) actions.push({
       verb: uniqueVerb('put'), targetId: target, aliases: ['put', 'add'], automaticPut: true,
       choiceText: `put an item in the ${name.toLowerCase()}`,
-      actionDescription: 'Put one carried item inside. Supply both targetId and item.',
+      gmActionMeaning: 'Put one carried item inside. Supply both targetId and item.',
     });
   }
   return actions;

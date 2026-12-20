@@ -1,12 +1,12 @@
 {
-  "formatVersion": 20,
+  "formatVersion": 21,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
   "mode": "Classic",
   "premise": "A missing jewel was last seen in the customs shed. Bring it back to the quay.",
   "gameMasterName": "Kit",
-  "voice": "Warm, brisk and observant. Enjoy the absurd side of customs paperwork, but let a good joke stand alone. Keep ordinary actions simple.",
+  "gmVoice": "Warm, brisk and observant. Enjoy the absurd side of customs paperwork, but let a good joke stand alone. Keep ordinary actions simple.",
   "startingLocation": "shed",
   "objectives": [
     {

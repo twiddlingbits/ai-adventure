@@ -399,7 +399,7 @@ test('renaming items, actions and properties and changing the clue and threshold
   const strikes = fixture.objects.find(({ id }) => id === 'bell')!.properties!.strikeCount;
   assert.ok(typeof strikes === 'object' && strikes !== null);
   strikes.threshold = 3;
-  fixture.voice = 'Dreamy and lyrical.';
+  fixture.gmVoice = 'Dreamy and lyrical.';
   const ready = await progress([fixtureTurn('take disc', op("take", "disc")), 'east'], fixture);
   assert.deepEqual(scene(fixture, ready).inventory, ['Pewter disc']);
   const one = await progress([fixtureTurn('pay with the disc', op("insert", "box", {"item":"disc"})), fixtureTurn('strike once', op("strike", "bell", { parameters: { count: 1 } }))], fixture, ready);
@@ -498,7 +498,7 @@ test('invalid definitions explain which field needs correction before play', () 
     [(a) => Object.assign(a.interactions[1].effect!, { after: '' }), /ring.effect.after/],
     [(a) => Object.assign(a.interactions[1].effect!, { event: '' }), /ring.effect.event/],
     [(a) => Object.assign(a.objects[0], { seat: true }), /bench.seat/],
-    [(a) => Object.assign(a.locations[1], { guidance: 'x'.repeat(221) }), /platform.guidance/],
+    [(a) => Object.assign(a.locations[1], { gmNarrationGuidance: 'x'.repeat(221) }), /platform.gmNarrationGuidance/],
     [(a) => Object.assign(a.objects[1], { examination: 'x'.repeat(501) }), /notice.examination/],
     [
       (a) => {

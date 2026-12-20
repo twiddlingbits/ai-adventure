@@ -21,7 +21,7 @@ function story(air = 6) {
   a.endings[0].if[0].at = "cabin";
   Object.assign(a.locations[1], {
     properties:{air:{initial:air,max:10,label:"oxygen"},leaking:true,empty:false},
-    onTurnStepEnd:[{...tick("air"),if:{"cabin.leaking":true},text:"Air hisses.",guidance:"A quiet hiss."}],
+    onTurnStepEnd:[{...tick("air"),if:{"cabin.leaking":true},text:"Air hisses.",gmNarrationGuidance:"A quiet hiss."}],
     onPropertyChange:[{if:{"cabin.air":{becomes:0}},effect:set("empty",true),text:"Empty tank!",interrupt:true}],
     onTurnStart:[{if:[{at:"cabin"},{"cabin.air":0}],effect:set("player.breathless",true),text:"You gasp."}]
   });
@@ -29,7 +29,7 @@ function story(air = 6) {
     properties:{fish:{initial:0,max:3,label:"trout"}},
     onTurnEnd:[{effect:{type:"increment",property:"fish",amount:1},text:"A fish returns."}]});
   a.interactions.push({verb:"seal",aliases:["seal"],targetId:"gate",choiceText:"seal the leak",
-    actionDescription:"Seal the cabin remotely.",effect:set("cabin.leaking",false),onSuccess:"You close the valve."});
+    gmActionMeaning:"Seal the cabin remotely.",effect:set("cabin.leaking",false),onSuccess:"You close the valve."});
   return a;
 }
 

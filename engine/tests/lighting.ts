@@ -3,13 +3,13 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 20,
+  formatVersion: 21,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
   mode: 'Classic',
   premise: 'You have entered a windowless room.',
-  voice: 'Be direct.',
+  gmVoice: 'Be direct.',
   startingLocation: 'workshop',
   locations: [
     {
@@ -53,7 +53,7 @@ function action(
   onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { verb, targetId, choiceText: label, aliases: [label], actionDescription: label, blockers, effect, onSuccess };
+  return { verb, targetId, choiceText: label, aliases: [label], gmActionMeaning: label, blockers, effect, onSuccess };
 }
 
 const inserted = { item: 'battery', inside: 'flashlight' };

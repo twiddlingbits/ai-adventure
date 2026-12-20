@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the seven recorded moves offline against format 20. Every resolved action still counts as one step. The historical replies are unchanged and have not been re-recorded. We updated the recording’s field names and available choices to match this version, including `verb` and `targetId`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
+We replayed the seven recorded moves offline against format 21. Every resolved action still counts as one step. The historical replies are unchanged and have not been re-recorded. We updated the recording’s field names and available choices to match this version, including `verb` and `targetId`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
 
 ## How to read the walkthrough
 
@@ -325,7 +325,7 @@ The box declares `"properties":{"paid":false}`. It accepts one particular object
     {
       "verb": "insert",
       "choiceText": "pay",
-      "actionDescription": "Offer an item to the slot. Plain payment uses the usual fare.",
+      "gmActionMeaning": "Offer an item to the slot. Plain payment uses the usual fare.",
       "targetId": "box",
       "effects": [
         {"type": "consume", "item": "token"},
@@ -341,7 +341,7 @@ The box declares `"properties":{"paid":false}`. It accepts one particular object
 
 **Briefing**
 
-The token is still in the player’s bag. The box is within reach. Compare your `choiceText` and `actionDescription` above with `label` and `meaning` in the briefing below.
+The token is still in the player’s bag. The box is within reach. Compare your `choiceText` and `gmActionMeaning` above with `label` and `meaning` in the briefing below.
 
 ```json
 {

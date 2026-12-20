@@ -9,7 +9,7 @@ interface Named {
   aliases: string[];
 }
 export interface Route extends Named {
-  guidance?: string;
+  gmNarrationGuidance?: string;
   blockers?: Blocker[];
   visibleIf?: Conditions;
   to: string;
@@ -82,7 +82,7 @@ interface LocationTimingRule {
   if?: Conditions;
   effect: RuleEffect;
   text?: string;
-  guidance?: string;
+  gmNarrationGuidance?: string;
 }
 
 export interface Location extends PropertyDeclarations {
@@ -93,7 +93,7 @@ export interface Location extends PropertyDeclarations {
   dropsTo?: string;
   description: string;
   dark?: string;
-  guidance?: string;
+  gmNarrationGuidance?: string;
   details?: LocationDetail[];
   exitDescription?: string;
   afterWin?: string;
@@ -148,7 +148,7 @@ export interface AdventureObject extends Named, PropertyOwner {
   givesLightIf?: Conditions;
   inventoryDescription?: Detail[];
   take?: { blockers: Blocker[] };
-  guidance?: string;
+  gmNarrationGuidance?: string;
   descriptions?: Detail[];
   examination: string;
   possibility?: Detail[];
@@ -211,8 +211,8 @@ export interface Interaction {
   aliases?: string[];
   choiceText: string;
   targetId: string;
-  actionDescription: string;
-  guidance?: string;
+  gmActionMeaning: string;
+  gmNarrationGuidance?: string;
   parameters?: Parameters;
   blockers?: InteractionBlocker[];
   effects?: Change[];
@@ -224,8 +224,8 @@ export interface Interaction {
     | Adjustment
     | Movement
     | (Assignment & { firstUse?: { text: string; interrupt?: boolean } })
-    | { type: 'discover'; text: string; verbatim?: false; guidance?: string }
-    | { type: 'discover'; text: string; verbatim: true; guidance?: never }
+    | { type: 'discover'; text: string; verbatim?: false; gmNarrationGuidance?: string }
+    | { type: 'discover'; text: string; verbatim: true; gmNarrationGuidance?: never }
     | { type: 'remove'; item: string };
 }
 
@@ -256,16 +256,16 @@ export type Objective = { id: string; text: string } & (
 );
 
 export interface Adventure {
-  formatVersion: 20;
+  formatVersion: 21;
   id: string;
   contentVersion: number;
   title: string;
   theme?: 'lantern' | 'railway';
   duration?: string;
   premise: string;
-  voice: string;
+  gmVoice: string;
   gameMasterName?: string;
-  banter?: { voice: string; prefix: string };
+  banter?: { gmVoice: string; prefix: string };
   mode: 'Classic';
   startingLocation: string;
   player?: Player;
@@ -309,8 +309,8 @@ function text(value: unknown, path: string, limit = 500) {
   check(value.length <= limit, path, `expected at most ${limit} characters`);
 }
 
-function guidance(entry: { guidance?: string }, path: string) {
-  if (entry.guidance !== undefined) text(entry.guidance, path + '.guidance', 220);
+function validateNarrationGuidance(entry: { gmNarrationGuidance?: string }, path: string) {
+  if (entry.gmNarrationGuidance !== undefined) text(entry.gmNarrationGuidance, path + '.gmNarrationGuidance', 220);
 }
 
 function discoveryText(entry: DiscoveryText, path: string) {
@@ -387,7 +387,7 @@ function checkChoices(value: string[], path: string) {
 
 function checkParameter(p: Parameter, path: string) {
   record(p, path);
-  const common = 'type inputGuidance required default missing';
+  const common = 'type gmInputGuidance required default missing';
   switch (p.type) {
     case 'integer':
       fields(p, path, common + ' min max');
@@ -422,7 +422,7 @@ function checkParameter(p: Parameter, path: string) {
     default:
       check(false, path + '.type', 'expected string, integer, boolean or array');
   }
-  if (p.inputGuidance !== undefined) text(p.inputGuidance, path + '.inputGuidance', 220);
+  if (p.gmInputGuidance !== undefined) text(p.gmInputGuidance, path + '.gmInputGuidance', 220);
   if (p.required !== undefined) {
     check(p.required === true, path + '.required', 'use true or omit required and supply a default');
     check(p.default === undefined, path + '.default', 'cannot give a required parameter a default');
@@ -486,11 +486,11 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 20, 'formatVersion', 'expected format 20 with timed property events');
+  check(a.formatVersion === 21, 'formatVersion', 'expected format 21 with named Game Master fields');
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise voice gameMasterName banter mode startingLocation player locations objects interactions endings objectives hints encounter',
+    'formatVersion id contentVersion title theme duration premise gmVoice gameMasterName banter mode startingLocation player locations objects interactions endings objectives hints encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -499,7 +499,7 @@ export function validateAdventure(a: Adventure): void {
   );
   id(a.id, 'id');
   check(a.mode === 'Classic', 'mode', 'expected Classic');
-  for (const key of ['title', 'voice', 'premise'] as const) text(a[key], key);
+  for (const key of ['title', 'gmVoice', 'premise'] as const) text(a[key], key);
   if (a.theme !== undefined)
     check(a.theme === 'lantern' || a.theme === 'railway', 'theme', 'expected lantern or railway');
   if (a.duration !== undefined) text(a.duration, 'duration', 40);
@@ -509,8 +509,8 @@ export function validateAdventure(a: Adventure): void {
       'gameMasterName', 'use a single line without surrounding whitespace');
   }
   if (a.banter !== undefined) {
-    fields(a.banter, 'banter', 'voice prefix');
-    for (const key of ['voice', 'prefix'] as const) text(a.banter[key], 'banter.' + key);
+    fields(a.banter, 'banter', 'gmVoice prefix');
+    for (const key of ['gmVoice', 'prefix'] as const) text(a.banter[key], 'banter.' + key);
   }
   const locations = index(a.locations, 'locations', 'id');
   const objects = index(a.objects, 'objects', 'id');
@@ -635,7 +635,7 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery guidance',
+      'id name aliases startingLocation inside container portable properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery gmNarrationGuidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -908,12 +908,12 @@ export function validateAdventure(a: Adventure): void {
 
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
-    fields(location, path, 'id name parentLocation parentObjects dropsTo description dark details exitDescription afterWin properties onPropertyChange onEnter onTurnStart onTurnStepEnd onTurnEnd routes guidance');
+    fields(location, path, 'id name parentLocation parentObjects dropsTo description dark details exitDescription afterWin properties onPropertyChange onEnter onTurnStart onTurnStepEnd onTurnEnd routes gmNarrationGuidance');
     if (location.parentObjects !== undefined)
       check(location.parentLocation && location.parentObjects === 'visibleOnly', path + '.parentObjects', 'expected visibleOnly on a sublocation');
     if (location.dropsTo !== undefined)
       check(location.parentLocation && location.dropsTo === location.parentLocation, path + '.dropsTo', 'expected the parent location ID');
-    guidance(location, path);
+    validateNarrationGuidance(location, path);
     if (location.dark !== undefined) text(location.dark, path + '.dark');
     text(location.name, path + '.name');
     text(location.description, path + '.description');
@@ -928,8 +928,8 @@ export function validateAdventure(a: Adventure): void {
       check(rules.length > 0, field, 'expected at least one rule');
       rules.forEach((rule, i) => {
         const here = field + '[' + i + ']';
-        fields(rule, here, phase === 'onTurnStepEnd' ? 'if effect text guidance interrupt' : 'if effect text guidance');
-        guidance(rule, here);
+        fields(rule, here, phase === 'onTurnStepEnd' ? 'if effect text gmNarrationGuidance interrupt' : 'if effect text gmNarrationGuidance');
+        validateNarrationGuidance(rule, here);
         if (rule.if !== undefined)
           check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
         record(rule.effect, here + '.effect');
@@ -942,7 +942,7 @@ export function validateAdventure(a: Adventure): void {
           registerWriter(phase, propertyPath(location.id, rule.effect.property), path, here + '.effect.property', true);
         }
         if (rule.effect.type === 'movePlayer' || rule.text !== undefined ||
-            rule.interrupt !== undefined || rule.guidance !== undefined)
+            rule.interrupt !== undefined || rule.gmNarrationGuidance !== undefined)
           validateWarning({ text: rule.text!, interrupt: rule.interrupt }, here);
       });
     }
@@ -966,8 +966,8 @@ export function validateAdventure(a: Adventure): void {
     for (const exit of index(location.routes, path + '.routes', 'id').values()) {
       const here = path + '.routes.' + exit.id;
       check(!('if' in exit), here + '.if', 'use visibleIf for route visibility or blockers for a blocked route');
-      fields(exit, here, 'id to label aliases visibleIf blockers guidance');
-      guidance(exit, here);
+      fields(exit, here, 'id to label aliases visibleIf blockers gmNarrationGuidance');
+      validateNarrationGuidance(exit, here);
       if (exit.blockers !== undefined) blockers(exit.blockers, here + '.blockers');
       if (exit.visibleIf !== undefined) conditions(exit.visibleIf, here + '.visibleIf');
       check(locations.has(exit.to), here + '.to', 'unknown destination' + reference(exit.to));
@@ -1065,7 +1065,7 @@ export function validateAdventure(a: Adventure): void {
   }
   for (const obj of objects.values()) {
     const path = 'objects.' + obj.id;
-    guidance(obj, path);
+    validateNarrationGuidance(obj, path);
     checkOwnerTiming(obj, obj.id, path);
     checkPropertyChanges(obj, obj.id, path);
     if (obj.givesLightIf !== undefined) conditions(obj.givesLightIf, path + '.givesLightIf', { light: true });
@@ -1291,7 +1291,7 @@ export function validateAdventure(a: Adventure): void {
   const parameterTypes = new Map<string, Parameter['type']>();
   for (const action of actions.values()) {
     const path = 'interactions.' + action.verb;
-    const common = 'verb choiceText targetId actionDescription aliases blockers guidance onSuccess parameters';
+    const common = 'verb choiceText targetId gmActionMeaning aliases blockers gmNarrationGuidance onSuccess parameters';
     fields(action, path, common + (action.effects !== undefined ? ' effects missing rejected' : ' effect'));
     const effect = action.effect;
     const here = path + '.effect';
@@ -1306,10 +1306,10 @@ export function validateAdventure(a: Adventure): void {
     check(action.targetId !== undefined, path + '.targetId', 'required object ID');
     id(action.targetId, path + '.targetId');
     const target = objectAt(action.targetId, path + '.targetId');
-    guidance(action, path);
+    validateNarrationGuidance(action, path);
     check(!standard.some((verb) => verb === action.verb), path, 'reserved verb');
     if (action.aliases !== undefined) aliases({ id: action.verb, aliases: action.aliases }, path);
-    for (const key of ['choiceText', 'actionDescription'] as const) text(action[key], path + '.' + key);
+    for (const key of ['choiceText', 'gmActionMeaning'] as const) text(action[key], path + '.' + key);
     checkParameters(action, path + '.parameters', parameterTypes);
     if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action);
     if (action.effects !== undefined) checkGroup(action, target, path);
@@ -1372,11 +1372,11 @@ export function validateAdventure(a: Adventure): void {
         break;
       }
       case 'discover':
-        fields(effect, here, 'type text verbatim guidance');
+        fields(effect, here, 'type text verbatim gmNarrationGuidance');
         discoveryText(effect, here);
         if (effect.verbatim)
-          check(effect.guidance === undefined, here + '.guidance', 'only paraphrasable text can have guidance');
-        else guidance(effect, here);
+          check(effect.gmNarrationGuidance === undefined, here + '.gmNarrationGuidance', 'only paraphrasable text can have gmNarrationGuidance');
+        else validateNarrationGuidance(effect, here);
         break;
       case 'remove':
         fields(effect, here, 'type item');

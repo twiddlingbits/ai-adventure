@@ -13,13 +13,13 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 20,
+  formatVersion: 21,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
   title: 'The Midnight Shift',
   premise: 'The clerk denies entering the archive after midnight. Test her alibi.',
-  voice: 'Brief and procedural.',
+  gmVoice: 'Brief and procedural.',
   startingLocation: 'lobby',
   objectives: [{ id: 'alibi', text: 'Check the clerk’s alibi', won: 'Charge filed' }],
   endings: [{ outcome: 'win', after: 'accuse', text: 'You file the charge with both pieces of evidence.' }],
@@ -65,7 +65,7 @@ const archive: Adventure = {
     {
       verb: 'give',
       choiceText: 'give badge',
-      actionDescription: 'Hand over a pass.',
+      gmActionMeaning: 'Hand over a pass.',
       aliases: ['give'],
       targetId: 'reader',
       blockers: [],
@@ -81,7 +81,7 @@ const archive: Adventure = {
     {
       verb: 'listen',
       choiceText: 'listen',
-      actionDescription: 'Play the recording.',
+      gmActionMeaning: 'Play the recording.',
       aliases: ['listen'],
       targetId: 'recorder',
       blockers: [],
@@ -90,7 +90,7 @@ const archive: Adventure = {
     {
       verb: 'accuse',
       choiceText: 'accuse the clerk',
-      actionDescription: 'File a charge.',
+      gmActionMeaning: 'File a charge.',
       aliases: ['accuse'],
       targetId: 'desk',
       blockers: [

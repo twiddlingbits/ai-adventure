@@ -36,9 +36,9 @@ function guardedChest(multiple = false) {
     delete story.endings;
   }
   story.interactions = [{
-    verb: "admit", targetId: "chest", choiceText: "use a ticket", actionDescription: "Offer a ticket and password.",
+    verb: "admit", targetId: "chest", choiceText: "use a ticket", gmActionMeaning: "Offer a ticket and password.",
     parameters: {
-      password: { type: "string", source: "player", required: true, inputGuidance: "Copy their password.", missing: "Say the password." },
+      password: { type: "string", source: "player", required: true, gmInputGuidance: "Copy their password.", missing: "Say the password." },
       unlock: { type: "boolean", default: true },
     },
     blockers: [{ if: [{ "chest.open": false }, { "parameters.password": { notIn: ["marigold"] } }], text: "The slot snaps shut." }],
@@ -229,7 +229,7 @@ for (const provider of ["openai", "gemini"]) {
     second.verb = "set-alarm";
     second.choiceText = "set the alarm";
     second.parameters.hour.max = 12;
-    second.parameters.hour.inputGuidance = "Alarm hour in the morning.";
+    second.parameters.hour.gmInputGuidance = "Alarm hour in the morning.";
     a.interactions.push(second);
     const report = {};
     const turn = await play(a, initialState(a), "Set the alarm for ten", recordedMaster([
