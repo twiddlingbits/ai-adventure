@@ -439,7 +439,7 @@ A paid ring advances the `calls` counter. Before payment the `failureEvent` desc
       "id": "ring",
       "requires": [
         {
-          "if": [{"stored": "insert"}],
+          "if": {"stored": "insert"},
           "failureEvent": "The bell gives a dry click.",
           "otherwise": "Beside it, the round brass slot is empty."
         }
@@ -640,7 +640,7 @@ Boarding checks that the tram has arrived. Once the `calls` counter is complete,
       "target": "tram",
       "requires": [
         {
-          "if": [{"complete": "calls"}],
+          "if": {"complete": "calls"},
           "otherwise": "The tram is still across the ravine."
         }
       ],

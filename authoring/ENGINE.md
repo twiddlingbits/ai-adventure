@@ -180,7 +180,7 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
   "aliases": ["open", "slide", "unbolt"],
   "actionDescription": "Open the garden gate by sliding the bolt.",
   "requires": [
-    {"if": [{"gate.open":false}], "otherwise": "The gate is already open."}
+    {"if": {"gate.open":false}, "otherwise": "The gate is already open."}
   ],
   "effect": {"type": "set", "property": "open", "value": true, "success": "The bolt slides back. The gate swings open to the south."}
 }
@@ -195,7 +195,7 @@ This route belongs in the dunes location's `routes` list. It reads the property 
 ```json
 {
   "id": "south", "to": "garden", "label": "South to the garden",
-  "aliases": ["south", "s", "garden"], "visibleIf": [{"gate.open":true}]
+  "aliases": ["south", "s", "garden"], "visibleIf": {"gate.open":true}
 }
 ```
 
@@ -204,7 +204,7 @@ Give the garden its own route north. Travel is one-way unless you write the retu
 ```json
 {
   "finish": {
-    "if": [{"carrying": "kite"}],
+    "if": {"carrying": "kite"},
     "ending": "You bring the kite into the garden. A small hand reaches for the string."
   }
 }
