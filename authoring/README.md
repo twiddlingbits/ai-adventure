@@ -24,6 +24,8 @@ In a **Classic** adventure, you decide which actions can change the world. Playe
 
 An assistant working in this project can read the files in `authoring/` directly. Otherwise, attach the guide and [The Kite Line starter file](templates/starter.json) to your conversation. Here’s a first request you can adapt.
 
+For the local checks below, use an assistant that can read files and run commands in this project. It can create a draft, run a case and show you the result. The case runner works without a model connection. A separate live playtest is needed to judge the deployed Game Master's understanding and narration.
+
 > Help me write a short Classic adventure. A child has lost a red kite on the dunes. I want the player to get it back to the garden before the wind picks up. Keep it warm and brisk. The puzzle is noticing how to open the garden gate. Let the player forget the kite and come back for it.
 >
 > Ask about any choices that change how it plays. Show me the map, the winning path and one recoverable mistake. Tell me which ideas the current format supports. Wait for my approval before you write the file.
@@ -44,6 +46,8 @@ Ask the assistant to describe an actual playthrough. Read it as a player would. 
 
 If climbing the fence should also work, ask the assistant to add that route and show you how the player would discover it.
 
+For a second example, [The Night Ferry](FORMAT.md#hide-an-exit-or-block-a-crossing) shows a visible blocked crossing, two accepted fares and a shortcut that appears after a discovery.
+
 ## Give the storyteller a voice
 
 Tell your assistant how the Game Master should sound on an ordinary move and when the player does something unexpected. You can also give the storyteller a name. Here’s how you might describe the voice for a different adventure, *The Customs Shed*.
@@ -62,7 +66,7 @@ A usable handoff includes the file, a short list of test results and any unresol
 
 Ask your assistant to create a separate case file with the player’s words, the tool calls and replies it wants to try, and the outcome each turn should produce. It can replay the same case whenever you change a rule. The runner needs Node 24 and local access to this project. These checks use no account, hosting or live model.
 
-Start with [a winning case](templates/win.case.json). The first turn says “take kite” and supplies the pickup call. The engine checks that the kite is within reach and can be carried. Try changing the target to the gate while keeping the expected success. The runner should flag the mismatch.
+Start with [a winning case](templates/win.case.json). The first turn says “take kite” and supplies the pickup call. The engine checks that the kite is within reach and can be carried.
 
 ```sh
 node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring/templates/win.case.json
@@ -72,6 +76,16 @@ node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring
 
 The first case wins. The second reaches the garden without the kite. The third returns for it and wins. Each command starts fresh. Run just the adventure path to check that the file loads.
 
+### Read a failed check
+
+Ask your assistant to copy the winning case to `bad.case.json` and change the first call's target from `kite` to `kiet`. Leave the expectation and player words unchanged. Run the copy with `--case bad.case.json`. The local runner reports the following.
+
+```text
+Walkthrough step 1 failed. The Game Master returned an invalid interpretation. Request 1. Offered targets: kite, gate. not_offered
+```
+
+The first mismatch is the unoffered target. Compare it with the offered IDs, correct the call to `"target":"kite"` and run the copied case again. It reaches the garden with the kite and wins. An offered ID identifies a possible target, but the engine still checks whether the action is legal. This fixes the recorded call. It does not show whether a live Game Master understood the words “take kite.”
+
 **What does “wording not checked” mean?** The test supplies the decision. A script can pair “take gate” with a call to take the kite and still pass. Use the live Game Master separately to find out whether it understands the player’s words. Ask a new player whether the puzzle feels fair.
 
 Add `--trace` to inspect each request, the recorded replies and the result. A trace can reveal answers. Add `--check-live` for a local estimate of whether the opening briefing fits. A long sequence may still exceed the request limit later in the turn.
@@ -80,14 +94,22 @@ A turn can also be a control. Use `{"control":"undo"}` to rewind one decision, `
 
 ### Let your assistant try the Game Master's role
 
-Start a separate case with `{"version":1,"turns":[{"text":"Open the gate and go south."}]}`. An assistant with local tools can run the following steps. The runner stays offline, although the assistant's own service may charge for its work.
+Ask your assistant to create a new local file named `case.json` with the following contents. This is a fresh case with no recorded calls.
+
+```json
+{"version":1,"turns":[{"text":"Open the gate and go south."}]}
+```
+
+The assistant can now act as the Game Master one request at a time. The runner stays offline and never calls a paid provider to fill a gap. The assistant's own service may use a network and may charge for its work.
 
 1. Run `node scripts/try-adventure.mjs authoring/templates/starter.json --case case.json --next`. Give the acting Game Master only the returned `request`. Keep the answer key and assertions separate.
-2. Save the returned key and one model reply in `reply.json`. For example, use `{"key":"…","reply":{"call":{"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}}}`. Replace the ellipsis with the actual key.
-3. Replace `--next` with `--append reply.json --out next-case.json`. The runner writes a new case without displaying the answer key. Choose a fresh output path for each step. Repeat with that file. The new request shows whether the move south is possible.
-4. Finish with a text reply such as `{"text":"You slide the bolt and step into the garden."}` only if both actions succeeded. A numbered choice may instead ask for `{"narration":{"outcome":"succeeded","line":"…"}}`. When the runner reports completion, replay without `--next` to read the player transcript.
+2. Save the returned `key` and one model reply in `reply.json`. For example, use `{"key":"…","reply":{"call":{"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}}}`. Replace the ellipsis with the actual key.
+3. Run `node scripts/try-adventure.mjs authoring/templates/starter.json --case case.json --append reply.json --out next-case.json`. The runner writes a new case without displaying the answer key. Run `--next` on that new case, save the new key with the next reply, and append again to a fresh output path. The updated request shows whether the move south is possible.
+4. After both actions succeed, append a final reply such as `{"text":"You slide the bolt and step into the garden."}` inside the same key-and-reply wrapper. A numbered choice may instead ask for `{"narration":{"outcome":"succeeded","line":"…"}}`. When the runner reports completion, replay the completed case without `--next` to read the player transcript.
 
-Advance `revision` by one when manually editing or rewinding a case. The append command advances it automatically. A fresh assistant that has never seen your draft makes a better test of the briefing. Repeat the same words with the intended live model before judging the dialogue.
+Each append replays from the start and writes a new file. It does not keep a running session. If a reply is missing, the case is incomplete, even if earlier actions succeeded. If a key is stale, run `--next` again. Advance `revision` by one when manually editing or rewinding a case. The append command advances it automatically.
+
+A fresh assistant that has never seen your draft makes a better test of the briefing. Record which assistant acted and what it could see. Its success does not prove that the live Game Master will make the same choices. Repeat the same words with the intended live model before judging the dialogue.
 
 ## Decide what to revise
 
