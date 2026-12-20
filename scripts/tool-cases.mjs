@@ -307,6 +307,14 @@ async function classicChatCases() {
       "Continue as the same speaker and respond to the question about boarding using the public fare and gangway. Keep the chart and service steps private. No permission, alternate route or new requirement."),
     chat("ask-bun", carrying, "Ferryman, would a bun count as the fare?",
       "Have the ferryman answer the question about the bun or confirm the snack policy. The bun remains held and the chain stays in place. No payment or permission yet."),
+    chat("again", { ...carrying, history: [...carrying.history, {
+      input: "Would you fancy this roll, Captain?", reply: "“An excellent snack,” says the ferryman.",
+    }] }, "I ask him again if he'd like it.",
+      "Answer as the ferryman about the bun without echoing the last exchange. No transfer, opening the way or invented agreement."),
+    chat("bench", landing, "Does the ferryman want the pear on the bench?",
+      "Let him respond. The pear stays on the bench, with no automatic pickup or payment."),
+    chat("paid", { adventure: ferry, ...paidFerry }, "I ask him if he got my bun.",
+      "He can acknowledge the fare already received. No second charge, new bargain or return of the bun."),
     {
       ...carrying, id: "classic-chat-give-bun", text: "Ferryman, I give you this bun as the fare.", repeat: 2,
       expectedActions: ["pay"],

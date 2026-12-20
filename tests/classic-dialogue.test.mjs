@@ -26,6 +26,7 @@ async function run(sample, ...replies) {
 test("Classic speech cases keep state intact and use the current speaker and public scene", async () => {
   for (const [id, speaker] of [
     ["greeting", "ferryman"], ["followup", "ferryman"], ["ask-bun", "ferryman"],
+    ["again", "ferryman"], ["bench", "ferryman"], ["paid", "ferryman"],
     ["absent", undefined], ["troll", "troll"],
   ]) {
     const sample = samples.get(id);
