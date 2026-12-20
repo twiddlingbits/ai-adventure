@@ -32,5 +32,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [026 · Action parameters](026-action-parameters.md) | Accepted. Format 14 separates checked inputs from effects. |
 | [027 · Objectives](027-objectives.md) | Accepted. Format 15 combines main and optional goals. |
 | [028 · Player and position](028-player-and-position.md) | Accepted. Format 16 shares property rules and location scope. |
+| [029 · Movement and consequences](029-movement-and-consequences.md) | Format 17 extends effects, blockers and conditions. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

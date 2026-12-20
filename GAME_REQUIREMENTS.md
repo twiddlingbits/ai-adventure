@@ -92,7 +92,7 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. [3E.9](#3e9-integer-properties-and-comparisons) moves counts onto their objects in format 11. The format 12 follow-up aligns interaction names with the tools. [3E.10](#3e10-automatic-property-changes) replaces device supplies with rules over integer properties. [3E.11](#3e11-action-parameters) introduces typed inputs for individual actions. [3E.12](#3e12-objectives) unifies main and optional goals. [3E.13](#3e13-player-properties-and-sublocations) gives players properties and positions within locations. The project owner decides when the Classic architecture and playtests are ready for Adaptive. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) introduced named properties. [Format 6](docs/decisions/017-condition-syntax.md) makes each condition explicit. [3E.5](#3e5-define-endings-together) moves victory and defeat into format 7. [3E.6](#3e6-write-the-obstacle-directly) unifies refusals in format 8. [3E.7](#3e7-containers-and-atomic-effects) adds reusable container actions and atomic changes in format 9. [3E.8](#3e8-conditional-action-results) separates action effects from their observations in format 10. [3E.9](#3e9-integer-properties-and-comparisons) moves counts onto their objects in format 11. The format 12 follow-up aligns interaction names with the tools. [3E.10](#3e10-automatic-property-changes) replaces device supplies with rules over integer properties. [3E.11](#3e11-action-parameters) introduces typed inputs for individual actions. [3E.12](#3e12-objectives) unifies main and optional goals. [3E.13](#3e13-player-properties-and-sublocations) gives players properties and positions within locations. [3E.14](#3e14-movement-and-consequences) adds consequences and authored movement. The project owner decides when the Classic architecture and playtests are ready for Adaptive. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
 **Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
@@ -120,6 +120,8 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.11. Action parameters](#3e11-action-parameters) | Supply a code, force, rhythm or time in ordinary language. |
 | [3E.12. Objectives](#3e12-objectives) | See optional goals without losing sight of the main one. |
 | [3E.13. Player properties and sublocations](#3e13-player-properties-and-sublocations) | Sit, stand and interact with the surrounding room. Keep strength when leaving a potion behind. |
+| [3E.14. Movement and consequences](#3e14-movement-and-consequences) | A failed print can waste a sheet. A chute carries the player to a new place. |
+| [3E.15. Cave trial](#3e15-cave-trial) | Lure the flock away and face its return. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -455,6 +457,18 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Author.** Declare a player with a description, typed properties and public status as needed. A potion can change strength and empty its bottle together. Use one level of sublocations for an additional viewpoint within a shared room. Define entry and exit as ordinary travel. The parent provides the surroundings and the child adds local opportunities.
 
 **Engine.** Keep a single position and one property store. A dropped item remains at its exact position and accessible in the shared room. Keep local fixtures and hidden information private. Use the same facts for the Game Master, player, recovery and offline tests. Remove the special case for seating. See [decision 028](docs/decisions/028-player-and-position.md).
+
+#### 3E.14. Movement and consequences
+
+**Play.** A real attempt can have consequences even when it fails. Pulling the press with the guide crooked spoils a sheet. Looking at the press never does. A trap can drop the player into a cellar. An arrival can extinguish a lamp. Finish the step and report its consequences before continuing an order.
+
+**Author.** Use an optional property effect on a local blocker or on entering a location. Move an object or player to an authored destination with an interaction. Keep the Game Master on the same checked tools. Use `anyOf` for alternatives inside an ordinary condition list. Either occupied hive can give the same direction while the final ritual still requires the right hive.
+
+**Engine.** Keep checks read-only. Resolve one consequence, costs, reactions, endings and recovery consistently across clients. Never take an action on a clarification, malformed call or stale retry. Preserve private information, containers, light, position and travel memory. See [Decision 029](docs/decisions/029-movement-and-consequences.md).
+
+#### 3E.15. Cave trial
+
+Test the new capabilities against the cave and an unrelated museum. Replace the distraction and return with ordinary movement if both stories still work. Retire special crossing rules only if ordinary authoring preserves waiting, noise, warning, safe retreat, darkness, capture and recovery without a more complicated adventure.
 
 ### Step 4. Short rescue
 
