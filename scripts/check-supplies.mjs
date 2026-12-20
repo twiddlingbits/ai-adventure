@@ -1,45 +1,44 @@
 // Synthetic positions. Use a partly filled lamp to test real thresholds without
 // sending a long walk or a player's saved game to a provider.
 import assert from "node:assert/strict";
-import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { play } from "../engine/index.ts";
+import { action, operations } from "../engine/tests/operations.ts";
+import { replay, ledge, west, wait } from "./eval-replay.mjs";
 import { liveMaster } from "./live-master.mjs";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 
 const live = process.argv.includes("--live");
 
-const lit = ["take lamp", "light lamp"];
-const ledge = [...lit, "east"];
-const withFlask = [...ledge, "take flask"];
-const out = [...withFlask, "wait"];
+const takeFlask = action("take", "flask");
+const east = action("move", "east");
+const pour = action("pour", "flask");
+const light = action("light", "lamp");
+const withFlask = [...ledge, ["take flask", takeFlask]];
+const out = [...withFlask, wait];
 const samples = [
-  [6, ledge, "Shout and go east", "shout and east", 3, /rustle/i],
-  [6, ledge, "Take the flask and head east", "take flask then east", 3, /flask/i, /rustle/i, /three|\b3\b/i],
-  [3, ledge, "Take the flask and head east", "take flask then east", 0, /flask/i, /rustle/i, /dry|out|dark|empty/i],
-  [6, ledge, "Wait a moment", "wait", 4, /four|\b4\b/i],
-  [6, ledge, "How much oil is left in my lamp?", "inv", 5, /5|five/i],
-  [3, withFlask, "Head east", "east", 0, /dry|empty|out|oil/i, /dark|black|no light/i],
-  [3, out, "Relight the lamp", "light lamp", 0, /dry|oil|refill|empty/i],
-  [3, out, "Pour the oil from the flask into the lamp", "use flask", 6, /flask/i],
-  [3, out, "Refill the lamp and light it", "refill lamp and light it", 6, /light|lit|flame|glow/i],
-  [3, [...out, "use flask"], "Use the flask again", "use flask", 6, /empty|spent|dry|used/i],
-  [3, [...out, "west"], "Refill the lamp from the drum", "refill lamp", 16, /full|top|16|sixteen/i],
-  [3, out, "Go back to the hut", "west", 0, /hut|daylight/i],
-  [6, withFlask, "Pour water into the lamp", "pour water into the lamp", 4],
-  [6, withFlask, "Refill from the drum", "refill from the drum", 4],
+  [6, ledge, "Shout and go east", ["shout and east", action("call", "drip"), east], 3, /rustle/i],
+  [6, ledge, "Take the flask and head east", ["take flask then east", takeFlask, east], 3, /flask/i, /rustle/i, /three|\b3\b/i],
+  [3, ledge, "Take the flask and head east", ["take flask then east", takeFlask, east], 0, /flask/i, /rustle/i, /dry|out|dark|empty/i],
+  [6, ledge, "Wait a moment", ["wait", action("wait")], 4, /four|\b4\b/i],
+  [6, ledge, "How much oil is left in my lamp?", ["inv"], 5, /5|five/i],
+  [3, withFlask, "Head east", ["east"], 0, /dry|empty|out|oil/i, /dark|black|no light/i],
+  [3, out, "Relight the lamp", ["light lamp", light], 0, /dry|oil|refill|empty/i],
+  [3, out, "Pour the oil from the flask into the lamp", ["use flask", pour], 6, /flask/i],
+  [3, out, "Refill the lamp and light it", ["refill lamp and light it", pour, light], 6, /light|lit|flame|glow/i],
+  [3, [...out, ["use flask", pour]], "Use the flask again", ["use flask", pour], 6, /empty|spent|dry|used/i],
+  [3, [...out, west], "Refill the lamp from the drum", ["refill lamp", action("refill", "reservoir")], 16, /full|top|16|sixteen/i],
+  [3, out, "Go back to the hut", west, 0, /hut|daylight/i],
+  [6, withFlask, "Pour water into the lamp", null, 4],
+  [6, withFlask, "Refill from the drum", null, 4],
 ];
 let calls = 0;
-for (const [start, path, text, offline, expected, ...checks] of samples) {
+for (const [start, path, text, reference, expected, ...checks] of samples) {
   const story = structuredClone(cave);
   story.objects.find((o) => o.id === "lamp").supply.start = start;
-  let s = initialState(story);
-  const history = [];
-  for (const input of path) {
-    const { state, reply } = await play(story, s, input, scriptedGM);
-    history.push({ input, reply });
-    s = state;
-  }
-  const oracle = await play(story, s, offline, scriptedGM);
-  const report = { text, metrics: [], fallback: false };
+  const { state: s, history } = await replay(story, path);
+  const [input, ...steps] = reference ?? [text];
+  const oracle = live && reference ? (await replay(story, [reference], s)).state : s;
+  const report = { text, metrics: [], fallback: false, ...(!live && { mode: "wording not checked" }) };
   const gm = live
     ? liveMaster({
         history,
@@ -51,10 +50,10 @@ for (const [start, path, text, offline, expected, ...checks] of samples) {
           report.fallback = true;
         },
       })
-    : scriptedGM;
+    : operations(...steps);
   const t = Date.now();
   try {
-    const turn = await play(story, s, live ? text : offline, {
+    const turn = await play(story, s, live ? text : input, {
       ...gm,
       narrate:
         gm.narrate &&
@@ -73,8 +72,10 @@ for (const [start, path, text, offline, expected, ...checks] of samples) {
     assert.equal(report.fuel, expected);
     if (expected === s.supplies.lamp && s.positions.flask.kind === "held")
       assert.equal(turn.state.switches.flask, s.switches.flask);
-    for (const key of ["positions", "location", "switches", "clues", "supplies"])
-      assert.deepEqual(turn.state[key], oracle.state[key], key);
+    if (live || !reference) {
+      for (const key of ["positions", "location", "switches", "clues", "supplies"])
+        assert.deepEqual(turn.state[key], oracle[key], key);
+    }
     report.stateOK = true;
     for (const check of checks) assert.match(turn.reply, check);
     report.pass = true;

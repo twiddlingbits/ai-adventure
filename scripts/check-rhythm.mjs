@@ -1,6 +1,7 @@
 // Synthetic requests only. Use the same vault with and without a discovered pattern.
 import { liveMaster } from "./live-master.mjs";
-import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { play } from "../engine/index.ts";
+import { replay, cavePaths, roost, wait, east } from "./eval-replay.mjs";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 import routes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
 
@@ -29,15 +30,8 @@ const cases = [
 ];
 let calls = 0;
 for (const [route, text, expected, wrong] of cases) {
-  const history = [];
-  let state = initialState(cave);
-  for (const input of route === "blind"
-    ? ["take lamp", "light lamp", "east", "east", "wait", "east"]
-    : routes[route].slice(0, 7)) {
-    const turn = await play(cave, state, input, scriptedGM);
-    state = turn.state;
-    history.push({ input, reply: turn.reply });
-  }
+  const path = route === "blind" ? [...roost, wait, east] : cavePaths[route].slice(0, 7);
+  const { state, history } = await replay(cave, path);
   if (state.location !== "vault" || state.switches.slab) throw Error("Invalid starting position");
   const result = { route, text, expected };
   const gm = liveMaster({
@@ -56,7 +50,7 @@ for (const [route, text, expected, wrong] of cases) {
       }),
     });
     const transcribed = expected ? ["short", "short", "long"] : wrong;
-    // The interpreter can offer alternatives, but the harness must never
+    // The Game Master can offer alternatives, but the harness must never
     // combine two answers joined by "or" into a winning performance.
     const alternative = /\bor\b/i.test(text);
     result.pass =

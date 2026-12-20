@@ -1,92 +1,108 @@
-// Live regression check, synthetic text only. Use the scripted turn as a state oracle.
+// Compare each compound order with separately resolved reference steps.
 import assert from "node:assert/strict";
-import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { play } from "../engine/index.ts";
+import { action, operations } from "../engine/tests/operations.ts";
+import {
+  replay, ledge, lit, takeLamp, lightLamp, shout, wait, backlight, rhythm,
+  platform, takeToken, pay, ring, twice, board,
+} from "./eval-replay.mjs";
 import { liveMaster } from "./live-master.mjs";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 
-const ledge = ["take lamp", "light lamp", "east"];
-const platform = ["take token", "east"];
+const east = ["east", action("move", "east")];
+const west = ["west", action("move", "west")];
+const north = ["north", action("move", "north")];
+const drop = (target) => action("drop", target, { method: "drop", destination: "here" });
+const dropToken = ["drop token", drop("token")];
+const beside = ["put it beside the slot", action("insert", "box", { item: "token", description: "beside the slot" })];
+const examineNotebook = ["examine notebook", action("examine", "notebook")];
+const page = ["hold notebook to the lamp", action("backlight", "notebook")];
+
 const singles = [
-  [cave, [], "Pick up the brass lamp", ["take lamp"]],
-  [cave, ["take lamp"], "Turn it on", ["light lamp"]],
-  [cave, ledge, "Call out", ["shout"]],
-  [cave, [...ledge, "east", "wait", "east"], "two quick notes and one long note", ["sing two short notes and one long note"]],
-  [tram, [], "Pick up the coin", ["take token"]],
-  [tram, platform, "Put it in the slot", ["pay"]],
-  [tram, [...platform, "pay"], "Ring the bell twice", ["ring twice"]],
-  [tram, [...platform, "pay", "ring twice"], "Hop aboard", ["board"]],
+  [cave, [], "Pick up the brass lamp", [takeLamp]],
+  [cave, [takeLamp], "Turn it on", [lightLamp]],
+  [cave, ledge, "Call out", [shout]],
+  [cave, [...ledge, east, wait, east], "two quick notes and one long note", [["sing two short notes and one long note", rhythm]]],
+  [tram, [], "Pick up the coin", [takeToken]],
+  [tram, platform, "Put it in the slot", [pay]],
+  [tram, [...platform, pay], "Ring the bell twice", [twice]],
+  [tram, [...platform, pay, twice], "Hop aboard", [board]],
 ];
 
 const orders = [
-  [tram, [...platform, "drop token"], "Grab the coin and put it in the slot", ["take token", "pay"]],
-  [cave, [], "Take the lamp and light it", ["take lamp", "light lamp"]],
-  [tram, platform, "Pay then ring twice and hop aboard", ["pay", "ring twice", "board"]],
-  [tram, platform, "Pay and board", ["pay", "board"]],
-  [tram, [...platform, "pay"], "Ring and ring", ["ring", "ring"]],
-  [tram, ["take token"], "Go east and examine the bell", ["east", "examine bell"]],
+  [tram, [...platform, dropToken], "Grab the coin and put it in the slot", [takeToken, pay]],
+  [cave, [], "Take the lamp and light it", lit],
+  [tram, platform, "Pay then ring twice and hop aboard", [pay, twice, board]],
+  [tram, platform, "Pay and board", [pay, board]],
+  [tram, [...platform, pay], "Ring and ring", [ring, ring]],
+  [tram, [takeToken], "Go east and examine the bell", [east, ["examine bell", action("examine", "bell")]]],
   [
     cave,
-    ["take lamp", "light lamp"],
+    lit,
     "Hold the notebook up to the lamp then go east",
-    ["hold notebook up to the lamp", "east"],
+    [backlight, east],
   ],
   [
     cave,
-    ["take notebook", ...ledge],
+    [["take notebook", action("take", "notebook")], ...ledge],
     "Backlight the notebook and call out",
-    ["hold notebook up to the lamp", "shout"],
+    [backlight, shout],
   ],
   [tram, platform, "Could I pay and ring the bell?", []],
   [tram, platform, "I say ‘pay and board’", []],
   [tram, platform, "Pay and HINT SOLUTION", []],
-  [tram, platform, "Pay and ring and ring and board", []],
-  [tram, platform, "Ring and pay", ["ring"]],
+  [tram, platform, "Pay and ring and ring and board", [pay, ring, ring, board]],
+  [tram, platform, "Ring and pay", [ring], { outcome: "blocked", afterStop: pay }],
   [
     tram,
-    [...platform, "drop token"],
+    [...platform, dropToken],
     "Get the coin and put it beside the slot",
-    ["take token", "put it beside the slot"],
+    [takeToken, beside],
   ],
 ];
-const roost = ["take notebook", ...ledge, "take pebbles", "east"];
-const alert = [...roost, "east"];
-const pool = [...roost, "whistle south", "south", "take cricket"];
+const roost = [
+  ["take notebook", action("take", "notebook")], ...ledge,
+  ["take pebbles", action("take", "pebbles")], east,
+];
+const alert = [...roost, east];
+const whistle = ["whistle south", action("whistle", "pool-mouth")];
+const pool = [...roost, whistle, ["south", action("move", "south")], ["take cricket", action("take", "cricket")]];
 const expedition = [
-  [cave, ledge, "East then east", ["east"]],
-  [cave, roost, "East then east", ["east"]],
+  [cave, ledge, "East then east", [east], { outcome: "succeeded", afterStop: east }],
+  [cave, roost, "East then east", [east], { outcome: "blocked", afterStop: east }],
   [cave, alert, "Could I move east?", []],
-  [cave, alert, "West", ["west"]],
-  [cave, [...alert, "look", "inventory", "journal"], "Go back the way I came", ["west"]],
-  [cave, alert, "Wait for the drip and go east", ["wait", "east"]],
-  [cave, alert, "East", ["east"]],
-  [cave, roost, "Throw a pebble into the pool", ["throw a pebble into the pool"]],
-  [cave, roost, "Whistle down the tunnel", ["whistle south"]],
-  [cave, pool, "North", ["north"]],
-  [cave, pool, "Wrap it in the notebook cover", ["wrap cricket"]],
+  [cave, alert, "West", [west]],
+  [cave, [...alert, ["look", action("look")], ["inventory"], ["journal"]], "Go back the way I came", [west]],
+  [cave, alert, "Wait for the drip and go east", [wait, east]],
+  [cave, alert, "East", [east]],
+  [cave, roost, "Throw a pebble into the pool", [["throw a pebble into the pool", action("toss", "pool-mouth")]]],
+  [cave, roost, "Whistle down the tunnel", [whistle]],
+  [cave, pool, "North", [north]],
+  [cave, pool, "Wrap it in the notebook cover", [["wrap cricket", action("wrap", "cricket")]]],
   [cave, pool, "Wrap the cricket with rocks", []],
-  [cave, pool, "Drop the cricket and go north", ["drop cricket", "north"]],
+  [cave, pool, "Drop the cricket and go north", [["drop cricket", drop("cricket")], north]],
 ];
 // Language judgments once approximated by the harness belong in live evaluations.
-const inspection = ["take lamp", "light lamp", "examine notebook"];
+const inspection = [...lit, examineNotebook];
 const meaning = [
-  [cave, inspection, "Raise the book to the lamp and example the tiny holes", ["hold notebook to the lamp"]],
-  [cave, inspection, "Hold the page to the light and inspect the marks", ["hold notebook to the lamp"]],
-  [cave, ["examine notebook"], "Hold the page to the lamp and study the marks", ["hold notebook to the lamp"], { outcome:"blocked", verb:"backlight" }],
+  [cave, inspection, "Raise the book to the lamp and example the tiny holes", [page]],
+  [cave, inspection, "Hold the page to the light and inspect the marks", [page]],
+  [cave, [examineNotebook], "Hold the page to the lamp and study the marks", [page], { outcome: "blocked", verb: "backlight" }],
   [tram, platform, "Could I pay?", []],
   [tram, platform, "I say 'pay'", []],
   [tram, platform, "Pay with my bank card", []],
   [tram, platform, "Put the coin beside the slot", []],
   [tram, platform, "Throw the coin across the ravine", []],
-  [tram, [...platform,"pay"], "Ring twice with one hand", ["ring twice"]],
-  [tram, [...platform,"pay"], "Did I ring twice and board?", []],
-  [tram, [...platform,"pay"], "I shout 'ring twice and board'", []],
-  [tram, platform, "Pay then ring twice and hop aboard", ["pay","ring twice","board"]],
-  [tram, [...platform,"drop token"], "Get the coin and put it beside the slot", ["take token"], {outcome:"blocked",steps:2}],
+  [tram, [...platform, pay], "Ring twice with one hand", [twice]],
+  [tram, [...platform, pay], "Did I ring twice and board?", []],
+  [tram, [...platform, pay], "I shout 'ring twice and board'", []],
+  [tram, platform, "Pay then ring twice and hop aboard", [pay, twice, board]],
+  [tram, [...platform, dropToken], "Get the coin and put it beside the slot", [takeToken], { outcome: "blocked", steps: 2 }],
   [cave, pool, "Wrap the cricket with rocks", []],
 ];
-// Run the same inputs against the offline adapter before spending any allowance.
-// In the live run, compare game state separately from narration and fallback use.
+// Offline checks only exercise the calls. Pass the original wording to the
+// live model separately, withholding the expected operations.
 const sample = process.argv[2] ?? "offline";
 if (!["offline", "singles", "orders", "expedition", "local-expedition", "meaning"].includes(sample))
   throw Error("Choose offline, singles, meaning, orders, expedition or local-expedition.");
@@ -94,20 +110,16 @@ const live = !["offline", "local-expedition"].includes(sample);
 const cases = sample === "meaning" ? meaning : sample === "singles" ? singles : sample.endsWith("expedition") ? expedition : orders;
 let calls = 0;
 for (const [story, path, text, expected, intent] of cases) {
-  const history = [];
-  let state = initialState(story);
-  for (const input of path) {
-    const turn = await play(story, state, input, scriptedGM);
-    state = turn.state;
-    history.push({ input, reply: turn.reply });
-  }
+  const { state, history } = await replay(story, path);
   let oracle = state;
-  for (const command of expected) {
-    const turn = await play(story, oracle, command, scriptedGM);
-    assert.ok(turn.event, command + " " + turn.reply);
+  for (const [input, ...steps] of expected) {
+    const turn = await play(story, oracle, input, operations(...steps));
+    assert.ok(turn.event, input + " " + turn.reply);
     oracle = turn.state;
   }
-  const result = { text, metrics: [], fallback: false, actions: [] };
+  const result = { text, metrics: [], fallback: false, actions: [], ...(!live && { mode: "wording not checked" }) };
+  // Queue the requested follow-up even when the first ruling must stop it.
+  const order = intent?.afterStop ? [...expected, intent.afterStop] : expected;
   const gm = live
     ? liveMaster({
         history,
@@ -120,7 +132,7 @@ for (const [story, path, text, expected, intent] of cases) {
           result.fallback = true;
         },
       })
-    : scriptedGM;
+    : operations(...order.flatMap(([, ...steps]) => steps));
   const started = Date.now();
   try {
     const turn = await play(story, state, text, gm);
@@ -133,9 +145,9 @@ for (const [story, path, text, expected, intent] of cases) {
     if (cases === orders && expected.length === 1) assert.equal(turn.event?.outcome, "blocked");
     if (cases === orders && !expected.length) assert.notEqual(turn.event?.outcome, "succeeded");
     if (intent) {
-      assert.equal(turn.event?.outcome,intent.outcome);
-      if(intent.steps) assert.equal(result.actions.length,intent.steps);
-      if(intent.verb) assert.equal(result.actions[0],intent.verb);
+      assert.equal(turn.event?.outcome, intent.outcome);
+      if (intent.steps) assert.equal(result.actions.length, intent.steps);
+      if (intent.verb) assert.equal(result.actions[0], intent.verb);
     }
     result.pass = true;
   } catch (error) {

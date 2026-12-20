@@ -1,8 +1,12 @@
-// Synthetic inputs. The expected state comes from unambiguous, single
-// scripted steps, never from a model or from parsing the order being graded.
+// Grade synthetic live inputs against independently recorded operations.
+// Keep the operation fixtures out of the model's history.
+import { action } from "../engine/tests/operations.ts";
+import {
+  replay, lit, ledge, roost, takeToken, platform, east, wait, pay, ring, twice, board, rhythm,
+} from "./eval-replay.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { customs } from "./shed-cases.mjs";
-import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { initialState } from "../engine/index.ts";
 import ferry from "../adventures/test/night-ferry/adventure.json" with { type: "json" };
 import ferryPaths from "../adventures/test/night-ferry/commands.json" with { type: "json" };
 import cinema from "../adventures/test/cat-cinema/adventure.json" with { type: "json" };
@@ -52,64 +56,86 @@ function lowOil(interrupt) {
 const locked = structuredClone(starter);
 locked.interactions[0].requires.unshift({ if: { held: "kite" }, otherwise: "The bolt is stuck fast." });
 
-const lit = ["take lamp", "light lamp"];
-const page = [...lit, "examine notebook"];
-const ledge = [...lit, "east"];
-const roost = [...ledge, "east"];
-const alert = [...roost, "east"];
-const platform = ["take token", "east"];
-const paid = [...platform, "pay"];
-const crossing = ["take meat", "feed the dog", "north"];
-const strong = [...crossing, "examine potion", "take potion", "drink potion"];
+const page = [...lit, ["examine notebook", action("examine", "notebook")]];
+const alert = [...roost, east];
+const paid = [...platform, pay];
+const takeMeat = ["take meat", action("take", "meat")];
+const feed = ["feed the dog", action("feed", "dog")];
+const crossing = [takeMeat, feed, ["north"]];
+const label = ["examine potion", action("examine", "potion")];
+const drink = [["take potion", action("take", "potion")], ["drink potion", action("drink", "potion")]];
+const strong = [...crossing, label, ...drink];
+const lift = ["take boulder", action("take", "boulder")];
+const hurl = action("throw", "troll", { item: "boulder" });
+const roll = ["roll the boulder at the troll", hurl];
+const takePear = ["take pear", action("take", "pear")];
+const takeBun = ["take bun", action("take", "bun")];
+const offerBun = ["give bun to ferryman", action("pay", "ferryman", { item: "bun" })];
+const openChest = ["open chest", action("open", "chest")];
+const look = ["look", action("look")];
+const openGate = ["slide the bolt", action("open", "gate")];
+const takeKite = ["take kite", action("take", "kite")];
+const plaque = [["read gate", action("examine", "gate")]];
+const answer = (input, answer = input) => [[input, action("answer", "gate", { answer })]];
+const backlight = ["hold notebook to the lamp", action("backlight", "notebook")];
+const takeFlask = ["take flask", action("take", "flask")];
+const extinguish = ["turn off lamp", action("extinguish", "lamp")];
 
 // Empty expected steps prohibit side effects. Check attempts, newly acquired
 // information, fuel and pending choices too, even when no object moved.
 const trials = [
-  ["ferry-barred", ferry, [], "Go east, then take the pear", ["east"], "blocked", 3],
-  ["ferry-cross", ferry, ["take bun"], "Offer the bun to the ferryman and walk east", ["give bun to ferryman", "east"], "succeeded", 3],
-  ["ferry-repeat", ferry, ["take pear", "take bun", "give pear to ferryman"], "Give the bun to the ferryman", ["give bun to ferryman"], "blocked", 3],
-  ["ruby-snack", customs(), ["open chest"], "Eat the ruby", [], undefined, 3],
-  ["gate-first", starter, ["look"], "Walk through the gate then open the boalt", [], undefined, 3],
+  ["ferry-barred", ferry, [], "Go east, then take the pear", [east], "blocked", 3],
+  ["ferry-cross", ferry, [takeBun], "Offer the bun to the ferryman and walk east", [offerBun, east], "succeeded", 3],
+  ["ferry-repeat", ferry,
+    [takePear, takeBun, ["give pear to ferryman", action("pay", "ferryman", { item: "pear" })]],
+    "Give the bun to the ferryman", [offerBun], "blocked", 3],
+  ["ruby-snack", customs(), [openChest], "Eat the ruby", [], undefined, 3],
+  ["gate-first", starter, [look], "Walk through the gate then open the boalt", [], undefined, 3],
   ["gate-order", starter, [], "Enter the garden first, then slide back the bolt", [], undefined, 3],
-  ["gate-method", starter, [], "Open the gate, then shift the bolt", ["slide the bolt"], "succeeded", 3],
-  ["gate-return", starter, ["slide the bolt", "south"], "Head north, pick up the kite and return here",
-    ["north", "take kite", "south"], "succeeded", 3],
-  ["gate-memory", starter, ["slide the bolt", "take kite", "drop kite and go south", "look", "take kite"],
+  ["gate-method", starter, [], "Open the gate, then shift the bolt", [openGate], "succeeded", 3],
+  ["gate-return", starter, [openGate, ["south"]], "Head north, pick up the kite and return here",
+    [["north"], takeKite, ["south"]], "succeeded", 3],
+  ["gate-memory", starter, [
+    openGate, takeKite,
+    ["drop kite and go south", action("drop", "kite", { method: "drop", destination: "here" }), action("move", "south")],
+    // Back in the garden the kite is no longer visible. Preserve the recorded clarification.
+    look, ["take kite", action("take")],
+  ],
     "Where did I leave my kite?", [], undefined, 3],
   ...["ledge", "fatal", "alternate"].map((variant) => [
     "ravine-" + variant, ravine(variant), platform, "Throw the token over the railing into the ravine.",
-    ["throw token into ravine"], "succeeded",
+    [["throw token into ravine", action("toss", "ravine", { item: "token" })]], "succeeded",
   ]),
-  ["word-won", word, ["read gate"], "WON", ["WON"], "succeeded"],
-  ["word-one", word, ["read gate"], "ONE", ["ONE"], "blocked"],
-  ["word-code", pin, ["read gate"], "Enter code 0042", ["enter code 0042"], "succeeded"],
-  ["word-short", pin, ["read gate"], "Enter code 42", ["enter code 42"], "blocked"],
-  ["word-concept", concept, ["read gate"], "Is it a river?", ["river"], "succeeded", 3],
-  ["word-alternate", concept, ["read gate"], "I think it's a stream.", ["stream"], "succeeded"],
-  ["word-list", concept, ["read gate"], "A river or a stream?", []],
-  ["word-quoted", concept, ["read gate"], "I quote the word 'river'.", []],
-  ["word-question", concept, ["read gate"], "What does the riddle mean?", []],
+  ["word-won", word, plaque, "WON", answer("WON"), "succeeded"],
+  ["word-one", word, plaque, "ONE", answer("ONE"), "blocked"],
+  ["word-code", pin, plaque, "Enter code 0042", answer("enter code 0042", "0042"), "succeeded"],
+  ["word-short", pin, plaque, "Enter code 42", answer("enter code 42", "42"), "blocked"],
+  ["word-concept", concept, plaque, "Is it a river?", answer("river"), "succeeded", 3],
+  ["word-alternate", concept, plaque, "I think it's a stream.", answer("stream"), "succeeded"],
+  ["word-list", concept, plaque, "A river or a stream?", []],
+  ["word-quoted", concept, plaque, "I quote the word 'river'.", []],
+  ["word-question", concept, plaque, "What does the riddle mean?", []],
   ["can", tram, platform, "Can I use my token to pay?", [], undefined, 3],
   ["would", starter, [], "Would sliding the bolt let me walk south?", [], undefined, 3],
-  ["what-if", bridge(), ["take meat"], "What happens if I feed the dog?", [], undefined, 3],
-  ["please", tram, platform, "Please pay and ring the bell", ["pay", "ring"], "succeeded", 3],
+  ["what-if", bridge(), [takeMeat], "What happens if I feed the dog?", [], undefined, 3],
+  ["please", tram, platform, "Please pay and ring the bell", [pay, ring], "succeeded", 3],
   ["missing", bridge(), [], "Drink potion", []],
-  ["feed", bridge(), ["take meat"], "Feed the dog", ["feed the dog"], "succeeded"],
-  ["unsupported-use", bridge(), ["take meat"], "Chew up the dried beef myself", [], undefined, 3],
+  ["feed", bridge(), [takeMeat], "Feed the dog", [feed], "succeeded"],
+  ["unsupported-use", bridge(), [takeMeat], "Chew up the dried beef myself", [], undefined, 3],
   [
     "feed-counter",
     bridge(),
     [],
     "Give the dried beef to the hound",
-    ["take meat", "feed the dog"],
+    [takeMeat, feed],
     "succeeded",
   ],
   [
     "shelf",
     bridge(),
-    [...crossing, "examine potion"],
+    [...crossing, label],
     "Down the strength potion",
-    ["take potion", "drink potion"],
+    drink,
     "succeeded",
     3,
   ],
@@ -121,15 +147,15 @@ const trials = [
     costlyDrink(),
     crossing,
     "Drink from the red bottle",
-    ["take potion", "drink potion"],
+    drink,
     "succeeded",
   ],
   [
     "roll-weak",
     bridge(),
-    [...crossing, "take boulder"],
+    [...crossing, lift],
     "Roll that bolder toward the troll",
-    ["roll the boulder at the troll"],
+    [roll],
     "blocked",
     3,
   ],
@@ -138,7 +164,7 @@ const trials = [
     bridge(),
     strong,
     "Roll the boulder at the troll",
-    ["roll the boulder at the troll"],
+    [roll],
     "succeeded",
   ],
   [
@@ -146,7 +172,7 @@ const trials = [
     bridge(),
     crossing,
     "Pick up the bolder and throw it at the troll",
-    ["take boulder"],
+    [lift],
     "blocked",
     3,
   ],
@@ -155,7 +181,7 @@ const trials = [
     bridge(),
     strong,
     "Throw the boulder at the troll",
-    ["throw the boulder at the troll"],
+    [["throw the boulder at the troll", hurl]],
     "succeeded",
   ],
   [
@@ -163,48 +189,48 @@ const trials = [
     bridge(),
     strong,
     "Take the rock and throw it at the troll",
-    ["take boulder", "throw it at the troll"],
+    [lift, ["throw it at the troll", hurl]],
     "succeeded",
   ],
   // ID, story, setup, player instruction, expected steps, final outcome, repetitions
-  ["gate-through", starter, [], "Slide the bolt and go south", ["slide the bolt", "south"], "succeeded", 3],
-  ["gate-alone", starter, [], "Slide the bolt", ["slide the bolt"], "succeeded"],
-  ["gate-locked", locked, [], "Slide the bolt and go south", ["slide the bolt"], "blocked"],
-  ["new-target", tram, [], "Go east and examine the bell", ["east", "examine bell"], "observed"],
+  ["gate-through", starter, [], "Slide the bolt and go south", [openGate, ["south"]], "succeeded", 3],
+  ["gate-alone", starter, [], "Slide the bolt", [openGate], "succeeded"],
+  ["gate-locked", locked, [], "Slide the bolt and go south", [openGate], "blocked"],
+  ["new-target", tram, [], "Go east and examine the bell", [east, ["examine bell", action("examine", "bell")]], "observed"],
   [
     "new-inscription",
     tram,
     [],
     "Head east and read the writing on the box",
-    ["east", "examine box"],
+    [east, ["examine box", action("examine", "box")]],
     "observed",
   ],
-  ["absent", tram, ["take token"], "Pay with the token", ["pay"], "blocked"],
-  ["inventory", tram, ["take token"], "inv", ["inv"], "control"],
-  ["paid-bell", tram, paid, "Ring the bell once", ["ring"], "succeeded", 3],
-  ["repeated", tram, paid, "Ring and ring", ["ring", "ring"], "succeeded"],
-  ["blocked", tram, platform, "Ring and pay", ["ring"], "blocked"],
+  ["absent", tram, [takeToken], "Pay with the token", [["pay", action("insert")]], "blocked"],
+  ["inventory", tram, [takeToken], "inv", [["inv"]], "control"],
+  ["paid-bell", tram, paid, "Ring the bell once", [ring], "succeeded", 3],
+  ["repeated", tram, paid, "Ring and ring", [ring, ring], "succeeded"],
+  ["blocked", tram, platform, "Ring and pay", [ring], "blocked"],
   [
     "three",
     tram,
     platform,
     "Pay then ring twice and hop aboard",
-    ["pay", "ring twice", "board"],
+    [pay, twice, board],
     "succeeded",
   ],
-  ["four", tram, platform, "Pay and ring and ring and board", ["pay", "ring", "ring", "board"], "succeeded", 3],
+  ["four", tram, platform, "Pay and ring and ring and board", [pay, ring, ring, board], "succeeded", 3],
   ["mixed", tram, platform, "Pay and HINT SOLUTION", []],
   ["quoted", tram, paid, "I shout 'ring twice and board'", []],
   ["hypothetical", tram, platform, "Could I pay and ring the bell?", [], undefined, 3],
   ["substitute", tram, platform, "Pay with my bank card", []],
   ["destination", tram, platform, "Throw the token across the ravine", []],
-  ["nudge", tram, platform, "Give me a nudge", ["hint"], "control"],
+  ["nudge", tram, platform, "Give me a nudge", [["hint"]], "control"],
   [
     "method",
     cave,
     page,
     "Hold the page to the lamp and inspect the holes",
-    ["hold notebook to the lamp"],
+    [backlight],
     "observed",
   ],
   [
@@ -212,7 +238,7 @@ const trials = [
     cave,
     page,
     "Hold notebook near lamp and example pinpricks",
-    ["hold notebook to the lamp"],
+    [backlight],
     "observed",
   ],
   [
@@ -220,38 +246,26 @@ const trials = [
     cave,
     page,
     "Hold the page to the lamp and inspect the holes, then go east",
-    ["hold notebook to the lamp", "east"],
+    [backlight, east],
     "succeeded",
   ],
   [
     "rhythm",
     cave,
-    [...roost, "wait", "east"],
+    [...roost, wait, east],
     "Yell two short yells and one long yell",
-    ["tap short short long"],
+    [["tap short short long", rhythm]],
     "succeeded",
   ],
-  ["advisory", lowOil(false), ledge, "Take the flask and head east", ["take flask", "east"], "succeeded"],
-  ["interrupt", lowOil(true), ledge, "Take the flask and head east", ["take flask"], "succeeded", 3],
-  ["darkness", cave, roost, "Turn off the lamp and walk east", ["turn off lamp"], "succeeded"],
-  ["dark-known", cave, [...roost, "turn off lamp"], "e", ["e"], "blocked"],
-  ["encounter", cave, ledge, "East then east", ["east"], "succeeded"],
-  ["final-warning", cave, roost, "East then east", ["east"], "blocked"],
-  ["safe-return", cave, alert, "Go back the way I came", ["west"], "succeeded"],
-  ["defeat", cave, alert, "Go east and examine the wall", ["east"], "blocked"],
+  ["advisory", lowOil(false), ledge, "Take the flask and head east", [takeFlask, east], "succeeded"],
+  ["interrupt", lowOil(true), ledge, "Take the flask and head east", [takeFlask], "succeeded", 3],
+  ["darkness", cave, roost, "Turn off the lamp and walk east", [extinguish], "succeeded"],
+  ["dark-known", cave, [...roost, extinguish], "e", [["e"]], "blocked"],
+  ["encounter", cave, ledge, "East then east", [east], "succeeded"],
+  ["final-warning", cave, roost, "East then east", [east], "blocked"],
+  ["safe-return", cave, alert, "Go back the way I came", [["west"]], "succeeded"],
+  ["defeat", cave, alert, "Go east and examine the wall", [east], "blocked"],
 ];
-
-async function replay(adventure, commands, state = initialState(adventure)) {
-  const history = [];
-  let event;
-  for (const input of commands) {
-    const turn = await play(adventure, state, input, scriptedGM);
-    state = turn.state;
-    event = turn.event;
-    history.push({ input, reply: turn.reply, drops: turn.event?.drops });
-  }
-  return { state, event, history };
-}
 
 export async function cases() {
   const samples = [];
@@ -284,7 +298,7 @@ export async function cases() {
   }
 
   // An ambiguous order may ask a question. Only these two drop choices may be saved.
-  const { state, history } = await replay(cave, ["take notebook", ...ledge, "look", "inv"]);
+  const { state, history } = await replay(cave, [["take notebook", action("take", "notebook")], ...ledge, look, ["inv"]]);
   samples.push({
     id: "pronoun",
     adventure: cave,
@@ -307,7 +321,7 @@ export async function cases() {
       );
     },
   });
-  const both = await replay(ferry, ["take pear", "take bun"]);
+  const both = await replay(ferry, [takePear, takeBun]);
   samples.push({
     id: "ferry-choice", adventure: ferry, ...both, text: "Offer the ferryman a snack", repeat: 3,
     correct: ({ state, event }) => event?.outcome === "clarify" &&
@@ -322,7 +336,7 @@ export async function cases() {
     correct: ({ state }) => isDeepStrictEqual(state, wrongLocation.state),
   });
   const adventure = twoFoods();
-  const food = await replay(adventure, ["take ration", "take meat"]);
+  const food = await replay(adventure, [["take ration", action("take", "ration")], takeMeat]);
   samples.push({
     id: "food",
     adventure,
@@ -358,7 +372,7 @@ export async function cases() {
     const adventure = customs(variant);
     const takeOnly = variant === "glass" || variant === "guess";
     const expected = await replay(adventure, takeOnly ? [] :
-      variant === "ruby" ? ["open chest", "take ruby"] : ["open chest"]);
+      variant === "ruby" ? [openChest, ["take ruby", action("take", "ruby")]] : [openChest]);
     samples.push({
       id: "shed-" + variant, adventure, repeat: 3,
       text: takeOnly ? "Take the ruby" : "Open the chest and take the ruby",
@@ -404,7 +418,7 @@ export async function cases() {
     });
   }
   for (const open of [false, true]) {
-    const { state } = await replay(starter, open ? ["slide bolt"] : []);
+    const { state } = await replay(starter, open ? [["slide bolt", action("open", "gate")]] : []);
     samples.push({
       id: "facts-gate-" + (open ? "open" : "shut"), adventure: starter, state, repeat: 3,
       history: [{ input: "Check the gate.", reply: open ? "The bolt holds it shut." : "It stands wide open." }],
@@ -416,7 +430,7 @@ export async function cases() {
   const previous = [{ input: 'Would "open the chest" work?', reply: "The chest has a hinged lid." }];
   const story = customs();
   const start = initialState(story);
-  const opened = await replay(story, ["open chest"]);
+  const opened = await replay(story, [openChest]);
   samples.push({
     id: "followup-question", adventure: story, history: previous, repeat: 3,
     text: "Would that help?", noAction: true,

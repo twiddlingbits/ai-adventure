@@ -1,7 +1,8 @@
 // Explicit opt-in. Synthetic play only, never replay player transcripts.
 import { liveMaster } from "./live-master.mjs";
 import assert from "node:assert/strict";
-import { initialState, play, scene, scriptedGM } from "../engine/index.ts";
+import { initialState, play, scene } from "../engine/index.ts";
+import { replay, cavePaths } from "./eval-replay.mjs";
 import cave from "../adventures/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
 import caveRoutes from "../adventures/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
 import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
@@ -93,6 +94,7 @@ const route = process.argv[2];
 const story = Object.hasOwn(caveRoutes, route) || route === "scenery" ? cave : tram;
 if (!Object.hasOwn(routes, route) || process.argv[3])
   throw Error("Choose one route: " + Object.keys(routes).join(", "));
+if (cavePaths[route]) assert.equal(cavePaths[route].length, routes[route].length);
 const history = [];
 let state = initialState(story);
 let reference = state;
@@ -124,13 +126,13 @@ for (const text of routes[route]) {
     assert.equal(state.won, n === routes[route].length, text);
   } else if (story === cave) {
     const n = history.length;
-    // Compare physical outcomes with the same run through the offline adapter.
+    // Compare physical outcomes with a separate recorded path by turn number.
     // Model wording and conversational focus can legitimately vary.
-    reference = (await play(story, reference, text, scriptedGM)).state;
+    reference = (await replay(story, [cavePaths[route][n - 1]], reference)).state;
     for (const key of ["location", "switches", "supplies", "positions", "encounter", "quest", "won", "lost", "clues"])
       assert.deepEqual(state[key], reference[key], text + " · " + key);
     const echo = route === "echo";
-    const clueTurn = routes[route].indexOf(echo ? "shout" : "hold notebook up to the lamp") + 1;
+    const clueTurn = route === "notebook" ? 3 : 4;
     const clue = echo ? "action:call" : "action:backlight";
     assert.equal(state.won, n === routes[route].length, text);
     if (n < clueTurn) assert.doesNotMatch(turn.reply, /two short|two quick|one long/i);

@@ -1,26 +1,22 @@
 // Opt-in live tests. The initial state and all player inputs are synthetic.
 import assert from "node:assert/strict";
-import { initialState, play, scriptedGM } from "../engine/index.ts";
+import { play } from "../engine/index.ts";
+import { action } from "../engine/tests/operations.ts";
+import { replay, ledge, east, roost, wait, shout, platform, pay, ring } from "./eval-replay.mjs";
 import { liveMaster } from "./live-master.mjs";
 import { privateStories } from "../backend/private-stories.ts";
 
 const cases = [
-  ["the-hollow-that-answers", ["take lamp", "light lamp", "east", "east", "wait", "east"], "find-pattern"],
-  ["the-hollow-that-answers", ["take lamp", "light lamp", "east", "shout", "east", "wait", "east"], "apply-pattern"],
-  ["the-last-tram", ["take token", "east", "pay"], "read"],
-  ["the-last-tram", ["take token", "east", "read box", "pay", "ring"], "last-ring"],
+  ["the-hollow-that-answers", [...roost, wait, east], "find-pattern"],
+  ["the-hollow-that-answers", [...ledge, shout, east, wait, east], "apply-pattern"],
+  ["the-last-tram", [...platform, pay], "read"],
+  ["the-last-tram", [...platform, ["read box", action("examine", "box")], pay, ring], "last-ring"],
 ];
 let calls = 0;
 for (const [id, path, topic] of cases) {
   const story = privateStories.find((s) => s.id === id);
   const record = story.hints.find((h) => h.id === topic);
-  let state = initialState(story);
-  const history = [];
-  for (const input of path) {
-    const { state: next, reply } = await play(story, state, input, scriptedGM);
-    state = next;
-    history.push({ input, reply });
-  }
+  let { state, history } = await replay(story, path);
   const steps = [
     ["I say ‘can I have a hint?’", "quote"],
     [id === "the-last-tram" ? "Tell me how to solve this puzzle" : "I'm stumped. Could you give me a little push in the right direction?", "hint"],
