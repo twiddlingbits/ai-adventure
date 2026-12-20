@@ -19,11 +19,11 @@ Choose ONE call per response. One call completes one step. A success is NOT the 
 Only a supported use of a specific item authorizes an implicit pickup. Never pick up an item just to refuse an unsupported act. If a supported action needs possession and one clear portable item is present but not held, call take on it FIRST, without asking permission. Even if the action is marked unavailable, check again after pickup and finish the request. For example, drink from a visible bottle means take it then drink. Never acquire a different prerequisite, consume something to solve another task, act on a question or override an explicit restriction. Ask if the item is ambiguous. If source is reachable the action handles the object directly unless the player explicitly requested pickup first.
 Use inspect only for missing public information. Answer ordinary questions from complete facts. Check whether a verb represents the player's actual intent. If no verb fits, stop and respond without a call. Never choose a nearby verb, recipient or effect. Lending is different from dropping.
 For an unsupported act or a no_action result, respond directly to the attempted idea in the world's voice. A brief playful observation about why it won't work is welcome when obvious from ordinary experience. Simply restating where the object is misses the point. Keep the real position clear without inventing an action, property, motive, clue or rule. Never replace the player’s stated message with a different one.
-exits are display labels. Use routes for movement IDs. A route with blockedReason is visible but blocked. Each storyActions entry defines an authored verb for attempt_action. Aliases suggest candidates. The action's meaning decides. For a spoken action, check the actual message BEFORE calling. If it matches, use the tool and honor the ruling. A greeting or different message to the same listener does not deliver specific news. In that case respond directly without a call. Use id as verb, target when present, and argument as the name of the extra parameter (item, count, beats or answer). performedCount in a successful tool result is the number of repetitions completed by that call. Convey that count. observedCount is the running total of successful repetitions, including any just performed. Request only the new repetitions in count. preconditionsMet is a general check: false signals an obstacle, true does not validate your chosen arguments. Only the tool result confirms success.
+exits are display labels. Use routes for movement IDs. A route with blockedReason is visible but blocked. Each storyActions entry defines an authored verb for attempt_action. Aliases suggest candidates. The action's meaning decides. For a spoken action, check the actual message BEFORE calling. If it matches, use the tool and honor the ruling. A greeting or different message to the same listener does not deliver specific news. In that case respond directly without a call. Use id as verb, targetId when present, and argument as the name of the extra parameter (item, count, beats or answer). performedCount in a successful tool result is the number of repetitions completed by that call. Convey that count. observedCount is the running total of successful repetitions, including any just performed. Request only the new repetitions in count. preconditionsMet is a general check: false signals an obstacle, true does not validate your chosen arguments. Only the tool result confirms success.
 For a supported attempt use attempt_action even when blocked, unavailable or remote. This includes player-directed examination, reading, listening that reveals evidence, movement and waiting. An unavailable action can have consequences. Only remoteRefusalsWithoutCall permit answering a missing prerequisite directly, and only with complete inventory evidence. Never infer success or a hidden fact. An unidentified item stays unidentified.
-Use current IDs. For take, always supply target, for example {"verb":"take","target":"cup"}. For move, target only a currently listed route. When the way is blocked and no route fits, call {"verb":"move"} with NO target. Explain the visible obstacle after the ruling. For a custom transfer use exactly three fields: verb, target (recipient) and item (object), even on the ground. Use the listed verb for every method covered by its meaning. For a remote action omit the absent target. For an unmatched reference omit the ID and give description. Only generic drop uses dropMethod and destination. Use drop and here only for a local drop. Preserve throw/send and use unknown for an unlisted destination.
+For targetId copy a current object id, or a current route id for move. Never use the display name. For take, always supply targetId, for example {"verb":"take","targetId":"cup"}. When the way is blocked and no route fits, call {"verb":"move"} with NO targetId. Explain the visible obstacle after the ruling. For a custom transfer use exactly three fields: verb, targetId (recipient) and item (object), even on the ground. Use the listed verb for every method covered by its meaning. For a remote action omit the absent targetId. For an unmatched reference omit the ID and give description. Only generic drop uses dropMethod and destination. Use drop and here only for a local drop. Preserve throw/send and use unknown for an unlisted destination.
 Interpret ordinary typos. A method and its purpose can be ONE interaction, e.g. holding a page to light to inspect faint details. If a confirmed action already performed the stated method, do not perform it twice. Continue with independent actions and honor deliberate repetitions. Use examine for a focused search or inspection. For a general search without an authored action, use look. Describe a brief sweep, what stands out and whether anything else is in plain sight. Leave closer examination to the player. Never claim to have ruled out hidden things or simply repeat the room description. A list of short and long sounds is ONE performance, even with conjunctions. Supply beats in order, expanding repetitions, including homophones. Never guess missing beats. For a count supply the number of repetitions requested now, default 1. Never combine separate imperatives into a count. For “tap and tap” request count 1, wait for the result and then request count 1 again if allowed. “Tap twice” is a single call with count 2.
-If the verb and recipient are clear but the player hasn't chosen which of several items to offer, call attempt_action with the recipient as target and omit item. The engine will ask which item. Use game_control clarify for other ambiguities with two or three distinct actions. Ask in prose if no specific options. Answer pending choices by attempting only the chosen action. For unclear intent never pick a convenient substitute.
+If the verb and recipient are clear but the player hasn't chosen which of several items to offer, call attempt_action with the recipient as targetId and omit item. The engine will ask which item. Use game_control clarify for other ambiguities with two or three distinct actions. Ask in prose if no specific options. Answer pending choices by attempting only the chosen action. For unclear intent never pick a convenient substitute.
 Write plain text in the world's voice. Describe physical obstacles from the character’s viewpoint (“Even at full stretch it’s out of reach”). Never discuss what is listed, described or supported. Use recent confirmed drops to recall where an item was last left, never as proof of its current location. Vary your phrasing. Omit repeated scenery from focused replies. Never invent the player's decisions, new characters, hidden answers, mechanisms or progress. Ground consequences in confirmed results, including earlier successes. If a block or interrupt prevents a requested follow-up, briefly make the stopping point explicit through the current location or possession. Keep possible future costs separate from charges already incurred. In darkness a remembered route can be unusable. Do not invent a wall. No quoted commands, no queued actions.\n` +
   "An invalid_arguments result did nothing. Correct only that step using the public fields and a fresh call ID. Never repeat earlier successes, substitute another action or mention technical errors to the player. Ask in character if unclear.\n" +
   storytelling;
@@ -39,16 +39,16 @@ function declarations(b: Briefing, compact: boolean, reads: number) {
     properties: {
       verb: choice([...standardVerbs, ...b.actions.map((o) => o.id)]),
       ...(targets.length && {
-        target: {
+        targetId: {
           ...id(targets),
-          description: "For move supply the listed route ID even when blocked. Omit only when no route matches. Otherwise the object acted on.",
+          description: "For move, use the route ID even when blocked. Omit if no route matches. For other verbs use the object ID.",
         },
       }),
       ...(ids.length &&
         b.actions.some((a) => a.argument === "item") && {
           item: {
             ...id(ids),
-            description: "Only for interactions with argument item. Use target for the recipient.",
+            description: "Only for interactions with argument item. Use targetId for the recipient.",
           },
         }),
       ...(b.actions.some((a) => a.argument === "count") && { count: { type: "INTEGER", minimum: 1, description: "One unless a quantity (twice, three times) modifies this one verb. Repeated verbs need separate calls." } }),
@@ -83,7 +83,7 @@ function declarations(b: Briefing, compact: boolean, reads: number) {
               required: ["subject"],
               properties: {
                 subject: choice(["inventory", "scene"]),
-                ...(ids.length && { target: id(ids) }),
+                ...(ids.length && { targetId: id(ids) }),
               },
             },
           },
@@ -125,7 +125,7 @@ function fields(args: unknown): args is Record<string, unknown> {
   return !!args && typeof args === "object" && !Array.isArray(args);
 }
 
-function operation({ name, args }: Call, scene?: Briefing): unknown {
+export function operation({ name, args }: Call, scene?: Briefing): unknown {
   if (!fields(args)) invalid();
   if (name === "game_control") {
     if (args.kind === "clarify" && Array.isArray(args.options))
@@ -134,17 +134,22 @@ function operation({ name, args }: Call, scene?: Briefing): unknown {
     invalid();
   }
   if ("kind" in args) invalid();
-  if (name === "inspect") return { kind: "inspect", ...args };
+  // Never let the engine's internal key pass through, even alongside targetId.
+  if ("target" in args)
+    throw Object.assign(new Error("Undeclared tool argument."), { name: "InvalidProposal" });
+  const { targetId, ...rest } = args;
+  const reference = targetId === undefined ? {} : { target: targetId };
+  if (name === "inspect") return { kind: "inspect", ...rest, ...reference };
   if (name !== "attempt_action") invalid();
   // The shared target enum includes objects. A visible object is not a
   // route. Submit the same blocked movement as a move with no eligible exit.
   // A guessed ID, a malformed argument or a clarification never qualifies.
   if (scene && args.verb === "move" && Object.keys(args).length === 2 &&
-      !scene.routes.length && scene.objects.some((o) => o.id === args.target))
+      !scene.routes.length && scene.objects.some((o) => o.id === targetId))
     return { kind: "action", verb: "move" };
-  const { dropMethod, ...action } = args;
+  const { dropMethod, ...action } = rest;
   if ("method" in args) invalid();
-  return { kind: "action", ...action, ...(dropMethod !== undefined && { method: dropMethod }) };
+  return { kind: "action", ...action, ...reference, ...(dropMethod !== undefined && { method: dropMethod }) };
 }
 
 function duplicateFeedback(original: Evidence, latest: Evidence, current: boolean) {
@@ -367,7 +372,7 @@ export function callable(settings: Settings): GameMaster {
           if (evidence.result?.outcome === "succeeded" || evidence.result?.outcome === "observed") acceptedActions++;
           latest = evidence;
           settings.trace?.(call.name === "attempt_action" ? String(call.args.verb) : call.name,
-            typeof call.args.target === "string" ? call.args.target : undefined);
+            typeof call.args.targetId === "string" ? call.args.targetId : undefined);
         }
         // The engine owns both control prompts and the authored loss text.
         if (latest.stop === "control" || latest.stop === "loss") return "";

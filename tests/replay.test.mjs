@@ -16,8 +16,8 @@ import bees from "../adventures/test/telling-the-bees/adventure.json" with { typ
 import shed from "../adventures/test/the-customs-shed/adventure.json" with { type: "json" };
 
 const story = name => JSON.parse(readFileSync("adventures/test/telling-the-bees/" + name + ".case.json", "utf8"));
-const call = (verb, target, item) => ({
-  call: { name: "attempt_action", arguments: { verb, target, ...(item && { item }) } },
+const call = (verb, targetId, item) => ({
+  call: { name: "attempt_action", arguments: { verb, targetId, ...(item && { item }) } },
 });
 const say = text => ({ text });
 const control = (control, slot) => ({ control, slot });
@@ -146,7 +146,7 @@ test("the final goal names the news and a failed second transfer keeps the bees 
     call("house", "hive", "swarm"), call("house", "hive", "balm"), say("The bees go in. You keep the sprig."));
   both.expect = { outcome: "blocked", state: { positions: { swarm: { container: "hive" }, balm: { kind: "held" } } } };
   const knock = count => submit("Knock " + count, { call: { name: "attempt_action",
-    arguments: { verb: "knock", target: "hive", count } } }, say("Iron raps on straw."));
+    arguments: { verb: "knock", targetId: "hive", count } } }, say("Iron raps on straw."));
   const ready = await replay(bees, file(...path, both, knock(1), knock(2)));
   assert.equal(ready.run.state.properties["hive.knockCount"], 3);
   assert.match(view(bees, ready.run).scene.objective, /tell the bees that Tam has died/i);
@@ -203,7 +203,7 @@ test("one accepted-item edit allows a second fare without changing the ring or b
 test("the basket is a gathering tool, not a portable container", async () => {
   const { turns } = story("wrongHive");
   const drop = submit("Drop basket", { call: { name: "attempt_action", arguments: {
-    verb: "drop", target: "basket", dropMethod: "drop", destination: "here",
+    verb: "drop", targetId: "basket", dropMethod: "drop", destination: "here",
   } } }, say("The basket lies on the ground."));
   const { run } = await replay(bees, file(...turns.slice(0, 11), drop));
   assert.equal(run.state.positions.basket.kind, "floor");
@@ -226,7 +226,7 @@ test("the painted hive can have residents and the straw hive can fall silent", a
   assert.equal(quiet.run.state.properties["hive.knockCount"], 3);
   assert.doesNotMatch(scene(bees, quiet.run.state).description, /hums|humming/i);
   const drop = submit("Drop the key", { call: { name: "attempt_action", arguments: {
-    verb: "drop", target: "key", dropMethod: "drop", destination: "here",
+    verb: "drop", targetId: "key", dropMethod: "drop", destination: "here",
   } } }, say("You drop the key."));
   const noKey = await replay(bees, file(...turns.slice(0, 20), drop));
   const refusal = {};
@@ -293,7 +293,7 @@ test("no skipped or malformed reply can be masked by a recovered first action", 
   const next = await replay(shed, file(partial), { rehearse: true });
   assert.deepEqual(next, await replay(shed, file(partial), { rehearse: true }));
   assert.equal(next.number, 2);
-  assert.ok(next.pending.tools[0].parameters.properties.target.enum.includes("ruby"));
+  assert.ok(next.pending.tools[0].parameters.properties.targetId.enum.includes("ruby"));
   assert.equal(next.run, undefined);
   const invalid = submit(partial.text, ...partial.replies, call("take", "diamond"));
   await assert.rejects(replay(shed, file(invalid)), /Unexpected.*Offered targets:.*ruby/);

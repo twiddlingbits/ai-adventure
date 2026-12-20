@@ -67,8 +67,8 @@ test("one public reference, distinct private attempts and bounded tool diagnosti
   const records = [];
   t.mock.method(console, "info", (line) => records.push(JSON.parse(line)));
   const marker = "never-log-this";
-  const inputs = [new TurnError("model_timeout"), { verb: "move", target: marker },
-    { verb: "move", target: [marker] }, { verb: "take", [marker]: marker }, { verb: "take", target: "kite" }];
+  const inputs = [new TurnError("model_timeout"), { verb: "move", targetId: marker },
+    { verb: "move", targetId: [marker] }, { verb: "take", [marker]: marker }, { verb: "take", targetId: "kite" }];
   const game = client({
     adventures: [starter], maxCalls: 8,
     master: (reserve, history, diagnose) => callable({ reserve, history, diagnose, retryInterpretation: true,
@@ -94,7 +94,7 @@ test("one public reference, distinct private attempts and bounded tool diagnosti
   assert.equal(new Set(errors.map((r) => r.attemptId)).size, 2);
   assert.deepEqual(errors.map(r => r.recovery), ["rejected", "correct", "correct"]);
   assert.deepEqual(errors.map((r) => [r.modelRequest, r.field, r.reason]), [
-    [2, "args.target", "not_offered"], [1, "args.target", "wrong_type"], [2, "args.other", "unknown_field"],
+    [2, "args.targetId", "not_offered"], [1, "args.targetId", "wrong_type"], [2, "args.other", "unknown_field"],
   ]);
   assert.deepEqual(errors.map(r => r.toolPosition), [1, 1, 2]);
   assert.ok(errors.every((r) => r.acceptedActions === 0 && r.elapsedMs >= 0));
@@ -112,7 +112,7 @@ test("a bolted crossing commits its refusal once even if the model insists on op
     adventures: [starter], maxCalls: 3,
     master: (reserve, history, diagnose) => callable({ reserve, history, diagnose,
       direct: async () => modelReply({ functionCall: { name: "attempt_action",
-        args: { verb: ++calls === 1 ? "move" : "open", target: "gate" } } }) }),
+        args: { verb: ++calls === 1 ? "move" : "open", targetId: "gate" } } }) }),
   });
   const before = await game.run([]);
   const request = game.command("Walk through the gate then open the boalt");
@@ -123,7 +123,7 @@ test("a bolted crossing commits its refusal once even if the model insists on op
   assert.deepEqual(await game.send(request), result);
   assert.equal(calls, 2);
   assert.ok(records.some((r) => r.stage === "ruling" && r.expected === "route" &&
-    r.received === "visible_object" && r.field === "args.target"));
+    r.received === "visible_object" && r.field === "args.targetId"));
   assert.ok(records.some((r) => r.reason === "after_stop" && r.recovery === "fallback"));
 });
 
@@ -133,7 +133,7 @@ test("a cut-off callable response retries in the same request and commits one mo
     requests.push(JSON.parse(body));
     if (requests.length === 1) return Response.json({ candidates: [{ finishReason: "MAX_TOKENS" }] });
     const part = requests.length === 2
-      ? { functionCall: { name: "attempt_action", args: { verb: "take", target: "token" } } }
+      ? { functionCall: { name: "attempt_action", args: { verb: "take", targetId: "token" } } }
       : { text: "The token is yours." };
     return modelReply(part);
   };
@@ -478,7 +478,7 @@ test("a call cap reached after an action explains the interruption and preserves
         reserve, history,
         direct: async () => {
           calls++;
-          return modelReply({ functionCall: { name: "attempt_action", args: { verb: "take", target: "token" } } });
+          return modelReply({ functionCall: { name: "attempt_action", args: { verb: "take", targetId: "token" } } });
         },
       }),
     });

@@ -60,15 +60,15 @@ function fixture(adventure, ...replies) {
 const tolls = [{
     adventure: ferry, food: "pear", label: "Pear",
     text: "Give the pear to the ferryman and go east",
-    offer: { verb: "pay", target: "ferryman", item: "pear" },
-    crossing: { verb: "move", target: "east" },
+    offer: { verb: "pay", targetId: "ferryman", item: "pear" },
+    crossing: { verb: "move", targetId: "east" },
     fallback: /accepts the snack.*ferry rocks/i, destination: "Ferry deck",
   }, {
   adventure: bridge(),
   food: "meat", label: "Dried meat",
   text: "Feed the dog the meat and go north",
-  offer: { verb: "feed", target: "dog", item: "meat" },
-  crossing: { verb: "move", target: "north" },
+  offer: { verb: "feed", targetId: "dog", item: "meat" },
+  crossing: { verb: "move", targetId: "north" },
   fallback: /dog eats one serving.*bridge shivers/i, destination: "Bridge",
 }];
 
@@ -82,7 +82,7 @@ for (const { adventure, food, label, text, offer, crossing, fallback, destinatio
     });
     db = await localDatabase(dir);
     const game = fixture(adventure,
-      { verb: "take", target: food }, "You take the food.",
+      { verb: "take", targetId: food }, "You take the food.",
       offer, crossing, timeout,
       offer, crossing, "You pay and cross.",
     );
@@ -185,7 +185,7 @@ test("two timeouts before a Gemini ruling leave the original revision open to a 
 });
 
 test("a Shed interruption after opening and examining saves just those rulings and one undo", async () => {
-  const game = fixture(customs(), { verb: "open", target: "chest" }, { verb: "examine", target: "ruby" }, timeout);
+  const game = fixture(customs(), { verb: "open", targetId: "chest" }, { verb: "examine", targetId: "ruby" }, timeout);
   const send = guest(game.server(memoryStore()));
   const start = await send(game.start);
   const order = command(start, "submit", { text: "Open the chest, examine the ruby, take it and go west" });
@@ -212,16 +212,16 @@ test("a Shed interruption after opening and examining saves just those rulings a
 for (const example of [
   {
     story: tram, prepare: "Take the token and walk east",
-    first: [{ verb: "take", target: "token" }, { verb: "move", target: "east" }],
-    text: "Pay the fare", second: [{ verb: "insert", target: "box", item: "token" }],
-    follow: { verb: "ring", target: "bell", count: 2 }, check: /tram glides/i,
+    first: [{ verb: "take", targetId: "token" }, { verb: "move", targetId: "east" }],
+    text: "Pay the fare", second: [{ verb: "insert", targetId: "box", item: "token" }],
+    follow: { verb: "ring", targetId: "bell", count: 2 }, check: /tram glides/i,
   },
   {
     story: customs(), prepare: "Open the chest and take the ruby",
-    first: [{ verb: "open", target: "chest" }, { verb: "take", target: "ruby" }],
+    first: [{ verb: "open", targetId: "chest" }, { verb: "take", targetId: "ruby" }],
     text: "Put the ruby back and close the chest",
-    second: [{ verb: "put", target: "chest", item: "ruby" }, { verb: "close", target: "chest" }],
-    follow: { verb: "open", target: "chest" }, check: /inside the chest.*ruby/i,
+    second: [{ verb: "put", targetId: "chest", item: "ruby" }, { verb: "close", targetId: "chest" }],
+    follow: { verb: "open", targetId: "chest" }, check: /inside the chest.*ruby/i,
   },
 ]) test(example.story.title + " replays a receipt and restores possession after a grouped move", async () => {
   const game = fixture(example.story, ...example.first, "Ready.", ...example.second, "Done.", example.follow, timeout);

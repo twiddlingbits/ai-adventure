@@ -39,8 +39,12 @@ function unlistedReference(args: Record<string, unknown>, scene: Briefing, field
   });
   if (typeof args.verb === "string" && !standardVerbs.some(v => v === args.verb) &&
       !scene.actions.some(a => a.id === args.verb)) return unknown("verb");
-  if (typeof args.target === "string" && !object(args.target) &&
-      !scene.routes.some(r => r.id === args.target)) return unknown("target");
+  // Check even a rejected internal spelling before offering a correction.
+  for (const key of ["targetId", "target"]) {
+    const value = args[key];
+    if (typeof value === "string" && !object(value) && !scene.routes.some(r => r.id === value))
+      return unknown(key === "targetId" ? key : "other");
+  }
   if (typeof args.item === "string" && !object(args.item)) return unknown("item");
   if (typeof args.destination === "string" && !["here", "unknown"].includes(args.destination) &&
       !object(args.destination)) return unknown("destination");
@@ -88,14 +92,14 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
     const failure = mismatch(args[key], schema.properties[key]!, scene, field + "." + key);
     if (failure) return failure;
   }
-  if (args.target && ["look", "stand", "wait"].includes(String(args.verb)))
-    return { reason: "unexpected_target", field: field + ".target", expected: "absent", received: "string" };
-  if (args.verb && args.verb !== "move" && args.target && !scene.objects.some((o) => o.id === args.target))
-    return { reason: "wrong_target_kind", field: field + ".target", expected: "object",
-      received: scene.routes.some((r) => r.id === args.target) ? "route" : "unavailable" };
-  if (args.verb === "move" && args.target && !scene.routes.some((r) => r.id === args.target))
-    return { reason: "wrong_target_kind", field: field + ".target", expected: "route",
-      received: scene.objects.some((o) => o.id === args.target) ? "visible_object" : "unavailable" };
+  if (args.targetId && ["look", "stand", "wait"].includes(String(args.verb)))
+    return { reason: "unexpected_target", field: field + ".targetId", expected: "absent", received: "string" };
+  if (args.verb && args.verb !== "move" && args.targetId && !scene.objects.some((o) => o.id === args.targetId))
+    return { reason: "wrong_target_kind", field: field + ".targetId", expected: "object",
+      received: scene.routes.some((r) => r.id === args.targetId) ? "route" : "unavailable" };
+  if (args.verb === "move" && args.targetId && !scene.routes.some((r) => r.id === args.targetId))
+    return { reason: "wrong_target_kind", field: field + ".targetId", expected: "route",
+      received: scene.objects.some((o) => o.id === args.targetId) ? "visible_object" : "unavailable" };
 }
 
 // Explain only errors identifiable from the public contract. No supplied

@@ -161,7 +161,7 @@ test("a callable draft commits once across a lost reply, and expires as a unit",
               : {
                   functionCall: {
                     name: "attempt_action",
-                    args: index === 0 ? { verb: "open", target: "gate" } : { verb: "move", target: "south" },
+                    args: index === 0 ? { verb: "open", targetId: "gate" } : { verb: "move", targetId: "south" },
                   },
                 };
           return Response.json({
@@ -208,7 +208,7 @@ test("a shelf pickup survives a callable timeout with one replayable receipt and
             direct: async () => {
               if (++calls > 1) throw new DOMException("synthetic timeout", "TimeoutError");
               const parts = [
-                { functionCall: { name: "attempt_action", args: { verb: "take", target: "potion" } } },
+                { functionCall: { name: "attempt_action", args: { verb: "take", targetId: "potion" } } },
               ];
               return Response.json({
                 candidates: [{ finishReason: "STOP", content: { role: "model", parts } }],

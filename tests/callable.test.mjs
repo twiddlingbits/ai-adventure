@@ -16,11 +16,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const action = (verb, target, extra = {}, id) => ({
-  functionCall: { name: "attempt_action", args: { verb, target, ...extra }, id },
+const action = (verb, targetId, extra = {}, id) => ({
+  functionCall: { name: "attempt_action", args: { verb, targetId, ...extra }, id },
 });
-const read = (subject = "inventory", target) => ({
-  functionCall: { name: "inspect", args: { subject, target } },
+const read = (subject = "inventory", targetId) => ({
+  functionCall: { name: "inspect", args: { subject, targetId } },
 });
 const control = (kind, options) => ({ functionCall: { name: "game_control", args: { kind, options } } });
 const open = action("open", "gate");
@@ -35,7 +35,7 @@ test("shared open alias keeps targets separate across refusal, choice, undo and 
   const refused = await wrong.run(story, run.state, "Open the chest");
   assert.equal(result(wrong.requests[1]).stop, "blocked");
   assert.deepEqual(refused.state, run.state);
-  const options = ["gate", "chest"].map(target => ({ verb: "open-" + target, target }));
+  const options = ["gate", "chest"].map(targetId => ({ verb: "open-" + targetId, targetId }));
   const text = "Open it";
   const choice = await fixture(control("clarify", options)).run(story, run.state, text);
   assert.match(choice.reply, /open the gate.*open the chest/i);
@@ -115,8 +115,8 @@ test("a visible but incompatible target stops before costly guards, hidden IDs s
   await assert.rejects(
     fixture(
       control("clarify", [
-        { verb: "drink", target: "troll" },
-        { verb: "take", target: "boulder" },
+        { verb: "drink", targetId: "troll" },
+        { verb: "take", targetId: "boulder" },
       ]),
     ).run(c.adventure, c.state),
     /Invalid operation/,
@@ -159,7 +159,7 @@ test("an implied pickup uses ordinary costs, stops and one undo for the whole re
     const turn = await f.run(c.adventure, start.state, c.text);
     assert.ok(c.correct(turn), id);
     assert.ok(
-      result(f.requests[1]).briefing.objects.some((o) => o.id === pickup.functionCall.args.target && o.held),
+      result(f.requests[1]).briefing.objects.some((o) => o.id === pickup.functionCall.args.targetId && o.held),
     );
     if (id === "costly") assert.equal(turn.state.supplies.clock, c.state.supplies.clock - 2);
     const saved = advance(c.adventure, start, { text: c.text }, turn);
@@ -196,7 +196,7 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   a.objects.find((o) => o.id === "meat").aliases.push("cancel");
   const start = fresh(a, "Traveler");
   start.state = (await play(a, start.state, "take ration", operations(step("take", "ration")))).state;
-  const items = ["meat", "ration"].map((item) => ({ verb: "feed", target: "dog", item }));
+  const items = ["meat", "ration"].map((item) => ({ verb: "feed", targetId: "dog", item }));
   const f = fixture(action("take", "meat"), control("clarify", items));
   const text = "Take meat and feed the dog";
   const asked = advance(a, start, { text }, await f.run(a, start.state, text));
@@ -308,6 +308,9 @@ test("an opaque chest cannot be probed via the schema, hints, read or guessed ac
     const state = initialState(a);
     const f = fixture(read("scene", "chest"), "The lid is shut.");
     const turn = await f.run(a, state, "What's inside?");
+    const inspect = f.requests[0].tools[0].functionDeclarations.find(tool => tool.name === "inspect");
+    assert.ok(inspect.parameters.properties.targetId.enum.includes("chest"));
+    assert.equal(inspect.parameters.properties.target, undefined);
     assert.doesNotMatch(JSON.stringify(f.requests), /ruby|facets/i);
     const h = fixture("The lid is shut.");
     const hint = await h.run(a, state, "hint ruby");
@@ -323,7 +326,7 @@ test("opening refreshes targets. A failed second operation preserves only the op
   const start = fresh(a, "Traveler");
   const f = fixture(lift, ruby, "You lift the lid and slip the jewel into your pocket.");
   const turn = await f.run(a, start.state, joined);
-  const choices = f.requests.slice(0, 2).map((r) => r.tools[0].functionDeclarations[0].parameters.properties.target.enum);
+  const choices = f.requests.slice(0, 2).map((r) => r.tools[0].functionDeclarations[0].parameters.properties.targetId.enum);
   assert.deepEqual(choices, [["chest", "west"], ["chest", "ruby", "west"]]);
   assert.match(result(f.requests[1]).briefing.currentLocationFacts, /ruby/i);
   assert.equal(result(f.requests[2]).briefing.carrying, "Ruby");
@@ -368,7 +371,7 @@ test("opening refreshes targets. A failed second operation preserves only the op
 test("a choice after opening survives a bookmark, cancellation and undo", async () => {
   const a = customs("two");
   const start = fresh(a, "Traveler");
-  const f = fixture(lift, control("clarify", ["ruby", "square"].map((target) => ({ verb: "take", target }))));
+  const f = fixture(lift, control("clarify", ["ruby", "square"].map((targetId) => ({ verb: "take", targetId }))));
   const turn = await f.run(a, start.state, joined);
   assert.match(turn.reply, /oval ruby/i);
   assert.match(turn.reply, /square ruby/i);
@@ -425,8 +428,8 @@ test("a visible obstacle without a route blocks the first step, including a forc
 
 test("an unreached choice cannot duplicate a blocked result", async () => {
   const choose = control("clarify", [
-    { verb: "take", target: "kite" },
-    { verb: "open", target: "gate" },
+    { verb: "take", targetId: "kite" },
+    { verb: "open", targetId: "gate" },
   ]);
   const f = fixture(action("move"), choose);
   const turn = await f.run(starter, initialState(starter), "Go then take it");
@@ -441,7 +444,7 @@ test("after moving, a three-part request can fetch a previously absent item and 
   const f = fixture(action("move", "north"), take, south, "You're back with the kite.");
   const turn = await f.run(c.adventure, c.state, c.text);
   assert.ok(c.correct(turn));
-  const targets = (r) => r.tools[0].functionDeclarations[0].parameters.properties.target.enum;
+  const targets = (r) => r.tools[0].functionDeclarations[0].parameters.properties.targetId.enum;
   assert.ok(!targets(f.requests[0]).includes("kite"));
   assert.ok(targets(f.requests[1]).includes("kite"));
   assert.equal(result(f.requests[2]).briefing.carrying, "Kite");
@@ -515,8 +518,8 @@ test("invalid or parallel calls fail before any mutation. A later failure keeps 
     read("scene", "absent"),
     action("take", "kite", { other: true }),
     control("clarify", [
-      { verb: "move", target: "south" },
-      { verb: "take", target: "kite" },
+      { verb: "move", targetId: "south" },
+      { verb: "take", targetId: "kite" },
     ]),
   ]) {
     const state = initialState(starter);
@@ -578,7 +581,7 @@ test("a correctable mistake never hides an unlisted ID, even in a later option",
   for (const invalid of [
     action("move", "north", {count: 1}),
     action("take", "kite", {item: "hidden"}),
-    control("clarify", [{verb: "take", target: "kite", count: 2}, {verb: "move", target: "north"}]),
+    control("clarify", [{verb: "take", targetId: "kite", count: 2}, {verb: "move", targetId: "north"}]),
   ]) {
     const f = fixture(invalid, take);
     await assert.rejects(f.run(), { name: "InvalidProposal" });

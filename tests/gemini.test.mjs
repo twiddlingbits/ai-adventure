@@ -73,7 +73,7 @@ test("provider failures have safe categories and a failed reply never repeats a 
   let fallbacks = 0;
   const gm = master(async () => {
     if (++calls > 1) throw new DOMException("private", "TimeoutError");
-    return reply({ functionCall: { name: "attempt_action", args: { verb: "insert", target: "box" } } });
+    return reply({ functionCall: { name: "attempt_action", args: { verb: "insert", targetId: "box" } } });
   }, { retryInterpretation: true, onFallback: () => fallbacks++ });
   const fallback = await play(testAdventure, ready, "pay", gm);
   assert.match(fallback.reply, /drops out of reach/);

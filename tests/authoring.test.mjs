@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { initialState, play } from "../engine/index.ts";
 import { resolve } from "../engine/core/game.ts";
-import { callable } from "../backend/ai/callable.ts";
+import { callable, operation } from "../backend/ai/callable.ts";
 import { replay } from "../scripts/replay.mjs";
 
 const snippets = (file) =>
@@ -92,7 +92,7 @@ test("the guide's throw checks possession before applying loss and optional defe
     id, name: id, portable: id === "token", aliases: [], startingLocation: "dunes", examination: id,
   });
   const start = initialState(story);
-  const toss = { kind: "action", ...call.arguments };
+  const toss = operation({ name: call.name, args: call.arguments });
   const rejected = resolve(story, start, toss);
   assert.deepEqual(rejected.state.positions.token, start.positions.token);
   assert.equal(rejected.reply, rule.effect.missing);
@@ -122,9 +122,10 @@ test("the bee cases detect a successful action that left the gate shut", async (
 test("guide examples parse as JSON and starter excerpts reflect the actual file", () => {
   const example = JSON.parse(readFileSync(starter, "utf8"));
   const [before, proposal, after, world, gate, kite, open, south, garden] =
-    snippets("authoring/ENGINE.md").filter((clip) => !clip.target?.enum);
-  assert.deepEqual(proposal, { name: "attempt_action", arguments: { verb: open.id, target: gate.id } });
-  assert.equal(before.briefing.storyActions[0].target, gate.id);
+    snippets("authoring/ENGINE.md").filter((clip) => !clip.targetId?.enum);
+  assert.deepEqual(proposal, { name: "attempt_action", arguments: { verb: open.id, targetId: gate.id } });
+  assert.equal(before.briefing.storyActions[0].targetId, gate.id);
+  assert.ok(!Object.hasOwn(before.briefing.storyActions[0], "target"));
   assert.equal(before.briefing.storyActions[0].meaning, open.actionDescription);
   assert.deepEqual(after.observations, [open.onSuccess]);
   assert.deepEqual(after.briefing.exits, [south.label]);
@@ -142,16 +143,16 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
 
 test("both documented target lists come from the callable schema at that exact step", async () => {
   const story = JSON.parse(readFileSync("adventures/test/the-customs-shed/adventure.json", "utf8"));
-  const excerpts = snippets("authoring/ENGINE.md").filter((clip) => clip.target?.enum);
+  const excerpts = snippets("authoring/ENGINE.md").filter((clip) => clip.targetId?.enum);
   const targets = [];
   await play(story, initialState(story), "Open the chest", callable({
     model: "gpt-6.1-terra", history: [], reserve: async () => {},
     direct: async (body) => {
       const schema = JSON.parse(body).tools[0].parameters;
-      const { type, enum: values } = schema.properties.target;
-      targets.push({ target: { type, enum: values } });
+      const { type, enum: values } = schema.properties.targetId;
+      targets.push({ targetId: { type, enum: values } });
       const part = targets.length === 1
-        ? { type: "function_call", call_id: "open", name: "attempt_action", arguments: JSON.stringify({ verb: "open", target: "chest" }) }
+        ? { type: "function_call", call_id: "open", name: "attempt_action", arguments: JSON.stringify({ verb: "open", targetId: "chest" }) }
         : { type: "message", role: "assistant", content: [{ type: "output_text", text: "The ruby glints inside." }] };
       return Response.json({ status: "completed", output: [part] });
     },
@@ -178,8 +179,8 @@ test("the published tram playtest replays offline with the recorded Terra calls"
       if (!previousChoices) assert.deepEqual(move.tool, excerpts[cursor++]);
       else {
         assert.deepEqual(choices.verb, previousChoices.verb);
-        if (JSON.stringify(choices.target) !== JSON.stringify(previousChoices.target))
-          assert.deepEqual({ target: choices.target, item: choices.item }, excerpts[cursor++]);
+        if (JSON.stringify(choices.targetId) !== JSON.stringify(previousChoices.targetId))
+          assert.deepEqual({ targetId: choices.targetId, item: choices.item }, excerpts[cursor++]);
         else assert.deepEqual(choices.item, previousChoices.item);
       }
       previousChoices = choices;
@@ -196,7 +197,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
         if (!calls.length) {
           const actual = request.tools.find((t) => t.name === "attempt_action");
           assert.partialDeepStrictEqual(actual, move.tool);
-          for (const key of ["verb", "target", "item"])
+          for (const key of ["verb", "targetId", "item"])
             assert.deepEqual(actual.parameters.properties[key].enum, move.tool.parameters.properties[key].enum);
         }
         calls.push(request.input);
@@ -213,7 +214,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
       const properties = move.tool.parameters.properties;
       for (const action of opening.briefing.storyActions) {
         assert.ok(properties.verb.enum.includes(action.id));
-        if (action.target) assert.ok(properties.target.enum.includes(action.target));
+        if (action.targetId) assert.ok(properties.targetId.enum.includes(action.targetId));
         if (action.argument) assert.ok(properties[action.argument]);
       }
       if (call.arguments.verb === "insert") {
@@ -222,7 +223,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
         const payment = story.interactions.find(a => a.id === "insert");
         assert.equal(entry.label, payment.choiceText);
         assert.equal(entry.meaning, payment.actionDescription);
-        assert.deepEqual(call.arguments, { verb: entry.id, target: entry.target, [entry.argument]: "token" });
+        assert.deepEqual(call.arguments, { verb: entry.id, targetId: entry.targetId, [entry.argument]: "token" });
       }
       const returned = calls[1].at(-1);
       assert.equal(returned.call_id, "example");

@@ -27,7 +27,7 @@
         "name": "attempt_action",
         "arguments": {
           "verb": "take",
-          "target": "token"
+          "targetId": "token"
         }
       },
       "result": {
@@ -65,7 +65,7 @@
                 "board"
               ]
             },
-            "target": {
+            "targetId": {
               "type": "string",
               "enum": [
                 "bench",
@@ -121,7 +121,7 @@
         "name": "attempt_action",
         "arguments": {
           "verb": "examine",
-          "target": "box"
+          "targetId": "box"
         }
       },
       "result": {
@@ -161,7 +161,7 @@
                 "board"
               ]
             },
-            "target": {
+            "targetId": {
               "type": "string",
               "enum": [
                 "token",
@@ -210,7 +210,7 @@
             ],
             "label": "pay",
             "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
-            "target": "box",
+            "targetId": "box",
             "argument": "item"
           },
           {
@@ -228,7 +228,7 @@
         "name": "attempt_action",
         "arguments": {
           "verb": "insert",
-          "target": "box",
+          "targetId": "box",
           "item": "token"
         }
       },
@@ -267,7 +267,7 @@
                 "board"
               ]
             },
-            "target": {
+            "targetId": {
               "type": "string",
               "enum": [
                 "token",
@@ -320,7 +320,7 @@
         "name": "attempt_action",
         "arguments": {
           "verb": "ring",
-          "target": "bell",
+          "targetId": "bell",
           "count": 1
         }
       },
@@ -358,7 +358,7 @@
                 "board"
               ]
             },
-            "target": {
+            "targetId": {
               "type": "string",
               "enum": [
                 "box",
@@ -410,7 +410,7 @@
         "name": "attempt_action",
         "arguments": {
           "verb": "ring",
-          "target": "bell",
+          "targetId": "bell",
           "count": 1
         }
       },
@@ -450,7 +450,7 @@
                 "board"
               ]
             },
-            "target": {
+            "targetId": {
               "type": "string",
               "enum": [
                 "box",
@@ -502,7 +502,7 @@
         "name": "attempt_action",
         "arguments": {
           "verb": "board",
-          "target": "tram"
+          "targetId": "tram"
         }
       },
       "result": {
@@ -541,7 +541,7 @@
                 "board"
               ]
             },
-            "target": {
+            "targetId": {
               "type": "string",
               "enum": [
                 "box",

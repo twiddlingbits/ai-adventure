@@ -1,14 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { advance, rewind, view } from "../backend/run.ts";
-import { play } from "../engine/index.ts";
+import { initialState, play } from "../engine/index.ts";
 import { recordedMaster, replay } from "../scripts/replay.mjs";
+import starter from "../authoring/templates/starter.json" with { type: "json" };
 import bees from "../adventures/test/telling-the-bees/adventure.json" with { type: "json" };
 import wrongHive from "../adventures/test/telling-the-bees/wrongHive.case.json" with { type: "json" };
 
 const knock = "knock three times with the door key on the straw hive.";
-const call = (verb, target, args = {}) => ({
-  call: { name: "attempt_action", arguments: { verb, target, ...args } },
+const call = (verb, targetId, args = {}) => ({
+  call: { name: "attempt_action", arguments: { verb, targetId, ...args } },
 });
 const misreadKnock = call("knock", "hive", { item: "key", count: 3 });
 const countedKnock = call("knock", "hive", { count: 3 });
@@ -47,6 +48,23 @@ function checkCorrection(report, acceptedActions = 0) {
 }
 
 for (const provider of ["openai", "gemini"]) {
+  test(provider + " rejects the obsolete target key even alongside targetId", async () => {
+    const state = initialState(starter);
+    for (const args of [{ target: "kite" }, { target: "kite", targetId: "kite" }]) {
+      const report = {};
+      const take = { call: { name: "attempt_action", arguments: { verb: "take", ...args } } };
+      const result = await play(starter, state, "Take the kite", recordedMaster([
+        take, { text: "The kite is still there." },
+      ], { provider, report }));
+      const [, correction] = toolOutputs(report.requests[1]).at(-1);
+      assert.equal(correction.error, "invalid_arguments");
+      assert.equal(correction.actionPerformed, false);
+      assert.equal(report.diagnostics[0].reason, "unknown_field");
+      assert.deepEqual(report.actions, []);
+      assert.deepEqual(result.state, initialState(starter));
+    }
+  });
+
   test(provider + " corrects the counted knock and applies it once", async () => {
     const { run } = await replay(bees, { ...wrongHive, provider, turns: wrongHive.turns.slice(0, 17) });
     const report = {};

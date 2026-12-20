@@ -137,7 +137,7 @@ An interaction gives the player a new action with a rule for what happens. Use t
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `id`, `target` | Required interaction ID and object ID | Rules use the interaction ID as the action verb and apply it to the target. The Game Master can select the pair. | `"id":"unbolt", "target":"gate"` |
+| `id`, `target` | Required interaction ID and object ID | Rules use the interaction ID as the action verb and apply it to the target. The Game Master selects the interaction ID and sends its target as `targetId` in a tool call. | `"id":"unbolt", "target":"gate"` |
 | `choiceText`, `actionDescription` | Required text | The player can see `choiceText` in choices. `actionDescription` tells the Game Master when this action fits. For a target in reach, the briefing calls these fields `label` and `meaning`. If a first remote blocker keeps the action available elsewhere, the briefing uses the action ID and “No target here.” | `"choiceText":"slide the garden bolt", "actionDescription":"Draw back the bolt on the garden gate."` |
 | `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the ID. | `"aliases":["unlatch","slide the bolt"]` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
@@ -208,7 +208,7 @@ For a format 8 draft, update `formatVersion` to 9 and start a fresh run. Ordinar
 
 ### Offering an item
 
-To offer a snack to the ferryman, name the interaction as the verb, the ferryman as the target and the snack as the item. For ordinary storage the engine can infer a single matching held item. When two match, the player can choose. If the rule uses `landing` or `source: "reachable"`, the call must name both `target` and `item` even when only one item matches. Use `{"if":{"stored":"pay"},"text":"The ferryman has already accepted a snack."}` in the interaction's blockers to refuse a second payment.
+To offer a snack to the ferryman, name the interaction as the verb, the ferryman as the target and the snack as the item. For ordinary storage the engine can infer a single matching held item. When two match, the player can choose. If the rule uses `landing` or `source: "reachable"`, the call must name both `targetId` and `item` even when only one item matches. Use `{"if":{"stored":"pay"},"text":"The ferryman has already accepted a snack."}` in the interaction's blockers to refuse a second payment.
 
 The normal rule requires the item in hand. In a live order the Game Master can first ask the engine to take the item. Give a recorded case both calls to test that sequence. A failed pickup stops the offer. A failed offer after a successful pickup leaves the item in hand.
 
@@ -269,7 +269,7 @@ If `container` is omitted, an object can still receive an item through a `store`
 | `container.reveal` | Optional text, `"open"` by default or `"always"` | Rules show names of contents to the player and Game Master in light, only while open or even when closed. | `"reveal":"always"` for a glass case |
 | `container.access` | Optional text, `"open"` by default or `"never"` | Rules allow contents to be reached while lit and open, or prevent reach entirely. | `"access":"never"` for a sealed display |
 
-With these two objects and `"interactions":[]`, try opening the chest, taking the ruby, putting it back and closing the lid. The Game Master can call `attempt_action` with `{"verb":"put","target":"chest","item":"ruby"}` after a successful `take`. The engine lists the contents by checking each item's position. Automatic actions use short IDs such as `open` when unambiguous. With multiple containers or a conflicting authored ID, the engine uses IDs such as `open:chest`. For an ending, check `{"chest.open":true}` or author an explicit interaction instead.
+With these two objects and `"interactions":[]`, try opening the chest, taking the ruby, putting it back and closing the lid. The Game Master can call `attempt_action` with `{"verb":"put","targetId":"chest","item":"ruby"}` after a successful `take`. The engine lists the contents by checking each item's position. Automatic actions use short IDs such as `open` when unambiguous. With multiple containers or a conflicting authored ID, the engine uses IDs such as `open:chest`. For an ending, check `{"chest.open":true}` or author an explicit interaction instead.
 
 An authored `set` of the lid in the same direction replaces that automatic action, even when its blockers refuse it. An authored `store` targeting the chest replaces automatic put. This lets a lock or restricted deposit enforce its rules. `access: "never"` suppresses all three defaults. Test a locked action, a rejected deposit, and any other container separately.
 
@@ -305,7 +305,7 @@ Suppose the player types “Chuck my fare over the railing.” The Game Master c
 ```json
 {
   "name": "attempt_action",
-  "arguments": {"verb": "throw-token", "target": "railing", "item": "token"}
+  "arguments": {"verb": "throw-token", "targetId": "railing", "item": "token"}
 }
 ```
 
@@ -356,7 +356,7 @@ Move each location’s `finish` into a win with `at` and its other conditions. T
 
 A property can count events on the object that owns them. In [The Last Tram](TRAM.md), the bell declares `"properties":{"ringCount":{"initial":0,"threshold":2}}`. In *Telling the Bees*, a hive can start `"knockCount":{"initial":0,"threshold":3}`. The threshold is shared by checks on that property, while the current count is saved with the object.
 
-**Change the count.** The bell action uses `{"type":"increment","property":"ringCount"}`. For “ring twice” the Game Master calls `attempt_action` with `{"verb":"ring","target":"bell","count":2}`. The engine checks the action and adds two. A blocked attempt adds nothing. An increment may instead name an explicit owner and property such as `bridge.pullCount`, allowing two levers to share progress. Authors choose the path. The model cannot choose a property or a value. Overflow is rejected without a partial change or cost.
+**Change the count.** The bell action uses `{"type":"increment","property":"ringCount"}`. For “ring twice” the Game Master calls `attempt_action` with `{"verb":"ring","targetId":"bell","count":2}`. The engine checks the action and adds two. A blocked attempt adds nothing. An increment may instead name an explicit owner and property such as `bridge.pullCount`, allowing two levers to share progress. Authors choose the path. The model cannot choose a property or a value. Overflow is rejected without a partial change or cost.
 
 **Read the count.** The waiting room describes the arriving tram with this entry in `details`.
 
@@ -571,8 +571,8 @@ This complete case opens the gate and goes south in one turn. Run it against [th
   "turns": [{
     "text": "Slide the bolt and go south.",
     "replies": [
-      {"call":{"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}},
-      {"call":{"name":"attempt_action","arguments":{"verb":"move","target":"south"}}},
+      {"call":{"name":"attempt_action","arguments":{"verb":"open","targetId":"gate"}}},
+      {"call":{"name":"attempt_action","arguments":{"verb":"move","targetId":"south"}}},
       {"text":"You open the gate and step into the garden."}
     ],
     "expect": {

@@ -114,7 +114,7 @@ function offered(request) {
   const tools = request?.tools ?? [];
   const declarations = tools[0]?.functionDeclarations ?? tools;
   const parameters = declarations.find(tool => tool.name === "attempt_action")?.parameters;
-  return parameters?.properties.target?.enum ?? [];
+  return parameters?.properties.targetId?.enum ?? [];
 }
 
 function verify(expect, run, result, report) {

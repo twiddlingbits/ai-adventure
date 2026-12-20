@@ -10,7 +10,7 @@ const samples = new Map((await cases())
 
 const prose = { text: "A recorded reply for the offline mechanics check." };
 const transfer = {
-  call: { name: "attempt_action", arguments: { verb: "pay", target: "ferryman", item: "bun" } },
+  call: { name: "attempt_action", arguments: { verb: "pay", targetId: "ferryman", item: "bun" } },
 };
 
 async function run(sample, ...replies) {

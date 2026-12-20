@@ -77,8 +77,8 @@ function recordNarration(adventure = story) {
   return { calls, run };
 }
 
-const toolAction = (verb, target, args = {}) => ({
-  functionCall: { name: "attempt_action", args: { verb, target, ...args } },
+const toolAction = (verb, targetId, args = {}) => ({
+  functionCall: { name: "attempt_action", args: { verb, targetId, ...args } },
 });
 const toolControl = (args) => ({ functionCall: { name: "game_control", args } });
 const evidence = (request) => request.contents.at(-1).parts[0].functionResponse.response;
@@ -107,7 +107,7 @@ test("tool vocabulary exposes current targets and leaves future clues private", 
   await play(story, initialState(story), "go east", gm);
   assert.equal(requests.length, 2);
   const targets = (request) =>
-    tools(request).find((tool) => tool.name === "attempt_action").parameters.properties.target.enum;
+    tools(request).find((tool) => tool.name === "attempt_action").parameters.properties.targetId.enum;
   assert.ok(targets(requests[0]).includes("east"));
   assert.ok(!targets(requests[0]).includes("box"));
   assert.ok(targets(requests[1]).includes("box"));
@@ -215,7 +215,10 @@ test("rhythm tools accept ordered beats without supplying the solution", async (
   const turn = await play(cave, state, "Knock twice briefly, then hold a note", gm);
   const schema = tools(requests[0]).find((tool) => tool.name === "attempt_action").parameters;
   const alternatives = tools(requests[0]).find((tool) => tool.name === "game_control").parameters;
-  assert.ok(alternatives.properties.options.items.properties.verb.enum.includes("pull"));
+  const choiceFields = alternatives.properties.options.items.properties;
+  assert.ok(choiceFields.verb.enum.includes("pull"));
+  assert.ok(choiceFields.targetId.enum.includes("slab"));
+  assert.equal(choiceFields.target, undefined);
   assert.ok(schema.properties.verb.enum.includes("perform"));
   assert.deepEqual(schema.properties.beats.items.enum, ["short", "long"]);
   assert.doesNotMatch(JSON.stringify(requests[0]), /two short|short.{1,8}short|sequence.{1,10}beats/i);
@@ -225,11 +228,14 @@ test("rhythm tools accept ordered beats without supplying the solution", async (
   const vague = await play(cave, state, "play a rhythm", recordCalls(toolAction("perform", "slab")).gm);
   assert.equal(vague.event.outcome, "clarify");
   assert.equal(vague.state.properties["slab.open"], false);
-  const options = [{ verb: "pull", target: "lever" }, { verb: "perform", target: "slab" }];
+  const options = [{ verb: "pull", targetId: "lever" }, { verb: "perform", targetId: "slab" }];
   const choice = await play(cave, state, "Pull the lever or play a rhythm", recordCalls(
     toolControl({ kind: "clarify", options }),
   ).gm);
-  assert.deepEqual(choice.state.pending[1], { kind: "action", ...options[1] });
+  assert.deepEqual(choice.state.pending[1], { kind: "action", verb: "perform", target: "slab" });
+  const { pendingChoices } = interpretationBriefing(briefing(cave, choice.state));
+  assert.deepEqual(pendingChoices.map(option => option.targetId), ["lever", "slab"]);
+  assert.ok(pendingChoices.every(option => !Object.hasOwn(option, "target")));
   assert.equal(choice.state.properties["lever.pulled"], false);
   assert.equal(choice.state.properties["slab.open"], false);
 });

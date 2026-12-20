@@ -9,7 +9,7 @@
             "name": "attempt_action",
             "arguments": {
               "verb": "take",
-              "target": "kite"
+              "targetId": "kite"
             }
           }
         },
@@ -33,7 +33,7 @@
             "name": "attempt_action",
             "arguments": {
               "verb": "open",
-              "target": "gate"
+              "targetId": "gate"
             }
           }
         },

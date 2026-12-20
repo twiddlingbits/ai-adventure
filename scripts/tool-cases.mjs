@@ -1,5 +1,6 @@
 // Grade synthetic live inputs against independently recorded operations.
 // Keep the operation fixtures out of the model's history.
+import { operation } from "../backend/ai/callable.ts";
 import { action } from "../engine/tests/operations.ts";
 import {
   replay, lit, ledge, roost, takeToken, platform, east, wait, pay, ring, twice, board, rhythm,
@@ -106,7 +107,7 @@ const extinguish = ["turn off lamp", action("extinguish", "lamp")];
 // existing route for setup, never send its future steps to the model.
 const beforeKnocking = smoke.turns.slice(0, smoke.turns.findIndex(t => t.text === "knock"))
   .map(({ text, replies = [] }) => [text, ...replies.filter(r => r.call)
-    .map(r => ({ kind: "action", ...r.call.arguments }))]);
+    .map(r => operation({ name: r.call.name, args: r.call.arguments }))]);
 const knock = ["knock three times with the door key on the straw hive.", action("knock", "hive", { count: 3 })];
 
 // Empty expected steps prohibit side effects. Check attempts, newly acquired

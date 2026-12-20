@@ -44,25 +44,25 @@ These are instructions to the live model. Test the actual words in live play as 
 
 ### Which arguments to supply
 
-A call to `attempt_action` has one `verb`. For example, `{"verb":"take","target":"kite"}` uses an object ID from the current briefing. The eight built-in verbs are always in the vocabulary. Whether they can succeed depends on the current scene.
+A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetId":"kite"}` uses an object ID from the current briefing. The adventure declares the object as `"id":"kite"` and an authored interaction uses `target`. The tool call names the same ID with `targetId`. The eight built-in verbs are always in the vocabulary. Whether they can succeed depends on the current scene.
 
 | Verb | Arguments | What the engine checks |
 | --- | --- | --- |
 | `look` | None beyond the verb | Reports the current scene. |
-| `examine` | `target` object | Checks access and can record a discovery. |
-| `take` | `target` object | Checks reach, portability and any pickup requirements. |
-| `drop` | `target` object, `dropMethod` and `destination` | Use `drop` and `here` for a local drop. Preserve `throw` or `send` and use a listed destination ID or `unknown` for an unlisted destination. A failed throw must not become a local drop. |
-| `move` | `target` route | A listed route can be blocked. Omit the target if no route matches. |
-| `sit` | `target` seat | Checks the seat before changing posture. |
+| `examine` | `targetId` object | Checks access and can record a discovery. |
+| `take` | `targetId` object | Checks reach, portability and any pickup requirements. |
+| `drop` | `targetId` object, `dropMethod` and `destination` | Use `drop` and `here` for a local drop. Preserve `throw` or `send` and use a listed destination ID or `unknown` for an unlisted destination. A failed throw must not become a local drop. |
+| `move` | `targetId` route | A listed route can be blocked. Omit the target if no route matches. |
+| `sit` | `targetId` seat | Checks the seat before changing posture. |
 | `stand` | No target | Ends a seated posture. |
 | `wait` | No target | Lets a moment pass. Waiting can matter during an encounter. |
 
-Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their IDs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` ID, target and indicated extra argument. The extra argument can be `item` for a transfer, a positive integer `count` for this action, a list of up to 32 `short` or `long` values in `beats`, or an `answer` taken from the player's words. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their IDs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` ID, `targetId` and indicated extra argument. The extra argument can be `item` for a transfer, a positive integer `count` for this action, a list of up to 32 `short` or `long` values in `beats`, or an `answer` taken from the player's words. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
 
 Two other tools handle information and choices.
 
-- `inspect` takes `subject` equal to `scene` or `inventory`. An optional `target` narrows the list to one public object in that scope. A focused result cannot establish that the rest of the pack is empty. A lookup cannot discover an inscription.
-- `game_control` takes `kind` equal to `hint`, `cancel` or `clarify`. Use `hint` or `cancel` before any action. Cancellation needs a pending choice. For `clarify`, supply `options` with two or three distinct action argument objects, without puzzle answers. For example, give the choice between two recipients before transferring a gift. A numbered answer selects one pending option. It can need a single narration request.
+- `inspect` takes `subject` equal to `scene` or `inventory`. An optional `targetId` narrows the list to one public object in that scope. A focused result cannot establish that the rest of the pack is empty. A lookup cannot discover an inscription.
+- `game_control` takes `kind` equal to `hint`, `cancel` or `clarify`. Use `hint` or `cancel` before any action. Cancellation needs a pending choice. For `clarify`, supply `options` with two or three distinct action argument objects using `targetId`, without puzzle answers. Pending choices use the same field. For example, give the choice between two recipients before transferring a gift. A numbered answer selects one pending option. It can need a single narration request.
 
 ## Inside a live turn
 
@@ -81,7 +81,7 @@ The first briefing includes what the player can see, the objects in reach, known
   "text": "Slide the bolt.",
   "briefing": {
     "storyActions": [{
-      "id": "open", "target": "gate", "preconditionsMet": true,
+      "id": "open", "targetId": "gate", "preconditionsMet": true,
       "label": "open the gate",
       "meaning": "Open the garden gate by sliding the bolt."
     }]
@@ -92,7 +92,7 @@ The first briefing includes what the player can see, the objects in reach, known
 The Game Master can request this action.
 
 ```json
-{"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}
+{"name":"attempt_action","arguments":{"verb":"open","targetId":"gate"}}
 ```
 
 The engine checks the general requirements before listing `preconditionsMet`. Even when this is true, an attempt can still fail. For instance, a traveler may have enough to pay a fare but offer the wrong item. The tool result tells the Game Master what actually happened.
@@ -257,7 +257,7 @@ An `inspect` request can read the bag without changing it. Examining an object c
 Here is the gate example with selected fields from the exchange. The first call refers to the interaction you wrote.
 
 ```json
-{"name":"attempt_action","arguments":{"verb":"open","target":"gate"}}
+{"name":"attempt_action","arguments":{"verb":"open","targetId":"gate"}}
 ```
 
 The engine checks the bolt, changes the property and rebuilds the visible routes. The garden now has a way in.
@@ -277,7 +277,7 @@ The engine checks the bolt, changes the property and rebuilds the visible routes
 The player sees the exit label. Terra uses the route ID `south` from the updated briefing to request the second step.
 
 ```json
-{"name":"attempt_action","arguments":{"verb":"move","target":"south"}}
+{"name":"attempt_action","arguments":{"verb":"move","targetId":"south"}}
 ```
 
 One live playtest produced this reply.
@@ -291,14 +291,14 @@ The kite stays on the dunes. **Undo** once and the gate is shut again. Test “S
 For example, in The Customs Shed the player asks to open the chest and take a ruby. Here are selected values from the live tool schema before opening.
 
 ```json
-{"target":{"type":"string","enum":["chest","west"]}}
+{"targetId":{"type":"string","enum":["chest","west"]}}
 ```
 
-The file has a ruby inside, but the player has only guessed. Terra can call `attempt_action` with `{"verb":"open","target":"chest"}`. If the lid opens, the ruling reports what became visible. The next schema includes the new target.
+The file has a ruby inside, but the player has only guessed. Terra can call `attempt_action` with `{"verb":"open","targetId":"chest"}`. If the lid opens, the ruling reports what became visible. The next schema includes the new target.
 
 ```json
-{"target":{"type":"string","enum":["chest","ruby","west"]}}
+{"targetId":{"type":"string","enum":["chest","ruby","west"]}}
 ```
 
-Terra can now request `{"verb":"take","target":"ruby"}`. The engine checks reach and the pickup rule. A ruby visible behind glass may be a valid target for examination and still be out of reach. An interrupting alarm ends the order immediately, even if the lid opened and revealed the ruby.
+Terra can now request `{"verb":"take","targetId":"ruby"}`. The engine checks reach and the pickup rule. A ruby visible behind glass may be a valid target for examination and still be out of reach. An interrupting alarm ends the order immediately, even if the lid opened and revealed the ruby.
 

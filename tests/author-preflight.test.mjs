@@ -54,7 +54,7 @@ test("local preflight diagnoses initial and mid-walk live opening overflow witho
   const later = structuredClone(starter);
   later.locations[1].details = sizedDetails();
   const reached = runDraft(later, "--trace", "--check-live", {text:"slide bolt", replies:[
-    {call:{name:"attempt_action",arguments:{verb:"open",target:"gate"}}},{text:"The bolt slides back."}]},
+    {call:{name:"attempt_action",arguments:{verb:"open",targetId:"gate"}}},{text:"The bolt slides back."}]},
     {text:"south"},{text:"look"});
   assert.equal(reached.status, 1);
   assert.match(reached.stderr, /Live opening estimate in "Garden" before step 3 needs (\d+) characters.*limit 9000/);
@@ -88,11 +88,11 @@ test("full-turn preflight pinpoints an oversized continuation even when play rec
   const story = structuredClone(starter);
   story.locations[1].details = Array.from({ length: 100 }, () => ({ text: privateMarker.padEnd(500, "x") }));
   const unbolt = { text: "slide bolt", replies: [
-    { call: { name: "attempt_action", arguments: { verb: "open", target: "gate" } } },
+    { call: { name: "attempt_action", arguments: { verb: "open", targetId: "gate" } } },
     { text: "The bolt slides back." },
   ] };
   const enter = { text: "enter the garden now", replies: [
-    { call: { name: "attempt_action", arguments: { verb: "move", target: "south" } } },
+    { call: { name: "attempt_action", arguments: { verb: "move", targetId: "south" } } },
   ] };
   const unexpected = runDraft(story, "--check-live", unbolt, enter);
   assert.equal(unexpected.status, 1);
@@ -228,7 +228,7 @@ test("JSON syntax and draft validation fail cleanly while a blocked walkthrough 
   const broken = structuredClone(shed);
   broken.interactions = broken.interactions.filter(({ id }) => id !== "open");
   const walk = runDraft(broken, "--trace", {text:"take chest", replies:[
-    {call:{name:"attempt_action",arguments:{verb:"take",target:"chest"}}},{text:"The chest is fixed."}]}, {text:"west"});
+    {call:{name:"attempt_action",arguments:{verb:"take",targetId:"chest"}}},{text:"The chest is fixed."}]}, {text:"west"});
   assert.equal(walk.status, 0, walk.stderr);
   assert.match(walk.stdout, /"won": false/);
   assert.match(walk.stdout, /First blocked or unclear step 1/);

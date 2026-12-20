@@ -8,7 +8,9 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 The last tram waits across a ravine. How do you call it back? The player starts in the waiting room. On the platform to the east, a signal box takes the fare and a bell signals the tram.
 
-We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use format 11. The result boxes come from an earlier offline replay of the recorded calls with format 10. They illustrate the same public observations, but are not a new replay of format 11. The player replies are Terra’s original words. The linked recording preserves the earlier results, including the old two-line bell observations.
+We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
+
+We replay the recorded tool calls offline against format 11 to check the results shown below. The examples and linked recording use today’s `targetId` spelling for the original tool parameter `target`. The recording retains the older bell observations so you can compare them with the current results.
 
 ## How to read the walkthrough
 
@@ -85,7 +87,7 @@ The backend also sends Terra a definition for each tool. The definition of `atte
         "type": "string",
         "enum": ["look", "examine", "take", "drop", "move", "sit", "stand", "wait", "insert", "ring", "board"]
       },
-      "target": {
+      "targetId": {
         "type": "string",
         "enum": ["bench", "notice", "token", "east"]
       },
@@ -104,7 +106,7 @@ The backend also sends Terra a definition for each tool. The definition of `atte
 
 The engine supplies the first eight verbs. Your tram adventure adds `insert`, `ring` and `board`. The `item` list contains only objects. The optional `count` lets a player request an action more than once.
 
-All verbs share one `target` list. It includes both `bench` and `east` because the player can examine the bench or go east. For `move`, Terra should choose a route such as `east`. The engine checks whether the player can actually go that way.
+All verbs share one `targetId` list. It includes both `bench` and `east` because the player can examine the bench or go east. For `move`, Terra should choose a route such as `east`. The engine checks whether the player can actually go that way.
 
 Terra can name the token and the east exit, but the bell is still out on the platform. Listing `ring` lets Terra recognize the request even here. It doesn’t give the player permission to ring a distant bell.
 
@@ -120,7 +122,7 @@ Once Terra understands the request, it decides whether it needs the engine’s h
   "name": "attempt_action",
   "arguments": {
     "verb": "take",
-    "target": "token"
+    "targetId": "token"
   }
 }
 ```
@@ -259,7 +261,7 @@ Now that the player has walked east, the engine includes the signal box, bell an
 
 ```json
 {
-  "target": {
+  "targetId": {
     "type": "string",
     "enum": ["token", "box", "bell", "tram", "west"]
   },
@@ -280,7 +282,7 @@ Terra calls `attempt_action` to examine the signal box. Reading can uncover a cl
   "name": "attempt_action",
   "arguments": {
     "verb": "examine",
-    "target": "box"
+    "targetId": "box"
   }
 }
 ```
@@ -356,7 +358,7 @@ The token is still in the player’s bag. The box is within reach. Compare your 
         "aliases": ["pay", "insert", "deposit", "feed", "slot", "slide", "put", "slip"],
         "label": "pay",
         "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
-        "target": "box",
+        "targetId": "box",
         "argument": "item",
         "preconditionsMet": true
       },
@@ -374,7 +376,7 @@ The full `insert` entry explains how Terra connects “Put my token in the slot�
 | What Terra reads | What it sends to `attempt_action` |
 | --- | --- |
 | The label, meaning and aliases describe paying at the slot. | The action’s `id` becomes `"verb": "insert"`. |
-| The signal box receives the payment. | The entry supplies `"target": "box"`. |
+| The signal box receives the payment. | The entry supplies `"targetId": "box"`. |
 | `argument` says this action takes an item. | Terra uses the player’s words and the list of objects to supply `"item": "token"`. |
 
 The engine has already checked that the box is within reach and the player holds a possible fare. That’s why `preconditionsMet` is true. This flag helps Terra understand the situation. It isn’t a parameter Terra sends back. The engine still has to check the particular item Terra offers.
@@ -393,7 +395,7 @@ Terra chooses `insert`, naming the box as the recipient and the token as the ite
   "name": "attempt_action",
   "arguments": {
     "verb": "insert",
-    "target": "box",
+    "targetId": "box",
     "item": "token"
   }
 }
@@ -481,7 +483,7 @@ The token has disappeared from both lists. Terra can still name the `insert` act
 
 ```json
 {
-  "target": {
+  "targetId": {
     "type": "string",
     "enum": ["box", "bell", "tram", "west"]
   },
@@ -502,7 +504,7 @@ Terra requests a single ring of the bell.
   "name": "attempt_action",
   "arguments": {
     "verb": "ring",
-    "target": "bell",
+    "targetId": "bell",
     "count": 1
   }
 }
@@ -593,7 +595,7 @@ Terra requests one more ring. Asking for two now would count the first ring twic
   "name": "attempt_action",
   "arguments": {
     "verb": "ring",
-    "target": "bell",
+    "targetId": "bell",
     "count": 1
   }
 }
@@ -685,7 +687,7 @@ Terra asks to board the tram.
   "name": "attempt_action",
   "arguments": {
     "verb": "board",
-    "target": "tram"
+    "targetId": "tram"
   }
 }
 ```

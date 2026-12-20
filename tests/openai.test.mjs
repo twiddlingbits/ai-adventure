@@ -16,9 +16,9 @@ const call = (call_id, args) => ({
 });
 const message = (...content) => ({ type: "message", role: "assistant", content });
 const text = (line) => message({ type: "output_text", text: line });
-const open = call("c1", { verb: "open", target: "chest" });
-const take = call("c2", { verb: "take", target: "ruby" });
-const malformed = call("c2", '{"verb":"take","target":"ruby"');
+const open = call("c1", { verb: "open", targetId: "chest" });
+const take = call("c2", { verb: "take", targetId: "ruby" });
+const malformed = call("c2", '{"verb":"take","targetId":"ruby"');
 
 function fixture(...responses) {
   const requests = [];
@@ -44,8 +44,8 @@ function fixture(...responses) {
 function targets(request) {
   const tool = request.tools.find(({ name }) => name === "attempt_action");
   assert.equal(tool.type, "function");
-  const target = tool.parameters.properties.target;
-  return target.enum ?? target.anyOf?.find((option) => option.enum)?.enum;
+  const targetId = tool.parameters.properties.targetId;
+  return targetId.enum ?? targetId.anyOf?.find((option) => option.enum)?.enum;
 }
 
 function toolResult(request, callId) {
