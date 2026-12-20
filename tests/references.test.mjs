@@ -12,10 +12,10 @@ const lookup = (story, id) => references(story, id).matches[0];
 
 test("a location detail can refer to a fixture independently of its condition", () => {
   const tram = read(tramFile);
-  const index = tram.locations[1].details.push({ about: "box", if: [{ complete: "calls" }], text: "The dial stops." }) - 1;
+  const index = tram.locations[1].details.push({ about: "box", if: [{ complete: "bell-rings" }], text: "The dial stops." }) - 1;
   const path = "locations[1].details[" + index + "]";
   assert.ok(lookup(tram, "box").references.includes(path + ".about"));
-  assert.ok(lookup(tram, "calls").references.includes(path + ".if[0].complete"));
+  assert.ok(lookup(tram, "bell-rings").references.includes(path + ".if[0].complete"));
 });
 const run = (file, ...args) => spawnSync(process.execPath,
   ["scripts/try-adventure.mjs", file, "--references", ...args], { encoding: "utf8" });
@@ -40,11 +40,11 @@ test("an exact property report separates the lid from a second property and link
 });
 
 test("the published local command separates exact counter links from clues and hints to reread", () => {
-  const result = run(tramFile, "calls");
+  const result = run(tramFile, "bell-rings");
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, run(tramFile, "calls").stdout);
+  assert.equal(result.stdout, run(tramFile, "bell-rings").stdout);
   const { id, matches: [counter], note } = JSON.parse(result.stdout);
-  assert.equal(id, "calls");
+  assert.equal(id, "bell-rings");
   assert.equal(counter.kind, "counter");
   assert.equal(counter.definition, "counters[0]");
   assert.deepEqual(counter.references, [
@@ -67,11 +67,11 @@ test("the published local command separates exact counter links from clues and h
 test("follow a prerequisite through its transfer target even without another clue link or matching prose", () => {
   const story = read(tramFile);
   delete story.objects[4].cue;
-  story.interactions[1].effect.complete = "calls"; // legal prose, even though it matches an ID
+  story.interactions[1].effect.complete = "bell-rings"; // legal prose, even though it matches an ID
   story.objects[3].discovery[1].text = "A different inscription.";
   story.counters[0].limit = 3;
   const before = structuredClone(story);
-  const counter = lookup(story, "calls");
+  const counter = lookup(story, "bell-rings");
   assert.ok(!counter.references.includes("interactions[1].effect.complete"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "A different inscription.");
   assert.ok(!counter.review.includes("objects[0]")); // the bench is only connected via the map
@@ -131,12 +131,20 @@ test("validate before lookup, reject unknown IDs and keep reports separate from 
   assert.throws(() => references(broken, "unknown"), /unknown object ID "missing"/);
   for (const [args, error] of [
     [[], /--references <id>/], [["unknown"], /Unknown ID "unknown"/],
-    [["calls", "--trace"], /Usage/], [["calls", "--case", "missing.json"], /Usage/],
-    [["calls", "--append", "reply.json", "--out", "next.json"], /Usage/],
+    [["bell-rings", "--trace"], /Usage/], [["bell-rings", "--case", "missing.json"], /Usage/],
+    [["bell-rings", "--append", "reply.json", "--out", "next.json"], /Usage/],
   ]) {
     const result = run(tramFile, ...args);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, error);
   }
+});
+
+test("the payment report follows grouped writes and consumable IDs", () => {
+  const story = read(tramFile);
+  assert.ok(lookup(story, "token").references.includes("interactions[0].effects[0].item"));
+  const paid = lookup(story, "box.paid");
+  assert.ok(paid.references.includes("interactions[0].effects[1].property"));
+  assert.ok(paid.references.includes('interactions[1].blockers[1].if["box.paid"]'));
 });

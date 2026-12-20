@@ -13,7 +13,7 @@ test("the remote refusal exposes no local obstacle and permits no effect", () =>
   const insert = a.interactions.find(i => i.id === "insert");
   const [remote, local] = insert.blockers;
   remote.if = [remote.if];
-  local.if = { notStored: "insert" };
+  local.if = { "box.paid": false };
   local.text = "Private local refusal.";
   const s = initialState(a);
   const view = briefing(a, s);
@@ -28,7 +28,7 @@ test("the remote refusal exposes no local obstacle and permits no effect", () =>
   assert.deepEqual(refusal.state, s);
 
   // Neither a compound test nor a different object's reach publishes a verb.
-  for (const check of [[...remote.if, { notStored: "insert" }], { notReachable: "bell" }]) {
+  for (const check of [[...remote.if, { "box.paid": false }], { notReachable: "bell" }]) {
     insert.blockers = [{ if: check, text: "Local only." }];
     assert.ok(!briefing(a, initialState(a)).actions.some(i => i.id === "insert"));
     assert.equal(attempt(a, s, "insert").outcome, "blocked");
@@ -59,15 +59,16 @@ test("ask for a direction only when a distraction is within reach", () => {
   assert.equal(attempt(a, { ...s, location: "roost" }, "whistle").outcome, "clarify");
 });
 
-test("the tram tests present payment and refuses a second fare", () => {
+test("the tram tests payment and refuses a second fare", () => {
   const start = initialState(tram);
   const carrying = attempt(tram, start, "take", "token").state;
   const platform = attempt(tram, carrying, "move", "east").state;
   const paid = attempt(tram, platform, "insert", "box", { item: "token" }).state;
   for (const [state, expected] of [[platform, false], [paid, true]]) {
-    assert.equal(holds(tram, state, { stored: "insert" }), expected);
-    assert.equal(holds(tram, state, { item: "token", inside: "box" }), expected);
-    assert.equal(holds(tram, state, { notStored: "insert" }), !expected);
+    assert.equal(holds(tram, state, { "box.paid": true }), expected);
+    assert.equal(state.positions.token.kind, expected ? "consumed" : "held");
+    assert.equal(holds(tram, state, { lost: "token" }), false);
+    assert.equal(holds(tram, state, { "box.paid": false }), !expected);
   }
   assert.match(attempt(tram, paid, "insert", "box").reply, /already holds/);
   assert.equal(holds(tram, paid, { reachable: "token" }), false);

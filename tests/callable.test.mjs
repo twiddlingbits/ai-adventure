@@ -637,7 +637,7 @@ test("same ID returns its receipt once, distinct calls repeat, changed arguments
   ]) {
     const f = fixture(ring("a"), second, "The bell sounds.");
     const turn = await f.run(adventure, state, text);
-    assert.equal(turn.state.counters.calls, expected);
+    assert.equal(turn.state.counters["bell-rings"], expected);
     assert.equal(turn.state.location, "platform");
   }
 });
@@ -730,4 +730,36 @@ test("a retry, lookup and duplicate spend slots without repeating an action or e
   assert.deepEqual(result(f.requests[5]).remaining, { actions: 0, reads: 0 });
   assert.equal(result(f.requests[5]).stop, "limit");
   assert.equal(f.requests[5].tools, undefined);
+});
+
+test("an unmatched offer in a model call cannot spend the held token", async () => {
+  const prepared = await play(tram, initialState(tram), "Take the token and head east",
+    operations(step("take", "token"), step("move", "east")));
+  const f = fixture(action("insert", "box", { description: "credit card" }), "The card does not fit.");
+  const turn = await f.run(tram, prepared.state, "Pay with my credit card");
+  assert.equal(result(f.requests[1]).stop, "blocked");
+  assert.equal(turn.state.positions.token.kind, "held");
+  assert.equal(turn.state.properties["box.paid"], false);
+  assert.doesNotMatch(JSON.stringify(f.requests), /box\.paid|"effects"|type":"consume"/);
+});
+
+test("a choice of two fares spends only the item selected and undo restores both", async () => {
+  const a = structuredClone(tram);
+  a.objects.push({ id: "pass", name: "Pass", startingLocation: a.startingLocation, portable: true,
+    aliases: [], examination: "A spare pass." });
+  a.interactions[0].effects[0].item = ["token", "pass"];
+  const run = fresh(a, "Traveler");
+  const prepare = await play(a, run.state, "take both and go east",
+    operations(step("take", "token"), step("take", "pass"), step("move", "east")));
+  const start = advance(a, run, { text: "take both and go east" }, prepare);
+  const question = await fixture(action("insert", "box")).run(a, start.state, "pay");
+  assert.equal(question.state.pending.length, 2);
+  assert.equal(question.state.properties["box.paid"], false);
+  const asked = advance(a, start, { text: "pay" }, question);
+  const selected = await play(a, asked.state, "2", {});
+  assert.equal(selected.state.positions.pass.kind, "consumed");
+  assert.equal(selected.state.positions.token.kind, "held");
+  assert.equal(selected.state.properties["box.paid"], true);
+  const paid = advance(a, asked, { text: "2" }, selected);
+  assert.deepEqual(rewind(a, paid, { action: "undo" }).state, start.state);
 });

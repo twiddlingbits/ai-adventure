@@ -12,9 +12,11 @@ The `GameMaster.converse` callback receives the original input and a function th
 
 The [callable adapter](../backend/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../scripts/tool-cases.mjs) use independent starting snapshots and expected states. See the [comparison](../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
-## Adventure format 8
+## Adventure format 9
 
-The loader accepts format 8 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+The loader accepts format 9 only. Earlier saves and drafts are incompatible. Start a fresh run. Use `locations` for the map, `startingLocation` for the player and an object’s initial placement, and `inside` for an object in a container. A live position uses `location`.
+
+Fixed containers can use `"container":{}` and a declared open property. The engine offers lid actions and deposits through the same callable interface as story actions. See [decision 022](../docs/decisions/022-containers-and-effects.md) for overrides and grouped effects. A group can consume one carried item and update declared properties together. A spent item disappears from play without being lost.
 
 Put wins, losses and total scores in the ordered `endings` list. Test the resulting world with `if` or a just-completed interaction with `after`, or combine them. A terminal interaction such as boarding the tram can omit its effect when an unconditional ending covers it.
 

@@ -21,7 +21,7 @@ const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 8,
+  formatVersion: 9,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 8,
+  "formatVersion": 9,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -14,7 +14,7 @@
   "startingLocation": "waiting-room",
   "counters": [
     {
-      "id": "calls",
+      "id": "bell-rings",
       "limit": 2
     }
   ],
@@ -22,7 +22,7 @@
     "start": "Call and board the last tram",
     "when": [
       {
-        "if": {"complete": "calls"},
+        "if": {"complete": "bell-rings"},
         "text": "Board the tram"
       }
     ],
@@ -32,7 +32,7 @@
     {
       "id": "arrival",
       "topic": "signal",
-      "if": {"complete": "calls"},
+      "if": {"complete": "bell-rings"},
       "nudge": "Your ride has arrived.",
       "clue": "The tram doors are open at the platform.",
       "solution": "Go to the platform if needed and board the tram."
@@ -43,7 +43,7 @@
       "location": "platform",
       "if": [
         {
-          "partial": "calls"
+          "partial": "bell-rings"
         },
         {
           "known": "box"
@@ -60,7 +60,7 @@
       "location": "platform",
       "if": [
         {
-          "stored": "insert"
+          "box.paid": true
         },
         {
           "notKnown": "box"
@@ -75,7 +75,7 @@
       "id": "paid",
       "topic": "signal",
       "location": "platform",
-      "if": {"stored": "insert"},
+      "if": {"box.paid": true},
       "attempt": "board",
       "nudge": "The box has your fare. What else did the inscription ask for?",
       "clue": "Repeat the sound the specified number of times.",
@@ -85,7 +85,7 @@
       "id": "fare",
       "topic": "signal",
       "location": "platform",
-      "if": {"notStored": "insert"},
+      "if": {"box.paid": false},
       "attempt": "ring",
       "nudge": "The slot and the bell are parts of the same mechanism.",
       "clue": "Which round object bears the mark of the tram?",
@@ -124,11 +124,11 @@
       "description": "You're alone in the waiting room of a mountain tram station.",
       "details": [
         {
-          "if": {"notComplete": "calls"},
+          "if": {"notComplete": "bell-rings"},
           "text": "Outside, the last tram sits across a ravine."
         },
         {
-          "if": {"complete": "calls"},
+          "if": {"complete": "bell-rings"},
           "text": "Outside, the last tram waits at the platform."
         },
         {
@@ -157,11 +157,11 @@
       "description": "The platform hangs over a steep ravine.",
       "details": [
         {
-          "if": {"notComplete": "calls"},
+          "if": {"notComplete": "bell-rings"},
           "text": "The last tram sits across the gorge."
         },
         {
-          "if": {"complete": "calls"},
+          "if": {"complete": "bell-rings"},
           "text": "The last tram waits at the platform with its doors open."
         },
         {
@@ -170,10 +170,10 @@
         {
           "if": [
             {
-              "stored": "insert"
+              "box.paid": true
             },
             {
-              "notComplete": "calls"
+              "notComplete": "bell-rings"
             }
           ],
           "text": "The signal box has accepted the fare and the bell is ready."
@@ -250,6 +250,7 @@
     {
       "id": "box",
       "name": "Signal box",
+      "properties": {"paid": false},
       "aliases": [
         "box",
         "slot",
@@ -289,7 +290,7 @@
       "cue": {
         "if": [
           {
-            "partial": "calls"
+            "partial": "bell-rings"
           },
           {
             "notKnown": "box"
@@ -311,11 +312,11 @@
       "examination": "The last tram hangs from a single cable.",
       "status": [
         {
-          "if": {"complete": "calls"},
+          "if": {"complete": "bell-rings"},
           "text": "The tram is at the platform, its doors open."
         },
         {
-          "if": {"notComplete": "calls"},
+          "if": {"notComplete": "bell-rings"},
           "text": "The tram is stationary on the far side of the gorge."
         }
       ]
@@ -343,17 +344,17 @@
           "text": "There is nowhere to pay here."
         },
         {
-          "if": {"stored": "insert"},
+          "if": {"box.paid": true},
           "text": "The signal box already holds your fare."
         }
       ],
-      "effect": {
-        "type": "store",
-        "item": "token",
-        "missing": "You have no fare to put in the slot.",
-        "rejected": "The signal box only has a round slot.",
-        "success": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
-      }
+      "effects": [
+        {"type": "consume", "item": "token"},
+        {"type": "set", "property": "paid", "value": true}
+      ],
+      "missing": "You have no fare to put in the slot.",
+      "rejected": "The signal box only has a round slot.",
+      "success": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."
     },
     {
       "id": "ring",
@@ -375,14 +376,14 @@
           "text": "There is nothing you can ring there."
         },
         {
-          "if": {"notStored": "insert"},
+          "if": {"box.paid": false},
           "text": "Beside it, the round brass slot is empty.",
           "failureEvent": "The bell gives a dry click."
         }
       ],
       "effect": {
         "type": "advance",
-        "counter": "calls",
+        "counter": "bell-rings",
         "progress": "Across the gorge, the tram hasn't moved.",
         "complete": "The tram glides up to the platform and opens its doors.",
         "countPhrase": "The bell rings",
@@ -412,7 +413,7 @@
           "text": "There is nothing you can board here."
         },
         {
-          "if": {"notComplete": "calls"},
+          "if": {"notComplete": "bell-rings"},
           "text": "The tram is still across the ravine."
         }
       ]

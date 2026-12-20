@@ -43,7 +43,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 8,
+    formatVersion: 9,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -75,6 +75,85 @@ function shed(): Adventure {
 }
 
 const action = (verb: string, target = chest.id) => ({ kind: 'action' as const, verb, target });
+
+test('automatic container actions open, inspect, take, replace and close through a single checked turn', async () => {
+  const a = shed();
+  a.objects[0].container = {};
+  a.interactions = [];
+  const start = initialState(a);
+  assert.ok(!briefing(a, start).objects.some(({ id }) => id === gem.id));
+  const turn = await play(a, start, 'Open the chest, examine the ruby and put it back after taking it.', {
+    async converse(_input, perform) {
+      const opened = perform(op('open', chest.id));
+      assert.ok(opened.briefing.objects.some(({ id }) => id === gem.id));
+      assert.match(perform(op('examine', gem.id)).result!.observations.join(' '), /chipped edge/);
+      assert.deepEqual(perform(op('take', gem.id)).briefing.scene.inventory, ['Oval ruby']);
+      const replaced = perform(op('put', chest.id, { item: gem.id }));
+      assert.deepEqual(replaced.briefing.scene.inventory, []);
+      assert.match(replaced.briefing.scene.description, /Inside the customs chest.*Oval ruby/);
+      assert.ok(!perform(op('close', chest.id)).briefing.objects.some(({ id }) => id === gem.id));
+      return '';
+    },
+  });
+  assert.equal(turn.state.properties['chest.open'], false);
+  assert.deepEqual(turn.state.positions, start.positions);
+  assert.deepEqual(turn.state.clues, [gem.id]);
+});
+
+test('two containers have distinct verbs and concealed contents cannot be deposited or peeked at', async () => {
+  const a = shed();
+  a.interactions = [];
+  a.objects[0].container = {};
+  a.objects.push(
+    { ...chest, id: 'coffer', name: 'Coffer', aliases: ['coffer'], container: {} },
+    { ...gem, id: 'hidden-pearl', name: 'White pearl', aliases: ['pearl'], inside: 'coffer' },
+  );
+  const start = initialState(a);
+  const openingIDs = briefing(a, start).actions.map(({ id }) => id);
+  assert.ok(openingIDs.includes('open:chest'));
+  assert.ok(openingIDs.includes('open:coffer'));
+  const opened = resolveProposal(a, start, op('open:chest', chest.id)).state;
+  const view = briefing(a, opened);
+  assert.ok(view.objects.some(({ id }) => id === gem.id));
+  assert.doesNotMatch(JSON.stringify(view), /hidden-pearl|White pearl/);
+  await assert.rejects(play(a, opened, 'Put the pearl in the chest.', operations(op('put:chest', chest.id, { item: 'hidden-pearl' }))));
+  const held = resolveProposal(a, opened, op('take', gem.id)).state;
+  for (const badDeposit of [op('put:chest', chest.id), op('put:coffer', 'coffer', { item: gem.id })]) {
+    const result = resolveProposal(a, held, badDeposit);
+    assert.notEqual(result.outcome, 'succeeded');
+    assert.deepEqual(result.state.positions, held.positions);
+  }
+  assert.equal(resolveProposal(a, held, op('open:coffer', 'coffer')).state.properties['coffer.open'], true);
+});
+
+test('a blocked authored opening suppresses the default while unrelated authored IDs stay distinct', () => {
+  const a = shed();
+  a.objects[0].container = {};
+  a.objects[0].properties!.locked = true;
+  a.objects.push({
+    ...chest, id: 'coffer', name: 'Coffer', aliases: ['coffer'], container: { reveal: 'always', access: 'never' },
+  }, {
+    id: 'gate', name: 'Gate', aliases: [], startingLocation: 'shed', examination: 'An iron gate.', properties: { open: false },
+  });
+  a.interactions = [
+    { ...opening, id: 'unseal', blockers: [{ if: { 'chest.locked': true }, text: 'The chest is locked.' }] },
+    { ...opening, target: 'gate', choiceText: 'open the gate' },
+  ];
+  const start = initialState(a);
+  const view = briefing(a, start);
+  assert.equal(view.actions.find(({ id }) => id === 'open')?.target, 'gate');
+  assert.ok(!view.actions.some(({ id }) => id === 'open:chest'));
+  assert.ok(!view.actions.some(({ target }) => target === 'coffer'));
+  const blocked = resolveProposal(a, start, op('unseal', chest.id));
+  assert.equal(blocked.reply, 'The chest is locked.');
+  assert.equal(blocked.state.properties['chest.open'], false);
+  assert.deepEqual(blocked.state.positions, start.positions);
+
+  a.interactions.shift();
+  const collision = briefing(a, initialState(a));
+  assert.equal(collision.actions.find(({ id }) => id === 'open:chest')?.target, chest.id);
+  assert.equal(collision.actions.find(({ id }) => id === 'open')?.target, 'gate');
+});
 
 test('a warning cannot remove words from a discovery in the same turn', async () => {
   const a = shed();
@@ -383,6 +462,7 @@ test('an explicitly rejected item stays held after a successful transfer in the 
   const checked = resolveProposal(a, holdingTag, action('examine', gem.id)).state;
   assert.match(resolveProposal(a, checked, wrong).reply, /cannot reach inside/);
   const opened = resolveProposal(a, checked, action('open')).state;
+  assert.ok(!briefing(a, opened).actions.some(({ id }) => id === 'put' || id === 'put:chest'));
   assert.equal(resolveProposal(a, opened, stash).reply, 'You need the ruby.');
   assert.equal(resolveProposal(a, opened, wrong).reply, 'Only the ruby fits. You still have the tag.');
 
@@ -412,16 +492,22 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
 
   delete a.objects[1].inside;
   a.objects[1].startingLocation = 'shed';
-  assert.doesNotThrow(() => initialState(a));
-  a.interactions.push({
+  assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
+
+  a.objects.push({ id: 'tag', name: 'Tag', startingLocation: 'shed', aliases: [], portable: true, examination: 'A tag.' });
+  const stash: Interaction = {
     ...deposit,
     id: 'stash',
     target: chest.id,
     effect: {
-      type: 'store', item: gem.id, missing: 'Nothing to stash.',
-      rejected: 'That does not fit.', success: 'The jewel is in the chest.',
+      type: 'store', item: 'tag', missing: 'Nothing to stash.',
+      rejected: 'That does not fit.', success: 'The tag is in the chest.',
     },
-  });
+  };
+  a.interactions.push(stash);
+  assert.doesNotThrow(() => initialState(a));
+  assert.equal(stash.effect?.type, 'store');
+  stash.effect.item = gem.id;
   assert.throws(() => initialState(a), /multi-item storage cannot include an item that can be concealed/);
 });
 
@@ -448,4 +534,48 @@ test('a side prize can start out of sight in a fixed container in the side room'
   a.objects[0].container!.access = 'open';
   a.objects[0].startingLocation = 'quay';
   assert.throws(() => initialState(a), /quest.item/);
+});
+
+test('grouped opening and a guarded landing each replace the corresponding automatic action', () => {
+  const a = shed();
+  a.interactions = [{
+    id: 'raise', target: chest.id, actionDescription: 'Raise the lid.', choiceText: 'raise lid',
+    blockers: [{ if: { 'chest.open': false }, text: 'A chain holds the lid shut.' }],
+    effects: [{ type: 'set', property: 'open', value: true }], success: 'The lid rises.',
+  }, {
+    id: 'discard', target: chest.id, actionDescription: 'Feed the chute.', choiceText: 'discard',
+    blockers: [{ if: { 'chest.open': true }, text: 'The chute is blocked.' }],
+    effect: { type: 'store', item: gem.id, landing: { lost: true }, missing: 'No item.',
+      rejected: 'It does not fit.', success: 'It disappears.' },
+  }];
+  const start = initialState(a);
+  assert.deepEqual(briefing(a, start).actions.map(i => i.id), ['raise', 'close']);
+  assert.equal(resolveProposal(a, start, action('raise')).outcome, 'blocked');
+  delete a.interactions[0].blockers;
+  const opened = resolveProposal(a, start, action('raise'));
+  assert.match(opened.reply, /Oval ruby/);
+  const holding = resolveProposal(a, opened.state, op('take', gem.id)).state;
+  assert.ok(!briefing(a, holding).actions.some(i => i.id === 'put'));
+  const refused = resolveProposal(a, holding, op('discard', chest.id, { item: gem.id }));
+  assert.equal(refused.reason, 'The chute is blocked.');
+  assert.deepEqual(refused.state.positions, holding.positions);
+});
+
+test('automatic deposits count for placement, retrieval and concealed alternatives', () => {
+  const a = shed();
+  a.objects.push({ ...gem, id: 'coin', name: 'Coin', inside: undefined, startingLocation: 'shed' });
+  a.interactions.push({
+    id: 'recover', target: chest.id, choiceText: 'recover', actionDescription: 'Retrieve the coin.',
+    blockers: [{ if: { item: 'coin', notInside: chest.id }, text: 'No coin inside.' }],
+    effect: { type: 'remove', item: 'coin', success: 'Coin recovered.' },
+  });
+  let s = initialState(a);
+  for (const request of [op('take', 'coin'), op('open', chest.id), op('put', chest.id, { item: 'coin' })])
+    s = resolveProposal(a, s, request).state;
+  assert.equal(resolveProposal(a, s, op('recover', chest.id)).state.positions.coin.kind, 'held');
+  a.interactions.push({
+    id: 'spend', target: chest.id, choiceText: 'spend', actionDescription: 'Spend one.',
+    effects: [{ type: 'consume', item: ['coin', gem.id] }], success: 'Spent.',
+  });
+  assert.throws(() => initialState(a), /spend\.effects\[0\]\.item.*concealed/);
 });

@@ -1,3 +1,4 @@
+import { playInteractions, takesItem } from '../format/containers.ts';
 import { standard, type Adventure, type Beat } from '../format/adventure.ts';
 
 export const maxActions = 5;
@@ -155,7 +156,7 @@ function hasKeys(value: Record<string, unknown>, allowed: string[]): boolean {
 
 function isAction(a: Adventure, value: unknown): value is Action {
   if (!record(value) || value.kind !== 'action') return false;
-  const custom = a.interactions.find((action) => action.id === value.verb);
+  const custom = playInteractions(a).find((action) => action.id === value.verb);
   const known = (id: unknown) => a.objects.some((object) => object.id === id);
   return (
     (custom !== undefined || standard.some((verb) => verb === value.verb)) &&
@@ -167,13 +168,13 @@ function isAction(a: Adventure, value: unknown): value is Action {
     (value.method === undefined ||
       (value.verb === 'drop' && ['drop', 'throw', 'send'].some((method) => method === value.method))) &&
     (value.destination === undefined ||
-      ((value.verb === 'drop' || custom?.effect?.type === 'store') &&
+      ((value.verb === 'drop' || (custom !== undefined && takesItem(custom))) &&
         (value.destination === 'here' || value.destination === 'unknown' || known(value.destination)))) &&
     (value.description === undefined ||
       (typeof value.description === 'string' &&
         value.description.trim().length > 0 &&
         value.description.length <= 80)) &&
-    (value.item === undefined || (custom?.effect?.type === 'store' && known(value.item))) &&
+    (value.item === undefined || (custom !== undefined && takesItem(custom) && known(value.item))) &&
     (value.answer === undefined ||
       (custom?.effect?.type === 'set' &&
         custom.effect.answer !== undefined &&

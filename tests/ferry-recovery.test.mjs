@@ -1,3 +1,4 @@
+import tram from "../adventures/test/the-last-tram/adventure.json" with { type: "json" };
 import ferry from "../adventures/test/night-ferry/adventure.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -206,4 +207,42 @@ test("a Shed interruption after opening and examining saves just those rulings a
   assert.match(reply, /lid swings open.*facets/i);
   assert.doesNotMatch(reply, /take the ruby|return to the quay/i);
   assert.match(reply, /interrupt/i);
+});
+
+for (const example of [
+  {
+    story: tram, prepare: "Take the token and walk east",
+    first: [{ verb: "take", target: "token" }, { verb: "move", target: "east" }],
+    text: "Pay the fare", second: [{ verb: "insert", target: "box", item: "token" }],
+    follow: { verb: "ring", target: "bell", count: 2 }, check: /tram glides/i,
+  },
+  {
+    story: customs(), prepare: "Open the chest and take the ruby",
+    first: [{ verb: "open", target: "chest" }, { verb: "take", target: "ruby" }],
+    text: "Put the ruby back and close the chest",
+    second: [{ verb: "put", target: "chest", item: "ruby" }, { verb: "close", target: "chest" }],
+    follow: { verb: "open", target: "chest" }, check: /inside the chest.*ruby/i,
+  },
+]) test(example.story.title + " replays a receipt and restores possession after a grouped move", async () => {
+  const game = fixture(example.story, ...example.first, "Ready.", ...example.second, "Done.", example.follow, timeout);
+  const send = guest(game.server(memoryStore()));
+  const start = await send(game.start);
+  const prepared = await send(command(start, "submit", { text: example.prepare }));
+  assert.equal(prepared.scene.inventory.length, 1);
+  const slot = { saveName: "Before" };
+  const saved = await send(command(prepared, "save", slot));
+  const order = command(saved, "submit", { text: example.text });
+  const result = await send(order);
+  assert.deepEqual(result.scene.inventory, []);
+  const calls = game.calls();
+  assert.deepEqual(await send(order), result);
+  assert.equal(game.calls(), calls);
+  const next = await send(command(result, "submit", { text: example.follow.verb }));
+  assert.match(next.transcript.at(-1).reply, example.check);
+  const undone = await send(command(next, "undo"));
+  assert.deepEqual(undone.scene, result.scene);
+  const restored = await send(command(undone, "restore", slot));
+  assert.deepEqual(restored.scene, saved.scene);
+  assert.deepEqual(restored.transcript, saved.transcript);
+  await send(order, 409);
 });

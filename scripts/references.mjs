@@ -80,6 +80,9 @@ function index(story) {
     scan(source.value, source.path, link);
     const { effect, target } = source.value;
     if (effect?.type === "set") link("property", target + "." + effect.property, source.path + ".effect.property");
+    source.value.effects?.forEach((change, index) => {
+      if (change.type === "set") link("property", target + "." + change.property, source.path + ".effects[" + index + "].property");
+    });
     if (effect?.type === "refill" && effect.once) link("property", target + ".spent", source.path + ".effect.once");
   }
   return records;

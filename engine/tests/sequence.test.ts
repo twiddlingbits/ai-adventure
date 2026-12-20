@@ -77,11 +77,11 @@ test('pickup survives a blocked or invalid second call without spending the fare
   const floor = await run(tram, [...ready, turn('set it down', action('drop', 'token', { method: 'drop', destination: 'here' }))]);
   const text = 'Grab the coin and put it in the slot.';
   const success = await play(tram, floor, text, operations(take, pay));
-  assert.deepEqual(success.state.positions.token, { kind: 'inside', container: 'box' });
+  assert.deepEqual(success.state.positions.token, { kind: 'consumed' });
   assert.deepEqual(floor.positions.token, { kind: 'floor', location: 'platform' });
   assert.equal(success.event?.meaningful, true);
   const blocked = structuredClone(tram);
-  blocked.interactions[0].blockers!.splice(1, 0, { if: [{ notComplete: 'calls' }], text: 'The slot is jammed.' });
+  blocked.interactions[0].blockers!.splice(1, 0, { if: [{ notComplete: 'bell-rings' }], text: 'The slot is jammed.' });
   const jammed = await play(blocked, floor, text, operations(take, pay));
   assert.equal(jammed.event?.outcome, 'blocked');
   assert.match(jammed.reply, /take the brass token.*jammed/);
@@ -107,14 +107,14 @@ test('clarification and cancellation preserve the pickup and do not queue the or
   assert.equal(cancelled.state.positions.token.kind, 'held');
   assert.deepEqual(cancelled.state.pending, []);
   const selected = await play(tram, choice.state, 'first', {});
-  assert.equal(selected.state.positions.token.kind, 'inside');
+  assert.equal(selected.state.positions.token.kind, 'consumed');
   assert.equal(selected.state.won, false);
 });
 
 test('a blocked boarding stops before another ring and a win stops before another move', async () => {
   const start = await run(tram, [...ready, turn('pay', pay)]);
   const stopped = await play(tram, start, 'Ring once, board, then ring again', operations(ring, board, ring));
-  assert.equal(stopped.state.counters.calls, 1);
+  assert.equal(stopped.state.counters["bell-rings"], 1);
   assert.equal(stopped.event?.outcome, 'blocked');
   assert.equal(stopped.event?.meaningful, true);
   const win = await play(tram, stopped.state, 'Ring, board, then go west', operations(ring, board, action('move', 'west')));
@@ -122,7 +122,7 @@ test('a blocked boarding stops before another ring and a win stops before anothe
   assert.equal(win.state.location, 'platform');
   const repeated = await play(tram, start, 'Ring and ring', operations(ring, ring));
   const counted = await play(tram, start, 'Ring twice', operations(action('ring', 'bell', { count: 2 })));
-  assert.equal(repeated.state.counters.calls, counted.state.counters.calls);
+  assert.equal(repeated.state.counters["bell-rings"], counted.state.counters["bell-rings"]);
   assert.equal(repeated.reply.match(/rings once/g)?.length, 2);
   assert.match(counted.reply, /rings twice/);
 });

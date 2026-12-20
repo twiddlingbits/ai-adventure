@@ -77,7 +77,7 @@ test("provider failures have safe categories and a failed reply never repeats a 
   }, { retryInterpretation: true, onFallback: () => fallbacks++ });
   const fallback = await play(testAdventure, ready, "pay", gm);
   assert.match(fallback.reply, /drops out of reach/);
-  assert.deepEqual(fallback.state.positions.token, { kind: "inside", container: "box" });
+  assert.deepEqual(fallback.state.positions.token, { kind: "consumed" });
   assert.equal(calls, 2);
   assert.equal(fallbacks, 1);
 });

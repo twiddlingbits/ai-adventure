@@ -57,7 +57,7 @@ A call to `attempt_action` has one `verb`. For example, `{"verb":"take","target"
 | `stand` | No target | Ends a seated posture. |
 | `wait` | No target | Lets a moment pass. Waiting can matter during an encounter. |
 
-An authored verb uses its `storyActions` ID, target and indicated extra argument. The extra argument can be `item` for a transfer, a positive integer `count` for this action, a list of up to 32 `short` or `long` values in `beats`, or an `answer` taken from the player's words. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+Container actions also appear in `storyActions`: open and close target a container, and put names both the container target and the held item. Their IDs can include the container ID when needed to disambiguate. An authored verb uses its `storyActions` ID, target and indicated extra argument. The extra argument can be `item` for a transfer, a positive integer `count` for this action, a list of up to 32 `short` or `long` values in `beats`, or an `answer` taken from the player's words. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
 
 Two other tools handle information and choices.
 

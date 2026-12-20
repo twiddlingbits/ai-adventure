@@ -189,7 +189,7 @@ test("one accepted-item edit allows a second fare without changing the ring or b
   const tram = JSON.parse(readFileSync("adventures/test/the-last-tram/adventure.json", "utf8"));
   tram.objects.push({ id: "pass", name: "Pass", portable: true, aliases: [],
     examination: "A round pass.", startingLocation: tram.startingLocation });
-  tram.interactions.find(i => i.id === "insert").effect.item = ["token", "pass"];
+  tram.interactions.find(i => i.id === "insert").effects[0].item = ["token", "pass"];
   for (const [first, second] of [["pass", "token"], ["token", "pass"]]) {
     const check = (verb, target, item) => submit(verb + " " + target, call(verb, target, item), say("Checked."));
     const duplicate = check("insert", "box", second);

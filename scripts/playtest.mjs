@@ -157,8 +157,8 @@ for (const text of routes[route]) {
     const n = history.length;
     if (
       state.seatedOn !== (n <= 3 ? "bench" : undefined) ||
-      state.positions.token.kind !== (n < 3 ? "initial" : n < 6 ? "held" : "inside") ||
-      state.counters.calls !== (n < 7 ? 0 : n < 9 ? 1 : 2) ||
+      state.positions.token.kind !== (n < 3 ? "initial" : n < 6 ? "held" : "consumed") ||
+      state.counters["bell-rings"] !== (n < 7 ? 0 : n < 9 ? 1 : 2) ||
       state.clues.includes("box")
     )
       throw Error("Unexpected continuity state at turn " + n);
@@ -168,7 +168,7 @@ for (const text of routes[route]) {
     const read = route === "clue" && n >= 8;
     const expected = n < 6 ? 0 : n < routes[route].length - 1 ? 1 : 2;
     if (
-      state.counters.calls !== expected ||
+      state.counters["bell-rings"] !== expected ||
       state.clues.includes("box") !== read ||
       (n >= 2 && n <= 4) !== (state.positions.token.kind === "held") ||
       (!read && turn.reply.includes("One fare. Two rings."))
@@ -187,7 +187,7 @@ for (const text of routes[route]) {
   if (
     route === "blocked" &&
     history.length <= 4 &&
-    (state.positions.token.kind !== "held" || state.won || state.counters.calls)
+    (state.positions.token.kind !== "held" || state.won || state.counters["bell-rings"])
   ) {
     throw new Error("Failed action changed state.");
   }

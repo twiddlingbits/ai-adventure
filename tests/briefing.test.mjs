@@ -244,7 +244,7 @@ test("tool responses preserve a partial success with no future requirements", as
   assert.deepEqual(requests.slice(1).map((request) => evidence(request).outcome), ["succeeded", "blocked"]);
   assert.equal(evidence(requests[2]).briefing.carrying, "nothing");
   assert.equal(requests[2].tools, undefined);
-  assert.equal(turn.state.positions.token.kind, "inside");
+  assert.equal(turn.state.positions.token.kind, "consumed");
   assert.equal(turn.state.won, false);
   for (const wire of requests.map((request) => JSON.stringify(request))) {
     assert.ok(!wire.includes(inscription));
@@ -351,7 +351,7 @@ test("world direction persists while place and interaction guidance follow the a
     assert.equal(after.prompt.briefing.storyActions, undefined);
     assert.equal(after.prompt.consequence, undefined);
     assert.match(turn.reply, /once/);
-    assert.equal(turn.state.counters.calls, 1);
+    assert.equal(turn.state.counters["bell-rings"], 1);
   }
   await run(state, "look", { kind: "action", verb: "look" });
   assert.ok(calls[0].wire.includes(platform));

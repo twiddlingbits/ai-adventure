@@ -28,7 +28,7 @@ test("the three guide routes win, leave a way back and recover", () => {
 });
 
 test("the published reference command separates tram rules from nearby clues", () => {
-  const args = ["scripts/try-adventure.mjs", "adventures/test/the-last-tram/adventure.json", "--references", "calls"];
+  const args = ["scripts/try-adventure.mjs", "adventures/test/the-last-tram/adventure.json", "--references", "bell-rings"];
   assert.ok(readFileSync("authoring/README.md", "utf8").includes("node " + args.join(" ")));
   const report = JSON.parse(execFileSync(process.execPath, args, { encoding: "utf8" }));
   const [counter] = report.matches;

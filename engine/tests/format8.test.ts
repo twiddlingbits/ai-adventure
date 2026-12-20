@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 8, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 9, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: { start: 'Print the card.', when: [], won: 'Done.' },
     locations: [{
@@ -100,9 +100,10 @@ test('pickup, passage and interaction use the first matching blocker', () => {
   assert.equal(second.event, undefined);
   const ready = resolveProposal(a, read.state, take).state;
   const view = briefing(a, ready);
-  assert.equal(view.actions[0].label, 'Pull the handle');
-  assert.equal(view.actions[0].meaning, 'Print a card.');
-  assert.equal(view.actions[0].available, true);
+  const pullAction = view.actions.find(({ id }) => id === 'pull')!;
+  assert.equal(pullAction.label, 'Pull the handle');
+  assert.equal(pullAction.meaning, 'Print a card.');
+  assert.equal(pullAction.available, true);
   assert.equal(view.routes[0].blocked, 'Print the card first.');
   assert.equal(resolveProposal(a, ready, exit).outcome, 'blocked');
   const printed = resolveProposal(a, ready, pull);
@@ -193,7 +194,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 8/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 9/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
     ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],

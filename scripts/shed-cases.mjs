@@ -4,7 +4,11 @@ import shed from "../adventures/test/the-customs-shed/adventure.json" with { typ
 export function customs(variant = "ruby") {
   const a = structuredClone(shed);
   const [chest, ruby] = a.objects;
-  const [open] = a.interactions;
+  const open = {
+    id: "open", target: "chest", choiceText: "open the chest", actionDescription: "Raise the lid.",
+    effect: { type: "set", property: "open", value: true, success: "The lid swings open." },
+  };
+  if (variant === "alarm" || variant === "locked") a.interactions.push(open);
   if (variant === "alarm")
     open.effect.firstUse = { text: "An alarm bell rings once.", interrupt: true };
   if (variant === "glass") {

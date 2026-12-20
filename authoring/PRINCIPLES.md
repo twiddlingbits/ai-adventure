@@ -38,6 +38,8 @@ With the pear in hand, try “Hello, Ferryman,” then a follow-up such as “Wo
 
 **Let a small action be small.** Taking a familiar object can take a sentence. Save an elaborate reaction for a discovery, a changed situation or a moment the player lingers over. Try taking, dropping and retaking an ordinary item. Check that each reply confirms the outcome without repeating the same description or implying an unrequested next move.
 
+**Separate a spent item from a stored one.** A tram fare can consume a token and set a paid property in one checked action. A snack handed to a ferryman can remain physically with its recipient. Test the wrong item and empty hands, then undo a successful payment and check both the item and the lasting fact.
+
 **Make possession match the action.** A player may say “shake the swarm into the basket” where the game records taking the swarm. If the basket is only scenery, do not promise that the swarm is stored inside it. Describe the successful pickup in terms the rules can preserve. Drop the swarm, check the inventory and location, then try taking it again. If pickup fails, the reply should leave it where it was rather than saying the player put it away or changed their mind.
 
 **Honor a named choice and ask about an ambiguous one.** With a straw hive and a painted hive in view, “put the swarm in the painted hive” names a destination. “Put the swarm in the hive” may need a question. Test both, reverse the hives' order in the file and choose each answer in turn. An unspecified choice should leave the swarm in hand until the player decides. An unavailable or wrong target must not silently become the other hive.
@@ -101,6 +103,8 @@ Give danger a sound or sight, a clear escalation and a chance to react. Try cros
 Test the cost of a clever solution elsewhere. Drawing guards toward a loading dock may clear the gallery and put the optional prize in danger. Play both routes, including one without the item that quiets the prize. Verify that putting it down still works and that undo and safe recovery return the guards, prize and clock to the right moment.
 
 ## Decide where an object can go
+
+**Keep a container simple.** Give a fixed chest `container:{}` and an `open` property; place the jewel inside once. Ordinary open, close, put, examine and take need no custom interactions. If a lid is locked or a deposit restricted, write the corresponding interaction and test its refusal as well as success. Check putting the jewel back, closing the lid and undoing each move.
 
 **Separate what is inside from what the player can see and reach.** Try examining a jewel behind glass and then taking it. A sealed case should let the player see the jewel and explain why it stays put. For an opaque chest, try the same moves before opening it and after closing it again. Keep clues about the contents out of public refusals. Write each blocker as the obstacle itself, such as `{"if":{"chest.locked":true},"text":"The lock holds the lid shut."}` when lifting a lid. When two obstacles apply, test that the first one gives the player a useful next step.
 

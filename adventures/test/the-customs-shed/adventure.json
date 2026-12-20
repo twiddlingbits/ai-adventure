@@ -1,5 +1,5 @@
 {
-  "formatVersion": 8,
+  "formatVersion": 9,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -64,10 +64,7 @@
         "lid"
       ],
       "startingLocation": "shed",
-      "container": {
-        "reveal": "open",
-        "access": "open"
-      },
+      "container": {},
       "examination": "The chest has a hinged lid.",
       "status": [
         {
@@ -95,52 +92,5 @@
     }
   ],
   "counters": [],
-  "interactions": [
-    {
-      "id": "open",
-      "choiceText": "open the chest",
-      "target": "chest",
-      "aliases": [
-        "open",
-        "open chest",
-        "lift lid"
-      ],
-      "actionDescription": "Open the chest by raising its lid.",
-      "blockers": [
-        {
-          "if": {"chest.open": true},
-          "text": "The lid is already open."
-        }
-      ],
-      "effect": {
-        "type": "set",
-        "property": "open",
-        "value": true,
-        "success": "The lid swings open."
-      }
-    },
-    {
-      "id": "close",
-      "choiceText": "close the chest",
-      "target": "chest",
-      "aliases": [
-        "close",
-        "close chest",
-        "shut lid"
-      ],
-      "actionDescription": "Close the lid of the chest.",
-      "blockers": [
-        {
-          "if": {"chest.open": false},
-          "text": "The lid is already closed."
-        }
-      ],
-      "effect": {
-        "type": "set",
-        "property": "open",
-        "value": false,
-        "success": "The lid closes."
-      }
-    }
-  ]
+  "interactions": []
 }
