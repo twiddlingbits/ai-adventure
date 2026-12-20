@@ -1,6 +1,12 @@
 # Step 3E.4 · Named object properties
 
-**Implemented locally through `8cbdc01`.** [Plan](PLAN.md) · [Decision 016](../../decisions/016-named-properties.md) · [Author reference](../../../authoring/FORMAT.md)
+**Implemented locally through `539a54a`.** [Plan](PLAN.md) · [Decision 016](../../decisions/016-named-properties.md) · [Author reference](../../../authoring/FORMAT.md)
+
+## Follow-up · Single checks without brackets
+
+[Decision 018](../../decisions/018-single-condition.md) keeps both forms valid in format 6. The games and starter now use a single object for 130 `if` checks, seven `visibleIf` checks and two `givesLightIf` checks. The 19 multiple-condition lists and one empty list stayed intact. The engine also accepts a single condition in `noisy`. Author diagnostics and reference reports preserve the actual input paths.
+
+The 82-turn replay matched exactly. Independent review compared 17 offline scenarios with 167 turns and 150 recorded requests against the prior version, verified 106 reference reports and exercised 1,434 malformed inputs. Two archived Bees drafts that used to fail on the shape of a condition now reach the ending. Type checking, all 363 tests, nine opening checks and the five-page docs build passed. All 102 local URLs checked at desktop and mobile widths resolved. No new model calls or save conversion were needed.
 
 ## Follow-up · Readable conditions
 
