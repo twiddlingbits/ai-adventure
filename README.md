@@ -2,9 +2,9 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · Classic is playable locally through [Step 3E.1](docs/build-plans/03e1-classic-readiness/RESULTS.md). [Step 3E.2](docs/build-plans/03e2-classic-simplification/PLAN.md) is planned before Adaptive. Newcomer playtesting is pending. [Callable tools](docs/decisions/009-live-tools.md) are the sole live path. Terra is the live default. Nothing has been publicly released.
+**Current status** · Classic is playable locally through [Step 3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md). Newcomer playtests and browser checks remain before Adaptive. [Callable tools](docs/decisions/009-live-tools.md) are the sole live path. Terra is the live default. Nothing has been publicly released.
 
-The offline preview rehearses a recorded Tram case. Live play uses the selected Game Master. [The starter cases](authoring/templates/) and [Telling the Bees](adventures/test/telling-the-bees/) exercise the local author runner without a provider.
+The offline preview rehearses a recorded Tram case. The local live picker also includes [Telling the Bees](adventures/test/telling-the-bees/) and [A Whale in Blue](adventures/test/last-proof/). Both stay out of the hosted selection. Use [the starter cases](authoring/templates/) or the recorded solutions in each of those games to check the rules without a provider.
 
 ## Find your way around
 

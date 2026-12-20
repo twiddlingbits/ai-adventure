@@ -22,6 +22,19 @@ const control = (control, slot) => ({ control, slot });
 const file = (...turns) => ({ version: 1, turns });
 const submit = (text, ...replies) => ({ text, replies });
 
+test("the independent print shop draft needs both ink and a straight paper guide", async () => {
+  const folder = "adventures/test/last-proof/";
+  const adventure = JSON.parse(readFileSync(folder + "adventure.json", "utf8"));
+  const print = JSON.parse(readFileSync(folder + "print.case.json", "utf8"));
+  const old = structuredClone(print.turns.slice(0, 7));
+  old[6].expect = { outcome: "succeeded", state: { won: true } };
+  await assert.rejects(replay(adventure, file(...old)), /step 7 failed/);
+  for (const provider of ["openai", "gemini"]) {
+    const { run } = await replay(adventure, { ...print, provider });
+    assert.equal(run.state.won, true);
+  }
+});
+
 test("the two solutions and emptying the wrong hive reach home on both adapters", async () => {
   for (const provider of ["openai", "gemini"]) {
     for (const route of ["smoke", "balm", "wrongHive"]) {
@@ -71,6 +84,25 @@ test("the painted hive can have residents and the straw hive can fall silent", a
   const quiet = await replay(bees, file(...turns.slice(0, 20)));
   assert.equal(quiet.run.state.counters.knocks, 3);
   assert.doesNotMatch(scene(bees, quiet.run.state).description, /hums|humming/i);
+  const drop = submit("Drop the key", { call: { name: "attempt_action", arguments: {
+    verb: "drop", target: "key", dropMethod: "drop", destination: "here",
+  } } }, say("You drop the key."));
+  const noKey = await replay(bees, file(...turns.slice(0, 20), drop));
+  const refusal = {};
+  await play(bees, noKey.run.state, "Knock again",
+    recordedMaster([call("knock", "hive"), say("A faint rap.")], { report: refusal }));
+  assert.equal(refusal.results[0].result.outcome, "blocked");
+  assert.doesNotMatch(JSON.stringify(refusal.results[0].result), /hum carries on/i);
+});
+
+test("a missed route gets a nudge without discovering the gap or opening it", async () => {
+  const { turns } = story("wrongHive");
+  const first = turns.slice(0, 5);
+  const nudge = { text: "hint", expect: { visible: ["stragglers"], absent: ["gap"] } };
+  const look = submit("Which way?", say("Look around."));
+  const after = { text: "hint", expect: { absent: ["stragglers"] } };
+  await replay(bees, file(...first, nudge, { ...look, expect: { hidden: ["gap"] } },
+    turns[5], after, { ...look, expect: { offered: ["gap"] } }));
 });
 
 test("the badger gap is hidden, discovered and forgotten on undo", async () => {

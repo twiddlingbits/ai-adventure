@@ -1,0 +1,57 @@
+{
+  "formatVersion":3, "id":"last-proof", "contentVersion":2, "mode":"Classic",
+  "title":"A Whale in Blue", "duration":"1–2 min",
+  "premise":"The little museum needs one more whale print for its school tour. Pull a proof on the old press.",
+  "voice":"Speak like a printmaker sharing a bench with a beginner. Keep it brief. Notice the sounds of the shop.",
+  "startingLocation":"shop",
+  "objectives":{"start":"Print a blue whale","when":[],"won":"Whale printed"},
+  "locations":[
+    {
+      "id":"shop","name":"Print Shop","description":"A stack of paper feeds an iron press. Its long lever hangs over a carved block.",
+      "details":[
+        {"if":[{"switched":"guide","not":true}],"text":"The paper guide sits crooked in its slot."},
+        {"if":[{"switched":"guide"}],"text":"The paper guide sits square in its slot."},
+        {"if":[{"switched":"block","not":true}],"text":"The whale on the block is bare wood."},
+        {"if":[{"switched":"block"}],"text":"The whale glistens with blue ink."}
+      ],
+      "routes":[{"id":"west","to":"bench","label":"West to the inking bench","aliases":["west","w","bench"]}]
+    },
+    {
+      "id":"bench","name":"Inking Bench","description":"A smear of deep blue stains the glass worktop.",
+      "details":[],
+      "routes":[{"id":"east","to":"shop","label":"East to the print shop","aliases":["east","e","shop"]}]
+    }
+  ],
+  "objects":[
+    {"id":"guide","name":"Paper guide","aliases":["guide","rail"],"startingLocation":"shop","switch":false,
+      "examination":"A pair of fine brass marks shows where the paper guide lines up with the stack."},
+    {"id":"press","name":"Iron press","aliases":["lever","press"],"startingLocation":"shop",
+      "examination":"Each pull feeds one sheet across the face of the block."},
+    {"id":"block","name":"Carved block","aliases":["whale","woodblock"],"startingLocation":"shop","switch":false,
+      "examination":"The ridges of the carving stand just high enough to catch ink from a roller."},
+    {"id":"roller","name":"Inked roller","aliases":["brayer","roller"],"startingLocation":"bench","portable":true,
+      "initialDescription":"A roller wet with blue ink rests on its stand.","examination":"A thin film of blue ink coats the rubber."}
+  ],
+  "counters":[],
+  "interactions":[
+    {
+      "id":"ink","label":"ink the block","aliases":["roll","coat"],"meaning":"Roll ink onto the carved whale.","target":"block",
+      "requires":[
+        {"if":{"switched":"block","not":true},"otherwise":"The whale already has an even coat of ink."},
+        {"if":{"held":"roller"},"otherwise":"You need a roller in hand to spread the ink."}
+      ],
+      "effect":{"type":"switch","value":true,"success":"The roller hisses across the grain. The whale shines blue."}
+    },
+    {
+      "id":"align","label":"align the paper guide","aliases":["square","straighten","line up"],"meaning":"Set the paper guide square with the stack.","target":"guide",
+      "requires":[{"if":{"switched":"guide","not":true},"otherwise":"The guide is already square."}],
+      "effect":{"type":"switch","value":true,"success":"The guide clicks into line with the edge of the paper."}
+    },
+    {
+      "id":"print","label":"pull a proof","aliases":["pull","print","run the press"],"meaning":"Operate the press by pulling its lever to make a print.","target":"press",
+      "requires":[{"if":{"switched":"block"},"otherwise":"A blank sheet slides out. The whale on the block has no ink."},
+        {"if":{"switched":"guide"},"otherwise":"Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked."}],
+      "effect":{"type":"finish","ending":"Out slips a whale the color of the deep sea. Even the tiny eye has come through."}
+    }
+  ]
+}

@@ -621,8 +621,7 @@ export function actionLabel(a: Adventure, s: GameState, action: Action): string 
 // Match only a unique pending selection in the caller, never a new action.
 export function matchesChoice(a: Adventure, s: GameState, option: Action, selection: string) {
   if (actionLabel(a, s, option).toLowerCase() === selection ||
-      (option.item && actionLabel(a, s, { ...option, item: undefined }).toLowerCase() === selection) ||
-      option.verb === selection) return true;
+      (option.item && actionLabel(a, s, { ...option, item: undefined }).toLowerCase() === selection)) return true;
   const subjects = [option.item, option.verb !== 'move' ? option.target : undefined];
   return a.objects.some((o) => subjects.includes(o.id) && addressable(a, s, o.id) &&
     [o.name, ...o.aliases].some((name) => name.toLowerCase() === selection));

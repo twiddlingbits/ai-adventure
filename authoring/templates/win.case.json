@@ -18,7 +18,11 @@
         }
       ],
       "expect": {
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "state": {
+          "location": "dunes",
+          "positions": { "kite": { "kind": "held" } }
+        }
       }
     },
     {

@@ -28,6 +28,28 @@ The engine gives the Game Master a set of actions to choose from. The backend co
 
 Three tools cover live play. `inspect` reads public facts. `attempt_action` tries one checked action, including an examination that can uncover a clue. `game_control` handles hints, clarification or cancellation. The Game Master can also answer a question directly without a tool call.
 
+### Which arguments to supply
+
+A call to `attempt_action` has one `verb`. For example, `{"verb":"take","target":"kite"}` uses an object ID from the current briefing. The eight built-in verbs are always in the vocabulary. Whether they can succeed depends on the current scene.
+
+| Verb | Arguments | What the engine checks |
+| --- | --- | --- |
+| `look` | None beyond the verb | Reports the current scene. |
+| `examine` | `target` object | Checks access and can record a discovery. |
+| `take` | `target` object | Checks reach, portability and any pickup requirements. |
+| `drop` | `target` object, `dropMethod` and `destination` | Use `drop` and `here` for a local drop. Preserve `throw` or `send` and use a listed destination ID or `unknown` for an unlisted destination. A failed throw must not become a local drop. |
+| `move` | `target` route | A listed route can be blocked. Omit the target if no route matches. |
+| `sit` | `target` seat | Checks the seat before changing posture. |
+| `stand` | No target | Ends a seated posture. |
+| `wait` | No target | Lets a moment pass. Waiting can matter during an encounter. |
+
+An authored verb uses its `storyActions` ID, target and indicated extra argument. The extra argument can be `item` for a transfer, a positive integer `count` for this action, a list of up to 32 `short` or `long` values in `beats`, or an `answer` taken from the player's words. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+
+Two other tools handle information and choices.
+
+- `inspect` takes `subject` equal to `scene` or `inventory`. An optional `target` narrows the list to one public object in that scope. A focused result cannot establish that the rest of the pack is empty. A lookup cannot discover an inscription.
+- `game_control` takes `kind` equal to `hint`, `cancel` or `clarify`. Use `hint` or `cancel` before any action. Cancellation needs a pending choice. For `clarify`, supply `options` with two or three distinct action argument objects, without puzzle answers. For example, give the choice between two recipients before transferring a gift. A numbered answer selects one pending option. It can need a single narration request.
+
 ## Inside a live turn
 
 The Game Master can ask the engine to try an action, see the result and then decide whether to call another tool or reply. A question or conversation can receive a direct answer without a tool call. The diagram shows selected fields. [Follow a longer request](#when-the-first-action-reveals-the-next) to see how a newly available exit changes the next call.
@@ -88,6 +110,8 @@ The Game Master can use the result to call another tool if the player's request 
 ### How much conversation carries over?
 
 The opening briefing can include up to three recent exchanges. It drops the oldest first if space runs short. A player who has just heard that the quay is nearby can ask “Which way?” The Game Master can use the last reply to understand the question, then check the current exits. An earlier remark about a door being open never overrides its present state.
+
+Within a compound move the model sees the opening scene and every confirmed call and public result in order. Only the latest result carries another complete briefing. For example, after opening a chest and taking a ruby, the model can still see that opening the lid revealed the ruby. The newest briefing places it in the player's bag. Copying the full contents of the chest after every step would repeat outdated information.
 
 ### When the path differs
 

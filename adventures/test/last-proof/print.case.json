@@ -1,0 +1,63 @@
+{
+  "version":1, "revision":6,
+  "turns":[
+    {
+      "text":"Give that long lever a good yank.",
+      "replies":[
+        {"call":{"name":"attempt_action","arguments":{"verb":"print","target":"press"}}},
+        {"text":"Clack. Out slides a spotless sheet. There's no ink on the whale."}
+      ],
+      "expect":{"outcome":"blocked","stop":"blocked","state":{"location":"shop","won":false}}
+    },
+    {"text":"west","expect":{"state":{"location":"bench"}}},
+    {
+      "text":"Grab the roller.",
+      "replies":[
+        {"call":{"name":"attempt_action","arguments":{"verb":"take","target":"roller"}}},
+        {"text":"You pick up the blue roller by its handle."}
+      ],
+      "expect":{"outcome":"succeeded"}
+    },
+    {"text":"east","expect":{"state":{"location":"shop"}}},
+    {
+      "text":"Run the roller across the whale.",
+      "replies":[
+        {"call":{"name":"attempt_action","arguments":{"verb":"ink","target":"block"}}},
+        {"text":"With a soft hiss the whale takes on a sheen of blue."}
+      ],
+      "expect":{"outcome":"succeeded","state":{"won":false}}
+    },
+    {
+      "text":"Give it another coat.",
+      "replies":[
+        {"call":{"name":"attempt_action","arguments":{"verb":"ink","target":"block"}}},
+        {"text":"The whale already has an even coat."}
+      ],
+      "expect":{"outcome":"blocked","state":{"won":false}}
+    },
+    {
+      "text":"Pull a proof.",
+      "replies":[
+        {"call":{"name":"attempt_action","arguments":{"verb":"print","target":"press"}}},
+        {"text":"A blue tail tip just clips the edge of the page. The paper guide is askew."}
+      ],
+      "expect":{"outcome":"blocked","stop":"blocked","state":{"location":"shop","won":false}}
+    },
+    {
+      "text":"Straighten that guide.",
+      "replies":[
+        {"call":{"name":"attempt_action","arguments":{"verb":"align","target":"guide"}}},
+        {"text":"Click. The guide sits square with the stack."}
+      ],
+      "expect":{"outcome":"succeeded","state":{"won":false}}
+    },
+    {
+      "text":"Try printing again.",
+      "replies":[
+        {"call":{"name":"attempt_action","arguments":{"verb":"print","target":"press"}}},
+        {"text":"The press sends out a deep blue whale, right down to the dot of an eye."}
+      ],
+      "expect":{"outcome":"succeeded","stop":"finished","state":{"won":true}}
+    }
+  ]
+}

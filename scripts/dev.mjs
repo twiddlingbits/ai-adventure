@@ -1,13 +1,12 @@
 import { createServer } from "vite";
 import { Readable } from "node:stream";
-import { privateStories } from "../backend/private-stories.ts";
+import { localLiveStories, rehearsalStories } from "./local-stories.mjs";
 import { gameHandler } from "../backend/game.ts";
 import { localDatabase } from "./local-database.mjs";
 import { rehearsalMaster, rehearsalNext } from "./rehearsal.mjs";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { callable } from "../backend/ai/callable.ts";
-import starter from "../authoring/templates/starter.json" with { type: "json" };
 import health from "../backend/functions/api/health.ts";
 
 // The default is always offline, even in a shell with a gateway credential.
@@ -53,7 +52,7 @@ const server = await createServer({
               ...(["GET", "HEAD"].includes(req.method) ? {} : { body: Readable.toWeb(req), duplex: "half" }),
             });
             const handler = gameHandler({
-              adventures: meter ? [...privateStories, starter] : privateStories.filter(story => story.id === "the-last-tram"),
+              adventures: meter ? localLiveStories : rehearsalStories,
               origin,
               store,
               mode: meter ? "live" : "local",

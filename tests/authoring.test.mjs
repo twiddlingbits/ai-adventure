@@ -17,6 +17,9 @@ function draft(route) {
 }
 
 test("the three guide routes win, leave a way back and recover", () => {
+  const pickup = snippets("authoring/README.md").find(clip => clip.expect);
+  const win = JSON.parse(readFileSync("authoring/templates/win.case.json", "utf8"));
+  assert.deepEqual(pickup.expect, win.turns[0].expect);
   assert.match(draft("win"), /"won": true/);
   assert.match(draft("visit"), /"won": false/);
   assert.match(draft("return"), /"won": true/);

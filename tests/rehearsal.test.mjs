@@ -6,6 +6,8 @@ import { recordedMaster } from '../scripts/replay.mjs';
 import { privateStories } from '../backend/private-stories.ts';
 import { rehearsalMaster, rehearsalIndex, rehearsalCase } from '../scripts/rehearsal.mjs';
 
+import { localLiveStories, rehearsalStories } from '../scripts/local-stories.mjs';
+
 const origin = 'http://127.0.0.1:5173';
 function client(handler, initialCookie = '') {
   let cookie = initialCookie;
@@ -32,7 +34,7 @@ test('recorded position checks outcomes, not a count or player wording', () => {
 });
 test('recorded route with zero model budget survives typo, retry, stale tabs, undo and reset', async () => {
   const handler = gameHandler({origin, mode:'local', maxCalls:0, store:memoryStore(),
-    adventures:privateStories.filter(s => s.id === 'the-last-tram'),
+    adventures:rehearsalStories,
     master:(reserve,history) => rehearsalMaster(recordedMaster,history)});
   const a=client(handler), b=client(handler);
   const start=await a.send({action:'start',storyId:'the-last-tram'});
@@ -65,4 +67,16 @@ test('recorded route with zero model budget survives typo, retry, stale tabs, un
   game=await a.send(command(game,'restart'));
   assert.equal(game.scene.location,'Waiting room');
   assert.deepEqual(game.scene.inventory,[]);
+});
+
+test('local playtest drafts start independently and stay out of offline and hosted selections', async () => {
+  assert.deepEqual(rehearsalStories.map(s => s.id), ['the-last-tram']);
+  const handler = gameHandler({origin, mode:'local', maxCalls:0, store:memoryStore(),
+    adventures:localLiveStories, master:() => { throw Error('no model expected'); }});
+  for (const storyId of ['telling-the-bees','last-proof']) {
+    assert.equal(privateStories.some(s => s.id === storyId), false);
+    const game = await client(handler).send({action:'start',storyId});
+    assert.equal(game.revision, 0);
+    assert.deepEqual(game.scene.inventory, []);
+  }
 });

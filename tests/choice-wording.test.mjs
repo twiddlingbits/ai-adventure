@@ -40,9 +40,11 @@ test('hive choices stay distinct and a numbered answer uses one narration reques
     assert.match(selected.reply,/painted hive/i);
     const named = await play(story,choice.state,'straw hive',operations());
     assert.deepEqual(named.state.positions.swarm,{kind:'inside',container:'hive'});
-    const ambiguous = await play(story,choice.state,'hive',operations());
-    assert.deepEqual(ambiguous.state.positions,start.positions);
-    assert.equal(ambiguous.state.pending.length,2);
+    for (const word of ['hive', 'house', 'swarm']) {
+      const ambiguous = await play(story,choice.state,word,operations());
+      assert.deepEqual(ambiguous.state.positions,start.positions);
+      assert.equal(ambiguous.state.pending.length,2);
+    }
     const label = await play(story,choice.state,'house the swarm in the painted hive',operations());
     assert.deepEqual(label.state.positions.swarm,{kind:'inside',container:'box'});
     const wrong = resolveProposal(story,start,{kind:'clarify',options:[straw,{...painted,target:'hive'}]});

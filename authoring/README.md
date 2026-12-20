@@ -46,7 +46,7 @@ Ask the assistant to describe an actual playthrough. Read it as a player would. 
 
 If climbing the fence should also work, ask the assistant to add that route and show you how the player would discover it.
 
-For a second example, [The Night Ferry](FORMAT.md#hide-an-exit-or-block-a-crossing) shows a visible blocked crossing, two accepted fares and a shortcut that appears after a discovery.
+For a second example, [The Night Ferry](FORMAT.md#locations-and-routes) shows a visible blocked crossing, two accepted fares and a shortcut that appears after a discovery.
 
 ## Give the storyteller a voice
 
@@ -76,6 +76,22 @@ node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring
 
 The first case wins. The second reaches the garden without the kite. The third returns for it and wins. Each command starts fresh. Run just the adventure path to check that the file loads.
 
+The final summary is written for the player. It shows location names and a list of inventory labels. When testing `state`, use the IDs you gave the engine. The first turn of the winning case checks the player is still on the dunes and holds the kite.
+
+```json
+{
+  "expect": {
+    "outcome": "succeeded",
+    "state": {
+      "location": "dunes",
+      "positions": { "kite": { "kind": "held" } }
+    }
+  }
+}
+```
+
+In [A Whale in Blue](https://github.com/twiddlingbits/ai-adventure/tree/main/adventures/test/last-proof), for a location named “Print Shop” with ID `shop`, check `"location": "shop"`. To check an item, look under `positions` using its ID. A held item has `kind` equal to `held`. Check just the facts that matter to the puzzle.
+
 ### Read a failed check
 
 Ask your assistant to copy the winning case to `bad.case.json` and change the first call's target from `kite` to `kiet`. Leave the expectation and player words unchanged. Run the copy with `--case bad.case.json`. The local runner reports the following.
@@ -91,6 +107,20 @@ The first mismatch is the unoffered target. Compare it with the offered IDs, cor
 Add `--trace` to inspect each request, the recorded replies and the result. A trace can reveal answers. Add `--check-live` for a local estimate of whether the opening briefing fits. A long sequence may still exceed the request limit later in the turn.
 
 A turn can also be a control. Use `{"control":"undo"}` to rewind one decision, `{"control":"restore"}` for the latest safe point or `{"control":"restart"}` for a fresh game. Give `save` and `restore` the same `slot` name to try a named save.
+
+### Try an adventure with two solutions
+
+[Telling the Bees](https://github.com/twiddlingbits/ai-adventure/tree/main/adventures/test/telling-the-bees) adds a hidden route, two ways to gather a swarm and a mistake the player can recover from. The three cases use the same adventure file. Run them from the project directory.
+
+```sh
+node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json --case adventures/test/telling-the-bees/smoke.case.json --check-live
+node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json --case adventures/test/telling-the-bees/balm.case.json
+node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json --case adventures/test/telling-the-bees/wrongHive.case.json
+```
+
+Each path should win. In the smoke case, find the `unbolt gate` turn. Its `expect.outcome` checks that the gate opened immediately, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json).
+
+A case has `version: 1` and a `turns` list. Each ordinary turn has `text` and, when a model would be involved, `replies` in request order. In an optional `expect`, check `actions` in order, `outcome`, `stop` and the parts of `state` that matter. Use `visible` or `absent` for snippets of the reply. Use `offered` or `hidden` for target IDs on the first request. Expected technical failures need a `diagnostic` and a nonempty `state` check. The runner compares the recorded operation to your expectations. A case with no expectations can finish without winning.
 
 ### Let your assistant try the Game Master's role
 

@@ -44,7 +44,7 @@
           }
         }
       },
-      "reply": "You pick up the brass token.",
+      "reply": "You pick up the brass token from beneath the bench.",
       "tool": {
         "name": "attempt_action",
         "parameters": {
@@ -140,7 +140,7 @@
           }
         }
       },
-      "reply": "The lettering below the slot reads: “One fare. Two rings.” A tiny tram emblem is stamped above the slot.",
+      "reply": "Below the slot, the lettering reads: “One fare. Two rings.” A tiny tram emblem is stamped above it.",
       "tool": {
         "name": "attempt_action",
         "parameters": {
@@ -246,7 +246,7 @@
           }
         }
       },
-      "reply": "The brass token slips into the slot and drops out of reach. The bell mechanism clicks free.",
+      "reply": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free.",
       "tool": {
         "name": "attempt_action",
         "parameters": {
@@ -396,7 +396,8 @@
           },
           {
             "id": "ring",
-            "preconditionsMet": true
+            "preconditionsMet": true,
+            "observedCount": 1
           },
           {
             "id": "board",
@@ -428,7 +429,7 @@
           }
         }
       },
-      "reply": "The bell rings once more. The tram glides up to the platform and opens its doors.",
+      "reply": "The bell rings once more. The tram glides across to the platform and opens its doors.",
       "tool": {
         "name": "attempt_action",
         "parameters": {
@@ -487,7 +488,8 @@
           },
           {
             "id": "ring",
-            "preconditionsMet": true
+            "preconditionsMet": true,
+            "observedCount": 2
           },
           {
             "id": "board",
@@ -518,7 +520,7 @@
           }
         }
       },
-      "reply": "You step aboard, and the doors fold shut. The tram carries you out over the ravine toward home. Journey complete!",
+      "reply": "You step aboard. The doors fold shut, and the last tram carries you over the ravine toward home. Journey complete.",
       "tool": {
         "name": "attempt_action",
         "parameters": {

@@ -723,7 +723,7 @@
           "if": {
             "held": "key"
           },
-          "otherwise": "You rap the straw with your knuckles. It makes no sound worth the name, and the hum carries on over it."
+          "otherwise": "You rap the straw with your knuckles. It makes no sound worth the name."
         }
       ],
       "effect": {
@@ -797,6 +797,24 @@
       "nudge": "Tam wrote down how he wanted it done.",
       "clue": "The almanac on the kitchen table says to knock before you speak, and what to knock with.",
       "solution": "Holding the door key, knock on the straw hive three times. Then tell the bees."
+    },
+    {
+      "id": "orchard-road",
+      "topic": "reaching the orchard",
+      "location": "yard",
+      "if": [
+        {
+          "known": "hive",
+          "not": true
+        },
+        {
+          "switched": "gate",
+          "not": true
+        }
+      ],
+      "nudge": "Watch the stragglers. They are getting through somehow.",
+      "clue": "Follow their flight from the doorway of the old straw hive.",
+      "solution": "Examine the straw hive, then crawl through the gap in the hedge."
     }
   ]
 }

@@ -8,7 +8,7 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 The last tram waits across a ravine. How do you call it back? The player starts in the waiting room. On the platform to the east, a signal box takes the fare and a bell signals the tram.
 
-We played this route on the Step 3E.1 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed.
+We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed.
 
 ## How to read the walkthrough
 
@@ -167,7 +167,7 @@ The two briefings answer different questions. Where did the player find the toke
 
 **What the player saw**
 
-> You pick up the brass token.
+> You pick up the brass token from beneath the bench.
 
 The backend saves the pickup and the reply together as one turn. If the player had asked for another action in the same move, Terra could have used the result to choose another tool call before writing its reply.
 
@@ -310,7 +310,7 @@ The engine records both discoveries in the journal. It passes the emblem to Terr
 
 **What the player saw**
 
-> The lettering below the slot reads: “One fare. Two rings.” A tiny tram emblem is stamped above the slot.
+> Below the slot, the lettering reads: “One fare. Two rings.” A tiny tram emblem is stamped above it.
 
 ## 4. Pay
 
@@ -420,7 +420,7 @@ The token leaves the inventory. The click tells the player that the bell is read
 
 **What the player saw**
 
-> The brass token slips into the slot and drops out of reach. The bell mechanism clicks free.
+> The brass token slides into the slot and drops out of reach. The bell mechanism clicks free.
 
 ## 5. Hear the first ring
 
@@ -457,7 +457,7 @@ A paid ring advances the `calls` counter. The rule below describes what happens 
 
 **Briefing**
 
-The box has accepted the fare. The tram is still across the gorge.
+The box has accepted the fare. The condition `stored: "insert"` checks whether a fare accepted by the insert action is still in its box. The tram is still across the gorge.
 
 ```json
 {
@@ -562,7 +562,7 @@ The rest of the same `ring` rule explains what happens when the `calls` counter 
 
 **Briefing**
 
-The player is still on the platform. The previous exchange gives “it” a clear meaning.
+The previous exchange gives “it” a clear meaning. The engine also supplies `observedCount`. This is the number of successful rings so far, even if the first ring has disappeared from the recent conversation. It tells Terra nothing about how many rings the author requires.
 
 ```json
 {
@@ -572,7 +572,7 @@ The player is still on the platform. The previous exchange gives “it” a clea
     "carrying": "nothing",
     "storyActions": [
       {"id": "insert", "preconditionsMet": false},
-      {"id": "ring", "preconditionsMet": true},
+      {"id": "ring", "observedCount": 1, "preconditionsMet": true},
       {"id": "board", "preconditionsMet": false}
     ]
   }
@@ -623,7 +623,7 @@ The tram arrives. The new objective tells the player what remains to be done.
 
 **What the player saw**
 
-> The bell rings once more. The tram glides up to the platform and opens its doors.
+> The bell rings once more. The tram glides across to the platform and opens its doors.
 
 ## 7. Board
 
@@ -668,7 +668,7 @@ The tram is at the platform with its doors open.
     "carrying": "nothing",
     "storyActions": [
       {"id": "insert", "preconditionsMet": false},
-      {"id": "ring", "preconditionsMet": true},
+      {"id": "ring", "observedCount": 2, "preconditionsMet": true},
       {"id": "board", "preconditionsMet": true}
     ]
   }
@@ -718,6 +718,6 @@ The engine confirms that the journey is complete. The final change to `won` ends
 
 **What the player saw**
 
-> You step aboard, and the doors fold shut. The tram carries you out over the ravine toward home. Journey complete!
+> You step aboard. The doors fold shut, and the last tram carries you over the ravine toward home. Journey complete.
 
 Next, [follow the tool loop](ENGINE.md#when-the-first-action-reveals-the-next) when one command changes what the player can do next. The [format reference](FORMAT.md) describes each field.
