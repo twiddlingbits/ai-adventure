@@ -15,7 +15,7 @@ function workshop(): Adventure {
         id: 'out', to: 'street', label: 'Out', aliases: [],
         blockers: [
           { if: { notCarrying: 'card' }, text: 'Print the card first.' },
-          { if: { notComplete: 'prints' }, text: 'Print the card first.' },
+          { if: { 'prints.complete': false }, text: 'Print the card first.' },
         ],
       }],
     }, { id: 'street', name: 'Street', description: 'Daylight.', routes: [] }],
@@ -37,7 +37,7 @@ function workshop(): Adventure {
         { if: { 'press.open': false }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: { notKnown: 'press' }, text: 'Check the rollers.', failureEvent: 'Click.' },
         { if: [{ item: 'card', inside: 'press' }], text: 'Remove the sample card.' },
-        { if: { complete: 'prints' }, text: 'The card is already printed.' },
+        { if: { 'prints.complete': true }, text: 'The card is already printed.' },
       ],
       effect: { type: 'advance', counter: 'prints' },
       onSuccess: [{ if: { justCompleted: 'prints' }, text: 'Printed.' }, { text: 'Only ink remains.' }],
@@ -147,7 +147,7 @@ test('field order is irrelevant but the first matching result wins', () => {
   delete press.blockers;
   const print = () => resolveProposal(story, initialState(story), action('pull', 'press'));
   const crossing = { if: { justCompleted: 'prints' }, text: 'Fresh ink.' };
-  const complete = { if: { complete: 'prints' }, text: 'Ink already dry.' };
+  const complete = { if: { 'prints.complete': true }, text: 'Ink already dry.' };
   const fallback = { text: 'Still working.' };
   press.onSuccess = [crossing, complete, fallback];
   const first = print();
@@ -179,8 +179,8 @@ test('success definitions reject legacy wording, invalid defaults and misplaced 
     [undefined, /interactions\.pull\.onSuccess:/],
     [' ', /interactions\.pull\.onSuccess:/],
     [[], /interactions\.pull\.onSuccess:/],
-    [[{ if: { complete: 'prints' }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
-    [[fallback, { if: { complete: 'prints' }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
+    [[{ if: { 'prints.complete': true }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
+    [[fallback, { if: { 'prints.complete': true }, text: 'Printed.' }], /interactions\.pull\.onSuccess/],
     [[{ if: [], text: 'Empty test.' }, fallback], /interactions\.pull\.onSuccess\[0\]\.if:/],
     [[{ if: { justCompleted: 'other' }, text: 'Other count finished.' }, fallback],
       /interactions\.pull\.onSuccess\[0\]\.if(?:\.justCompleted)?:/],

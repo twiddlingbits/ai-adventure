@@ -22,7 +22,7 @@
     "start": "Call and board the last tram",
     "when": [
       {
-        "if": {"complete": "bell-rings"},
+        "if": {"bell-rings.complete": true},
         "text": "Board the tram"
       }
     ],
@@ -32,7 +32,7 @@
     {
       "id": "arrival",
       "topic": "signal",
-      "if": {"complete": "bell-rings"},
+      "if": {"bell-rings.complete": true},
       "nudge": "Your ride has arrived.",
       "clue": "The tram doors are open at the platform.",
       "solution": "Go to the platform if needed and board the tram."
@@ -43,7 +43,7 @@
       "location": "platform",
       "if": [
         {
-          "partial": "bell-rings"
+          "bell-rings.partial": true
         },
         {
           "known": "box"
@@ -124,11 +124,11 @@
       "description": "You're alone in the waiting room of a mountain tram station.",
       "details": [
         {
-          "if": {"notComplete": "bell-rings"},
+          "if": {"bell-rings.complete": false},
           "text": "Outside, the last tram sits across a ravine."
         },
         {
-          "if": {"complete": "bell-rings"},
+          "if": {"bell-rings.complete": true},
           "text": "Outside, the last tram waits at the platform."
         },
         {
@@ -157,11 +157,11 @@
       "description": "The platform hangs over a steep ravine.",
       "details": [
         {
-          "if": {"notComplete": "bell-rings"},
+          "if": {"bell-rings.complete": false},
           "text": "The last tram sits across the gorge."
         },
         {
-          "if": {"complete": "bell-rings"},
+          "if": {"bell-rings.complete": true},
           "text": "The last tram waits at the platform with its doors open."
         },
         {
@@ -173,7 +173,7 @@
               "box.paid": true
             },
             {
-              "notComplete": "bell-rings"
+              "bell-rings.complete": false
             }
           ],
           "text": "The signal box has accepted the fare and the bell is ready."
@@ -290,7 +290,7 @@
       "cue": {
         "if": [
           {
-            "partial": "bell-rings"
+            "bell-rings.partial": true
           },
           {
             "notKnown": "box"
@@ -312,11 +312,11 @@
       "examination": "The last tram hangs from a single cable.",
       "status": [
         {
-          "if": {"complete": "bell-rings"},
+          "if": {"bell-rings.complete": true},
           "text": "The tram is at the platform, its doors open."
         },
         {
-          "if": {"notComplete": "bell-rings"},
+          "if": {"bell-rings.complete": false},
           "text": "The tram is stationary on the far side of the gorge."
         }
       ]
@@ -383,7 +383,7 @@
       ],
       "effect": {"type": "advance", "counter": "bell-rings"},
       "onSuccess": [
-        {"if": {"partial": "bell-rings"}, "text": "The bell rings. Across the gorge, the tram hasn't moved."},
+        {"if": {"bell-rings.partial": true}, "text": "The bell rings. Across the gorge, the tram hasn't moved."},
         {"if": {"justCompleted": "bell-rings"}, "text": "The bell rings. The tram glides up to the platform and opens its doors."},
         {"text": "The bell rings. The tram stays at the platform. Its doors stay open."}
       ]
@@ -411,7 +411,7 @@
           "text": "There is nothing you can board here."
         },
         {
-          "if": {"notComplete": "bell-rings"},
+          "if": {"bell-rings.complete": false},
           "text": "The tram is still across the ravine."
         }
       ]

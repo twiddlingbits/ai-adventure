@@ -34,7 +34,7 @@ test("the published reference command separates tram rules from nearby clues", (
   const [counter] = report.matches;
   assert.equal(counter.definition, "counters[0]");
   assert.ok(counter.references.includes("interactions[1].effect.counter"));
-  assert.ok(counter.references.includes("interactions[2].blockers[1].if.notComplete"));
+  assert.ok(counter.references.includes("interactions[2].blockers[1].if[\"bell-rings.complete\"]"));
   assert.ok(counter.review.some(path => path.startsWith("objects[3].discovery")));
   assert.ok(counter.review.some(path => path.startsWith("hints[")));
 });

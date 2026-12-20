@@ -447,7 +447,7 @@ A paid ring advances the `bell-rings` counter. Before payment the `failureEvent`
       ],
       "effect": {"type": "advance", "counter": "bell-rings"},
       "onSuccess": [
-        {"if":{"partial":"bell-rings"},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
+        {"if":{"bell-rings.partial":true},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
         {"if":{"justCompleted":"bell-rings"},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
         {"text":"The bell rings. The tram stays at the platform. Its doors stay open."}
       ]
@@ -551,7 +551,7 @@ The same `ring` rule selects the arrival when `bell-rings` crosses two. Its fina
       "id": "ring",
       "effect": {"type":"advance","counter":"bell-rings"},
       "onSuccess": [
-        {"if":{"partial":"bell-rings"},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
+        {"if":{"bell-rings.partial":true},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
         {"if":{"justCompleted":"bell-rings"},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
         {"text":"The bell rings. The tram stays at the platform. Its doors stay open."}
       ]
@@ -601,7 +601,7 @@ Terra requests one more ring. Asking for two now would count the first ring twic
 
 **Result**
 
-The second ring crosses the threshold. The engine skips the first entry, selects `justCompleted` and stops. It never reaches the final entry on this ring. If the player rings again, the tram is already here, so the final entry will apply.
+The second ring crosses the threshold. The engine skips the first entry, selects `justCompleted` and stops. It never reaches the final entry on this ring. If the player rings again, the tram is already here, so the final entry will apply. At the crossing, `bell-rings.complete` is true too. If a list tests that state, put `justCompleted` first to preserve the arrival observation.
 
 ```json
 {
@@ -640,7 +640,7 @@ Boarding checks that the tram has arrived. Once the `bell-rings` counter is comp
       "blockers": [
         {"if":{"notReachable":"tram"},"text":"There is nothing you can board here."},
         {
-          "if": {"notComplete": "bell-rings"},
+          "if": {"bell-rings.complete": false},
           "text": "The tram is still across the ravine."
         }
       ]

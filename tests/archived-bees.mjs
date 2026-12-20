@@ -58,5 +58,11 @@ export function updateConditions(entry) {
     }
     delete entry.not;
   }
+  for (const test of ["partial", "notPartial", "complete", "notComplete"]) {
+    // Only old conditions consist of a lone counter test. An advance's complete field was prose.
+    if (Object.keys(entry).length !== 1 || !Object.hasOwn(entry, test)) continue;
+    entry[entry[test] + "." + test.replace(/^not/, "").toLowerCase()] = !test.startsWith("not");
+    delete entry[test];
+  }
   Object.values(entry).forEach(updateConditions);
 }

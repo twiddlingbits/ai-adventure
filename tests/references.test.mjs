@@ -12,10 +12,10 @@ const lookup = (story, id) => references(story, id).matches[0];
 
 test("a location detail can refer to a fixture independently of its condition", () => {
   const tram = read(tramFile);
-  const index = tram.locations[1].details.push({ about: "box", if: [{ complete: "bell-rings" }], text: "The dial stops." }) - 1;
+  const index = tram.locations[1].details.push({ about: "box", if: [{ "bell-rings.complete": true }], text: "The dial stops." }) - 1;
   const path = "locations[1].details[" + index + "]";
   assert.ok(lookup(tram, "box").references.includes(path + ".about"));
-  assert.ok(lookup(tram, "bell-rings").references.includes(path + ".if[0].complete"));
+  assert.ok(lookup(tram, "bell-rings").references.includes(path + ".if[0][\"bell-rings.complete\"]"));
 });
 const run = (file, ...args) => spawnSync(process.execPath,
   ["scripts/try-adventure.mjs", file, "--references", ...args], { encoding: "utf8" });
@@ -48,13 +48,13 @@ test("the published local command separates exact counter links from clues and h
   assert.equal(counter.kind, "counter");
   assert.equal(counter.definition, "counters[0]");
   assert.deepEqual(counter.references, [
-    "objects[4].cue.if[0].partial", "objects[5].status[0].if.complete", "objects[5].status[1].if.notComplete",
-    "interactions[1].effect.counter", "interactions[1].onSuccess[0].if.partial",
-    "interactions[1].onSuccess[1].if.justCompleted", "interactions[2].blockers[1].if.notComplete",
-    "hints[0].if.complete", "hints[1].if[0].partial",
-    "locations[0].details[0].if.notComplete", "locations[0].details[1].if.complete",
-    "locations[1].details[0].if.notComplete", "locations[1].details[1].if.complete",
-    "locations[1].details[3].if[1].notComplete", "objectives.when[0].if.complete",
+    "objects[4].cue.if[0][\"bell-rings.partial\"]", "objects[5].status[0].if[\"bell-rings.complete\"]", "objects[5].status[1].if[\"bell-rings.complete\"]",
+    "interactions[1].effect.counter", "interactions[1].onSuccess[0].if[\"bell-rings.partial\"]",
+    "interactions[1].onSuccess[1].if.justCompleted", "interactions[2].blockers[1].if[\"bell-rings.complete\"]",
+    "hints[0].if[\"bell-rings.complete\"]", "hints[1].if[0][\"bell-rings.partial\"]",
+    "locations[0].details[0].if[\"bell-rings.complete\"]", "locations[0].details[1].if[\"bell-rings.complete\"]",
+    "locations[1].details[0].if[\"bell-rings.complete\"]", "locations[1].details[1].if[\"bell-rings.complete\"]",
+    "locations[1].details[3].if[1][\"bell-rings.complete\"]", "objectives.when[0].if[\"bell-rings.complete\"]",
   ]);
   assert.ok(counter.review.includes("objects[3].discovery"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "One fare. Two rings.");
@@ -148,4 +148,21 @@ test("the payment report follows grouped writes and consumable IDs", () => {
   const paid = lookup(story, "box.paid");
   assert.ok(paid.references.includes("interactions[0].effects[1].property"));
   assert.ok(paid.references.includes('interactions[1].blockers[1].if["box.paid"]'));
+});
+
+test("dotted object and counter reads link to distinct declarations", () => {
+  const story = read(tramFile);
+  story.objects.find(o => o.id === "bell").properties = { value: true, partial: false, complete: false };
+  const i = story.locations[0].details.push({ if: [
+    { "bell-rings.value": 1 }, { "bell.value": true }, { "bell.partial": false }, { "bell.complete": false },
+  ], text: "A faint echo." }) - 1;
+  const path = "locations[0].details[" + i + "].if";
+  const counter = lookup(story, "bell-rings");
+  assert.ok(counter.references.includes(path + '[0]["bell-rings.value"]'));
+  for (const [n, field] of ["value", "partial", "complete"].entries()) {
+    const key = "bell." + field;
+    const ref = path + "[" + (n + 1) + "][" + JSON.stringify(key) + "]";
+    assert.deepEqual(lookup(story, key).references, [ref]);
+    assert.ok(!counter.references.includes(ref));
+  }
 });

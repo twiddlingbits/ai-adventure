@@ -75,7 +75,7 @@ A discovery entry needs `text`. Optional `verbatim` defaults to false, so the Ga
 
 ## Conditions, details and refusals
 
-Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. An object property is named with its object ID and property name joined by a dot. Its value must be a Boolean.
+Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object or counter property by joining its owner ID and property name with a dot. Declared object properties are Boolean. Counter properties are read-only and described below. An object and counter must have different IDs.
 
 | Positive and negative tests | Meaning | Examples |
 | --- | --- | --- |
@@ -88,10 +88,11 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
 | `stored` / `notStored` | The named `store` interaction’s target holds at least one accepted item / holds none. Use an interaction without `landing`. | `{"stored":"pay"}`, `{"notStored":"pay"}` |
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction ID with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
-| `partial` / `notPartial` | The count is above zero and below its limit / is zero or has reached the limit. | `{"partial":"pulls"}`, `{"notPartial":"pulls"}` |
-| `complete` / `notComplete` | The count has reached its limit / is below the limit. | `{"complete":"pulls"}`, `{"notComplete":"pulls"}` |
+| Counter `.value` | The count equals an exact nonnegative safe integer. | `{"pulls.value":1}` |
+| Counter `.partial` | The count is above zero and below its limit. Compare with `false` for zero or completion. | `{"pulls.partial":true}`, `{"pulls.partial":false}` |
+| Counter `.complete` | The count has reached or passed its limit. Compare with `false` when it is below the limit. | `{"pulls.complete":true}`, `{"pulls.complete":false}` |
 
-`notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. A `notPartial` count includes both zero and completion. Use `notComplete` when the test should hold at zero and at intermediate counts, but not after completion.
+`notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. `{"pulls.partial":false}` includes both zero and completion. Use `{"pulls.complete":false}` when the test should hold at zero and intermediate counts but not after completion. A counter starts at zero, which is neither partial nor complete. Only `advance` changes the count. These three counter properties cannot be set directly. An object’s own declared Boolean properties can still be named `value`, `partial` or `complete`.
 
 For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notStored":"pay"}`. Then follow the [format 7 migration](#endings).
 
@@ -362,31 +363,35 @@ A counter remembers how often something has happened. Declare it in the top-leve
 
 ```json
 {
-  "if": {"complete": "bell-rings"},
+  "if": {"bell-rings.complete": true},
   "text": "Outside, the last tram waits at the platform."
 }
 ```
 
-Before the first ring, `notComplete` is true. After one ring, both `partial` and `notComplete` are true. From the second ring onward, `complete` stays true, so the player can still see the tram on a return visit.
+Before the first ring, `bell-rings.complete` is false. After one ring, `bell-rings.partial` is true and `bell-rings.complete` is still false. From the second ring onward, `bell-rings.complete` stays true, so the player can still see the tram on a return visit.
 
-**Describe the arrival once.** The `advance` effect contains only its type and counter. Put the observation in a sibling `onSuccess`: a nonblank string, or an ordered list of conditional `text` entries followed by one unconditional final `text`. Each earlier entry needs a nonempty `if` condition or all-of list. The first match wins after this action's changes, encounter updates and costs, before ending text. Only the chosen observation reaches the Game Master. A blocked action, clarification or no-op has no success observation. Discovery evidence and an ending-only interaction do not use `onSuccess`.
+**Describe the arrival once.** The effect increments the counter. The [conditional result](#conditional-action-results) tells the Game Master what happened. Read the entries from top to bottom and stop at the first match.
 
 ```json
 {
   "effect":{"type":"advance","counter":"bell-rings"},
   "onSuccess":[
-    {"if":{"partial":"bell-rings"},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
+    {"if":{"bell-rings.partial":true},"text":"The bell rings. Across the gorge, the tram hasn't moved."},
     {"if":{"justCompleted":"bell-rings"},"text":"The bell rings. The tram glides up to the platform and opens its doors."},
     {"text":"The bell rings. The tram stays at the platform. Its doors stay open."}
   ]
 }
 ```
 
-`justCompleted` is valid only in the result of an `advance` of that same counter. It matches when this action crosses the limit, including an overshoot. It is not a general world condition. `complete` remains true on later visits. Repeating an advance is allowed; add a `{"if":{"complete":"bell-rings"},"text":"The bell cannot ring again."}` blocker if it must be one-shot. Test the first ring, the crossing, an overshoot, a repeat, a blocked attempt and undo. Check that only one result branch appears each time.
+Use `justCompleted` only in the result of the action that advances that counter. It matches when the action takes the count from below the limit to the limit or beyond it. Ringing three times from zero brings the tram in once.
 
-A successful advance exposes `performedCount`, the number of repetitions in this action: the requested count or one. A failed attempt has no successful count. For a local counter with a single advancing interaction, the briefing can also expose `observedCount`, the running total; it may be withheld when that total would not be safe to report. Neither reveals the private limit. Test “How many times have I pulled it?” after earlier dialogue has faded.
+On the second ring both `justCompleted` and `bell-rings.complete` are true. If you test both, put `justCompleted` first. Otherwise the general rule will hide the arrival. The example uses a final fallback for all later rings.
 
-**Moving from format 9.** Change `formatVersion` to 10 and start a fresh run. Move each state-changing effect's `success` to sibling `onSuccess` on the interaction, including grouped effects. Leave `missing` and `rejected` where their effect or group defines them. Replace `advance`'s `countPhrase`, `progress`, `complete` and `onRepeat` with the ordered result branches above; explicitly block `complete` if the old rule prohibited repeats. Keep discovery evidence and ending-only actions separate. Replay successful, failed, repeated and undo cases and inspect the selected observations.
+Repeats are allowed. For a bell that works only until the tram arrives, add `{"if":{"bell-rings.complete":true},"text":"The bell cannot ring again."}` to `blockers`. Test a single ring, the arrival, a repeat, a blocked attempt and undo.
+
+A successful advance exposes `performedCount`, the number of repetitions the engine confirmed for this action. It defaults to one. A failed attempt has no successful count. For a local counter with a single advancing interaction, the briefing can also expose `observedCount`, the running total. It may be withheld when that total would not be safe to report. Neither reveals the private limit. Test “How many times have I pulled it?” after earlier dialogue has faded.
+
+**Moving from format 9.** Change `formatVersion` to 10 and start a fresh run. Move each state-changing effect's `success` to sibling `onSuccess` on the interaction, including grouped effects. Leave `missing` and `rejected` where their effect or group defines them. Replace `advance`'s `countPhrase`, `progress`, `complete` and `onRepeat` with the ordered result branches above. Explicitly block `bell-rings.complete` if the old rule prohibited repeats. Keep discovery evidence and ending-only actions separate. Replace old `partial`, `notPartial`, `complete` and `notComplete` counter conditions with dotted `.partial` or `.complete` checks and the appropriate Boolean. Replay successful, failed, repeated and undo cases and inspect the selected observations.
 
 ### A word or code opens a gate
 
@@ -472,7 +477,7 @@ Carried objects and previously traveled routes can remain usable in darkness. An
 | --- | --- | --- | --- |
 | `hints` | Optional list of hint records, empty by default | Rules select the first matching record per topic. Put the most specific records first. | `"hints":[]` |
 | `id`, `topic` | Required ID and text | Rules track which levels the player has seen by ID. The player chooses the public topic. It may be shared by several records. | `"id":"after-reading","topic":"signal"` |
-| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction ID | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"partial":"bell-rings"}],"attempt":"board"` |
+| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction ID | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"bell-rings.partial":true}],"attempt":"board"` |
 | `nudge`, `clue`, `solution` | Required text | The player gets a light prompt first, more explicit evidence second, and the answer only on confirmation. | `"nudge":"Compare the instructions with what you have done.","clue":"The first ring counted.","solution":"Ring the bell once more."` |
 
 A topic starts with a letter or digit and has up to 40 characters. Letters, digits, spaces, apostrophes and hyphens are allowed. The names `solution`, `cancel` and `please` are reserved. Avoid giving away a hidden object in a topic. Test `HINT` twice, then `HINT SOLUTION` or `HINT CANCEL`. If several topics fit, use `HINT` followed by the topic. `JOURNAL` keeps advice separate from discovered evidence. Reading a hint leaves the game rules and earned knowledge alone.
@@ -531,7 +536,7 @@ These optional fields default to no extra text. Use public scenery, evidence and
 
 ## Review a change by ID
 
-Run `node scripts/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
+Run `node scripts/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell-rings` for the counter and all its property reads. Look for `["bell-rings.partial"]` in the returned paths to find tests for partial progress. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
 
 For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell-rings`. The paths count from zero. Read each entry in `matches` separately.
 
@@ -539,7 +544,7 @@ For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell-ri
 | --- | --- |
 | `kind`, `scope` | Check which record the ID identifies. For example, the two `gap` routes in *Telling the Bees* have different source locations. |
 | `definition` | Open `counters[0]` to see the current limit. |
-| `references` | These paths name the ID directly. The `ring` action advances the counter at `interactions[1].effect.counter`. The `board` action checks it at `interactions[2].blockers[1].if.notComplete`. |
+| `references` | These paths name the ID directly. The `ring` action advances the counter at `interactions[1].effect.counter`. The `board` action checks it at `interactions[2].blockers[1].if["bell-rings.complete"]`. |
 | `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery and the hints in the excerpts keyed by path. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
 
 The report follows a limited number of links through actions and targets. In *Telling the Bees*, a search for the counter `knocks` can lead you to the hive. Tam’s almanac spells out how many times to knock without referring to the counter by ID. Read that entry separately.

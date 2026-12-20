@@ -7,7 +7,7 @@ const fields = {
   target: "object", inside: "object", item: "object", device: "object", counter: "counter", about: "object",
 };
 const tests = {
-  at: "location", complete: "counter", justCompleted: "counter", partial: "counter", stored: "interaction", known: "discovery",
+  at: "location", justCompleted: "counter", stored: "interaction", known: "discovery",
   unmoved: "object", reachable: "object", property: "property", carrying: "object", lost: "object", inside: "object",
 };
 
@@ -70,6 +70,10 @@ function index(story) {
   }
   for (const source of records) {
     function link(kind, id, path) {
+      if (kind === "property") {
+        const owner = id.split(".")[0];
+        if (targets.has("counter:" + owner)) return link("counter", owner, path);
+      }
       const target = targets.get(kind + ":" + id);
       target.incoming.push(path);
       source.neighbors.add(target);

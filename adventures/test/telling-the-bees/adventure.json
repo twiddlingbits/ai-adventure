@@ -18,7 +18,7 @@
             "stored": "house"
           },
           {
-            "complete": "knocks"
+            "knocks.complete": true
           }
         ],
         "text": "Tell the bees that Tam has died"
@@ -675,7 +675,7 @@
       ],
       "effect": {"type": "advance", "counter": "knocks"},
       "onSuccess": [
-        {"if": {"partial": "knocks"}, "text": "Iron raps on the hive stand. The hum falters, as if every bee were listening for the next knock."},
+        {"if": {"knocks.partial": true}, "text": "Iron raps on the hive stand. The hum falters, as if every bee were listening for the next knock."},
         {"if": {"justCompleted": "knocks"}, "text": "Iron raps on the hive stand. The hive goes utterly silent. They are waiting."},
         {"text": "Iron raps on the hive stand. The hive is silent and waiting. It has been knocked enough."}
       ]
@@ -702,7 +702,7 @@
           "text": "There is nobody in the straw hive to tell."
         },
         {
-          "if": {"notComplete": "knocks"},
+          "if": {"knocks.complete": false},
           "text": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
         }
       ]
@@ -727,7 +727,7 @@
           "stored": "house"
         },
         {
-          "complete": "knocks"
+          "knocks.complete": true
         }
       ],
       "nudge": "They’re listening now. What happened to Tam last night?",

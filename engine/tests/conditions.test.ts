@@ -13,8 +13,8 @@ const pairs = {
   stored: [{ stored: 'stow' }, { notStored: 'stow' }],
   reachable: [{ reachable: 'gate' }, { notReachable: 'gate' }],
   known: [{ known: 'kite' }, { notKnown: 'kite' }],
-  complete: [{ complete: 'rings' }, { notComplete: 'rings' }],
-  partial: [{ partial: 'rings' }, { notPartial: 'rings' }],
+  complete: [{ 'rings.complete': true }, { 'rings.complete': false }],
+  partial: [{ 'rings.partial': true }, { 'rings.partial': false }],
 } satisfies Record<string, [Condition, Condition]>;
 
 function draft(): Adventure {
@@ -27,9 +27,9 @@ function draft(): Adventure {
   story.counters.push({ id: 'rings', limit: 2 });
   story.interactions.push({
     id: 'ring', target: 'gate', choiceText: 'ring the gate', actionDescription: 'Ring a signal.',
-    blockers: [{ if: { complete: 'rings' }, text: 'The signal is complete.' }],
+    blockers: [{ if: { 'rings.complete': true }, text: 'The signal is complete.' }],
     effect: { type: 'advance', counter: 'rings' },
-    onSuccess: [{ if: { partial: 'rings' }, text: 'One ring.' }, { text: 'Done.' }],
+    onSuccess: [{ if: { 'rings.partial': true }, text: 'One ring.' }, { text: 'Done.' }],
   }, {
     id: 'stow', target: 'box', choiceText: 'stow the kite', actionDescription: 'Put the kite in the box.',
     onSuccess: 'Stowed.', effect: { type: 'store', item: 'kite', missing: 'Take the kite first.', rejected: 'Only the kite fits.' },
@@ -88,7 +88,7 @@ test('named negatives validate their own reference paths', () => {
   const inherited = Object.assign(Object.create({ inside: 'box' }), { notInside: 'missing', item: 'kite' });
   for (const condition of [
     { notCarrying: 'missing' }, { notLost: 'missing' }, { notStored: 'missing' },
-    { notReachable: 'missing' }, { notKnown: 'missing' }, { notComplete: 'missing' }, { notPartial: 'missing' },
+    { notReachable: 'missing' }, { notKnown: 'missing' }, { 'missing.complete': false }, { 'missing.partial': false },
     { notInside: 'missing', item: 'kite' },
     inherited,
   ]) {
@@ -111,4 +111,48 @@ test('a property test needs a Boolean and a placement needs exactly one relation
     Object.assign(story.locations[0], { details: [{ text: 'A detail.', if: [condition] }] });
     assert.throws(() => initialState(story), diagnostic);
   }
+});
+
+test('computed counter reads use the actual count, including an overshoot, and never shadow object facts', () => {
+  const story = draft();
+  Object.assign(story.objects.find(o => o.id === 'gate')!.properties!, { value: true, partial: false, complete: false });
+  const ring = story.interactions.find(i => i.id === 'ring')!;
+  delete ring.blockers;
+  ring.onSuccess = [
+    { if: [{ justCompleted: 'rings' }, { 'rings.complete': true }, { 'rings.value': 4 }], text: 'Crossed at four.' },
+    { if: { 'rings.complete': true }, text: 'Still complete.' },
+    { if: { 'rings.value': 1 }, text: 'Only once.' },
+    { text: 'The signal sounds.' },
+  ];
+  story.locations[0].details = [
+    { if: [{ 'rings.value': 0 }, { 'rings.partial': false }, { 'rings.complete': false }], text: 'Silent.' },
+    { if: [{ 'gate.value': true }, { 'gate.partial': false }, { 'gate.complete': false }], text: 'An ordinary gate.' },
+  ];
+  const start = initialState(story);
+  assert.match(scene(story, start).description, /Silent.*ordinary gate/);
+  const first = resolveProposal(story, start, action('ring', 'gate'));
+  assert.deepEqual(first.observations, ['Only once.']);
+  const many = resolveProposal(story, first.state, action('ring', 'gate', { count: 3 }));
+  assert.deepEqual(many.observations, ['Crossed at four.']);
+  assert.equal(many.state.counters.rings, 4);
+  assert.match(scene(story, many.state).description, /ordinary gate/);
+  assert.deepEqual(resolveProposal(story, many.state, action('ring', 'gate')).observations, ['Still complete.']);
+});
+
+test('counter properties reject bad types, legacy syntax, collisions and attempts to write', () => {
+  for (const condition of [
+    ...['1', true, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, null].map(value => ({ 'rings.value': value })),
+    { 'rings.complete': 'false' }, { 'rings.partial': 0 }, { 'rings.limit': 2 }, { 'gate.open': 1 },
+    { complete: 'rings' }, { notComplete: 'rings' }, { partial: 'rings' }, { notPartial: 'rings' },
+  ]) {
+    const story = draft();
+    Object.assign(story.locations[0], { details: [{ text: 'Bad condition.', if: condition }] });
+    assert.throws(() => initialState(story), /locations\.dunes\.details\[0\]\.if\./);
+  }
+  const duplicate = draft();
+  duplicate.counters.push({ id: 'gate', limit: 2 });
+  assert.throws(() => initialState(duplicate), /counters\.gate\.id:.*distinct/);
+  const write = draft();
+  write.interactions[0].effect = { type: 'set', property: 'rings.value', value: true };
+  assert.throws(() => initialState(write), /open\.effect\.property/);
 });

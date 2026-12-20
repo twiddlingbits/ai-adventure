@@ -23,8 +23,6 @@ const predicates = {
   reachable: 'reachable', notReachable: 'reachable',
   stored: 'stored', notStored: 'stored',
   known: 'known', notKnown: 'known',
-  complete: 'complete', notComplete: 'complete',
-  partial: 'partial', notPartial: 'partial',
   justCompleted: 'justCompleted',
 } as const;
 type Predicate = keyof typeof predicates;
@@ -32,6 +30,7 @@ export type Condition =
   | { item: string; inside: string }
   | { item: string; notInside: string }
   | Record<`${string}.${string}`, boolean>
+  | Record<`${string}.value`, number>
   | { [K in Predicate]: Record<K, string> }[Predicate];
 
 export type Conditions = Condition | Condition[];
@@ -52,7 +51,7 @@ export function readCondition(c: Condition) {
     return { kind: 'inside', field, item: item[1] as string, id: id as string, expected: field === 'inside' } as const;
   }
   const [[field, value]] = entries;
-  if (field.includes('.')) return { kind: 'property', field, id: field, expected: value as boolean } as const;
+  if (field.includes('.')) return { kind: 'property', field, id: field, expected: value as boolean | number } as const;
   const kind = predicates[field as Predicate];
   return { kind, field, id: value as string, expected: field === kind } as const;
 }
@@ -425,6 +424,7 @@ export function validateAdventure(a: Adventure): void {
   for (const counter of counters.values()) {
     const path = 'counters.' + counter.id;
     fields(counter, path, 'id limit');
+    check(!objects.has(counter.id), path + '.id', 'counter and object IDs must be distinct');
     check(
       Number.isSafeInteger(counter.limit) && counter.limit > 0,
       path + '.limit',
@@ -455,6 +455,8 @@ export function validateAdventure(a: Adventure): void {
     } else {
       check(keys.length === 1, path, one);
       const [key] = keys;
+      check(!['partial', 'notPartial', 'complete', 'notComplete'].includes(key), path + '.' + key,
+        'use a counter property such as {"bell-rings.complete":true}');
       check(key.includes('.') || Object.hasOwn(predicates, key), path + '.' + key, 'unknown field');
     }
     const test = readCondition(c);
@@ -464,8 +466,19 @@ export function validateAdventure(a: Adventure): void {
       case 'property': {
         const parts = id.split('.');
         check(parts.length === 2 && parts.every(isId), here, 'expected a property reference such as gate.open');
+        const [owner, name] = parts;
+        if (counters.has(owner)) {
+          check(['value', 'partial', 'complete'].includes(name), here, 'expected counter property value, partial or complete');
+          if (name === 'value') {
+            check(Number.isSafeInteger(test.expected) && Number(test.expected) >= 0, here,
+              'expected a nonnegative safe integer without quotes');
+            break;
+          }
+        } else {
+          check(objects.has(owner), here, 'unknown object or counter' + reference(owner));
+          declaredProperty(objectAt(owner, here), name, here);
+        }
         check(typeof test.expected === 'boolean', here, 'expected a boolean such as false without quotes');
-        declaredProperty(objectAt(parts[0], here), parts[1], here);
         break;
       }
       case 'inside':
@@ -481,8 +494,6 @@ export function validateAdventure(a: Adventure): void {
         check(advancedCounter !== undefined && id === advancedCounter, here,
           'justCompleted requires the counter advanced by this interaction and is only valid in onSuccess');
         break;
-      case 'partial':
-      case 'complete': check(counters.has(id), here, 'unknown counter' + reference(id)); break;
       case 'unmoved':
         check(portableItem(id, here).startingLocation, here, 'expected a portable object with a startingLocation');
         break;

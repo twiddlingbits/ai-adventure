@@ -81,7 +81,7 @@ test('pickup survives a blocked or invalid second call without spending the fare
   assert.deepEqual(floor.positions.token, { kind: 'floor', location: 'platform' });
   assert.equal(success.event?.meaningful, true);
   const blocked = structuredClone(tram);
-  blocked.interactions[0].blockers!.splice(1, 0, { if: [{ notComplete: 'bell-rings' }], text: 'The slot is jammed.' });
+  blocked.interactions[0].blockers!.splice(1, 0, { if: [{ 'bell-rings.complete': false }], text: 'The slot is jammed.' });
   const jammed = await play(blocked, floor, text, operations(take, pay));
   assert.equal(jammed.event?.outcome, 'blocked');
   assert.match(jammed.reply, /take the brass token.*jammed/);

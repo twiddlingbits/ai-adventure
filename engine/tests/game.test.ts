@@ -378,7 +378,7 @@ test('renaming items, actions and counters and changing the clue and limit needs
     JSON.stringify(adventure)
       .replaceAll('token', 'disc')
       .replaceAll('Brass', 'Pewter')
-      .replaceAll('"bell-rings"', '"strikes"')
+      .replaceAll('bell-rings', 'strikes')
       .replaceAll('"ring"', '"strike"')
       .replaceAll('Two rings.', 'Three rings.'),
   );
@@ -528,7 +528,7 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.interactions[2].blockers![1].if = [{ notComplete: 'missing' }];
+        a.interactions[2].blockers![1].if = [{ 'missing.complete': false }];
       },
       /board\.blockers\[1\]/,
     ],
@@ -619,7 +619,7 @@ test('observable strikes outlast progress, availability and completion follow th
   assert.equal(available(extra.state), true);
 
   const oneShot = structuredClone(adventure);
-  oneShot.interactions[1].blockers!.push({ if: { complete: 'bell-rings' }, text: 'The bell is already answered.' });
+  oneShot.interactions[1].blockers!.push({ if: { 'bell-rings.complete': true }, text: 'The bell is already answered.' });
   initialState(oneShot);
   assert.equal(available(first.state, oneShot), true);
   const last = ring(first.state, 4, oneShot);

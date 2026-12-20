@@ -37,12 +37,12 @@ function translated(name) {
       const {event, repeat, after, progress, complete, counter, ...fields} = effect;
       effect = { ...fields, counter };
       rest.onSuccess = [
-        { if: { partial: counter }, text: event + ". " + progress },
+        { if: { [counter + ".partial"]: true }, text: event + ". " + progress },
         { if: { justCompleted: counter }, text: event + ". " + complete },
         { text: after ?? complete },
       ];
       if (repeat !== "continue")
-        (rest.blockers ??= []).push({ if: { complete: counter }, text: "Already completed." });
+        (rest.blockers ??= []).push({ if: { [counter + ".complete"]: true }, text: "Already completed." });
     } else if (effect && "success" in effect) {
       rest.onSuccess = effect.success;
       delete effect.success;
@@ -116,7 +116,7 @@ for (const [name, diagnostic] of [
   ["m08-not-portable", /objects\.swarm\.portable: .*true/],
   ["m09-known-without-fact", /objects\.hive\.discovery: .*\.known.*"hive"/],
   ["m11-builtin-name", /interactions\.take: reserved action ID/],
-  ["m12-counter-typo", /interactions\.tell\.blockers\[2\]\.if\.notComplete: unknown counter "knock"/],
+  ["m12-counter-typo", /interactions\.tell\.blockers\[2\]\.if\.knock\.complete: unknown object or counter "knock"/],
   ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID hive/],
   ["m15-text-too-long", /endings\[0\]\.text: expected at most 500 characters/],
 ]) {

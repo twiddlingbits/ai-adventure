@@ -235,7 +235,15 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
   switch (test.kind) {
     case 'unmoved': return (s.positions[id].kind === 'initial') === expected;
     case 'at': return (s.location === id) === expected;
-    case 'property': return s.properties[id] === expected;
+    case 'property': {
+      if (Object.hasOwn(s.properties, id)) return s.properties[id] === expected;
+      // Validation resolves the owner and permits only these three counter reads.
+      const [counter, name] = id.split('.');
+      const count = s.counters[counter];
+      if (name === 'value') return count === expected;
+      const reached = count >= limit(a, counter);
+      return (name === 'complete' ? reached : count > 0 && !reached) === expected;
+    }
     case 'inside': {
       const p = s.positions[test.item];
       return (p.kind === 'inside' && p.container === id) === expected;
@@ -250,8 +258,6 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
     }
     case 'justCompleted':
       return !!previous && previous.counters[id] < limit(a, id) && s.counters[id] >= limit(a, id);
-    case 'complete': return (s.counters[id] >= limit(a, id)) === expected;
-    case 'partial': return (s.counters[id] > 0 && s.counters[id] < limit(a, id)) === expected;
     case 'carrying': return (s.positions[id].kind === 'held') === expected;
     case 'lost': return (s.positions[id].kind === 'lost') === expected;
     case 'reachable': return reachable(a, s, id) === expected;
