@@ -1,44 +1,93 @@
 # Game execution lifecycle
 
-An adventure author should be able to predict the outcome of a sequence of actions from the adventure file and these rules, without reading the engine source.
+An adventure author should be able to predict what happens from the adventure file and these rules without reading the engine source.
 
-## What advances the world
+## The short version
 
-A **turn** is one player command. A **step** is one resolved player action. An **effect** is one change the action or an event causes. An **event** is a point in the sequence below. A **briefing** gives the Game Master the current public facts.
+**Start the turn → resolve each action in order → end the turn once → start the next turn.**
 
-“Look, take the rock, go west” is one turn with three steps. A successful action, observation or valid blocked attempt spends one step, even when it groups several effects. An automatic effect never starts a step. A question answered without acting, internal read, clarification, invalid call, control or retry spends none. A compound order that stops after acting still closes that turn. A pure conversation does not advance the world.
+A **turn** covers a player command that results in at least one action. A **step** is one resolved action. An **effect** changes something in the world. “Look, take the rock, go west” is one turn with three steps. If taking the rock triggers two effects, the command still has three steps.
 
-## Order in format 20
+A win or loss ends play. An interruption finishes the current step and skips the remaining actions in the command. The engine still ends the turn and prepares the next one unless play has ended.
 
-1. **Prepare the prompt.** Setup places the player directly without firing entry. On new game setup and after a turn with steps, run `onTurnStart` globally once. Apply the selected writes, their reactions and any ending. Skip this phase after victory or defeat. Never run it again on load, undo, retry or while waiting. Deliver public facts before inviting input.
-2. **Choose an action.** A unique bare compass shortcut such as `east` can create a local `move` action without a model request to interpret it. A winning shortcut may still request narration. In “go east and take the key” the model calls `attempt_action` with the move verb and a current route ID. Both use the same resolver. The adventure effect `movePlayer` can also request travel without a route. The effect `move` relocates an object.
-3. **Step start.** Record the origin, properties and other facts. Validate targets, reach and blockers. A first matching blocker refuses the action and may apply its own consequence. Otherwise apply the validated action effects together. Queue any player travel. Object placement and property changes are already visible at step end.
-4. **Step end.** Evaluate `onTurnStepEnd` in the origin against the same post-action snapshot. Every location selects its first eligible rule. Property changes can happen anywhere. An automatic move is eligible only at the exact position it belongs to. Each eligible player or object rule may adjust its own integer. Stored and lost objects do not tick. Use ordinary `at` conditions to restrict by player location. Apply the selected changes together. The destination does not get an extra step.
-5. **Travel once.** A successful route or action-requested relocation wins over automatic travel. Ignore the displaced move, including its text and interruption. A blocked attempt can still trigger automatic travel. Only route traversal records a traveled path and its identifiable reverse. Visibility can mark exits seen. A loop can be traversed without re-entering. For newly entered layers run `onEnter` once, parent then position. Each sees the prior layer’s effects. Entry cannot request more travel.
-6. **React and settle.** Evaluate `onPropertyChange` once, comparing the step-start snapshot to the state after entry. All reactions read that same state. Apply their Boolean writes together without recursion. Resolve encounter signals, select public action results and check endings. Use the first matching [ending](../decisions/019-endings.md). An `after` action applies only on its successful step, including a completed discovery. Capture selects its dedicated ending. An ending wins over an interruption. Preserve confirmed facts in story order, including a failed reach before a landing.
-7. **Return evidence.** Refresh the public scene before another action. A refusal, interrupt, ending, clarification or execution limit stops the order. `interrupt: true` preserves the step and suppresses further actions from this command. It cannot cancel entry, reactions, defeat or preparation for the next turn. Otherwise the model can choose another action using the new briefing. Repeat from step start.
-8. **Turn end.** After an order with one or more steps, unless already terminal, apply `onTurnEnd` globally once. Settle its property reactions and endings. If still playing, prepare the next prompt as in step 1 before accepting input. If a tool result already ends the order, include next-turn consequences in the final evidence and remove action tools. If the model’s prose itself closes the order, append any new public result once. A failed narration falls back to the confirmed account. Commit the command, reply and state together. Undo returns to the pre-command state.
+## A lamp with two units of oil
 
-Step start remains internal. There is no additional world step. In “look, take the rock, go west” a cabin can lose three units of air on `onTurnStepEnd`, a stream can recover one fish on `onTurnEnd`, and the destination can catch the player on `onTurnStart`. A repair takes effect before that step's leak check. An ending cancels later phases. An air alarm that must work on return needs a current-value check. A transition that happened elsewhere never plays again on arrival.
+In *The Hollow That Answers*, the author gave the lamp two rules. At the end of each step, spend one unit of oil if the lamp is lit. When the oil reaches zero, put the flame out. Another rule prevents lighting an empty lamp.
 
-## Cases that fix the order
+Suppose you have an unlit lamp with two units of oil. You type “Light the lamp, then put it out.”
 
-- A refused group writes none of its intended effects, even if just one adjustment is already at its limit. A separately authored blocker consequence can still run. Reject duplicate movement subjects, including two moves to the same destination.
-- A successful route loop claims the movement slot. An ineffective `movePlayer` to the current position does not, even inside a group. A suppressed automatic move cannot print, interrupt or select a second rule.
-- All three timing phases run across locations, player and active objects. A parent `at` condition includes its children. It always asks where the player is. Format 18’s extra test of the object's position has been removed. Use `reachable` for a device that must be within reach. Otherwise placed and carried objects can tick remotely. Stored, consumed and lost objects cannot.
-- Each location takes its first eligible match per phase, including unchanged or clamped writes. Use local or qualified properties in timed location rules. Each player and active object applies all matching arithmetic rules on its own properties. Reject multiple writers for a property within a phase, except alternatives in the same location. A later phase can write it again. Entry and automatic movement require text. Timing text is optional on property updates. Guidance and interruption require text. Only step end can interrupt a sequence among timing phases.
-- Reactions can change a distant object. Only the player, reachable objects and locations containing the player deliver their reaction messages and interruptions. Location timing messages use the position at the phase being resolved. A remote alarm needs a separate local rule. Losing light can independently stop the order. Examine checks visibility before acting. A look during forced travel describes the origin before landing. Otherwise a look reports the settled scene. `onSuccess` reads settled facts and compares transitions to the step start.
+| Step | What the action changes | What the fuel rule sees | Oil left |
+| --- | --- | --- | --- |
+| 1. Light it | The lamp turns on. | It is lit, so it burns one unit. | 1 |
+| 2. Put it out | The lamp turns off. | It is off, so it burns nothing. | 1 |
 
-Script a compound order with `play` and one tool loop. Each isolated `resolveProposal` call is its own order with no previous step context.
+Now light the lamp again. It uses the last unit. The rule for reaching zero puts the flame out **in that same step**. You would need more oil to light it again.
 
-## How rules compose
+The order matters. The check in `onTurnStepEnd` sees the switch **after** the action. The reaction in `onPropertyChange` sees the fuel level **after** the fuel check.
 
-Within a phase all guards see its starting facts. Condition lists mean all, `anyOf` means alternatives, and a first-match list stops at its first match. Field order inside an object never changes the meaning. The loader rejects multiple player destinations in one group and competing step writers for one property. Different phases may update the same property. Property reactions see the net transition, so two changes that cancel produce no `becomes` event.
+## Which actions count?
 
-| Example | Consequence |
+- A successful action, a deliberate observation such as “look”, waiting and a valid attempt blocked by the world each spend one step.
+- A question answered without acting, an internal lookup, clarification, invalid tool call or game control spends none. Neither does replaying a saved result. A clarification after an action still ends the turn that already began.
+- A rule that changes a property or moves the player automatically adds no step. A single accepted action with a count is one step. Several separate action calls each count.
+
+## When rules run in format 20
+
+### Before the first command
+
+Place the player at the starting position. Skip `onEnter`. Run `onTurnStart` once across the world, apply property reactions and check state endings, even if no value changed. Show the opening facts. If a victory or defeat already applies, finish the game there.
+
+Loading, undoing, retrying a saved result and waiting for input never repeat setup or charge another turn.
+
+### For each step
+
+1. **Resolve the action at the starting position.** Check the target, reach, inputs and blockers. The first applicable blocker can impose its own consequence. A refused action applies none of its intended effects. Otherwise apply the validated effects together. Object placement and property changes take effect now. Hold any request to move the player until step 3 below.
+2. **Run `onTurnStepEnd`.** The player is still where this action began. Every location, the player and every active object check rules against the same facts after the action. Apply the selected changes together. Even a distant destination can update. Arriving there gives it no second check.
+3. **Move the player at most once.** Successful requested travel takes priority over an automatic move. A blocked escape still allows a fall. Run `onEnter` once for each newly entered location, first the parent, then the position within it. The second sees changes made by the first. Entry cannot request further travel.
+4. **React to property changes.** Compare values before the action with values after entry. Run `onPropertyChange` once. Resolve encounter signals and choose the first matching `onSuccess` result for a successful interaction using the settled facts.
+5. **Check endings.** Use the first matching entry in `endings`. A state condition can end play even after a blocked attempt. An `after` condition requires the named interaction to have succeeded in this step. A completed discovery counts. Capture selects its dedicated ending. An ending takes priority over an interruption.
+6. **Decide whether to continue.** Make the updated public facts available to the Game Master. A refusal, clarification, interruption, loss of light, ending or execution limit stops the remaining actions. Otherwise the next action begins with the updated facts. Nothing left over runs in a later turn.
+
+### When the command finishes
+
+After one or more steps, if the game is still running, run `onTurnEnd` once. Apply its reactions and check endings. If play continues, run `onTurnStart` once, apply its reactions and check endings before inviting another command. Withdraw choices that no longer apply.
+
+There is no extra world step. A cabin that leaks on `onTurnStepEnd` loses three units during “look, take the rock, go west”. A stream that gains a fish on `onTurnEnd` gains just one. A repair stops the leak before that step's check.
+
+## How to read a rule
+
+**Conditions.** A list of conditions requires all of them. Use `anyOf` for alternatives. The order of fields in a JSON object has no effect. The order of entries in a first-match list does.
+
+**Scope.** Property timers run globally by default. Use `{"at":"cabin"}` to require the player's presence in the cabin or a position within it. Use `reachable` when the player needs to reach a device. Items carried or placed in the world can run their own timers. Stored, consumed and lost items cannot. A separate rule can still explicitly change a stored item's property.
+
+**Selection.** For each timing phase, each location takes its first eligible rule. An unchanged value or an adjustment already at its limit uses up that match silently. Each player and active object runs all matching arithmetic rules. The loader rejects competing writers for the same property in a phase, except alternatives in a single location list. Different phases can update the same property.
+
+**Effects.** In location timing rules use a local or qualified property name and a fixed numeric amount for arithmetic. Entry uses a qualified property name and selects the first matching rule per newly entered layer. An unchanged entry effect gives no notice or interruption. For grouped player actions, one refused adjustment at its limit prevents the entire group. Reject two moves of the same subject within one group.
+
+**Reactions.** Every reaction sees the same before and after values. Changes that cancel do not trigger `becomes`. Apply Boolean reaction effects together without starting another reaction pass. Turn start and turn end each make their own comparison across that phase. Use `{"cabin.air": 0}` for a danger that persists on return. Use `{"cabin.air": {"becomes": 0}}` for the instant the hiss stops. The instant does not repeat when someone returns.
+
+**What the player learns.** Location timing messages use the player's position during that phase. Reactions use the position after travel. Messages and interruptions from a distant location or unreachable object stay private. A local alarm can report a remote danger. Entry and automatic movement require text. A property update can be silent. Guidance and interruptions require text. Among timing rules, only step end accepts `interrupt: true`. It stops later actions, never the current step's remaining consequences. An interrupting warning is delivered verbatim. The Game Master may describe automatic travel in its own words.
+
+## Movement in One Heartbeat
+
+The dragon is waking up. Entering the ledge gives you two steps before the dragon finds you. Jumping brings you beside its eye. The gold below is visible but out of reach. After one action in midair you land. The awake dragon catches anyone on the floor at the next turn start.
+
+| What you do | What happens and why |
 | --- | --- |
-| Light a lamp with two units, then extinguish it | Ignition leaves one. Extinguishing leaves one. With one unit at ignition the light goes out in that step. |
-| Climb onto the ledge, then jump with one tick left | Entry grants the full allowance. The jump spends the last tick on the ledge. The player reaches midair before the ending checks location. |
-| Try to grab distant gold in midair | The grab fails. The floor receives the player. An interruption closes the order. The awake dragon eats the player at turn start before another prompt. |
-| Strike the eye instead | The landing still occurs. Victory ends play before the dragon gets a turn. |
-| Teleport in midair and take something left behind | The teleport wins over falling. Within one order a stale target cannot transfer or spend a second step. A fresh visible target is judged in the destination. |
+| Look once on the ledge, then jump | Looking leaves one step. Jumping spends it. The engine checks the ledge defeat condition after travel, when you are already in midair. |
+| Try to grab the gold in midair | The grab fails but spends your airborne step. You land. The landing interrupts the order. The dragon catches you before the next prompt. |
+| Strike the eye with the sword instead | You land. Victory ends play before the dragon can act. |
+
+Imagine the author adds a teleport spell. A successful teleport would replace the fall, including its text and interruption. A blocked spell would still let you fall. A request for an item left behind cannot use the old location's target list to pick it up.
+
+An automatic `movePlayer` is eligible only at its exact position. A distant move is skipped when selecting a rule. If explicit travel overrides the selected move, the engine does not select a second rule. Traversing a loop counts as travel without re-entering. An ineffective relocation to the current position does not displace automatic travel. Only a traversed route records the path and its identifiable reverse. Seeing an exit can mark it as seen.
+
+## How the engine and Game Master share a turn
+
+A **briefing** gives the Game Master current public facts. A bare, unambiguous direction such as `east` can go directly to the movement resolver. It needs no model request to interpret it. A winning move may still request narration. For “go east and take the key”, the model calls `attempt_action` with the move verb and current route ID, then uses the updated briefing to choose the next action. In adventure effects, `movePlayer` relocates the player and `move` relocates an object.
+
+An examination uses visibility at the start of the action. Looking during forced travel describes the place before landing. Other looks describe the settled scene. Preserve the order of confirmed facts. If a tool result closes the order, return the final consequences and withdraw action tools. If narration closes it, append any new public consequences once. When narration fails, use the confirmed account.
+
+Save the command, reply and state together. Undo restores the state before the last command that made meaningful progress. A failed attempt with no progress leaves the earlier undo available. An answer to a pending choice can share the original partial order's undo point.
+
+For offline tests, use `play` with one tool loop to exercise a compound order. Each separate `resolveProposal` call runs its own order. Step start is internal and has no writable hook.
