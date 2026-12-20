@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { briefing, initialState, resolveProposal, type Adventure } from '../index.ts';
+import { action } from './operations.ts';
+
+function workshop(): Adventure {
+  return {
+    formatVersion: 4, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
+    objectives: { start: 'Print the card.', when: [], won: 'Done.' },
+    locations: [{
+      id: 'shop', name: 'Shop', description: 'Ink hangs in the air.',
+      routes: [{
+        id: 'out', to: 'street', label: 'Out', aliases: [],
+        requires: [{ if: [{ held: 'card' }, { complete: 'prints' }], otherwise: 'Print the card first.' }],
+      }],
+    }, { id: 'street', name: 'Street', description: 'Daylight.', routes: [] }],
+    objects: [{
+      id: 'press', name: 'Press', startingLocation: 'shop', aliases: [], examination: 'Brass rollers.',
+      switch: true, container: { reveal: 'open', access: 'open' },
+      discovery: [{ text: 'A worn handle.' }, { text: 'PULL', verbatim: true }],
+    }, {
+      id: 'card', name: 'Card', inside: 'press', portable: true, aliases: [], examination: 'Thick paper.',
+      take: [{ if: [{ switched: 'press' }, { known: 'press' }], otherwise: 'Check the rollers first.' }],
+    }],
+    counters: [{ id: 'prints', limit: 1 }],
+    interactions: [{
+      id: 'pull', target: 'press', choiceText: 'Pull the handle', actionDescription: 'Print a card.',
+      requires: [
+        { if: [{ switched: 'press' }, { known: 'press' }], otherwise: 'Check the rollers.', failureEvent: 'Click.' },
+        { if: [{ item: 'card', inside: 'press', not: true }], otherwise: 'Remove the sample card.' },
+      ],
+      effect: { type: 'advance', counter: 'prints', countPhrase: 'The press turns', progress: 'Turning.', complete: 'Printed.' },
+    }, {
+      id: 'listen', target: 'press', choiceText: 'Listen', actionDescription: 'Listen to the press.',
+      effect: { type: 'discover', text: 'A hiss.', guidance: 'Softly.' },
+    }],
+  };
+}
+
+test('all conditions must hold for pickup, passage and interaction, with ordered refusals', () => {
+  const a = workshop();
+  const start = initialState(a);
+  const pull = action('pull', 'press');
+  const take = action('take', 'card');
+  const exit = action('move', 'out');
+  const blocked = resolveProposal(a, start, pull);
+  assert.deepEqual(blocked.observations, ['Click.', 'Check the rollers.']);
+  assert.deepEqual(blocked.event, { count: 0, description: 'Click.' });
+  assert.equal(resolveProposal(a, start, take).reply, 'Check the rollers first.');
+
+  const read = resolveProposal(a, start, action('examine', 'press'));
+  assert.equal(read.literal, 'PULL');
+  assert.equal(read.discovery?.observation, 'A worn handle.');
+  const second = resolveProposal(a, read.state, pull);
+  assert.equal(second.reply, 'Remove the sample card.');
+  assert.equal(second.event, undefined);
+  const ready = resolveProposal(a, read.state, take).state;
+  const view = briefing(a, ready);
+  assert.equal(view.actions[0].label, 'Pull the handle');
+  assert.equal(view.actions[0].meaning, 'Print a card.');
+  assert.equal(view.actions[0].available, true);
+  assert.equal(view.routes[0].blocked, 'Print the card first.');
+  assert.equal(resolveProposal(a, ready, exit).outcome, 'blocked');
+  const printed = resolveProposal(a, ready, pull);
+  assert.deepEqual(printed.observations, ['The press turns once.', 'Printed.']);
+  assert.equal(resolveProposal(a, printed.state, exit).state.location, 'street');
+  assert.equal(resolveProposal(a, printed.state, pull).outcome, 'blocked');
+});
+
+test('onRepeat keeps counting without repeating the completion observation', () => {
+  const a = workshop();
+  const pull = a.interactions[0];
+  delete pull.requires;
+  assert.ok(pull.effect.type === 'advance');
+  pull.effect.onRepeat = 'Only ink remains.';
+  const once = resolveProposal(a, initialState(a), action('pull', 'press'));
+  const more = resolveProposal(a, once.state, action('pull', 'press', { count: 2 }));
+  assert.equal(more.state.counters.prints, 3);
+  assert.deepEqual(more.observations, ['The press turns twice.', 'Only ink remains.']);
+});
+
+test('discoveries retain public wording and journal order across repeats', () => {
+  for (const exact of [true, false]) {
+    const a = workshop();
+    if (exact) a.interactions[1].effect = { type: 'discover', text: 'A hiss.', verbatim: true };
+    const read = resolveProposal(a, initialState(a), action('examine', 'press'));
+    const listen = action('listen', 'press');
+    const sound = resolveProposal(a, read.state, listen);
+    assert.equal(sound.reply, 'A hiss.');
+    assert.equal(sound.literal, exact ? 'A hiss.' : undefined);
+    assert.deepEqual(sound.discovery, exact ? undefined : { observation: 'A hiss.', guidance: 'Softly.' });
+    const again = resolveProposal(a, sound.state, listen);
+    assert.deepEqual(briefing(a, again.state).knownClues, ['A worn handle.', 'PULL', 'A hiss.']);
+  }
+});
+
+test('obsolete or misplaced fields fail even alongside valid replacements', () => {
+  const old: [string, (a: Adventure) => object, string[]][] = [
+    ['locations.shop', a => a.locations[0], ['approach', 'departed']],
+    ['objects.press', a => a.objects[0], ['light', 'inventory']],
+    ['interactions.pull', a => a.interactions[0], ['label', 'meaning', 'remote']],
+    ['locations.shop.routes.out.requires[0]', a => a.locations[0].routes[0].requires![0], ['failureEvent']],
+    ['objects.card.take[0]', a => a.objects[1].take![0], ['failureEvent']],
+    ['interactions.pull.requires[0]', a => a.interactions[0].requires![0], ['event']],
+    ['interactions.pull.requires[1].if[0]', a => a.interactions[0].requires![1].if[0], ['container']],
+    ['interactions.pull.effect', a => a.interactions[0].effect, ['event', 'repeat', 'after']],
+    ['interactions.listen.effect', a => a.interactions[1].effect, ['observation', 'literal']],
+  ];
+  for (const [path, select, keys] of old) {
+    for (const key of keys) {
+      const a = workshop();
+      Object.assign(select(a), { [key]: 'old' });
+      assert.throws(() => initialState(a), { message: 'Invalid adventure at ' + path + '.' + key + ': unknown field.' });
+    }
+  }
+});
+
+test('malformed lists and discoveries identify their declaration and index', () => {
+  const a = workshop();
+  const previous = workshop();
+  Object.assign(previous, { formatVersion: 3 });
+  assert.throws(() => initialState(previous), /formatVersion: expected format 4/);
+  for (const [path, rule] of [
+    ['locations.shop.routes.out.requires[0]', a.locations[0].routes[0].requires![0]],
+    ['objects.card.take[0]', a.objects[1].take![0]],
+    ['interactions.pull.requires[0]', a.interactions[0].requires![0]],
+  ] as const) {
+    const original = rule.if;
+    for (const invalid of [[], original[0], [original[0], { held: 'missing' }]]) {
+      Object.assign(rule, { if: invalid });
+      const suffix = Array.isArray(invalid) && invalid.length ? '.if[1].held:' : '.if:';
+      assert.throws(() => initialState(a), (e: Error) => e.message.includes(path + suffix));
+    }
+    rule.if = original;
+  }
+  const singleton = workshop();
+  Object.assign(singleton.objects[0], { discovery: { text: 'old' } });
+  assert.throws(() => initialState(singleton), /objects.press.discovery: expected a list/);
+  const repeat = workshop();
+  Object.assign(repeat.interactions[0].effect, { onRepeat: '' });
+  assert.throws(() => initialState(repeat), /interactions.pull.effect.onRepeat: expected non-empty text/);
+  Object.assign(a.interactions[1].effect, { verbatim: 'true' });
+  assert.throws(() => initialState(a), /interactions.listen.effect.verbatim: expected true or false/);
+  Object.assign(a.interactions[1].effect, { verbatim: true });
+  assert.throws(() => initialState(a), /interactions.listen.effect.guidance: only paraphrasable/);
+});
