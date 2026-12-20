@@ -131,7 +131,7 @@ test('the safe integer maximum succeeds and an overflow in the same order leaves
   device.properties!.hourHand = { initial: Number.MAX_SAFE_INTEGER - 1, threshold: 10 };
   device.properties!.on = true;
   device.properties!.ticks = { initial: 2, max: 2, label: 'ticks' };
-  device.onStep = [{ locations: ['dunes'], effect: { type: 'decrement', property: 'ticks' } }];
+  device.onTurnStep = [{ onlyInLocations: ['dunes'], effect: { type: 'decrement', property: 'ticks' } }];
   device.onChange = [{
     if: { 'clock.ticks': { becomes: 0 } }, text: 'The clock stops.', effect: { type: 'set', property: 'on', value: false },
   }];

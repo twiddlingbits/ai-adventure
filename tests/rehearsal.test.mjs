@@ -73,7 +73,7 @@ test('local playtest drafts start independently and stay out of offline and host
   assert.deepEqual(rehearsalStories.map(s => s.id), ['the-last-tram']);
   const handler = gameHandler({origin, mode:'local', maxCalls:0, store:memoryStore(),
     adventures:localLiveStories, master:() => { throw Error('no model expected'); }});
-  for (const storyId of ['telling-the-bees','last-proof']) {
+  for (const storyId of ['telling-the-bees','last-proof','one-heartbeat']) {
     assert.equal(privateStories.some(s => s.id === storyId), false);
     const game = await client(handler).send({action:'start',storyId});
     assert.equal(game.revision, 0);

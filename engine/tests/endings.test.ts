@@ -73,7 +73,7 @@ test('learning a fact and completing a free discover both end play on the observ
     const a = draft();
     a.objects[1].discovery = [{ text: 'Blue ink.' }];
     a.interactions.push({ verb: 'read', targetId: 'gate', actionDescription: 'Read the note.', choiceText: 'read',
-      cost: 0, effect: { type: 'discover', text: 'Blue ink.' } });
+      effect: { type: 'discover', text: 'Blue ink.' } });
     const trigger = interaction ? { after: 'read' } : { if: { known: 'gate' } };
     a.endings = [{ outcome: 'win', ...trigger, text: 'Case closed.' }];
     const result = await play(a, initialState(a), 'Read the gate', operations(
@@ -92,12 +92,11 @@ test('learning a fact and completing a free discover both end play on the observ
 test('a blocked action can spend the last tick without satisfying its own after rule', async () => {
   const a = draft();
   a.objects.push({ id: 'clock', name: 'Clock', aliases: [], startingLocation: 'dunes', examination: 'Tick.',
-    properties: { on: true, time: { initial: 1, max: 1, label: 'time' } },
-    onStep: [{ locations: ['dunes'], effect: { type: 'decrement', property: 'time' } }],
+    properties: { on: true, time: { initial: 2, max: 2, label: 'time' } },
+    onTurnStep: [{ onlyInLocations: ['dunes'], effect: { type: 'decrement', property: 'time' } }],
     onChange: [{ if: { 'clock.time': { becomes: 0 } }, text: 'Time up.', effect: { type: 'set', property: 'on', value: false } }],
   });
   const gate = a.interactions[0];
-  gate.cost = 1;
   gate.blockers = [{ if: { notCarrying: 'kite' }, text: 'No kite.', failureEvent: 'Click.' }];
   a.endings = [
     { after: 'open', outcome: 'win', text: 'Free.' },

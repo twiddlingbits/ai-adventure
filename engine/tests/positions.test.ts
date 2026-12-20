@@ -10,7 +10,7 @@ const travel = (a: Adventure, s: GameState, id: string) => resolveProposal(a, s,
 
 function lair(): Adventure {
   return {
-    formatVersion: 17, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
+    formatVersion: 18, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
     premise: 'Find the dragon.', voice: 'Quiet.', startingLocation: 'cavern',
     objectives: [{ id: 'find', text: 'Find the dragon.' }],
     locations: [
@@ -96,7 +96,7 @@ test('players share typed effects and step rules but never enter the object voca
   a.player = {
     description: 'A scout.', properties: { energy: { initial: 2, max: 3, label: 'energy' }, exhausted: false, privateFact: true },
     status: [{ if: { 'player.exhausted': true }, text: 'Your legs ache.' }],
-    onStep: [{ locations: ['cavern'], effect: { type: 'decrement', property: 'energy' } }],
+    onTurnStep: [{ onlyInLocations: ['cavern'], effect: { type: 'decrement', property: 'energy' } }],
     onChange: [{ if: { 'player.energy': { becomes: 0 } }, text: 'Rest now.',
       effect: { type: 'set', property: 'exhausted', value: true } }],
   };
@@ -179,7 +179,7 @@ test('a shared item cannot skip a pickup cost that applies at the destination po
   const a = lair();
   a.objects.push({ id: 'lamp', name: 'Lamp', aliases: [], portable: true, startingLocation: 'cavern',
     examination: 'A silver lamp.', properties: { fuel: 1 },
-    onStep: [{ locations: ['tail'], effect: { type: 'decrement', property: 'fuel' } }],
+    onTurnStep: [{ onlyInLocations: ['tail'], effect: { type: 'decrement', property: 'fuel' } }],
     onChange: [{ if: { 'lamp.fuel': { becomes: 0 } }, text: 'The lamp goes out.', interrupt: true }] });
   const effect = { type: 'store' as const, item: 'lamp', source: 'reachable' as const,
     landing: { lost: true as const }, missing: 'Take it first.', rejected: 'Wrong item.' };
@@ -202,4 +202,36 @@ test('a shared item cannot skip a pickup cost that applies at the destination po
   }
   Object.assign(effect, { landing: { location: 'tail' } });
   assert.throws(() => initialState(a), /landing/);
+});
+
+test('a distant light illuminates a position without allowing remote pickup, removal or touch', () => {
+  const a = lair();
+  a.locations[0].dark = 'No light.';
+  a.locations[2].parentObjects = 'visibleOnly';
+  a.objects[0].properties = { lit: true };
+  a.objects[0].givesLightIf = { 'ice.lit': true };
+  a.objects[0].touch = 'Cold under your hand.';
+  a.objects.push(
+    { id: 'box', name: 'Box', aliases: [], startingLocation: 'cavern', examination: 'An open box.',
+      properties: { open: true }, container: {} },
+    { id: 'pearl', name: 'Pearl', aliases: [], inside: 'box', portable: true, examination: 'A round pearl.' },
+  );
+  const s = travel(a, initialState(a), 'north');
+  assert.match(scene(a, s).description, /Inside the box.*Pearl/i);
+  assert.match(resolveProposal(a, s, action('examine', 'box')).reply, /open box/i);
+  assert.equal(resolveProposal(a, s, action('take', 'pearl')).outcome, 'blocked');
+  s.positions.scale = { kind: 'floor', location: 'tail' };
+  assert.equal(resolveProposal(a, s, action('take', 'scale')).outcome, 'blocked');
+  s.properties['ice.lit'] = false;
+  assert.doesNotMatch(JSON.stringify(briefing(a, s)), /Cold under|Pearl|A scale/);
+});
+
+test('a child can redirect a drop without changing pickup access', () => {
+  const a = lair();
+  a.locations[1].dropsTo = 'cavern';
+  const atTail = travel(a, initialState(a), 'south');
+  const held = resolveProposal(a, atTail, action('take', 'scale')).state;
+  const s = resolveProposal(a, held, action('drop', 'scale', { method: 'drop', destination: 'here' })).state;
+  assert.deepEqual(s.positions.scale, { kind: 'floor', location: 'cavern' });
+  assert.equal(resolveProposal(a, s, action('take', 'scale')).outcome, 'succeeded');
 });

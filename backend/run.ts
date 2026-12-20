@@ -55,6 +55,13 @@ export function definition(adventure: Adventure) {
   return JSON.stringify([adventure.id, adventure.formatVersion, adventure.contentVersion]);
 }
 
+function openingText(adventure: Adventure) {
+  const events: string[] = [];
+  const state = initialState(adventure, events);
+  const description = scene(adventure, state).description;
+  return [adventure.premise, ...events, ...(events.includes(description) ? [] : [description])].join("\n\n");
+}
+
 export function fresh(adventure: Adventure, playerName: string): Run {
   return {
     storyId: adventure.id,
@@ -120,7 +127,7 @@ export function view(adventure: Adventure, run: Run, receipt?: Receipt): Omit<Ga
     safePoint,
     // Players can enter without reading the catalog. Keep the premise in
     // the opening transcript, outside the repeatable location description.
-    opening: adventure.premise + "\n\n" + scene(adventure, initialState(adventure)).description,
+    opening: openingText(adventure),
     scene: current,
     offset: run.offset + Math.max(0, active.length - windowSize),
     transcript: active.slice(-windowSize).map(({ input, reply, pause }) => ({

@@ -45,11 +45,10 @@ export function costlyDrink() {
     properties: { ticks: { initial: 10, max: 10, label: 'ticks' } },
     descriptions: [{ text: 'A clock ticks in the booth.' }],
     examination: 'A hand sweeps around the dial.',
-    onStep: [{ locations: ['bridge'], effect: { type: 'decrement', property: 'ticks' } }],
+    onTurnStep: [{ onlyInLocations: ['bridge'], effect: { type: 'decrement', property: 'ticks' } }],
     onChange: [{ if: { 'clock.ticks': { becomes: 0 } }, text: 'The clock stops.' }],
   });
   const drink = a.interactions.find((i) => i.verb === 'drink')!;
-  drink.cost = 1;
   drink.blockers!.find(rule =>
     conditionList(rule.if).some(condition => 'notCarrying' in condition))!.failureEvent = 'You rattle the shelf.';
   return a;

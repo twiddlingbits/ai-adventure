@@ -1,12 +1,12 @@
 {
-  "formatVersion": 17,
+  "formatVersion": 18,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
   "theme": "lantern",
   "duration": "10–15 min",
   "mode": "Classic",
-  "premise": "Sixteen measures of oil. One very dark mountain. Bring the sunstone back to the survey hut. The silver cricket earns a bonus.",
+  "premise": "Twenty measures of oil. One very dark mountain. Bring the sunstone back to the survey hut. The silver cricket earns a bonus.",
   "voice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
   "startingLocation": "hut",
   "objectives": [
@@ -433,7 +433,7 @@
           "text": "A brass lamp with a built-in flint striker hangs from a peg."
         }
       ],
-      "examination": "A thumb wheel strikes sparks onto the wick. A scratched note by the gauge reads ONE NOTCH PER ACTION UNDERGROUND. READING IS FREE.",
+      "examination": "A thumb wheel strikes sparks onto the wick. A scratched note by the gauge reads ONE NOTCH PER ACTION WHILE LIT. EVEN A LOOK.",
       "touch": "Your fingers find the striker of the brass lamp.",
       "status": [
         {
@@ -461,20 +461,14 @@
       "properties": {
         "on": false,
         "fuel": {
-          "initial": 16,
-          "max": 16,
+          "initial": 20,
+          "max": 20,
           "label": "fuel"
         }
       },
-      "onStep": [
+      "onTurnStep": [
         {
           "if": {"lamp.on": true},
-          "locations": [
-            "ledge",
-            "roost",
-            "pool",
-            "vault"
-          ],
           "effect": {
             "type": "decrement",
             "property": "fuel"
@@ -490,7 +484,7 @@
         {
           "if": {"lamp.fuel": {"becomes": 1}},
           "interrupt": false,
-          "text": "One unit of oil left. The flame will go out after one more move underground."
+          "text": "One unit of oil left. The flame will go out after one more action."
         },
         {
           "if": {"lamp.fuel": {"becomes": 0}},
@@ -927,8 +921,7 @@
         "type": "discover",
         "guidance": "Make the echo feel mysterious and unnatural.",
         "text": "The echo returns as two short notes and one long note, in that order. The sound dies at the bend in the low passage."
-      },
-      "cost": 1
+      }
     },
     {
       "verb": "perform",
@@ -980,8 +973,7 @@
         {"type":"set","property":"open","value":true},
         {"type":"move","objectId":"stonewings","to":"roost"}
       ],
-      "onSuccess": "The slab answers in tune. The iron claws fold away and the sunstone shines free. You hear the stonewings settling in the roost.",
-      "cost": 1
+      "onSuccess": "The slab answers in tune. The iron claws fold away and the sunstone shines free. You hear the stonewings settling in the roost."
     },
     {
       "verb": "pull",

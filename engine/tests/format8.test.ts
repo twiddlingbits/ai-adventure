@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function workshop(): Adventure {
   return {
-    formatVersion: 17, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
+    formatVersion: 18, contentVersion: 1, id: 'workshop', title: 'Workshop', mode: 'Classic',
     premise: 'Make a print.', voice: 'Brief.', startingLocation: 'shop',
     objectives: [{ id: 'card', text: 'Print the card.', won: 'Done.' }],
     locations: [{
@@ -252,7 +252,7 @@ test('malformed lists and discoveries identify their declaration and index', () 
   const a = workshop();
   const previous = workshop();
   Object.assign(previous, { formatVersion: 4 });
-  assert.throws(() => initialState(previous), /formatVersion: expected format 17/);
+  assert.throws(() => initialState(previous), /formatVersion: expected format 18/);
   for (const [path, rule] of [
     ['locations.shop.routes.out.blockers[0]', a.locations[0].routes[0].blockers![0]],
     ['objects.card.take.blockers[0]', a.objects[1].take!.blockers![0]],

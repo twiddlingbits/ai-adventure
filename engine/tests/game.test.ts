@@ -123,7 +123,7 @@ test('payment changes possession and the paid property together, then applies co
   const story = structuredClone(adventure);
   const slot = story.objects.find(({ id }) => id === 'box')!;
   slot.properties!.ticks = { initial: 4, max: 4, label: 'ticks' };
-  slot.onStep = [{ locations: ['platform'], effect: { type: 'decrement', property: 'ticks' } }];
+  slot.onTurnStep = [{ onlyInLocations: ['platform'], effect: { type: 'decrement', property: 'ticks' } }];
   slot.onChange = [
     { if: { 'box.ticks': { becomes: 2 } }, text: 'The payment meter ticks.' },
     { if: { 'box.ticks': { becomes: 0 } }, text: 'The meter stops.' },
@@ -142,7 +142,7 @@ test('payment changes possession and the paid property together, then applies co
   for (const offer of [op('insert', 'box', { item: 'card' }), op('insert', 'box', { description: 'credit card' })]) {
     const rejected = resolveProposal(story, ready, offer);
     assert.equal(rejected.outcome, 'blocked');
-    assert.deepEqual(rejected.state, ready);
+    assert.deepEqual(rejected.state, { ...ready, properties: { ...ready.properties, 'box.ticks': 2 } });
   }
   const paid = resolveProposal(story, ready, op('insert', 'box'));
   assert.deepEqual(paid.state.positions.token, { kind: 'consumed' });

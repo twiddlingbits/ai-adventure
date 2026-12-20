@@ -26,7 +26,7 @@ In **Classic**, your file determines which actions can change the world. The eng
 
 The engine gives the Game Master a set of actions to choose from. The backend coordinates the turn and passes each request to the engine. The model cannot edit the saved game or run arbitrary code. You can add an interaction using an existing effect without writing a tool.
 
-Three tools cover live play. `inspect` reads public facts. `attempt_action` tries one checked action, including an examination that can uncover a clue. `game_control` handles hints, clarification or cancellation. The Game Master can also answer a question directly without a tool call.
+Every resolved player action advances one step, including a look, an examination or a blocked attempt. A question or internal lookup does not. Three tools cover live play. `inspect` reads public facts without advancing a step. `attempt_action` tries one checked action, including an examination that can uncover a clue. `game_control` handles hints, clarification or cancellation. The Game Master can also answer a question directly without a tool call.
 
 ### What did the player ask for?
 
@@ -132,12 +132,12 @@ Within a compound move the model sees the opening scene and every confirmed call
 
 A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies an unsupported `item` alongside `parameters.count`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
 
-A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. A local blocker can also have an authored consequence, such as spoiling a sheet when a crooked press is pulled. The engine applies that change once, checks costs and reactions, and stops the order. Merely inspecting the press does not spoil anything.
+A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. A local blocker can also have an authored consequence, such as spoiling a sheet when a crooked press is pulled. The engine applies that change once, runs the step rules and reactions, and stops the order. Merely inspecting the press does not spoil anything.
 
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
-- **A request can contain several actions.** The live tool loop has 25 seconds and up to six model requests, reserving the last for narration. That leaves at most five tool calls, including up to two read-only lookups. Retries and argument corrections use the same request budget. The model gets up to two opportunities to correct arguments per turn when time and requests permit. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-and-automatic-changes).
+- **A request can contain several actions.** The live tool loop has 25 seconds and up to six model requests, reserving the last for narration. That leaves at most five tool calls, including up to two read-only lookups. Retries and argument corrections use the same request budget. The model gets up to two opportunities to correct arguments per turn when time and requests permit. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. “Look, take the rock and go west” resolves three actions, so a lamp lit throughout can burn three units. A forced move can make the next proposed target stale instead of permitting a pickup from the old location. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-and-automatic-changes).
 - **Offline testing** supplies recorded calls and replies. The engine refreshes the available actions after each call. Use live play to judge how the Game Master interprets the order.
 
 ## How the file fits together
@@ -249,11 +249,30 @@ For an inscription whose **words** matter, use `{"type":"discover","text":"One f
 
 Try **“Slide the bolt and go south.”** At first, the gate is shut. The briefing lacks a south exit. Opening the gate brings the exit into view. Terra can use that new information in the same turn.
 
-![The player enters a command. The backend prepares a briefing. The Game Master can read facts, try a checked action or write a reply directly. Ordinary tool results return to the Game Master, who can call again or reply. Control prompts and a loss can go directly to the player. The backend saves one turn and updates the screen.](tool-loop.svg)
+![The player enters a command. The backend prepares a briefing. The Game Master can read facts, try a checked action or write a reply directly. Ordinary tool results return to the Game Master, who can call again or reply. Controls and fallback replies can go directly to the player. The backend saves one turn and updates the screen.](tool-loop.svg)
 
 [Enlarge the tool loop](tool-loop.svg)
 
-For a hint, clarification or cancellation, the engine can provide the control prompt directly. A loss can likewise return the authored outcome without another model reply.
+### When a failed action still changes the scene
+
+In One Heartbeat, the player tries to grab gold while falling past a dragon. The starting briefing marks the gold `outOfReach`. The Game Master calls `attempt_action` with `{"verb":"take","targetId":"gold"}`. The engine checks the pickup, moves the player to the floor and prepares the next turn. This excerpt from the tool result omits the refreshed scene, inventory, guidance and request limits.
+
+```json
+{
+  "outcome": "blocked",
+  "observations": [
+    "You cannot reach that from here.",
+    "You hit the coins, roll and get to your feet with a few bruises.",
+    "A claw pins you against the hoard.",
+    "The dragon eats you in one gulp."
+  ],
+  "stop": "loss"
+}
+```
+
+`blocked` describes the grab. `loss` describes how the turn ended. The Game Master receives both in one result and can tell the story in order. The engine keeps the sword in the player’s inventory, leaves the gold behind and records the defeat. See [where to put storytelling notes](FORMAT.md#where-does-the-game-master-see-guidance).
+
+For a hint, clarification or cancellation, the engine can provide the control prompt directly. After a loss the model can narrate the confirmed outcome with all tools withdrawn. If narration fails, the engine supplies the ordered facts and the authored ending. A shortcut can return the engine’s reply directly.
 
 An `inspect` request can read the bag without changing it. Examining an object can reveal a clue, so it uses `attempt_action`.
 

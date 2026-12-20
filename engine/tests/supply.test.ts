@@ -15,7 +15,7 @@ import type { Interaction } from '../format/adventure.ts';
 
 function action(
   verb: string, targetId: string, label: string, effect: Interaction['effect'],
-  options: Pick<Interaction, 'onSuccess' | 'cost' | 'blockers' | 'parameters'> = {},
+  options: Pick<Interaction, 'onSuccess' | 'blockers' | 'parameters'> = {},
 ): Interaction {
   return { verb, targetId, choiceText: label, actionDescription: label, aliases: [label], blockers: [], effect, ...options };
 }
@@ -26,7 +26,7 @@ const reachScanner = { if: { notReachable: 'scanner' }, text: "You can't reach t
 const fullScanner = { if: { 'scanner.charge': { eq: 'max' as const } }, text: 'The UV scanner is already full.' };
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 17,
+  formatVersion: 18,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -57,9 +57,9 @@ const depot: Adventure = {
       examination: 'A rubber power key.',
       touch: 'You find the key.',
       inventoryDescription: [{ if: [{ 'scanner.on': true }], text: 'on' }, { text: 'off' }],
-      onStep: [{
+      onTurnStep: [{
         if: { 'scanner.on': true },
-        locations: ['aisle', 'bay'],
+        onlyInLocations: ['aisle', 'bay'],
         effect: { type: 'decrement', property: 'charge' },
       }],
       onChange: [
@@ -116,7 +116,7 @@ const depot: Adventure = {
       onSuccess: 'You plug in the cell.',
     },
     action('readcode', 'radio', 'decode', { type: 'discover', verbatim: true, text: 'Parcel number 9.' }),
-    action('contact', 'radio', 'call', { type: 'discover', text: 'The parcel is red.' }, { cost: 1 }),
+    action('contact', 'radio', 'call', { type: 'discover', text: 'The parcel is red.' }),
     action(
       'signal',
       'radio',
@@ -132,11 +132,10 @@ const depot: Adventure = {
             required: true, missing: 'What duration?' },
         },
         blockers: [{ if: { 'parameters.beats': { ne: ['short'] } }, text: 'No answer.' }],
-        cost: 1,
         onSuccess: 'Signal sent.',
       },
     ),
-    action('reset', 'radio', 'reset', { type: 'set', property: 'sent', value: false }, { cost: 0, onSuccess: 'Reset.' }),
+    action('reset', 'radio', 'reset', { type: 'set', property: 'sent', value: false }, { onSuccess: 'Reset.' }),
   ],
   hints: [
     {
@@ -160,39 +159,55 @@ const aisle = [...on, 'east'];
 const restore = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
 const charge = (s: GameState) => s.properties['scanner.charge'];
 
-test('the device uses the arrival room, initial power and actual outcome of each step', async () => {
+test('player observations and refusals tick in scope while questions, lookups and clarification do not', async () => {
   const start = await run([...on, fixtureTurn('wait', op("wait")), fixtureTurn('look', op("look"))]);
   assert.equal(charge(start), 8);
   const here = await run(['east'], start);
   assert.deepEqual(scene(depot, here).inventory, ['UV scanner (on, 7/8 charge)']);
-  assert.match((await step(here, fixtureTurn('examine scanner', op("examine", "scanner")))).reply, /7\/8 charge/);
   assert.match(briefing(depot, here).objects.find((o) => o.id === 'scanner')!.status!, /7\/8 charge/);
+  const inspected: Evidence[] = [];
+  const question = await play(depot, here, 'What is the charge?', {
+    async converse(_input, perform) {
+      inspected.push(perform({ kind: 'inspect', subject: 'inventory', target: 'scanner' }));
+      return 'Seven pulses remain.';
+    },
+  });
+  assert.deepEqual(question.state, here);
+  assert.match(inspected[0].read?.items[0].status ?? '', /7\/8 charge/);
+  const examined = await step(here, fixtureTurn('examine scanner', op('examine', 'scanner')));
+  assert.equal(charge(examined.state), 6);
+  assert.match(examined.reply, /6\/8 charge/);
+  assert.doesNotMatch(examined.reply, /7\/8 charge/);
   const free = await run(
     [
-      fixtureTurn('look', op("look")),
-      fixtureTurn('read radio', op("examine", "radio")),
-      fixtureTurn('decode', op("readcode", "radio")),
       'where am I?',
       'could I call?',
       'help',
       'journal',
       'hint',
       fixtureTurn('tap', op("signal", "radio")),
-      fixtureTurn('take scanner', op("take", "scanner")),
-      fixtureTurn('take radio', op("take", "radio")),
-      fixtureTurn('use pack', op("spare", "pack")),
-      fixtureTurn('start scanner', op("on", "scanner")),
       'nothing',
     ],
     here,
   );
   assert.equal(charge(free), 7);
-  assert.deepEqual(free.clues, ['action:readcode']);
+  const observed = await run([
+    fixtureTurn('look', op('look')),
+    fixtureTurn('examine radio', op('examine', 'radio')),
+    fixtureTurn('decode', op('readcode', 'radio')),
+  ], free);
+  assert.equal(charge(observed), 4);
+  assert.deepEqual(observed.clues, ['action:readcode']);
+  for (const [verb, target] of [['take', 'scanner'], ['take', 'radio'], ['spare', 'pack'], ['on', 'scanner']]) {
+    const turn = await step(free, fixtureTurn(verb + ' ' + target, op(verb, target)));
+    assert.equal(charge(turn.state), 6, verb + ' ' + target);
+  }
   const active = await run([fixtureTurn('tap short', op("signal", "radio", { parameters: { beats: ['short'] } })), fixtureTurn('reset', op("reset", "radio")), fixtureTurn('stop scanner', op("off", "scanner"))], free);
-  assert.equal(charge(active), 5);
+  assert.equal(charge(active), 4);
   assert.equal(active.properties['scanner.on'], false);
-  assert.equal(charge(await run([fixtureTurn('wait', op("wait")), fixtureTurn('start scanner', op("on", "scanner")), 'west'], active)), 5);
+  assert.equal(charge(await run([fixtureTurn('wait', op("wait")), fixtureTurn('start scanner', op("on", "scanner")), 'west'], active)), 4);
   const cutoff = await step(here, fixtureTurn('stop scanner and start scanner', op("off", "scanner"), op("on", "scanner")));
+  assert.equal(charge(cutoff.state), 6);
   assert.equal(cutoff.state.properties['scanner.on'], false);
   assert.match(cutoff.reply, /pitch dark/);
   assert.doesNotMatch(cutoff.reply, /haven't tried/);
@@ -251,6 +266,12 @@ test('travel on the final unit succeeds and projects only the dark arrival', asy
   assert.deepEqual(seen!.briefing.scene.inventory, ['UV scanner (off, 0/8 charge)']);
   assert.equal((await step(arrival.state, fixtureTurn('start scanner', op("on", "scanner")))).reply, flat);
   assert.equal((await run(['west', 'west'], arrival.state)).location, 'dock');
+
+  const look = await step(one, fixtureTurn('look and head east', op('look'), op('move', 'east')));
+  assert.equal(look.state.location, 'aisle');
+  assert.equal(charge(look.state), 0);
+  assert.equal(briefing(depot, look.state).dark, true);
+  assert.match(look.reply, /aisle is pitch dark.*needs recharging/);
 });
 
 test('a spent pack cannot refill twice, and refill is capped before an active step consumes power', async () => {
@@ -266,7 +287,7 @@ test('a spent pack cannot refill twice, and refill is capped before an active st
   const retaken = await run([fixtureTurn('drop pack', op("drop", "pack", {"method":"drop","destination":"here"})), fixtureTurn('take pack', op("take", "pack"))], restore(topped.state));
   const spent = await step(retaken, fixtureTurn('use pack', op("spare", "pack")));
   assert.equal(spent.event!.outcome, 'blocked');
-  assert.equal(charge(spent.state), charge(retaken));
+  assert.equal(charge(spent.state), Number(charge(retaken)) - 1);
   const full = await run(['west', fixtureTurn('recharge', op("recharge", "socket"))], loaded);
   const refusal = await step(full, fixtureTurn('use pack', op("spare", "pack")));
   assert.match(refusal.reply, /already full/);
@@ -299,14 +320,14 @@ test('a distant device drains silently only while both locations are in scope', 
   assert.equal(missing.state.properties['pack.spent'], false);
 });
 
-test('definition errors identify bad gauges, reactions, arithmetic and costs', () => {
+test('definition errors identify bad gauges, reactions, arithmetic and the retired cost field', () => {
   const invalid: [(game: Adventure) => void, RegExp][] = [
     [(a) => Object.assign(a.objects[0].onChange![0], { interrupt: 'false' }), /scanner\.onChange\[0\]\.interrupt/],
     [(a) => { delete a.objects[0].onChange![0].text; }, /scanner\.onChange\[0\]/],
     [(a) => { delete a.objects[0].properties!.on; }, /scanner\.on|scanner\.properties\.on/],
     [(a) => Object.assign(a.objects[0].properties!.charge as object, { initial: 9 }), /scanner\.properties\.charge/],
     [(a) => Object.assign(a.objects[0].properties!.charge as object, { max: 1.5 }), /scanner\.properties\.charge/],
-    [(a) => { a.objects[0].onStep![0].locations = ['outside']; }, /scanner\.onStep\[0\]\.locations/],
+    [(a) => { a.objects[0].onTurnStep![0].onlyInLocations = ['outside']; }, /scanner\.onTurnStep\[0\]\.onlyInLocations/],
     [(a) => { a.objects[0].onChange![0].if = { 'scanner.charge': { becomes: 1.5 } }; }, /scanner\.onChange\[0\]/],
     [(a) => { a.objects[0].onChange![2].if = { 'scanner.charge': { becomes: 1 } }; }, /scanner\.onChange\[2\]/],
     [(a) => Object.assign(a.objects[0].onChange![0], { if: { 'scanner.charge': { gte: 3 } } }),
@@ -315,7 +336,7 @@ test('definition errors identify bad gauges, reactions, arithmetic and costs', (
     [(a) => Object.assign(a.interactions[2].effect!, { property: 'radio.sent' }), /recharge\.effect\.property/],
     [(a) => Object.assign(a.interactions[2].effect!, { property: 'missing.charge' }), /recharge\.effect\.property/],
     [(a) => Object.assign(a.interactions[3].effects![0], { amount: 0 }), /spare\.effects\[0\]\.amount/],
-    [(a) => Object.assign(a.interactions[3], { cost: -1 }), /spare\.cost/],
+    [(a) => Object.assign(a.interactions[3], { cost: 0 }), /spare\.cost/],
     [(a) => Object.assign(a.interactions[3].effects![1], { property: 'scanner.charge' }),
       /spare\.effects\[1\]\.property/],
     [(a) => { a.objects[2].properties!.spent = 1; }, /pack\.spent|pack\.properties\.spent/],

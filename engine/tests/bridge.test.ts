@@ -130,19 +130,19 @@ test('a risky or costly pickup requires a separate instruction and a failed thro
   const timed = costlyDrink();
   const ticking = await run(timed, ready);
   const stopped = resolveProposal(timed, ticking, toss);
-  assert.deepEqual(stopped.state, ticking);
+  assert.deepEqual(stopped.state, { ...ticking, properties: { ...ticking.properties, 'clock.ticks': Number(ticking.properties['clock.ticks']) - 1 } });
   assert.match(stopped.reply, /separately/);
   const completed = await play(timed, ticking, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", {"item":"boulder"})));
   assert.equal(completed.state.properties['clock.ticks'], Number(ticking.properties['clock.ticks']) - 2);
   assert.equal(completed.state.positions.boulder.kind, 'lost');
 });
 
-test('a remote public verb can refuse freely, a risky shelf attempt needs its own ruling', async () => {
+test('a timed story requires rulings for both a remote refusal and a risky shelf attempt', async () => {
   const a = costlyDrink();
   const start = initialState(a);
   const attempt = { kind: 'action', verb: 'drink', description: 'potion' };
   const denied = resolveProposal(a, start, attempt);
-  assert.equal(briefing(a, start).freeRefusals?.drink, denied.reply);
+  assert.equal(briefing(a, start).freeRefusals, undefined);
   assert.deepEqual(denied.state, start);
   assert.equal(briefing(a, { ...start, attempts: { id: 'feed', count: 1 } }).freeRefusals, undefined);
   assert.equal(briefing(a, await run(a, [fixtureTurn('take meat', op("take", "meat"))])).freeRefusals, undefined);

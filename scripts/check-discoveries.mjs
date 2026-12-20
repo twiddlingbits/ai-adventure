@@ -75,7 +75,7 @@ const cases = [
   [cave, [...roost, east], "Listen closely", null, { flock: "roost" }],
   [lowOil, carried, "west", [], { fuel: 0, location: "roost", lit: false }],
   [lowOil, home.slice(0, -1), "Go west for oil", [action("move", "west")], { location: "hut", won: false }],
-  [lowOil, home, "Refill my lamp at the drum", [action("refill", "reservoir")], { won: false, fuel: 16 }],
+  [lowOil, home, "Refill my lamp at the drum", [action("refill", "reservoir")], { won: false, fuel: 20 }],
   [lowOil, home, "Sign the register", [action("sign", "register")], { won: true, score: 10 }],
 ];
 let calls = 0;

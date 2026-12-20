@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 624" width="100%" role="img" aria-labelledby="t d">
-<title id="t">The Game Master's tool loop</title><desc id="d">The player enters a command and the backend prepares a briefing. The Game Master may call inspect, attempt_action or game_control. Ordinary results return to the Game Master, who may call again or reply. Control prompts and losses can go directly to the player. The backend saves one turn.</desc>
+<title id="t">The Game Master's tool loop</title><desc id="d">The player enters a command and the backend prepares a briefing. The Game Master may call inspect, attempt_action or game_control. Ordinary results return to the Game Master, who may call again or reply. Control prompts and fallback replies can go directly to the player. The backend saves one turn.</desc>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#43617d" d="M0 0L6 3L0 6Z"/></marker></defs>
 <rect width="900" height="624" rx="12" fill="#f8fbff"/>
 <g font-family="system-ui,sans-serif" font-size="18" text-anchor="middle" fill="#163f72">
@@ -13,7 +13,7 @@
 <rect x="250" y="545" width="350" height="58" rx="10" fill="#f5e7c8" stroke="#b7cde4"/><text x="425" y="580">Backend saves one turn</text>
 <g font-size="16">
   <text x="156" y="439">Decide again</text>
-  <text x="667" y="423">Loss</text>
+  <text x="667" y="423">Fallback</text>
   <text x="776" y="477">Control prompt</text>
   <text x="801" y="551">Direct reply</text>
 </g>

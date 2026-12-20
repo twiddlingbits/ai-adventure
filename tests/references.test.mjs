@@ -110,7 +110,7 @@ test("repeated route IDs stay local and a hint ID cannot absorb an object's refe
   assert.equal(lamp.kind, "object");
   assert.ok(lamp.references.includes("interactions[6].effect.property"));
   const fuel = lookup(cave, "lamp.fuel").references;
-  for (const path of ["objects[0].onStep[0].effect.property", 'objects[0].onChange[2].if["lamp.fuel"]',
+  for (const path of ["objects[0].onTurnStep[0].effect.property", 'objects[0].onChange[2].if["lamp.fuel"]',
     "interactions[6].effect.property", "interactions[7].effects[0].property"]) assert.ok(fuel.includes(path), path);
   assert.ok(lookup(cave, "lamp.on").references.includes("objects[0].onChange[2].effect.property"));
   assert.ok(lamp.references.includes("objects[0].inventoryDescription[0].if[\"lamp.on\"]"));

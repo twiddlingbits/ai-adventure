@@ -1,4 +1,4 @@
-import { room } from './core/locations.ts';
+import { place, room } from './core/locations.ts';
 import {
   compatibleTarget,
   matchesChoice,
@@ -7,6 +7,7 @@ import {
   narrationFacts,
   rememberExits,
   resolve,
+  prepareTurn,
   scene,
 } from './core/game.ts';
 import type { GameState, Resolution } from './core/game.ts';
@@ -36,6 +37,7 @@ export function resolveProposal(adventure: Adventure, state: GameState, value: u
       direct: true,
     };
   const turn = execute(adventure, state, request, text);
+  finishOrder(adventure, [turn]);
   turn.state = rememberExits(adventure, turn.state);
   turn.reply = report(adventure, state, turn, turn.reply);
   return turn;
@@ -87,6 +89,7 @@ function report(adventure: Adventure, before: GameState, turn: Turn, line: strin
 function progressed(before: GameState, turn: Resolution) {
   return (
     turn.outcome === 'succeeded' ||
+    turn.state.location !== before.location ||
     turn.state.encounter !== before.encounter ||
     turn.state.won !== before.won ||
     turn.state.lost !== before.lost ||
@@ -126,9 +129,9 @@ function stoppingPoint(turn: Turn, count: number): Evidence['stop'] {
 // A move is one recovery boundary. Collect the same public
 // evidence and fallback, even if the last step failed or raised a question.
 function combine(a: Adventure, turns: Turn[], last = turns.at(-1)!): Turn {
-  const firstNotice = turns.find((t) => t.notices?.length);
+  const firstReading = turns.find(t => t.notices?.length || t.outcome === 'observed');
   const replies = turns.map((t) => t.reply);
-  if (firstNotice) replies.push(...changedReadings(a, firstNotice.state, last.state).filter(line => !last.reply.includes(line)));
+  if (firstReading) replies.push(...changedReadings(a, firstReading.state, last.state).filter(line => !last.reply.includes(line)));
   return {
     ...last,
     steps: turns.map((t) => ({
@@ -155,12 +158,37 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
   return {
     ...turn,
     ...(request.kind === 'action' && request.verb === 'drop' && turn.outcome === 'succeeded' && {
-      drops: [{ item: a.objects.find((o) => o.id === request.target)!.name, location: a.locations.find((r) => r.id === state.location)!.name }],
+      drops: [{ item: a.objects.find((o) => o.id === request.target)!.name, location: place(a, place(a, state.location).dropsTo ?? state.location).name }],
     }),
     meaningful: progressed(state, turn),
     invitation: afterMove(a, state, turn),
     enteredDanger: enteredDanger(a, state, turn.state),
   };
+}
+
+// A known stop can carry the next-turn result to the narrator. If narration
+// itself ended the order, the caller appends the authored result instead.
+function finishOrder(a: Adventure, turns: Turn[]) {
+  const last = turns.at(-1)!;
+  if (!turns.some(turn => turn.tookStep)) return;
+  const next = prepareTurn(a, last.state);
+  if (!next) return;
+  last.state = next.state;
+  last.meaningful = true;
+  if (next.state.lost || next.state.won) {
+    last.invitation = '';
+    // An earlier step triggered an ending. There is no next prompt to answer.
+    if (last.outcome === 'clarify') {
+      last.outcome = 'no_action';
+      last.observations = [];
+      last.reply = '';
+    }
+  }
+  last.observations.push(...next.observations);
+  if (next.guidance) last.guidance.push(next.guidance);
+  const text = next.observations.join(' ');
+  last.reply = [last.reply, text].filter(Boolean).join(' ');
+  return text;
 }
 
 function invalid(): never {
@@ -238,14 +266,16 @@ async function converse(
           }
         : execute(a, state, request, text);
     if (request.kind === 'action' && request.verb === 'move' && !current.routes.length &&
-        turn.outcome === 'blocked' && !current.dark)
-      turn.reply += ' ' + current.scene.description;
-    state = turn.state = rememberExits(a, turn.state);
+        turn.outcome === 'blocked' && !current.dark && state.location === turn.state.location &&
+        !turn.interrupted && !turn.state.lost && !turn.state.won)
+      turn.reply += ' ' + scene(a, turn.state).description;
     turns.push(turn);
+    if (stoppingPoint(turn, turns.length)) finishOrder(a, turns);
+    state = turn.state = rememberExits(a, turn.state);
     const before = current;
     earlierScenes.push(before);
     current = briefing(a, state);
-    const { outcome, observations, discovery, literal, notices, warnings } = turn;
+    const { outcome, observations, guidance, discovery, literal, notices, warnings } = turn;
     stop = stoppingPoint(turn, turns.length);
     return {
       briefing: current,
@@ -255,6 +285,7 @@ async function converse(
         outcome,
         ...(turn.event?.count && { performedCount: turn.event.count }),
         observations,
+        ...(guidance?.length && { guidance }),
         discovery,
         literal,
         notices,
@@ -277,6 +308,8 @@ async function converse(
     if (typeof line !== 'string' || !line.trim() || line.length > 900 || /[\r\n]/.test(line)) invalid();
     return { state: start, reply: line.trim() };
   }
+  const postscript = !stop && finishOrder(a, turns);
+  if (postscript && line?.trim()) line += " " + postscript;
   const turn = turns.length === 1 ? turns[0] : combine(a, turns);
   if (overrun) turn.reply += ' The move stops here. What do you do next?';
   return { turn, line };
@@ -334,6 +367,7 @@ export async function play(
   } else {
     if (choice) validateProposal(adventure, { kind: 'clarify', options: state.pending });
     turn = execute(adventure, state, local, command);
+    finishOrder(adventure, [turn]);
   }
   const proposal = turn.request;
   turn.state = rememberExits(adventure, turn.state);
@@ -386,7 +420,6 @@ export async function play(
     !gm.narrate ||
     // A bare compass shortcut already has the complete authored scene and notices.
     (gm.converse && bearing && local === bearing && !turn.state.won) ||
-    turn.state.lost ||
     (baseline && turn.direct) ||
     turn.outcome === 'clarify' ||
     turn.outcome === 'cancelled'

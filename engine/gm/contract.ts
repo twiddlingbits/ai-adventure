@@ -53,6 +53,7 @@ export interface Briefing {
     name: string;
     aliases: string[];
     portable: boolean;
+    outOfReach?: true;
     held?: true;
     status?: string;
   }[];
@@ -123,7 +124,7 @@ export type Evidence = {
   stop?: 'blocked' | 'interrupted' | 'limit' | 'finished' | 'loss' | 'control';
   result?: { performedCount?: number } & Pick<
     NarrationInput,
-    'outcome' | 'observations' | 'discovery' | 'literal' | 'notices' | 'warnings' | 'facts'
+    'outcome' | 'observations' | 'guidance' | 'discovery' | 'literal' | 'notices' | 'warnings' | 'facts'
   >;
   read?: { scope: string; complete: boolean; items: Briefing['objects'] };
 };

@@ -11,12 +11,12 @@ const climb = action('move', 'up');
 
 function yard(): Adventure {
   return {
-    formatVersion: 17, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
+    formatVersion: 18, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
     premise: 'Start the crane.', voice: 'Brisk.', startingLocation: 'yard',
     objectives: [{ id: 'start', text: 'Start the crane.' }],
     player: {
       properties: { power: 9, awake: false },
-      onStep: [{ effect: { type: 'decrement', property: 'power' } }],
+      onTurnStep: [{ effect: { type: 'decrement', property: 'power' } }],
       onChange: [{ if: { 'player.power': { becomes: 4 } }, text: 'Four bars left.' }],
     },
     locations: [
@@ -50,13 +50,14 @@ function yard(): Adventure {
 test('the crane moves once and a paid ride commits all placements together without teaching a route', () => {
   const a = yard();
   const start = initialState(a);
-  for (const incomplete of [action('send'), action('send', 'crane'), ride])
+  for (const incomplete of [action('send'), action('send', 'crane')])
     assert.deepEqual(resolveProposal(a, start, incomplete).state, start);
+  assert.deepEqual(resolveProposal(a, start, ride).state, { ...start, properties: { ...start.properties, 'player.power': 8 } });
   const sent = resolveProposal(a, start, send).state;
   assert.equal(sent.properties['player.power'], 8);
   assert.ok(!briefing(a, sent).objects.some(o => o.id === 'crane'));
   const again = resolveProposal(a, sent, send);
-  assert.deepEqual(again.state.properties, sent.properties);
+  assert.deepEqual(again.state.properties, { ...sent.properties, 'player.power': 7 });
   assert.doesNotMatch(again.reply, /rolls away/);
   for (const before of [start, sent]) {
     const held = resolveProposal(a, before, take).state;
@@ -95,10 +96,10 @@ test('travel enters parent then child before costs and only interrupts for a rea
   assert.equal(again.interrupted, false);
   assert.doesNotMatch(again.reply, /buzzer/);
   a.startingLocation = 'cab';
-  assert.equal(resolveProposal(a, initialState(a), action('look')).state.properties['player.power'], 9);
+  assert.equal(resolveProposal(a, initialState(a), action('look')).state.properties['player.power'], 8);
 });
 
-test('free relocation still runs entry and hides the unlit destination', () => {
+test('relocation spends a step, runs entry and hides the unlit destination', () => {
   const a = yard();
   a.locations[1].dark = 'Pitch black.';
   a.objects[1].startingLocation = 'bay';
@@ -106,9 +107,8 @@ test('free relocation still runs entry and hides the unlit destination', () => {
   a.objects[1].givesLightIf = { 'crane.lit': true };
   a.locations[1].onEnter = [{ effect: { type: 'set', property: 'crane.lit', value: false }, text: 'Lights out.' }];
   a.interactions[0].effect = { type: 'movePlayer', to: 'bay' };
-  a.interactions[0].cost = 0;
   const trip = resolveProposal(a, initialState(a), send);
-  assert.equal(trip.state.properties['player.power'], 9);
+  assert.equal(trip.state.properties['player.power'], 8);
   assert.equal(trip.interrupted, true);
   assert.match(trip.reply, /Pitch black/);
   assert.doesNotMatch(trip.reply, /Rails gleam/);
@@ -117,7 +117,7 @@ test('free relocation still runs entry and hides the unlit destination', () => {
 
 const strike = { if: { at: 'yard' }, text: 'A strike.', effect: { type: 'increment' as const, property: 'panel.strikes', amount: 1 } };
 
-test('inspection is free and a local refusal applies only its first consequence and one cost', async () => {
+test('internal reads are free, look and a local refusal each spend one step', async () => {
   const a = yard();
   const rules = [strike, { ...strike, if: { 'panel.locked': false }, text: 'Another strike.' }];
   a.objects[2].take = { blockers: rules };
@@ -134,7 +134,7 @@ test('inspection is free and a local refusal applies only its first consequence 
   assert.equal(view.routes[0].blocked, strike.text);
   assert.doesNotMatch(JSON.stringify(view), /strikes|Another strike/);
   const inspect = await play(a, start, 'check panel', operations({ kind: 'inspect', subject: 'scene' }, action('look')));
-  assert.deepEqual(inspect.state, copy);
+  assert.deepEqual(inspect.state, { ...copy, properties: { ...copy.properties, 'player.power': 8 } });
   for (const attempt of [climb, send, take]) {
     const first = await play(a, start, 'try twice', operations(attempt, attempt));
     assert.equal(first.event?.outcome, 'blocked');
@@ -151,7 +151,7 @@ test('inspection is free and a local refusal applies only its first consequence 
 
 test('an implicit transfer cannot pay a pickup penalty and a held pass cannot incur it again', () => {
   const a = yard();
-  delete a.player!.onStep;
+  delete a.player!.onTurnStep;
   a.interactions.push({ verb: 'toss', targetId: 'panel', choiceText: 'toss pass', actionDescription: 'Toss a pass.',
     effect: { type: 'store', item: 'pass', source: 'reachable', landing: { lost: true },
       missing: 'No pass.', rejected: 'Wrong item.' }, onSuccess: 'Gone.' });
@@ -168,7 +168,6 @@ test('an implicit transfer cannot pay a pickup penalty and a held pass cannot in
 test('a mixed alternative counts only necessary guesses and respects the rest of the AND list', () => {
   const a = yard();
   const dispatch = a.interactions[0];
-  dispatch.cost = 0;
   dispatch.parameters = { code: { type: 'string', required: true, source: 'player', match: 'exact' } };
   dispatch.blockers = [{ ...strike, if: [{ 'panel.strikes': { lt: 2 } },
     { anyOf: [{ 'parameters.code': { ne: 'NINE' } }, { 'panel.locked': true }] }] }];
@@ -183,7 +182,7 @@ test('a mixed alternative counts only necessary guesses and respects the rest of
   const first = resolveProposal(a, start, guess('TEN'), 'TEN').state;
   assert.equal(first.attempts?.count, 1);
   assert.equal(first.properties['panel.strikes'], 1);
-  assert.equal(first.properties['player.power'], 9);
+  assert.equal(first.properties['player.power'], 8);
   const second = resolveProposal(a, first, guess('TEN'), 'TEN').state;
   assert.equal(second.attempts?.count, 2);
   assert.equal(resolveProposal(a, second, guess('TEN'), 'TEN').outcome, 'succeeded');
@@ -235,7 +234,6 @@ test('walking a loop shows the location without running entry rules again', asyn
 test('a missing or ungrounded input never charges a failure event through an alternative', () => {
   const a = yard();
   const dispatch = a.interactions[0];
-  dispatch.cost = 1;
   dispatch.parameters = { code: { type: 'string', required: true, source: 'player', match: 'exact' } };
   dispatch.blockers = [{ if: { anyOf: [{ 'parameters.code': { ne: 'NINE' } }, { at: 'yard' }] },
     text: 'No.', failureEvent: 'The motor whirs.' }];

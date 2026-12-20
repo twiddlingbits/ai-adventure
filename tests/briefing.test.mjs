@@ -188,7 +188,7 @@ test("the narrator sees a threshold at its step, final fuel and only the actual 
   assert.equal(moved.requests.length, 3);
   assert.deepEqual(evidence(moved.requests[1]).notices, [warning.text]);
   const arrived = evidence(moved.requests[2]);
-  assert.match(arrived.briefing.carrying, /3\/16/);
+  assert.match(arrived.briefing.carrying, /3\/20/);
   assert.deepEqual(arrived.warningsShownAfterReply, [adventure.encounter.arrival]);
   warning.interrupt = true;
   const paused = recordCalls(pickup, { text: "The flask is yours." });
@@ -198,7 +198,7 @@ test("the narrator sees a threshold at its step, final fuel and only the actual 
   const stopped = evidence(paused.requests[1]);
   assert.equal(stopped.stop, "interrupted");
   assert.equal(stopped.notices, undefined);
-  assert.match(stopped.briefing.carrying, /4\/16/);
+  assert.match(stopped.briefing.carrying, /4\/20/);
   assert.deepEqual(stopped.warningsShownAfterReply, [warning.text]);
   assert.doesNotMatch(JSON.stringify(stopped), /rustle overhead|haven't tried/i);
 });

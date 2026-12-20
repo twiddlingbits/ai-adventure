@@ -112,14 +112,13 @@ test('a costly refusal can reveal a goal through an automatic change', async () 
   const objective = 'Watch the survey timer run down.';
   story.objects.push({
     id: 'timer', name: 'Timer', startingLocation: 'dunes', aliases: [], examination: 'The hands turn.',
-    properties: { ticks: { initial: 2, max: 2 } },
-    onStep: [{ effect: { type: 'decrement', property: 'ticks' } }],
+    properties: { ticks: { initial: 3, max: 3 } },
+    onTurnStep: [{ effect: { type: 'decrement', property: 'ticks' } }],
   });
   story.objectives.push({
     id: 'watch-timer', optional: true, text: objective, revealIf: { 'timer.ticks': 1 }, completedIf: { 'timer.ticks': 0 },
   });
   const gate = story.interactions[0];
-  gate.cost = 1;
   gate.blockers = [{ if: { notCarrying: 'kite' }, text: 'Bring the kite first.', failureEvent: 'The bolt rattles.' }];
   const start = initialState(story);
   const looked = await play(story, start, 'Look around', operations(action('look')));

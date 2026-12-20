@@ -5,6 +5,7 @@ import { initialState, play } from "../engine/index.ts";
 import { action as step, operations } from "../engine/tests/operations.ts";
 import { fresh, advance, rewind, save } from "../backend/run.ts";
 import { testAdventure as tram } from "../backend/test-adventure.ts";
+import dragon from "../adventures/test/one-heartbeat/adventure.json" with { type: "json" };
 import starter from "../authoring/templates/starter.json" with { type: "json" };
 import { cases, twoOpenings } from "../scripts/tool-cases.mjs";
 import { customs } from "../scripts/shed-cases.mjs";
@@ -299,6 +300,8 @@ test("transport refreshes reach before the next step and preserves the first ste
     verb: "press", targetId: "gate", choiceText: "press button", actionDescription: "Press the transport button.",
     effect: { type: "movePlayer", to: "garden" }, onSuccess: "You arrive in the garden.",
   });
+  a.player = { properties: { steps: 3 },
+    onTurnStep: [{ effect: { type: "decrement", property: "steps" } }] };
   const start = initialState(a);
   const press = action("press", "gate");
   const order = "Press the transport button and grab the kite in this room";
@@ -306,6 +309,7 @@ test("transport refreshes reach before the next step and preserves the first ste
   const f = fixture(press, take, reply);
   const turn = await f.run(a, start, order);
   assert.equal(turn.state.location, "garden");
+  assert.equal(turn.state.properties["player.steps"], 2);
   assert.equal(turn.state.won, false);
   assert.deepEqual(turn.state.positions.kite, start.positions.kite);
   assert.equal(result(f.requests[2]).stop, "blocked");
@@ -320,6 +324,7 @@ test("transport refreshes reach before the next step and preserves the first ste
   const won = await fixture(press, take, "You take the kite in the garden.").run(a, arrival, order);
   assert.equal(won.state.won, true);
   assert.equal(won.state.positions.kite.kind, "held");
+  assert.equal(won.state.properties["player.steps"], 1);
 });
 
 const lift = action("open", "chest");
@@ -753,7 +758,9 @@ test("blocked attempts, darkness, loss and interrupting warnings stop writes, ad
     const turn = await f.run(c.adventure, c.state, c.text);
     assert.ok(c.correct(turn), id);
     if (id === "defeat") {
-      assert.deepEqual(f.stats(), [1, 0]);
+      assert.deepEqual(f.stats(), [2, 1]);
+      assert.equal(f.requests[1].tools, undefined);
+      assert.equal(result(f.requests[1]).stop, "loss");
       assert.ok(turn.reply.includes(c.adventure.endings.find(e => e.after === "encounter:caught").text));
       continue;
     }
@@ -860,7 +867,7 @@ test("reusing a tool receipt does not tick a property or repeat a message", asyn
   const story = structuredClone(starter);
   const gate = story.objects.find(o => o.id === "gate");
   gate.properties.ticks = { initial: 2, max: 2 };
-  gate.onStep = [{ effect: { type: "decrement", property: "ticks" } }];
+  gate.onTurnStep = [{ effect: { type: "decrement", property: "ticks" } }];
   gate.onChange = [{ if: { "gate.ticks": { becomes: 1 } }, text: "One tick left." }];
   const call = action("open", "gate", {}, "same");
   const f = fixture(call, call, "The gate opens.");
@@ -869,4 +876,44 @@ test("reusing a tool receipt does not tick a property or repeat a message", asyn
   assert.equal(turn.state.properties["gate.ticks"], 1);
   assert.deepEqual(result(f.requests[1]).notices, ["One tick left."]);
   assert.deepEqual(turn.event.changed.filter(entry => entry === "One tick left."), ["One tick left."]);
+});
+
+test("a failed grab, the landing and the dragon's response reach the model in order before the next prompt", async () => {
+  const ascent = await play(dragon, initialState(dragon), "take sword, climb, go up and jump",
+    operations(step("take", "sword"), step("move", "climb"), step("move", "up"), step("move", "jump")));
+  const game = { ...fresh(dragon, "Traveler"), state: ascent.state };
+  const story = "You snatch at thin air and tumble into the coins. You have time for one relieved breath before the dragon pins you down and swallows you.";
+  const f = fixture(action("take", "gold"), story);
+  const order = "Grab the gold and flee";
+  const miss = await f.run(dragon, game.state, order);
+  const wire = result(f.requests[1]);
+  assert.equal(f.requests[1].tools, undefined);
+  assert.equal(wire.stop, "loss");
+  assert.equal(wire.outcome, "blocked");
+  assert.equal(wire.observations.length, 4);
+  assert.match(wire.observations.join(" "), /cannot reach.*hit the coins.*claw pins.*eats you/);
+  assert.match(wire.facts.changed.join(" "), /midair.*→.*dragon’s lair/);
+  assert.match(wire.facts.unchanged.join(" "), /Sword/);
+  assert.match(wire.guidance.join(" "), /landing.*claw comes down/);
+  assert.doesNotMatch(JSON.stringify(f.requests[0]), /claw comes down|player.caught|dragon.awake/);
+  assert.equal(miss.reply, story);
+  assert.equal(miss.state.lost, true);
+  const saved = enter(dragon, game, order, miss);
+  assert.deepEqual(undo(dragon, saved).state, game.state);
+  const failed = await fixture(action("take", "gold"), new Error("no narration")).run(dragon, game.state, order);
+  assert.deepEqual(failed.state, miss.state);
+  assert.equal(failed.reply, wire.observations.join(" "));
+});
+
+test("a three-action order burns three measures, even with a repeated tool receipt", async () => {
+  const { ledge, replay } = await import("../scripts/eval-replay.mjs");
+  const { default: cave } = await import("../adventures/catalog/the-hollow-that-answers/adventure.json", { with: { type: "json" } });
+  const { state } = await replay(cave, ledge);
+  const look = action("look", undefined, {}, "repeat");
+  const f = fixture(look, look, action("take", "flask"), action("move", "west"), "You look, take the flask and return to the hut.");
+  const turn = await f.run(cave, state, "Look, grab the flask and go west");
+  assert.equal(turn.state.location, "hut");
+  assert.equal(turn.state.properties["lamp.fuel"], state.properties["lamp.fuel"] - 3);
+  for (const [index, fuel] of [[1,18],[2,18],[3,17],[4,16]])
+    assert.match(result(f.requests[index]).briefing.carrying, new RegExp(fuel + "/20"));
 });

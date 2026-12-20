@@ -21,7 +21,6 @@ function gateStory() {
     { if: { "gate.alarm": { becomes: true } }, text: "The watchman arrives." },
   ];
   Object.assign(a.interactions[0], {
-    cost: 0,
     onSuccess: [
       { if: [{ "gate.open": { becomes: true } }, { "gate.alarm": true }], text: "The alarm is on." },
       { text: "No alarm." },
@@ -31,7 +30,7 @@ function gateStory() {
   return a;
 }
 
-test("a free opening rings once, settled results see the alarm, reactions never cascade", () => {
+test("opening rings once, settled results see the alarm, reactions never cascade", () => {
   const a = gateStory();
   const start = initialState(a);
   const opened = step(a, start, "open", "gate");
@@ -52,13 +51,13 @@ function timer() {
   a.objects.push({
     id: "bomb", name: "Bomb", startingLocation: "dunes", aliases: [], examination: "A timer.",
     properties: { ticks: { initial: 1, max: 3 }, armed: true, exploded: false },
-    onStep: [{ if: { "bomb.armed": true }, effect: { type: "decrement", property: "ticks" } }],
+    onTurnStep: [{ if: { "bomb.armed": true }, effect: { type: "decrement", property: "ticks" } }],
     onChange: [
       { if: [{ "bomb.ticks": { becomes: 0 } }, { "bomb.armed": true }], effect: set("exploded", true), text: "Boom!" },
       { if: [{ "bomb.ticks": { becomes: 0 } }, { "bomb.armed": { becomes: false } }], text: "Just in time." },
     ],
   });
-  a.interactions.push(command("disarm", "bomb", { cost: 1, effect: set("armed", false) }),
+  a.interactions.push(command("disarm", "bomb", { effect: set("armed", false) }),
     command("arm", "bomb", { effect: set("armed", true) }));
   a.endings.push({ outcome: "lose", if: { "bomb.exploded": true }, text: "Time ran out." });
   return a;
@@ -97,7 +96,7 @@ test("water rises over time, bailing stops at the floor and a net zero change st
   a.objects.push({
     id: "boat", name: "Boat", aliases: [], startingLocation: "dunes", examination: "Leaking.",
     properties: { water: { initial: 2, min: 1, max: 4 }, spent: false },
-    onStep: [{ effect: { type: "increment", amount: 1, property: "water" } }],
+    onTurnStep: [{ effect: { type: "increment", amount: 1, property: "water" } }],
     onChange: [{ if: { "boat.water": { becomes: 2 } }, text: "Water at your ankles." }],
   });
   a.interactions.push(command("bail", "boat", { effects: [
@@ -112,7 +111,8 @@ test("water rises over time, bailing stops at the floor and a net zero change st
   const dry = initialState(a);
   const blocked = step(a, dry, "bail", "boat");
   assert.equal(blocked.outcome, "blocked");
-  assert.deepEqual(blocked.state, dry);
+  assert.deepEqual(blocked.state, { ...dry, properties: { ...dry.properties, "boat.water": 2 } });
+  assert.deepEqual(blocked.notices, ["Water at your ankles."]);
 });
 
 test("two lights going out share visibility regardless of object order", () => {
@@ -121,7 +121,7 @@ test("two lights going out share visibility regardless of object order", () => {
   for (const obj of a.objects) {
     Object.assign(obj.properties ??= {}, { on: true, power: { initial: 1, max: 2 } });
     obj.givesLightIf = { [obj.id + ".on"]: true };
-    obj.onStep = [{ effect: { type: "decrement", property: "power" } }];
+    obj.onTurnStep = [{ effect: { type: "decrement", property: "power" } }];
     obj.onChange = [{ if: { [obj.id + ".power"]: { becomes: 0 } }, text: obj.name + " fades.", effect: set("on", false) }];
   }
   for (let i = 0; i < 2; i++) {
@@ -168,8 +168,8 @@ test("invalid transitions, guards, automatic writes and effects identify the aut
   for (const effect of [set("armed", true), { type: "decrement", property: "armed" },
     { type: "increment", property: "bomb.ticks", amount: 1 }, { type: "increment", property: "ticks" }]) {
     const a = timer();
-    a.objects.at(-1).onStep = [{ effect }];
-    assert.throws(() => initialState(a), /bomb\.onStep/);
+    a.objects.at(-1).onTurnStep = [{ effect }];
+    assert.throws(() => initialState(a), /bomb\.onTurnStep/);
   }
 });
 

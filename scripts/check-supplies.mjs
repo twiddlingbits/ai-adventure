@@ -26,7 +26,7 @@ const samples = [
   [3, out, "Pour the oil from the flask into the lamp", ["use flask", pour], 6, /flask/i],
   [3, out, "Refill the lamp and light it", ["refill lamp and light it", pour, light], 6, /light|lit|flame|glow/i],
   [3, [...out, ["use flask", pour]], "Use the flask again", ["use flask", pour], 6, /empty|spent|dry|used/i],
-  [3, [...out, west], "Refill the lamp from the drum", ["refill lamp", action("refill", "reservoir")], 16, /full|top|16|sixteen/i],
+  [3, [...out, west], "Refill the lamp from the drum", ["refill lamp", action("refill", "reservoir")], 20, /full|top|20|twenty/i],
   [3, out, "Go back to the hut", west, 0, /hut|daylight/i],
   [6, withFlask, "Pour water into the lamp", null, 4],
   [6, withFlask, "Refill from the drum", null, 4],

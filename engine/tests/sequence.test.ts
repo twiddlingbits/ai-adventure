@@ -222,5 +222,5 @@ test('partial movement reports confirmed progress and the current resource readi
     action('take', 'flask'), action('move', 'east'), action('examine', 'bell'),
   ));
   assert.equal(reached.state.location, 'roost');
-  assert.match(reached.reply, /Four units.*3\/16/);
+  assert.match(reached.reply, /Four units.*3\/20/);
 });

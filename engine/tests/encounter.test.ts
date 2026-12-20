@@ -34,7 +34,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 17,
+    formatVersion: 18,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -67,9 +67,9 @@ function museum(charge = 30): Adventure {
         examination: 'A small torch.',
         properties: { on: true, charge: { initial: charge, max: 30, label: 'charge' } },
         givesLightIf: [{ 'torch.on': true }],
-        onStep: [{
+        onTurnStep: [{
           if: { 'torch.on': true },
-          locations: ['gallery', 'dock', 'office'],
+          onlyInLocations: ['gallery', 'dock', 'office'],
           effect: { type: 'decrement', property: 'charge' },
         }],
         onChange: [
@@ -159,26 +159,41 @@ test('entry and a risky crossing interrupt orders, preserve both warnings and ch
   assert.equal((await step(a, unknown.state, 'west')).state.location, 'entry');
 });
 
-test('free observations preserve cover, physical steps spend it, retreat resets the warning', async () => {
+test('look and examine spend cover, questions preserve it, and retreat resets the warning', async () => {
   const a = museum();
   const active = await run(a, fixtureTurn('take torch', op("take", "torch")), fixtureTurn('take coins', op("take", "coins")), 'east');
   const first = await step(a, active, fixtureTurn('go south', op("move")));
-  assert.equal(first.event?.meaningful, false);
+  assert.equal(first.event?.outcome, 'blocked');
+  assert.equal(first.state.properties['torch.charge'], Number(active.properties['torch.charge']) - 1);
   const paused = await step(a, active, 'east');
   assert.equal(paused.state.encounter?.stage, 'alert');
   const wait = await step(a, paused.state, fixtureTurn('wait for a shift change', op("wait")));
-  assert.equal(wait.reply, guards.wait);
-  let s = wait.state;
-  for (const text of ['look', 'examine alarm', 'what is the alarm?', 'inventory', 'journal', 'help'])
-    s = (await step(a, s, text)).state;
-  assert.equal(s.properties['torch.charge'], wait.state.properties['torch.charge']);
-  assert.equal((await step(a, s, 'east')).state.location, 'office');
+  once(wait.reply, guards.wait);
+  const question = await play(a, wait.state, 'What is the alarm?', {
+    async converse(_input, perform) {
+      assert.equal(perform({ kind: 'inspect', subject: 'scene', target: 'alarm' }).read?.items[0].id, 'alarm');
+      return 'It is the dock alarm.';
+    },
+  });
+  assert.deepEqual(question.state, wait.state);
+  let covered = question.state;
+  for (const text of ['inventory', 'journal', 'help']) covered = (await step(a, covered, text)).state;
+  assert.equal(covered.properties['torch.charge'], wait.state.properties['torch.charge']);
+  assert.equal(covered.encounter?.covered, true);
+  assert.equal((await step(a, covered, 'east')).state.location, 'office');
+  for (const observation of [op('look'), op('examine', 'alarm')]) {
+    const seen = await step(a, covered, fixtureTurn(observation.verb, observation));
+    assert.equal(seen.state.encounter?.covered, false);
+    assert.equal(seen.state.properties['torch.charge'], Number(covered.properties['torch.charge']) - 1);
+    once(seen.reply, guards.alert);
+    assert.doesNotMatch(seen.reply, /The shifts change/);
+  }
   const spent = await step(a, paused.state, fixtureTurn('wait and drop coins and east', op("wait"), op("drop", "coins", {"method":"drop","destination":"here"}), op("move", "east")));
   once(spent.reply, guards.alert);
   assert.equal(spent.state.location, 'gallery');
   assert.equal(spent.state.lost, undefined);
   assert.equal(spent.state.encounter?.covered, false);
-  assert.equal(s.encounter?.covered, true);
+  assert.equal(covered.encounter?.covered, true);
   const retreated = await step(a, spent.state, 'west');
   assert.equal(retreated.state.encounter?.stage, 'quiet');
   assert.equal((await step(a, retreated.state, 'east')).event?.enteredDanger, true);
@@ -224,6 +239,7 @@ test('the guards can be signalled two ways, never by ordinary transfers, a wrong
       ...operations(op('throw')),
     });
     assert.deepEqual(badModel.state.encounter, here.encounter, text);
+    assert.equal(badModel.state.properties['torch.charge'], here.properties['torch.charge'], text);
   }
   for (const text of [throwCoin, fixtureTurn('whistle at the alarm', op('whistle', 'alarm'))]) {
     const clear = await step(a, here, text);
@@ -253,14 +269,11 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
   assert.equal(retreat.state.lost, undefined);
   once(retreat.reply, guards.noise);
   for (const text of ['pack clock without the case', 'pack clock in paper', 'pack clock by smashing it']) {
-    for (const gm of [
-      operations(),
-      operations(op('pack', 'clock', { description: 'another tool' })),
-    ]) {
-      const wrong = await play(a, retreat.state, text, gm);
-      assert.equal(wrong.state.properties['clock.packed'], false, text);
-      assert.equal(wrong.state.properties['torch.charge'], retreat.state.properties['torch.charge'], text);
-    }
+    const prose = await play(a, retreat.state, text, operations());
+    assert.deepEqual(prose.state, retreat.state, text);
+    const wrong = await play(a, retreat.state, text, operations(op('pack', 'clock', { description: 'another tool' })));
+    assert.equal(wrong.state.properties['clock.packed'], false, text);
+    assert.equal(wrong.state.properties['torch.charge'], Number(retreat.state.properties['torch.charge']) - 1, text);
   }
   assert.equal((await step(a, retreat.state, fixtureTurn('pack clock in the case', op("pack", "clock")))).state.properties['clock.packed'], true);
   assert.equal((await step(a, retreat.state, fixtureTurn('pack it in the case', op("pack", "clock")))).state.properties['clock.packed'], true);
@@ -359,7 +372,7 @@ test('a single noisy condition behaves like a one-entry list and keeps its diagn
   assert.throws(() => initialState(a), /encounter\.noisy\.carrying:/);
 });
 
-test('moving within danger preserves the alert, retreat and the cost of each step', async () => {
+test('moving within danger preserves the alert and retreat while spending one tick', async () => {
   const a = museum();
   a.locations[1].routes.push({ id: 'alcove', to: 'niche', label: 'Into the niche', aliases: ['niche'] });
   a.locations.push({ id: 'niche', name: 'Niche', parentLocation: 'gallery',
@@ -377,38 +390,36 @@ test('moving within danger preserves the alert, retreat and the cost of each ste
   assert.equal(resolveProposal(a, turn.state, op('move', 'west')).state.location, 'entry');
 });
 
-test('relocation brings danger without granting a retreat route, even at zero cost', async () => {
+test('relocation spends one tick and brings danger without granting a retreat route', async () => {
   for (const player of [true, false]) {
     const a = museum();
+    a.objects[1].onTurnStep![0].onlyInLocations!.push('entry');
     a.objects.push({ id: 'switch', name: 'Switch', aliases: [], startingLocation: 'entry', examination: 'A switch.' });
-    a.interactions.push({
-      ...interaction('press', 'switch', 'press switch', player ? { type: 'movePlayer', to: 'gallery' }
-        : { type: 'move', objectId: 'watch', to: 'entry' }, 'The lift arrives.'), cost: 0,
-    });
+    a.interactions.push(interaction('press', 'switch', 'press switch', player ? { type: 'movePlayer', to: 'gallery' }
+      : { type: 'move', objectId: 'watch', to: 'entry' }, 'The lift arrives.'));
     const start = await run(a, fixtureTurn('take torch', op('take', 'torch')));
     const trip = await step(a, start, fixtureTurn('press switch', op('press', 'switch')));
     assert.equal(trip.event?.enteredDanger, true);
     assert.equal(trip.state.encounter?.stage, 'listening');
-    assert.equal(trip.state.properties['torch.charge'], start.properties['torch.charge']);
+    assert.equal(trip.state.properties['torch.charge'], Number(start.properties['torch.charge']) - 1);
     assert.ok(briefing(a, trip.state).routes.every(r => !r.wayBack));
     assert.equal(resolveProposal(a, trip.state, op('move', player ? 'west' : 'east')).outcome, 'blocked');
   }
 });
 
-test('noise from a free refusal breaks cover without spending time', async () => {
+test('noise from a refusal breaks cover and spends one tick', async () => {
   const a = museum();
   a.player = { properties: { rattling: false } };
   a.encounter!.noisy = [{ carrying: 'coins' }, { 'player.rattling': true }];
   a.interactions[0].blockers = [{ if: { carrying: 'coins' }, text: 'The coins slip.',
     effect: { type: 'set', property: 'player.rattling', value: true } }];
-  a.interactions[0].cost = 0;
   const start = await run(a, fixtureTurn('take torch', op('take','torch')), fixtureTurn('take coins', op('take','coins')),
     'east', fixtureTurn('wait', op('wait')));
   assert.equal(start.encounter?.covered, true);
   const failed = await step(a, start, fixtureTurn('throw', op('throw','alarm')));
   assert.equal(failed.state.encounter?.covered, false);
   assert.equal(failed.state.encounter?.stage, 'alert');
-  assert.equal(failed.state.properties['torch.charge'], start.properties['torch.charge']);
+  assert.equal(failed.state.properties['torch.charge'], Number(start.properties['torch.charge']) - 1);
   once(failed.reply, guards.noise);
   once(failed.reply, guards.alert);
 });

@@ -98,7 +98,7 @@ function oilLamp() {
   story.objects.push({
     ...object('lamp', {}),
     properties: { on: false, clean: false, fuel: { initial: 0, max: 1, label: 'fuel' } },
-    onStep: [{ if: { 'lamp.on': true }, locations: ['shed'], effect: { type: 'decrement', property: 'fuel' } }],
+    onTurnStep: [{ if: { 'lamp.on': true }, onlyInLocations: ['shed'], effect: { type: 'decrement', property: 'fuel' } }],
     onChange: [{
       if: { 'lamp.fuel': { becomes: 0 } }, text: 'Out of oil.', effect: { type: 'set', property: 'on', value: false },
     }],
@@ -165,7 +165,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 17/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 18/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);

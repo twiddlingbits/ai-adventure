@@ -1,0 +1,7 @@
+{
+  "win": ["take sword", "climb the rocky path", "up", "jump", "stab the dragon in the eye"],
+  "miss": ["take sword", "climb", "up", "jump", "grab the gold"],
+  "drop": ["take sword", "climb", "up", "jump", "drop my sword"],
+  "too_slow": ["climb", "up", "wait", "look around"],
+  "armor": ["take sword", "attack the dragon"]
+}

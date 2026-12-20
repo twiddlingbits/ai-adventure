@@ -143,7 +143,7 @@ test('a glowing treasure allows a return for supplies and a second trip before s
   assert.ok(!hut.won);
   assert.match(scene(game, hut).objective, /sign.*register/i);
   const supplied = await run([fixtureTurn('refill lamp', op("refill", "reservoir")), fixtureTurn('take notebook', op("take", "notebook"))], game, hut);
-  assert.equal(supplied.properties['lamp.fuel'], 16);
+  assert.equal(supplied.properties['lamp.fuel'], 20);
   assert.ok(!supplied.won);
   const second = await run(
     ['east', 'east', fixtureTurn('wait', op("wait")), fixtureTurn('south', op("move", "south")), fixtureTurn('wrap cricket', op("wrap", "cricket")), fixtureTurn('take cricket', op("take", "cricket")), 'north', fixtureTurn('wait', op("wait")), 'west', 'west'],
@@ -263,7 +263,7 @@ test('only a performed sequence frees the stone and a first guess works without 
     const won = await run([performance, fixtureTurn('take sunstone', op("take", "stone")), performance, fixtureTurn('take sunstone', op("take", "stone")), ...walkHome, fixtureTurn('sign register', op("sign", "register"))], cave, s);
     assert.equal(won.won, true, text);
     assert.deepEqual(won.clues, []);
-    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 7/16 fuel)', 'Sunstone (glowing, lights the way)']);
+    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 7/20 fuel)', 'Sunstone (glowing, lights the way)']);
   }
   const alternate = structuredClone(cave);
   const ritual = alternate.interactions.find((i) => i.verb === 'perform')!;
@@ -522,7 +522,8 @@ test('looking into either end of the shaft shows the same bars and access as the
       assert.equal(turn.event?.outcome, 'observed', text);
       assert.ok(turn.reply.includes(status));
       assert.equal(turn.state.location, state.location);
-      assert.deepEqual(turn.state.properties, state.properties);
+      const fuel = Number(state.properties['lamp.fuel']) - Number(state.properties['lamp.on']);
+      assert.deepEqual(turn.state.properties, { ...state.properties, 'lamp.fuel': fuel });
       if (open) assert.match(turn.reply, new RegExp('climb ' + direction + '.*' + other, 'i'));
       else assert.doesNotMatch(turn.reply, /hut|vault|ladder/i);
     }
@@ -608,4 +609,19 @@ test('another interaction, a new observation cue or a discovery breaks the faile
     const learned = await run([fixtureTurn('examine ' + target, op('examine', target))], game, partial);
     assert.equal(learned.attempts, undefined, target);
   }
+});
+
+test('the lamp burns at the hut and after it is left behind, even on look', async () => {
+  let s = initialState(cave);
+  for (const step of [op('take', 'lamp'), op('light', 'lamp'), op('look'), op('move', 'east'),
+    op('drop', 'lamp', { method: 'drop', destination: 'here' }), op('move', 'west')])
+    s = resolveProposal(cave, s, step).state;
+  assert.equal(s.location, 'hut');
+  assert.deepEqual(s.positions.lamp, { kind: 'floor', location: 'ledge' });
+  assert.equal(s.properties['lamp.fuel'], 16);
+  s.properties['lamp.fuel'] = 1;
+  const t = await play(cave, s, 'look', operations(op('look')));
+  assert.equal(t.state.properties['lamp.fuel'], 0);
+  assert.equal(t.state.properties['lamp.on'], false);
+  assert.doesNotMatch(t.reply, /wick is dry/);
 });

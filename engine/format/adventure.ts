@@ -9,6 +9,7 @@ interface Named {
   aliases: string[];
 }
 export interface Route extends Named {
+  guidance?: string;
   blockers?: Blocker[];
   visibleIf?: Conditions;
   to: string;
@@ -78,12 +79,16 @@ export interface Location {
   id: string;
   name: string;
   parentLocation?: string;
+  parentObjects?: 'visibleOnly';
+  dropsTo?: string;
   description: string;
   dark?: string;
   guidance?: string;
   details?: LocationDetail[];
   exitDescription?: string;
   afterWin?: string;
+  onTurnStep?: { if?: Conditions; effect: Extract<Movement, { type: 'movePlayer' }>; text: string; guidance?: string; interrupt?: boolean }[];
+  onTurnStart?: { if?: Conditions; effect: RuleEffect; text: string; guidance?: string }[];
   onEnter?: { if?: Conditions; effect: RuleEffect; text: string; interrupt?: boolean }[];
   routes: Route[];
 }
@@ -96,7 +101,7 @@ interface DiscoveryText {
 interface PropertyOwner {
   properties?: Record<string, Property>;
   status?: Detail[];
-  onStep?: { if?: Conditions; onlyInLocations?: string[]; effect: Adjustment }[];
+  onTurnStep?: { if?: Conditions; onlyInLocations?: string[]; effect: Adjustment }[];
   onChange?: {
     if: Conditions;
     text?: string;
@@ -582,7 +587,7 @@ export function validateAdventure(a: Adventure): void {
     }
   }
   if (a.player !== undefined) {
-    fields(a.player, 'player', 'description properties status onStep onChange');
+    fields(a.player, 'player', 'description properties status onTurnStep onChange');
     if (a.player.description !== undefined) text(a.player.description, 'player.description');
     checkPropertyDeclarations(a.player, 'player');
   }
@@ -596,7 +601,7 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable properties onStep onChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery guidance',
+      'id name aliases startingLocation inside container portable properties onTurnStep onChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery guidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -855,7 +860,11 @@ export function validateAdventure(a: Adventure): void {
   check(main === 1, 'objectives', 'expected exactly one main objective without optional');
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
-    fields(location, path, 'id name parentLocation description dark details exitDescription afterWin onEnter routes guidance');
+    fields(location, path, 'id name parentLocation parentObjects dropsTo description dark details exitDescription afterWin onEnter onTurnStep onTurnStart routes guidance');
+    if (location.parentObjects !== undefined)
+      check(location.parentLocation && location.parentObjects === 'visibleOnly', path + '.parentObjects', 'expected visibleOnly on a sublocation');
+    if (location.dropsTo !== undefined)
+      check(location.parentLocation && location.dropsTo === location.parentLocation, path + '.dropsTo', 'expected the parent location ID');
     guidance(location, path);
     if (location.dark !== undefined) text(location.dark, path + '.dark');
     text(location.name, path + '.name');
@@ -863,22 +872,41 @@ export function validateAdventure(a: Adventure): void {
     for (const key of ['exitDescription', 'afterWin'] as const)
       if (location[key] !== undefined) text(location[key], path + '.' + key);
     if (location.details !== undefined) details(location.details, path + '.details', location.id);
-    if (location.onEnter !== undefined) {
-      const rules = list(location.onEnter, path + '.onEnter');
-      check(rules.length > 0, path + '.onEnter', 'expected at least one entry rule');
+    if (location.onTurnStep !== undefined) {
+      const rules = list(location.onTurnStep, path + '.onTurnStep');
+      check(rules.length, path + '.onTurnStep', 'expected at least one movement rule');
       rules.forEach((rule, i) => {
-        const here = `${path}.onEnter[${i}]`;
-        fields(rule, here, 'if effect text interrupt');
+        const here = path + '.onTurnStep[' + i + ']';
+        fields(rule, here, 'if effect text guidance interrupt');
+        guidance(rule, here);
+        if (rule.if !== undefined)
+          check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
+        check(rule.effect?.type === 'movePlayer', here + '.effect', 'expected movePlayer');
+        checkMovement(rule.effect, here + '.effect');
+        check(rule.effect.to !== location.id, here + '.effect.to', 'expected a different destination');
+        validateWarning({ text: rule.text, interrupt: rule.interrupt }, here);
+      });
+    }
+    for (const field of ['onEnter', 'onTurnStart'] as const) {
+      if (location[field] === undefined) continue;
+      const rules = list(location[field], path + '.' + field);
+      check(rules.length > 0, path + '.' + field, 'expected at least one rule');
+      rules.forEach((rule, i) => {
+        const here = path + '.' + field + '[' + i + ']';
+        fields(rule, here, field === 'onEnter' ? 'if effect text interrupt' : 'if effect text guidance');
+        if (field === 'onTurnStart') guidance(rule, here);
         if (rule.if !== undefined)
           check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
         checkRuleEffect(rule.effect, here + '.effect');
-        validateWarning({ text: rule.text, interrupt: rule.interrupt }, here);
+        if (field === 'onEnter') validateWarning({text: rule.text, interrupt: location.onEnter![i].interrupt}, here);
+        else text(rule.text, here + '.text');
       });
     }
     for (const exit of index(location.routes, path + '.routes', 'id').values()) {
       const here = path + '.routes.' + exit.id;
       check(!('if' in exit), here + '.if', 'use visibleIf for route visibility or blockers for a blocked route');
-      fields(exit, here, 'id to label aliases visibleIf blockers');
+      fields(exit, here, 'id to label aliases visibleIf blockers guidance');
+      guidance(exit, here);
       if (exit.blockers !== undefined) blockers(exit.blockers, here + '.blockers');
       if (exit.visibleIf !== undefined) conditions(exit.visibleIf, here + '.visibleIf');
       check(locations.has(exit.to), here + '.to', 'unknown destination' + reference(exit.to));
@@ -895,12 +923,12 @@ export function validateAdventure(a: Adventure): void {
         'duplicate inherited route ID from ' + parent.id);
   }
   function checkAutomaticProperties(owner: PropertyOwner, ownerId: string, path: string) {
-    if (owner.onStep !== undefined) {
+    if (owner.onTurnStep !== undefined) {
       const writers = new Set<string>();
-      const rules = list(owner.onStep, path + '.onStep');
-      check(rules.length, path + '.onStep', 'expected at least one step rule');
+      const rules = list(owner.onTurnStep, path + '.onTurnStep');
+      check(rules.length, path + '.onTurnStep', 'expected at least one step rule');
       rules.forEach((rule, i) => {
-        const here = path + '.onStep[' + i + ']';
+        const here = path + '.onTurnStep[' + i + ']';
         fields(rule, here, 'if onlyInLocations effect');
         if (rule.if !== undefined)
           check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');

@@ -179,9 +179,8 @@ test("no-op assignments have identical timing alone and in a group", () => {
     const a = structuredClone(starter);
     const gate = a.objects[1];
     gate.properties.time = 3;
-    gate.onStep = [{ effect: { type: "decrement", property: "time" } }];
+    gate.onTurnStep = [{ effect: { type: "decrement", property: "time" } }];
     const verb = a.interactions[0];
-    verb.cost = 1;
     verb.parameters = { open: { type: "boolean", required: true } };
     verb.effect = { type: "set", property: "open", valueFrom: "parameters.open" };
     if (grouped) {
@@ -190,7 +189,7 @@ test("no-op assignments have identical timing alone and in a group", () => {
     }
     const s = initialState(a);
     const noChange = resolveProposal(a, s, action("open", "gate", { parameters: { open: false } }));
-    assert.equal(noChange.state.properties["gate.time"], 3);
+    assert.equal(noChange.state.properties["gate.time"], 2);
     const changed = resolveProposal(a, s, action("open", "gate", { parameters: { open: true } }));
     assert.equal(changed.state.properties["gate.time"], 2);
   }

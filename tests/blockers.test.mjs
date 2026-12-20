@@ -52,7 +52,7 @@ test("ask for a direction only when a distraction is within reach", () => {
   const text = "No place to whistle here.";
   whistle.blockers = [{ if: [{ notReachable: whistle.targetId }], text }];
   const s = initialState(a);
-  assert.equal(briefing(a, s).freeRefusals.whistle, text);
+  assert.equal(briefing(a, s).freeRefusals, undefined);
   const remote = attempt(a, s, "whistle");
   assert.equal(remote.outcome, "blocked");
   assert.equal(remote.reason, text);
