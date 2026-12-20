@@ -28,5 +28,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [022 · Containers and atomic effects](022-containers-and-effects.md) | Accepted. Format 9 fixed containers and one ruling for multiple changes. |
 | [023 · Conditional action results](023-conditional-results.md) | Accepted. Format 10 selects one public observation after a successful change. |
 | [024 · Integer properties and comparisons](024-integer-properties.md) | Accepted. Format 11 replaces standalone counters with integer object properties. |
+| [025 · Automatic property changes](025-automatic-properties.md) | Accepted. Format 13 replaces supply and refill. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.
