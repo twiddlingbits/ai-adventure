@@ -20,7 +20,9 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
-**Format 19.** Follow the [execution lifecycle](execution-lifecycle.md) and [Decision 031](../decisions/031-execution-lifecycle.md). End-of-step conditions read the same post-action facts in the origin. Apply travel once, enter, react, settle endings and refresh the briefing. Preserve one recovery boundary per command. Earlier format notes below describe history where this supersedes them.
+**Format 20.** [Decision 032](../decisions/032-global-timing.md) advances properties across locations. Settle one turn end after an order with steps and before the next turn start. Keep remote effects private.
+
+**Format 19 (historical).** Follow the [execution lifecycle](execution-lifecycle.md) and [Decision 031](../decisions/031-execution-lifecycle.md). End-of-step conditions read the same post-action facts in the origin. Apply travel once, enter, react, settle endings and refresh the briefing. Preserve one recovery boundary per command. Earlier format notes below describe history where this supersedes them.
 
 **Format 18 (historical).** [Decision 030](../decisions/030-step-timing.md) advances each eligible `onTurnStep` rule once per resolved action, including observations and blocked attempts. Controls, model lookups and retries never spend a step. A location can move a player who spends a step there. Skip arrivals and never chain moves. Prepare the next turn once and keep its automatic effects in the same recovery boundary. Return ordered facts and relevant narration guidance, including after defeat, without giving the model more actions. Keep visibility, physical reach and drop destination independent for sublocations. Refresh the scene between actions.
 

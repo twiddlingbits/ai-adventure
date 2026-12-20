@@ -1,5 +1,7 @@
 # 031 · Give each event one view of the world
 
+[Decision 032](032-global-timing.md) revises location scope and turn end in format 20.
+
 Format 19 supersedes the timing and event names in [025](025-automatic-properties.md), [029](029-movement-and-consequences.md) and [030](030-step-timing.md). Keep one resolved action per step and one recovery boundary per command.
 
 The ledge needed both `at` and `onlyInLocations` because an ordinary condition read the start of the step and a location filter read its destination. The same field on a location read yet another state. Authors could not infer when a rule fired.
