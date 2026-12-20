@@ -1,6 +1,6 @@
 # 010 · Separate placement, visibility and reach
 
-Accepted for Classic play. Extends [the adventure boundary](005-adventure-boundary.md) and [callable turns](007-callable-tools.md).
+Accepted for Classic play. [016](016-named-properties.md) replaces the switch with a named property. Extends [the adventure boundary](005-adventure-boundary.md) and [callable turns](007-callable-tools.md).
 
 ## Why
 

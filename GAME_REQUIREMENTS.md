@@ -92,7 +92,7 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) introduces format 4. Review its evidence and the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) added change review. [3E.4](#3e4-name-object-properties) moves Classic to format 5. Review its evidence and the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
 **Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
@@ -110,6 +110,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3E.1. Classic readiness](#3e1-classic-readiness) | Test a new Classic puzzle with two solutions and a visible obstacle. Recover from mistakes in the draft or an interrupted turn. |
 | [3E.2. Classic simplification and authoring readiness](#3e2-classic-simplification-and-authoring-readiness) | Write, inspect and test two solutions to a beekeeping puzzle. Complete long orders with the right evidence available to the Game Master. |
 | [3E.3. Revise a puzzle without breaking its story](#3e3-revise-a-puzzle-without-breaking-its-story) | Use one authoring format, trace the effects of a rule change and replay the edited puzzle. |
+| [3E.4. Name object properties](#3e4-name-object-properties) | Unlock a chest, open it and close it again without relocking it. Distinguish hidden routes from blocked ones. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -241,6 +242,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E.1 · Classic readiness](docs/build-plans/03e1-classic-readiness/PLAN.md) | Give authors useful errors, keep interruptions recoverable and prove a small puzzle with two solutions. |
 | [3E.2 · Classic simplification](docs/build-plans/03e2-classic-simplification/PLAN.md) | Use one action vocabulary for author checks and play. Test two hives, long orders and a late rule change. |
 | [3E.3 · Authoring cleanup](docs/build-plans/03e3-authoring/PLAN.md) | Keep the story consistent across a late puzzle revision. |
+| [3E.4 · Named properties](docs/build-plans/03e4-named-properties/PLAN.md) | Use readable conditions and change one declared property without disturbing another. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 
@@ -349,6 +351,18 @@ The sunstone glows enough to guide the return journey. Show this in inventory. W
 **Who should do the work?** Test each boundary. The engine knows whether a strip of black crepe is on the hive. The live Game Master can put visible facts into the story. An authoring assistant can prepare a conditional detail when placement matters on a direct visit or when narration fails. Let a location detail identify a fixed local object with `about` so examination in the light can use that same fact alongside any matching status. A visit, removal, undo or return must never imply the cloth is still there if it is gone. Keep clues, unobserved contents and private conditions out of public facts. Require a demonstrated advantage across different puzzles before adding rules for named conditions, stages or object descriptions.
 
 **Evidence.** Revise the bee ritual, the number of tram rings and an unfamiliar puzzle. Check misleading clues, wrong turns, recovery and a second solution. Compare the editing work and what each assistant needed to see. Separate rehearsal, live language results and human evidence. Preserve the remaining human checks from 3E.2.
+
+#### 3E.4. Name object properties
+
+[Build plan](docs/build-plans/03e4-named-properties/PLAN.md) · [Decision 016](docs/decisions/016-named-properties.md)
+
+**Play.** A locked chest can be closed and still sound. Unlocking changes only the lock. Open the lid, find the contents and close it again. A second opening still works. The obstacle, inventory and directions must agree with every change, including after undo and restore.
+
+**Author.** Declare independent true or false values in an object's `properties`. Use `{"is":"chest.locked","not":true}` to require an unlocked chest. A checked action can `set` one named target property. Rules describe the consequences of locking or damage. A generic name alone does not impose them. Classic accepts only declared facts and authored changes. Keep the Game Master's public briefing and action parameters free of private conditions and state writes.
+
+**Read a route.** A secret passage uses `visibleIf`. A visible but bolted gate uses `requires` with an obstacle. An arrival victory can still use `"finish":{"if":[{"carrying":"kite"}],"ending":"The kite is home."}`. Carrying means anywhere in inventory. Keep `if` on non-route conditions and within individual requirements.
+
+**Prove.** Migrate the games and starter together. Verify independent changes, concealment, first-use warnings, single-use supplies, light loss, puzzle answers and recorded play. Recognize malformed references before starting. Reject obsolete formats and incompatible saves. Keep the remaining cave and Bees human checks before Adaptive.
 
 ### Step 4. Short rescue
 
