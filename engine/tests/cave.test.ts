@@ -107,10 +107,10 @@ test('both routes return the stone to daylight with a single independent discove
 test('discovery text must have an unambiguous purpose', () => {
   for (const fields of [
     {},
-    { observation: '  ' },
+    { text: '  ' },
     { literal: 'X', observation: 'Y' },
     { clue: 'X' },
-    { observation: 'X', guidance: '' },
+    { text: 'X', guidance: '' },
   ]) {
     const story = structuredClone(cave);
     Object.assign(
@@ -444,11 +444,11 @@ test('the authoring starter validates, opens the gate and allows a second trip f
 test('the loader identifies invalid light dependencies, route conditions, sequences, and effects', () => {
   const invalid: [(a: Adventure) => unknown, RegExp][] = [
     [
-      (a) => (a.objects[0].light = [{ inside: 'lamp', container: 'lever' }]),
-      /lamp.light.*missing matching storage operation for lamp in lever/,
+      (a) => (a.objects[0].givesLightIf = [{ item: 'lamp', inside: 'lever' }]),
+      /lamp.givesLightIf.*missing matching storage operation for lamp in lever/,
     ],
-    [(a) => (a.objects[0].light = [{ near: 'lamp' }]), /lamp.light.*visibility/],
-    [(a) => (a.objects[0].light = [{ switched: 'stone' }]), /lamp.light.*switch/],
+    [(a) => (a.objects[0].givesLightIf = [{ near: 'lamp' }]), /lamp.givesLightIf.*visibility/],
+    [(a) => (a.objects[0].givesLightIf = [{ switched: 'stone' }]), /lamp.givesLightIf.*switch/],
     [(a) => (a.locations[0].routes[0].if = [{ held: 'lever' }]), /routes.east.if.*portable/],
     [(a) => Object.assign(a.interactions[4].effect, { sequence: { beats: ['short', 'rest'] } }), /sequence.beats/],
     [(a) => Object.assign(a.interactions[4], { target: 'chalk' }), /perform.target/],

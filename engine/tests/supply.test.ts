@@ -14,14 +14,14 @@ import { action as op, playTurn, turn as fixtureTurn, type TestTurn } from './op
 import type { Interaction } from '../format/adventure.ts';
 
 function action(id: string, target: string, label: string, effect: Interaction['effect'], cost?: 0 | 1): Interaction {
-  return { id, target, label, meaning: label, aliases: [label], requires: [], effect, cost };
+  return { id, target, choiceText: label, actionDescription: label, aliases: [label], requires: [], effect, cost };
 }
 
 const low = 'Three pulses left on the meter.';
 const flat = 'The scanner needs recharging.';
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 3,
+  formatVersion: 4,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
@@ -49,10 +49,10 @@ const depot: Adventure = {
       startingLocation: 'dock',
       portable: true,
       switch: false,
-      light: [{ switched: 'scanner' }],
+      givesLightIf: [{ switched: 'scanner' }],
       examination: 'A rubber power key.',
       touch: 'You find the key.',
-      inventory: [{ if: [{ switched: 'scanner' }], text: 'on' }, { text: 'off' }],
+      inventoryDescription: [{ if: [{ switched: 'scanner' }], text: 'on' }, { text: 'off' }],
       supply: {
         start: 8,
         capacity: 8,
@@ -75,7 +75,7 @@ const depot: Adventure = {
       switch: false,
       examination: 'A disposable cell.',
       touch: 'A spare pack.',
-      inventory: [{ if: [{ switched: 'pack' }], text: 'spent' }, { text: '3 pulses' }],
+      inventoryDescription: [{ if: [{ switched: 'pack' }], text: 'spent' }, { text: '3 pulses' }],
     },
     {
       id: 'radio',
@@ -99,10 +99,10 @@ const depot: Adventure = {
         once: true,
         success: 'You plug in the cell.',
       }),
-      requires: [{ if: { held: 'pack' }, otherwise: 'Take the pack first.' }],
+      requires: [{ if: [{ held: 'pack' }], otherwise: 'Take the pack first.' }],
     },
-    action('readcode', 'radio', 'decode', { type: 'discover', literal: 'Parcel number 9.' }),
-    action('contact', 'radio', 'call', { type: 'discover', observation: 'The parcel is red.' }, 1),
+    action('readcode', 'radio', 'decode', { type: 'discover', verbatim: true, text: 'Parcel number 9.' }),
+    action('contact', 'radio', 'call', { type: 'discover', text: 'The parcel is red.' }, 1),
     action(
       'signal',
       'radio',

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -8,18 +8,149 @@
   "gameMasterName": "Kit",
   "voice": "Warm, brisk and observant. Enjoy the absurd side of customs paperwork, but let a good joke stand alone. Keep ordinary actions simple.",
   "startingLocation": "shed",
-  "objectives": {"start": "Bring the missing jewel to the quay", "when": [], "won": "Jewel recovered"},
+  "objectives": {
+    "start": "Bring the missing jewel to the quay",
+    "when": [],
+    "won": "Jewel recovered"
+  },
   "locations": [
-    {"id": "shed", "name": "Customs shed", "description": "A squat chest sits in the customs shed. The quay is west.", "details": [], "routes": [{"id": "west", "to": "quay", "label": "West to the quay", "aliases": ["west", "w", "quay"]}]},
-    {"id": "quay", "name": "Quay", "description": "Ropes creak against the quay. The shed is east.", "details": [], "routes": [{"id": "east", "to": "shed", "label": "East to the shed", "aliases": ["east", "e", "shed"]}], "finish": {"if": [{"held": "ruby"}], "ending": "You return to the quay with the missing jewel. Sunlight catches its red facets."}}
+    {
+      "id": "shed",
+      "name": "Customs shed",
+      "description": "A squat chest sits in the customs shed. The quay is west.",
+      "routes": [
+        {
+          "id": "west",
+          "to": "quay",
+          "label": "West to the quay",
+          "aliases": [
+            "west",
+            "w",
+            "quay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quay",
+      "name": "Quay",
+      "description": "Ropes creak against the quay. The shed is east.",
+      "routes": [
+        {
+          "id": "east",
+          "to": "shed",
+          "label": "East to the shed",
+          "aliases": [
+            "east",
+            "e",
+            "shed"
+          ]
+        }
+      ],
+      "finish": {
+        "if": [
+          {
+            "held": "ruby"
+          }
+        ],
+        "ending": "You return to the quay with the missing jewel. Sunlight catches its red facets."
+      }
+    }
   ],
   "objects": [
-    {"id": "chest", "name": "Chest", "aliases": ["lid"], "startingLocation": "shed", "switch": false, "container": {"reveal": "open", "access": "open"}, "examination": "The chest has a hinged lid.", "status": [{"if": [{"switched": "chest"}], "text": "The lid is open."}, {"text": "The lid is closed."}]},
-    {"id": "ruby", "name": "Ruby", "aliases": ["jewel", "gem"], "inside": "chest", "portable": true, "examination": "The red jewel is cut with many small facets."}
+    {
+      "id": "chest",
+      "name": "Chest",
+      "aliases": [
+        "lid"
+      ],
+      "startingLocation": "shed",
+      "switch": false,
+      "container": {
+        "reveal": "open",
+        "access": "open"
+      },
+      "examination": "The chest has a hinged lid.",
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "chest"
+            }
+          ],
+          "text": "The lid is open."
+        },
+        {
+          "text": "The lid is closed."
+        }
+      ]
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "aliases": [
+        "jewel",
+        "gem"
+      ],
+      "inside": "chest",
+      "portable": true,
+      "examination": "The red jewel is cut with many small facets."
+    }
   ],
   "counters": [],
   "interactions": [
-    {"id": "open", "label": "open the chest", "target": "chest", "aliases": ["open", "open chest", "lift lid"], "meaning": "Open the chest by raising its lid.", "requires": [{"if": {"switched": "chest", "not": true}, "otherwise": "The lid is already open."}], "effect": {"type": "switch", "value": true, "success": "The lid swings open."}},
-    {"id": "close", "label": "close the chest", "target": "chest", "aliases": ["close", "close chest", "shut lid"], "meaning": "Close the lid of the chest.", "requires": [{"if": {"switched": "chest"}, "otherwise": "The lid is already closed."}], "effect": {"type": "switch", "value": false, "success": "The lid closes."}}
+    {
+      "id": "open",
+      "choiceText": "open the chest",
+      "target": "chest",
+      "aliases": [
+        "open",
+        "open chest",
+        "lift lid"
+      ],
+      "actionDescription": "Open the chest by raising its lid.",
+      "requires": [
+        {
+          "if": [
+            {
+              "switched": "chest",
+              "not": true
+            }
+          ],
+          "otherwise": "The lid is already open."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "The lid swings open."
+      }
+    },
+    {
+      "id": "close",
+      "choiceText": "close the chest",
+      "target": "chest",
+      "aliases": [
+        "close",
+        "close chest",
+        "shut lid"
+      ],
+      "actionDescription": "Close the lid of the chest.",
+      "requires": [
+        {
+          "if": [
+            {
+              "switched": "chest"
+            }
+          ],
+          "otherwise": "The lid is already closed."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": false,
+        "success": "The lid closes."
+      }
+    }
   ]
 }

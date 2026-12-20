@@ -22,14 +22,14 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     if: [{ lost: 'token' }], text: 'Walk home along the footpath from the platform',
   });
   if (variant === 'alternate') a.interactions.push({
-    id: 'walk', target: 'ravine', aliases: ['walk home'], meaning: 'Walk home.', label: 'walk home',
+    id: 'walk', target: 'ravine', aliases: ['walk home'], actionDescription: 'Walk home.', choiceText: 'walk home',
     requires: [], effect: { type: 'finish', ending: 'You take the footpath home.' },
   });
   a.interactions.push({
     id: 'toss', target: 'ravine',
     aliases: ['throw token into ravine', 'throw the token into the ravine', 'throw the token over the railing into the ravine'],
-    label: 'throw into the ravine',
-    meaning: 'Throw a held object into the ravine.', requires: [],
+    choiceText: 'throw into the ravine',
+    actionDescription: 'Throw a held object into the ravine.', requires: [],
     effect: {
       type: 'store', item: 'token', missing: 'You need the token.', rejected: 'Keep that.',
       success: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',

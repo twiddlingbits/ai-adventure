@@ -1,5 +1,5 @@
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -59,9 +59,11 @@
           ],
           "requires": [
             {
-              "if": {
-                "stored": "pay"
-              },
+              "if": [
+                {
+                  "stored": "pay"
+                }
+              ],
               "otherwise": "The chain bars the gangway."
             }
           ]
@@ -72,7 +74,6 @@
       "id": "deck",
       "name": "Ferry deck",
       "description": "The ferry rocks gently. A departure bell hangs beside a folded chart. The gangway leads west to the landing.",
-      "details": [],
       "routes": [
         {
           "id": "west",
@@ -148,7 +149,12 @@
         "map"
       ],
       "examination": "The chart is folded to the size of a handkerchief.",
-      "discovery": { "text": "A pencilled arrow marks service steps from the deck down to the landing.", "verbatim": true }
+      "discovery": [
+        {
+          "text": "A pencilled arrow marks service steps from the deck down to the landing.",
+          "verbatim": true
+        }
+      ]
     },
     {
       "id": "bell",
@@ -164,8 +170,8 @@
   "interactions": [
     {
       "id": "pay",
+      "choiceText": "offer a snack",
       "target": "ferryman",
-      "label": "offer a snack",
       "aliases": [
         "offer",
         "give",
@@ -176,13 +182,15 @@
         "give a snack",
         "pay ferryman"
       ],
-      "meaning": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
+      "actionDescription": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
       "requires": [
         {
-          "if": {
-            "stored": "pay",
-            "not": true
-          },
+          "if": [
+            {
+              "stored": "pay",
+              "not": true
+            }
+          ],
           "otherwise": "The ferryman has already accepted a snack."
         }
       ],
@@ -199,16 +207,15 @@
     },
     {
       "id": "depart",
+      "choiceText": "ring the departure bell",
       "target": "bell",
-      "label": "ring the departure bell",
       "aliases": [
         "ring",
         "ring bell",
         "ring the bell",
         "ring departure bell"
       ],
-      "meaning": "Ring the departure bell to begin the ferry trip.",
-      "requires": [],
+      "actionDescription": "Ring the departure bell to begin the ferry trip.",
       "effect": {
         "type": "finish",
         "ending": "The bell rings. The ferryman casts off, and the night ferry noses into the mist. His first official act is to check for crumbs."

@@ -10,16 +10,39 @@ import smoke from "../adventures/test/telling-the-bees/smoke.case.json" with { t
 
 const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/";
 
-// Keep the original draft (including its earlier gate) and each deliberate mistake.
+// Adapt just the historical bee fixtures. Keep deliberate mistakes, including
+// the old requirement with an extra level of nesting, at their original sites.
+function updateConditions(entry) {
+  if (!entry || typeof entry !== "object") return;
+  if ("inside" in entry && "container" in entry) {
+    entry.item = entry.inside;
+    entry.inside = entry.container;
+    delete entry.container;
+  }
+  if ("otherwise" in entry || "otherwize" in entry) entry.if = [entry.if];
+  Object.values(entry).forEach(updateConditions);
+}
+
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
+  story.formatVersion = 4;
+  updateConditions(story);
   for (const object of story.objects) {
-    if (object.clue) object.discovery = { text: object.clue, verbatim: true };
-    if (object.fact) object.discovery = { text: object.fact };
+    if (object.inventory) object.inventoryDescription = object.inventory;
+    delete object.inventory;
+    if (object.clue) object.discovery = [{ text: object.clue, verbatim: true }];
+    if (object.fact) object.discovery = [{ text: object.fact }];
     delete object.clue;
     delete object.fact;
   }
-  for (const action of story.interactions) delete action.effect.implicit;
+  story.interactions = story.interactions.map(({label, meaning, remote, effect, ...rest}) => {
+    delete effect.implicit;
+    if (effect.type === "advance") {
+      const {event, repeat, after, ...fields} = effect;
+      effect = { ...fields, countPhrase: event, ...(repeat === "continue" && {onRepeat: after}) };
+    }
+    return { ...rest, choiceText: label, actionDescription: meaning, ...(remote && {outOfReach: remote}), effect };
+  });
   return story;
 }
 
@@ -56,7 +79,7 @@ test("pickup rules reject a failure event that only interaction prerequisites ca
   swarm.take[0].event = "The swarm buzzes.";
   assert.throws(() => initialState(story), /objects\.swarm\.take\[0\]\.event: unknown field/);
   delete swarm.take[0].event;
-  story.interactions.find(action => action.id === "tell").requires[0].event = "The hive falls quiet.";
+  story.interactions.find(action => action.id === "tell").requires[0].failureEvent = "The hive falls quiet.";
   initialState(story);
 });
 
@@ -69,27 +92,27 @@ test("removing a mistyped object names the offending ID before checking storage"
 test("an inside condition distinguishes a fixed item, a misspelled item and a missing container", () => {
   const story = translated("m08-not-portable.fixed");
   const when = story.hints.find(hint => hint.id === "telling").if;
-  when[0] = { inside: "stove", container: "hive" };
-  assert.throws(() => initialState(story), /objects\.stove\.portable: hints\.telling\.if\[0\]\.inside/);
-  when[0] = { inside: "swram", container: "hive" };
-  assert.throws(() => initialState(story), /\.inside: unknown object ID "swram"/);
-  when[0] = { inside: "swarm", container: "hv" };
-  assert.throws(() => initialState(story), /\.container: unknown object ID "hv"/);
-  when[0] = { inside: "swarm", container: "private\ntext" };
-  assert.throws(() => initialState(story), /\.container: unknown object ID\. Use an ID from objects\.$/);
+  when[0] = { item: "stove", inside: "hive" };
+  assert.throws(() => initialState(story), /objects\.stove\.portable: hints\.telling\.if\[0\]\.item/);
+  when[0] = { item: "swram", inside: "hive" };
+  assert.throws(() => initialState(story), /\.item: unknown object ID "swram"/);
+  when[0] = { item: "swarm", inside: "hv" };
+  assert.throws(() => initialState(story), /\.inside: unknown object ID "hv"/);
+  when[0] = { item: "swarm", inside: "private\ntext" };
+  assert.throws(() => initialState(story), /\.inside: unknown object ID\. Use an ID from objects\.$/);
 });
 
 for (const [name, diagnostic] of [
   ["m02-route-typo", /locations\.yard\.routes\.gap\.to: unknown destination "orchrad"/],
-  ["m03-condition-typo", /objects\.swarm\.take\[1\]\.if\.held: unknown object ID "baskt"/],
+  ["m03-condition-typo", /objects\.swarm\.take\[1\]\.if\[0\]\.held: unknown object ID "baskt"/],
   ["m04-if-shape-detail", /locations\.yard\.details\[4\]\.if: expected a list/],
-  ["m05-if-shape-requires", /interactions\.tell\.requires\[1\]\.if: expected an object/],
+  ["m05-if-shape-requires", /interactions\.tell\.requires\[1\]\.if\[0\]: expected an object/],
   ["m06-field-typo", /interactions\.knock\.requires\[1\]\.otherwize: unknown field/],
   ["m07-optional-field-typo", /objects\.key\.initalDescription: unknown field/],
   ["m08-not-portable", /objects\.swarm\.portable: .*true/],
   ["m09-known-without-fact", /objects\.hive\.discovery: .*\.known.*"hive"/],
   ["m11-builtin-name", /interactions\.take: reserved action ID/],
-  ["m12-counter-typo", /interactions\.tell\.requires\[1\]\.if\.complete: unknown counter "knock"/],
+  ["m12-counter-typo", /interactions\.tell\.requires\[1\]\.if\[0\]\.complete: unknown counter "knock"/],
   ["m14-duplicate-id", /objects\[5\]\.id: duplicate ID hive/],
   ["m15-text-too-long", /interactions\.tell\.effect\.ending: expected at most 500 characters/],
 ]) {

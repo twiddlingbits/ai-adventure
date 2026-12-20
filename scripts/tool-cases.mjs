@@ -56,7 +56,7 @@ function lowOil(interrupt) {
 }
 
 const locked = structuredClone(starter);
-locked.interactions[0].requires.unshift({ if: { held: "kite" }, otherwise: "The bolt is stuck fast." });
+(locked.interactions[0].requires ??= []).unshift({ if: [{ held: "kite" }], otherwise: "The bolt is stuck fast." });
 
 const page = [...lit, ["examine notebook", action("examine", "notebook")]];
 const alert = [...roost, east];

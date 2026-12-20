@@ -125,8 +125,8 @@ test('a recipe reads the actual bowl contents, including a newly accepted ingred
 test('route requirements reject event costs, non-storage and redirected storage', () => {
   for (const stored of ['absent','depart']) {
     const a = structuredClone(ferry);
-    a.locations[0].routes[0].requires![0].if = { stored };
-    assert.throws(()=>initialState(a), /routes.east.requires\[0\].if.stored/);
+    a.locations[0].routes[0].requires![0].if = [{ stored }];
+    assert.throws(()=>initialState(a), /routes.east.requires\[0\].if\[0\].stored/);
   }
   const a = structuredClone(ferry);
   Object.assign(a.locations[0].routes[0].requires![0],{event:'A bell rings.'});

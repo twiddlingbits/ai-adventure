@@ -1,5 +1,5 @@
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -240,7 +240,6 @@
           "text": "The expedition is still open. Signing the register ends it. There is time to resupply or head back out."
         }
       ],
-      "approach": "A path runs east into the mountain.",
       "routes": [
         {
           "id": "east",
@@ -270,7 +269,8 @@
           ]
         }
       ],
-      "departed": "The signed register records the expedition's end."
+      "exitDescription": "A path runs east into the mountain.",
+      "afterWin": "The signed register records the expedition's end."
     },
     {
       "id": "ledge",
@@ -286,7 +286,6 @@
           "text": "Long claw marks score the ceiling above the passage."
         }
       ],
-      "approach": "A low passage continues east. The hut lies west.",
       "routes": [
         {
           "id": "west",
@@ -309,7 +308,8 @@
             "passage"
           ]
         }
-      ]
+      ],
+      "exitDescription": "A low passage continues east. The hut lies west."
     },
     {
       "id": "roost",
@@ -327,7 +327,6 @@
           "text": "A painted cricket points south. Getting to the pool and back will burn at least two measures of lamp oil with the lamp lit."
         }
       ],
-      "approach": "The ledge lies west and the vault east. A tunnel slopes south to a pool.",
       "routes": [
         {
           "id": "west",
@@ -360,7 +359,8 @@
             "fossil pool"
           ]
         }
-      ]
+      ],
+      "exitDescription": "The ledge lies west and the vault east. A tunnel slopes south to a pool."
     },
     {
       "id": "pool",
@@ -372,7 +372,6 @@
           "text": "Every few heartbeats a drip booms across the pool."
         }
       ],
-      "approach": "The only way back is north to the roost.",
       "routes": [
         {
           "id": "north",
@@ -385,7 +384,8 @@
             "back"
           ]
         }
-      ]
+      ],
+      "exitDescription": "The only way back is north to the roost."
     },
     {
       "id": "vault",
@@ -393,8 +393,6 @@
       "description": "A stone slab hums under your feet. Its rim is cut with the words ANSWER THE HOLLOW.",
       "dark": "It's dark. A low hum travels through the floor.",
       "guidance": "Give the slab a deep, physical resonance. Keep the space otherwise still.",
-      "details": [],
-      "approach": "The passage returns west to the roost.",
       "routes": [
         {
           "id": "west",
@@ -426,7 +424,8 @@
             }
           ]
         }
-      ]
+      ],
+      "exitDescription": "The passage returns west to the roost."
     }
   ],
   "objects": [
@@ -468,11 +467,6 @@
         ],
         "empty": "The wick is dry. Refill the lamp before lighting it."
       },
-      "light": [
-        {
-          "switched": "lamp"
-        }
-      ],
       "status": [
         {
           "if": [
@@ -492,7 +486,12 @@
           "text": "The brass lamp is unlit."
         }
       ],
-      "inventory": [
+      "givesLightIf": [
+        {
+          "switched": "lamp"
+        }
+      ],
+      "inventoryDescription": [
         {
           "if": [
             {
@@ -559,7 +558,7 @@
           "text": "It holds one refill of up to six units."
         }
       ],
-      "inventory": [
+      "inventoryDescription": [
         {
           "if": [
             {
@@ -658,18 +657,20 @@
       ],
       "take": [
         {
-          "if": {
-            "switched": "slab"
-          },
+          "if": [
+            {
+              "switched": "slab"
+            }
+          ],
           "otherwise": "Iron claws hold the sunstone fast."
         }
       ],
-      "light": [
+      "givesLightIf": [
         {
           "switched": "slab"
         }
       ],
-      "inventory": [
+      "inventoryDescription": [
         {
           "if": [
             {
@@ -830,7 +831,7 @@
           "text": "A fold of cloth muffles the bell."
         }
       ],
-      "inventory": [
+      "inventoryDescription": [
         {
           "if": [
             {
@@ -866,9 +867,8 @@
   "interactions": [
     {
       "id": "light",
-      "label": "light the lamp",
+      "choiceText": "light the lamp",
       "target": "lamp",
-      "meaning": "Ignite the lamp, by touch if necessary.",
       "aliases": [
         "light",
         "relight",
@@ -878,12 +878,15 @@
         "strike a light",
         "turn the lamp on"
       ],
+      "actionDescription": "Ignite the lamp, by touch if necessary.",
       "requires": [
         {
-          "if": {
-            "switched": "lamp",
-            "not": true
-          },
+          "if": [
+            {
+              "switched": "lamp",
+              "not": true
+            }
+          ],
           "otherwise": "The lamp is already lit."
         }
       ],
@@ -895,9 +898,8 @@
     },
     {
       "id": "extinguish",
-      "label": "put out the lamp",
+      "choiceText": "put out the lamp",
       "target": "lamp",
-      "meaning": "Extinguish the lamp.",
       "aliases": [
         "extinguish",
         "snuff",
@@ -907,11 +909,14 @@
         "switch off",
         "turn the lamp off"
       ],
+      "actionDescription": "Extinguish the lamp.",
       "requires": [
         {
-          "if": {
-            "switched": "lamp"
-          },
+          "if": [
+            {
+              "switched": "lamp"
+            }
+          ],
           "otherwise": "The lamp is already out."
         }
       ],
@@ -923,9 +928,8 @@
     },
     {
       "id": "backlight",
-      "label": "hold the page to the light",
+      "choiceText": "hold the page to the light",
       "target": "notebook",
-      "meaning": "Hold the page to the light to see the pinpricks. This action includes handling the page in place. Ordinary reading uses examine.",
       "aliases": [
         "hold",
         "raise",
@@ -935,31 +939,34 @@
         "read notebook by lamplight",
         "read the notebook by lamplight"
       ],
+      "actionDescription": "Hold the page to the light to see the pinpricks. This action includes handling the page in place. Ordinary reading uses examine.",
       "requires": [
         {
-          "if": {
-            "near": "lamp"
-          },
+          "if": [
+            {
+              "near": "lamp"
+            }
+          ],
           "otherwise": "There is no lamp here."
         },
         {
-          "if": {
-            "switched": "lamp"
-          },
+          "if": [
+            {
+              "switched": "lamp"
+            }
+          ],
           "otherwise": "The lamp is out."
         }
       ],
       "effect": {
         "type": "discover",
-        "observation": "Backlit notebook pinpricks form two short marks and one long mark, in that order."
+        "text": "Backlit notebook pinpricks form two short marks and one long mark, in that order."
       }
     },
     {
       "id": "call",
-      "cost": 1,
-      "label": "call out",
+      "choiceText": "call out",
       "target": "drip",
-      "meaning": "Shout or call across the water.",
       "aliases": [
         "shout",
         "shout across the hollow",
@@ -970,19 +977,18 @@
         "sing",
         "cry out"
       ],
-      "requires": [],
+      "actionDescription": "Shout or call across the water.",
       "effect": {
         "type": "discover",
-        "observation": "The echo returns as two short notes and one long note, in that order. The sound dies at the bend in the low passage.",
-        "guidance": "Make the echo feel mysterious and unnatural."
-      }
+        "guidance": "Make the echo feel mysterious and unnatural.",
+        "text": "The echo returns as two short notes and one long note, in that order. The sound dies at the bend in the low passage."
+      },
+      "cost": 1
     },
     {
       "id": "perform",
-      "cost": 1,
-      "label": "sound a rhythm",
+      "choiceText": "sound a rhythm",
       "target": "slab",
-      "meaning": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
       "aliases": [
         "tap",
         "taps",
@@ -999,12 +1005,15 @@
         "sound",
         "clap"
       ],
+      "actionDescription": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
       "requires": [
         {
-          "if": {
-            "switched": "slab",
-            "not": true
-          },
+          "if": [
+            {
+              "switched": "slab",
+              "not": true
+            }
+          ],
           "otherwise": "The claws are already open."
         }
       ],
@@ -1021,13 +1030,13 @@
           "wrong": "The slab gives a hollow thud. A faint reply drifts in from the ledge.",
           "unclear": "How does your rhythm go? You can give the beats in words or use a dot for a short sound and a dash for a long one."
         }
-      }
+      },
+      "cost": 1
     },
     {
       "id": "pull",
-      "label": "pull the release",
+      "choiceText": "pull the release",
       "target": "lever",
-      "meaning": "Pull the release lever by the shaft.",
       "aliases": [
         "pull",
         "open shaft",
@@ -1037,12 +1046,15 @@
         "tug",
         "yank"
       ],
+      "actionDescription": "Pull the release lever by the shaft.",
       "requires": [
         {
-          "if": {
-            "switched": "lever",
-            "not": true
-          },
+          "if": [
+            {
+              "switched": "lever",
+              "not": true
+            }
+          ],
           "otherwise": "The shaft is already open."
         }
       ],
@@ -1054,9 +1066,8 @@
     },
     {
       "id": "refill",
-      "label": "fill the lamp from the drum",
+      "choiceText": "fill the lamp from the drum",
       "target": "reservoir",
-      "meaning": "Fill the lamp at the hut. Use the drum for a general refill here.",
       "aliases": [
         "refill",
         "refuel",
@@ -1070,7 +1081,7 @@
         "use the oil drum",
         "use the drum"
       ],
-      "requires": [],
+      "actionDescription": "Fill the lamp at the hut. Use the drum for a general refill here.",
       "effect": {
         "type": "refill",
         "device": "lamp",
@@ -1079,9 +1090,8 @@
     },
     {
       "id": "pour",
-      "label": "refill from the flask",
+      "choiceText": "refill from the flask",
       "target": "flask",
-      "meaning": "Empty the carried flask into the lamp, only for an oil refill. Never substitute the flask for another source.",
       "aliases": [
         "refill",
         "refuel",
@@ -1104,11 +1114,14 @@
         "use the flask again",
         "refill the lamp with the flask"
       ],
+      "actionDescription": "Empty the carried flask into the lamp, only for an oil refill. Never substitute the flask for another source.",
       "requires": [
         {
-          "if": {
-            "held": "flask"
-          },
+          "if": [
+            {
+              "held": "flask"
+            }
+          ],
           "otherwise": "You need the flask in hand."
         }
       ],
@@ -1122,9 +1135,8 @@
     },
     {
       "id": "toss",
-      "label": "toss a pebble toward the pool",
+      "choiceText": "toss a pebble toward the pool",
       "target": "pool-mouth",
-      "meaning": "Aim a pebble down the tunnel toward the pool.",
       "aliases": [
         "throw pebble at pool",
         "throw a pebble toward the pool",
@@ -1135,11 +1147,14 @@
         "throw pebble into pool",
         "toss a pebble down the tunnel"
       ],
+      "actionDescription": "Aim a pebble down the tunnel toward the pool.",
       "requires": [
         {
-          "if": {
-            "held": "pebbles"
-          },
+          "if": [
+            {
+              "held": "pebbles"
+            }
+          ],
           "otherwise": "You have no pebbles in hand."
         }
       ],
@@ -1150,9 +1165,8 @@
     },
     {
       "id": "whistle",
-      "label": "whistle toward the pool",
+      "choiceText": "whistle toward the pool",
       "target": "pool-mouth",
-      "meaning": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
       "aliases": [
         "whistle toward the pool",
         "whistle down the tunnel",
@@ -1166,7 +1180,7 @@
         "yell toward the pool",
         "yell down the tunnel toward the pool"
       ],
-      "requires": [],
+      "actionDescription": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
       "effect": {
         "type": "divert",
         "success": "The sound echoes louder from the pool than from the tunnel mouth. The stonewings fly south toward the louder sound."
@@ -1174,9 +1188,8 @@
     },
     {
       "id": "wrap",
-      "label": "muffle the cricket",
+      "choiceText": "muffle the cricket",
       "target": "cricket",
-      "meaning": "Silence the cricket's bell with the notebook's loose cloth cover.",
       "aliases": [
         "wrap",
         "muffle",
@@ -1187,18 +1200,23 @@
         "wrap the cricket in cloth",
         "muffle the cricket with the notebook cover"
       ],
+      "actionDescription": "Silence the cricket's bell with the notebook's loose cloth cover.",
       "requires": [
         {
-          "if": {
-            "switched": "cricket",
-            "not": true
-          },
+          "if": [
+            {
+              "switched": "cricket",
+              "not": true
+            }
+          ],
           "otherwise": "The bell is already muffled."
         },
         {
-          "if": {
-            "held": "notebook"
-          },
+          "if": [
+            {
+              "held": "notebook"
+            }
+          ],
           "otherwise": "You need some soft cloth to muffle that bell."
         }
       ],
@@ -1210,9 +1228,8 @@
     },
     {
       "id": "sign",
-      "label": "sign the expedition register",
+      "choiceText": "sign the expedition register",
       "target": "register",
-      "meaning": "Explicitly sign the register, turn in the sunstone, or finish the expedition. Merely returning or refilling does not end it.",
       "aliases": [
         "sign register",
         "sign the register",
@@ -1222,11 +1239,14 @@
         "turn in the sunstone",
         "turn in sunstone"
       ],
+      "actionDescription": "Explicitly sign the register, turn in the sunstone, or finish the expedition. Merely returning or refilling does not end it.",
       "requires": [
         {
-          "if": {
-            "held": "stone"
-          },
+          "if": [
+            {
+              "held": "stone"
+            }
+          ],
           "otherwise": "The register needs the sunstone in hand before signing."
         }
       ],

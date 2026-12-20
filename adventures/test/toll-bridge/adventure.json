@@ -1,5 +1,5 @@
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -11,8 +11,23 @@
   "objectives": {
     "start": "Get past the first toll collector",
     "when": [
-      { "if": [{ "lost": "boulder" }], "text": "Cross to the fair" },
-      { "if": [{ "inside": "meat", "container": "dog" }], "text": "Get across the bridge" }
+      {
+        "if": [
+          {
+            "lost": "boulder"
+          }
+        ],
+        "text": "Cross to the fair"
+      },
+      {
+        "if": [
+          {
+            "inside": "dog",
+            "item": "meat"
+          }
+        ],
+        "text": "Get across the bridge"
+      }
     ],
     "won": "In time for pie"
   },
@@ -22,11 +37,43 @@
       "name": "Tollhouse",
       "description": "A dog in a peaked cap guards the north turnstile. Pie smoke drifts off the far bank.",
       "details": [
-        { "if": [{ "inside": "meat", "container": "dog", "not": true }], "text": "The dog watches the lunch counter with professional interest." },
-        { "if": [{ "inside": "meat", "container": "dog" }], "text": "The friendly dog waves you north with a paw." }
+        {
+          "if": [
+            {
+              "inside": "dog",
+              "not": true,
+              "item": "meat"
+            }
+          ],
+          "text": "The dog watches the lunch counter with professional interest."
+        },
+        {
+          "if": [
+            {
+              "inside": "dog",
+              "item": "meat"
+            }
+          ],
+          "text": "The friendly dog waves you north with a paw."
+        }
       ],
       "routes": [
-        { "id": "north", "to": "bridge", "aliases": ["north", "n", "bridge"], "label": "North onto the bridge", "if": [{ "inside": "meat", "container": "dog" }] }
+        {
+          "id": "north",
+          "to": "bridge",
+          "aliases": [
+            "north",
+            "n",
+            "bridge"
+          ],
+          "label": "North onto the bridge",
+          "if": [
+            {
+              "inside": "dog",
+              "item": "meat"
+            }
+          ]
+        }
       ]
     },
     {
@@ -34,80 +81,235 @@
       "name": "Bridge",
       "description": "The bridge shivers above the current. A toll booth leans over the water.",
       "details": [
-        { "if": [{ "lost": "boulder", "not": true }], "text": "A troll blocks the north end, taunting you from the very lip of the bridge." },
-        { "if": [{ "lost": "boulder" }], "text": "Below, the troll floats on its back. The boulder has sunk. The north end is clear." }
+        {
+          "if": [
+            {
+              "lost": "boulder",
+              "not": true
+            }
+          ],
+          "text": "A troll blocks the north end, taunting you from the very lip of the bridge."
+        },
+        {
+          "if": [
+            {
+              "lost": "boulder"
+            }
+          ],
+          "text": "Below, the troll floats on its back. The boulder has sunk. The north end is clear."
+        }
       ],
       "routes": [
-        { "id": "south", "to": "approach", "aliases": ["south", "s", "tollhouse"], "label": "South to the tollhouse" },
-        { "id": "north", "to": "bank", "aliases": ["north", "n", "cross", "fair"], "label": "North to the fair", "if": [{ "lost": "boulder" }] }
+        {
+          "id": "south",
+          "to": "approach",
+          "aliases": [
+            "south",
+            "s",
+            "tollhouse"
+          ],
+          "label": "South to the tollhouse"
+        },
+        {
+          "id": "north",
+          "to": "bank",
+          "aliases": [
+            "north",
+            "n",
+            "cross",
+            "fair"
+          ],
+          "label": "North to the fair",
+          "if": [
+            {
+              "lost": "boulder"
+            }
+          ]
+        }
       ]
     },
     {
       "id": "bank",
       "name": "River Fair",
       "description": "The pie tent smells of nutmeg.",
-      "details": [],
       "routes": [],
-      "finish": { "if": [], "ending": "You cross just in time. The judges are one fork short, and you look qualified." }
+      "finish": {
+        "if": [],
+        "ending": "You cross just in time. The judges are one fork short, and you look qualified."
+      }
     }
   ],
   "objects": [
     {
-      "id": "dog", "name": "Dog", "startingLocation": "approach", "aliases": ["dog", "hound"],
+      "id": "dog",
+      "name": "Dog",
+      "startingLocation": "approach",
+      "aliases": [
+        "dog",
+        "hound"
+      ],
       "examination": "There are teeth marks on the toll receipts."
     },
     {
-      "id": "meat", "name": "Dried meat", "startingLocation": "approach", "aliases": ["meat", "scraps"], "portable": true,
+      "id": "meat",
+      "name": "Dried meat",
+      "startingLocation": "approach",
+      "aliases": [
+        "meat",
+        "scraps"
+      ],
+      "portable": true,
       "initialDescription": "A strip of dried meat lies on the lunch counter.",
       "examination": "A peppery strip of beef."
     },
     {
-      "id": "troll", "name": "Troll", "startingLocation": "bridge", "aliases": ["troll"],
+      "id": "troll",
+      "name": "Troll",
+      "startingLocation": "bridge",
+      "aliases": [
+        "troll"
+      ],
       "examination": "The troll wears a life jacket and a smug expression."
     },
     {
-      "id": "boulder", "name": "Boulder", "startingLocation": "bridge", "aliases": ["boulder", "rock", "stone"], "portable": true,
+      "id": "boulder",
+      "name": "Boulder",
+      "startingLocation": "bridge",
+      "aliases": [
+        "boulder",
+        "rock",
+        "stone"
+      ],
+      "portable": true,
       "initialDescription": "A round boulder rests in a sling of old netting.",
       "examination": "A ball of river granite, polished smooth by the current.",
-      "take": [{ "if": { "switched": "potion" }, "otherwise": "The boulder will not budge. You lack the strength to move it." }]
+      "take": [
+        {
+          "if": [
+            {
+              "switched": "potion"
+            }
+          ],
+          "otherwise": "The boulder will not budge. You lack the strength to move it."
+        }
+      ]
     },
     {
-      "id": "potion", "name": "Red bottle", "startingLocation": "bridge", "aliases": ["bottle", "potion", "label"], "portable": true, "switch": false,
+      "id": "potion",
+      "name": "Red bottle",
+      "startingLocation": "bridge",
+      "aliases": [
+        "bottle",
+        "potion",
+        "label"
+      ],
+      "portable": true,
+      "switch": false,
       "initialDescription": "A red bottle with a grease-stained label sits on the booth shelf.",
       "examination": "A greasy label is pasted onto the bottle.",
-      "discovery": { "text": "Strength potion. One dose. Lift a ton before lunch!", "verbatim": true },
-      "inventory": [{ "if": [{ "switched": "potion" }], "text": "empty" }],
-      "status": [{ "if": [{ "switched": "potion" }], "text": "The bottle is empty." }]
+      "discovery": [
+        {
+          "text": "Strength potion. One dose. Lift a ton before lunch!",
+          "verbatim": true
+        }
+      ],
+      "status": [
+        {
+          "if": [
+            {
+              "switched": "potion"
+            }
+          ],
+          "text": "The bottle is empty."
+        }
+      ],
+      "inventoryDescription": [
+        {
+          "if": [
+            {
+              "switched": "potion"
+            }
+          ],
+          "text": "empty"
+        }
+      ]
     }
   ],
   "counters": [],
   "interactions": [
     {
-      "id": "feed", "target": "dog", "aliases": ["feed", "give"], "label": "feed the dog",
-      "meaning": "Offer food to the dog. Take the food first if necessary. Use the only food if unambiguous. Ask which if more than one.",
-      "requires": [],
+      "id": "feed",
+      "choiceText": "feed the dog",
+      "target": "dog",
+      "aliases": [
+        "feed",
+        "give"
+      ],
+      "actionDescription": "Offer food to the dog. Take the food first if necessary. Use the only food if unambiguous. Ask which if more than one.",
       "effect": {
-        "type": "store", "item": "meat",
-        "missing": "You have no food in hand.", "rejected": "The dog sniffs the offering and turns away.",
+        "type": "store",
+        "item": "meat",
+        "missing": "You have no food in hand.",
+        "rejected": "The dog sniffs the offering and turns away.",
         "success": "The dog eats one serving, wags its tail and releases the north turnstile."
       }
     },
     {
-      "id": "drink", "target": "potion", "aliases": ["drink", "swallow"], "label": "drink from the bottle",
-      "meaning": "Drink from the bottle. You must hold it to drink.", "remote": "You are not carrying a potion.",
-      "requires": [
-        { "if": { "held": "potion" }, "otherwise": "The bottle is not in your hand." },
-        { "if": { "switched": "potion", "not": true }, "otherwise": "The bottle is empty." }
+      "id": "drink",
+      "choiceText": "drink from the bottle",
+      "target": "potion",
+      "aliases": [
+        "drink",
+        "swallow"
       ],
-      "effect": { "type": "switch", "value": true, "success": "You drain the bottle. A great strength surges through your arms." }
+      "actionDescription": "Drink from the bottle. You must hold it to drink.",
+      "outOfReach": "You are not carrying a potion.",
+      "requires": [
+        {
+          "if": [
+            {
+              "held": "potion"
+            }
+          ],
+          "otherwise": "The bottle is not in your hand."
+        },
+        {
+          "if": [
+            {
+              "switched": "potion",
+              "not": true
+            }
+          ],
+          "otherwise": "The bottle is empty."
+        }
+      ],
+      "effect": {
+        "type": "switch",
+        "value": true,
+        "success": "You drain the bottle. A great strength surges through your arms."
+      }
     },
     {
-      "id": "throw", "target": "troll", "aliases": ["throw the boulder at the troll", "throw it at the troll", "throw boulder at troll", "hurl the rock at the troll", "roll the boulder at the troll"], "label": "throw or roll at the troll",
-      "meaning": "Send an object at the troll by throwing or rolling it. Both require moving the object. Preserve the chosen method.",
-      "requires": [],
+      "id": "throw",
+      "choiceText": "throw or roll at the troll",
+      "target": "troll",
+      "aliases": [
+        "throw the boulder at the troll",
+        "throw it at the troll",
+        "throw boulder at troll",
+        "hurl the rock at the troll",
+        "roll the boulder at the troll"
+      ],
+      "actionDescription": "Send an object at the troll by throwing or rolling it. Both require moving the object. Preserve the chosen method.",
       "effect": {
-        "type": "store", "item": "boulder", "source": "reachable", "landing": { "lost": true },
-        "missing": "You need the boulder within reach.", "rejected": "That cannot reach its mark.",
+        "type": "store",
+        "item": "boulder",
+        "source": "reachable",
+        "landing": {
+          "lost": true
+        },
+        "missing": "You need the boulder within reach.",
+        "rejected": "That cannot reach its mark.",
         "success": "The boulder strikes the troll. Both tumble into the river. The way north is clear."
       }
     }

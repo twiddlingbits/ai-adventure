@@ -92,9 +92,9 @@ The plan should identify the playable outcome, current repository baseline, smal
 
 ## Playable build steps
 
-**Where we stand.** Classic is playable locally through [3E.1](docs/build-plans/03e1-classic-readiness/RESULTS.md). Next is [3E.2](#3e2-classic-simplification-and-authoring-readiness). Review its evidence, newcomer balance and remaining reliability work before starting Adaptive in Step 4. Public play and private imports remain in Step 7. Later steps describe intended capabilities. Earlier provider and action limits describe the milestones that introduced them. Use [the build index](docs/build-plans/README.md) for actual status and [Decision 011](docs/decisions/011-provider-turns.md) for current live turns.
+**Where we stand.** Classic is playable locally. [3E.2](docs/build-plans/03e2-classic-simplification/RESULTS.md) retired the offline interpreter. [3E.3](#3e3-revise-a-puzzle-without-breaking-its-story) introduces format 4. Review its evidence and the remaining newcomer playtests before Adaptive in Step 4. Public play and private imports remain in Step 7. Use [the build index](docs/build-plans/README.md) for status and [Decision 011](docs/decisions/011-provider-turns.md) for live turn budgets.
 
-**Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Through 3E.1 the local preview also accepts scripted English. Step 3E.2 replaces that interpreter with deterministic checks and a free preview. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
+**Current turn.** The backend selects GPT-6.1 Terra by default for live play. Gemini is an explicit alternative. Local rehearsal uses recorded decisions. Free-form English requires live play. The live model can read public facts, request one checked operation at a time or answer directly. The budget allows six model requests in 25 seconds, with the last reserved for the reply. A turn can fit up to five tool calls. A read, retry or duplicate leaves less room for actions.
 
 **Current games.** The Hollow That Answers is the catalog candidate. The Last Tram, The Toll Bridge and The Customs Shed are private test adventures. The Kite Line is the authoring starter. One Night at the Cat Cinema is a test adventure written from the guide alone. The offline picker offers the cave, tram, bridge and shed. Private live play adds the kite. The cinema runs through the draft runner and evaluations. An example or test game never enters a public catalog automatically.
 
@@ -109,6 +109,7 @@ Every step ends with a game someone can start, play and finish. Steps 1–7 buil
 | [3. Full cave](#step-3-the-hollow-that-answers) | Survival pressure, a dangerous flock and optional treasure, followed by recovery and a [hidden-object challenge](#3e-engine-and-adventure-format-simplification). |
 | [3E.1. Classic readiness](#3e1-classic-readiness) | Test a new Classic puzzle with two solutions and a visible obstacle. Recover from mistakes in the draft or an interrupted turn. |
 | [3E.2. Classic simplification and authoring readiness](#3e2-classic-simplification-and-authoring-readiness) | Write, inspect and test two solutions to a beekeeping puzzle. Complete long orders with the right evidence available to the Game Master. |
+| [3E.3. Revise a puzzle without breaking its story](#3e3-revise-a-puzzle-without-breaking-its-story) | Use one authoring format, trace the effects of a rule change and replay the edited puzzle. |
 | [4. Short rescue](#step-4-short-rescue) | An Adaptive problem with persuasion and a companion. |
 | [5. Full rescue](#step-5-a-matter-of-some-gravity) | Moving characters, preparations, bargaining and multiple solutions. |
 | [6. Return to the village](#step-6-return-to-the-village) | Persistent, improvised side stories. |
@@ -239,6 +240,7 @@ Build the full expedition in playable increments. Keep the tram and the shorter 
 | [3E · Engine and adventure format simplification](#3e-engine-and-adventure-format-simplification) | Ask to open a chest and take what's inside. The Game Master learns the contents when the player does. Complete a short Classic game using those discoveries. |
 | [3E.1 · Classic readiness](docs/build-plans/03e1-classic-readiness/PLAN.md) | Give authors useful errors, keep interruptions recoverable and prove a small puzzle with two solutions. |
 | [3E.2 · Classic simplification](docs/build-plans/03e2-classic-simplification/PLAN.md) | Use one action vocabulary for author checks and play. Test two hives, long orders and a late rule change. |
+| [3E.3 · Authoring cleanup](docs/build-plans/03e3-authoring/PLAN.md) | Keep the story consistent across a late puzzle revision. |
 
 **Play.** Complete the Classic expedition. Capture the exploration and danger of Colossal Cave Adventure in an original five-place game. Aim for 10–15 minutes on a first run. The narrator is dry and concise. The Game Master describes ordinary warnings in context. The engine guarantees the exact wording of warnings that interrupt play. The choice is whether to risk the last of your light for one more treasure.
 

@@ -106,7 +106,7 @@ test('a risky or costly pickup requires a separate instruction and a failed thro
   const cautious = resolveProposal(a, strong, toss);
   assert.match(cautious.reply, /gravel/);
   assert.deepEqual(cautious.state, strong);
-  action.requires.push({ if: { known: 'potion' }, otherwise: 'The troll ducks.' });
+  (action.requires ??= []).push({ if: [{ known: 'potion' }], otherwise: 'The troll ducks.' });
   const partial = await play(a, strong, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", {"item":"boulder"})));
   assert.match(partial.reply, /ducks/);
   assert.equal(partial.state.positions.boulder.kind, 'held');

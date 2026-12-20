@@ -157,6 +157,30 @@ test("a cut-off callable response retries in the same request and commits one mo
   assert.equal(requests[2].contents.at(-1).parts[0].functionResponse.response.outcome, "succeeded");
 });
 
+test("a format 3 save cannot replay a cached move against the updated definition", async () => {
+  const store = memoryStore();
+  let sessionKey;
+  const update = store.update;
+  store.update = (key, change) => {
+    sessionKey = key;
+    return update(key, change);
+  };
+  const game = client({ store, master: () => operations(pickup) });
+  await game.run([]);
+  const take = game.command("take token");
+  await game.send(take);
+  await update(sessionKey, current => {
+    const previous = current.runs[0];
+    previous.definition = JSON.stringify([testAdventure.id, 3, testAdventure.contentVersion]);
+    return { value: current };
+  });
+  const result = await game.send(take, 410);
+  assert.match(result.error, /fresh run/);
+  const fresh = await game.send(start);
+  assert.deepEqual(fresh.scene.inventory, []);
+  assert.notEqual(fresh.runId, take.runId);
+});
+
 test("outdated test definitions require a fresh run before any new move", async () => {
   const adventure = structuredClone(testAdventure);
   const game = client({ adventures: [adventure], master: () => operations(pickup) });

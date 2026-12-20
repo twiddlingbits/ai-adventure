@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 3,
+  formatVersion: 4,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -35,7 +35,7 @@ const archive: Adventure = {
           label: 'North to the archive',
           aliases: ['north'],
           to: 'archive',
-          if: [{ inside: 'badge', container: 'reader' }],
+          if: [{ item: 'badge', inside: 'reader' }],
         },
       ],
     },
@@ -56,7 +56,7 @@ const archive: Adventure = {
       aliases: [],
       startingLocation: 'archive',
       examination: 'A hand has circled one entry.',
-      discovery: { text: 'Key 17 entered at 00:15.', verbatim: true },
+      discovery: [{ text: 'Key 17 entered at 00:15.', verbatim: true }],
     },
     { id: 'recorder', name: 'Recorder', aliases: [], startingLocation: 'archive', examination: 'The tape is rewound.' },
     { id: 'desk', name: 'Desk', aliases: [], startingLocation: 'archive', examination: 'A stack of blank forms.' },
@@ -64,8 +64,8 @@ const archive: Adventure = {
   interactions: [
     {
       id: 'give',
-      label: 'give badge',
-      meaning: 'Hand over a pass.',
+      choiceText: 'give badge',
+      actionDescription: 'Hand over a pass.',
       aliases: ['give'],
       target: 'reader',
       requires: [],
@@ -80,22 +80,22 @@ const archive: Adventure = {
     },
     {
       id: 'listen',
-      label: 'listen',
-      meaning: 'Play the recording.',
+      choiceText: 'listen',
+      actionDescription: 'Play the recording.',
       aliases: ['listen'],
       target: 'recorder',
       requires: [],
-      effect: { type: 'discover', observation: 'The clerk says she alone carries key 17.' },
+      effect: { type: 'discover', text: 'The clerk says she alone carries key 17.' },
     },
     {
       id: 'accuse',
-      label: 'accuse the clerk',
-      meaning: 'File a charge.',
+      choiceText: 'accuse the clerk',
+      actionDescription: 'File a charge.',
       aliases: ['accuse'],
       target: 'desk',
       requires: [
-        { if: { known: 'log' }, otherwise: 'The form needs a time.' },
-        { if: { known: 'action:listen' }, otherwise: 'The form needs a name.' },
+        { if: [{ known: 'log' }], otherwise: 'The form needs a time.' },
+        { if: [{ known: 'action:listen' }], otherwise: 'The form needs a name.' },
       ],
       effect: { type: 'finish', ending: 'You file the charge with both pieces of evidence.' },
     },
@@ -148,12 +148,12 @@ test('interactions without aliases are still offered by ID and require the autho
 test('known accepts only genuine discoveries, even with matching object and interaction IDs', () => {
   for (const known of ['recorder', 'listen', 'action:log', 'action:give', 'action:missing']) {
     const story = structuredClone(archive);
-    story.interactions[2].requires[0].if = { known };
+    story.interactions[2].requires![0].if = [{ known }];
     assert.throws(() => initialState(story), /accuse.requires.*known/);
   }
   const story = structuredClone(archive);
   story.interactions[1].id = 'log';
-  story.interactions[2].requires[1].if = { known: 'action:log' };
+  story.interactions[2].requires![1].if = [{ known: 'action:log' }];
   const s = { ...initialState(story), location: 'archive', visits: { archive: 1 } };
   const available = (clues: string[]) =>
     briefing(story, { ...s, clues }).actions.find((a) => a.id === 'accuse')!.available;

@@ -386,7 +386,7 @@ test('the public briefing follows travel, visits and discovered clues', async ()
 test('object discoveries are private until examined, remembered once and quoted only when required', async () => {
   const story = structuredClone(adventure);
   const notice = story.objects.find((o) => o.id === 'notice')!;
-  notice.discovery = { text: 'The ink smells of mint.' };
+  notice.discovery = [{ text: 'The ink smells of mint.' }];
   const start = initialState(story);
   assert.doesNotMatch(JSON.stringify(briefing(story, start)), /mint/);
   const gm: GameMaster = {
@@ -416,8 +416,8 @@ test('malformed and retired discovery fields point to the author edit', () => {
     [{ fact: 'X' }, /notice.fact.*discovery/],
     [{ discovery: null }, /notice.discovery/],
     [{ discovery: [] }, /notice.discovery/],
-    [{ discovery: { text: ' ' } }, /notice.discovery.text/],
-    [{ discovery: { text: 'X', verbatim: 'false' } }, /notice.discovery.verbatim/],
+    [{ discovery: [{ text: ' ' }] }, /notice.discovery\[0\].text/],
+    [{ discovery: [{ text: 'X', verbatim: 'false' }] }, /notice.discovery\[0\].verbatim/],
     [{ discovery: [{ text: 'X' }, { text: 'Y', quote: true }] }, /notice.discovery\[1\].quote/],
     [{ discovery: Array(2).fill({ text: 'X', verbatim: true }) }, /notice.discovery\[1\].verbatim/],
   ] as const) {
@@ -481,7 +481,7 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.interactions[2].requires[0].if = { complete: 'missing' };
+        a.interactions[2].requires![0].if = [{ complete: 'missing' }];
       },
       /board.requires/,
     ],
@@ -493,7 +493,7 @@ test('invalid definitions explain which field needs correction before play', () 
     ],
     [
       (a) => {
-        a.locations[1].details[0].if = [{ near: 'unknown' }];
+        a.locations[1].details![0].if = [{ near: 'unknown' }];
       },
       /platform.details/,
     ],
@@ -571,9 +571,8 @@ test('observable strikes outlast progress, availability and completion follow th
 
   const oneShot = structuredClone(adventure);
   const effect = oneShot.interactions[1].effect;
-  assert.ok(effect.type === 'advance' && effect.repeat === 'continue');
-  const { after, ...beforeCompletion } = effect;
-  oneShot.interactions[1].effect = { ...beforeCompletion, repeat: 'stop' };
+  assert.ok(effect.type === 'advance' && effect.onRepeat);
+  delete effect.onRepeat;
   initialState(oneShot);
   assert.equal(available(first.state, oneShot), true);
   const last = ring(first.state, 4, oneShot);

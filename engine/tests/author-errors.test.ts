@@ -30,7 +30,7 @@ test('a string switch is diagnosed at its declaration before location conditions
 test('an empty or mixed condition names the list entry and explains the list syntax', () => {
   for (const invalid of [{}, { not: true }, { switched: 'gate', held: 'kite' }]) {
     malformed(starter, (draft) => {
-      Object.assign(draft.locations[0].details[0], { if: [invalid] });
+      Object.assign(draft.locations[0].details![0], { if: [invalid] });
     }, /locations\.dunes\.details\[0\]\.if\[0\]: expected one test.*optional not.*separate list entries/);
   }
 });
@@ -84,7 +84,7 @@ test('a missing discovery effect is reported before a hint referencing it', () =
       new RegExp('interactions[.]' + id + '[.]effect: required effect object'));
 });
 
-test('format 3 rejects old drafts and old field names without guessing placements', () => {
-  malformed(starter, a => { Object.assign(a, { formatVersion: 2, startRoom: 'dunes' }); }, /formatVersion: expected format 3/);
+test('format 4 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 4/);
   malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
 });

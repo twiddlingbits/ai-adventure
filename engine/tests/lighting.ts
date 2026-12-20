@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 3,
+  formatVersion: 4,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
@@ -29,7 +29,7 @@ const location: Adventure = {
       aliases: ['latch'],
       startingLocation: 'workshop',
       examination: 'It is a tiny brass latch.',
-      discovery: { text: 'You saw a latch on the north wall.' },
+      discovery: [{ text: 'You saw a latch on the north wall.' }],
     },
   ],
   counters: [],
@@ -53,10 +53,10 @@ function action(
   effect: Interaction['effect'],
   requires: Interaction['requires'] = [],
 ): Interaction {
-  return { id, target, label, aliases: [label], meaning: label, requires, effect };
+  return { id, target, choiceText: label, aliases: [label], actionDescription: label, requires, effect };
 }
 
-const inserted = { inside: 'battery', container: 'flashlight' };
+const inserted = { item: 'battery', inside: 'flashlight' };
 export const flashlight: Adventure = {
   ...location,
   id: 'flashlight',
@@ -66,7 +66,7 @@ export const flashlight: Adventure = {
       ...object('flashlight', 'Flashlight'),
       portable: true,
       switch: false,
-      light: [inserted, { switched: 'flashlight' }],
+      givesLightIf: [inserted, { switched: 'flashlight' }],
     },
     { ...object('battery', 'Battery'), portable: true },
   ],
@@ -84,7 +84,7 @@ export const flashlight: Adventure = {
       success: 'You remove the battery.',
     }),
     action('on', 'flashlight', 'turn on', { type: 'switch', value: true, success: 'A narrow beam shines out.' }, [
-      { if: inserted, otherwise: 'The switch springs back. The room stays dark.' },
+      { if: [inserted], otherwise: 'The switch springs back. The room stays dark.' },
     ]),
     action('off', 'flashlight', 'turn off', { type: 'switch', value: false, success: 'The flashlight goes out.' }),
   ],
@@ -111,9 +111,9 @@ export const chest: Adventure = {
       ...object('chest', 'Chest'),
       touch: 'You are beside the chest and can feel the lid.',
       switch: true,
-      light: [{ switched: 'chest' }],
+      givesLightIf: [{ switched: 'chest' }],
     },
-    { ...object('lamp', 'Lamp'), switch: false, light: [{ switched: 'lamp' }] },
+    { ...object('lamp', 'Lamp'), switch: false, givesLightIf: [{ switched: 'lamp' }] },
   ],
   interactions: [
     action('close', 'chest', 'close chest', { type: 'switch', value: false, success: 'You close the lid.' }),

@@ -54,7 +54,7 @@ test("a direct start explains the stakes once and the almanac travels with its r
   assert.equal(first.opening, bees.premise + "\n\n" + first.scene.description);
   assert.match(first.opening, /Tam Wray died.*tell the bees/i);
   assert.match(first.scene.description, /almanac lies open/i);
-  const words = bees.objects.find(o => o.id === "almanac").discovery.text;
+  const words = bees.objects.find(o => o.id === "almanac").discovery[0].text;
   const read = submit("Pick up the book and read it", call("take", "almanac"), call("examine", "almanac"), say(words));
   const { run } = await replay(bees, file(read, { text: "south" }, { text: "north" }));
   const back = view(bees, run);
@@ -266,6 +266,17 @@ test("two hive knocks outlast conversation history without giving away the thres
 
 test("R4 preserves every ruling and only the latest scene in five-step narration", async () => {
   const padded = JSON.parse(readFileSync("docs/build-plans/03e1-classic-readiness/claude-review/limits/bees-padded.json", "utf8"));
+  // Only the extra scenery from this archived adventure is under test.
+  for (const location of padded.locations) {
+    for (const route of location.routes) for (const rule of route.requires ?? []) rule.if = [rule.if];
+    for (const detail of location.details) for (const c of detail.if ?? []) {
+      if (c.container) {
+        c.item = c.inside;
+        c.inside = c.container;
+        delete c.container;
+      }
+    }
+  }
   const { run } = await replay(bees, file(...story("wrongHive").turns.slice(0, 7)));
   const replies = [call("smoke", "swarm"), call("take", "swarm"), call("unbolt", "gate"),
     call("move", "west"), call("house", "hive", "swarm"), say("The bees go home into the straw.")];

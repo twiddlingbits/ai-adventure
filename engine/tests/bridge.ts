@@ -23,10 +23,10 @@ export function twoFoods() {
   // The same dog accepts either toll only once.
   const paid = { stored: feed.id };
   const unpaid = { ...paid, not: true };
-  feed.requires = [{ if: unpaid, otherwise: 'The dog has had its lunch.' }];
+  feed.requires = [{ if: [unpaid], otherwise: 'The dog has had its lunch.' }];
   const location = a.locations[0];
-  location.details[0].if = [unpaid];
-  location.details[1].if = [paid];
+  location.details![0].if = [unpaid];
+  location.details![1].if = [paid];
   location.routes[0].if = [paid];
   a.objectives.when[1].if = [paid];
   return a;
@@ -46,6 +46,6 @@ export function costlyDrink() {
   });
   const drink = a.interactions.find((i) => i.id === 'drink')!;
   drink.cost = 1;
-  drink.requires[0].event = 'You rattle the shelf.';
+  drink.requires![0].failureEvent = 'You rattle the shelf.';
   return a;
 }

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -63,7 +63,6 @@
       "id": "kitchen",
       "name": "Tam's kitchen",
       "description": "Tam's kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. The door to the bee yard stands open to the south.",
-      "details": [],
       "routes": [
         {
           "id": "south",
@@ -164,9 +163,11 @@
           ],
           "requires": [
             {
-              "if": {
-                "switched": "gate"
-              },
+              "if": [
+                {
+                  "switched": "gate"
+                }
+              ],
               "otherwise": "The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."
             }
           ]
@@ -189,10 +190,12 @@
           ],
           "requires": [
             {
-              "if": {
-                "held": "swarm",
-                "not": true
-              },
+              "if": [
+                {
+                  "held": "swarm",
+                  "not": true
+                }
+              ],
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ]
@@ -236,9 +239,11 @@
           ],
           "requires": [
             {
-              "if": {
-                "switched": "gate"
-              },
+              "if": [
+                {
+                  "switched": "gate"
+                }
+              ],
               "otherwise": "The gate is bolted shut."
             }
           ]
@@ -255,10 +260,12 @@
           ],
           "requires": [
             {
-              "if": {
-                "held": "swarm",
-                "not": true
-              },
+              "if": [
+                {
+                  "held": "swarm",
+                  "not": true
+                }
+              ],
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ]
@@ -280,10 +287,12 @@
       "portable": true,
       "initialDescription": "Tam’s almanac lies open on the table.",
       "examination": "Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand:",
-      "discovery": {
-        "text": "When I die, knock three times with the door key and tell the bees plain that I’m gone. Tell them at the straw hive. They were born in it and will hear news nowhere else.",
-        "verbatim": true
-      }
+      "discovery": [
+        {
+          "text": "When I die, knock three times with the door key and tell the bees plain that I’m gone. Tell them at the straw hive. They were born in it and will hear news nowhere else.",
+          "verbatim": true
+        }
+      ]
     },
     {
       "id": "stove",
@@ -335,7 +344,7 @@
           "text": "The smoker’s tin spout is cold."
         }
       ],
-      "inventory": [
+      "inventoryDescription": [
         {
           "if": [
             {
@@ -362,16 +371,22 @@
       "examination": "A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand.",
       "status": [
         {
-          "if": [{ "stored": "house" }],
+          "if": [
+            {
+              "stored": "house"
+            }
+          ],
           "text": "Bees cling to the comb just inside the straw hive."
         },
         {
           "text": "Through the straw hive’s doorway you see bare comb. No bees inside."
         }
       ],
-      "discovery": {
-        "text": "From the hive doorway you can see a badger gap low in the east hedge. It leads to the orchard."
-      }
+      "discovery": [
+        {
+          "text": "From the hive doorway you can see a badger gap low in the east hedge. It leads to the orchard."
+        }
+      ]
     },
     {
       "id": "box",
@@ -387,7 +402,11 @@
       "examination": "A wooden box hive in fresh white paint. Tam built it last spring. Pale drips have dried along the bottom board.",
       "status": [
         {
-          "if": [{ "stored": "house-box" }],
+          "if": [
+            {
+              "stored": "house-box"
+            }
+          ],
           "text": "Bees mill about inside the painted hive."
         },
         {
@@ -496,15 +515,19 @@
       ],
       "take": [
         {
-          "if": {
-            "switched": "swarm"
-          },
+          "if": [
+            {
+              "switched": "swarm"
+            }
+          ],
           "otherwise": "The cluster roars and bristles as you reach up. Ten thousand opinions, all of them no. They want settling first."
         },
         {
-          "if": {
-            "held": "basket"
-          },
+          "if": [
+            {
+              "held": "basket"
+            }
+          ],
           "otherwise": "You cannot carry a swarm in your bare hands. You need something to shake them into."
         }
       ]
@@ -530,26 +553,30 @@
   "interactions": [
     {
       "id": "light",
-      "label": "light the smoker",
+      "choiceText": "light the smoker",
       "target": "smoker",
       "aliases": [
         "light",
         "light smoker",
         "kindle"
       ],
-      "meaning": "Light the bee smoker from a fire.",
+      "actionDescription": "Light the bee smoker from a fire.",
       "requires": [
         {
-          "if": {
-            "switched": "smoker",
-            "not": true
-          },
+          "if": [
+            {
+              "switched": "smoker",
+              "not": true
+            }
+          ],
           "otherwise": "The smoker is already lit."
         },
         {
-          "if": {
-            "near": "stove"
-          },
+          "if": [
+            {
+              "near": "stove"
+            }
+          ],
           "otherwise": "There is no fire here to light it from."
         }
       ],
@@ -561,7 +588,7 @@
     },
     {
       "id": "smoke",
-      "label": "smoke the swarm",
+      "choiceText": "smoke the swarm",
       "target": "swarm",
       "aliases": [
         "smoke",
@@ -569,25 +596,31 @@
         "smoke the swarm",
         "smoke the bees"
       ],
-      "meaning": "Puff smoke from the bee smoker over the swarm to settle it.",
+      "actionDescription": "Puff smoke from the bee smoker over the swarm to settle it.",
       "requires": [
         {
-          "if": {
-            "switched": "swarm",
-            "not": true
-          },
+          "if": [
+            {
+              "switched": "swarm",
+              "not": true
+            }
+          ],
           "otherwise": "They are quiet already. More smoke would only insult them."
         },
         {
-          "if": {
-            "held": "smoker"
-          },
+          "if": [
+            {
+              "held": "smoker"
+            }
+          ],
           "otherwise": "You have nothing to make smoke with."
         },
         {
-          "if": {
-            "switched": "smoker"
-          },
+          "if": [
+            {
+              "switched": "smoker"
+            }
+          ],
           "otherwise": "You squeeze the bellows and nothing comes out. The smoker is cold."
         }
       ],
@@ -599,7 +632,7 @@
     },
     {
       "id": "lure",
-      "label": "scent the basket with lemon balm",
+      "choiceText": "scent the basket with lemon balm",
       "target": "swarm",
       "aliases": [
         "lure",
@@ -609,25 +642,31 @@
         "lure the swarm",
         "lure the bees"
       ],
-      "meaning": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
+      "actionDescription": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
       "requires": [
         {
-          "if": {
-            "switched": "swarm",
-            "not": true
-          },
+          "if": [
+            {
+              "switched": "swarm",
+              "not": true
+            }
+          ],
           "otherwise": "They are quiet already."
         },
         {
-          "if": {
-            "held": "balm"
-          },
+          "if": [
+            {
+              "held": "balm"
+            }
+          ],
           "otherwise": "You have nothing sweet to tempt them with."
         },
         {
-          "if": {
-            "held": "basket"
-          },
+          "if": [
+            {
+              "held": "basket"
+            }
+          ],
           "otherwise": "A handful of lemon balm is only a nice smell. It wants rubbing into something they could move into."
         }
       ],
@@ -639,7 +678,7 @@
     },
     {
       "id": "unbolt",
-      "label": "unbolt the orchard gate",
+      "choiceText": "unbolt the orchard gate",
       "target": "gate",
       "aliases": [
         "unbolt",
@@ -647,13 +686,16 @@
         "slide",
         "draw"
       ],
-      "meaning": "Draw back the bolt on the orchard gate.",
+      "actionDescription": "Draw back the bolt on the orchard gate.",
+      "outOfReach": "The bolt is on the orchard side of the gate. You cannot reach it from here.",
       "requires": [
         {
-          "if": {
-            "switched": "gate",
-            "not": true
-          },
+          "if": [
+            {
+              "switched": "gate",
+              "not": true
+            }
+          ],
           "otherwise": "The gate is already unbolted."
         }
       ],
@@ -661,19 +703,17 @@
         "type": "switch",
         "value": true,
         "success": "The bolt grinds back through its rust. The gate swings open toward the bee yard."
-      },
-      "remote": "The bolt is on the orchard side of the gate. You cannot reach it from here."
+      }
     },
     {
       "id": "house",
-      "label": "house the swarm in the straw hive",
+      "choiceText": "house the swarm in the straw hive",
       "target": "hive",
       "aliases": [
         "straw hive",
         "old hive"
       ],
-      "meaning": "Tip the carried swarm into the old straw hive.",
-      "requires": [],
+      "actionDescription": "Tip the carried swarm into the old straw hive.",
       "effect": {
         "type": "store",
         "item": "swarm",
@@ -684,14 +724,13 @@
     },
     {
       "id": "house-box",
-      "label": "house the swarm in the painted hive",
+      "choiceText": "house the swarm in the painted hive",
       "target": "box",
       "aliases": [
         "painted hive",
         "new hive"
       ],
-      "meaning": "Tip the carried swarm into the new painted hive.",
-      "requires": [],
+      "actionDescription": "Tip the carried swarm into the new painted hive.",
       "effect": {
         "type": "store",
         "item": "swarm",
@@ -702,7 +741,7 @@
     },
     {
       "id": "empty-box",
-      "label": "shake the swarm back out of the painted hive",
+      "choiceText": "shake the swarm back out of the painted hive",
       "target": "box",
       "aliases": [
         "empty",
@@ -710,18 +749,22 @@
         "turn out",
         "empty painted hive"
       ],
-      "meaning": "Shake the swarm out of the painted hive and back into the catching basket.",
+      "actionDescription": "Shake the swarm out of the painted hive and back into the catching basket.",
       "requires": [
         {
-          "if": {
-            "stored": "house-box"
-          },
+          "if": [
+            {
+              "stored": "house-box"
+            }
+          ],
           "otherwise": "The painted hive is empty."
         },
         {
-          "if": {
-            "held": "basket"
-          },
+          "if": [
+            {
+              "held": "basket"
+            }
+          ],
           "otherwise": "You have nothing to catch them in."
         }
       ],
@@ -733,41 +776,44 @@
     },
     {
       "id": "knock",
-      "label": "knock on the straw hive",
+      "choiceText": "knock on the straw hive",
       "target": "hive",
       "aliases": [
         "knock",
         "rap",
         "knock on straw hive"
       ],
-      "meaning": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
+      "actionDescription": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
       "requires": [
         {
-          "if": {
-            "stored": "house"
-          },
+          "if": [
+            {
+              "stored": "house"
+            }
+          ],
           "otherwise": "You knock. An empty hive answers like an empty house."
         },
         {
-          "if": {
-            "held": "key"
-          },
+          "if": [
+            {
+              "held": "key"
+            }
+          ],
           "otherwise": "You rap the straw with your knuckles. It makes no sound worth the name."
         }
       ],
       "effect": {
         "type": "advance",
         "counter": "knocks",
-        "event": "Iron raps on the hive stand",
         "progress": "The hum falters, as if every bee were listening for the next knock.",
         "complete": "The hive goes utterly silent. They are waiting.",
-        "repeat": "continue",
-        "after": "The hive is silent and waiting. It has been knocked enough."
+        "countPhrase": "Iron raps on the hive stand",
+        "onRepeat": "The hive is silent and waiting. It has been knocked enough."
       }
     },
     {
       "id": "tell",
-      "label": "tell the bees",
+      "choiceText": "tell the bees",
       "target": "hive",
       "aliases": [
         "tell",
@@ -776,19 +822,23 @@
         "tell them",
         "break the news"
       ],
-      "meaning": "Tell the bees that Tam has died. After the ritual knocks, a simple request to speak to them conveys this news. A different message, a greeting or a question does not.",
-      "remote": "There is no hive here to tell. News like this is told at home.",
+      "actionDescription": "Tell the bees that Tam has died. After the ritual knocks, a simple request to speak to them conveys this news. A different message, a greeting or a question does not.",
+      "outOfReach": "There is no hive here to tell. News like this is told at home.",
       "requires": [
         {
-          "if": {
-            "stored": "house"
-          },
+          "if": [
+            {
+              "stored": "house"
+            }
+          ],
           "otherwise": "There is nobody in the straw hive to tell."
         },
         {
-          "if": {
-            "complete": "knocks"
-          },
+          "if": [
+            {
+              "complete": "knocks"
+            }
+          ],
           "otherwise": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
         }
       ],
@@ -818,8 +868,12 @@
       "topic": "telling",
       "location": "yard",
       "if": [
-        { "stored": "house" },
-        { "complete": "knocks" }
+        {
+          "stored": "house"
+        },
+        {
+          "complete": "knocks"
+        }
       ],
       "nudge": "They’re listening now. What happened to Tam last night?",
       "clue": "It’s the news of their keeper’s death the bees have been waiting for.",

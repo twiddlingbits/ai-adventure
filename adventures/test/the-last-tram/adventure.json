@@ -1,5 +1,5 @@
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
@@ -163,8 +163,6 @@
           "text": "A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM."
         }
       ],
-      "departed": "The ravine is quiet again.",
-      "approach": "The platform door stands open to the east.",
       "routes": [
         {
           "id": "east",
@@ -177,7 +175,9 @@
             "outside"
           ]
         }
-      ]
+      ],
+      "exitDescription": "The platform door stands open to the east.",
+      "afterWin": "The ravine is quiet again."
     },
     {
       "id": "platform",
@@ -217,8 +217,6 @@
           "text": "The signal box has accepted the fare and the bell is ready."
         }
       ],
-      "departed": "The last tram has left the station.",
-      "approach": "The waiting room is west.",
       "routes": [
         {
           "id": "west",
@@ -233,7 +231,9 @@
           ]
         }
       ],
-      "guidance": "Keep the drop below the rail and the distance across the gorge tangible. Let small sounds carry."
+      "guidance": "Keep the drop below the rail and the distance across the gorge tangible. Let small sounds carry.",
+      "exitDescription": "The waiting room is west.",
+      "afterWin": "The last tram has left the station."
     }
   ],
   "objects": [
@@ -268,7 +268,11 @@
       ],
       "startingLocation": "waiting-room",
       "examination": "The token is small and round.",
-      "discovery": { "text": "The brass token bears a tiny tram emblem." },
+      "discovery": [
+        {
+          "text": "The brass token bears a tiny tram emblem."
+        }
+      ],
       "portable": true,
       "initialDescription": "A brass token glints beneath the bench.",
       "possibility": [
@@ -297,8 +301,13 @@
       "startingLocation": "platform",
       "examination": "An inscription sits below the round brass slot.",
       "discovery": [
-        { "text": "A tiny tram emblem is stamped above the slot on the signal box." },
-        { "text": "One fare. Two rings.", "verbatim": true }
+        {
+          "text": "A tiny tram emblem is stamped above the slot on the signal box."
+        },
+        {
+          "text": "One fare. Two rings.",
+          "verbatim": true
+        }
       ],
       "possibility": [
         {
@@ -368,9 +377,8 @@
   "interactions": [
     {
       "id": "insert",
-      "label": "pay",
+      "choiceText": "pay",
       "target": "box",
-      "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
       "aliases": [
         "pay",
         "insert",
@@ -381,13 +389,16 @@
         "put",
         "slip"
       ],
-      "remote": "There is nowhere to pay here.",
+      "actionDescription": "Offer an item to the slot. Plain payment uses the usual fare.",
+      "outOfReach": "There is nowhere to pay here.",
       "requires": [
         {
-          "if": {
-            "stored": "insert",
-            "not": true
-          },
+          "if": [
+            {
+              "stored": "insert",
+              "not": true
+            }
+          ],
           "otherwise": "The signal box already holds your fare."
         }
       ],
@@ -401,9 +412,8 @@
     },
     {
       "id": "ring",
-      "label": "ring the bell",
+      "choiceText": "ring the bell",
       "target": "bell",
-      "meaning": "Sound the bell. Count only the strikes requested now.",
       "aliases": [
         "ring",
         "ding",
@@ -412,14 +422,18 @@
         "another ding",
         "give it one more ding"
       ],
-      "remote": "There is nothing you can ring there.",
+      "actionDescription": "Sound the bell. Count only the strikes requested now.",
+      "outOfReach": "There is nothing you can ring there.",
+      "guidance": "Let the valley go quiet after the sound. Leave the traveler to draw conclusions.",
       "requires": [
         {
-          "if": {
-            "stored": "insert"
-          },
-          "event": "The bell gives a dry click.",
-          "otherwise": "Beside it, the round brass slot is empty."
+          "if": [
+            {
+              "stored": "insert"
+            }
+          ],
+          "otherwise": "Beside it, the round brass slot is empty.",
+          "failureEvent": "The bell gives a dry click."
         }
       ],
       "effect": {
@@ -427,17 +441,14 @@
         "counter": "calls",
         "progress": "Across the gorge, the tram hasn't moved.",
         "complete": "The tram glides up to the platform and opens its doors.",
-        "event": "The bell rings",
-        "repeat": "continue",
-        "after": "The tram stays at the platform. Its doors stay open."
-      },
-      "guidance": "Let the valley go quiet after the sound. Leave the traveler to draw conclusions."
+        "countPhrase": "The bell rings",
+        "onRepeat": "The tram stays at the platform. Its doors stay open."
+      }
     },
     {
       "id": "board",
-      "label": "board the tram",
+      "choiceText": "board the tram",
       "target": "tram",
-      "meaning": "Get aboard the tram.",
       "aliases": [
         "board",
         "hop aboard",
@@ -450,12 +461,15 @@
         "step onto",
         "embark"
       ],
-      "remote": "There is nothing you can board here.",
+      "actionDescription": "Get aboard the tram.",
+      "outOfReach": "There is nothing you can board here.",
       "requires": [
         {
-          "if": {
-            "complete": "calls"
-          },
+          "if": [
+            {
+              "complete": "calls"
+            }
+          ],
           "otherwise": "The tram is still across the ravine."
         }
       ],

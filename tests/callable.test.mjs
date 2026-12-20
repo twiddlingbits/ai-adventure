@@ -141,7 +141,7 @@ test("an implied pickup uses ordinary costs, stops and one undo for the whole re
   const c = samples.find((x) => x.id === "shelf");
   const guarded = structuredClone(c.adventure);
   guarded.objects.find((o) => o.id === "potion").take = [
-    { if: { held: "boulder" }, otherwise: "The shelf is out of reach." },
+    { if: [{ held: "boulder" }], otherwise: "The shelf is out of reach." },
   ];
   const attempt = fixture(action("take", "potion"), action("drink", "potion"));
   const blocked = await attempt.run(guarded, c.state, c.text);
