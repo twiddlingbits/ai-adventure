@@ -25,11 +25,7 @@
         "text": "Sign the register to finish, or keep exploring"
       },
       {
-        "if": [
-          {
-            "carrying": "stone"
-          }
-        ],
+        "if": {"carrying": "stone"},
         "text": "Return to the survey hut"
       }
     ],
@@ -103,11 +99,7 @@
       "id": "onward",
       "topic": "explore",
       "location": "ledge",
-      "if": [
-        {
-          "slab.open": false
-        }
-      ],
+      "if": {"slab.open": false},
       "nudge": "You can carry a pattern without putting it in your bag.",
       "clue": "Keep the pattern in mind until you reach the vault.",
       "solution": "Take the lit lamp east. Listen before you cross the next room."
@@ -216,11 +208,7 @@
       "description": "Daylight slips through the survey hut's roof in more places than the surveyor intended.",
       "details": [
         {
-          "if": [
-            {
-              "carrying": "stone"
-            }
-          ],
+          "if": {"carrying": "stone"},
           "text": "The expedition is still open. Signing the register ends it. There is time to resupply or head back out."
         }
       ],
@@ -246,11 +234,7 @@
             "descend",
             "climb down the shaft"
           ],
-          "visibleIf": [
-            {
-              "lever.pulled": true
-            }
-          ]
+          "visibleIf": {"lever.pulled": true}
         }
       ],
       "exitDescription": "A path runs east into the mountain.",
@@ -302,11 +286,7 @@
       "dark": "It's dark. Each drip briefly drowns out footsteps, then booms back louder from the south.",
       "details": [
         {
-          "if": [
-            {
-              "notCarrying": "cricket"
-            }
-          ],
+          "if": {"notCarrying": "cricket"},
           "text": "A painted cricket points south. Getting to the pool and back will burn at least two measures of lamp oil with the lamp lit."
         }
       ],
@@ -401,11 +381,7 @@
             "climb the shaft",
             "ascend"
           ],
-          "visibleIf": [
-            {
-              "lever.pulled": true
-            }
-          ]
+          "visibleIf": {"lever.pulled": true}
         }
       ],
       "exitDescription": "The passage returns west to the roost."
@@ -451,42 +427,22 @@
       },
       "status": [
         {
-          "if": [
-            {
-              "lamp.on": true
-            }
-          ],
+          "if": {"lamp.on": true},
           "text": "The brass lamp is lit. A small flame burns behind the glass."
         },
         {
-          "if": [
-            {
-              "lamp.on": false
-            }
-          ],
+          "if": {"lamp.on": false},
           "text": "The brass lamp is unlit."
         }
       ],
-      "givesLightIf": [
-        {
-          "lamp.on": true
-        }
-      ],
+      "givesLightIf": {"lamp.on": true},
       "inventoryDescription": [
         {
-          "if": [
-            {
-              "lamp.on": true
-            }
-          ],
+          "if": {"lamp.on": true},
           "text": "lit"
         },
         {
-          "if": [
-            {
-              "lamp.on": false
-            }
-          ],
+          "if": {"lamp.on": false},
           "text": "unlit"
         }
       ],
@@ -523,37 +479,21 @@
       "examination": "The label reads SIX UNITS. USE ALL AT ONCE.",
       "status": [
         {
-          "if": [
-            {
-              "flask.spent": true
-            }
-          ],
+          "if": {"flask.spent": true},
           "text": "The flask is empty."
         },
         {
-          "if": [
-            {
-              "flask.spent": false
-            }
-          ],
+          "if": {"flask.spent": false},
           "text": "It holds one refill of up to six units."
         }
       ],
       "inventoryDescription": [
         {
-          "if": [
-            {
-              "flask.spent": true
-            }
-          ],
+          "if": {"flask.spent": true},
           "text": "empty"
         },
         {
-          "if": [
-            {
-              "flask.spent": false
-            }
-          ],
+          "if": {"flask.spent": false},
           "text": "6 units, single use"
         }
       ],
@@ -623,44 +563,24 @@
       "examination": "Fine seams run through the amber stone.",
       "status": [
         {
-          "if": [
-            {
-              "slab.open": false
-            }
-          ],
+          "if": {"slab.open": false},
           "text": "Iron claws grip the sunstone."
         },
         {
-          "if": [
-            {
-              "slab.open": true
-            }
-          ],
+          "if": {"slab.open": true},
           "text": "Warm light pours from the loose sunstone."
         }
       ],
       "take": [
         {
-          "if": [
-            {
-              "slab.open": true
-            }
-          ],
+          "if": {"slab.open": true},
           "otherwise": "Iron claws hold the sunstone fast."
         }
       ],
-      "givesLightIf": [
-        {
-          "slab.open": true
-        }
-      ],
+      "givesLightIf": {"slab.open": true},
       "inventoryDescription": [
         {
-          "if": [
-            {
-              "slab.open": true
-            }
-          ],
+          "if": {"slab.open": true},
           "text": "glowing, lights the way"
         }
       ]
@@ -706,19 +626,11 @@
       "examination": "The stone lip of the shaft is worn smooth.",
       "status": [
         {
-          "if": [
-            {
-              "lever.pulled": false
-            }
-          ],
+          "if": {"lever.pulled": false},
           "text": "Iron bars block the way down. The far end is lost in darkness."
         },
         {
-          "if": [
-            {
-              "lever.pulled": true
-            }
-          ],
+          "if": {"lever.pulled": true},
           "text": "The bars are raised. You can climb down the ladder to the vault."
         }
       ]
@@ -736,19 +648,11 @@
       "examination": "Square footholds are cut into the wall of the shaft.",
       "status": [
         {
-          "if": [
-            {
-              "lever.pulled": false
-            }
-          ],
+          "if": {"lever.pulled": false},
           "text": "Iron bars block the way up. A chain runs from the bars to the release lever."
         },
         {
-          "if": [
-            {
-              "lever.pulled": true
-            }
-          ],
+          "if": {"lever.pulled": true},
           "text": "The bars are raised. You can climb up the ladder to the hut."
         }
       ]
@@ -797,37 +701,21 @@
       "examination": "The hollow body holds a tiny bell.",
       "status": [
         {
-          "if": [
-            {
-              "cricket.wrapped": false
-            }
-          ],
+          "if": {"cricket.wrapped": false},
           "text": "A touch sets its little bell rattling."
         },
         {
-          "if": [
-            {
-              "cricket.wrapped": true
-            }
-          ],
+          "if": {"cricket.wrapped": true},
           "text": "A fold of cloth muffles the bell."
         }
       ],
       "inventoryDescription": [
         {
-          "if": [
-            {
-              "cricket.wrapped": false
-            }
-          ],
+          "if": {"cricket.wrapped": false},
           "text": "rattling"
         },
         {
-          "if": [
-            {
-              "cricket.wrapped": true
-            }
-          ],
+          "if": {"cricket.wrapped": true},
           "text": "wrapped"
         }
       ],
@@ -865,11 +753,7 @@
       "actionDescription": "Ignite the lamp, by touch if necessary.",
       "requires": [
         {
-          "if": [
-            {
-              "lamp.on": false
-            }
-          ],
+          "if": {"lamp.on": false},
           "otherwise": "The lamp is already lit."
         }
       ],
@@ -896,11 +780,7 @@
       "actionDescription": "Extinguish the lamp.",
       "requires": [
         {
-          "if": [
-            {
-              "lamp.on": true
-            }
-          ],
+          "if": {"lamp.on": true},
           "otherwise": "The lamp is already out."
         }
       ],
@@ -927,19 +807,11 @@
       "actionDescription": "Hold the page to the light to see the pinpricks. This action includes handling the page in place. Ordinary reading uses examine.",
       "requires": [
         {
-          "if": [
-            {
-              "near": "lamp"
-            }
-          ],
+          "if": {"near": "lamp"},
           "otherwise": "There is no lamp here."
         },
         {
-          "if": [
-            {
-              "lamp.on": true
-            }
-          ],
+          "if": {"lamp.on": true},
           "otherwise": "The lamp is out."
         }
       ],
@@ -993,11 +865,7 @@
       "actionDescription": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
       "requires": [
         {
-          "if": [
-            {
-              "slab.open": false
-            }
-          ],
+          "if": {"slab.open": false},
           "otherwise": "The claws are already open."
         }
       ],
@@ -1034,11 +902,7 @@
       "actionDescription": "Pull the release lever by the shaft.",
       "requires": [
         {
-          "if": [
-            {
-              "lever.pulled": false
-            }
-          ],
+          "if": {"lever.pulled": false},
           "otherwise": "The shaft is already open."
         }
       ],
@@ -1102,11 +966,7 @@
       "actionDescription": "Empty the carried flask into the lamp, only for an oil refill. Never substitute the flask for another source.",
       "requires": [
         {
-          "if": [
-            {
-              "carrying": "flask"
-            }
-          ],
+          "if": {"carrying": "flask"},
           "otherwise": "You need the flask in hand."
         }
       ],
@@ -1135,11 +995,7 @@
       "actionDescription": "Aim a pebble down the tunnel toward the pool.",
       "requires": [
         {
-          "if": [
-            {
-              "carrying": "pebbles"
-            }
-          ],
+          "if": {"carrying": "pebbles"},
           "otherwise": "You have no pebbles in hand."
         }
       ],
@@ -1188,19 +1044,11 @@
       "actionDescription": "Silence the cricket's bell with the notebook's loose cloth cover.",
       "requires": [
         {
-          "if": [
-            {
-              "cricket.wrapped": false
-            }
-          ],
+          "if": {"cricket.wrapped": false},
           "otherwise": "The bell is already muffled."
         },
         {
-          "if": [
-            {
-              "carrying": "notebook"
-            }
-          ],
+          "if": {"carrying": "notebook"},
           "otherwise": "You need some soft cloth to muffle that bell."
         }
       ],
@@ -1227,11 +1075,7 @@
       "actionDescription": "Explicitly sign the register, turn in the sunstone, or finish the expedition. Merely returning or refilling does not end it.",
       "requires": [
         {
-          "if": [
-            {
-              "carrying": "stone"
-            }
-          ],
+          "if": {"carrying": "stone"},
           "otherwise": "The register needs the sunstone in hand before signing."
         }
       ],

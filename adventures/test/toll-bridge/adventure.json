@@ -12,20 +12,11 @@
     "start": "Get past the first toll collector",
     "when": [
       {
-        "if": [
-          {
-            "lost": "boulder"
-          }
-        ],
+        "if": {"lost": "boulder"},
         "text": "Cross to the fair"
       },
       {
-        "if": [
-          {
-            "inside": "dog",
-            "item": "meat"
-          }
-        ],
+        "if": {"inside": "dog", "item": "meat"},
         "text": "Get across the bridge"
       }
     ],
@@ -38,21 +29,11 @@
       "description": "A dog in a peaked cap guards the north turnstile. Pie smoke drifts off the far bank.",
       "details": [
         {
-          "if": [
-            {
-              "item": "meat",
-              "notInside": "dog"
-            }
-          ],
+          "if": {"item": "meat", "notInside": "dog"},
           "text": "The dog watches the lunch counter with professional interest."
         },
         {
-          "if": [
-            {
-              "inside": "dog",
-              "item": "meat"
-            }
-          ],
+          "if": {"inside": "dog", "item": "meat"},
           "text": "The friendly dog waves you north with a paw."
         }
       ],
@@ -66,12 +47,7 @@
             "bridge"
           ],
           "label": "North onto the bridge",
-          "visibleIf": [
-            {
-              "inside": "dog",
-              "item": "meat"
-            }
-          ]
+          "visibleIf": {"inside": "dog", "item": "meat"}
         }
       ]
     },
@@ -81,19 +57,11 @@
       "description": "The bridge shivers above the current. A toll booth leans over the water.",
       "details": [
         {
-          "if": [
-            {
-              "notLost": "boulder"
-            }
-          ],
+          "if": {"notLost": "boulder"},
           "text": "A troll blocks the north end, taunting you from the very lip of the bridge."
         },
         {
-          "if": [
-            {
-              "lost": "boulder"
-            }
-          ],
+          "if": {"lost": "boulder"},
           "text": "Below, the troll floats on its back. The boulder has sunk. The north end is clear."
         }
       ],
@@ -118,11 +86,7 @@
             "fair"
           ],
           "label": "North to the fair",
-          "visibleIf": [
-            {
-              "lost": "boulder"
-            }
-          ]
+          "visibleIf": {"lost": "boulder"}
         }
       ]
     },
@@ -183,11 +147,7 @@
       "examination": "A ball of river granite, polished smooth by the current.",
       "take": [
         {
-          "if": [
-            {
-              "potion.drunk": true
-            }
-          ],
+          "if": {"potion.drunk": true},
           "otherwise": "The boulder will not budge. You lack the strength to move it."
         }
       ]
@@ -212,21 +172,13 @@
       ],
       "status": [
         {
-          "if": [
-            {
-              "potion.drunk": true
-            }
-          ],
+          "if": {"potion.drunk": true},
           "text": "The bottle is empty."
         }
       ],
       "inventoryDescription": [
         {
-          "if": [
-            {
-              "potion.drunk": true
-            }
-          ],
+          "if": {"potion.drunk": true},
           "text": "empty"
         }
       ],
@@ -266,19 +218,11 @@
       "outOfReach": "You are not carrying a potion.",
       "requires": [
         {
-          "if": [
-            {
-              "carrying": "potion"
-            }
-          ],
+          "if": {"carrying": "potion"},
           "otherwise": "The bottle is not in your hand."
         },
         {
-          "if": [
-            {
-              "potion.drunk": false
-            }
-          ],
+          "if": {"potion.drunk": false},
           "otherwise": "The bottle is empty."
         }
       ],

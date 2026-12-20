@@ -12,11 +12,7 @@
     "start": "Board the night ferry",
     "when": [
       {
-        "if": [
-          {
-            "stored": "pay"
-          }
-        ],
+        "if": {"stored": "pay"},
         "text": "Board the ferry and ring the departure bell"
       }
     ],
@@ -29,19 +25,11 @@
       "description": "The night ferry waits east. A ferryman stands beside the gangway under a sign: ONE SNACK PER PASSENGER.",
       "details": [
         {
-          "if": [
-            {
-              "notStored": "pay"
-            }
-          ],
+          "if": {"notStored": "pay"},
           "text": "A chain bars the east gangway."
         },
         {
-          "if": [
-            {
-              "stored": "pay"
-            }
-          ],
+          "if": {"stored": "pay"},
           "text": "The chain hangs loose beside the east gangway."
         }
       ],
@@ -58,11 +46,7 @@
           ],
           "requires": [
             {
-              "if": [
-                {
-                  "stored": "pay"
-                }
-              ],
+              "if": {"stored": "pay"},
               "otherwise": "The chain bars the gangway."
             }
           ]
@@ -94,11 +78,7 @@
             "steps",
             "service steps"
           ],
-          "visibleIf": [
-            {
-              "known": "chart"
-            }
-          ]
+          "visibleIf": {"known": "chart"}
         }
       ]
     }
@@ -184,11 +164,7 @@
       "actionDescription": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
       "requires": [
         {
-          "if": [
-            {
-              "notStored": "pay"
-            }
-          ],
+          "if": {"notStored": "pay"},
           "otherwise": "The ferryman has already accepted a snack."
         }
       ],

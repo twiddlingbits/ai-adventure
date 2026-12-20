@@ -22,11 +22,7 @@
     "start": "Call and board the last tram",
     "when": [
       {
-        "if": [
-          {
-            "complete": "calls"
-          }
-        ],
+        "if": {"complete": "calls"},
         "text": "Board the tram"
       }
     ],
@@ -36,11 +32,7 @@
     {
       "id": "arrival",
       "topic": "signal",
-      "if": [
-        {
-          "complete": "calls"
-        }
-      ],
+      "if": {"complete": "calls"},
       "nudge": "Your ride has arrived.",
       "clue": "The tram doors are open at the platform.",
       "solution": "Go to the platform if needed and board the tram."
@@ -83,11 +75,7 @@
       "id": "paid",
       "topic": "signal",
       "location": "platform",
-      "if": [
-        {
-          "stored": "insert"
-        }
-      ],
+      "if": {"stored": "insert"},
       "attempt": "board",
       "nudge": "The box has your fare. What else did the inscription ask for?",
       "clue": "Repeat the sound the specified number of times.",
@@ -97,11 +85,7 @@
       "id": "fare",
       "topic": "signal",
       "location": "platform",
-      "if": [
-        {
-          "notStored": "insert"
-        }
-      ],
+      "if": {"notStored": "insert"},
       "attempt": "ring",
       "nudge": "The slot and the bell are parts of the same mechanism.",
       "clue": "Which round object bears the mark of the tram?",
@@ -111,11 +95,7 @@
       "id": "waiting",
       "topic": "signal",
       "location": "waiting-room",
-      "if": [
-        {
-          "carrying": "token"
-        }
-      ],
+      "if": {"carrying": "token"},
       "nudge": "What does the out-of-hours notice say?",
       "clue": "Carry the token out to the platform.",
       "solution": "Go east and put the token in the slot."
@@ -124,11 +104,7 @@
       "id": "start",
       "topic": "signal",
       "location": "waiting-room",
-      "if": [
-        {
-          "near": "token"
-        }
-      ],
+      "if": {"near": "token"},
       "nudge": "Look for something that might buy you a ride.",
       "clue": "Look for a glint of brass in the waiting room.",
       "solution": "Take the token and go east to the platform."
@@ -141,19 +117,11 @@
       "description": "You're alone in the waiting room of a mountain tram station.",
       "details": [
         {
-          "if": [
-            {
-              "notComplete": "calls"
-            }
-          ],
+          "if": {"notComplete": "calls"},
           "text": "Outside, the last tram sits across a ravine."
         },
         {
-          "if": [
-            {
-              "complete": "calls"
-            }
-          ],
+          "if": {"complete": "calls"},
           "text": "Outside, the last tram waits at the platform."
         },
         {
@@ -182,19 +150,11 @@
       "description": "The platform hangs over a steep ravine.",
       "details": [
         {
-          "if": [
-            {
-              "notComplete": "calls"
-            }
-          ],
+          "if": {"notComplete": "calls"},
           "text": "The last tram sits across the gorge."
         },
         {
-          "if": [
-            {
-              "complete": "calls"
-            }
-          ],
+          "if": {"complete": "calls"},
           "text": "The last tram waits at the platform with its doors open."
         },
         {
@@ -272,11 +232,7 @@
       "initialDescription": "A brass token glints beneath the bench.",
       "possibility": [
         {
-          "if": [
-            {
-              "near": "box"
-            }
-          ],
+          "if": {"near": "box"},
           "text": "The slot and token look about the same size."
         }
       ]
@@ -306,11 +262,7 @@
       ],
       "possibility": [
         {
-          "if": [
-            {
-              "near": "token"
-            }
-          ],
+          "if": {"near": "token"},
           "text": "The slot and token look about the same size."
         }
       ]
@@ -349,19 +301,11 @@
       "examination": "The last tram hangs from a single cable.",
       "status": [
         {
-          "if": [
-            {
-              "complete": "calls"
-            }
-          ],
+          "if": {"complete": "calls"},
           "text": "The tram is at the platform, its doors open."
         },
         {
-          "if": [
-            {
-              "notComplete": "calls"
-            }
-          ],
+          "if": {"notComplete": "calls"},
           "text": "The tram is stationary on the far side of the gorge."
         }
       ]
@@ -386,11 +330,7 @@
       "outOfReach": "There is nowhere to pay here.",
       "requires": [
         {
-          "if": [
-            {
-              "notStored": "insert"
-            }
-          ],
+          "if": {"notStored": "insert"},
           "otherwise": "The signal box already holds your fare."
         }
       ],
@@ -419,11 +359,7 @@
       "guidance": "Let the valley go quiet after the sound. Leave the traveler to draw conclusions.",
       "requires": [
         {
-          "if": [
-            {
-              "stored": "insert"
-            }
-          ],
+          "if": {"stored": "insert"},
           "otherwise": "Beside it, the round brass slot is empty.",
           "failureEvent": "The bell gives a dry click."
         }
@@ -457,11 +393,7 @@
       "outOfReach": "There is nothing you can board here.",
       "requires": [
         {
-          "if": [
-            {
-              "complete": "calls"
-            }
-          ],
+          "if": {"complete": "calls"},
           "otherwise": "The tram is still across the ravine."
         }
       ],

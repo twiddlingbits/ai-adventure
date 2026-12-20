@@ -48,11 +48,7 @@
         }
       ],
       "finish": {
-        "if": [
-          {
-            "carrying": "ruby"
-          }
-        ],
+        "if": {"carrying": "ruby"},
         "ending": "You return to the quay with the missing jewel. Sunlight catches its red facets."
       }
     }
@@ -72,11 +68,7 @@
       "examination": "The chest has a hinged lid.",
       "status": [
         {
-          "if": [
-            {
-              "chest.open": true
-            }
-          ],
+          "if": {"chest.open": true},
           "text": "The lid is open."
         },
         {
@@ -113,11 +105,7 @@
       "actionDescription": "Open the chest by raising its lid.",
       "requires": [
         {
-          "if": [
-            {
-              "chest.open": false
-            }
-          ],
+          "if": {"chest.open": false},
           "otherwise": "The lid is already open."
         }
       ],
@@ -140,11 +128,7 @@
       "actionDescription": "Close the lid of the chest.",
       "requires": [
         {
-          "if": [
-            {
-              "chest.open": true
-            }
-          ],
+          "if": {"chest.open": true},
           "otherwise": "The lid is already closed."
         }
       ],

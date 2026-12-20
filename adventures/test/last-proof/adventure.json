@@ -20,35 +20,19 @@
       "description": "A stack of paper feeds an iron press. Its long lever hangs over a carved block.",
       "details": [
         {
-          "if": [
-            {
-              "guide.aligned": false
-            }
-          ],
+          "if": {"guide.aligned": false},
           "text": "The paper guide sits crooked in its slot."
         },
         {
-          "if": [
-            {
-              "guide.aligned": true
-            }
-          ],
+          "if": {"guide.aligned": true},
           "text": "The paper guide sits square in its slot."
         },
         {
-          "if": [
-            {
-              "block.inked": false
-            }
-          ],
+          "if": {"block.inked": false},
           "text": "The whale on the block is bare wood."
         },
         {
-          "if": [
-            {
-              "block.inked": true
-            }
-          ],
+          "if": {"block.inked": true},
           "text": "The whale glistens with blue ink."
         }
       ],
@@ -146,19 +130,11 @@
       "actionDescription": "Roll ink onto the carved whale.",
       "requires": [
         {
-          "if": [
-            {
-              "block.inked": false
-            }
-          ],
+          "if": {"block.inked": false},
           "otherwise": "The whale already has an even coat of ink."
         },
         {
-          "if": [
-            {
-              "carrying": "roller"
-            }
-          ],
+          "if": {"carrying": "roller"},
           "otherwise": "You need a roller in hand to spread the ink."
         }
       ],
@@ -181,11 +157,7 @@
       "actionDescription": "Set the paper guide square with the stack.",
       "requires": [
         {
-          "if": [
-            {
-              "guide.aligned": false
-            }
-          ],
+          "if": {"guide.aligned": false},
           "otherwise": "The guide is already square."
         }
       ],
@@ -208,19 +180,11 @@
       "actionDescription": "Operate the press by pulling its lever to make a print.",
       "requires": [
         {
-          "if": [
-            {
-              "block.inked": true
-            }
-          ],
+          "if": {"block.inked": true},
           "otherwise": "A blank sheet slides out. The whale on the block has no ink."
         },
         {
-          "if": [
-            {
-              "guide.aligned": true
-            }
-          ],
+          "if": {"guide.aligned": true},
           "otherwise": "Only the tip of a blue tail prints at the edge of the sheet. The paper guide sits crooked."
         }
       ],

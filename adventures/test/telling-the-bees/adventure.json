@@ -24,35 +24,19 @@
         "text": "Tell the bees that Tam has died"
       },
       {
-        "if": [
-          {
-            "stored": "house"
-          }
-        ],
+        "if": {"stored": "house"},
         "text": "Get the bees’ attention, then tell them about Tam"
       },
       {
-        "if": [
-          {
-            "stored": "house-box"
-          }
-        ],
+        "if": {"stored": "house-box"},
         "text": "Get the bees’ attention, then tell them about Tam"
       },
       {
-        "if": [
-          {
-            "carrying": "swarm"
-          }
-        ],
+        "if": {"carrying": "swarm"},
         "text": "Carry the swarm home"
       },
       {
-        "if": [
-          {
-            "known": "hive"
-          }
-        ],
+        "if": {"known": "hive"},
         "text": "Bring the swarm back from the orchard"
       }
     ],
@@ -84,19 +68,11 @@
       "description": "A walled yard behind the cottage. Two hives stand under the eaves: an old straw one, dark with age, and a painted wooden one, white as a new tooth. The kitchen door is north.",
       "details": [
         {
-          "if": [
-            {
-              "stored": "house"
-            }
-          ],
+          "if": {"stored": "house"},
           "text": "A crowd of bees fills the straw hive’s doorway."
         },
         {
-          "if": [
-            {
-              "stored": "house-box"
-            }
-          ],
+          "if": {"stored": "house-box"},
           "text": "A thin, unsettled hum comes from the painted hive. The straw hive is silent."
         },
         {
@@ -111,27 +87,15 @@
           "text": "Neither hive makes a sound."
         },
         {
-          "if": [
-            {
-              "notKnown": "hive"
-            }
-          ],
+          "if": {"notKnown": "hive"},
           "text": "A few stragglers circle the straw hive's doorway, then peel away over the east hedge, one after another."
         },
         {
-          "if": [
-            {
-              "gate.open": false
-            }
-          ],
+          "if": {"gate.open": false},
           "text": "In the east wall the orchard gate is shut. Through its bars you can see the bolt, on the far side and well out of reach."
         },
         {
-          "if": [
-            {
-              "gate.open": true
-            }
-          ],
+          "if": {"gate.open": true},
           "text": "In the east wall the orchard gate stands open."
         }
       ],
@@ -159,11 +123,7 @@
           ],
           "requires": [
             {
-              "if": [
-                {
-                  "gate.open": true
-                }
-              ],
+              "if": {"gate.open": true},
               "otherwise": "The orchard gate is bolted on the far side. You can see the bolt through the bars and cannot reach it."
             }
           ]
@@ -181,19 +141,11 @@
           ],
           "requires": [
             {
-              "if": [
-                {
-                  "notCarrying": "swarm"
-                }
-              ],
+              "if": {"notCarrying": "swarm"},
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ],
-          "visibleIf": [
-            {
-              "known": "hive"
-            }
-          ]
+          "visibleIf": {"known": "hive"}
         }
       ]
     },
@@ -203,19 +155,11 @@
       "description": "Pear trees gone wild, with grass to the knee. A gap runs under the hawthorn to the west. Beside it, a gate leads back to the bee yard.",
       "details": [
         {
-          "if": [
-            {
-              "gate.open": false
-            }
-          ],
+          "if": {"gate.open": false},
           "text": "The gate is bolted. The bolt is on this side, stiff with rust."
         },
         {
-          "if": [
-            {
-              "gate.open": true
-            }
-          ],
+          "if": {"gate.open": true},
           "text": "The gate stands open."
         }
       ],
@@ -233,11 +177,7 @@
           ],
           "requires": [
             {
-              "if": [
-                {
-                  "gate.open": true
-                }
-              ],
+              "if": {"gate.open": true},
               "otherwise": "The gate is bolted shut."
             }
           ]
@@ -254,11 +194,7 @@
           ],
           "requires": [
             {
-              "if": [
-                {
-                  "notCarrying": "swarm"
-                }
-              ],
+              "if": {"notCarrying": "swarm"},
               "otherwise": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ]
@@ -325,11 +261,7 @@
       "examination": "A tin can with a spout and a small leather bellows. It is packed with dry burlap.",
       "status": [
         {
-          "if": [
-            {
-              "smoker.lit": true
-            }
-          ],
+          "if": {"smoker.lit": true},
           "text": "A thread of cool white smoke curls from the spout."
         },
         {
@@ -338,11 +270,7 @@
       ],
       "inventoryDescription": [
         {
-          "if": [
-            {
-              "smoker.lit": true
-            }
-          ],
+          "if": {"smoker.lit": true},
           "text": "lit"
         },
         {
@@ -366,11 +294,7 @@
       "examination": "A domed straw hive, dark and shiny with age. T.W. is cut into its wooden stand.",
       "status": [
         {
-          "if": [
-            {
-              "stored": "house"
-            }
-          ],
+          "if": {"stored": "house"},
           "text": "Bees cling to the comb just inside the straw hive."
         },
         {
@@ -397,11 +321,7 @@
       "examination": "A wooden box hive in fresh white paint. Tam built it last spring. Pale drips have dried along the bottom board.",
       "status": [
         {
-          "if": [
-            {
-              "stored": "house-box"
-            }
-          ],
+          "if": {"stored": "house-box"},
           "text": "Bees mill about inside the painted hive."
         },
         {
@@ -422,11 +342,7 @@
       "examination": "Iron bars, close set, in a frame older than the wall.",
       "status": [
         {
-          "if": [
-            {
-              "gate.open": false
-            }
-          ],
+          "if": {"gate.open": false},
           "text": "Through them you can see the bolt on the orchard side, a full arm and a half away."
         },
         {
@@ -474,11 +390,7 @@
       "examination": "Ten thousand bees holding on to each other.",
       "status": [
         {
-          "if": [
-            {
-              "swarm.calm": false
-            }
-          ],
+          "if": {"swarm.calm": false},
           "text": "The cluster seethes, and its roar rises when you step close."
         },
         {
@@ -504,19 +416,11 @@
       ],
       "take": [
         {
-          "if": [
-            {
-              "swarm.calm": true
-            }
-          ],
+          "if": {"swarm.calm": true},
           "otherwise": "The cluster roars and bristles as you reach up. Ten thousand opinions, all of them no. They want settling first."
         },
         {
-          "if": [
-            {
-              "carrying": "basket"
-            }
-          ],
+          "if": {"carrying": "basket"},
           "otherwise": "You cannot carry a swarm in your bare hands. You need something to shake them into."
         }
       ],
@@ -557,19 +461,11 @@
       "actionDescription": "Light the bee smoker from a fire.",
       "requires": [
         {
-          "if": [
-            {
-              "smoker.lit": false
-            }
-          ],
+          "if": {"smoker.lit": false},
           "otherwise": "The smoker is already lit."
         },
         {
-          "if": [
-            {
-              "near": "stove"
-            }
-          ],
+          "if": {"near": "stove"},
           "otherwise": "There is no fire here to light it from."
         }
       ],
@@ -593,27 +489,15 @@
       "actionDescription": "Puff smoke from the bee smoker over the swarm to settle it.",
       "requires": [
         {
-          "if": [
-            {
-              "swarm.calm": false
-            }
-          ],
+          "if": {"swarm.calm": false},
           "otherwise": "They are quiet already. More smoke would only insult them."
         },
         {
-          "if": [
-            {
-              "carrying": "smoker"
-            }
-          ],
+          "if": {"carrying": "smoker"},
           "otherwise": "You have nothing to make smoke with."
         },
         {
-          "if": [
-            {
-              "smoker.lit": true
-            }
-          ],
+          "if": {"smoker.lit": true},
           "otherwise": "You squeeze the bellows and nothing comes out. The smoker is cold."
         }
       ],
@@ -639,27 +523,15 @@
       "actionDescription": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
       "requires": [
         {
-          "if": [
-            {
-              "swarm.calm": false
-            }
-          ],
+          "if": {"swarm.calm": false},
           "otherwise": "They are quiet already."
         },
         {
-          "if": [
-            {
-              "carrying": "balm"
-            }
-          ],
+          "if": {"carrying": "balm"},
           "otherwise": "You have nothing sweet to tempt them with."
         },
         {
-          "if": [
-            {
-              "carrying": "basket"
-            }
-          ],
+          "if": {"carrying": "basket"},
           "otherwise": "A handful of lemon balm is only a nice smell. It wants rubbing into something they could move into."
         }
       ],
@@ -684,11 +556,7 @@
       "outOfReach": "The bolt is on the orchard side of the gate. You cannot reach it from here.",
       "requires": [
         {
-          "if": [
-            {
-              "gate.open": false
-            }
-          ],
+          "if": {"gate.open": false},
           "otherwise": "The gate is already unbolted."
         }
       ],
@@ -746,19 +614,11 @@
       "actionDescription": "Shake the swarm out of the painted hive and back into the catching basket.",
       "requires": [
         {
-          "if": [
-            {
-              "stored": "house-box"
-            }
-          ],
+          "if": {"stored": "house-box"},
           "otherwise": "The painted hive is empty."
         },
         {
-          "if": [
-            {
-              "carrying": "basket"
-            }
-          ],
+          "if": {"carrying": "basket"},
           "otherwise": "You have nothing to catch them in."
         }
       ],
@@ -780,19 +640,11 @@
       "actionDescription": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
       "requires": [
         {
-          "if": [
-            {
-              "stored": "house"
-            }
-          ],
+          "if": {"stored": "house"},
           "otherwise": "You knock. An empty hive answers like an empty house."
         },
         {
-          "if": [
-            {
-              "carrying": "key"
-            }
-          ],
+          "if": {"carrying": "key"},
           "otherwise": "You rap the straw with your knuckles. It makes no sound worth the name."
         }
       ],
@@ -820,19 +672,11 @@
       "outOfReach": "There is no hive here to tell. News like this is told at home.",
       "requires": [
         {
-          "if": [
-            {
-              "stored": "house"
-            }
-          ],
+          "if": {"stored": "house"},
           "otherwise": "There is nobody in the straw hive to tell."
         },
         {
-          "if": [
-            {
-              "complete": "knocks"
-            }
-          ],
+          "if": {"complete": "knocks"},
           "otherwise": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
         }
       ],
@@ -847,11 +691,7 @@
       "id": "settle",
       "topic": "the swarm",
       "location": "orchard",
-      "if": [
-        {
-          "swarm.calm": false
-        }
-      ],
+      "if": {"swarm.calm": false},
       "nudge": "Bees in a temper will not be handled. What does a beekeeper reach for first?",
       "clue": "Smoke quiets them. So does a scent they love. Tam's kitchen has one and Tam's yard has the other.",
       "solution": "Light the smoker at the kitchen stove and smoke the swarm. Or bring the lemon balm and the catching basket and lure them."
@@ -876,11 +716,7 @@
       "id": "telling",
       "topic": "telling",
       "location": "yard",
-      "if": [
-        {
-          "stored": "house"
-        }
-      ],
+      "if": {"stored": "house"},
       "attempt": "tell",
       "nudge": "Tam wrote down how he wanted it done.",
       "clue": "Tam’s almanac says to knock before you speak, and what to knock with.",

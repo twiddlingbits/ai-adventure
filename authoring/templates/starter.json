@@ -20,11 +20,11 @@
       "description": "A garden gate rattles at the foot of the dunes.",
       "details": [
         {
-          "if": [{"gate.open": false}],
+          "if": {"gate.open": false},
           "text": "A rusty bolt holds the gate shut."
         },
         {
-          "if": [{"gate.open": true}],
+          "if": {"gate.open": true},
           "text": "The gate stands open to the south."
         }
       ],
@@ -38,7 +38,7 @@
             "garden"
           ],
           "label": "South to the garden",
-          "visibleIf": [{"gate.open": true}]
+          "visibleIf": {"gate.open": true}
         }
       ]
     },
@@ -59,7 +59,7 @@
         }
       ],
       "finish": {
-        "if": [{"carrying": "kite"}],
+        "if": {"carrying": "kite"},
         "ending": "You bring the kite into the garden. A small hand reaches for the string."
       }
     }
@@ -103,7 +103,7 @@
       "actionDescription": "Open the garden gate by sliding the bolt.",
       "requires": [
         {
-          "if": [{"gate.open": false}],
+          "if": {"gate.open": false},
           "otherwise": "The gate is already open."
         }
       ],

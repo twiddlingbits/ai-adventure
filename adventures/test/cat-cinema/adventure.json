@@ -12,11 +12,7 @@
     "start": "Start the film in the projection booth",
     "when": [
       {
-        "if": [
-          {
-            "keypad.unlocked": true
-          }
-        ],
+        "if": {"keypad.unlocked": true},
         "text": "Start the projector"
       }
     ],
@@ -46,19 +42,11 @@
       "description": "Warm dust tickles your nose. A keypad sits beside the projector's big green start button.",
       "details": [
         {
-          "if": [
-            {
-              "keypad.unlocked": false
-            }
-          ],
+          "if": {"keypad.unlocked": false},
           "text": "A red padlock glows on the keypad."
         },
         {
-          "if": [
-            {
-              "keypad.unlocked": true
-            }
-          ],
+          "if": {"keypad.unlocked": true},
           "text": "The padlock is dark. The start button glows."
         }
       ],
@@ -131,11 +119,7 @@
       "actionDescription": "Enter a numerical code on the keypad.",
       "requires": [
         {
-          "if": [
-            {
-              "keypad.unlocked": false
-            }
-          ],
+          "if": {"keypad.unlocked": false},
           "otherwise": "The keypad is already unlocked."
         }
       ],
@@ -166,11 +150,7 @@
       "actionDescription": "Start the projector by pressing its green button.",
       "requires": [
         {
-          "if": [
-            {
-              "keypad.unlocked": true
-            }
-          ],
+          "if": {"keypad.unlocked": true},
           "otherwise": "The button clicks uselessly. A red padlock flashes on the keypad."
         }
       ],
