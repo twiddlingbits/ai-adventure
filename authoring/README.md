@@ -24,7 +24,7 @@ In a **Classic** adventure, you decide which actions can change the world. Playe
 
 An assistant working in this project can read the files in `authoring/` directly. Otherwise, attach the guide and [The Kite Line starter file](templates/starter.json) to your conversation. Here’s a first request you can adapt.
 
-For the local checks below, use an assistant that can read files and run commands in this project. It can create a draft, run a case and show you the result. The case runner works without a model connection. Each resolved player action advances one step, including a look or blocked attempt. A question or internal lookup does not. Step rules use the action’s result at its starting location before travel. Eligible rules can change a distant place, though its private readings and messages stay local. Entry, reactions and endings settle before the next action. An action-bearing command then runs turn-end rules once before the next turn starts. A separate live playtest is needed to judge the deployed Game Master's understanding and narration.
+For the local checks below, use an assistant that can read files and run commands in this project. It can create a draft, run a case and show you the result. The case runner works without a model connection. Each resolved player action advances one step, including a look or blocked attempt. A question or internal lookup does not. Step rules use the action’s result at its starting location before travel. Eligible rules can change a distant place, though its private readings and messages stay local. Entry, reactions and endings settle before the next action. An interruption stops the rest of the command after the current step settles. An action-bearing command then runs turn-end rules once before the next turn starts, unless play has ended. Undo returns to before the last command that made meaningful progress. A separate live playtest is needed to judge the deployed Game Master's understanding and narration.
 
 > Help me write a short Classic adventure. A child has lost a red kite on the dunes. I want the player to get it back to the garden before the wind picks up. Keep it warm and brisk. The puzzle is noticing how to open the garden gate. Let the player forget the kite and come back for it.
 >
@@ -108,7 +108,7 @@ The first mismatch is the unoffered target. Compare it with the offered IDs, cor
 
 Add `--trace` to inspect each request, the recorded replies and the result. A trace can reveal answers. Add `--check-live` for a local estimate of whether the opening briefing fits. A long sequence may still exceed the request limit later in the turn.
 
-A turn can also be a control. Use `{"control":"undo"}` to rewind one decision, `{"control":"restore"}` for the latest safe point or `{"control":"restart"}` for a fresh game. Give `save` and `restore` the same `slot` name to try a named save.
+A case entry can also test a control without advancing time. Use `{"control":"undo"}` to rewind one decision, `{"control":"restore"}` for the latest safe point or `{"control":"restart"}` for a fresh game. Give `save` and `restore` the same `slot` name to try a named save.
 
 ### Try an adventure with two solutions
 

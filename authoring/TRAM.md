@@ -610,7 +610,7 @@ Terra requests one more ring. Asking for two now would count the first ring twic
 
 **Result**
 
-The second ring crosses the threshold. The engine selects the first entry and stops. The `gte` test also matches at the crossing, so the crossing entry must come first. On later rings the crossing no longer matches and the second entry describes the waiting tram.
+The second ring crosses the threshold. The engine selects the first matching `onSuccess` entry and stops scanning that list. The player can still act. The `gte` test also matches at the crossing, so the crossing entry must come first. On later rings the crossing no longer matches and the second entry describes the waiting tram.
 
 ```json
 {

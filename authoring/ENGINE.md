@@ -118,10 +118,12 @@ For “go east and take the key” the Game Master requests travel first. The en
 | Action | Apply its effects or the blocking consequence. Reserve a successful move. |
 | `onTurnStepEnd` | Check eligible location, object and player rules against the same post-action facts at the origin. Apply changes together. A remote location can change silently. |
 | Travel and `onEnter` | Move once. Process newly entered places, parent first. |
-| `onPropertyChange` | Compare the starting values with the values after entry. Apply reactions once and check endings. |
+| `onPropertyChange` | Compare the starting values with the values after entry. Apply reactions once, resolve encounter signals and select the successful action’s result. Then check endings. |
 | Tool result | Report the outcome and the new scene. The Game Master can request the key only if the order can continue and the key is available here. |
 
-The second action has its own step. A bare unambiguous `east` takes the same steps through the engine without a model request to interpret it. A victory can still receive narration. When an action-bearing order closes, `onTurnEnd` rules run once across eligible owners. Then `onTurnStart` prepares the next prompt across those owners. Each phase has one reaction and ending check. A terminal result skips the remaining phases. See [the timing examples](FORMAT.md#before-the-next-prompt).
+A refusal, a request for clarification, an interruption, loss of light, an ending or an execution limit stops the rest of the order. Skipped actions never carry over. Otherwise the next step starts with the updated facts. A bare unambiguous `east` follows the same travel rules without asking a model to interpret it. A victory can still receive narration.
+
+Before the first command, the engine places the player without triggering entry. It runs `onTurnStart`, resolves reactions and checks endings even if nothing changed. After a command with at least one step, including an interrupted command, it runs `onTurnEnd` once and prepares the next turn with `onTurnStart`. Each phase gets its own reactions and ending check. An ending skips all remaining phases. The engine withdraws choices that no longer apply before asking for input. See [the timing examples](FORMAT.md#before-the-next-prompt).
 
 ### 3. Describe and save the result
 
@@ -135,7 +137,9 @@ The tool result includes the updated scene and what actually happened. The follo
 }
 ```
 
-The Game Master can use the result to call another tool if the player's request has more steps, or reply *“The bolt squeals. A gust catches the gate and swings it south.”* On a repeat it receives the obstacle *“The gate is already open.”* A blocked action still gets a reply. If narration fails, the game uses the confirmed facts. The backend saves the reply and updated game together once.
+The Game Master can use the result to call another tool if the player's request has more steps, or reply *“The bolt squeals. A gust catches the gate and swings it south.”* On a repeat it receives the obstacle *“The gate is already open.”* A blocked action still gets a reply. If narration fails, the game uses the confirmed facts. The backend saves the player’s command, reply and updated game together once.
+
+Undo restores the state before the last command that made meaningful progress. A failed attempt with no progress leaves the previous undo available. An answer to a pending choice can share the original partial order’s undo point.
 
 ### How much conversation carries over?
 
@@ -146,8 +150,6 @@ Within a compound move the model sees the opening scene and every confirmed call
 ### What happens if a call is wrong?
 
 A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies an unsupported `item` alongside `parameters.count`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
-
-At step end, the engine checks eligible rules across the world against the same post-action state at the origin. A location’s automatic movement is eligible only where the player is. A successful requested move takes precedence over automatic travel. Entry rules and property reactions settle before the next action. An interruption stops the remaining order, while a resulting ending takes precedence. The engine prepares the next prompt after the order, even after an interruption. Undo returns the whole command to its earlier state.
 
 A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. A local blocker can also have an authored consequence, such as spoiling a sheet when a crooked press is pulled. The engine applies that change once, runs the step rules and reactions, and stops the order. Merely inspecting the press does not spoil anything.
 
@@ -266,7 +268,7 @@ For an inscription whose **words** matter, use `{"type":"discover","text":"One f
 
 Try **“Slide the bolt and go south.”** At first, the gate is shut. The briefing lacks a south exit. Opening the gate brings the exit into view. Terra can use that new information in the same turn.
 
-![The player enters a command. The backend prepares a briefing. The Game Master can read facts, try a checked action or write a reply directly. Ordinary tool results return to the Game Master, who can call again or reply. Controls and fallback replies can go directly to the player. The backend saves one turn and updates the screen.](tool-loop.svg)
+![The player enters a command. The backend prepares a briefing. The Game Master can read facts, try a checked action or write a reply directly. Ordinary tool results return to the Game Master, who can call again or reply. Controls and fallback replies can go directly to the player. The backend saves the exchange once and updates the screen.](tool-loop.svg)
 
 [Enlarge the tool loop](tool-loop.svg)
 
@@ -289,9 +291,9 @@ In One Heartbeat, the player tries to grab gold while falling past a dragon. The
 
 `blocked` describes the grab. `loss` describes how the turn ended. The Game Master receives both in one result and can tell the story in order. The engine keeps the sword in the player’s inventory, leaves the gold behind and records the defeat. See [where to put storytelling notes](FORMAT.md#where-does-the-game-master-see-guidance).
 
-For a hint, clarification or cancellation, the engine can provide the control prompt directly. After a loss the model can narrate the confirmed outcome with all tools withdrawn. If narration fails, the engine supplies the ordered facts and the authored ending. A shortcut can return the engine’s reply directly.
+For a hint, clarification or cancellation, the engine can provide the control prompt directly. When a tool result closes an order, it includes final consequences and withdraws action tools. After a loss the model can narrate the confirmed outcome with all tools withdrawn. If narration fails, the engine supplies the ordered facts and the authored ending. If narration itself closes the order, any new public turn-end or turn-start consequence is appended once. A shortcut can return the engine’s reply directly.
 
-An `inspect` request can read the bag without changing it. Examining an object can reveal a clue, so it uses `attempt_action`.
+An `inspect` request can read the bag without changing it. Examining an object can reveal a clue, so it uses `attempt_action` and checks visibility at the start. A look during forced travel describes the origin before landing. Other looks describe the settled scene.
 
 Here is the gate example with selected fields from the exchange. The first call refers to the interaction you wrote.
 

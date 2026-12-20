@@ -100,13 +100,15 @@ For a shared gate, give each side its own route and use the same blocking condit
 
 ### A consequence on arrival
 
-A location can declare an ordered `onEnter` list. Each entry needs one fixed property `effect` and public `text`. Both `if` and `interrupt` are optional. The first matching entry runs for each newly entered layer, parent before position. An unchanged write still consumes its match silently. Use a fully qualified property. For example, a haunted room can put out a declared lamp:
+A location can declare an ordered `onEnter` list. Each entry needs one fixed property `effect` and public `text`. Both `if` and `interrupt` are optional. The first matching entry runs for each newly entered layer, parent before position. The position sees changes made by its parent. An unchanged write still consumes its match silently, with no notice or interruption. Use a fully qualified property. For example, a haunted room can put out a declared lamp:
 
 ```json
 {"onEnter":[{"if":{"lamp.on":true},"effect":{"type":"set","property":"lamp.on","value":false},"text":"A cold gust snuffs the lamp.","interrupt":true}]}
 ```
 
-Arrival follows actual travel or an authored `movePlayer`, not initial placement, looking, a blocked move, restore or retry. Moving within the same parent does not re-enter it. The engine resolves origin step-end rules before travel, then applies entry changes before property reactions and the ending. An unchanged value produces no change announcement. Interrupting text stops the rest of the order after the entry. Test first entry, walking between positions, returning, darkness, undo and a retry. Entry effects cannot move a character or launch another action.
+Entry follows actual travel, including an automatic `movePlayer`. A blocked escape leaves you in place unless another rule moves you. If you fall instead, the landing site gets its entry check. Moving between positions in one location skips the shared parent. Initial placement, looking in place, restoring and replaying a saved result never trigger entry.
+
+The engine applies entry changes before property reactions and endings. Entry can interrupt later actions, but it cannot move the player again or launch another action. Test first entry, returning, walking between positions, darkness, undo and retry.
 
 ### Positions within a location
 
@@ -151,15 +153,42 @@ A bench shares the room’s objects. A high ledge can put them out of reach. In 
 
 - `parentObjects: "visibleOnly"` lets the player see and examine objects outside their position in the shared scene. It prevents physical use, including taking items from a distant open container. A distant light can still shine. Touch cannot bridge the gap in darkness. Omit this field for shared reach.
 - `dropsTo` must name the parent. Omit it for a local drop. Either setting can be used alone.
-- At every location, `onTurnStepEnd` selects the first matching eligible rule, even when the player is elsewhere. It sees the post-action state before travel. Supply one local or qualified property effect. Only the exact occupied location can select a `movePlayer` effect. A move needs public `text`. Property text is optional, while `guidance` and `interrupt` require text. An unchanged or clamped property consumes the match silently. A successful requested move takes precedence over automatic travel, so a teleport can escape the fall. A blocked attempt can still fall. A suppressed automatic move does not speak or interrupt. The destination gets entry rules but no extra step. An interruption stops later actions, not entry, reactions or endings.
-- If the player jumps from a ledge with one tick left, a ledge `onTurnStepEnd` can spend that tick before the jump reaches midair. Arrival can grant a fresh allowance without the destination spending the same step.
-- On a player or object, all matching step rules adjust that owner’s integer. Different owners cannot write the same normalized property in this phase, even with mutually exclusive guards. The player and lamp can move while the lamp burns.
+
+**Which move wins?** The engine checks step-end rules while the player is still at the origin. Only the exact position the player occupies can select an automatic move. A successful jump off the ledge can spend the last tick there and still escape. The destination gets an entry check and no extra step.
+
+| What the player tries in midair | What happens |
+| --- | --- |
+| Grab the gold below | The attempt fails and spends one step. The player falls. The Game Master may describe the landing in its own words. |
+| Teleport away, if the author adds that spell | Successful travel replaces the fall. Its text and interruption disappear too. The engine does not search for another step-end rule. |
+| Traverse a route back to the same position | Traversing a loop counts as travel and replaces the fall. It does not trigger entry again. |
+| Strike the dragon’s eye with the sword | The strike succeeds, the player lands and the victory ends play before the dragon can retaliate. |
+
+A `movePlayer` effect must name a top-level destination. Suppose a ferry automatically takes you from the dock to the island at step end. Trying to teleport to the dock while already on the dock leaves you in place. The automatic crossing still happens.
 
 ### Before the next prompt
 
-Locations, objects and the player can have `onTurnStart`, `onTurnStepEnd` and `onTurnEnd` rules. Each phase checks all eligible owners against one shared snapshot, applies its changes together, runs reactions once and checks endings. A location chooses its first matching rule for that phase. Every matching player or object arithmetic rule runs. Different owners cannot write the same normalized property in one phase, even if their guards differ. A location property rule can use a local name or a qualified name and a fixed `set`, `increment` or `decrement`. Give location increments and decrements an explicit numeric `amount`. Text and guidance are optional, but guidance requires text. Only a step-end rule can interrupt, and interruption also requires text. A step-end `movePlayer` needs text and is eligible only at the exact occupied location. Entry remains a separate parent-then-position event.
+A **turn** is a command that produces at least one resolved action. Each such action is a **step**. “Look, take the wrench and wait” spends three steps in one turn. An automatic effect never spends another step.
 
-At setup and before the next prompt, `onTurnStart` runs once. An action-bearing command runs `onTurnEnd` once after its actions and before the next start. A prior win or loss skips both. An interruption still closes the command and prepares the next prompt. A question answered without acting, a control, internal lookup, clarification, retry or restore does not run these phases. There is no writable `onTurnStepStart` hook.
+| When | What runs |
+| --- | --- |
+| Before the first command | Place the player without `onEnter`. Run `onTurnStart` once, apply reactions and check endings even if nothing changed. Show the opening facts. An ending here leaves no prompt. |
+| After each action | Run `onTurnStepEnd` at the origin, move once if appropriate, process entry, resolve reactions and check endings. Step start is internal. There is no writable `onTurnStepStart`. |
+| After the last step, including an interrupted order | Run `onTurnEnd` once, then its reactions and ending check. If play continues, run `onTurnStart` once, then its reactions and ending check. Ask for the next command only if the game is still active. |
+
+A win or loss skips all later phases. Questions answered without acting, controls, internal lookups, clarifications and invalid calls spend no steps. A clarification after an action still closes the turn already in progress. Loading, undo, replaying a saved result and waiting for input never run the clock again.
+
+**Which rules run together?** In each of the three timing phases, every eligible owner checks the same snapshot of the world. The engine applies the selected changes together.
+
+| Owner | Selection in one phase | Allowed change |
+| --- | --- | --- |
+| Each location | First eligible rule, even offstage. A write that leaves a value unchanged uses up the match silently. | A fixed `set`, `increment` or `decrement` on a local or qualified property. Give arithmetic an explicit numeric `amount`. Only `onTurnStepEnd` can also offer automatic travel. |
+| Player and each active object | All matching arithmetic rules. | A fixed increment or decrement of the owner’s own integer property. |
+
+Two rules cannot write the same property in one phase unless they are alternatives in a single location list. Different phases can change it. If a location’s first rule always subtracts one from an empty air supply, a second rule in that list never runs. A change from one unit to zero **does** count, even if the requested decrement was larger.
+
+On a location, property updates may be silent. Automatic travel needs `text`. Both `guidance` and `interrupt: true` require text. Of the three timing phases, only `onTurnStepEnd` allows an interruption. Entry and property reactions can also interrupt. An interruption stops later actions after the current step has settled. An ending takes priority.
+
+For example, here is the turn-start rule on the dragon’s lair.
 
 ```json
 {
@@ -258,7 +287,7 @@ Compare the cabin with a stream that gains one fish per command. These fields be
 }
 ```
 
-Try “look, take the wrench and wait” on the bridge. Three steps cost three units of air. One command adds one fish. The cabin's hiss and gauge stay private. Undo should restore both values. A question alone changes neither. A location selects **one rule per phase**. Two unconditional rules in the same list would leave the second unused.
+Try “look, take the wrench and wait” on the bridge. Three steps cost three units of air. One command adds one fish. The cabin's hiss and gauge stay private. Undo should restore both values. A question alone changes neither. A location selects **one rule per phase**. An unconditional property rule in that list leaves any later rule unused. An automatic move can be ineligible when the player is elsewhere.
 
 ### A player and their properties
 
@@ -428,7 +457,7 @@ A successful interaction can relocate a free-standing, nonportable fixture to an
 
 The object has one current position. Moving it to where it already is does nothing on its own, though it can be harmless in a group that changes something else. A group cannot move the same subject twice. Use a regular `store` for a portable item. Put changing scenery on the object so it follows the fixture, and keep a hidden destination out of public text until learned.
 
-A chute or portal can send the player to a top-level location. Use `{"type":"movePlayer","to":"cellar"}` in an interaction. The destination is authored, never chosen by the model. Arrival, step rules, light, objectives, danger and endings follow the same rules as travel, but a relocation does not teach a route or a way back. A move can share an atomic group with property changes or spending an item. All checks use the original state, then the engine commits once and refreshes what the Game Master can try. Test wrong targets, arrival, a repeat, blocked actions, undo and retry.
+A chute or portal can send the player to a top-level location. Use `{"type":"movePlayer","to":"cellar"}` in an interaction. The destination is authored, never chosen by the model. Arrival, step rules, light, objectives, danger and endings follow the same rules as travel, but a relocation does not teach a route or a way back. Only a traversed route records the path and its identifiable reverse. A route that loops back still counts as travel without re-entering the location. Seeing an exit can mark it as seen. A move can share an atomic group with property changes or spending an item. All checks use the original state, then the engine commits once and refreshes what the Game Master can try. Test wrong targets, arrival, a repeat, blocked actions, undo and retry.
 
 ### Conditional action results
 
@@ -586,7 +615,7 @@ Each entry needs an `outcome` of `win` or `lose`, closing `text` and at least on
 
 - Use `if` for a fact about the world. For example, `"if":{"troll.dead":true}` can win anywhere if the troll has a declared `dead` property. To require a location, add `at` to the list of checks. All must pass.
 - Use `after` for an authored interaction the player successfully completed on this action. Give its verb. A blocked action does not satisfy it. A property-only group that changes nothing does not complete an action. Trying to board too early, or merely having the tram waiting, cannot satisfy `"after":"board"`. For an automatic container action, test its resulting property with `if` instead.
-- Combine the two when the result of an action depends on what the player has done. The engine checks the resulting state after step rules and reactions. The first matching entry decides the outcome. The rest of the player's order stops immediately.
+- Combine the two when the result of an action depends on what the player has done. The engine checks the resulting state after step rules and reactions. A state condition can end play after a blocked attempt, but `after` requires that interaction to succeed in this step. The first matching entry decides the outcome. The rest of the player's order stops immediately.
 
 Boarding still checks that the tram is present and ready. Omit the interaction’s `effect` only if its `after` rule has no `if` and therefore always ends play on success.
 
@@ -792,7 +821,7 @@ A property can track lamp fuel, a fuse or water in a boat. Declare a maximum to 
 | Location `dark` | Optional text, always lit if omitted | Player and Game Master get this description instead of the ordinary view when no local light shines. | `"dark":"Water drips somewhere ahead."` |
 | Object `touch`, `givesLightIf` | Optional text and condition or list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all conditions hold. Omit reach conditions because reach can depend on light. | `"touch":"A rough rope brushes your hand.", "givesLightIf":{"lamp.on":true}` |
 
-This lamp uses one unit on every resolved action while it is on after that action, even in the hut or when left behind. There is no location guard. At zero it switches off, reports the change and interrupts the rest of the order. Its labeled fuel is visible as a gauge.
+This lamp uses one unit of fuel per resolved action if it is lit **after the action**. It burns even in the hut or when left behind. At zero, the flame goes out wherever the lamp is. Only a lamp within reach after travel delivers its exact warning and interrupts the order. If the scene goes dark, that also stops the order, even if the warning was out of reach. Its label supplies the fuel gauge when the lamp is visible.
 
 ```json
 {
@@ -837,7 +866,7 @@ The drum fills the lamp. The flask adds up to six units and records its use in t
 
 Every valid player action that succeeds, observes or is blocked advances one step. This includes looking, examining, waiting, taking and movement. A question, clarification, system control, internal model lookup, invalid proposal, retry or narration does not. A group and a counted input each resolve as one action. For “look around, take the rock and go west,” a lit lamp uses three units if it remains lit. Reactions and the current scene are resolved before the next action.
 
-`onTurnStart`, `onTurnStepEnd` and `onTurnEnd` on a player or object are nonempty lists of local fixed increments or decrements. All eligible rules in a phase see the same snapshot. Step-end uses post-action state at the origin, before player travel. Different owners cannot write the same normalized property in one phase, even when their guards differ. Use an ordinary `at` condition to restrict by the player’s location, or `reachable` if the device must be within reach. Without such a condition, a placed or carried object can tick remotely. Stored, consumed and lost objects do not tick.
+`onTurnStart`, `onTurnStepEnd` and `onTurnEnd` on a player or object are nonempty lists of local fixed increments or decrements. All eligible rules in a phase see the same snapshot. Step-end uses post-action state at the origin, before player travel. Competing writes to one property in a phase are rejected, even when their guards differ. Alternatives within one location’s first-match list are allowed. Use an ordinary `at` condition to restrict by the player’s location, or `reachable` if the device must be within reach. Without such a condition, a placed or carried object can tick remotely. Stored, consumed and lost objects do not run their own timers. Another rule can still explicitly change a stored object’s property.
 
 For example, a tree planted in the garden can grow while the player is away. This excerpt belongs to the tree object.
 
@@ -852,7 +881,15 @@ For example, a tree planted in the garden can grow while the player is away. Thi
 
 “Look and open the gate” adds two feet, one for each action. Walking into the garden adds another foot. The tree starts at one foot and is now four feet tall. To grow once per action-bearing command instead, put its rule under `onTurnEnd`.
 
-The guard sees the action's changes. Lighting a lamp with two units leaves one. Switching it off leaves that one. With one unit at ignition, the lamp goes out in that same step. Filling and a same-step decrement can cancel out. The destination does not run another step rule for the arrival. Check the settled scene and gauge before the next action.
+**What happens with two units of oil?** Start with the lamp off and in your hand. Type “Light the lamp, then put it out.” The action changes the switch before `onTurnStepEnd` checks it. The fuel reaction runs afterward.
+
+| Action | What the fuel rule sees | Result |
+| --- | --- | --- |
+| Light it | The switch is on. Spend one unit. | One unit left, lamp lit. |
+| Put it out | The switch is off. Spend nothing. | One unit left, lamp dark. |
+| Light it again on the next turn | The switch is on. Spend the last unit. | Fuel reaches zero. `onPropertyChange` puts out the flame in this same step. |
+
+Filling and a same-step decrement can cancel out. Check the settled scene and gauge before the next action.
 
 **Did the gate just open, or is it still open?** A plain test like `{"gate.open":true}` matches whenever the gate is open. Use `becomes` to catch the change itself. Put this rule on the gate to ring a bell each time someone opens it.
 
@@ -884,9 +921,9 @@ Opening the gate rings the bell. Waiting beside the open gate is silent. Close i
 
 Disarm the bomb on the last tick and the alarm stays quiet. To recognize that narrow escape, replace the second test with `{"bomb.armed":{"becomes":false}}`. Now both changes must happen in the same action. Two actions in one player command are still separate steps.
 
-Each rule in a nonempty `onPropertyChange` list needs at least one `becomes` test on its owner, whether player, object or location. All tests must pass. For a step, the engine compares the start of the action with the state after direct effects, step-end rules, travel and entry. Turn end and turn start each compare their own before and after values. A value that returns to its starting point does not count. A jump from 1 to 3 skips 2. Use `crosses` in `onSuccess` for a threshold. You can also use `becomes` in `onSuccess` for a property the action writes. That test sees the final value after reactions.
+Each rule in a nonempty `onPropertyChange` list needs at least one `becomes` test on its owner, whether player, object or location. All tests must pass. For a step, the engine compares the start of the action with the state after direct effects, step-end rules, travel and entry. Every reaction sees the same before and after values. Turn end and turn start each compare their own before and after values. A value that returns to its starting point does not count. A jump from 1 to 3 skips 2. Use `crosses` in `onSuccess` for a threshold. You can also use `becomes` in `onSuccess` for a property the action writes. That test sees the final value after reactions.
 
-Give a rule text, a local Boolean `set`, or both. Every matching rule runs once. All see the same facts before any reaction writes. A rule cannot write its own trigger, and two rules that could run together cannot write the same Boolean. Reactions never trigger more reactions. A remote switch still changes. A player or reachable object can deliver its message or interruption. A location can do so only when the player is there, including in a child position. A location’s labeled gauge is public only there. To stop the next action, include text and `interrupt:true`. Endings see the resulting state.
+Give a rule text, a local Boolean `set`, or both. Every matching rule runs once. All see the same facts before any reaction writes. A rule cannot write its own trigger, and two rules that could run together cannot write the same Boolean. Reactions never trigger more reactions. A remote switch still changes. A player or reachable object can deliver its message or interruption. A location can do so only when the player is there, including in a child position. Timing messages use the player’s position during their phase. Reactions use the position after travel. A local alarm can report a distant danger. A location’s labeled gauge is public only there. To stop the next action, include text and `interrupt:true`. An interrupting warning reaches the player verbatim. The Game Master can still rephrase an automatic move, such as landing after a jump. Endings see the resulting state and take priority over the interruption.
 
 Try lighting with empty fuel, switching on and off, a blocked attempt, a look, a full refill, a near-full pour, leaving the lamp stored, undo and restore. Check that no flask is spent when the lamp is full, that a remote warning is not heard, and that reaching zero turns the lamp off before describing the destination. A lost light can stop the remaining order. Carried objects and previously traveled routes can remain usable in darkness.
 
@@ -995,6 +1032,8 @@ Search the rest of the story and the separate case files for unlinked wording an
 ## How to write a test case
 
 Keep the case in a separate JSON file. Set `version` to 1 and put the turns in order in `turns`. The optional `provider` selects which reply format to simulate, `openai` by default or `gemini`. Both run offline. Record only the replies the model would supply. The engine computes the rulings and checks the resulting state.
+
+Keep all calls for a compound order in one entry’s `replies` list. Splitting the same actions across entries gives each its own turn end and next turn start. For an assistant using the engine directly, use one `play` call with a tool loop. Each separate `resolveProposal` call runs its own order.
 
 This complete case opens the gate and goes south in one turn. Run it against [the starter](templates/starter.json). A player who left the kite behind reaches the garden without winning.
 
