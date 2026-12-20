@@ -122,9 +122,9 @@ test('a different payment method or ambiguous use cannot silently spend the carr
 test('payment changes possession and the paid property together, then applies cost and endings once', async () => {
   const story = structuredClone(adventure);
   const slot = story.objects.find(({ id }) => id === 'box')!;
-  slot.properties!.ticks = { initial: 4, max: 4, label: 'ticks' };
-  slot.onTurnStep = [{ onlyInLocations: ['platform'], effect: { type: 'decrement', property: 'ticks' } }];
-  slot.onChange = [
+  slot.properties!.ticks = { initial: 3, max: 4, label: 'ticks' };
+  slot.onTurnStepEnd = [{ if: { at: 'platform' }, effect: { type: 'decrement', property: 'ticks' } }];
+  slot.onPropertyChange = [
     { if: { 'box.ticks': { becomes: 2 } }, text: 'The payment meter ticks.' },
     { if: { 'box.ticks': { becomes: 0 } }, text: 'The meter stops.' },
   ];

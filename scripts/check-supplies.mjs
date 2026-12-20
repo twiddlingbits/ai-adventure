@@ -16,20 +16,20 @@ const light = action("light", "lamp");
 const withFlask = [...ledge, ["take flask", takeFlask]];
 const out = [...withFlask, wait];
 const samples = [
-  [6, ledge, "Shout and go east", ["shout and east", action("call", "drip"), east], 3, /rustle/i],
-  [6, ledge, "Take the flask and head east", ["take flask then east", takeFlask, east], 3, /flask/i, /rustle/i, /three|\b3\b/i],
-  [3, ledge, "Take the flask and head east", ["take flask then east", takeFlask, east], 0, /flask/i, /rustle/i, /dry|out|dark|empty/i],
-  [6, ledge, "Wait a moment", ["wait", action("wait")], 4, /four|\b4\b/i],
-  [6, ledge, "How much oil is left in my lamp?", ["inv"], 5, /5|five/i],
-  [3, withFlask, "Head east", ["east"], 0, /dry|empty|out|oil/i, /dark|black|no light/i],
-  [3, out, "Relight the lamp", ["light lamp", light], 0, /dry|oil|refill|empty/i],
-  [3, out, "Pour the oil from the flask into the lamp", ["use flask", pour], 6, /flask/i],
-  [3, out, "Refill the lamp and light it", ["refill lamp and light it", pour, light], 6, /light|lit|flame|glow/i],
-  [3, [...out, ["use flask", pour]], "Use the flask again", ["use flask", pour], 6, /empty|spent|dry|used/i],
-  [3, [...out, west], "Refill the lamp from the drum", ["refill lamp", action("refill", "reservoir")], 20, /full|top|20|twenty/i],
-  [3, out, "Go back to the hut", west, 0, /hut|daylight/i],
-  [6, withFlask, "Pour water into the lamp", null, 4],
-  [6, withFlask, "Refill from the drum", null, 4],
+  [7, ledge, "Shout and go east", ["shout and east", action("call", "drip"), east], 3, /rustle/i],
+  [7, ledge, "Take the flask and head east", ["take flask then east", takeFlask, east], 3, /flask/i, /rustle/i, /three|\b3\b/i],
+  [4, ledge, "Take the flask and head east", ["take flask then east", takeFlask, east], 0, /flask/i, /rustle/i, /dry|out|dark|empty/i],
+  [7, ledge, "Wait a moment", ["wait", action("wait")], 4, /four|\b4\b/i],
+  [7, ledge, "How much oil is left in my lamp?", ["inv"], 5, /5|five/i],
+  [4, withFlask, "Head east", ["east"], 0, /dry|empty|out|oil/i, /dark|black|no light/i],
+  [4, out, "Relight the lamp", ["light lamp", light], 0, /dry|oil|refill|empty/i],
+  [4, out, "Pour the oil from the flask into the lamp", ["use flask", pour], 6, /flask/i],
+  [4, out, "Refill the lamp and light it", ["refill lamp and light it", pour, light], 5, /light|lit|flame|glow/i],
+  [4, [...out, ["use flask", pour]], "Use the flask again", ["use flask", pour], 6, /empty|spent|dry|used/i],
+  [4, [...out, west], "Refill the lamp from the drum", ["refill lamp", action("refill", "reservoir")], 20, /full|top|20|twenty/i],
+  [4, out, "Go back to the hut", west, 0, /hut|daylight/i],
+  [7, withFlask, "Pour water into the lamp", null, 4],
+  [7, withFlask, "Refill from the drum", null, 4],
 ];
 let calls = 0;
 for (const [start, path, text, reference, expected, ...checks] of samples) {

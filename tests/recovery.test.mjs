@@ -854,7 +854,7 @@ test("discoveries made before travel or an interruption rewind as one command", 
   const a = client();
   const start = await a.start(cave);
   const lit = await a.move("take lamp and light it", takeLamp, light);
-  assert.deepEqual(lit.scene.inventory, ["Brass lamp (lit, 20/20 fuel)"]);
+  assert.deepEqual(lit.scene.inventory, ["Brass lamp (lit, 19/20 fuel)"]);
   assert.deepEqual((await a.control("undo")).scene, start.scene);
   await a.move("take lamp and light it", takeLamp, light);
   const studied = await a.move("hold notebook up to the lamp then go east", backlight, east);
@@ -930,7 +930,7 @@ function expedition(start) {
 }
 
 test("a failed attempt costs oil and is undoable even if nothing else changed", async () => {
-  const a = expedition(9);
+  const a = expedition(10);
   await a.start(cave);
   await a.move("take lamp and light it", takeLamp, light);
   await a.move("east");
@@ -962,8 +962,8 @@ test("the same flask order continues or pauses by author choice, with one receip
   for (const interrupt of [false, true]) {
     const adventures = structuredClone(privateStories);
     const supply = adventures.find((s) => s.id === cave).objects.find((o) => o.id === "lamp");
-    supply.properties.fuel.initial = 6;
-    supply.onChange.find((w) => w.if["lamp.fuel"].becomes === 4).interrupt = interrupt;
+    supply.properties.fuel.initial = 7;
+    supply.onPropertyChange.find((w) => w.if["lamp.fuel"].becomes === 4).interrupt = interrupt;
     const a = client({ adventures });
     await a.start(cave);
     await a.move("take lamp and light it", takeLamp, light);
@@ -987,7 +987,7 @@ test("the same flask order continues or pauses by author choice, with one receip
 });
 
 test("a discovery and advisory survive travel, a danger warning and undo", async () => {
-  const a = expedition(6);
+  const a = expedition(7);
   await a.start(cave);
   await a.move("take lamp and light it", takeLamp, light);
   const ledge = await a.move("east");
@@ -1005,7 +1005,7 @@ test("a discovery and advisory survive travel, a danger warning and undo", async
 });
 
 test("darkness, a single flask and a hut refill survive replay and restore", async () => {
-  const a = expedition(3);
+  const a = expedition(4);
   await a.start(cave);
   await a.move("take lamp and light it", takeLamp, light);
   const safe = await a.move("east");
@@ -1025,7 +1025,7 @@ test("darkness, a single flask and a hut refill survive replay and restore", asy
   await a.move("refill the lamp and relight it", pour, light);
   const home = await a.move("west then west", west, west);
   assert.equal(home.scene.location, "Survey hut");
-  assert.match(home.scene.inventory[0], /lit, 4\/20/);
+  assert.match(home.scene.inventory[0], /lit, 3\/20/);
   const full = await a.move("refill the lamp", action("refill", "reservoir"));
   assert.match(full.scene.inventory[0], /lit, 19\/20/);
   assert.match(full.scene.inventory[1], /empty/);

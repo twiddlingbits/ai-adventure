@@ -1,5 +1,5 @@
 {
-  "formatVersion": 18,
+  "formatVersion": 19,
   "contentVersion": 1,
   "id": "one-heartbeat",
   "title": "One Heartbeat",
@@ -11,11 +11,8 @@
   "objectives": [{"id":"survive","text":"Slay the armored dragon","won":"The last heartbeat"}],
   "player": {
     "properties": {"caught":false,"timeLeft":2,"exposed":false,"struck":false},
-    "onTurnStep": [
-      {"if":{"at":"ledge"},"onlyInLocations":["ledge"],"effect":{"type":"decrement","property":"timeLeft"}}
-    ],
-    "onChange": [
-      {"if":{"player.timeLeft":{"becomes":1}},"text":"Its nostrils flare. One more heartbeat and it will have your scent."}
+    "onPropertyChange": [
+      {"if":[{"at":"ledge"},{"player.timeLeft":{"becomes":1}}],"text":"Its nostrils flare. One more heartbeat and it will have your scent."}
     ]
   },
   "locations": [
@@ -39,6 +36,7 @@
     {
       "id":"ledge","name":"High ledge","parentLocation":"lair",
       "parentObjects":"visibleOnly","dropsTo":"lair",
+      "onTurnStepEnd":[{"effect":{"type":"decrement","property":"player.timeLeft","amount":1}}],
       "onEnter":[{"effect":{"type":"set","property":"player.timeLeft","value":2},"text":"The dragon turns away again."}],
       "description":"Your toes curl over the lip of the ledge. A leap would bring you level with the dragon’s face.",
       "routes":[{"id":"jump","to":"air","guidance":"End the leap with the world held still.","label":"Jump toward the dragon","aliases":["jump","leap","jump at the dragon"]}]
@@ -48,7 +46,7 @@
       "parentObjects":"visibleOnly","dropsTo":"lair",
       "description":"You hang beside an enormous yellow eye. The hoard glitters far below.",
       "onEnter":[{"effect":{"type":"set","property":"dragon.awake","value":true},"text":"The dragon’s eye is within reach. You have one action before you hit the floor.","interrupt":true}],
-      "onTurnStep":[{"effect":{"type":"movePlayer","to":"lair"},"interrupt":true,"text":"You hit the coins, roll and get to your feet with a few bruises.","guidance":"Describe the attempted action before the landing. Keep the flight to a heartbeat."}],
+      "onTurnStepEnd":[{"effect":{"type":"movePlayer","to":"lair"},"interrupt":true,"text":"You hit the coins, roll and get to your feet with a few bruises.","guidance":"Describe the attempted action before the landing. Keep the flight to a heartbeat."}],
       "routes":[]
     }
   ],

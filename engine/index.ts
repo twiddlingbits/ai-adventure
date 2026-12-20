@@ -70,13 +70,17 @@ function report(adventure: Adventure, before: GameState, turn: Turn, line: strin
   const closing = (turn.state.won || turn.state.lost)
     ? (turn.steps?.at(-1) ?? turn).observations.at(-1)
     : undefined;
-  const warnings = (turn.warnings ?? []).filter(warning => !(closing?.includes(warning) && line.includes(closing)));
+  const warnings = (turn.warnings ?? []).filter(warning =>
+    !(line === turn.reply && line.includes(warning)) && !(closing?.includes(warning) && line.includes(closing)));
   for (const warning of warnings) {
     // Moving a warning to the end must leave every authored quotation intact.
     const without = line.replaceAll(warning, '');
     if ((turn.steps ?? [turn]).every(({ literal }) => !literal || without.includes(literal))) line = without;
   }
-  let reply = [line.trim(), ...warnings].filter(Boolean).join(' ') + invitation;
+  // Keep a confirmed ending last when the engine supplied its wording.
+  const ending = closing && line.endsWith(closing) ? closing : '';
+  const body = ending ? line.slice(0, -ending.length) : line;
+  let reply = [body.trim(), ...warnings, ending].filter(Boolean).join(' ') + invitation;
   for (const id of turn.state.revealedObjectives ?? []) {
     if (before.revealedObjectives?.includes(id)) continue;
     const goal = adventure.objectives.find(entry => entry.id === id)!;
@@ -131,7 +135,14 @@ function stoppingPoint(turn: Turn, count: number): Evidence['stop'] {
 function combine(a: Adventure, turns: Turn[], last = turns.at(-1)!): Turn {
   const firstReading = turns.find(t => t.notices?.length || t.outcome === 'observed');
   const replies = turns.map((t) => t.reply);
-  if (firstReading) replies.push(...changedReadings(a, firstReading.state, last.state).filter(line => !last.reply.includes(line)));
+  if (firstReading) {
+    const readings = changedReadings(a, firstReading.state, last.state).filter(line => !last.reply.includes(line));
+    const ending = (last.state.won || last.state.lost) && last.observations.at(-1);
+    if (readings.length && ending && last.reply.endsWith(ending)) {
+      replies.pop();
+      replies.push(last.reply.slice(0, -ending.length).trimEnd(), ...readings, ending);
+    } else replies.push(...readings);
+  }
   return {
     ...last,
     steps: turns.map((t) => ({

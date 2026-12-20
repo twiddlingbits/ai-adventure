@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 18 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 19 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":18, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":19, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `voice` | Required text | The Game Master uses it throughout play. | `"voice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -99,13 +99,13 @@ For a shared gate, give each side its own route and use the same blocking condit
 
 ### A consequence on arrival
 
-A location can declare an ordered `onEnter` list. Each entry needs public `text` and one fixed property `effect`, with optional `if` and `interrupt`. The first matching entry runs for each newly entered layer, parent before position. Use a fully qualified property. For example, a haunted room can put out a declared lamp:
+A location can declare an ordered `onEnter` list. Each entry needs one fixed property `effect` and public `text`. Both `if` and `interrupt` are optional. The first matching entry runs for each newly entered layer, parent before position. An unchanged write still consumes its match silently. Use a fully qualified property. For example, a haunted room can put out a declared lamp:
 
 ```json
 {"onEnter":[{"if":{"lamp.on":true},"effect":{"type":"set","property":"lamp.on","value":false},"text":"A cold gust snuffs the lamp.","interrupt":true}]}
 ```
 
-Arrival follows actual travel or an authored `movePlayer`, not initial placement, looking, a blocked move, restore or retry. Moving within the same parent does not re-enter it. The engine applies entry changes before step rules and reactions, then checks the ending. An unchanged value produces no change announcement. Interrupting text stops the rest of the order after the entry. Test first entry, walking between positions, returning, darkness, undo and a retry. Entry effects cannot move a character or launch another action.
+Arrival follows actual travel or an authored `movePlayer`, not initial placement, looking, a blocked move, restore or retry. Moving within the same parent does not re-enter it. The engine resolves origin step-end rules before travel, then applies entry changes before property reactions and the ending. An unchanged value produces no change announcement. Interrupting text stops the rest of the order after the entry. Test first entry, walking between positions, returning, darkness, undo and a retry. Entry effects cannot move a character or launch another action.
 
 ### Positions within a location
 
@@ -139,7 +139,7 @@ A bench shares the room’s objects. A high ledge can put them out of reach. In 
   "parentLocation": "lair",
   "parentObjects": "visibleOnly",
   "dropsTo": "lair",
-  "onTurnStep": [{
+  "onTurnStepEnd": [{
     "effect": {"type":"movePlayer","to":"lair"},
     "text": "You hit the coins, roll and get to your feet with a few bruises.",
     "interrupt": true,
@@ -150,12 +150,13 @@ A bench shares the room’s objects. A high ledge can put them out of reach. In 
 
 - `parentObjects: "visibleOnly"` lets the player see and examine objects outside their position in the shared scene. It prevents physical use, including taking items from a distant open container. A distant light can still shine. Touch cannot bridge the gap in darkness. Omit this field for shared reach.
 - `dropsTo` must name the parent. Omit it for a local drop. Either setting can be used alone.
-- On a location, `onTurnStep` selects the first matching rule if the player spent the step in that exact position. The rule sees the action’s effects. Arriving by a route or transport does not trigger a second move. Supply one `movePlayer` effect to a different top-level location, public `text` and optional `if`, `guidance` and `interrupt` (default false). The destination gets its entry rules and the engine charges the step once. An interruption ends the order after this action.
-- On a player or object, step rules do arithmetic instead. The player and lamp can move while the lamp burns.
+- On a location, `onTurnStepEnd` selects the first matching rule in the exact position where the action started. It sees the post-action state before travel. Supply one qualified property effect or a `movePlayer` effect. A move needs public `text`. Property text is optional, while `guidance` and `interrupt` require text. An unchanged or clamped property consumes the match silently. A successful requested move takes precedence over automatic travel, so a teleport can escape the fall. A blocked attempt can still fall. A suppressed automatic move does not speak or interrupt. The destination gets entry rules but no extra step. An interruption stops later actions, not entry, reactions or endings.
+- If the player jumps from a ledge with one tick left, a ledge `onTurnStepEnd` can spend that tick before the jump reaches midair. Arrival can grant a fresh allowance without the destination spending the same step.
+- On a player or object, all matching step rules adjust that owner’s integer. A location rule and an owner rule cannot write the same property in this phase. The player and lamp can move while the lamp burns.
 
 ### Before the next prompt
 
-Put `onTurnStart` on the exact location where the next turn starts. The engine checks it at initial setup and after a command containing at least one resolved action, once the whole order has finished or stopped. A child does not inherit this event. A prior win or loss takes precedence. Looking is an action. An internal model lookup, clarification by itself, retry or restore never advances the world.
+Put `onTurnStart` on the exact location where the next turn starts. The engine checks it at initial setup and after a command containing at least one resolved action, once the whole order has finished or stopped. A child does not inherit this event. A prior win or loss takes precedence. An interrupted command still prepares the next prompt. There are no writable `onTurnStepStart` or `onTurnEnd` hooks. Looking is an action. An internal model lookup, clarification by itself, retry or restore never advances the world.
 
 ```json
 {
@@ -168,11 +169,44 @@ Put `onTurnStart` on the exact location where the next turn starts. The engine c
 }
 ```
 
-Declare the two Boolean properties first. As with entry, the first matching rule applies one fully qualified property effect. A changed value produces the public text, triggers reactions and can satisfy a state ending. This spends no extra step. In One Heartbeat, a loss ending tests `{"player.caught":true}`. Try grabbing the gold in midair. The grab fails, you land, and the dragon eats you before you can act again. Undo returns you to the air.
+Declare the two Boolean properties first. As with entry, the first matching rule applies one fully qualified property effect. Supply public `text` for the result. The storytelling note in `guidance` is optional. A changed value can trigger reactions and satisfy a state ending. This spends no extra step. In One Heartbeat, a loss ending tests `{"player.caught":true}`. Try grabbing the gold in midair. The grab fails, you land, and the dragon eats you before you can act again. Undo returns you to the air.
+
+The engine first finds the player's exact position. Only then does it test the rules listed there. In *One Heartbeat*, the rule above belongs to `lair`. The dragon can be wide awake while you are beside its eye.
+
+| Position when the prompt is prepared | Does the lair’s rule run? |
+| --- | --- |
+| On the ledge or in midair | No. Each is a separate position with its own rules. |
+| On the lair floor, dragon asleep | The engine checks the rule. Its condition fails. |
+| On the lair floor, dragon awake | The claw pins you. The capture ending runs before you can type. |
+| Anywhere after a winning strike | The game has ended. There is no next turn. |
+
+This differs from writing `{"at":"lair"}` in a condition. That test includes the ledge and midair. Put the countdown directly on the ledge to spend time only on actions taken there.
+
+```json
+{
+  "id": "ledge",
+  "onTurnStepEnd": [
+    {"effect": {"type": "decrement", "property": "player.timeLeft", "amount": 1}}
+  ]
+}
+```
+
+This excerpt omits the name, description, routes and entry rule. On the jump the counter goes down before travel. A warning that should apply only while still on the ledge checks the new position after travel.
+
+```json
+{
+  "onPropertyChange": [
+    {
+      "if": [{"player.timeLeft": {"becomes": 1}}, {"at": "ledge"}],
+      "text": "Its nostrils flare. One more heartbeat and it will have your scent."
+    }
+  ]
+}
+```
 
 ### A player and their properties
 
-An optional top-level `player` record can have `description`, typed `properties`, `status`, `onTurnStep` and `onChange`. It is not an object, a target or an inventory item. The player's name belongs to the session. The public description and the first matching status appear in the scene and Game Master facts, even in darkness. Private property values and rules are not sent wholesale. Gauges, automatic changes, bounds and comparisons use the same rules as object properties.
+An optional top-level `player` record can have `description`, typed `properties`, `status`, `onTurnStepEnd` and `onPropertyChange`. It is not an object, a target or an inventory item. The player's name belongs to the session. The public description and the first matching status appear in the scene and Game Master facts, even in darkness. Private property values and rules are not sent wholesale. Gauges, automatic changes, bounds and comparisons use the same rules as object properties.
 
 ```json
 {
@@ -184,7 +218,7 @@ An optional top-level `player` record can have `description`, typed `properties`
 }
 ```
 
-A potion interaction can write `{"type":"set","property":"player.strength","value":2}` in the same `effects` list as `{"type":"set","property":"drunk","value":true}` on the bottle. Both changes are checked and committed together. A blocker can test `player.strength` independently of the bottle. `set` with a checked `valueFrom`, `increment` and `decrement` also accept an explicit player property. Unqualified writes still belong to the action target. Local player `onTurnStep` and `onChange` rules follow the same timing as object rules. An active player step rule can require a separate pickup before a transfer.
+A potion interaction can write `{"type":"set","property":"player.strength","value":2}` in the same `effects` list as `{"type":"set","property":"drunk","value":true}` on the bottle. Both changes are checked and committed together. A blocker can test `player.strength` independently of the bottle. `set` with a checked `valueFrom`, `increment` and `decrement` also accept an explicit player property. Unqualified writes still belong to the action target. Local player `onTurnStepEnd` and `onPropertyChange` rules follow the same timing as object rules. An active player step rule can require a separate pickup before a transfer.
 
 Try drinking, dropping the bottle and lifting. The strength should remain while the bottle stays empty. Try a refused second drink, undo and retry. Check status in light and darkness, and confirm the player cannot be named as an object target.
 
@@ -240,7 +274,7 @@ A list requires **all** its entries. Inside `anyOf`, **one** match is enough. Th
 {"visibleIf":[{"at":"courtyard"},{"anyOf":[{"carrying":"key"},{"gate.broken":true}]}]}
 ```
 
-Use `anyOf` when either condition should give exactly the same result. In *Telling the Bees*, `{"anyOf":[{"stored":"house"},{"stored":"house-box"}]}` can show the same objective for either occupied hive. Each alternative is a single test and nested groups are not allowed. Context restrictions still apply to every alternative. For example, light conditions cannot hide a reach check inside `anyOf`. Every `onChange` rule still needs a transition on every possible matching path.
+Use `anyOf` when either condition should give exactly the same result. In *Telling the Bees*, `{"anyOf":[{"stored":"house"},{"stored":"house-box"}]}` can show the same objective for either occupied hive. Each alternative is a single test and nested groups are not allowed. Context restrictions still apply to every alternative. For example, light conditions cannot hide a reach check inside `anyOf`. Every `onPropertyChange` rule still needs a transition on every possible matching path.
 
 `notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{"gt":0}},{"bell.ringCount":{"lt":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
 
@@ -702,14 +736,14 @@ A property can track lamp fuel, a fuse or water in a boat. Declare a maximum to 
 | Location `dark` | Optional text, always lit if omitted | Player and Game Master get this description instead of the ordinary view when no local light shines. | `"dark":"Water drips somewhere ahead."` |
 | Object `touch`, `givesLightIf` | Optional text and condition or list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all conditions hold. Omit reach conditions because reach can depend on light. | `"touch":"A rough rope brushes your hand.", "givesLightIf":{"lamp.on":true}` |
 
-This lamp uses one unit on every resolved action while it was on at the start, even in the hut or when left behind. There is no location guard. At zero it switches off, reports the change and interrupts the rest of the order. Its labeled fuel is visible as a gauge.
+This lamp uses one unit on every resolved action while it is on after that action, even in the hut or when left behind. There is no location guard. At zero it switches off, reports the change and interrupts the rest of the order. Its labeled fuel is visible as a gauge.
 
 ```json
 {
   "properties":{"on":false,"fuel":{"initial":20,"max":20,"label":"fuel"}},
   "givesLightIf":{"lamp.on":true},
-  "onTurnStep":[{"if":{"lamp.on":true},"effect":{"type":"decrement","property":"fuel"}}],
-  "onChange":[{"if":{"lamp.fuel":{"becomes":0}},"effect":{"type":"set","property":"on","value":false},"text":"The wick goes out.","interrupt":true}]
+  "onTurnStepEnd":[{"if":{"lamp.on":true},"effect":{"type":"decrement","property":"fuel"}}],
+  "onPropertyChange":[{"if":{"lamp.fuel":{"becomes":0}},"effect":{"type":"set","property":"on","value":false},"text":"The wick goes out.","interrupt":true}]
 }
 ```
 
@@ -747,13 +781,28 @@ The drum fills the lamp. The flask adds up to six units and records its use in t
 
 Every valid player action that succeeds, observes or is blocked advances one step. This includes looking, examining, waiting, taking and movement. A question, clarification, system control, internal model lookup, invalid proposal, retry or narration does not. A group and a counted input each resolve as one action. For “look around, take the rock and go west,” a lit lamp uses three units if it remains lit. Reactions and the current scene are resolved before the next action.
 
-`onTurnStep` is a nonempty list of local fixed increments or decrements. Each property can have only one step writer. Its optional `if` is checked against the state before the action. An optional nonempty `onlyInLocations` list requires the player and object to be in listed locations after the action, for example `"onlyInLocations":["tunnel","crossing"]`. Omit it to tick in any location. Stored and lost objects do not tick. Switching on therefore spends nothing on that step, while switching off can spend one last unit. Action changes happen before automatic arithmetic, so filling and a same-step decrement can cancel out.
+`onTurnStepEnd` on a player or object is a nonempty list of local fixed increments or decrements. All eligible rules see the same post-action state at the origin, before player travel. Each property can have only one owner step writer, and a location step rule cannot also write it. Use an ordinary `at` condition to restrict by the player’s location, or `reachable` if the device must be within reach. Without such a condition, a placed or carried object can tick remotely. Stored, consumed and lost objects do not tick.
+
+For example, a tree planted in the garden can grow while the player is away. This excerpt belongs to the tree object.
+
+```json
+{
+  "properties": {"height": {"initial": 1, "max": 10, "label": "feet"}},
+  "onTurnStepEnd": [
+    {"effect": {"type": "increment", "property": "height", "amount": 1}}
+  ]
+}
+```
+
+“Look and open the gate” adds two feet, one for each action. Walking into the garden adds another foot. The tree starts at one foot and is now four feet tall. Format 19 has no object rule for exactly one change per command.
+
+The guard sees the action's changes. Lighting a lamp with two units leaves one. Switching it off leaves that one. With one unit at ignition, the lamp goes out in that same step. Filling and a same-step decrement can cancel out. The destination does not run another step rule for the arrival. Check the settled scene and gauge before the next action.
 
 **Did the gate just open, or is it still open?** A plain test like `{"gate.open":true}` matches whenever the gate is open. Use `becomes` to catch the change itself. Put this rule on the gate to ring a bell each time someone opens it.
 
 ```json
 {
-  "onChange": [
+  "onPropertyChange": [
     {"if": {"gate.open": {"becomes": true}}, "text": "A bell above the gate rings."}
   ]
 }
@@ -765,7 +814,7 @@ Opening the gate rings the bell. Waiting beside the open gate is silent. Close i
 
 ```json
 {
-  "onChange": [
+  "onPropertyChange": [
     {
       "if": [
         {"bomb.ticks": {"becomes": 0}},
@@ -779,13 +828,13 @@ Opening the gate rings the bell. Waiting beside the open gate is silent. Close i
 
 Disarm the bomb on the last tick and the alarm stays quiet. To recognize that narrow escape, replace the second test with `{"bomb.armed":{"becomes":false}}`. Now both changes must happen in the same action. Two actions in one player command are still separate steps.
 
-Each rule in a nonempty `onChange` list needs at least one `becomes` test on this object. All tests must pass. The engine compares the start of the action with the state after direct effects and the step rules. A value that returns to its starting point does not count. A jump from 1 to 3 skips 2. Use `crosses` in `onSuccess` for a threshold. You can also use `becomes` in `onSuccess` for a property the action writes. That test sees the final value after reactions.
+Each rule in a nonempty `onPropertyChange` list needs at least one `becomes` test on this object. All tests must pass. The engine compares the start of the action with the state after direct effects, step-end rules, travel and entry. A value that returns to its starting point does not count. A jump from 1 to 3 skips 2. Use `crosses` in `onSuccess` for a threshold. You can also use `becomes` in `onSuccess` for a property the action writes. That test sees the final value after reactions.
 
-Give a rule text, a local Boolean `set`, or both. Every matching rule runs once. All see the same facts before any reaction writes. A rule cannot write its own trigger, and two rules that could run together cannot write the same Boolean. Reactions never trigger more reactions. A remote switch still changes, but only a reachable object delivers its message or interrupts the order. To stop the next action, include text and `interrupt:true`. Endings see the resulting state.
+Give a rule text, a local Boolean `set`, or both. Every matching rule runs once. All see the same facts before any reaction writes. A rule cannot write its own trigger, and two rules that could run together cannot write the same Boolean. Reactions never trigger more reactions. A remote switch still changes, but only the player and reachable owners deliver their messages or interruptions. To stop the next action, include text and `interrupt:true`. Endings see the resulting state.
 
 Try lighting with empty fuel, switching on and off, a blocked attempt, a look, a full refill, a near-full pour, leaving the lamp stored, undo and restore. Check that no flask is spent when the lamp is full, that a remote warning is not heard, and that reaching zero turns the lamp off before describing the destination. A lost light can stop the remaining order. Carried objects and previously traveled routes can remain usable in darkness.
 
-**Moving from format 12.** Apply these changes before updating action parameters. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onChange`, and spending with `onTurnStep`. Test the old winning path, failures, warnings and recovery, then follow the [format 14 migration](#action-parameters-and-puzzle-answers).
+**Moving from format 12.** Apply these changes before updating action parameters. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onPropertyChange`, and spending with `onTurnStepEnd`. Test the old winning path, failures, warnings and recovery, then follow the [format 14 migration](#action-parameters-and-puzzle-answers).
 
 ### Hints the player controls
 
@@ -834,7 +883,9 @@ An adventure with an encounter requires exactly one capture ending. Add this ent
 
 **Moving from format 16.** Set `formatVersion` to 17 and start a fresh run. Replace a `divert` action with an explicit fixture `move` and describe its result in `onSuccess`. Replace `home`, `distraction`, `returnsOn` and `return` with the fixture position and explicit moves. Keep `objectId`, `noisy`, `arrival`, `alert`, `noise`, `wait` and the capture ending. Then move to format 18 and check warning, return and recovery in each direction.
 
-**Moving from format 17.** Set `formatVersion` to 18 and start a fresh run. Remove interaction `cost` fields and rename `onStep` to `onTurnStep` and its `locations` to `onlyInLocations`. Review every `onTurnStep` rule and encounter with look, examination, a blocked action, a question and an internal lookup. If a lit lamp should burn everywhere, omit its `onlyInLocations` guard. Recheck warnings, current readings, the winning path and undo.
+**Moving from format 17.** Remove interaction `cost` fields and review timing with look, examination, a blocked action, a question and an internal lookup. A lit lamp that burns anywhere needs no location condition.
+
+**Moving from format 18.** Set `formatVersion` to 19 and start a fresh run. Rename every `onTurnStep` to `onTurnStepEnd` and every `onChange` to `onPropertyChange`. Remove `onlyInLocations`. Where needed, use an `at` condition for the player's location and `reachable` for an object that must be nearby. Guards now see the post-action origin state. Check ignition, extinguishing, blocked travel, arrival, reactions and undo. A location step-end property rule uses one qualified property and fixed numeric amounts for arithmetic. An owner step rule and a location step rule cannot write the same property. Alternatives at one location and rules at different locations may share a writer.
 
 Try waiting for cover and crossing immediately. A resolved look or examination uses that cover, as does another resolved action. An internal lookup or a question does not. Compare this with an exposed crossing, then try retreat with and without the noisy item.
 
@@ -858,7 +909,7 @@ Use `voice` for the whole adventure. Use `inputGuidance` in a parameter definiti
 | Object | When it is the relevant visible subject and the player stays in place | Make the bell sound cracked. |
 | Interaction | With the relevant local action or a successful relocation from a lit scene to another lit scene | Let the ride feel abrupt. |
 | Route | After traveling that route into a lit scene | Give the climb a slow rhythm. |
-| Location’s `onTurnStep` rule | When the rule moves the player into a lit scene | Describe the missed grab before the fall. |
+| Location’s `onTurnStepEnd` rule | When the selected rule changes a property or moves the player and the resulting scene is lit | Describe the missed grab before the fall. |
 | Location’s `onTurnStart` rule | When the rule changes a value at a stop that still awaits narration | Allow a breath of relief before the claw descends. |
 | A `discover` effect | In the discovery result when the text may be paraphrased | Let the valley fall quiet after the note. |
 

@@ -11,10 +11,10 @@ test('a landing requires both ends and evaluates defeat after the final cost', a
   const story = ravine('fatal');
   story.objects.push({
     id: 'clock', name: 'Clock', startingLocation: 'platform', aliases: ['clock'],
-    properties: { on: true, ticks: { initial: 2, max: 2, label: 'ticks' } },
+    properties: { on: true, ticks: { initial: 1, max: 2, label: 'ticks' } },
     examination: 'A ticking clock.',
-    onTurnStep: [{ onlyInLocations: ['platform'], effect: { type: 'decrement', property: 'ticks' } }],
-    onChange: [{ if: { 'clock.ticks': { becomes: 0 } }, text: 'Time is up.', effect: { type: 'set', property: 'on', value: false } }],
+    onTurnStepEnd: [{ if: { at: 'platform' }, effect: { type: 'decrement', property: 'ticks' } }],
+    onPropertyChange: [{ if: { 'clock.ticks': { becomes: 0 } }, text: 'Time is up.', effect: { type: 'set', property: 'on', value: false } }],
   });
   const defeat = story.endings!.find(({ outcome }) => outcome === 'lose')!;
   defeat.if = [...conditionList(defeat.if!), { 'clock.on': false }];

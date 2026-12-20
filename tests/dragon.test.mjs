@@ -23,6 +23,8 @@ test("the jump pauses an order, then one eye strike wins, including after undo",
   const leap = await run(game.state, take, climb, up, jump, stab);
   assert.equal(leap.state.location, "air");
   assert.equal(leap.state.won, false);
+  assert.equal(leap.state.properties["player.timeLeft"], 1);
+  assert.doesNotMatch(leap.reply, /scent/);
   assert.match(leap.reply, /one action/);
   const position = advance(dragon, game, { action: "submit", revision: 0, text: "Climb and jump" }, leap);
   const victory = await run(position.state, stab);
@@ -39,6 +41,8 @@ test("a wrong strike or dawdling is fatal, jumping after one warning works", asy
   assert.match(warning.reply, /heartbeat/);
   const leap = await run(warning.state, jump);
   assert.equal(leap.state.location, "air");
+  assert.equal(leap.state.properties["player.timeLeft"], 0);
+  assert.equal(leap.state.lost, undefined);
   assert.equal((await run(leap.state, action("strike", "sword"))).state.lost, true);
 });
 
@@ -84,8 +88,8 @@ test("a landing never triggers the next location's hook or teaches a route", asy
   const a = structuredClone(dragon);
   const s = await airborne();
   a.locations.push({ id: "pool", name: "Pool", description: "Blue.", routes: [],
-    onTurnStep: [{ effect: { type: "movePlayer", to: "lair" }, text: "Out." }] });
-  a.locations.at(-2).onTurnStep[0].effect.to = "pool";
+    onTurnStepEnd: [{ effect: { type: "movePlayer", to: "lair" }, text: "Out." }] });
+  a.locations.at(-2).onTurnStepEnd[0].effect.to = "pool";
   const landed = await play(a, s, "drop sword", operations(drop));
   assert.equal(landed.state.location, "pool");
   assert.deepEqual(landed.state.paths, s.paths);
@@ -98,12 +102,12 @@ test("reject obsolete timing, invalid reach, landing and movement declarations",
   for (const [patch, error] of [
     [a => a.player.onStep = [], /player.onStep/],
     [a => a.interactions[0].cost = 0, /strike.cost/],
-    [a => a.player.onTurnStep[0].locations = ["air"], /locations/],
+    [a => a.player.onTurnStepEnd = [{onlyInLocations:["air"]}], /onlyInLocations/],
     [a => a.locations[0].parentObjects = "visibleOnly", /parentObjects/],
     [a => a.locations[1].dropsTo = "ledge", /dropsTo/],
-    [a => a.locations[3].onTurnStep[0].effect.to = "path", /top-level/],
-    [a => a.locations[3].onTurnStep[0].guidance = 1, /guidance/],
-    [a => a.locations[3].onTurnStep[0].effect.type = "move", /movePlayer/],
+    [a => a.locations[3].onTurnStepEnd[0].effect.to = "path", /top-level/],
+    [a => a.locations[3].onTurnStepEnd[0].guidance = 1, /guidance/],
+    [a => a.locations[3].onTurnStepEnd[0].effect.type = "move", /increment or decrement/],
   ]) {
     const a = structuredClone(dragon);
     patch(a);
@@ -154,4 +158,21 @@ test("an ending before the next prompt withdraws a clarification after an action
   assert.equal(turn.event.awaiting, undefined);
   assert.doesNotMatch(turn.reply, /which|what do you|\?/i);
   assert.match(turn.reply, /A claw pins.*dragon eats/);
+});
+
+test("the floor's turn-start rule stays dormant on an occupied ledge even when the dragon is awake", async () => {
+  const s = (await run(start(), climb, up)).state;
+  assert.equal(s.location, "ledge");
+  assert.equal(s.properties["player.timeLeft"], 2);
+  s.properties["dragon.awake"] = true;
+  const onLedge = await run(s, look);
+  assert.equal(onLedge.state.properties["player.caught"], false);
+  assert.doesNotMatch(onLedge.reply, /pins you/);
+  const inAir = await run(onLedge.state, jump);
+  assert.equal(inAir.state.location, "air");
+  assert.equal(inAir.state.properties["player.caught"], false);
+  const landing = await run(inAir.state, coins);
+  assert.equal(landing.state.location, "lair");
+  assert.equal(landing.state.properties["player.caught"], true);
+  assert.equal(landing.state.lost, true);
 });

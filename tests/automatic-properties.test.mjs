@@ -16,7 +16,7 @@ function gateStory() {
   const a = structuredClone(starter);
   const gate = a.objects[1];
   gate.properties.alarm = false;
-  gate.onChange = [
+  gate.onPropertyChange = [
     { if: { "gate.open": { becomes: true } }, effect: set("alarm", true), text: "The bell rings." },
     { if: { "gate.alarm": { becomes: true } }, text: "The watchman arrives." },
   ];
@@ -51,8 +51,8 @@ function timer() {
   a.objects.push({
     id: "bomb", name: "Bomb", startingLocation: "dunes", aliases: [], examination: "A timer.",
     properties: { ticks: { initial: 1, max: 3 }, armed: true, exploded: false },
-    onTurnStep: [{ if: { "bomb.armed": true }, effect: { type: "decrement", property: "ticks" } }],
-    onChange: [
+    onTurnStepEnd: [{ if: { "bomb.armed": true }, effect: { type: "decrement", property: "ticks" } }],
+    onPropertyChange: [
       { if: [{ "bomb.ticks": { becomes: 0 } }, { "bomb.armed": true }], effect: set("exploded", true), text: "Boom!" },
       { if: [{ "bomb.ticks": { becomes: 0 } }, { "bomb.armed": { becomes: false } }], text: "Just in time." },
     ],
@@ -63,18 +63,17 @@ function timer() {
   return a;
 }
 
-test("two transitions must coincide, a guard only checks the current value", () => {
+test("disarming before step end stops the countdown immediately", () => {
   const a = timer();
   const safe = step(a, initialState(a), "disarm", "bomb");
-  assert.equal(safe.state.properties["bomb.ticks"], 0);
+  assert.equal(safe.state.properties["bomb.ticks"], 1);
   assert.equal(safe.state.lost, undefined);
-  assert.deepEqual(safe.notices, ["Just in time."]);
+  assert.doesNotMatch(safe.reply, /Just in time|Boom/);
   const later = step(a, safe.state, "arm", "bomb");
-  assert.equal(later.state.lost, undefined);
-  assert.equal(step(a, later.state, "wait").state.lost, undefined);
+  assert.equal(later.state.lost, true);
   a.objects.at(-1).properties.ticks.initial = 2;
   const early = step(a, initialState(a), "disarm", "bomb");
-  assert.equal(early.state.properties["bomb.ticks"], 1);
+  assert.equal(early.state.properties["bomb.ticks"], 2);
   assert.doesNotMatch(early.reply, /Just in time/);
 });
 
@@ -96,8 +95,8 @@ test("water rises over time, bailing stops at the floor and a net zero change st
   a.objects.push({
     id: "boat", name: "Boat", aliases: [], startingLocation: "dunes", examination: "Leaking.",
     properties: { water: { initial: 2, min: 1, max: 4 }, spent: false },
-    onTurnStep: [{ effect: { type: "increment", amount: 1, property: "water" } }],
-    onChange: [{ if: { "boat.water": { becomes: 2 } }, text: "Water at your ankles." }],
+    onTurnStepEnd: [{ effect: { type: "increment", amount: 1, property: "water" } }],
+    onPropertyChange: [{ if: { "boat.water": { becomes: 2 } }, text: "Water at your ankles." }],
   });
   a.interactions.push(command("bail", "boat", { effects: [
     set("spent", true), { type: "decrement", property: "water", amount: 2 },
@@ -121,8 +120,8 @@ test("two lights going out share visibility regardless of object order", () => {
   for (const obj of a.objects) {
     Object.assign(obj.properties ??= {}, { on: true, power: { initial: 1, max: 2 } });
     obj.givesLightIf = { [obj.id + ".on"]: true };
-    obj.onTurnStep = [{ effect: { type: "decrement", property: "power" } }];
-    obj.onChange = [{ if: { [obj.id + ".power"]: { becomes: 0 } }, text: obj.name + " fades.", effect: set("on", false) }];
+    obj.onTurnStepEnd = [{ effect: { type: "decrement", property: "power" } }];
+    obj.onPropertyChange = [{ if: { [obj.id + ".power"]: { becomes: 0 } }, text: obj.name + " fades.", effect: set("on", false) }];
   }
   for (let i = 0; i < 2; i++) {
     const turn = step(a, initialState(a), "wait");
@@ -162,23 +161,102 @@ test("invalid transitions, guards, automatic writes and effects identify the aut
     const a = gateStory();
     a.objects[0].properties = { flying: false };
     a.objects[1].properties.latch = false;
-    a.objects[1].onChange.push({ text: "Invalid.", ...rule });
-    assert.throws(() => initialState(a), /gate\.onChange\[2\]/);
+    a.objects[1].onPropertyChange.push({ text: "Invalid.", ...rule });
+    assert.throws(() => initialState(a), /gate\.onPropertyChange\[2\]/);
   }
   for (const effect of [set("armed", true), { type: "decrement", property: "armed" },
     { type: "increment", property: "bomb.ticks", amount: 1 }, { type: "increment", property: "ticks" }]) {
     const a = timer();
-    a.objects.at(-1).onTurnStep = [{ effect }];
-    assert.throws(() => initialState(a), /bomb\.onTurnStep/);
+    a.objects.at(-1).onTurnStepEnd = [{ effect }];
+    assert.throws(() => initialState(a), /bomb\.onTurnStepEnd/);
   }
 });
 
 test("duplicate rules are rejected even when tests and placement fields are reordered", () => {
   const a = structuredClone(shed);
   const opened = { "chest.open": { becomes: true } };
-  a.objects.find(o => o.id === "chest").onChange = [
+  a.objects.find(o => o.id === "chest").onPropertyChange = [
     { if: [opened, { item: "ruby", inside: "chest" }], text: "A red flash." },
     { if: [{ inside: "chest", item: "ruby" }, opened], text: "The ruby glows." },
   ];
   assert.throws(() => initialState(a), /duplicate change trigger/);
+});
+
+test("a reaction can require two transitions in the same step", () => {
+  const a = timer();
+  delete a.objects.at(-1).onTurnStepEnd[0].if;
+  const start = initialState(a);
+  const both = step(a, start, "disarm", "bomb");
+  assert.deepEqual(both.notices, ["Just in time."]);
+  assert.equal(both.state.lost, undefined);
+  const alreadySafe = initialState(a);
+  alreadySafe.properties["bomb.armed"] = false;
+  const onlyTicks = step(a, alreadySafe, "wait");
+  assert.equal(onlyTicks.state.properties["bomb.ticks"], 0);
+  assert.doesNotMatch(onlyTicks.reply, /Just in time/);
+});
+
+test("discovery, landing, entry, reaction, next-turn consequence and ending stay in order", async () => {
+  const a = structuredClone(starter);
+  a.player = { properties: { fell: false, caught: false },
+    onPropertyChange: [{ if: { "player.fell": { becomes: true } }, text: "Bruised.", interrupt: true }] };
+  a.objects[0].discovery = [{ text: "A clue.", verbatim: true }];
+  a.locations[0].onTurnStepEnd = [{ effect: {type:"movePlayer",to:"garden"}, text:"You land.", interrupt:true }];
+  a.locations[1].onEnter = [{ effect: set("player.fell",true), text: "Coins scatter." }];
+  a.locations[1].onTurnStart = [{effect:set("player.caught",true), text:"A claw."}];
+  a.endings = [{ outcome:"lose", if:{"player.caught":true}, text:"Defeat." }];
+  const s = initialState(a);
+  const read = resolveProposal(a, s, { kind:"question", topic:"inspect", target:"kite" });
+  assert.deepEqual(read.state, s);
+  assert.doesNotMatch(read.reply, /clue/);
+  const examine = action("examine","kite");
+  const turn = await play(a,s,"read it",operations(examine));
+  assert.equal(turn.reply, "One ribbon has come loose. A clue. You land. Coins scatter. Bruised. A claw. Defeat.");
+  assert.equal(resolveProposal(a,s,examine).reply, turn.reply);
+});
+
+test("an unchanged step checks state endings and a compound fallback ends with the ending", async () => {
+  const a = structuredClone(starter);
+  a.endings = [{outcome:"win", if:{at:"dunes"}, text:"Here."}];
+  const s = initialState(a);
+  assert.equal(step(a,s,"look").state.won,true);
+  assert.equal(step(a,s,"take","gate").state.won,true);
+  a.player = {properties:{power:{initial:2,max:2,label:"units"}},
+    onTurnStepEnd:[{ effect:{type:"decrement",property:"power"} }],
+    onPropertyChange:[{if:{"player.power":{becomes:0}},text:"Out of power.",interrupt:true}]};
+  a.endings = [{outcome:"lose", if:{"player.power":0},text:"You lose."}];
+  const lost = await play(a, initialState(a),"look, wait",operations(action("look"), action("wait")));
+  assert.match(lost.reply,/Out of power.*0\/2 units.*You lose\.$/);
+});
+
+test("inactive local step rules allow a continuous transfer, active rules require the pickup", () => {
+  const a = structuredClone(starter);
+  a.player = {properties:{time:2}};
+  a.locations[0].onTurnStepEnd = [{if:{"gate.open":true},effect:{type:"decrement",property:"player.time",amount:1}}];
+  a.interactions.push(command("toss","gate",{effect:{type:"store",source:"reachable",item:"kite",
+    landing:{lost:true},missing:"No kite.",rejected:"Wrong item."}}));
+  const s = initialState(a);
+  assert.equal(step(a,s,"toss","gate",{item:"kite"}).state.positions.kite.kind,"lost");
+  a.locations[0].onTurnStepEnd[0].if = {carrying:"kite"};
+  const blocked = step(a,s,"toss","gate",{item:"kite"});
+  assert.equal(blocked.outcome,"blocked");
+  assert.match(blocked.reply,/separately/);
+});
+
+test("a remote tree grows on every action, silently until the player can see it", async () => {
+  const a = structuredClone(starter);
+  a.objects.push({ id:"tree", name:"Tree", aliases:[], startingLocation:"garden", examination:"A young tree.",
+    properties:{height:{initial:1,max:10,label:"feet"}},
+    onTurnStepEnd:[{effect:{type:"increment",property:"height",amount:1}}],
+    onPropertyChange:[{if:{"tree.height":{becomes:2}},text:"A leaf unfurls.",interrupt:true}]
+  });
+  const s = initialState(a);
+  assert.equal(s.properties["tree.height"], 1);
+  const order = await play(a,s,"look then open the gate",operations(action("look"), action("open","gate")));
+  assert.equal(order.state.properties["tree.height"], 3);
+  assert.doesNotMatch(order.reply, /leaf|feet|tree/i);
+  const garden = await play(a,order.state,"south",operations());
+  assert.equal(garden.state.properties["tree.height"],4);
+  const examined = step(a, garden.state, "examine", "tree");
+  assert.match(examined.reply, /5\/10 feet/);
 });

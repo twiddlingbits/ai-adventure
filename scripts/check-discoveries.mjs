@@ -18,7 +18,7 @@ const walk = action("move", "east");
 const whistle = action("whistle", "pool-mouth");
 const readBox = action("examine", "box");
 const lowOil = structuredClone(cave);
-lowOil.objects[0].properties.fuel.initial = 7;
+lowOil.objects[0].properties.fuel.initial = 8;
 const cases = [
   [cave, [takeLamp], "Spark up my lamp", [action("light", "lamp")], { lit: true }],
   [cave, [], "Hold the page up to the lamp", [backlight], { clues: [] }],

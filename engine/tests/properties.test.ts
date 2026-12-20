@@ -97,9 +97,9 @@ function oilLamp() {
   const story = structuredClone(shed) as Adventure;
   story.objects.push({
     ...object('lamp', {}),
-    properties: { on: false, clean: false, fuel: { initial: 0, max: 1, label: 'fuel' } },
-    onTurnStep: [{ if: { 'lamp.on': true }, onlyInLocations: ['shed'], effect: { type: 'decrement', property: 'fuel' } }],
-    onChange: [{
+    properties: { on: false, clean: false, fuel: { initial: 0, max: 2, label: 'fuel' } },
+    onTurnStepEnd: [{ if: [{ 'lamp.on': true }, { at: 'shed' }], effect: { type: 'decrement', property: 'fuel' } }],
+    onPropertyChange: [{
       if: { 'lamp.fuel': { becomes: 0 } }, text: 'Out of oil.', effect: { type: 'set', property: 'on', value: false },
     }],
   }, object('flask', { spent: false, capped: false }));
@@ -114,7 +114,7 @@ function oilLamp() {
         { if: { 'lamp.fuel': { eq: 'max' } }, text: 'The lamp is already full.' },
       ],
       effects: [
-        { type: 'increment', property: 'lamp.fuel', amount: 1 },
+        { type: 'increment', property: 'lamp.fuel', amount: 2 },
         { type: 'set', property: 'spent', value: true },
       ],
       onSuccess: 'The oil fills the lamp.' },
@@ -131,7 +131,7 @@ test('keeps the on, spent and unrelated properties independent of fuel', () => {
   assert.equal(clean.properties['lamp.fuel'], 0);
 
   const filled = attempt(story, clean, 'refill-lamp', 'flask').state;
-  assert.deepEqual(filled.properties, { ...clean.properties, 'flask.spent': true, 'lamp.fuel': 1 });
+  assert.deepEqual(filled.properties, { ...clean.properties, 'flask.spent': true, 'lamp.fuel': 2 });
   const lit = attempt(story, filled, 'light-lamp', 'lamp').state;
   assert.equal(lit.properties['lamp.fuel'], 1);
   const exhausted = attempt(story, lit, 'wait').state;
@@ -165,7 +165,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 18/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 19/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -209,7 +209,7 @@ test('authored guards use declared booleans and allow an explicit flask reset', 
   assert.equal(reset.properties['flask.spent'], false);
   const refilled = attempt(story, reset, 'refill-lamp', 'flask').state;
   assert.equal(refilled.properties['flask.spent'], true);
-  assert.equal(refilled.properties['lamp.fuel'], 1);
+  assert.equal(refilled.properties['lamp.fuel'], 2);
 
   story.objects[2].properties!.on = true;
   const empty = initialState(story);
@@ -247,7 +247,7 @@ test('grouped property changes preserve authored guards and roll back at an arit
   const refill = story.interactions.find(i => i.verb === 'refill-lamp')!;
   refill.blockers!.pop();
   refill.effects!.reverse();
-  const atCapacity = { ...start, properties: { ...start.properties, 'lamp.fuel': 1 } };
+  const atCapacity = { ...start, properties: { ...start.properties, 'lamp.fuel': 2 } };
   const capped = attempt(story, atCapacity, refill.verb, 'flask');
   assert.equal(capped.outcome, 'blocked');
   assert.deepEqual(capped.state, atCapacity);

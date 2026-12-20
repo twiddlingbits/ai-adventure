@@ -3,7 +3,7 @@ import { propertyPath } from "../engine/format/properties.ts";
 import { caught, discoveryKey, readCondition, validateAdventure } from "../engine/format/adventure.ts";
 
 const fields = {
-  parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location", onlyInLocations: "location",
+  parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location",
   objectId: "object", attempt: "interaction", after: "interaction",
   targetId: "object", inside: "object", item: "object", about: "object",
 };
@@ -98,7 +98,7 @@ function index(story) {
     }
     write(source.value.effect, ".effect");
     source.value.effects?.forEach((change, index) => write(change, ".effects[" + index + "]"));
-    for (const field of ["onTurnStep", "onChange"])
+    for (const field of ["onTurnStepEnd", "onPropertyChange"])
       source.value[field]?.forEach((rule, index) => write(rule.effect, "." + field + "[" + index + "].effect"));
   }
   return records;

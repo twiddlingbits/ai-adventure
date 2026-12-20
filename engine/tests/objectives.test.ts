@@ -113,7 +113,7 @@ test('a costly refusal can reveal a goal through an automatic change', async () 
   story.objects.push({
     id: 'timer', name: 'Timer', startingLocation: 'dunes', aliases: [], examination: 'The hands turn.',
     properties: { ticks: { initial: 3, max: 3 } },
-    onTurnStep: [{ effect: { type: 'decrement', property: 'ticks' } }],
+    onTurnStepEnd: [{ effect: { type: 'decrement', property: 'ticks' } }],
   });
   story.objectives.push({
     id: 'watch-timer', optional: true, text: objective, revealIf: { 'timer.ticks': 1 }, completedIf: { 'timer.ticks': 0 },

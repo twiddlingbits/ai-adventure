@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { briefing, initialState, play, scene, resolveProposal, type Adventure, type GameState } from '../index.ts';
+import { briefing, initialState, play, scene, resolveProposal, type Adventure, type Evidence, type GameState } from '../index.ts';
 import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
 import type { Interaction } from '../format/adventure.ts';
 
@@ -34,7 +34,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 18,
+    formatVersion: 19,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -67,12 +67,11 @@ function museum(charge = 30): Adventure {
         examination: 'A small torch.',
         properties: { on: true, charge: { initial: charge, max: 30, label: 'charge' } },
         givesLightIf: [{ 'torch.on': true }],
-        onTurnStep: [{
-          if: { 'torch.on': true },
-          onlyInLocations: ['gallery', 'dock', 'office'],
+        onTurnStepEnd: [{
+          if: [{ 'torch.on': true }, { anyOf: [{ at: 'gallery' }, { at: 'dock' }, { at: 'office' }] }],
           effect: { type: 'decrement', property: 'charge' },
         }],
-        onChange: [
+        onPropertyChange: [
           { if: { 'torch.charge': { becomes: 1 } }, text: low, interrupt: true },
           { if: { 'torch.charge': { becomes: 0 } }, text: empty, interrupt: true,
             effect: { type: 'set', property: 'on', value: false } },
@@ -91,7 +90,7 @@ function museum(charge = 30): Adventure {
         examination: 'A ticking clock.',
       },
       { id: 'crown', name: 'Crown', aliases: [], properties: { lifted: false }, startingLocation: 'office',
-        onChange: [{ if: { 'crown.lifted': { becomes: true } }, text: recallNotice, interrupt: true }], examination: 'Pure gold.' },
+        onPropertyChange: [{ if: { 'crown.lifted': { becomes: true } }, text: recallNotice, interrupt: true }], examination: 'Pure gold.' },
     ],
     interactions: [
       interaction('throw', 'alarm', 'throw a coin at the alarm', { type: 'move', objectId: 'watch', to: 'dock' }, sent, [
@@ -120,7 +119,8 @@ async function run(a: Adventure, ...commands: TestTurn[]) {
 const once = (line: string, signal: string) => assert.equal(line.split(signal).length, 2, line);
 
 test('entry and a risky crossing interrupt orders, preserve both warnings and charge exactly once', async () => {
-  const a = museum(2);
+  const a = museum(3);
+  a.objects[1].onTurnStepEnd![0].if = { 'torch.on': true };
   const start = initialState(a);
   const entry = await play(a, start, 'take torch and east and wait', {
     async converse(_input, perform) {
@@ -291,14 +291,14 @@ test('a noisy acquisition interrupts, waiting cannot hide the ticking, and a cas
 });
 
 test('darkness permits dropping a noisy load. Previously explored routes still involve risk without a running device', async () => {
-  const a = museum(4);
+  const a = museum(3);
   const dark = await run(a, fixtureTurn('take torch', op("take", "torch")), 'east', fixtureTurn('whistle at the alarm', op("whistle", "alarm")), 'north', fixtureTurn('take clock', op("take", "clock")));
   assert.equal(dark.properties['torch.charge'], 0);
   assert.equal(dark.encounter?.stage, 'alert');
   const safe = await step(a, dark, fixtureTurn('drop clock and south', op("drop", "clock", {"method":"drop","destination":"here"}), op("move", "south")));
   assert.equal(safe.state.location, 'gallery');
   assert.deepEqual(safe.state.positions.clock, { kind: 'floor', location: 'dock' });
-  const b = museum(3);
+  const b = museum(2);
   const returned = await run(b, fixtureTurn('take torch', op("take", "torch")), 'east', fixtureTurn('wait', op("wait")), 'east');
   assert.equal(returned.properties['torch.charge'], 0);
   const back = await step(b, returned, 'west');
@@ -315,12 +315,25 @@ test('an advisory arrival can continue, and the next alarm still protects the pl
   const a = museum();
   a.encounter!.arrival = { text: guards.arrival, interrupt: false };
   const start = await run(a, fixtureTurn('take torch', op("take", "torch")));
-  const turn = await step(a, start, fixtureTurn('east then east then east', op("move", "east"), op("move", "east"), op("move", "east")));
+  const receipts: Evidence[] = [];
+  const turn = await play(a, start, 'east then east then east', {
+    async converse(_input, perform) {
+      for (const travel of [op('move', 'east'), op('move', 'east'), op('move', 'east')]) {
+        const receipt = perform(travel);
+        receipts.push(receipt);
+        if (receipt.stop) break;
+      }
+      return '';
+    },
+  });
   assert.equal(turn.event?.enteredDanger, true);
   assert.equal(turn.state.location, 'gallery');
   assert.equal(turn.state.encounter?.stage, 'alert');
   assert.equal(turn.state.lost, undefined);
-  assert.equal(turn.state.properties['torch.charge'], 28);
+  assert.deepEqual(receipts.map(receipt => receipt.briefing.scene.inventory), ['30', '29'].map(charge => [
+    `Torch (${charge}/30 charge)`,
+  ]));
+  assert.equal(turn.state.properties['torch.charge'], 29);
   once(turn.reply, guards.arrival);
   once(turn.reply, guards.alert);
 });
@@ -393,7 +406,7 @@ test('moving within danger preserves the alert and retreat while spending one ti
 test('relocation spends one tick and brings danger without granting a retreat route', async () => {
   for (const player of [true, false]) {
     const a = museum();
-    a.objects[1].onTurnStep![0].onlyInLocations!.push('entry');
+    a.objects[1].onTurnStepEnd![0].if = [{ 'torch.on': true }, { at: 'entry' }];
     a.objects.push({ id: 'switch', name: 'Switch', aliases: [], startingLocation: 'entry', examination: 'A switch.' });
     a.interactions.push(interaction('press', 'switch', 'press switch', player ? { type: 'movePlayer', to: 'gallery' }
       : { type: 'move', objectId: 'watch', to: 'entry' }, 'The lift arrives.'));

@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed those calls offline against format 18. The tool definitions, adventure excerpts and results below reflect that replay. Format 18 counts every resolved action as one step. The historical replies are unchanged and have not been re-recorded. We updated the recording’s field names and available choices to match this version, including `verb` and `targetId`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
+The seven recorded calls have been adapted for an offline format 19 replay. Format 19 counts every resolved action as one step. The historical replies are unchanged and have not been re-recorded. We updated the recording’s field names and available choices to match this version, including `verb` and `targetId`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
 
 ## How to read the walkthrough
 

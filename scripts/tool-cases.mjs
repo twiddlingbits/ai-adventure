@@ -51,8 +51,8 @@ export const games = [
 function lowOil(interrupt) {
   const adventure = structuredClone(cave);
   const fuel = adventure.objects.find((o) => o.id === "lamp");
-  fuel.properties.fuel.initial = 6;
-  fuel.onChange.find((warning) => warning.if["lamp.fuel"].becomes === 4).interrupt = interrupt;
+  fuel.properties.fuel.initial = 7;
+  fuel.onPropertyChange.find((warning) => warning.if["lamp.fuel"].becomes === 4).interrupt = interrupt;
   return adventure;
 }
 

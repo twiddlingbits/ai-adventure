@@ -87,7 +87,7 @@ export interface Location {
   details?: LocationDetail[];
   exitDescription?: string;
   afterWin?: string;
-  onTurnStep?: { if?: Conditions; effect: Extract<Movement, { type: 'movePlayer' }>; text: string; guidance?: string; interrupt?: boolean }[];
+  onTurnStepEnd?: { if?: Conditions; effect: RuleEffect | Extract<Movement, { type: 'movePlayer' }>; text?: string; guidance?: string; interrupt?: boolean }[];
   onTurnStart?: { if?: Conditions; effect: RuleEffect; text: string; guidance?: string }[];
   onEnter?: { if?: Conditions; effect: RuleEffect; text: string; interrupt?: boolean }[];
   routes: Route[];
@@ -101,8 +101,8 @@ interface DiscoveryText {
 interface PropertyOwner {
   properties?: Record<string, Property>;
   status?: Detail[];
-  onTurnStep?: { if?: Conditions; onlyInLocations?: string[]; effect: Adjustment }[];
-  onChange?: {
+  onTurnStepEnd?: { if?: Conditions; effect: Adjustment }[];
+  onPropertyChange?: {
     if: Conditions;
     text?: string;
     interrupt?: boolean;
@@ -232,7 +232,7 @@ export type Objective = { id: string; text: string } & (
 );
 
 export interface Adventure {
-  formatVersion: 18;
+  formatVersion: 19;
   id: string;
   contentVersion: number;
   title: string;
@@ -462,7 +462,7 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 18, 'formatVersion', 'expected format 18 with one tick per action');
+  check(a.formatVersion === 19, 'formatVersion', 'expected format 19 with explicit execution phases');
   fields(
     a,
     'story',
@@ -587,7 +587,7 @@ export function validateAdventure(a: Adventure): void {
     }
   }
   if (a.player !== undefined) {
-    fields(a.player, 'player', 'description properties status onTurnStep onChange');
+    fields(a.player, 'player', 'description properties status onTurnStepEnd onPropertyChange');
     if (a.player.description !== undefined) text(a.player.description, 'player.description');
     checkPropertyDeclarations(a.player, 'player');
   }
@@ -601,7 +601,7 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable properties onTurnStep onChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery guidance',
+      'id name aliases startingLocation inside container portable properties onTurnStepEnd onPropertyChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery guidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -679,7 +679,7 @@ export function validateAdventure(a: Adventure): void {
           fields(value, here, 'becomes');
           const field = here + '.becomes';
           if (typeof writer === 'string') check(id.startsWith(writer + '.'), field, 'watch a property on ' + writer);
-          else check(writer && writes(writer, id), field, 'becomes requires a local onChange or a property written by this action in onSuccess');
+          else check(writer && writes(writer, id), field, 'becomes requires a local onPropertyChange or a property written by this action in onSuccess');
           if (typeof property === 'boolean') check(typeof value.becomes === 'boolean', field, 'expected a boolean');
           else bounded(value.becomes, field, property);
         } else if (typeof property === 'boolean') {
@@ -858,9 +858,10 @@ export function validateAdventure(a: Adventure): void {
     }
   });
   check(main === 1, 'objectives', 'expected exactly one main objective without optional');
+  const locationStepWrites = new Set<string>();
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
-    fields(location, path, 'id name parentLocation parentObjects dropsTo description dark details exitDescription afterWin onEnter onTurnStep onTurnStart routes guidance');
+    fields(location, path, 'id name parentLocation parentObjects dropsTo description dark details exitDescription afterWin onEnter onTurnStepEnd onTurnStart routes guidance');
     if (location.parentObjects !== undefined)
       check(location.parentLocation && location.parentObjects === 'visibleOnly', path + '.parentObjects', 'expected visibleOnly on a sublocation');
     if (location.dropsTo !== undefined)
@@ -872,19 +873,26 @@ export function validateAdventure(a: Adventure): void {
     for (const key of ['exitDescription', 'afterWin'] as const)
       if (location[key] !== undefined) text(location[key], path + '.' + key);
     if (location.details !== undefined) details(location.details, path + '.details', location.id);
-    if (location.onTurnStep !== undefined) {
-      const rules = list(location.onTurnStep, path + '.onTurnStep');
-      check(rules.length, path + '.onTurnStep', 'expected at least one movement rule');
+    if (location.onTurnStepEnd !== undefined) {
+      const rules = list(location.onTurnStepEnd, path + '.onTurnStepEnd');
+      check(rules.length, path + '.onTurnStepEnd', 'expected at least one step rule');
       rules.forEach((rule, i) => {
-        const here = path + '.onTurnStep[' + i + ']';
+        const here = path + '.onTurnStepEnd[' + i + ']';
         fields(rule, here, 'if effect text guidance interrupt');
         guidance(rule, here);
         if (rule.if !== undefined)
           check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
-        check(rule.effect?.type === 'movePlayer', here + '.effect', 'expected movePlayer');
-        checkMovement(rule.effect, here + '.effect');
-        check(rule.effect.to !== location.id, here + '.effect.to', 'expected a different destination');
-        validateWarning({ text: rule.text, interrupt: rule.interrupt }, here);
+        record(rule.effect, here + '.effect');
+        if (rule.effect.type === 'movePlayer') {
+          checkMovement(rule.effect, here + '.effect');
+          check(rule.effect.to !== location.id, here + '.effect.to', 'expected a different destination');
+        } else {
+          checkRuleEffect(rule.effect, here + '.effect');
+          locationStepWrites.add(rule.effect.property);
+        }
+        if (rule.effect.type === 'movePlayer' || rule.text !== undefined ||
+            rule.interrupt !== undefined || rule.guidance !== undefined)
+          validateWarning({ text: rule.text!, interrupt: rule.interrupt }, here);
       });
     }
     for (const field of ['onEnter', 'onTurnStart'] as const) {
@@ -923,36 +931,28 @@ export function validateAdventure(a: Adventure): void {
         'duplicate inherited route ID from ' + parent.id);
   }
   function checkAutomaticProperties(owner: PropertyOwner, ownerId: string, path: string) {
-    if (owner.onTurnStep !== undefined) {
+    if (owner.onTurnStepEnd !== undefined) {
       const writers = new Set<string>();
-      const rules = list(owner.onTurnStep, path + '.onTurnStep');
-      check(rules.length, path + '.onTurnStep', 'expected at least one step rule');
+      const rules = list(owner.onTurnStepEnd, path + '.onTurnStepEnd');
+      check(rules.length, path + '.onTurnStepEnd', 'expected at least one step rule');
       rules.forEach((rule, i) => {
-        const here = path + '.onTurnStep[' + i + ']';
-        fields(rule, here, 'if onlyInLocations effect');
+        const here = path + '.onTurnStepEnd[' + i + ']';
+        fields(rule, here, 'if effect');
         if (rule.if !== undefined)
           check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
-        if (rule.onlyInLocations !== undefined) {
-          const places = list(rule.onlyInLocations, here + '.onlyInLocations');
-          check(places.length, here + '.onlyInLocations', 'expected at least one location');
-          places.forEach((place, j) => {
-            const field = here + '.onlyInLocations[' + j + ']';
-            check(locations.has(place), field, 'unknown location' + reference(place));
-            check(places.indexOf(place) === j, field, 'duplicate location');
-          });
-        }
         checkAdjustment(ownerId, rule.effect, here + '.effect', 'step');
-        check(!writers.has(rule.effect.property), here + '.effect.property', 'duplicate step writer');
+        check(!writers.has(rule.effect.property) && !locationStepWrites.has(propertyPath(ownerId, rule.effect.property)),
+          here + '.effect.property', 'duplicate step writer');
         writers.add(rule.effect.property);
       });
     }
-    if (owner.onChange !== undefined) {
+    if (owner.onPropertyChange !== undefined) {
       const triggers = new Set<string>();
       const writers = new Map<string, Map<string, Value>[]>();
-      const rules = list(owner.onChange, path + '.onChange');
-      check(rules.length, path + '.onChange', 'expected at least one change rule');
+      const rules = list(owner.onPropertyChange, path + '.onPropertyChange');
+      check(rules.length, path + '.onPropertyChange', 'expected at least one change rule');
       rules.forEach((rule, i) => {
-        const here = path + '.onChange[' + i + ']';
+        const here = path + '.onPropertyChange[' + i + ']';
         fields(rule, here, 'if text interrupt effect');
         const tests = conditions(rule.if, here + '.if', { writer: ownerId })
           .map(clause => alternatives(clause).map(readCondition));

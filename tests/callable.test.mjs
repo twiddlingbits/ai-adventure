@@ -301,7 +301,7 @@ test("transport refreshes reach before the next step and preserves the first ste
     effect: { type: "movePlayer", to: "garden" }, onSuccess: "You arrive in the garden.",
   });
   a.player = { properties: { steps: 3 },
-    onTurnStep: [{ effect: { type: "decrement", property: "steps" } }] };
+    onTurnStepEnd: [{ effect: { type: "decrement", property: "steps" } }] };
   const start = initialState(a);
   const press = action("press", "gate");
   const order = "Press the transport button and grab the kite in this room";
@@ -867,8 +867,8 @@ test("reusing a tool receipt does not tick a property or repeat a message", asyn
   const story = structuredClone(starter);
   const gate = story.objects.find(o => o.id === "gate");
   gate.properties.ticks = { initial: 2, max: 2 };
-  gate.onTurnStep = [{ effect: { type: "decrement", property: "ticks" } }];
-  gate.onChange = [{ if: { "gate.ticks": { becomes: 1 } }, text: "One tick left." }];
+  gate.onTurnStepEnd = [{ effect: { type: "decrement", property: "ticks" } }];
+  gate.onPropertyChange = [{ if: { "gate.ticks": { becomes: 1 } }, text: "One tick left." }];
   const call = action("open", "gate", {}, "same");
   const f = fixture(call, call, "The gate opens.");
   const turn = await f.run(story, initialState(story), "Open the gate");
@@ -914,6 +914,6 @@ test("a three-action order burns three measures, even with a repeated tool recei
   const turn = await f.run(cave, state, "Look, grab the flask and go west");
   assert.equal(turn.state.location, "hut");
   assert.equal(turn.state.properties["lamp.fuel"], state.properties["lamp.fuel"] - 3);
-  for (const [index, fuel] of [[1,18],[2,18],[3,17],[4,16]])
+  for (const [index, fuel] of [[1,17],[2,17],[3,16],[4,15]])
     assert.match(result(f.requests[index]).briefing.carrying, new RegExp(fuel + "/20"));
 });

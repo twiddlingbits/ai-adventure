@@ -10,7 +10,7 @@ const travel = (a: Adventure, s: GameState, id: string) => resolveProposal(a, s,
 
 function lair(): Adventure {
   return {
-    formatVersion: 18, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
+    formatVersion: 19, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
     premise: 'Find the dragon.', voice: 'Quiet.', startingLocation: 'cavern',
     objectives: [{ id: 'find', text: 'Find the dragon.' }],
     locations: [
@@ -96,8 +96,8 @@ test('players share typed effects and step rules but never enter the object voca
   a.player = {
     description: 'A scout.', properties: { energy: { initial: 2, max: 3, label: 'energy' }, exhausted: false, privateFact: true },
     status: [{ if: { 'player.exhausted': true }, text: 'Your legs ache.' }],
-    onTurnStep: [{ onlyInLocations: ['cavern'], effect: { type: 'decrement', property: 'energy' } }],
-    onChange: [{ if: { 'player.energy': { becomes: 0 } }, text: 'Rest now.',
+    onTurnStepEnd: [{ if: { at: 'cavern' }, effect: { type: 'decrement', property: 'energy' } }],
+    onPropertyChange: [{ if: { 'player.energy': { becomes: 0 } }, text: 'Rest now.',
       effect: { type: 'set', property: 'exhausted', value: true } }],
   };
   const start = initialState(a);
@@ -179,8 +179,8 @@ test('a shared item cannot skip a pickup cost that applies at the destination po
   const a = lair();
   a.objects.push({ id: 'lamp', name: 'Lamp', aliases: [], portable: true, startingLocation: 'cavern',
     examination: 'A silver lamp.', properties: { fuel: 1 },
-    onTurnStep: [{ onlyInLocations: ['tail'], effect: { type: 'decrement', property: 'fuel' } }],
-    onChange: [{ if: { 'lamp.fuel': { becomes: 0 } }, text: 'The lamp goes out.', interrupt: true }] });
+    onTurnStepEnd: [{ if: [{ at: 'tail' }, { carrying: 'lamp' }], effect: { type: 'decrement', property: 'fuel' } }],
+    onPropertyChange: [{ if: { 'lamp.fuel': { becomes: 0 } }, text: 'The lamp goes out.', interrupt: true }] });
   const effect = { type: 'store' as const, item: 'lamp', source: 'reachable' as const,
     landing: { lost: true as const }, missing: 'Take it first.', rejected: 'Wrong item.' };
   a.interactions.push({ verb: 'throw', targetId: 'ice', aliases: ['throw'], choiceText: 'throw the lamp',

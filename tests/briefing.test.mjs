@@ -176,8 +176,8 @@ test("a method and an inspection can be one tool action requiring a working ligh
 test("the narrator sees a threshold at its step, final fuel and only the actual stopping point", async () => {
   const adventure = structuredClone(cave);
   const supply = adventure.objects.find((o) => o.id === "lamp");
-  supply.properties.fuel.initial = 6;
-  const warning = supply.onChange.find((w) => w.if["lamp.fuel"].becomes === 4);
+  supply.properties.fuel.initial = 7;
+  const warning = supply.onPropertyChange.find((w) => w.if["lamp.fuel"].becomes === 4);
   const state = await setup(litLamp, adventure);
   const text = "take the flask and head east";
   const pickup = toolAction("take", "flask");

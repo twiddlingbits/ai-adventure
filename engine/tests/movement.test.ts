@@ -11,13 +11,13 @@ const climb = action('move', 'up');
 
 function yard(): Adventure {
   return {
-    formatVersion: 18, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
+    formatVersion: 19, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
     premise: 'Start the crane.', voice: 'Brisk.', startingLocation: 'yard',
     objectives: [{ id: 'start', text: 'Start the crane.' }],
     player: {
       properties: { power: 9, awake: false },
-      onTurnStep: [{ effect: { type: 'decrement', property: 'power' } }],
-      onChange: [{ if: { 'player.power': { becomes: 4 } }, text: 'Four bars left.' }],
+      onTurnStepEnd: [{ effect: { type: 'decrement', property: 'power' } }],
+      onPropertyChange: [{ if: { 'player.power': { becomes: 4 } }, text: 'Four bars left.' }],
     },
     locations: [
       { id: 'yard', name: 'Yard', description: 'A loading yard.', routes: [route('up', 'cab')] },
@@ -42,7 +42,7 @@ function yard(): Adventure {
       { verb: 'ride', targetId: 'panel', choiceText: 'ride', actionDescription: 'Spend a pass to ride.',
         effects: [{ type: 'movePlayer', to: 'bay' }, { type: 'move', objectId: 'crane', to: 'bay' },
           { type: 'consume', item: 'pass' }],
-        onSuccess: [{ if: { 'player.power': 4 }, text: 'Ride complete.' }, { text: 'Other reading.' }] },
+        onSuccess: [{ if: { 'player.power': 5 }, text: 'Ride complete.' }, { text: 'Other reading.' }] },
     ],
   };
 }
@@ -68,10 +68,10 @@ test('the crane moves once and a paid ride commits all placements together witho
     assert.equal(trip.state.focus, null);
     assert.deepEqual(trip.state.paths, start.paths);
     assert.equal(trip.state.positions.pass.kind, 'consumed');
-    assert.equal(trip.state.properties['player.power'], 4);
+    assert.equal(trip.state.properties['player.power'], 5);
     assert.match(trip.reply, /Ride complete/);
     assert.match(trip.reply, /Rails gleam/);
-    assert.match(trip.reply, /Four bars left/);
+    assert.doesNotMatch(trip.reply, /Four bars left/);
     assert.equal(trip.interrupted, false);
     assert.doesNotMatch(scene(a, trip.state).description, /floor/i);
     assert.match(resolveProposal(a, trip.state, action('examine', 'crane')).reply, /steel hook/);
@@ -79,20 +79,20 @@ test('the crane moves once and a paid ride commits all placements together witho
   }
 });
 
-test('travel enters parent then child before costs and only interrupts for a real change', async () => {
+test('travel enters parent then child after step costs and only interrupts for a real change', async () => {
   const a = yard();
   const first = await play(a, initialState(a), 'climb up and down', operations(climb, action('move', 'down')));
   assert.equal(first.state.location, 'cab');
-  assert.equal(first.state.properties['player.power'], 4);
+  assert.equal(first.state.properties['player.power'], 5);
   assert.equal(first.state.paths?.yard.up, 'traveled');
   assert.match(first.reply, /Power drops/);
   assert.match(first.reply, /buzzer/);
   assert.doesNotMatch(first.reply, /Power fails/);
   const bay = resolveProposal(a, first.state, action('move', 'down')).state;
-  assert.equal(bay.properties['player.power'], 3);
+  assert.equal(bay.properties['player.power'], 4);
   const outside = resolveProposal(a, bay, action('move', 'out')).state;
   const again = resolveProposal(a, outside, climb);
-  assert.equal(again.state.properties['player.power'], 4);
+  assert.equal(again.state.properties['player.power'], 5);
   assert.equal(again.interrupted, false);
   assert.doesNotMatch(again.reply, /buzzer/);
   a.startingLocation = 'cab';
@@ -151,7 +151,7 @@ test('internal reads are free, look and a local refusal each spend one step', as
 
 test('an implicit transfer cannot pay a pickup penalty and a held pass cannot incur it again', () => {
   const a = yard();
-  delete a.player!.onTurnStep;
+  delete a.player!.onTurnStepEnd;
   a.interactions.push({ verb: 'toss', targetId: 'panel', choiceText: 'toss pass', actionDescription: 'Toss a pass.',
     effect: { type: 'store', item: 'pass', source: 'reachable', landing: { lost: true },
       missing: 'No pass.', rejected: 'Wrong item.' }, onSuccess: 'Gone.' });
@@ -209,7 +209,7 @@ test('movement, consequences and alternatives reject unsafe drafts at load time'
     [a => Object.assign(a.locations[1].onEnter![0].effect, { value: true }), /onEnter/],
     [a => Object.assign(a.locations[1].onEnter![0], { interrupt: 'yes' }), /onEnter/],
     [a => a.objects[0].givesLightIf = { anyOf: [{ at: 'bay' }, { reachable: 'crane' }] }, /givesLightIf/],
-    [a => a.player!.onChange![0].if = { anyOf: [{ 'player.power': { becomes: 2 } }, { at: 'yard' }] }, /onChange/],
+    [a => a.player!.onPropertyChange![0].if = { anyOf: [{ 'player.power': { becomes: 2 } }, { at: 'yard' }] }, /onPropertyChange/],
     [a => a.locations[0].routes[0].visibleIf = { anyOf: [{ at: 'bay' }] }, /anyOf/],
     [a => a.locations[0].routes[0].visibleIf = { anyOf: [{ at: 'bay' }, { 'parameters.code': 'X' }] }, /anyOf/],
     [a => Object.assign(a.locations[1].onEnter![0], { if: { anyOf: [strike.if, { anyOf: [strike.if, strike.if] }] } }), /anyOf/],
@@ -250,15 +250,15 @@ test('an alternative transition fires once and cannot disguise a competing write
   const player = a.player!;
   player.properties!.warned = false;
   const effect = { type: 'set' as const, property: 'warned', value: true };
-  player.onChange = [{
+  player.onPropertyChange = [{
     if: { anyOf: [{ 'player.power': { becomes: 4 } }, { 'player.awake': { becomes: true } }] },
     text: 'Watch the rails.', effect,
   }];
   const turn = resolveProposal(a, initialState(a), climb);
   assert.deepEqual(turn.notices, ['Power drops.', 'Watch the rails.']);
   assert.equal(turn.state.properties['player.warned'], true);
-  player.onChange.push({ if: { 'player.awake': { becomes: true } }, effect: { ...effect, value: false } });
-  assert.throws(() => initialState(a), /onChange/);
+  player.onPropertyChange.push({ if: { 'player.awake': { becomes: true } }, effect: { ...effect, value: false } });
+  assert.throws(() => initialState(a), /onPropertyChange/);
 });
 
 test('a rule that can write a private count keeps it out of the action vocabulary', () => {
@@ -269,4 +269,74 @@ test('a rule that can write a private count keeps it out of the action vocabular
   const failed = resolveProposal(a, initialState(a), climb);
   assert.equal(failed.state.properties['panel.strikes'], 1);
   assert.equal(briefing(a, failed.state).actions.find(x => x.verb === 'tap')!.observedCount, undefined);
+});
+
+test('a property written by the location is never advertised as a count of the player’s actions', () => {
+  const a = yard();
+  a.interactions.push({ verb: 'tap', targetId: 'panel', choiceText: 'tap panel', actionDescription: 'Tap the panel.',
+    effect: { type: 'increment', property: 'strikes' }, onSuccess: 'A ping.' });
+  a.locations[0].onTurnStepEnd = [{effect: {type: 'increment', property: 'panel.strikes', amount: 1}}];
+  const s = resolveProposal(a, initialState(a), action('look')).state;
+  assert.equal(s.properties['panel.strikes'], 1);
+  assert.equal(briefing(a, s).actions.find(x => x.verb === 'tap')!.observedCount, undefined);
+});
+
+test('the step-end batch sees post-action guards and cannot see sibling writes', () => {
+  const a = yard();
+  a.locations[0].onTurnStepEnd = [
+    { if: { 'player.power': 9 }, effect: { type: 'set', property: 'player.awake', value: true },
+      text: 'You stir.', guidance: 'Only briefly.', interrupt: true },
+    { effect: { type: 'set', property: 'player.power', value: 3 } },
+  ];
+  assert.throws(() => initialState(a), /duplicate step writer/);
+  a.locations[0].onTurnStepEnd.pop();
+  a.player!.onTurnStepEnd![0].if = { 'player.awake': false };
+  const first = resolveProposal(a, initialState(a), action('wait'));
+  assert.equal(first.state.properties['player.power'], 8);
+  assert.equal(first.state.properties['player.awake'], true);
+  assert.equal(first.interrupted, true);
+  assert.ok(first.guidance.includes('Only briefly.'));
+  const second = resolveProposal(a, first.state, action('wait'));
+  assert.equal(second.state.properties['player.power'], 8);
+  assert.doesNotMatch(second.reply, /stir/);
+});
+
+test('action travel wins, refusal falls, loops suppress a move, unchanged property consumes a match', () => {
+  const a = yard();
+  a.locations.push({ id: 'pit', name: 'Pit', description: 'Below.', routes: [] });
+  const yardRoom = a.locations[0];
+  yardRoom.routes.push(route('loop', 'yard'));
+  yardRoom.onTurnStepEnd = [
+    { effect: { type: 'movePlayer', to: 'pit' }, text: 'Falling!', interrupt: true, guidance: 'Dramatic.' },
+    { effect: { type: 'set', property: 'player.awake', value: true } },
+  ];
+  const start = initialState(a);
+  const blocked = resolveProposal(a, start, ride);
+  assert.equal(blocked.outcome, 'blocked');
+  assert.equal(blocked.state.location, 'pit');
+  assert.match(blocked.reply, /Falling!/);
+  const held = { ...start, positions: { ...start.positions, pass: { kind: 'held' as const } } };
+  for (const [step, where] of [[ride, 'bay'], [action('move','loop'), 'yard']] as const) {
+    const trip = resolveProposal(a, held, step);
+    assert.equal(trip.state.location, where);
+    assert.equal(trip.state.properties['player.awake'], false);
+    assert.equal(trip.interrupted, false);
+    assert.doesNotMatch(trip.reply, /Falling/);
+    assert.ok(!trip.guidance.includes('Dramatic.'));
+  }
+  a.interactions[1].effects![0] = { type: 'movePlayer', to: 'yard' };
+  assert.equal(resolveProposal(a, held, ride).state.location, 'pit');
+  yardRoom.onTurnStepEnd.unshift({ effect: { type: 'set', property: 'player.awake', value: false }, text: 'No change.', interrupt: true });
+  const same = resolveProposal(a, initialState(a), action('wait'));
+  assert.equal(same.state.location, 'yard');
+  assert.equal(same.interrupted, false);
+  assert.doesNotMatch(same.reply, /No change/);
+});
+
+test('entry text precedes the ending even when an entry warning interrupts the order', async () => {
+  const a = yard();
+  a.endings = [{if:{at:'cab'}, outcome:'win', text:'You made it.'}];
+  const result = await play(a, initialState(a), 'up', operations());
+  assert.equal(result.state.won, true);
+  assert.match(result.reply, /Power drops.*buzzer.*You made it\.$/);
 });

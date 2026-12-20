@@ -215,7 +215,7 @@ test('partial movement reports confirmed progress and the current resource readi
   const a = structuredClone(cave);
   const fuel = a.objects.find(({ id }) => id === 'lamp')!.properties!.fuel;
   assert.ok(typeof fuel === 'object' && fuel !== null);
-  fuel.initial = 6;
+  fuel.initial = 7;
   a.encounter!.arrival = { text: 'A rustle overhead.', interrupt: false };
   const start: GameState = await run(a, [...lit, 'east']);
   const reached = await play(a, start, 'Take the flask, go east and examine the bell', operations(

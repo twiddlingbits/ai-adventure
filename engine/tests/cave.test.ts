@@ -129,7 +129,7 @@ test('discovery text must have an unambiguous purpose', () => {
 
 test('a glowing treasure allows a return for supplies and a second trip before signing', async () => {
   const game = structuredClone(cave);
-  startWithFuel(game, 7);
+  startWithFuel(game, 8);
   const vaultWithStone = await run([...vault, fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })), fixtureTurn('take stone', op("take", "stone"))], game);
   assert.equal(vaultWithStone.properties['lamp.fuel'], 1);
   const roost = await play(game, vaultWithStone, 'west', operations());
@@ -161,7 +161,7 @@ test('a glowing treasure allows a return for supplies and a second trip before s
 
 test('a surviving light source stays attached to an intermediate travel step', async () => {
   const game = structuredClone(cave);
-  startWithFuel(game, 9);
+  startWithFuel(game, 10);
   const start = await run([...vault, fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })), fixtureTurn('take stone', op("take", "stone")), 'west', fixtureTurn('wait', op("wait"))], game);
   let seen: Evidence | undefined;
   const result = await play(game, start, 'west and west', {
@@ -178,7 +178,7 @@ test('a surviving light source stays attached to an intermediate travel step', a
 
 test('a drip can be heard in darkness and a directed voice can divert the flock', async () => {
   const game = structuredClone(cave);
-  startWithFuel(game, 2);
+  startWithFuel(game, 3);
   const dark = await run([...lit, 'east', 'east'], game);
   assert.ok(briefing(game, dark).dark);
   assert.match(scene(game, dark).description, /drowns out your footsteps/);
@@ -263,7 +263,7 @@ test('only a performed sequence frees the stone and a first guess works without 
     const won = await run([performance, fixtureTurn('take sunstone', op("take", "stone")), performance, fixtureTurn('take sunstone', op("take", "stone")), ...walkHome, fixtureTurn('sign register', op("sign", "register"))], cave, s);
     assert.equal(won.won, true, text);
     assert.deepEqual(won.clues, []);
-    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 7/20 fuel)', 'Sunstone (glowing, lights the way)']);
+    assert.deepEqual(scene(cave, won).inventory, ['Brass lamp (lit, 6/20 fuel)', 'Sunstone (glowing, lights the way)']);
   }
   const alternate = structuredClone(cave);
   const ritual = alternate.interactions.find((i) => i.verb === 'perform')!;
@@ -318,7 +318,7 @@ test('a look gives the current grip and inspection adds permanent details before
 
 test('knowing a destination does not reveal a second route in darkness', async () => {
   const story = structuredClone(cave);
-  startWithFuel(story, 1);
+  startWithFuel(story, 2);
   story.locations
     .find((r) => r.id === 'ledge')!
     .routes.push({ id: 'north', label: 'North by a hidden bridge', aliases: ['north', 'n'], to: 'hut' });
@@ -618,10 +618,46 @@ test('the lamp burns at the hut and after it is left behind, even on look', asyn
     s = resolveProposal(cave, s, step).state;
   assert.equal(s.location, 'hut');
   assert.deepEqual(s.positions.lamp, { kind: 'floor', location: 'ledge' });
-  assert.equal(s.properties['lamp.fuel'], 16);
+  assert.equal(s.properties['lamp.fuel'], 15);
   s.properties['lamp.fuel'] = 1;
   const t = await play(cave, s, 'look', operations(op('look')));
   assert.equal(t.state.properties['lamp.fuel'], 0);
   assert.equal(t.state.properties['lamp.on'], false);
   assert.doesNotMatch(t.reply, /wick is dry/);
+});
+
+test('ignition charges immediately, extinguishing is free of further oil and the final flicker is truthful', async () => {
+  for (const units of [1, 2]) {
+    const a = structuredClone(cave);
+    startWithFuel(a, units);
+    const held = await run([lit[0]], a);
+    const turn = await playTurn(a, held, lit[1]);
+    assert.equal(turn.state.properties['lamp.fuel'], units - 1);
+    assert.equal(turn.state.properties['lamp.on'], units > 1);
+    if (units === 1) {
+      assert.match(turn.reply, /flares briefly.*wick is dry/i);
+      assert.doesNotMatch(turn.reply, /gives amber light/);
+    } else {
+      const off = resolveProposal(a, turn.state, op('extinguish', 'lamp'));
+      assert.equal(off.state.properties['lamp.on'], false);
+      assert.equal(off.state.properties['lamp.fuel'], 1);
+      const fill = resolveProposal(a, turn.state, op('refill', 'reservoir'));
+      assert.equal(fill.state.properties['lamp.fuel'], 19);
+      assert.match(fill.reply, /one mark below full/);
+    }
+  }
+});
+
+test('an unambiguous east shortcut and the equivalent tool call settle the same step', async () => {
+  const before = await run(lit);
+  let requests = 0;
+  const shortcut = await play(cave, before, 'east', {
+    async converse() { requests++; return ''; },
+    async narrate() { requests++; return { outcome: 'succeeded', line: 'Travel.' }; },
+  });
+  assert.equal(requests, 0);
+  const called = await play(cave, before, 'Walk east please', operations(op('move', 'east')));
+  assert.deepEqual(shortcut.state, called.state);
+  assert.deepEqual(shortcut.event, called.event);
+  assert.equal(shortcut.state.properties['lamp.fuel'], 18);
 });

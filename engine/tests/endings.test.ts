@@ -93,8 +93,8 @@ test('a blocked action can spend the last tick without satisfying its own after 
   const a = draft();
   a.objects.push({ id: 'clock', name: 'Clock', aliases: [], startingLocation: 'dunes', examination: 'Tick.',
     properties: { on: true, time: { initial: 2, max: 2, label: 'time' } },
-    onTurnStep: [{ onlyInLocations: ['dunes'], effect: { type: 'decrement', property: 'time' } }],
-    onChange: [{ if: { 'clock.time': { becomes: 0 } }, text: 'Time up.', effect: { type: 'set', property: 'on', value: false } }],
+    onTurnStepEnd: [{ if: { at: 'dunes' }, effect: { type: 'decrement', property: 'time' } }],
+    onPropertyChange: [{ if: { 'clock.time': { becomes: 0 } }, text: 'Time up.', effect: { type: 'set', property: 'on', value: false } }],
   });
   const gate = a.interactions[0];
   gate.blockers = [{ if: { notCarrying: 'kite' }, text: 'No kite.', failureEvent: 'Click.' }];
