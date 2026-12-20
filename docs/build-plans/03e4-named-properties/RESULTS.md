@@ -1,6 +1,14 @@
 # Step 3E.4 · Named object properties
 
-**Implemented locally through `4772d88`.** [Plan](PLAN.md) · [Decision 016](../../decisions/016-named-properties.md) · [Author reference](../../../authoring/FORMAT.md)
+**Implemented locally through `8cbdc01`.** [Plan](PLAN.md) · [Decision 016](../../decisions/016-named-properties.md) · [Author reference](../../../authoring/FORMAT.md)
+
+## Follow-up · Readable conditions
+
+[Decision 017](../../decisions/017-condition-syntax.md) updates the original syntax below to format 6. The starter now says `{"gate.open":false}`. Conditions on IDs have explicit opposites such as `notCarrying` and `notInside`. A detail still uses `if` and `text`. The effect, save contents and model tools are unchanged. The version check requires new runs.
+
+All 82 recorded turns matched without normalization. Independent review verified all nine files and 273 reference links. It caught a circular light rule using `notNear` and an inherited field that could override an explicit placement in a programmatic draft. Both were corrected and covered. Type checks and all 358 tests passed. All 115 synthetic cases loaded. The five generated guide pages passed desktop and mobile checks with 102 local URLs. The earlier live trial below was on format 5. We did not sample a new model response for this syntax-only change.
+
+## Original format 5 implementation · `4772d88`
 
 All eight adventures and the starter use format 5. A chest can remain unlocked when the player shuts the lid. An author can trace readers and writers with `node scripts/try-adventure.mjs authoring/templates/starter.json --references gate.open`. The tool schema stays the same. The engine validates a declared Boolean and restricts each write to the chosen interaction’s target.
 
