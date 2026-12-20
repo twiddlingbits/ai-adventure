@@ -42,6 +42,14 @@ Before the change, a plural inspection prompted a choice and a broad search repe
 
 Type checks, 317 automated tests and the five-page guide build passed. The follow-up does not change the adventure format or the outstanding human checks below.
 
+### Completed playthrough and ending
+
+The player could start without seeing the catalog, which contained the reason for the errand. In `566e7a5`, the public premise appears once in the opening transcript. The final objective names the news, the Game Master explains what was said and the victory heading confirms the outcome. A portable almanac replaces a fixed piece of scenery. The two hive interiors, departing bees and final hint now reflect the current stage. The smoke, balm and wrong-hive routes still win. In `6980e73`, an explicit wrong item gets the appropriate refusal even after an earlier transfer used the accepted item.
+
+Two live Terra replays used all 29 saved inputs in order, each from a fresh state with new model replies. Both reached victory on move 29. The second run took 55 model requests and about $0.14 at the local meter’s rates. It examined both hives, kept the balm after housing the bees and described the news and its consequence. The failed tool request had no saved turn and was tested separately above. No private transcripts are included here.
+
+All 20 focused live Terra trials passed on the last run. A request for advice may get a direct answer or the current authored hint. An earlier check wrongly rejected the hint, which also pointed back to a completed step. The revised test accepts either path while requiring that the ritual remain unfinished. Scripted checks cover the new hint, hive occupancy through recovery and direct starts. Type checks, 321 automated tests and the five-page guide build passed. These replays test behavior with known inputs. A fresh reader still needs to judge clarity.
+
 ## Verification and remaining work
 
 - `npm run check` passed. `npm test` passed **306 tests**, including winning paths, blocked actions, replay after failure, stale revisions, isolation, saves and recovery. The order, expedition, discovery and supply scripts passed 63 offline scenarios. All 93 live evaluation starting states constructed successfully. Those 93 setups were not 93 live trials.
