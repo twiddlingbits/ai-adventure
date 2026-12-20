@@ -28,7 +28,7 @@ function scan(value, path, link, condition = false) {
   }
   for (const [key, child] of Object.entries(value)) {
     if (key === "properties" || key === "parameters") continue;
-    if (key === "property" && /\.(?:onEnter|onTurnStart|blockers)\[\d+\]\.effect$/.test(path))
+    if (key === "property" && /\.(?:onEnter|blockers)\[\d+\]\.effect$/.test(path))
       link("property", child, path + ".property");
     const field = path ? path + "." + key : key;
     const kind = fields[key];
@@ -67,6 +67,8 @@ function index(story) {
   story.locations.forEach(({ routes, details, ...room }, i) => {
     const path = "locations[" + i + "]";
     add("location", path, room);
+    for (const name of Object.keys(room.properties ?? {}))
+      add("property", path + ".properties." + name, { id: room.id + "." + name });
     routes.forEach((route, j) => add("route", path + ".routes[" + j + "]", route, room.id));
     details?.forEach((detail, j) => add("detail", path + ".details[" + j + "]", detail));
   });
@@ -89,7 +91,11 @@ function index(story) {
       source.neighbors.add(target);
       target.neighbors.add(source);
       if (path === source.path + ".targetId") source.target = target;
-      if (kind === "property") link(id.startsWith("player.") ? "player" : "object", id.split(".")[0], path);
+      if (kind === "property") {
+        const owner = id.split(".")[0];
+        const type = target.path.startsWith("locations[") ? "location" : owner === "player" ? "player" : "object";
+        link(type, owner, path);
+      }
     }
     scan(source.value, source.path, link);
     const owner = source.kind === "interaction" ? source.value.targetId : source.value.id;
@@ -98,7 +104,7 @@ function index(story) {
     }
     write(source.value.effect, ".effect");
     source.value.effects?.forEach((change, index) => write(change, ".effects[" + index + "]"));
-    for (const field of ["onTurnStepEnd", "onPropertyChange"])
+    for (const field of ["onTurnStart", "onTurnStepEnd", "onTurnEnd", "onPropertyChange"])
       source.value[field]?.forEach((rule, index) => write(rule.effect, "." + field + "[" + index + "].effect"));
   }
   return records;

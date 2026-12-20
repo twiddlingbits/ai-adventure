@@ -1,5 +1,5 @@
 {
-  "formatVersion": 19,
+  "formatVersion": 20,
   "contentVersion": 1,
   "id": "one-heartbeat",
   "title": "One Heartbeat",
@@ -10,15 +10,12 @@
   "startingLocation": "lair",
   "objectives": [{"id":"survive","text":"Slay the armored dragon","won":"The last heartbeat"}],
   "player": {
-    "properties": {"caught":false,"timeLeft":2,"exposed":false,"struck":false},
-    "onPropertyChange": [
-      {"if":[{"at":"ledge"},{"player.timeLeft":{"becomes":1}}],"text":"Its nostrils flare. One more heartbeat and it will have your scent."}
-    ]
+    "properties": {"caught":false,"exposed":false,"struck":false}
   },
   "locations": [
     {
       "id":"lair","name":"The dragon’s lair",
-      "onTurnStart":[{"if":{"dragon.awake":true},"effect":{"type":"set","property":"player.caught","value":true},"text":"A claw pins you against the hoard.","guidance":"Give the player a beat of relief before the claw comes down."}],
+      "onTurnStart":[{"if":[{"at":"lair"},{"notAt":"air"},{"notAt":"path"},{"notAt":"ledge"},{"dragon.awake":true}],"effect":{"type":"set","property":"player.caught","value":true},"text":"A claw pins you against the hoard.","guidance":"Give the player a beat of relief before the claw comes down."}],
       "description":"A black dragon coils around a mountain of coins. A narrow path zigzags up the cave wall to a ledge.",
       "details":[
         {"if":{"dragon.stirring":false},"text":"You have no clothes, no memory of getting here and a gold coin stuck to your cheek. The dragon snores."},
@@ -36,8 +33,10 @@
     {
       "id":"ledge","name":"High ledge","parentLocation":"lair",
       "parentObjects":"visibleOnly","dropsTo":"lair",
-      "onTurnStepEnd":[{"effect":{"type":"decrement","property":"player.timeLeft","amount":1}}],
-      "onEnter":[{"effect":{"type":"set","property":"player.timeLeft","value":2},"text":"The dragon turns away again."}],
+      "properties":{"timeLeft":0},
+      "onPropertyChange":[{"if":{"ledge.timeLeft":{"becomes":1}},"text":"Its nostrils flare. One more heartbeat and it will have your scent."}],
+      "onTurnStepEnd":[{"if":{"at":"ledge"},"effect":{"type":"decrement","property":"timeLeft","amount":1}}],
+      "onEnter":[{"effect":{"type":"set","property":"ledge.timeLeft","value":2},"text":"The dragon turns away again."}],
       "description":"Your toes curl over the lip of the ledge. A leap would bring you level with the dragon’s face.",
       "routes":[{"id":"jump","to":"air","guidance":"End the leap with the world held still.","label":"Jump toward the dragon","aliases":["jump","leap","jump at the dragon"]}]
     },
@@ -74,6 +73,6 @@
     {"after":"strike","outcome":"win","text":"The great heart beats once more, then stops. Somewhere in all this gold there must be a pair of trousers."},
     {"if":{"player.caught":true},"outcome":"lose","text":"The dragon eats you in one gulp."},
     {"if":{"player.exposed":true},"outcome":"lose","text":"The dragon answers with fire."},
-    {"if":[{"at":"ledge"},{"player.timeLeft":0}],"outcome":"lose","text":"The dragon looks up. The ledge disappears in a sheet of fire."}
+    {"if":[{"at":"ledge"},{"ledge.timeLeft":0}],"outcome":"lose","text":"The dragon looks up. The ledge disappears in a sheet of fire."}
   ]
 }

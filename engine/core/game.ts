@@ -5,6 +5,8 @@ import {
   acceptedItems,
   alternatives,
   type RuleEffect,
+  timingPhases,
+  type TimingPhase,
   caught,
   readCondition,
   discoveryKey,
@@ -91,23 +93,37 @@ function checkEnding(a: Adventure, state: GameState, verb?: string, captured = f
   return ending;
 }
 
-// Prepare one input boundary, never a second player step.
-export function prepareTurn(a: Adventure, before: GameState) {
+// Setup runs only start. A completed order settles end before preparing a new prompt.
+export function prepareTurn(a: Adventure, before: GameState, completed = false) {
   if (before.won || before.lost) return;
-  const rule = place(a, before.location).onTurnStart?.find(r => !r.if || holds(a, before, r.if));
-  if (!rule) return;
-  const update = consequence(a, before, rule.effect);
-  if (!update) return;
-  const state = { ...before, ...update };
-  const reactions = reactToProperties(a, before, state);
-  const observations = [rule.text, ...changedReadings(a, before, state), ...reactions.map(wording)];
-  const ending = checkEnding(a, state);
-  if (ending) {
-    state.pending = [];
-    observations.push(ending.text);
-  } else if (lit(a, state) !== lit(a, before)) observations.push(...project(a, state).observations);
-  rememberObjectives(a, state);
-  return { state: rememberExits(a, state), observations, guidance: rule.guidance };
+  let state = before;
+  const observations: string[] = [];
+  const guidance: string[] = [];
+  const warnings: string[] = [];
+  const boundaries: TimingPhase[] = completed ? ['onTurnEnd', 'onTurnStart'] : ['onTurnStart'];
+  for (const phase of boundaries) {
+    const previous = state;
+    const next = { ...previous };
+    const events = runTiming(a, next, phase);
+    if (next.properties === previous.properties) continue;
+    state = next;
+    const reactions = reactToProperties(a, previous, state);
+    // Setup already displays the whole scene, including current gauges.
+    observations.push(...events.text);
+    if (completed) observations.push(...changedReadings(a, previous, state));
+    observations.push(...reactions.map(wording));
+    for (const warning of reactions)
+      if (typeof warning !== 'string' && warning.interrupt) warnings.push(warning.text);
+    guidance.push(...events.guidance);
+    const ending = checkEnding(a, state);
+    if (ending) {
+      state.pending = [];
+      observations.push(ending.text);
+    } else if (completed && lit(a, state) !== lit(a, previous)) observations.push(...project(a, state).observations);
+    rememberObjectives(a, state);
+    if (ending) break;
+  }
+  if (state !== before) return { state: rememberExits(a, state), observations, guidance, warnings };
 }
 
 export function initialState(a: Adventure, opening?: string[]): GameState {
@@ -119,7 +135,7 @@ export function initialState(a: Adventure, opening?: string[]): GameState {
       o.id,
       o.inside ? { kind: 'inside' as const, container: o.inside } : { kind: 'initial' as const },
     ])),
-    properties: Object.fromEntries(propertyOwners(a).flatMap((o) =>
+    properties: Object.fromEntries([...propertyOwners(a), ...a.locations].flatMap((o) =>
       Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, initial(value)] as const))),
     won: false,
     ...(a.encounter && { encounter: { stage: 'quiet' } }),
@@ -365,9 +381,10 @@ function gauge(o: Pick<AdventureObject, 'id' | 'properties'>, s: GameState) {
 
 // A threshold reported during an order may already be out of date at the end.
 export function changedReadings(a: Adventure, before: GameState, after: GameState) {
-  return propertyOwners(a).flatMap(owner => {
+  return [...propertyOwners(a), ...surroundings(a, after.location)].flatMap(owner => {
     const reading = gauge(owner, after);
     if (!reading || gauge(owner, before) === reading) return [];
+    if ('routes' in owner) return [owner.name + ' · ' + reading + '.'];
     if (!('name' in owner)) return [reading + '.'];
     return reachable(a, after, owner.id) ? ['The ' + owner.name.toLowerCase() + ' now reads ' + reading + '.'] : [];
   });
@@ -383,7 +400,7 @@ function status(a: Adventure, s: GameState, o: AdventureObject) {
     : detail;
 }
 
-function stepApplies(a: Adventure, state: GameState, owner: string, rule: NonNullable<AdventureObject['onTurnStepEnd']>[number]) {
+function activeTick(a: Adventure, state: GameState, owner: string, rule: NonNullable<AdventureObject['onTurnStepEnd']>[number]) {
   return (owner === 'player' || !!objectLocation(a, state, owner)) && (!rule.if || holds(a, state, rule.if));
 }
 
@@ -415,25 +432,40 @@ function travel(s: GameState, to: string) {
   return { location: to, visits: { ...s.visits, [to]: (s.visits[to] ?? 0) + 1 }, focus: null };
 }
 
-// All guards read the same post-action scene in the origin. No step-end
-// writer can see another's result. The loader checks for duplicate writers.
-function endStep(a: Adventure, state: GameState, traveling: boolean) {
-  const rule = place(a, state.location).onTurnStepEnd?.find(r => !r.if || holds(a, state, r.if));
+function locationRule(a: Adventure, state: GameState, location: Adventure['locations'][number], phase: TimingPhase) {
+  return location[phase]?.find(rule =>
+    (rule.effect.type !== 'movePlayer' || location.id === state.location) && (!rule.if || holds(a, state, rule.if)));
+}
+
+// All guards see the same snapshot. Each phase commits its writes together.
+function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling = false) {
   const writes: GameState['properties'] = {};
-  let event;
-  if (rule?.effect.type === 'movePlayer') {
-    if (!traveling) event = rule;
-  } else if (rule) {
-    const update = consequence(a, state, rule.effect);
-    if (update) {
-      const key = rule.effect.property;
-      writes[key] = update.properties[key];
-      event = rule;
+  const text: string[] = [];
+  const guidance: string[] = [];
+  let interrupt = false;
+  let destination: string | undefined;
+  for (const location of a.locations) {
+    const rule = locationRule(a, state, location, phase);
+    if (!rule) continue;
+    const effect = rule.effect;
+    if (effect.type === 'movePlayer') {
+      if (traveling) continue;
+      destination = effect.to;
+    } else {
+      const key = propertyPath(location.id, effect.property);
+      const current = state.properties[key];
+      const value = effect.type === 'set' ? effect.value : adjusted(declaration(a, key), current as number, effect)!;
+      if (value === current) continue;
+      writes[key] = value;
     }
+    if (!at(a, state.location, location.id)) continue;
+    if (rule.text) text.push(rule.text);
+    if (rule.guidance) guidance.push(rule.guidance);
+    if ('interrupt' in rule && rule.interrupt) interrupt = true;
   }
   for (const owner of propertyOwners(a)) {
-    for (const tick of owner.onTurnStepEnd ?? []) {
-      if (!stepApplies(a, state, owner.id, tick)) continue;
+    for (const tick of owner[phase] ?? []) {
+      if (!activeTick(a, state, owner.id, tick)) continue;
       const key = propertyPath(owner.id, tick.effect.property);
       const value = state.properties[key] as number;
       const next = adjusted(owner.properties![tick.effect.property], value, tick.effect)!;
@@ -441,12 +473,12 @@ function endStep(a: Adventure, state: GameState, traveling: boolean) {
     }
   }
   if (Object.keys(writes).length) state.properties = { ...state.properties, ...writes };
-  return event;
+  return { text, guidance, interrupt, destination };
 }
 
 function reactToProperties(a: Adventure, before: GameState, state: GameState) {
   const warnings: Warning[] = [];
-  const owners = propertyOwners(a);
+  const owners = [...propertyOwners(a), ...a.locations];
   if (state.properties === before.properties) return warnings;
   // All observers see the post-arithmetic scene, even if a reaction puts
   // out the only light. Commit Boolean assignments once, without recursion.
@@ -454,7 +486,7 @@ function reactToProperties(a: Adventure, before: GameState, state: GameState) {
   for (const object of owners) {
     for (const rule of object.onPropertyChange ?? []) {
       if (!matches(a, state, rule.if, before)) continue;
-      if (rule.text && (object.id === 'player' || reachable(a, state, object.id)))
+      if (rule.text && ('routes' in object ? at(a, state.location, object.id) : object.id === 'player' || reachable(a, state, object.id)))
         warnings.push({ text: rule.text, interrupt: rule.interrupt });
       if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = rule.effect.value;
     }
@@ -546,6 +578,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   }
   const afterWin = s.won && (layers[1]?.afterWin ?? layers[0].afterWin);
   const view = !light ? scenery : afterWin ? [afterWin] : [
+    ...layers.map(location => gauge(location, s)).filter(Boolean).map(reading => reading + '.'),
     ...layers.flatMap(location => details(a, s, location.details)),
     ...scenery,
     ...layers.map(location => location.exitDescription),
@@ -602,9 +635,9 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
   // A pickup moves the item to the player's position before step costs apply.
   const held: GameState = { ...s, positions: { ...s.positions, [item]: { kind: 'held' } } };
   return (
-    inDanger(a, s) || !!place(a, s.location).onTurnStepEnd?.some(r => !r.if || holds(a, held, r.if)) ||
+    inDanger(a, s) || a.locations.some(l => locationRule(a, held, l, 'onTurnStepEnd')) ||
     !!firstBlocker(a, s, a.objects.find(o => o.id === item)?.take?.blockers)?.effect ||
-    propertyOwners(a).some(o => o.onTurnStepEnd?.some(rule => stepApplies(a, held, o.id, rule)))
+    propertyOwners(a).some(o => o.onTurnStepEnd?.some(rule => activeTick(a, held, o.id, rule)))
   );
 }
 
@@ -713,11 +746,11 @@ function observedCount(a: Adventure, s: GameState, action: Interaction) {
   if (typeof count !== 'number' || !count || count === Number.MAX_SAFE_INTEGER) return;
   if (!key.startsWith(action.targetId + '.') || initial(declaration(a, key)) !== 0) return;
   const writesCount = (rule: { effect?: RuleEffect }) => rule.effect?.property === key;
-  if (a.locations.some(l => l.onTurnStepEnd?.some(r => r.effect.type !== 'movePlayer' && r.effect.property === key) ||
-      l.onEnter?.some(writesCount) || l.onTurnStart?.some(writesCount) || l.routes.some(r => r.blockers?.some(writesCount))) ||
+  if (a.locations.some(l => l.onEnter?.some(writesCount) || l.routes.some(r => r.blockers?.some(writesCount))) ||
       a.objects.some(o => o.take?.blockers.some(writesCount)) ||
       a.interactions.some(other => (other !== action && writes(other, key)) || other.blockers?.some(writesCount)) ||
-      a.objects.find(o => o.id === action.targetId)?.onTurnStepEnd?.some(rule => propertyPath(action.targetId, rule.effect.property) === key)) return;
+      [...a.locations, ...propertyOwners(a)].some(owner => timingPhases.some(phase =>
+        owner[phase]?.some(r => r.effect.type !== 'movePlayer' && propertyPath(owner.id, r.effect.property) === key)))) return;
   return count;
 }
 
@@ -749,7 +782,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       if (
         !local &&
         refusal &&
-        !a.encounter && !place(a, s.location).onTurnStart && !place(a, s.location).onTurnStepEnd && !propertyOwners(a).some(owner => owner.onTurnStepEnd) &&
+        !a.encounter && ![...a.locations, ...propertyOwners(a)].some(owner => timingPhases.some(phase => owner[phase])) &&
         !objects.some((o) => o.held) &&
         !s.attempts &&
         !s.hintOffer &&
@@ -906,8 +939,8 @@ export function resolve(
     const verb = proposal.kind === 'action' ? proposal.verb : undefined;
     const step = proposal.kind === 'action' && !invalidInput &&
       (outcome === 'succeeded' || outcome === 'observed' || outcome === 'blocked');
-    const local = step ? endStep(a, state, !!route || !!destination) : undefined;
-    const forced = local?.effect.type === 'movePlayer' ? local.effect.to : undefined;
+    const local = step ? runTiming(a, state, 'onTurnStepEnd', !!route || !!destination) : undefined;
+    const forced = local?.destination;
     const to = route?.to ?? destination ?? forced;
     if (to) Object.assign(state, travel(state, to));
     if (route) state.paths = rememberTravel(a, previous.location, route, state);
@@ -929,7 +962,7 @@ export function resolve(
     }
     if (penalty) observations.push(...changedReadings(a, previous, state));
     const baseCount = observations.length;
-    if (local?.text) observations.push(local.text);
+    if (local) observations.push(...local.text);
     // A discovery is a completed interaction even though its ruling is observational.
     // A refusal can still spend fuel or change an encounter, but never completes the verb.
     const completed = outcome === 'succeeded' || (outcome === 'observed' && action?.effect?.type === 'discover');
@@ -965,7 +998,7 @@ export function resolve(
       ? []
       : [...layers.map(location => location.guidance), relevant && subject.guidance,
           (relevant || (arrived && outcome === 'succeeded' && wasLit && nearby)) && action?.guidance,
-          local?.guidance, route?.guidance].filter(
+          ...(local?.guidance ?? []), route?.guidance].filter(
           (note): note is string => Boolean(note),
         );
     const actionFacts = fallback ? [fallback] : observations.slice(0, baseCount);

@@ -203,7 +203,7 @@ test("discovery, landing, entry, reaction, next-turn consequence and ending stay
   a.objects[0].discovery = [{ text: "A clue.", verbatim: true }];
   a.locations[0].onTurnStepEnd = [{ effect: {type:"movePlayer",to:"garden"}, text:"You land.", interrupt:true }];
   a.locations[1].onEnter = [{ effect: set("player.fell",true), text: "Coins scatter." }];
-  a.locations[1].onTurnStart = [{effect:set("player.caught",true), text:"A claw."}];
+  a.locations[1].onTurnStart = [{if:{at:"garden"},effect:set("player.caught",true), text:"A claw."}];
   a.endings = [{ outcome:"lose", if:{"player.caught":true}, text:"Defeat." }];
   const s = initialState(a);
   const read = resolveProposal(a, s, { kind:"question", topic:"inspect", target:"kite" });

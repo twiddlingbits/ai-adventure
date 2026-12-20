@@ -182,7 +182,7 @@ function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { ki
 function finishOrder(a: Adventure, turns: Turn[]) {
   const last = turns.at(-1)!;
   if (!turns.some(turn => turn.tookStep)) return;
-  const next = prepareTurn(a, last.state);
+  const next = prepareTurn(a, last.state, true);
   if (!next) return;
   last.state = next.state;
   last.meaningful = true;
@@ -196,7 +196,8 @@ function finishOrder(a: Adventure, turns: Turn[]) {
     }
   }
   last.observations.push(...next.observations);
-  if (next.guidance) last.guidance.push(next.guidance);
+  last.guidance.push(...next.guidance);
+  if (next.warnings.length) last.warnings = [...new Set([...(last.warnings ?? []), ...next.warnings])];
   const text = next.observations.join(' ');
   last.reply = [last.reply, text].filter(Boolean).join(' ');
   return text;

@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 19,
+  formatVersion: 20,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',

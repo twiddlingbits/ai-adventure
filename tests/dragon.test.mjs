@@ -23,7 +23,7 @@ test("the jump pauses an order, then one eye strike wins, including after undo",
   const leap = await run(game.state, take, climb, up, jump, stab);
   assert.equal(leap.state.location, "air");
   assert.equal(leap.state.won, false);
-  assert.equal(leap.state.properties["player.timeLeft"], 1);
+  assert.equal(leap.state.properties["ledge.timeLeft"], 1);
   assert.doesNotMatch(leap.reply, /scent/);
   assert.match(leap.reply, /one action/);
   const position = advance(dragon, game, { action: "submit", revision: 0, text: "Climb and jump" }, leap);
@@ -41,7 +41,7 @@ test("a wrong strike or dawdling is fatal, jumping after one warning works", asy
   assert.match(warning.reply, /heartbeat/);
   const leap = await run(warning.state, jump);
   assert.equal(leap.state.location, "air");
-  assert.equal(leap.state.properties["player.timeLeft"], 0);
+  assert.equal(leap.state.properties["ledge.timeLeft"], 0);
   assert.equal(leap.state.lost, undefined);
   assert.equal((await run(leap.state, action("strike", "sword"))).state.lost, true);
 });
@@ -163,7 +163,7 @@ test("an ending before the next prompt withdraws a clarification after an action
 test("the floor's turn-start rule stays dormant on an occupied ledge even when the dragon is awake", async () => {
   const s = (await run(start(), climb, up)).state;
   assert.equal(s.location, "ledge");
-  assert.equal(s.properties["player.timeLeft"], 2);
+  assert.equal(s.properties["ledge.timeLeft"], 2);
   s.properties["dragon.awake"] = true;
   const onLedge = await run(s, look);
   assert.equal(onLedge.state.properties["player.caught"], false);

@@ -116,12 +116,12 @@ For “go east and take the key” the Game Master requests travel first. The en
 | --- | --- |
 | Step start | Remember the origin and initial facts. Check the action and any blockers. |
 | Action | Apply its effects or the blocking consequence. Reserve a successful move. |
-| `onTurnStepEnd` | Check every eligible rule against the same post-action facts at the origin. Apply the changes together. |
+| `onTurnStepEnd` | Check eligible location, object and player rules against the same post-action facts at the origin. Apply changes together. A remote location can change silently. |
 | Travel and `onEnter` | Move once. Process newly entered places, parent first. |
 | `onPropertyChange` | Compare the starting values with the values after entry. Apply reactions once and check endings. |
 | Tool result | Report the outcome and the new scene. The Game Master can request the key only if the order can continue and the key is available here. |
 
-The second action has its own step. A bare unambiguous `east` takes the same steps through the engine without a model request to interpret it. A victory can still receive narration. When an order closes, the engine prepares the next turn with [the current location’s rules](FORMAT.md#before-the-next-prompt). A defeat there leaves no prompt.
+The second action has its own step. A bare unambiguous `east` takes the same steps through the engine without a model request to interpret it. A victory can still receive narration. When an action-bearing order closes, `onTurnEnd` rules run once across eligible owners. Then `onTurnStart` prepares the next prompt across those owners. Each phase has one reaction and ending check. A terminal result skips the remaining phases. See [the timing examples](FORMAT.md#before-the-next-prompt).
 
 ### 3. Describe and save the result
 
@@ -147,7 +147,7 @@ Within a compound move the model sees the opening scene and every confirmed call
 
 A **bad call** never reaches the story rules. Suppose the player asks to knock three times with a key. The knock action accepts a count and the engine checks possession of the key. If the Game Master supplies an unsupported `item` alongside `parameters.count`, the backend can return `invalid_arguments` with `actionPerformed: false` and explain which field to omit. The model can correct that call without repeating an earlier pickup.
 
-At step end, the engine checks rules at the action’s origin against the post-action state. A successful requested move takes precedence over automatic travel. Entry rules and property reactions settle before the next action. An interruption stops the remaining order, while a resulting ending takes precedence. The engine prepares the next prompt after the order, even after an interruption. Undo returns the whole command to its earlier state.
+At step end, the engine checks eligible rules across the world against the same post-action state at the origin. A location’s automatic movement is eligible only where the player is. A successful requested move takes precedence over automatic travel. Entry rules and property reactions settle before the next action. An interruption stops the remaining order, while a resulting ending takes precedence. The engine prepares the next prompt after the order, even after an interruption. Undo returns the whole command to its earlier state.
 
 A **blocked action** has already received a ruling. If the player lacks the key, the refusal stands. A local blocker can also have an authored consequence, such as spoiling a sheet when a crooked press is pulled. The engine applies that change once, runs the step rules and reactions, and stops the order. Merely inspecting the press does not spoil anything.
 

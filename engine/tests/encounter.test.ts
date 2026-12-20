@@ -34,7 +34,7 @@ function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 19,
+    formatVersion: 20,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
