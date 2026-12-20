@@ -1,0 +1,41 @@
+# Step 3E.2 · Classic simplification and authoring readiness
+
+**Implementation and automated verification are complete through `84ca85c`. Human acceptance remains open.** The two new games are selected only by a fresh local live server. No deployment, public game listing or Adaptive work is part of this step.
+
+| Phase | Evidence | Implementation |
+| --- | --- | --- |
+| A · One action vocabulary | [Migration and baseline](PHASE-A.md) | `c372fdd`, checkpoint `d9230ef` |
+| B · Compound orders | [Matched trials and envelope sizes](PHASE-B.md) | `570c670`, `e6c1d07`, `b579d57` |
+| C · Simpler rules | [Format trials and deferred decisions](PHASE-C.md) | `b849c64`, `6b9d3af` |
+| D · Author and player checks | Guide, examples and independent exercises below | `458c8b1`, `e167d0f`, `84ca85c` |
+
+## What an author can do
+
+Use [the guide](../../../authoring/README.md) to build a game with a local assistant, record a case, test a deliberately wrong operation and ask a separate assistant to act as Game Master. The local runner handles explicit calls and results. There is no English pattern matcher. A passing replay proves the recorded rules and recovery, not a language model's understanding. The offline browser uses one labelled Tram recording. Free-form play requires an explicitly selected live server.
+
+A fresh independent GPT-6 assistant reported 159 seconds from start to finish. Its precise variant and effort were unavailable. It read the guide, principles, relevant parts of both references and the templates. It had no engine source, prior solution or live service. It wrote [A Whale in Blue](../../../adventures/test/last-proof/adventure.json) and ran the CLI itself. Its first game loaded immediately. Two edits corrected an assertion that used a display name and an invented inventory field. The guide now pairs a real starter assertion with the distinction between summary labels and stored IDs.
+
+The first route won in seven turns. The author added a crooked paper guide, its visible condition, an alignment action and a prerequisite on printing. The old win failed at turn seven. The [revised case](../../../adventures/test/last-proof/print.case.json) verifies the refusal, straightens the guide and wins on turn nine. Both adapters replay it. No help or engine extension was needed. This two-location exercise was smaller than the three-location bee review. Neither exercise measures the savings against building from scratch.
+
+## What live testing added
+
+The lead ran the synthetic inputs through direct OpenAI Responses, GPT-6.1 Terra at default service with the same local meter throughout. Each comparison used the same initial state and player wording. The 281 requests across B–D had receipts, no transport timeouts and no narration fallbacks. The local estimate rose from $4.365392 to $4.846373, an increase of $0.480981. We used a 300-request screen and increased the persistent local OpenAI limit from $5 to $7. This is not an invoice or a cloud billing change. The Gemini comparison was offline only. Its separate timeout investigation remains open.
+
+| Exercise | Result |
+| --- | --- |
+| Blind assistant vs Terra | The assistant saw only the next request for “Open the chest and take whatever is inside.” Both opened, learned the ruby ID, took it and described the empty chest. |
+| Author vs Terra | The author knew the solution. “Give that long lever a good yank.” led both to `print` on `press`. Both mentioned a blank page and missing ink. The author began with “Clack.” Terra described the lever coming down. |
+| Bee solutions | Smoke won in 17 turns and balm in 19, each with 30 model requests. The separate wrong-hive test emptied the painted hive and transferred the bees to the straw one. A fresh question without recent exchanges correctly recalled two knocks. |
+| Clues and recovery | A guessed hidden passage did not open it. An early hint request originally had no applicable nudge. After the edit, the same input pointed to the stragglers without revealing the gap. A recorded test checks visibility before and after examination. |
+| Cave language | Two of three control runs took the notebook unnecessarily. Clarifying that the backlight action handles the page in place gave the intended single action in three of three trials. “Take stone slab” left the sunstone alone. The first scorer referenced the wrong object ID. We corrected the scorer and repeated the test. |
+| Tram | A fresh [walkthrough](../../../authoring/TRAM.md) won in seven turns, twelve requests and six tool calls. `east` ran locally. The published excerpts are checked against the [recorded exchange](../../../authoring/examples/tram.json). |
+
+The full live wins preceded final edits to wording, the early nudge and pending-choice handling. We reran the affected scenarios separately and replayed the complete paths offline. These small samples support the specific changes. They cannot establish a general improvement in writing or speed.
+
+## Verification and remaining work
+
+- `npm run check` passed. `npm test` passed **306 tests**, including winning paths, blocked actions, replay after failure, stale revisions, isolation, saves and recovery. The order, expedition, discovery and supply scripts passed 63 offline scenarios. All 93 live evaluation starting states constructed successfully. Those 93 setups were not 93 live trials.
+- The Engine and Experience sessions contributed the preflight, choice handling and author guides. Independent reviewers checked the implementation, including 69 state comparisons for the format changes and 28 choice checks across adapters and list orders. Review found and we fixed stale receipts, read-before-rejection handling, misleading hive descriptions, missing author diagnostics and ambiguity caused by matching an internal verb ID.
+- `npm run docs:build` built five pages with tzDocs. The check caught one outdated section link, now fixed. The generated guide contained both navigation groups, 71 section targets and 297 local link and asset references with no missing targets. The three diagrams have text alternatives. Visual browser verification is incomplete.
+- Chrome showed the offline picker, but another extension blocked interaction. The real handler tests cover a recorded start, retry, another tab, refresh, undo, restart and isolation. Still verify keyboard use, a narrow viewport, reload and restart in an actual browser. Restart an older development server before testing these games.
+- Recruit newcomers for the ferry, cave and bees. Observe whether they notice the gap, recover from a wrong hive, understand their knock progress and can finish both solutions without the author explaining them. Separate those observations from scripted success. Discuss the [proposed format cutover](PHASE-C.md#proposed-cutover-for-discussion-only) before adopting any breaking changes. Keep Step 4 on hold.
