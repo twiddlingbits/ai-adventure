@@ -19,7 +19,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.2 | Classic simplification and authoring readiness | Implemented through `2469a95`. Guide and browser checks passed. Newcomer checks remain | [Plan](03e2-classic-simplification/PLAN.md) · [Independent review](03e2-classic-simplification/REVIEW.md) · [Results](03e2-classic-simplification/RESULTS.md) |
 | 03E.3 | Adventure format cleanup and change review | Implemented locally through `3b36b5b`. Newcomer playtests remain | [Plan](03e3-authoring/PLAN.md) · [Results](03e3-authoring/RESULTS.md) |
 | 03E.4 | Named object properties | Format 6 implemented locally through `539a54a`. Newcomer playtests remain | [Plan](03e4-named-properties/PLAN.md) · [Results](03e4-named-properties/RESULTS.md) |
-| 03E.5 | Ordered endings | Plan reviewed | [Plan](03e5-endings/PLAN.md) |
+| 03E.5 | Ordered endings | Format 7 implemented locally · `548b219` | [Plan](03e5-endings/PLAN.md) · [Results](03e5-endings/RESULTS.md) |
 | 04 | Short rescue | Proposed after 3E.5 and newcomer playtests | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
