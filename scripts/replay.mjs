@@ -1,12 +1,11 @@
 // Disposable author checks. Nothing here loads credentials or creates a provider transport.
 import { isDeepStrictEqual } from "node:util";
-import { callable } from "../backend/ai/callable.ts";
+import { callable, requestCharacterLimit } from "../backend/ai/callable.ts";
 import { defaultModel } from "../backend/ai/openai.ts";
 import { advance, fresh, restart, rewind, save } from "../backend/run.ts";
 import { play, scene } from "../engine/index.ts";
 
-// Match the callable adapter's serialized request budget.
-export const requestCharacterLimit = 60_000;
+export { requestCharacterLimit };
 
 function measuredRequests(report) {
   return (report.sizes ?? []).map((characters, index) => ({
@@ -196,7 +195,7 @@ export async function replay(story, file, { before, after, onRequests, rehearse 
         if (failure) {
           const rejected = report.diagnostics.find(d => d.stage === "arguments" && d.recovery === "rejected");
           const reason = blockedRequest(report) ? "request_size" : rejected?.reason;
-          if (!reason || reason !== expect?.diagnostic || report.results.length) throw failure;
+          if (!reason || reason !== expect?.diagnostic || report.results.some(e => e.result)) throw failure;
           // Rejection returns no turn and leaves history, revision and undo untouched.
           result = { reply: "" };
         } else run = advance(story, run, command, result);

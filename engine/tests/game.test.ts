@@ -269,10 +269,10 @@ test('invalid, remote, repeated and post-arrival actions cannot alter protected 
   await assert.rejects(play(adventure, paid, 'Recover the token', operations(op('take', 'token'))));
   assert.equal(paid.positions.token.kind, 'inside');
   const arrived = await progress([fixtureTurn('ring 500', op("ring", "bell", {"count":500})), fixtureTurn('ring twice', op("ring", "bell", {"count":2}))], adventure, paid);
-  assert.equal(arrived.counters.calls, 2);
+  assert.equal(arrived.counters.calls, 502);
   const extra = await play(adventure, arrived, 'ring bell', operations(op("ring", "bell")));
   assert.match(extra.reply, /bell rings.*doors stay open/i);
-  assert.deepEqual(extra.state, arrived);
+  assert.deepEqual(extra.state, { ...arrived, counters: { calls: 503 } });
   assert.equal((await play(adventure, extra.state, 'board', operations(op("board", "tram")))).state.won, true);
   assert.equal(arrived.won, false);
   assert.deepEqual(other, original);
@@ -359,7 +359,9 @@ test('renaming items, actions and counters and changing the clue and limit needs
     assert.equal(briefing(fixture, state).voice, 'Dreamy and lyrical.');
     const extra = resolveProposal(fixture, state, { kind: 'action', verb: 'strike', count: 2 });
     assert.equal(extra.event?.count, 2);
-    assert.equal(extra.state.counters.strikes, 3);
+    assert.equal(extra.state.counters.strikes, 5);
+    assert.equal(briefing(fixture, extra.state).actions.find((a) => a.id === 'strike')?.observedCount, 5);
+    assert.equal((await progress([fixtureTurn('hop aboard', op("board", "tram"))], fixture, extra.state)).won, true);
     assert.doesNotMatch(extra.reply, /glides/);
     assert.equal((await progress([fixtureTurn('hop aboard', op("board", "tram"))], fixture, state)).won, true);
   }
@@ -557,14 +559,14 @@ test('observable strikes outlast progress, availability and completion follow th
   const arrived = ring(first.state, 2);
   assert.equal(arrived.event?.count, 2);
   assert.match(arrived.reply, /rings twice.*glides up.*opens its doors/);
-  assert.equal(arrived.state.counters.calls, 2);
+  assert.equal(arrived.state.counters.calls, 3);
   assert.equal(available(arrived.state), true);
   const extra = ring(arrived.state, 1);
   assert.equal(extra.outcome, 'succeeded');
   assert.equal(extra.event?.count, 1);
   assert.doesNotMatch(extra.reply, /glides up/);
   assert.match(extra.observations[1], /doors stay open/);
-  assert.deepEqual(extra.state, arrived.state);
+  assert.deepEqual(extra.state, { ...arrived.state, counters: { calls: 4 } });
   assert.equal(available(extra.state), true);
 
   const oneShot = structuredClone(adventure);
@@ -574,7 +576,7 @@ test('observable strikes outlast progress, availability and completion follow th
   oneShot.interactions[1].effect = { ...beforeCompletion, repeat: 'stop' };
   initialState(oneShot);
   assert.equal(available(first.state, oneShot), true);
-  const last = ring(first.state, 1, oneShot);
+  const last = ring(first.state, 4, oneShot);
   assert.equal(available(last.state, oneShot), false);
   const again = ring(last.state, 1, oneShot);
   assert.equal(again.outcome, 'blocked');
@@ -626,7 +628,7 @@ test('a local seat survives beyond conversation, pickup and failed travel, and t
     thrown.state,
   );
   assert.equal(end.won, true);
-  assert.equal(end.counters.calls, 2);
+  assert.equal(end.counters.calls, 3);
   assert.equal((await progress([fixtureTurn('stand up', op("stand"))], adventure, seated)).seatedOn, undefined);
   assert.equal(initialState(adventure).seatedOn, undefined);
 });

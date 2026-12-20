@@ -15,7 +15,7 @@ export function localModel(env, name, directory = ".local-saves") {
   const model = openAIModel(name ?? env.OPENAI_MODEL ?? defaultModel);
   const price = prices[model];
   const meter = metered({
-    directory, file: "openai.sqlite", limit: 5,
+    directory, file: "openai.sqlite", limit: 7,
     rates: { ...price, input: price.input * 2.5 },
     send: openAITransport(env.OPENAI_API_KEY),
     maxTokens: b => b.model === model && b.service_tier === "default" && b.store === false

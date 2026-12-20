@@ -13,7 +13,7 @@
     {"text":"take swarm","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"take","target":"swarm"}}},{"text":"You take the swarm."}]},
     {"text":"unbolt gate","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unbolt","target":"gate"}}},{"text":"The bolt grinds back through its rust. The gate swings open toward the bee yard."}]},
     {"text":"west"},
-    {"text":"house the bees","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"house","target":"hive","item":"swarm"}}},{"text":"You tip the basket against the straw doorway. The bees pour in like dark water going home."}]},
+    {"text":"house the bees in the old straw hive","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"house","target":"hive","item":"swarm"}}},{"text":"You tip the basket against the straw doorway. The bees pour in like dark water going home."}]},
     {"text":"knock","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"knock","target":"hive"}}},{"text":"Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next."}]},
     {"text":"knock","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"knock","target":"hive"}}},{"text":"Iron raps on the hive stand once. Inside, the hum breaks off short, as if every bee had turned to listen for the next."}]},
     {"text":"knock","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"knock","target":"hive"}}},{"text":"Iron raps on the hive stand once. The hive goes utterly silent. They are waiting."}]},

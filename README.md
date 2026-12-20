@@ -53,7 +53,7 @@ Use a backend-only `GEMINI_API_KEY` restricted to the Vertex AI endpoint and its
 
 Run `npm run eval:tools -- cases tools` for isolated trials or `npm run eval:tools -- games tools` for complete routes. Limit runs with a pattern such as `npm run eval:tools -- cases tools "^gate-through$" --serial`. Substitute `compact` for `tools` to compare smaller declarations. To select Gemini explicitly use `npm run eval:tools -- cases tools ".*" gemini-3.8-flash`. To check conversational voice, run `node --env-file=backend/.env scripts/check-conversation.mjs`. Repeat with `games`. Run `node scripts/report-tools.mjs cases-file.jsonl games-file.jsonl` with one pair of completed log files per model. See [the comparison](docs/build-plans/03e-engine-and-adventure-format/PROVIDERS.md).
 
-The local server and evaluations share persistent ceilings of $10 for Vertex and $5 across OpenAI models under `.local-saves/`, independent of the cloud budget. Requests reserve an estimate first. Missing usage receipts retain that estimate, so the local tally can exceed actual charges. Keep results private.
+The local server and evaluations share persistent ceilings of $10 for Vertex and $7 across OpenAI models under `.local-saves/`, independent of the cloud budget. Requests reserve an estimate first. Missing usage receipts retain that estimate, so the local tally can exceed actual charges. Keep results private.
 
 Build the HTML guides and AI text exports with `npm run docs:build`. The guide covers writing with AI first, then the engine and file format. Only files under `authoring/` supply its content. Use `npm run docs:preview` to serve `dist/authoring` on [loopback](http://127.0.0.1:5192/). This is separate from the game and deployment package.
 

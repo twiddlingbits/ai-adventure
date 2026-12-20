@@ -523,7 +523,9 @@ test("replaying an older receipt never rewinds the current model briefing", asyn
   const last = result(f.requests[3]);
   assert.equal(last.duplicate, true);
   assert.equal(last.briefing.carrying, "nothing");
-  assert.equal(last.originalReceipt.briefing.carrying, "Kite");
+  assert.equal(last.originalReceipt.briefing, undefined);
+  assert.equal(last.originalReceipt.outcome, "succeeded");
+  assert.equal(result(f.requests[1]).briefing.carrying, "Kite");
   assert.equal(last.remaining.actions, 2);
 });
 test("same ID returns its receipt once, distinct calls repeat, changed arguments do not", async () => {
@@ -622,6 +624,11 @@ test("a retry, lookup and duplicate spend slots without repeating an action or e
   assert.equal(turn.state.positions.kite.kind, "held");
   assert.equal(turn.state.won, false);
   assert.equal(result(f.requests[4]).duplicate, true);
+  const { briefing, ...receipt } = result(f.requests[3]);
+  assert.deepEqual(result(f.requests[4]).originalReceipt, receipt);
+  const earlier = f.requests[5].contents.at(-3).parts[0].functionResponse.response;
+  assert.equal(earlier.briefing, undefined);
+  assert.deepEqual(earlier.originalReceipt, receipt);
   assert.deepEqual(result(f.requests[5]).remaining, { actions: 0, reads: 0 });
   assert.equal(result(f.requests[5]).stop, "limit");
   assert.equal(f.requests[5].tools, undefined);

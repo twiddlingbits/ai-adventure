@@ -10,7 +10,7 @@
     {"text":"take swarm","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"take","target":"swarm"}}},{"text":"You take the swarm."}]},
     {"text":"unbolt gate","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"unbolt","target":"gate"}}},{"text":"The bolt grinds back through its rust. The gate swings open toward the bee yard."}]},
     {"text":"west"},
-    {"text":"house the bees","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"house","target":"hive","item":"swarm"}}},{"text":"You tip the basket against the straw doorway. The bees pour in like dark water going home."}]},
+    {"text":"house the bees in the old straw hive","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"house","target":"hive","item":"swarm"}}},{"text":"You tip the basket against the straw doorway. The bees pour in like dark water going home."}]},
     {"text":"knock","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"knock","target":"hive"}}},{"text":"You rap the straw with your knuckles. It makes no sound worth the name, and the hum carries on over it."}]},
     {"text":"north"},
     {"text":"examine almanac","replies":[{"call":{"name":"attempt_action","arguments":{"verb":"examine","target":"almanac"}}},{"text":"Sixty years of weather, honey weights and swarms, in pencil. The last entry is in a shakier hand: When I go, knock three times with the door key and tell them plain. Tell them at the straw hive. They were born in it and will hear news nowhere else."}]},

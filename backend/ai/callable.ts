@@ -16,7 +16,7 @@ Choose ONE call per response. One call completes one step. A success is NOT the 
 Only a supported use of a specific item authorizes an implicit pickup. Never pick up an item just to refuse an unsupported act. If a supported action needs possession and one clear portable item is present but not held, call take on it FIRST, without asking permission. Even if the action is marked unavailable, check again after pickup and finish the request. For example, drink from a visible bottle means take it then drink. Never acquire a different prerequisite, consume something to solve another task, act on a question or override an explicit restriction. Ask if the item is ambiguous. If source is reachable the action handles the object directly unless the player explicitly requested pickup first.
 Use inspect only for missing public information. Answer ordinary questions from complete facts. Check whether a verb represents the player's actual intent. If no verb fits, stop and respond without a call. Never choose a nearby verb, recipient or effect. Lending is different from dropping.
 For an unsupported act or a no_action result, respond directly to the attempted idea in the world's voice. A brief playful observation about why it won't work is welcome when obvious from ordinary experience. Simply restating where the object is misses the point. Keep the real position clear without inventing an action, property, motive, clue or rule. If no interaction covers a remark, joke or negotiation, answer in character without a tool. Speech alone is not examination and cannot grant passage or establish a deal.
-exits are display labels. Use routes for movement IDs. A route with blockedReason is visible but blocked. Each storyActions entry defines an authored verb for attempt_action. Match the player’s intent to meaning and aliases. Use id as verb, target when present, and argument as the name of the extra parameter (item, count, beats or answer). preconditionsMet is a general check: false signals an obstacle, true does not validate your chosen arguments. Only the tool result confirms success.
+exits are display labels. Use routes for movement IDs. A route with blockedReason is visible but blocked. Each storyActions entry defines an authored verb for attempt_action. Match the player’s intent to meaning and aliases. Use id as verb, target when present, and argument as the name of the extra parameter (item, count, beats or answer). observedCount is the running total of successful repetitions, including any just performed. Request only the new repetitions in count. preconditionsMet is a general check: false signals an obstacle, true does not validate your chosen arguments. Only the tool result confirms success.
 For a supported attempt use attempt_action even when blocked, unavailable or remote. This includes player-directed examination, reading, listening that reveals evidence, movement and waiting. An unavailable action can have consequences. Only remoteRefusalsWithoutCall permit answering a missing prerequisite directly, and only with complete inventory evidence. Never infer success or a hidden fact. An unidentified item stays unidentified.
 Use current IDs. For take, always supply target, for example {"verb":"take","target":"cup"}. For move, target only a currently listed route. When the way is blocked and no route fits, call {"verb":"move"} with NO target. Explain the visible obstacle after the ruling. For a custom transfer use exactly three fields: verb, target (recipient) and item (object), even on the ground. Use the listed verb for every method covered by its meaning. For a remote action omit the absent target. For an unmatched reference omit the ID and give description. Only generic drop uses dropMethod and destination. Use drop and here only for a local drop. Preserve throw/send and use unknown for an unlisted destination.
 Interpret ordinary typos. A method and its purpose can be ONE interaction, e.g. holding a page to light to inspect faint details. If a confirmed action already performed the stated method, do not perform it twice. Continue with independent actions and honor deliberate repetitions. Use examine for a simple inspection. A list of short and long sounds is ONE performance, even with conjunctions. Supply beats in order, expanding repetitions, including homophones. Never guess missing beats. For a count supply the number of repetitions requested now, default 1. Never combine separate imperatives into a count. For “tap and tap” request count 1, wait for the result and then request count 1 again if allowed. “Tap twice” is a single call with count 2.
@@ -112,7 +112,7 @@ type Part = {
   functionResponse?: {
     name: string;
     id?: string;
-    response: ReturnType<typeof feedback> | ReturnType<typeof duplicateFeedback>;
+    response: ReturnType<typeof receipt> | ReturnType<typeof duplicateFeedback>;
   };
 };
 type Content = { role: string; parts: Part[] };
@@ -143,20 +143,26 @@ function operation({ name, args }: Call, scene?: Briefing): unknown {
   return { kind: "action", ...action, ...(dropMethod !== undefined && { method: dropMethod }) };
 }
 
-function duplicateFeedback(original: Evidence, latest: Evidence) {
+function duplicateFeedback(original: Evidence, latest: Evidence, current: boolean) {
   return {
     duplicate: true,
-    originalReceipt: feedback(original),
-    briefing: callableBriefing(latest.briefing),
+    originalReceipt: receipt(original),
+    briefing: current ? callableBriefing(latest.briefing) : undefined,
     remaining: latest.remaining,
     stop: latest.stop,
   };
 }
 
-function feedback({ briefing, remaining, result, read, stop }: Evidence) {
+function receipt({ remaining, result, read, stop }: Evidence) {
   const { warnings, ...facts } = result ?? {};
-  return { ...facts, read, warningsShownAfterReply: warnings, briefing: callableBriefing(briefing), remaining, stop };
+  return { ...facts, read, warningsShownAfterReply: warnings, remaining, stop };
 }
+
+function feedback(evidence: Evidence) {
+  return { ...receipt(evidence), briefing: callableBriefing(evidence.briefing) };
+}
+
+export const requestCharacterLimit = 60_000;
 
 type Settings = Options & {
   diagnose?: Diagnose;
@@ -174,8 +180,7 @@ export function callable(settings: Settings): GameMaster {
     async converse({ text, briefing }, perform) {
       const deadline = Date.now() + 25_000;
       const prompt = callableOpening({ briefing, text }, settings.history);
-      const contents: Content[] = [{ role: "user", parts: [{ text: prompt }] }];
-      const input: unknown[] = [{ role: "user", content: prompt }];
+      const exchanges: { turn: Content; call: Call; evidence: Evidence; duplicate?: Evidence }[] = [];
       const accepted = new Map<string, { signature: string; evidence: Evidence }>();
       let latest: Evidence = { briefing, remaining: { actions: maxActions, reads: 2 } };
       let retried = false;
@@ -187,6 +192,26 @@ export function callable(settings: Settings): GameMaster {
           recovery: Parameters<Diagnose>[0]["recovery"] = acceptedActions || latest.result ? "fallback" : "rejected") =>
           settings.diagnose?.({ ...detail, modelRequest: attempt, acceptedActions, recovery });
         const tools = final ? [] : declarations(latest.briefing, !!settings.compact, latest.remaining.reads);
+        // The opening and newest result describe the world in full. Keep
+        // earlier rulings and provider metadata, without stale scene copies.
+        const contents: Content[] = [{ role: "user", parts: [{ text: prompt }] }];
+        const input: unknown[] = [{ role: "user", content: prompt }];
+        for (const exchange of exchanges) {
+          const { turn, call, evidence, duplicate } = exchange;
+          const current = exchange === exchanges.at(-1);
+          const response = duplicate ? duplicateFeedback(duplicate, evidence, current)
+            : current ? feedback(evidence) : receipt(evidence);
+          if (settings.model) {
+            input.push({ type: "function_call", call_id: call.id, name: call.name,
+              arguments: JSON.stringify(call.args) },
+              { type: "function_call_output", call_id: call.id, output: JSON.stringify(response) });
+          } else {
+            // Preserve Gemini's original model turn including opaque signatures.
+            contents.push(turn, { role: "user", parts: [{ functionResponse: {
+              name: call.name, ...(call.id && { id: call.id }), response,
+            } }] });
+          }
+        }
         const body = settings.model ? responsesBody(settings.model, instructions, input, tools) : JSON.stringify({
           systemInstruction: { parts: [{ text: instructions }] },
           contents,
@@ -194,7 +219,10 @@ export function callable(settings: Settings): GameMaster {
           generationConfig: { maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: "LOW" } },
         });
         settings.onRequestSize?.(body.length);
-        if (body.length > 60_000) invalid();
+        if (body.length > requestCharacterLimit) {
+          record({ stage: "envelope", reason: "request_size" });
+          invalid();
+        }
         if (Date.now() >= deadline) throw new TurnError("model_timeout");
         await settings.reserve();
         const start = Date.now();
@@ -316,7 +344,6 @@ export function callable(settings: Settings): GameMaster {
               reason: "rule_refusal" }, "narrate");
           if (evidence.result?.outcome === "succeeded" || evidence.result?.outcome === "observed") acceptedActions++;
           latest = evidence;
-          accepted.set(key, { signature, evidence });
           settings.trace?.(call.name === "attempt_action" ? String(call.args.verb) : call.name);
         }
         // The engine owns both control prompts and the authored loss text.
@@ -332,28 +359,8 @@ export function callable(settings: Settings): GameMaster {
           },
           stop: latest.stop ?? (slots === 0 ? "limit" as const : undefined),
         };
-        const response = previous ? duplicateFeedback(evidence, budgeted) : feedback(budgeted);
-        if (settings.model) {
-          // With reasoning off the only continuation is the checked function
-          // exchange. Echo no speculative assistant prose or provider IDs.
-          input.push({ type: "function_call", call_id: call.id, name: call.name,
-            arguments: JSON.stringify(call.args) },
-            { type: "function_call_output", call_id: call.id, output: JSON.stringify(response) });
-          continue;
-        }
-        // Preserve Gemini's original model turn including opaque signatures.
-        contents.push(turn, {
-          role: "user",
-          parts: [
-            {
-              functionResponse: {
-                name: call.name,
-                ...(call.id && { id: call.id }),
-                response,
-              },
-            },
-          ],
-        });
+        if (!previous) accepted.set(key, { signature, evidence: budgeted });
+        exchanges.push({ turn, call, evidence: budgeted, duplicate: previous?.evidence });
       }
       return invalid();
     },

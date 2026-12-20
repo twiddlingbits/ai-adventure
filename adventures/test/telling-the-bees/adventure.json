@@ -462,6 +462,28 @@
           "text": "The cluster seethes, and its roar rises when you step close."
         },
         {
+          "if": [
+            {
+              "held": "basket"
+            },
+            {
+              "held": "swarm",
+              "not": true
+            },
+            {
+              "inside": "swarm",
+              "container": "hive",
+              "not": true
+            },
+            {
+              "inside": "swarm",
+              "container": "box",
+              "not": true
+            }
+          ],
+          "text": "The swarm is calm enough to take by shaking it into the catching basket."
+        },
+        {
           "text": "The cluster hums low and easy."
         }
       ],
@@ -645,11 +667,8 @@
       "label": "house the swarm in the straw hive",
       "target": "hive",
       "aliases": [
-        "house",
-        "pour",
-        "tip",
-        "house the bees",
-        "bring them home"
+        "straw hive",
+        "old hive"
       ],
       "meaning": "Tip the carried swarm into the old straw hive.",
       "requires": [],
@@ -666,7 +685,8 @@
       "label": "house the swarm in the painted hive",
       "target": "box",
       "aliases": [
-        "rehouse"
+        "painted hive",
+        "new hive"
       ],
       "meaning": "Tip the carried swarm into the new painted hive.",
       "requires": [],

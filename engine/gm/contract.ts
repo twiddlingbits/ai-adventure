@@ -70,6 +70,7 @@ export interface Briefing {
     target?: string;
     argument?: 'item' | 'count' | 'beats' | 'answer';
     available: boolean;
+    observedCount?: number;
     source?: 'reachable';
   }[];
   freeRefusals?: Record<string, string>;

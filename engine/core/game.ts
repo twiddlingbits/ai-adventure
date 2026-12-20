@@ -218,7 +218,7 @@ export function holds(a: Adventure, s: GameState, c: Condition) {
       const p = s.positions[item];
       return p.kind === 'inside' && p.container === action.target;
     });
-  } else if ('complete' in c) result = s.counters[c.complete] === limit(a, c.complete);
+  } else if ('complete' in c) result = s.counters[c.complete] >= limit(a, c.complete);
   else if ('partial' in c) result = s.counters[c.partial] > 0 && s.counters[c.partial] < limit(a, c.partial);
   else if ('switched' in c) result = s.switches[c.switched];
   else if ('held' in c) result = s.positions[c.held].kind === 'held';
@@ -477,7 +477,7 @@ function blocked(a: Adventure, s: GameState, action: Interaction) {
   if (
     effect.type === 'advance' &&
     effect.repeat === 'stop' &&
-    s.counters[effect.counter] === limit(a, effect.counter)
+    s.counters[effect.counter] >= limit(a, effect.counter)
   )
     return { reason: 'That has already happened.' };
 }
@@ -536,6 +536,12 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         id,
         aliases: [...(aliases ?? [])],
         available: !blocked(a, s, action),
+        // A shared counter might include actions on a different, unseen target.
+        ...(local && effect.type === 'advance' && s.counters[effect.counter] &&
+          !a.interactions.some((other) => other !== action &&
+            other.effect.type === 'advance' && other.effect.counter === effect.counter) &&
+          s.counters[effect.counter] < Number.MAX_SAFE_INTEGER &&
+          { observedCount: s.counters[effect.counter] }),
         ...(local &&
           effect.type === 'store' &&
           effect.source &&
@@ -1062,13 +1068,13 @@ export function resolve(
       const old = s.counters[effect.counter];
       const max = limit(a, effect.counter);
       const count = proposal.count ?? 1;
-      const value = old + Math.min(count, max - old);
+      const value = Math.min(Number.MAX_SAFE_INTEGER, old + count);
       // All requested events occur. Only newly reaching the limit fires completion.
       const description = `${effect.event} ${count === 1 ? 'once' : count === 2 ? 'twice' : count + ' times'}.`;
       const result =
-        old === max && effect.repeat === 'continue'
+        old >= max && effect.repeat === 'continue'
           ? effect.after
-          : value === max
+          : value >= max
             ? effect.complete
             : effect.progress;
       return answer(

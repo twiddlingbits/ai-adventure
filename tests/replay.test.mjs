@@ -102,26 +102,52 @@ test("recovery controls use the real undo point, autosave, saved slot and fresh 
   assert.equal((await replay(kite, file(...win.turns, control("restart")))).run.state.positions.kite.kind, "initial");
 });
 
-test("R4 distinguishes an unsent narration request from a legitimate five-step win", async () => {
+test("two hive knocks outlast conversation history without giving away the threshold", async () => {
+  const { run } = await replay(bees, file(...story("wrongHive").turns.slice(0, 19)));
+  const check = async adventure => {
+    const report = {};
+    await play(adventure, run.state, "How many times did I knock?",
+      recordedMaster([say("Twice.")], { history: [], report }));
+    return JSON.parse(report.requests[0].input[0].content).briefing.storyActions.find(a => a.id === "knock");
+  };
+  const known = await check(bees);
+  assert.equal(known.observedCount, 2);
+  const more = structuredClone(bees);
+  more.counters.find(c => c.id === "knocks").limit = 7;
+  assert.deepEqual(await check(more), known);
+  const shared = structuredClone(bees);
+  shared.interactions.push({ ...shared.interactions.find(i => i.id === "knock"), id: "tap", aliases: ["tap"] });
+  assert.equal((await check(shared)).observedCount, undefined);
+});
+
+test("R4 preserves every ruling and only the latest scene in five-step narration", async () => {
   const padded = JSON.parse(readFileSync("docs/build-plans/03e1-classic-readiness/claude-review/limits/bees-padded.json", "utf8"));
   const { run } = await replay(bees, file(...story("wrongHive").turns.slice(0, 7)));
   const replies = [call("smoke", "swarm"), call("take", "swarm"), call("unbolt", "gate"),
     call("move", "west"), call("house", "hive", "swarm"), say("The bees go home into the straw.")];
-  for (const locations of [bees.locations, padded.locations]) {
+  for (const provider of ["openai", "gemini"]) for (const locations of [bees.locations, padded.locations]) {
     const report = {};
     const result = await play({ ...bees, locations }, run.state,
       "Smoke the bees, shake them into the basket, unbolt the gate, carry them home through it and tip them into the old straw hive.",
-      recordedMaster(replies, { report }));
+      recordedMaster(replies, { report, provider }));
     assert.equal(report.sizes.length, 6);
     assert.deepEqual(report.actions, ["smoke", "take", "unbolt", "move", "house"]);
     assert.equal(result.state.positions.swarm.container, "hive");
-    if (locations === padded.locations) {
-      assert.ok(report.sizes.at(-1) > 60000);
-      assert.equal(report.requests.length, 5);
-      assert.notEqual(result.reply, replies.at(-1).text);
-    } else {
-      assert.equal(report.requests.length, 6);
-      assert.equal(result.reply, replies.at(-1).text);
+    assert.equal(report.requests.length, 6);
+    assert.ok(report.sizes.every(size => size < 60000));
+    assert.equal(result.reply, replies.at(-1).text);
+    assert.equal(report.fallback, undefined);
+    const rulings = request => request.input
+      ? request.input.filter(p => p.type === "function_call_output").map(p => JSON.parse(p.output))
+      : request.contents.slice(1).flatMap(p => p.parts.flatMap(part =>
+        part.functionResponse ? [part.functionResponse.response] : []));
+    const final = rulings(report.requests[5]);
+    assert.equal(final.length, 5);
+    for (const [i, receipt] of final.entries()) {
+      const { briefing, ...facts } = rulings(report.requests[i + 1]).at(-1);
+      assert.ok(briefing.currentLocationFacts);
+      assert.deepEqual(receipt, i === 4 ? { ...facts, briefing } : facts);
+      assert.ok(report.results[i].briefing.scene);
     }
   }
 });
@@ -139,6 +165,10 @@ test("an expected invalid ID has no turn of its own and a later error preserves 
   const attempt = { ...submit("Try it", wrong), expect: { diagnostic: "not_offered", state: { won: false } } };
   const { run } = await replay(shed, file(attempt));
   assert.equal(run.history.length, 0);
+  const read = { call: { name: "inspect", arguments: { subject: "inventory" } } };
+  const afterRead = await replay(shed, file({ ...attempt, replies: [read, wrong] }));
+  assert.deepEqual(afterRead.run.state, run.state);
+  assert.equal(afterRead.run.history.length, 0);
   const late = { ...attempt, replies: [call("open", "chest"), wrong] };
   const recovered = await replay(shed, file(late, control("undo")));
   assert.deepEqual(recovered.run.state, run.state);

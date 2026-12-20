@@ -132,6 +132,7 @@ test("both serialized continuation formats are dispatched below and at the cap",
       if (blocked) await assert.rejects(reply);
       else assert.equal(await reply, "You wait a moment.");
       assert.equal(report.requests.length, blocked ? 1 : 2);
+      if (blocked) assert.equal(report.diagnostics[0].reason, "request_size");
       return report.sizes[1];
     }
     const overhead = await measure(0);
