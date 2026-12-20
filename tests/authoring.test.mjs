@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { initialState, play } from "../engine/index.ts";
-import { holds } from "../engine/core/game.ts";
+import { resolve } from "../engine/core/game.ts";
 import { callable } from "../backend/ai/callable.ts";
 import { replay } from "../scripts/replay.mjs";
 
@@ -27,6 +27,18 @@ test("the three guide routes win, leave a way back and recover", () => {
   assert.match(draft("return"), /"won": true/);
 });
 
+test("the published reference command separates tram rules from nearby clues", () => {
+  const args = ["scripts/try-adventure.mjs", "adventures/test/the-last-tram/adventure.json", "--references", "calls"];
+  assert.ok(readFileSync("authoring/README.md", "utf8").includes("node " + args.join(" ")));
+  const report = JSON.parse(execFileSync(process.execPath, args, { encoding: "utf8" }));
+  const [counter] = report.matches;
+  assert.equal(counter.definition, "counters[0]");
+  assert.ok(counter.references.includes("interactions[1].effect.counter"));
+  assert.ok(counter.references.includes("interactions[2].requires[0].if[0].complete"));
+  assert.ok(counter.review.some(path => path.startsWith("objects[3].discovery")));
+  assert.ok(counter.review.some(path => path.startsWith("hints[")));
+});
+
 test("the reference compound case and both visits check arrival without the kite", async () => {
   const story = JSON.parse(readFileSync(starter, "utf8"));
   const compound = snippets("authoring/FORMAT.md").find(clip => clip.turns);
@@ -43,7 +55,8 @@ test("the guide's donation condition reads current possession of either accepted
   const story = JSON.parse(readFileSync(starter, "utf8"));
   const examples = snippets("authoring/FORMAT.md");
   const donate = examples.find(clip => clip.id === "donate");
-  const guard = examples.find(clip => clip.requires?.[0]?.if?.stored === "donate");
+  const guard = examples.find(clip => clip.requires?.[0]?.if?.[0]?.stored === "donate");
+  assert.ok(guard);
   for (const id of ["scroll", "book", "librarian"]) {
     story.objects.push({ id, name: id, startingLocation: "dunes", aliases: [],
       portable: id !== "librarian", examination: "In the library." });
@@ -51,7 +64,9 @@ test("the guide's donation condition reads current possession of either accepted
   story.interactions.push(donate);
   Object.assign(story.locations[0].routes[0], guard);
   const state = initialState(story);
-  const admits = () => holds(story, state, guard.requires[0].if);
+  state.switches.gate = true;
+  const move = { kind: "action", verb: "move", target: "south" };
+  const admits = () => resolve(story, state, move).state.location === "garden";
   const gift = { kind: "inside", container: "librarian" };
   state.positions.kite = gift;
   assert.equal(admits(), false);
@@ -81,6 +96,7 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
     snippets("authoring/ENGINE.md").filter((clip) => !clip.target?.enum);
   assert.deepEqual(proposal, { name: "attempt_action", arguments: { verb: open.id, target: gate.id } });
   assert.equal(before.briefing.storyActions[0].target, gate.id);
+  assert.equal(before.briefing.storyActions[0].meaning, open.actionDescription);
   assert.deepEqual(after.observations, [open.effect.success]);
   assert.deepEqual(after.briefing.exits, [south.label]);
   for (const [key, value] of Object.entries(world)) assert.equal(example[key], value);
@@ -172,6 +188,9 @@ test("the published tram playtest replays offline with the recorded Terra calls"
       if (call.arguments.verb === "insert") {
         const entry = opening.briefing.storyActions.find(a => a.id === "insert");
         assert.deepEqual(entry, move.briefing.storyActions.find(a => a.id === "insert"));
+        const payment = story.interactions.find(a => a.id === "insert");
+        assert.equal(entry.label, payment.choiceText);
+        assert.equal(entry.meaning, payment.actionDescription);
         assert.deepEqual(call.arguments, { verb: entry.id, target: entry.target, [entry.argument]: "token" });
       }
       const returned = calls[1].at(-1);

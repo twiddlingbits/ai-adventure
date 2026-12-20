@@ -74,7 +74,7 @@ The Game Master can ask the engine to try an action, see the result and then dec
 
 ### 1. Interpret the request
 
-The first briefing includes what the player can see, the objects in reach, known clues and possible actions. This excerpt shows how your interaction's `meaning` connects a player's verb to an action ID.
+The first briefing includes what the player can see, the objects in reach, known clues and possible actions. This excerpt shows how the engine passes your interaction’s `actionDescription` to the Game Master as `meaning`. It also passes `choiceText` as `label`.
 
 ```json
 {
@@ -175,17 +175,17 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
 
 ```json
 {
-  "id": "open", "label": "open the gate", "target": "gate",
+  "id": "open", "choiceText": "open the gate", "target": "gate",
   "aliases": ["open", "slide", "unbolt"],
-  "meaning": "Open the garden gate by sliding the bolt.",
+  "actionDescription": "Open the garden gate by sliding the bolt.",
   "requires": [
-    {"if": {"switched": "gate", "not": true}, "otherwise": "The gate is already open."}
+    {"if": [{"switched": "gate", "not": true}], "otherwise": "The gate is already open."}
   ],
   "effect": {"type": "switch", "value": true, "success": "The bolt slides back. The gate swings open to the south."}
 }
 ```
 
-The words in `meaning` help the Game Master recognize the intention. The actual change comes from `effect`. Optional aliases suggest other natural wording. A player using the live Game Master can say it another way. Try a wrong target too. “Slide the kite” must never open the gate.
+The words in `actionDescription` help the Game Master recognize the intention. The actual change comes from `effect`. Optional aliases suggest other natural wording. A player using the live Game Master can say it another way. Try a wrong target too. “Slide the kite” must never open the gate.
 
 ### 4. Let the world react
 
@@ -218,12 +218,12 @@ A lamp burning is an ordinary observation. An echo that answers with two short n
 ```json
 {
   "type": "discover",
-  "observation": "The echo returns as two short notes followed by one long note.",
+  "text": "The echo returns as two short notes followed by one long note.",
   "guidance": "Make the echo feel mysterious and unnatural."
 }
 ```
 
-For an inscription whose **words** matter, use `{"type":"discover","literal":"One fare. Two rings."}` as the effect. If examining an object is enough, put `"discovery": {"text": "One fare. Two rings.", "verbatim": true}` on the object instead. Don't put the answer in the object's name, aliases or public description. The engine can protect a secret only if the author keeps it out of the opening scene.
+For an inscription whose **words** matter, use `{"type":"discover","text":"One fare. Two rings.","verbatim":true}` as the effect. If examining an object is enough, put `"discovery": [{"text": "One fare. Two rings.", "verbatim": true}]` on the object instead. Don't put the answer in the object's name, aliases or public description. The engine can protect a secret only if the author keeps it out of the opening scene.
 
 ## When the first action reveals the next
 

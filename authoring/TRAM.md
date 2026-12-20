@@ -8,7 +8,7 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 The last tram waits across a ravine. How do you call it back? The player starts in the waiting room. On the platform to the east, a signal box takes the fare and a bell signals the tram.
 
-We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed.
+We played this route on the Step 3E.2 engine with **GPT-6.1 Terra**, the default AI Game Master. We chose the seven player commands in advance and recorded the tool calls, their results and the replies the game showed. The adventure excerpts below use Format 4. The recorded exchange still uses the same public tool and briefing fields.
 
 ## How to read the walkthrough
 
@@ -325,6 +325,8 @@ The box accepts one particular object. The engine moves it out of inventory befo
   "interactions": [
     {
       "id": "insert",
+      "choiceText": "pay",
+      "actionDescription": "Offer an item to the slot. Plain payment uses the usual fare.",
       "target": "box",
       "effect": {
         "type": "store",
@@ -340,7 +342,7 @@ The box accepts one particular object. The engine moves it out of inventory befo
 
 **Briefing**
 
-The token is still in the player’s bag. The box is within reach.
+The token is still in the player’s bag. The box is within reach. Compare your `choiceText` and `actionDescription` above with `label` and `meaning` in the briefing below.
 
 ```json
 {
@@ -426,7 +428,7 @@ The token leaves the inventory. The click tells the player that the bell is read
 
 **Player** · Ring the bell
 
-A paid ring advances the `calls` counter. The rule below describes what happens before it reaches its limit.
+A paid ring advances the `calls` counter. Before payment the `failureEvent` describes the click and `otherwise` explains the obstacle. After payment the engine adds “once” or “twice” to the `countPhrase` for one or two strikes.
 
 **Adventure file**
 
@@ -437,17 +439,15 @@ A paid ring advances the `calls` counter. The rule below describes what happens 
       "id": "ring",
       "requires": [
         {
-          "if": {
-            "stored": "insert"
-          },
-          "event": "The bell gives a dry click.",
+          "if": [{"stored": "insert"}],
+          "failureEvent": "The bell gives a dry click.",
           "otherwise": "Beside it, the round brass slot is empty."
         }
       ],
       "effect": {
         "type": "advance",
         "counter": "calls",
-        "event": "The bell rings",
+        "countPhrase": "The bell rings",
         "progress": "Across the gorge, the tram hasn't moved."
       }
     }
@@ -535,7 +535,7 @@ The engine reports the sound and the stationary tram. The visible scene is uncha
 
 **Player** · Ring it again
 
-The rest of the same `ring` rule explains what happens when the `calls` counter reaches two.
+The rest of the same `ring` rule explains what happens when the `calls` counter reaches two. `onRepeat` lets the bell keep ringing after the tram arrives. Omit it to block further rings.
 
 **Adventure file**
 
@@ -552,8 +552,7 @@ The rest of the same `ring` rule explains what happens when the `calls` counter 
       "id": "ring",
       "effect": {
         "complete": "The tram glides up to the platform and opens its doors.",
-        "repeat": "continue",
-        "after": "The tram stays at the platform. Its doors stay open."
+        "onRepeat": "The tram stays at the platform. Its doors stay open."
       }
     }
   ]
@@ -641,9 +640,7 @@ Boarding checks that the tram has arrived. Once the `calls` counter is complete,
       "target": "tram",
       "requires": [
         {
-          "if": {
-            "complete": "calls"
-          },
+          "if": [{"complete": "calls"}],
           "otherwise": "The tram is still across the ravine."
         }
       ],

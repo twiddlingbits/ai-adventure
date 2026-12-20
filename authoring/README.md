@@ -147,6 +147,20 @@ Ask someone who hasn’t seen the solution to play. Where did they look first? D
 
 Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path.
 
+### Find the clues affected by a change
+
+Suppose you want the [last tram](TRAM.md) to arrive after three paid rings. Ask your assistant to work on a copy.
+
+> Before editing, show me which rules count the rings or check for arrival. List the clues, hints and tests you suspect will be wrong, and tell me why. Change the rule in the copy and try the old solution. Can the player still recover and board?
+
+The bell counter has the ID `calls`. Your assistant can look it up in the original game with this local command.
+
+```sh
+node scripts/try-adventure.mjs adventures/test/the-last-tram/adventure.json --references calls
+```
+
+The [reference report](FORMAT.md#review-a-change-by-id) separates direct links from related material to reread. The boarding rule checks the counter directly. It can stay as written. The inscription never names the counter, but “One fare. Two rings.” would now mislead the player. Check the advice after one ring and again after two. Try boarding after two rings, ring once more and confirm that boarding works.
+
 For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how the live Game Master will respond. The default AI model for live games is GPT-6.1 Terra.
 
 Continue with [authoring principles](PRINCIPLES.md) for a puzzle review or follow [The Last Tram](TRAM.md) through the engine.
