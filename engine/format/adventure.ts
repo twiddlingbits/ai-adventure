@@ -96,7 +96,7 @@ interface DiscoveryText {
 interface PropertyOwner {
   properties?: Record<string, Property>;
   status?: Detail[];
-  onStep?: { if?: Conditions; locations?: string[]; effect: Adjustment }[];
+  onStep?: { if?: Conditions; onlyInLocations?: string[]; effect: Adjustment }[];
   onChange?: {
     if: Conditions;
     text?: string;
@@ -186,7 +186,6 @@ export interface Interaction {
   guidance?: string;
   parameters?: Parameters;
   blockers?: InteractionBlocker[];
-  cost?: 0 | 1;
   effects?: Change[];
   onSuccess?: string | Detail[];
   missing?: string;
@@ -228,7 +227,7 @@ export type Objective = { id: string; text: string } & (
 );
 
 export interface Adventure {
-  formatVersion: 17;
+  formatVersion: 18;
   id: string;
   contentVersion: number;
   title: string;
@@ -458,7 +457,7 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string) {
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 17, 'formatVersion', 'expected format 17 with movement and consequences');
+  check(a.formatVersion === 18, 'formatVersion', 'expected format 18 with one tick per action');
   fields(
     a,
     'story',
@@ -902,14 +901,14 @@ export function validateAdventure(a: Adventure): void {
       check(rules.length, path + '.onStep', 'expected at least one step rule');
       rules.forEach((rule, i) => {
         const here = path + '.onStep[' + i + ']';
-        fields(rule, here, 'if locations effect');
+        fields(rule, here, 'if onlyInLocations effect');
         if (rule.if !== undefined)
           check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
-        if (rule.locations !== undefined) {
-          const places = list(rule.locations, here + '.locations');
-          check(places.length, here + '.locations', 'expected at least one location');
+        if (rule.onlyInLocations !== undefined) {
+          const places = list(rule.onlyInLocations, here + '.onlyInLocations');
+          check(places.length, here + '.onlyInLocations', 'expected at least one location');
           places.forEach((place, j) => {
-            const field = here + '.locations[' + j + ']';
+            const field = here + '.onlyInLocations[' + j + ']';
             check(locations.has(place), field, 'unknown location' + reference(place));
             check(places.indexOf(place) === j, field, 'duplicate location');
           });
@@ -1200,7 +1199,7 @@ export function validateAdventure(a: Adventure): void {
   const parameterTypes = new Map<string, Parameter['type']>();
   for (const action of actions.values()) {
     const path = 'interactions.' + action.verb;
-    const common = 'verb choiceText targetId actionDescription aliases blockers guidance cost onSuccess parameters';
+    const common = 'verb choiceText targetId actionDescription aliases blockers guidance onSuccess parameters';
     fields(action, path, common + (action.effects !== undefined ? ' effects missing rejected' : ' effect'));
     const effect = action.effect;
     const here = path + '.effect';
@@ -1215,7 +1214,6 @@ export function validateAdventure(a: Adventure): void {
     check(action.targetId !== undefined, path + '.targetId', 'required object ID');
     id(action.targetId, path + '.targetId');
     const target = objectAt(action.targetId, path + '.targetId');
-    check(action.cost === undefined || action.cost === 0 || action.cost === 1, path + '.cost', 'expected 0 or 1');
     guidance(action, path);
     check(!standard.some((verb) => verb === action.verb), path, 'reserved verb');
     if (action.aliases !== undefined) aliases({ id: action.verb, aliases: action.aliases }, path);

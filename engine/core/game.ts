@@ -338,7 +338,7 @@ function status(a: Adventure, s: GameState, o: AdventureObject) {
 
 function stepApplies(a: Adventure, before: GameState, after: GameState, owner: string, rule: NonNullable<AdventureObject['onStep']>[number]) {
   const location = owner === 'player' ? after.location : objectLocation(a, after, owner);
-  return !!location && (!rule.locations || (rule.locations.some(id => at(a, after.location, id)) && rule.locations.some(id => at(a, location, id)))) &&
+  return !!location && (!rule.onlyInLocations || (rule.onlyInLocations.some(id => at(a, after.location, id)) && rule.onlyInLocations.some(id => at(a, location, id)))) &&
     (!rule.if || holds(a, before, rule.if));
 }
 
@@ -372,10 +372,10 @@ function travel(s: GameState, to: string) {
 
 // Each writer has a distinct local number. Conditions see the same starting
 // facts. Arithmetic uses the values and places reached by the action.
-function automaticChanges(a: Adventure, before: GameState, state: GameState, costly: boolean) {
+function automaticChanges(a: Adventure, before: GameState, state: GameState, step: boolean) {
   const warnings: Warning[] = [];
   const owners = propertyOwners(a);
-  if (costly) {
+  if (step) {
     for (const object of owners) {
       for (const rule of object.onStep ?? []) {
         if (!stepApplies(a, before, state, object.id, rule)) continue;
@@ -416,8 +416,7 @@ function noisy(a: Adventure, s: GameState) {
   return a.encounter && holds(a, s, a.encounter.noisy);
 }
 
-// Only the signals in the occupied location are observable. Free observations
-// and the current scene repeat the signal without advancing the encounter.
+// Reading the current scene does not advance the encounter.
 function signals(a: Adventure, s: GameState) {
   const e = a.encounter,
     active = s.encounter;
@@ -426,7 +425,7 @@ function signals(a: Adventure, s: GameState) {
   return noisy(a, s) ? [signal, e.noise] : [signal];
 }
 
-function afterStep(a: Adventure, previous: GameState, s: GameState, costly: boolean, success?: string) {
+function afterStep(a: Adventure, previous: GameState, s: GameState, step: boolean, success?: string) {
   const e = a.encounter,
     active = s.encounter;
   if (!e || !active || s.lost || s.won) return [];
@@ -438,7 +437,7 @@ function afterStep(a: Adventure, previous: GameState, s: GameState, costly: bool
     s.encounter = { stage: 'listening', ...(success === 'move' && { from: room(a, previous.location) }) };
     return signals(a, s);
   }
-  const coverSpent = costly && active.covered && success !== 'wait';
+  const coverSpent = step && active.covered && success !== 'wait';
   if (coverSpent) s.encounter = { ...active, covered: false };
   if (noisy(a, s) && !noisy(a, previous)) {
     s.encounter = { ...active, covered: false, stage: 'alert' };
@@ -689,6 +688,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       if (
         !local &&
         refusal &&
+        !a.encounter && !propertyOwners(a).some(owner => owner.onStep) &&
         !objects.some((o) => o.held) &&
         !s.attempts &&
         !s.hintOffer &&
@@ -818,19 +818,19 @@ export function resolve(
 
   function answer(
     outcome: Resolution['outcome'],
-    facts: string | string[],
+    facts: string | string[] | ((after: GameState) => string[]),
     changes?: Partial<GameState>,
     extra: Pick<Resolution, 'event' | 'literal' | 'discovery' | 'reason'> & {
       warnings?: Warning[];
       direct?: boolean;
       fallback?: string;
-      attempted?: boolean;
+      invalidInput?: boolean;
       consequence?: RuleEffect;
       captured?: boolean;
     } = {},
   ): Resolution {
     const state = changes ? { ...s, ...changes } : s;
-    const { fallback, attempted, captured, consequence: penalty, warnings: encounter = [], ...metadata } = extra;
+    const { fallback, invalidInput, captured, consequence: penalty, warnings: encounter = [], ...metadata } = extra;
     if (penalty) Object.assign(state, consequence(a, state, penalty));
     const warnings: string[] = [];
     const notices: string[] = [];
@@ -841,17 +841,17 @@ export function resolve(
       }
     }
     const verb = proposal.kind === 'action' ? proposal.verb : undefined;
-    const costly = outcome === 'succeeded' || penalty
-      ? action?.cost !== 0 : !!attempted && (action?.cost === 1 || verb === 'move');
+    const step = proposal.kind === 'action' && !invalidInput &&
+      (outcome === 'succeeded' || outcome === 'observed' || outcome === 'blocked');
     const arrived = previous.location !== state.location;
     if (arrived) collect(enter(a, previous, state), false);
-    const reactions = automaticChanges(a, previous, state, costly);
-    encounter.push(...afterStep(a, previous, state, costly, outcome === 'succeeded' ? verb : undefined));
+    const reactions = automaticChanges(a, previous, state, step);
+    encounter.push(...afterStep(a, previous, state, step, outcome === 'succeeded' ? verb : undefined));
     collect(encounter, true);
     collect(reactions, false);
     const wasLit = lit(a, previous);
     const light = lit(a, state);
-    const observations = typeof facts === 'string' ? [facts] : facts;
+    const observations = typeof facts === 'function' ? facts(state) : typeof facts === 'string' ? [facts] : facts;
     // Select once for this action, after costs and before any ending is appended.
     if (outcome === 'succeeded' && action?.onSuccess) {
       const result = action.onSuccess;
@@ -895,7 +895,7 @@ export function resolve(
     const information = notices.filter((notice) => !observations.includes(notice));
     const subject = action ? a.objects.find((o) => o.id === action.targetId) : seen;
     const traveled = outcome === 'succeeded' && verb === 'move';
-    if (!state.won && !state.lost && (traveled || arrived || wasLit !== light)) {
+    if (!state.won && !state.lost && (traveled || arrived || (verb !== 'look' && wasLit !== light))) {
       observations.push(...project(a, state, false).observations);
     } else if (
       subject?.container && outcome === 'succeeded' && previous.properties[`${subject.id}.open`] !== state.properties[`${subject.id}.open`]
@@ -946,8 +946,6 @@ export function resolve(
     const learned = entries.length > 0 && !s.clues.includes(object.id);
     const observation = entries.filter((entry) => !entry.verbatim).map((entry) => entry.text).join(' ');
     const observations = [object.examination];
-    const current = status(a, s, object);
-    if (current) observations.push(current);
     for (const layer of surroundings(a, s.location))
       observations.push(...details(a, s, layer.details?.filter(d => d.about === object.id)));
     if (cue) observations.push(cue);
@@ -955,7 +953,10 @@ export function resolve(
     if (contents) observations.push(contents);
     return answer(
       'observed',
-      observations,
+      after => {
+        const current = status(a, after, object);
+        return current ? [...observations, current] : observations;
+      },
       {
         focus: object.id,
         cues: cue ? [...s.cues, object.id] : s.cues,
@@ -1068,7 +1069,7 @@ export function resolve(
       }
       return answer('succeeded', 'A moment passes.', undefined, { fallback: 'You wait a moment.' });
     case 'look':
-      return answer('observed', project(a, s).observations);
+      return answer('observed', after => project(a, after).observations);
     case 'examine':
       return seen ? examine(seen) : answer('clarify', 'What do you want to examine here?');
     case 'move': {
@@ -1093,15 +1094,15 @@ export function resolve(
         const retreat = active.from === room(a, route.to);
         const loud = noisy(a, s);
         if (retreat && loud)
-          return answer('blocked', wording(e.noise), undefined, { attempted: true, warnings: [e.noise] });
+          return answer('blocked', wording(e.noise), undefined, { warnings: [e.noise] });
         if (!retreat && (!active.covered || loud)) {
-          if (active.stage === 'alert') return answer('blocked', [], undefined, { attempted: true, captured: true });
+          if (active.stage === 'alert') return answer('blocked', [], undefined, { captured: true });
           const warnings = loud ? [e.alert, e.noise] : [e.alert];
           return answer(
             'blocked',
             e.alert,
             { encounter: { ...active, stage: 'alert' } },
-            { attempted: true, warnings },
+            { warnings },
           );
         }
       }
@@ -1193,14 +1194,13 @@ export function resolve(
   if (failed) {
     if ('clarification' in failed) return answer('clarify', failed.clarification);
     // An unrepresentable count isn't a puzzle attempt. Preserve even pending choices.
-    if (failed.overflow) return { ...answer('blocked', failed.reason), state: previous };
+    if (failed.overflow) return { ...answer('blocked', failed.reason, undefined, { invalidInput: true }), state: previous };
     const offered = accepted?.[0];
     const observations = offered ? retained(failed.reason, proposal.item ?? offered) : [failed.reason];
     if (failed.event) observations.unshift(failed.event);
     const refusal = answer('blocked', observations, undefined, {
       reason: failed.reason,
       consequence: failed.consequence,
-      attempted: !!failed.event || !!failed.parameterRefusal,
       event: failed.event ? { count: 0, description: failed.event } : undefined,
     });
     if (failed.parameterRefusal) refusal.parameterRefusal = true;
@@ -1299,7 +1299,7 @@ export function resolve(
         'observed',
         [],
         { focus, clues: s.clues.includes(key) ? s.clues : [...s.clues, key] },
-        { ...evidence, attempted: true },
+        evidence,
       );
     }
     case 'set': {
