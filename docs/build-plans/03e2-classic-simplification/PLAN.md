@@ -1,6 +1,6 @@
 # Step 3E.2 · Classic simplification and authoring readiness
 
-**Proposed for discussion. No implementation yet.** [Independent review](REVIEW.md) · [Follow-up prompt for Claude](CLAUDE-PROMPT.md) · [Requirements](../../../GAME_REQUIREMENTS.md#3e2-classic-simplification-and-authoring-readiness) · [Decision 013](../../decisions/013-author-testing.md) · [3E.1 results](../03e1-classic-readiness/RESULTS.md) · [Claude’s review](../03e1-classic-readiness/CLAUDE-REVIEW.md) · [First author notes](../03e1-classic-readiness/claude-review/PASS1-FINDINGS.md)
+**Phase A approved and in verification.** [Phase A evidence](PHASE-A.md) · [Independent review](REVIEW.md) · [Follow-up prompt for Claude](CLAUDE-PROMPT.md) · [Requirements](../../../GAME_REQUIREMENTS.md#3e2-classic-simplification-and-authoring-readiness) · [Decision 013](../../decisions/013-author-testing.md) · [3E.1 results](../03e1-classic-readiness/RESULTS.md) · [Claude’s review](../03e1-classic-readiness/CLAUDE-REVIEW.md) · [First author notes](../03e1-classic-readiness/claude-review/PASS1-FINDINGS.md)
 
 ## Start with a player and an author
 
@@ -10,7 +10,7 @@ The author should be able to verify both outcomes, inspect exactly what the Game
 
 ### Direction after owner review
 
-The original draft included browser-only assistant support. That work is deferred. Use the local testing scope below when considering feedback on the earlier draft. Coding is pending the design discussion.
+The original draft included browser-only assistant support. That work is deferred. Use the local testing scope below when considering feedback on the earlier draft. Phase A may proceed. Review substantial format changes with the owner before implementing them.
 
 | Question | Direction |
 | --- | --- |

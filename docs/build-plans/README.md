@@ -16,7 +16,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03D | Recovery and puzzles | Implemented locally | [Plan](03d-recovery-and-puzzles/PLAN.md) · [Results](03d-recovery-and-puzzles/RESULTS.md) |
 | 03E | Engine and adventure format simplification | Complete locally, Classic authoring trial passed | [Plan](03e-engine-and-adventure-format/PLAN.md) · [Results](03e-engine-and-adventure-format/RESULTS.md) · [Provider trials](03e-engine-and-adventure-format/PROVIDERS.md) · [Independent reviews](03e-engine-and-adventure-format/REVIEW.md) |
 | 03E.1 | Classic readiness | Implemented locally at `e2cfa04`. Newcomer and browser checks carry into 3E.2 | [Plan](03e1-classic-readiness/PLAN.md) · [Results](03e1-classic-readiness/RESULTS.md) · [Claude review prompt](03e1-classic-readiness/CLAUDE-PROMPT.md) |
-| 03E.2 | Classic simplification and authoring readiness | Proposed for discussion before coding | [Plan](03e2-classic-simplification/PLAN.md) · [Independent review](03e2-classic-simplification/REVIEW.md) |
+| 03E.2 | Classic simplification and authoring readiness | Phase A implemented locally. [Evidence and remaining checks](03e2-classic-simplification/PHASE-A.md) | [Plan](03e2-classic-simplification/PLAN.md) · [Independent review](03e2-classic-simplification/REVIEW.md) |
 | 04 | Short rescue | Proposed after 3E.2 | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
