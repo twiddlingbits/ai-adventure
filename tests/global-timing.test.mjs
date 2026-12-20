@@ -157,3 +157,68 @@ test("a stopped tool cannot lose a critical reaction at either command boundary"
     }
   }
 });
+
+test("setup checks the starting state even with no timing writes or a clamped tick", () => {
+  for (const mode of ["none","clamped","changed"]) {
+    const a = structuredClone(starter);
+    const garden = a.locations[1];
+    garden.properties = {air:mode === "changed" ? 1 : 0};
+    if (mode !== "none") garden.onTurnStart = [tick("air")];
+    a.endings = [{if:{at:"dunes"},outcome:"win",text:"Already home."}];
+    const events = [];
+    assert.equal(initialState(a,events).won,true);
+    assert.deepEqual(events,["Already home."]);
+  }
+});
+
+test("entry, reaction and turn end follow a warning in order across all play paths", async () => {
+  const a = structuredClone(starter);
+  a.objects[1].properties.open = true;
+  const garden = a.locations[1];
+  garden.properties = {locked:false};
+  garden.onEnter = [{effect:set("garden.locked",true),text:"The door locks.",interrupt:true}];
+  garden.onPropertyChange = [{if:{"garden.locked":{becomes:true}},text:"A bolt clicks."}];
+  garden.onTurnEnd = [{effect:set("locked",false),text:"The door unlocks."}];
+  const s = initialState(a);
+  const move = action("move","south");
+  for (const result of [resolveProposal(a,s,move),await play(a,s,"south",operations()),
+    await play(a,s,"walk", {async converse(_,perform) {
+      perform(move);
+      return "You enter the garden.";
+    }})]) {
+    assert.match(result.reply,/The door locks\. A bolt clicks\. The door unlocks\./);
+    assert.equal(result.reply.split("The door locks.").length,2);
+  }
+});
+
+test("a step hazard reaches the player even if the model leaves it out", async () => {
+  const a = structuredClone(starter);
+  const location = a.locations[0];
+  location.properties = {heat:1};
+  location.onTurnStepEnd = [{...tick("heat"),text:"The fire dies.",interrupt:true}];
+  const result = await play(a,initialState(a),"wait", {async converse(_,perform) {
+    assert.equal(perform(wait).stop,"interrupted");
+    return "You wait.";
+  }});
+  assert.equal(result.reply,"You wait. The fire dies.");
+});
+
+test("a choice that vanishes at turn end is withdrawn before prompting", async () => {
+  const a = structuredClone(starter);
+  a.locations[0].onTurnEnd = [{effect:set("gate.open",false),text:"The gate closes."}];
+  const result = await order(a,initialState(a),open,
+    {kind:"clarify",options:[action("move","south"),action("take","kite")]});
+  assert.deepEqual(result.state.pending,[]);
+  assert.equal(result.event.awaiting,undefined);
+  assert.doesNotMatch(result.reply,/Which would|1\. South/);
+  assert.match(result.reply,/gate closes/);
+});
+
+test("a local gauge stays hidden in darkness even when a turn boundary changes it", async () => {
+  const a = structuredClone(starter);
+  Object.assign(a.locations[0],{dark:"Pitch black.",properties:{air:{initial:5,max:5,label:"oxygen"}},
+    onTurnEnd:[tick("air")]});
+  const result = await order(a,initialState(a),wait);
+  assert.equal(result.state.properties["dunes.air"],4);
+  assert.doesNotMatch(result.reply+scene(a,result.state).description,/oxygen/);
+});

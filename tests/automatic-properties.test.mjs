@@ -217,8 +217,9 @@ test("discovery, landing, entry, reaction, next-turn consequence and ending stay
 
 test("an unchanged step checks state endings and a compound fallback ends with the ending", async () => {
   const a = structuredClone(starter);
-  a.endings = [{outcome:"win", if:{at:"dunes"}, text:"Here."}];
   const s = initialState(a);
+  // Isolate the step check with a nonterminal save that already meets the condition.
+  a.endings = [{outcome:"win", if:{at:"dunes"}, text:"Here."}];
   assert.equal(step(a,s,"look").state.won,true);
   assert.equal(step(a,s,"take","gate").state.won,true);
   a.player = {properties:{power:{initial:2,max:2,label:"units"}},

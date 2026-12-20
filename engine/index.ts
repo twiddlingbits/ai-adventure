@@ -186,9 +186,12 @@ function finishOrder(a: Adventure, turns: Turn[]) {
   if (!next) return;
   last.state = next.state;
   last.meaningful = true;
-  if (next.state.lost || next.state.won) {
+  const updated = next.state.pending.length ? briefing(a, next.state) : undefined;
+  const stale = updated && next.state.pending.some(option => !offered(updated, option));
+  if (stale) next.state.pending = [];
+  if (stale || next.state.lost || next.state.won) {
     last.invitation = '';
-    // An earlier step triggered an ending. There is no next prompt to answer.
+    // Never offer a choice that an ending or automatic event has withdrawn.
     if (last.outcome === 'clarify') {
       last.outcome = 'no_action';
       last.observations = [];
@@ -197,7 +200,8 @@ function finishOrder(a: Adventure, turns: Turn[]) {
   }
   last.observations.push(...next.observations);
   last.guidance.push(...next.guidance);
-  if (next.warnings.length) last.warnings = [...new Set([...(last.warnings ?? []), ...next.warnings])];
+  const from = last.warnings?.length ? 0 : next.observations.findIndex(text => next.warnings.includes(text));
+  if (from >= 0) last.warnings = [...new Set([...(last.warnings ?? []), ...next.observations.slice(from)])];
   const text = next.observations.join(' ');
   last.reply = [last.reply, text].filter(Boolean).join(' ');
   return text;

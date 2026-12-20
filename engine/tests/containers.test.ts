@@ -543,9 +543,12 @@ test('multi-item storage cannot advertise a choice that can be concealed', () =>
 test('a side prize can start out of sight in a fixed container in the side room', async () => {
   const a = shed();
   a.startingLocation = 'quay';
+  // Require a return to the quay. Merely starting there is not a survey.
+  a.locations[0].properties = { visited: false };
+  a.locations[0].onEnter = [{ effect: { type: 'set', property: 'shed.visited', value: true }, text: 'Survey begun.' }];
   a.endings = [
     { outcome: 'win', if: [{ at: 'quay' }, { carrying: gem.id }], points: 8, text: 'Cargo recovered.' },
-    { outcome: 'win', if: { at: 'quay' }, points: 5, text: 'Survey complete.' },
+    { outcome: 'win', if: [{ at: 'quay' }, { 'shed.visited': true }], points: 5, text: 'Survey complete.' },
   ];
   const cargo = 'Recover the cargo';
   a.objectives.push({

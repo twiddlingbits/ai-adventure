@@ -105,7 +105,7 @@ export function prepareTurn(a: Adventure, before: GameState, completed = false) 
     const previous = state;
     const next = { ...previous };
     const events = runTiming(a, next, phase);
-    if (next.properties === previous.properties) continue;
+    if (completed && next.properties === previous.properties) continue;
     state = next;
     const reactions = reactToProperties(a, previous, state);
     // Setup already displays the whole scene, including current gauges.
@@ -145,13 +145,9 @@ export function initialState(a: Adventure, opening?: string[]): GameState {
     pending: [],
     advice: [],
   };
-  const first = prepareTurn(a, state);
-  if (first) {
-    opening?.push(...first.observations);
-    return first.state;
-  }
-  rememberObjectives(a, state);
-  return rememberExits(a, state);
+  const first = prepareTurn(a, state)!;
+  opening?.push(...first.observations);
+  return first.state;
 }
 
 function objectLocation(a: Adventure, s: GameState, id: string) {
@@ -384,7 +380,7 @@ export function changedReadings(a: Adventure, before: GameState, after: GameStat
   return [...propertyOwners(a), ...surroundings(a, after.location)].flatMap(owner => {
     const reading = gauge(owner, after);
     if (!reading || gauge(owner, before) === reading) return [];
-    if ('routes' in owner) return [owner.name + ' · ' + reading + '.'];
+    if ('routes' in owner) return lit(a, after) ? [owner.name + ' · ' + reading + '.'] : [];
     if (!('name' in owner)) return [reading + '.'];
     return reachable(a, after, owner.id) ? ['The ' + owner.name.toLowerCase() + ' now reads ' + reading + '.'] : [];
   });
@@ -442,6 +438,7 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
   const writes: GameState['properties'] = {};
   const text: string[] = [];
   const guidance: string[] = [];
+  let warningStart: number | undefined;
   let interrupt = false;
   let destination: string | undefined;
   for (const location of a.locations) {
@@ -461,7 +458,11 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
     if (!at(a, state.location, location.id)) continue;
     if (rule.text) text.push(rule.text);
     if (rule.guidance) guidance.push(rule.guidance);
-    if ('interrupt' in rule && rule.interrupt) interrupt = true;
+    if ('interrupt' in rule && rule.interrupt) {
+      interrupt = true;
+      // Forced travel pauses the order but the GM may narrate the landing.
+      if (effect.type !== 'movePlayer') warningStart ??= text.length - 1;
+    }
   }
   for (const owner of propertyOwners(a)) {
     for (const tick of owner[phase] ?? []) {
@@ -473,7 +474,7 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
     }
   }
   if (Object.keys(writes).length) state.properties = { ...state.properties, ...writes };
-  return { text, guidance, interrupt, destination };
+  return { text, guidance, interrupt, warnings: warningStart === undefined ? [] : text.slice(warningStart), destination };
 }
 
 function reactToProperties(a: Adventure, before: GameState, state: GameState) {
@@ -929,17 +930,24 @@ export function resolve(
     const { fallback, invalidInput, route, destination, captured, consequence: penalty, warnings: encounter = [], ...metadata } = extra;
     if (penalty) Object.assign(state, consequence(a, state, penalty));
     const warnings: string[] = [];
+    // Keep later consequences after a mandatory warning in both the
+    // fallback and the lines the harness delivers after narration.
     const notices: string[] = [];
+    const ordered: string[] = [];
     function collect(entries: Warning[], defaultInterrupt: boolean) {
       for (const entry of entries) {
         const pause = typeof entry === 'string' ? defaultInterrupt : (entry.interrupt ?? defaultInterrupt);
-        (pause ? warnings : notices).push(wording(entry));
+        const text = wording(entry);
+        ordered.push(text);
+        if (!pause) notices.push(text);
+        if (pause || warnings.length) warnings.push(text);
       }
     }
     const verb = proposal.kind === 'action' ? proposal.verb : undefined;
     const step = proposal.kind === 'action' && !invalidInput &&
       (outcome === 'succeeded' || outcome === 'observed' || outcome === 'blocked');
     const local = step ? runTiming(a, state, 'onTurnStepEnd', !!route || !!destination) : undefined;
+    if (local) warnings.push(...local.warnings);
     const forced = local?.destination;
     const to = route?.to ?? destination ?? forced;
     if (to) Object.assign(state, travel(state, to));
@@ -947,9 +955,9 @@ export function resolve(
     const arrived = previous.location !== state.location;
     if (arrived) collect(enter(a, previous, state), false);
     const reactions = reactToProperties(a, previous, state);
-    encounter.push(...afterStep(a, previous, state, step, outcome === 'succeeded' ? verb : undefined));
-    collect(encounter, true);
     collect(reactions, false);
+    collect(encounter, true);
+    collect(afterStep(a, previous, state, step, outcome === 'succeeded' ? verb : undefined), true);
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'function' ? facts(forced ? previous : state) : typeof facts === 'string' ? [facts] : facts;
@@ -978,7 +986,7 @@ export function resolve(
       )
     ) {
       const sources = a.objects.filter((o) => illuminates(a, state, o)).map((o) => o.name);
-      notices.push(`Light still comes from the ${sources.join(' and the ').toLowerCase()}.`);
+      collect([`Light still comes from the ${sources.join(' and the ').toLowerCase()}.`], false);
     }
     // Blocked movement can supply the same reason as an encounter notice.
     const information = notices.filter((notice) => !observations.includes(notice));
@@ -1021,8 +1029,7 @@ export function resolve(
         extra.discovery?.observation,
         extra.literal,
         ...observations.slice(baseCount),
-        ...information,
-        ...warnings.filter(warning => !observations.includes(warning) && !ending?.text.includes(warning)),
+        ...ordered.filter(text => !observations.includes(text) && !ending?.text.includes(text)),
         ending?.text,
       ]
         .filter(Boolean)
