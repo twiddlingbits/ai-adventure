@@ -614,10 +614,12 @@ export function actionLabel(a: Adventure, s: GameState, action: Action): string 
 
 // Match only a unique pending selection in the caller, never a new action.
 export function matchesChoice(a: Adventure, s: GameState, option: Action, selection: string) {
-  if (actionLabel(a, s, option).toLowerCase() === selection || option.verb === selection) return true;
-  const subject = option.item ?? (option.verb !== 'move' ? option.target : undefined);
-  const object = a.objects.find((o) => o.id === subject && addressable(a, s, o.id));
-  return !!object && [object.name, ...object.aliases].some((name) => name.toLowerCase() === selection);
+  if (actionLabel(a, s, option).toLowerCase() === selection ||
+      (option.item && actionLabel(a, s, { ...option, item: undefined }).toLowerCase() === selection) ||
+      option.verb === selection) return true;
+  const subjects = [option.item, option.verb !== 'move' ? option.target : undefined];
+  return a.objects.some((o) => subjects.includes(o.id) && addressable(a, s, o.id) &&
+    [o.name, ...o.aliases].some((name) => name.toLowerCase() === selection));
 }
 
 export function compatibleTarget(a: Adventure, action: Action) {
@@ -818,12 +820,15 @@ export function resolve(
       ) {
         return answer('blocked', 'You cannot see that from here.');
       }
-      const labels = options.map((option) => actionLabel(a, s, option));
+      const sharedItem = options[0]?.item && options.every((option) => option.item === options[0].item);
+      const concise = options.map((option) => actionLabel(a, s, sharedItem ? { ...option, item: undefined } : option));
+      const labels = new Set(concise).size === concise.length
+        ? concise : options.map((option) => actionLabel(a, s, option));
       if (new Set(labels).size !== labels.length)
         return answer('clarify', 'Which action do you want to try? Please describe just one.');
       return answer(
         'clarify',
-        (options.every((o) => o.verb === 'take') ? 'Which would you like to take? ' : 'Which do you want to try first? ') +
+        'Which would you like? ' +
           `${labels.map((label, i) => `${i + 1}. ${label}`).join(' · ')}`,
         { pending: options.map((option) => ({ ...option })) },
       );
@@ -836,8 +841,8 @@ export function resolve(
     case 'question': {
       if (proposal.topic === 'location') {
         const seat = a.objects.find((o) => o.id === s.seatedOn);
-        const where = seat ? `sitting on the ${seat.name.toLowerCase()} in` : 'in';
-        return answer('observed', `You're ${where} the ${location.name.toLowerCase()}.`, undefined, { direct: true });
+        const posture = seat ? `, sitting on the ${seat.name.toLowerCase()}` : '';
+        return answer('observed', `You're at the ${location.name.toLowerCase()}${posture}.`, undefined, { direct: true });
       }
       if (target && !seen) return answer('blocked', 'You cannot see that from here.');
       if (proposal.topic === 'inspect' && seen) return examine(seen);

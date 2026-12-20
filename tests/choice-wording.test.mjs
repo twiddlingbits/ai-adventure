@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { initialState, play, resolveProposal } from '../engine/index.ts';
+import { action, operations } from '../engine/tests/operations.ts';
+import { recordedMaster } from '../scripts/replay.mjs';
+
+const bees = JSON.parse(readFileSync(new URL('../adventures/test/telling-the-bees/adventure.json', import.meta.url), 'utf8'));
+const tram = JSON.parse(readFileSync(new URL('../adventures/test/the-last-tram/adventure.json', import.meta.url), 'utf8'));
+function ready(story) {
+  const state = initialState(story);
+  state.location = 'yard';
+  state.positions.swarm = {kind:'held'};
+  return state;
+}
+const straw = action('house','hive',{item:'swarm'});
+const painted = action('house-box','box',{item:'swarm'});
+
+test('hive choices stay distinct and a numbered answer uses one narration request', async () => {
+  for (const reverse of [false,true]) {
+    const story = structuredClone(bees);
+    if (reverse) { story.objects.reverse(); story.interactions.reverse(); }
+    const options = reverse ? [painted,straw] : [straw,painted];
+    const start = ready(story);
+    const choice = await play(story,start,'Put the swarm in the hive',operations({kind:'clarify',options}));
+    assert.match(choice.reply,/Which would you like\?/);
+    assert.match(choice.reply,/straw hive/i);
+    assert.match(choice.reply,/painted hive/i);
+    assert.doesNotMatch(choice.reply,/try first|with the swarm/i);
+    assert.deepEqual(choice.state.positions,start.positions);
+    assert.equal(choice.state.pending.length,2);
+    const report = {};
+    const selected = await play(story,choice.state,reverse?'1':'2',recordedMaster([
+      {narration:{outcome:'succeeded',line:'The bees settle in the painted hive.'}},
+    ],{report}));
+    assert.deepEqual(selected.state.positions.swarm,{kind:'inside',container:'box'});
+    assert.equal(report.requests.length,1);
+    assert.equal(report.fallback,undefined);
+    assert.equal(selected.event?.answeredChoice,true);
+    assert.match(selected.reply,/painted hive/i);
+    const named = await play(story,choice.state,'straw hive',operations());
+    assert.deepEqual(named.state.positions.swarm,{kind:'inside',container:'hive'});
+    const ambiguous = await play(story,choice.state,'hive',operations());
+    assert.deepEqual(ambiguous.state.positions,start.positions);
+    assert.equal(ambiguous.state.pending.length,2);
+    const label = await play(story,choice.state,'house the swarm in the painted hive',operations());
+    assert.deepEqual(label.state.positions.swarm,{kind:'inside',container:'box'});
+    const wrong = resolveProposal(story,start,{kind:'clarify',options:[straw,{...painted,target:'hive'}]});
+    assert.equal(wrong.outcome,'blocked');
+    assert.deepEqual(wrong.state.positions,start.positions);
+    assert.deepEqual(wrong.state.pending,[]);
+  }
+});
+
+test('indoor and outdoor location answers use neutral wording', () => {
+  const state=ready(bees);
+  const answer=resolveProposal(bees,state,{kind:'question',topic:'location'});
+  assert.equal(answer.reply,"You're at the bee yard.");
+  const station=initialState(tram);
+  station.seatedOn='bench';
+  assert.equal(resolveProposal(tram,station,{kind:'question',topic:'location'}).reply,
+    "You're at the waiting room, sitting on the bench.");
+});
