@@ -1,0 +1,70 @@
+{
+  "formatVersion": 20,
+  "id": "mouse-matinee",
+  "contentVersion": 2,
+  "title": "The Mouse Matinee",
+  "duration": "2 min",
+  "mode": "Classic",
+  "premise": "A hundred mice have paid a crumb apiece to see you dance. Raise the curtain and take the floor.",
+  "voice": "Treat the tiny theatre with absolute seriousness. Keep the pace of a quickstep.",
+  "startingLocation": "stage",
+  "objectives": [{"id":"main","text":"Step onto the dance floor","won":"The show begins"}],
+  "endings": [{
+    "outcome":"win","if":{"at":"floor"},
+    "text":"A hundred tails tap the boards in time with your first step."
+  }],
+  "locations": [
+    {
+      "id":"stage",
+      "name":"Backstage",
+      "description":"A ladder leads up to the cue drum. A line of stitching across the curtain hem runs from a star to a moon. One long stitch, two short ones.",
+      "properties":{"lift":{"initial":0,"max":2}},
+      "onTurnStepEnd":[{
+        "if":[{"drum.phrases":2},{"stage.lift":{"lt":"max"}}],
+        "effect":{"type":"increment","property":"lift","amount":1},
+        "text":"The curtain climbs a paw's breadth."
+      }],
+      "details":[
+        {"if":{"stage.lift":0},"text":"The velvet pools on the boards."},
+        {"if":{"stage.lift":1},"text":"The velvet clears your toes."},
+        {"if":{"stage.lift":2},"text":"The curtain hangs overhead. The floor to the east is yours."}
+      ],
+      "routes":[
+        {"id":"up","to":"loft","label":"Up to the loft","aliases":["up","u","loft"]},
+        {"id":"east","to":"floor","label":"East onto the dance floor","aliases":["east","e","floor"],
+         "blockers":[{"if":{"stage.lift":{"lt":"max"}},"text":"The velvet bars your entrance."}]}
+      ]
+    },
+    {
+      "id":"loft",
+      "name":"Drum Loft",
+      "description":"A cue drum drives the curtain winch. Its rim reads PLAY THE HEM FROM STAR TO MOON, THEN BACK AGAIN. The ladder leads down.",
+      "details":[
+        {"if":{"drum.phrases":1},"text":"The pawl rests halfway in. The moon glows."},
+        {"if":{"drum.phrases":2},"text":"The pawl is locked in."}
+      ],
+      "routes":[{"id":"down","to":"stage","label":"Down to the stage","aliases":["down","d","stage"]}]
+    },
+    {"id":"floor","name":"Dance Floor","description":"A coin of light on the boards fits you exactly.","routes":[]}
+  ],
+  "objects":[{
+    "id":"drum","name":"Cue drum","aliases":["drum"],"startingLocation":"loft",
+    "examination":"Two pedals let you play short and long beats.",
+    "properties":{"phrases":{"initial":0,"max":2}}
+  }],
+  "interactions":[{
+    "verb":"play","choiceText":"play a rhythm","targetId":"drum","aliases":["play","beat","tap"],
+    "actionDescription":"Play a sequence of short and long beats on the cue drum.",
+    "parameters":{"beats":{"type":"array","items":{"type":"string","enum":["short","long"]},"required":true}},
+    "blockers":[
+      {"if":{"drum.phrases":2},"text":"The drum is already turning."},
+      {"if":[{"drum.phrases":1},{"parameters.beats":{"ne":["short","short","long"]}}],"text":"The pawl holds halfway. The moon flashes at the far end of the hem diagram."},
+      {"if":[{"drum.phrases":0},{"parameters.beats":{"ne":["long","short","short"]}}],"text":"The pawl slips. A needle points to a sketch of the curtain stitches."}
+    ],
+    "effect":{"type":"increment","property":"phrases","amount":1},
+    "onSuccess":[
+      {"if":{"drum.phrases":1},"text":"The pawl clicks halfway in. The moon glows. The winch waits."},
+      {"text":"The pawl catches. The winch turns."}
+    ]
+  }]
+}

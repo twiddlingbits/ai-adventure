@@ -265,3 +265,12 @@ test("the independent cinema draft supports a direct win, a wrong code, a retry 
   const book = JSON.parse(readFileSync(root + "adventure.json", "utf8"));
   assert.deepEqual(snippets("authoring/FORMAT.md").find(s => s.verb === "unlock"), book.interactions[0]);
 });
+
+test("the independent Mouse Matinee trial wins with the revised puzzle and blocks the original route", async () => {
+  const read = name => JSON.parse(readFileSync("adventures/test/mouse-matinee/" + name + ".json", "utf8"));
+  const story = read("adventure");
+  for (const [route, won] of [["win.case", true], ["old-route.case", false]]) {
+    const { run } = await replay(story, read(route));
+    assert.equal(run.state.won, won);
+  }
+});

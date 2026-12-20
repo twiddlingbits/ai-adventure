@@ -1,0 +1,17 @@
+{
+  "version":1,
+  "turns":[
+    {"text":"up","expect":{"state":{"location":"loft"}}},
+    {
+      "text":"Play long short short",
+      "replies":[
+        {"call":{"name":"attempt_action","arguments":{"verb":"play","targetId":"drum","parameters":{"beats":["long","short","short"]}}}},
+        {"text":"The pawl clicks halfway in. The moon glows."}
+      ],
+      "expect":{"outcome":"succeeded","state":{"location":"loft","properties":{"drum.phrases":1,"stage.lift":0}}}
+    },
+    {"text":"down","expect":{"visible":["The velvet pools"],"state":{"location":"stage","properties":{"stage.lift":0}}}},
+    {"text":"east","expect":{"outcome":"blocked","visible":["The velvet bars your entrance."],"state":{"location":"stage","won":false}}},
+    {"text":"up","expect":{"visible":["The pawl rests halfway in."],"state":{"location":"loft","properties":{"drum.phrases":1}}}}
+  ]
+}
