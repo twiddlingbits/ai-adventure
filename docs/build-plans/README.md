@@ -43,7 +43,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 04A | Thinking experiment | Complete locally. Research only | [Plan](04a-thinking-experiment/PLAN.md) · [Study](04a-thinking-experiment/STUDY.md) · [Results](04a-thinking-experiment/RESULTS.md) · `ac1cf89` |
 | 04B | One-response notebook edits | Complete locally | [Plan](04b-incremental-notebook/PLAN.md) · [Results](04b-incremental-notebook/RESULTS.md) · `95db9ce` |
 | 04C | Thinking web comparison | Complete locally | [Plan](04c-thinking-web/PLAN.md) · [Results](04c-thinking-web/RESULTS.md) · `4b40d35` |
-| 04D | Thinking prompt cache | Complete locally | [Plan](04d-thinking-cache/PLAN.md) · [Results](04d-thinking-cache/RESULTS.md) · `e5d4566` |
+| 04D | Thinking prompt cache | Complete locally | [Plan](04d-thinking-cache/PLAN.md) · [Results](04d-thinking-cache/RESULTS.md) · [Classic follow-up](04d-thinking-cache/CLASSIC.md) · `e5d4566` |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
