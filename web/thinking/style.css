@@ -42,3 +42,29 @@ html { scroll-padding-top:90px; }
 .master-bar select:disabled { opacity:.55; }
 #master-note { color:#b9c4b2; font:12px/1.35 Arial,sans-serif; }
 @media(max-width:520px) { .master-bar { gap:8px; padding:8px; flex-wrap:wrap; } .master-bar label { font-size:9px; } .master-bar select { min-width:116px; flex:1; } #master-note { flex-basis:100%; font-size:11px; } }
+
+/* The public scene stays near the story on wide screens. */
+.thinking-page .scene-panel { display:block; position:sticky; top:84px; padding:22px; min-height:0; max-height:calc(100vh - 100px); overflow:auto; overflow-wrap:anywhere; }
+.scene-top { display:flex; justify-content:space-between; margin:0 0 25px; color:#617255; font:10px monospace; letter-spacing:.14em; }
+.scene-kicker,.scene-section h3 { margin:0 0 8px; color:#657353; font:10px monospace; letter-spacing:.12em; }
+.thinking-page .scene-panel h2 { margin:0 0 12px; font:normal 26px/1.12 Georgia,serif; }
+.thinking-page .scene-panel .scene-description,.mobile-scene .scene-description { font:14px/1.5 Georgia,serif; margin:0 0 12px; }
+.scene-section { border-top:1px solid #b6bb9e; padding:14px 0 4px; margin-top:10px; }
+.scene-list { list-style:none; padding:0; margin:0; font:15px/1.5 Georgia,serif; }
+.scene-list li+li { margin-top:4px; }
+.scene-empty { margin:0; font:14px/1.5 Georgia,serif; color:#586950; }
+.mobile-scene { display:none; }
+@media(max-width:920px) {
+ .thinking-page .scene-panel { display:none; }
+ .mobile-scene { display:block; position:sticky; top:60px; z-index:9; background:#e8dfbf; color:#253728; border:1px solid #b6bb9e; overflow-wrap:anywhere; }
+ .mobile-scene summary { display:flex; gap:12px; align-items:center; padding:10px 14px; cursor:pointer; list-style:none; }
+ .mobile-scene summary::-webkit-details-marker { display:none; }
+ .mobile-scene summary:after { content:'▾'; margin-left:auto; }
+ .mobile-scene[open] summary:after { content:'▴'; }
+ .mobile-scene summary:focus-visible { outline:2px solid #405b38; outline-offset:-3px; }
+ .mobile-scene-label { color:#657353; font:9px monospace; letter-spacing:.09em; white-space:nowrap; }
+ .mobile-scene strong { font:normal 19px/1.2 Georgia,serif; }
+ .mobile-scene-details { padding:0 14px 12px; max-height:35vh; overflow:auto; }
+ .mobile-scene .scene-section { padding:8px 0 0; margin-top:8px; }
+}
+@media(max-width:520px) { .mobile-scene { top:78px; } html { scroll-padding-top:140px; } }

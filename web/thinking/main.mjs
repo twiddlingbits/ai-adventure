@@ -41,12 +41,10 @@ function syncModel() {
     master.dataset.models = signature;
   }
   master.value = choice;
-  $('#model').textContent = models.find((model) => model.id === choice)?.label || '';
 }
 master.addEventListener('change', () => {
   if (busy || pending || !state?.models?.some((model) => model.id === master.value)) { syncModel(); return; }
   selectedModel = master.value; rememberModel(selectedModel);
-  $('#model').textContent = state.models.find((model) => model.id === selectedModel)?.label || '';
 });
 function renderCatalog() {
   const list = $('#catalog-list'); list.replaceChildren();
@@ -65,9 +63,38 @@ function renderCatalog() {
     card.append(image, copy); list.append(card);
   }
 }
+function renderScene(scene) {
+  const desktop = $('#scene-panel'), mobile = $('#mobile-scene');
+  desktop.hidden = mobile.hidden = !scene;
+  if (!scene) return;
+  $('#scene-location').textContent = scene.location;
+  $('#mobile-location').textContent = scene.location;
+  $('#scene-description').textContent = scene.description;
+  const populate = (target, includeDescription) => {
+    target.replaceChildren();
+    if (includeDescription && scene.description) target.append(el('p', 'scene-description', scene.description));
+    const sections = [
+      ['EXITS', scene.exits], ['CARRYING', scene.inventory],
+      ['OBJECTIVE', scene.objective ? [scene.objective] : []], ['OPTIONAL GOALS', scene.optionalObjectives]
+    ];
+    for (const [label, values] of sections) {
+      if (label === 'OPTIONAL GOALS' && !values.length) continue;
+      const section = el('section', 'scene-section');
+      section.append(el('h3', '', label));
+      if (values.length) {
+        const list = el('ul', 'scene-list');
+        for (const value of values) list.append(el('li', '', value));
+        section.append(list);
+      } else section.append(el('p', 'scene-empty', label === 'CARRYING' ? 'Nothing' : 'None'));
+      target.append(section);
+    }
+  };
+  populate($('#scene-details'), false); populate($('#mobile-scene-details'), true);
+}
 function renderStory() {
   if (!state.game) return;
   const game = state.game, ended = game.outcome !== 'playing';
+  renderScene(game.scene);
   const item = state.stories.find((x) => x.id === game.story);
   $('#story-title').textContent = item?.title || 'Your adventure';
   $('#story-art').dataset.theme = game.story;
