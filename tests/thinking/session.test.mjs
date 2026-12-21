@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fresh, submit, undo } from '../../engine/thinking/session.mjs';
+import { fresh, submit, undo, validEnvelope, validScene } from '../../engine/thinking/session.mjs';
 
-const answer = (reply = 'The bell rings.', memory = null, outcome = 'playing') => ({ reply, memory, outcome });
-const write = (session, id, text, reply, memory, outcome) =>
-  submit(session, { id, text }, () => answer(reply, memory, outcome));
+const answer = (reply = 'The bell rings.', memory = null, outcome = 'playing', scene = null) => ({ reply, memory, outcome, scene });
+const write = (session, id, text, reply, memory, outcome, scene) =>
+  submit(session, { id, text }, () => answer(reply, memory, outcome, scene));
 const reload = session => JSON.parse(JSON.stringify(session));
 
-test('only the two latest complete exchanges and private notebook reach the responder', async () => {
+test('the responder receives the notebook, two exchanges and public scene', async () => {
   const start = fresh();
   assert.deepEqual({ memory: start.memory, history: start.history, outcome: start.outcome },
     { memory: '', history: [], outcome: 'playing' });
@@ -23,6 +23,7 @@ test('only the two latest complete exchanges and private notebook reach the resp
         { text: 'Look around.', reply: 'A bell swings overhead.' },
       ],
       text: 'Ring the bell.',
+      scene: null,
     });
     input.recent[0].reply = 'Surreptitious edit';
     input.recent.length = 0;
@@ -120,7 +121,7 @@ test('invalid commands never call the responder', async () => {
   }
 });
 
-test('an invalid response commits neither field and never consumes its ID or adds an undo point', async () => {
+test('an invalid response preserves the snapshot and leaves its request retryable', async () => {
   const session = await write(fresh(), '1', 'Go to the tower.', 'You reach the tower.', 'In the tower.');
   const original = reload(session);
   for (const response of [
@@ -146,4 +147,104 @@ test('the session bounds retained turns while keeping committed retries availabl
   assert.equal(session.history.length, 100);
   assert.equal(await submit(session, { id: '0', text: 'Look.' }, () => assert.fail('Unexpected responder')), session);
   await assert.rejects(submit(session, { id: '100', text: 'Look.' }, () => assert.fail('Unexpected responder')), /turn limit/);
+});
+
+const pier = {
+  location: 'Pier',
+  description: 'A boat tugs at its mooring.',
+  exits: ['Up to the tower', 'East to the inn'],
+  inventory: [],
+  objective: 'Ring the bell.',
+  optionalObjectives: ['Find the silver key.'],
+};
+
+test('the public scene is a complete plain record of bounded Unicode strings', () => {
+  assert.equal(validScene(pier), true);
+  assert.equal(validScene({
+    ...pier,
+    location: 'x'.repeat(100),
+    description: '🌊'.repeat(210),
+    objective: 'x'.repeat(180),
+    exits: Array(16).fill('x'.repeat(160)),
+  }), true);
+  const sparse = Array(1);
+  const inherited = Object.assign(Object.create({ extra: 'private' }), pier);
+  const getter = { ...pier };
+  Object.defineProperty(getter, 'objective', { get() { assert.fail('No getter invocation'); } });
+  const partial = { ...pier };
+  delete partial.optionalObjectives;
+  for (const invalid of [
+    null, [], partial, inherited, getter, { ...pier, secret: 'private' },
+    { ...pier, location: 'x'.repeat(101) }, { ...pier, description: '🌊'.repeat(211) }, { ...pier, objective: 'x'.repeat(181) },
+    { ...pier, inventory: ['x'.repeat(161)] }, { ...pier, optionalObjectives: Array(17).fill('Find it.') },
+    { ...pier, exits: sparse }, { ...pier, exits: 'Go east' }, { ...pier, inventory: [{ item: 'Coil' }] },
+    { ...pier, location: '' }, { ...pier, description: '  ' }, { ...pier, exits: [''] },
+    { ...pier, description: 'A boat.\nA sail.' }, { ...pier, exits: ['East\u0000'] },
+    { ...pier, location: 'Pier\u0085' }, { ...pier, objective: 'Bell\u2028ring' },
+    { ...pier, objective: 'Bell\u202ering' }, { ...pier, inventory: ['\ud800'] },
+  ]) assert.equal(validScene(invalid), false);
+  assert.throws(() => fresh(partial), /Invalid Thinking scene/);
+});
+
+test('the memory and edits envelopes both require a full scene or explicit null', () => {
+  for (const [field, value] of [['memory', null], ['edits', []]]) {
+    const envelope = { reply: 'The bell rings.', outcome: 'playing', [field]: value };
+    assert.equal(validEnvelope(envelope, field), false);
+    assert.equal(validEnvelope({ ...envelope, scene: null }, field), true);
+    assert.equal(validEnvelope({ ...envelope, scene: pier }, field), true);
+    assert.equal(validEnvelope({ ...envelope, scene: { location: 'Pier' } }, field), false);
+    assert.equal(validEnvelope({ ...envelope, scene: pier, private: 'private' }, field), false);
+  }
+});
+
+test('opening, responder and resulting scene arrays belong to separate snapshots', async () => {
+  const opening = structuredClone(pier);
+  const original = fresh(opening);
+  opening.exits.push('Imaginary route');
+  const proposed = { ...structuredClone(pier), location: 'Tower', inventory: ['Rope'] };
+  const arrived = await submit(original, { id: '1', text: 'Go to the tower.' }, input => {
+    assert.deepEqual(input.scene, pier);
+    input.scene.exits.length = 0;
+    return answer('You step inside.', null, 'playing', proposed);
+  });
+  proposed.inventory.push('False possession');
+  assert.deepEqual(original.scene, pier);
+  assert.deepEqual(arrived.scene.inventory, ['Rope']);
+  const unchanged = await write(arrived, '2', 'Where am I?');
+  assert.deepEqual(unchanged.scene, arrived.scene);
+  assert.notEqual(unchanged.scene, arrived.scene);
+  const restored = undo(reload(unchanged));
+  assert.deepEqual(restored, original);
+  restored.scene.exits.push('Only on restored branch');
+  assert.deepEqual(arrived.scene.exits, pier.exits);
+  assert.deepEqual(original.scene, pier);
+});
+
+test('key order leaves undo intact while a change to scene values can be undone on its own', async () => {
+  const original = fresh(pier);
+  const reordered = Object.fromEntries(Object.entries(pier).reverse());
+  const observed = await write(original, '1', 'Look around.', 'The boat tugs at its mooring.', null, 'playing', reordered);
+  assert.equal(undo(observed), observed);
+  const nextScene = { ...pier, exits: ['East to the inn', 'Up to the tower'] };
+  const changed = await write(observed, '2', 'Check the paths.', 'The east road comes into view.', null, 'playing', nextScene);
+  const afterward = await write(changed, '3', 'What do I have?', 'Your hands are empty.');
+  assert.deepEqual(undo(afterward), observed);
+  const noOpening = fresh();
+  const firstScene = await write(noOpening, '1', 'Look.', 'You see a pier.', null, 'playing', pier);
+  assert.deepEqual(undo(firstScene), noOpening);
+});
+
+test('invalid scenes leave the reply, notebook, outcome and request uncommitted', async () => {
+  const original = fresh(pier);
+  const command = { id: '1', text: 'Ring the bell.' };
+  const invalid = { ...pier, inventory: [23] };
+  await assert.rejects(submit(original, command, () => answer('Victory.', 'Completed.', 'won', invalid)),
+    /Invalid Thinking reply/);
+  assert.deepEqual(original, fresh(pier));
+  const accepted = await submit(original, command,
+    () => answer('The bell rings.', 'Bell rung.', 'won', { ...pier, objective: 'Bell rung.' }));
+  const resumed = reload(accepted);
+  assert.equal(await submit(resumed, command, () => assert.fail('No duplicate response')), resumed);
+  assert.deepEqual(resumed.scene, { ...pier, objective: 'Bell rung.' });
+  assert.deepEqual(undo(resumed), original);
 });
