@@ -4,6 +4,8 @@
 
 The [plan](PLAN.md) used the original request at `8c4fc6a` and the [new adapter](../../../backend/thinking/game-master.mjs) at `e5d4566`. The Game Master instructions, notebook example, adventure texts, service tier, low reasoning effort and output limit stayed the same. The new layout moves the instructions into a developer message, separates the module from player data, explicitly caches through the module and drops the extra “Respond in JSON.” line. The [architecture guide](../../architecture/thinking.md#what-the-model-receives) shows each message.
 
+For a direct comparison of the Game Masters, see [Terra Low, Terra High and Astra Low](QUALITY.md). The blind readings below compare request layouts within each model.
+
 ## Live results
 
 Each row covers 72 moves in nine fresh games, including the first request for each story. Every move completed in one request. No corrections, retries or failed requests occurred.
