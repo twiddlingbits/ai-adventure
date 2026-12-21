@@ -34,6 +34,15 @@ Record moves, replies, proposed edits, accepted state and usage privately for di
 
 Every request must still work with an empty cache. Make the Game Master instructions and the complete private module eligible for reuse. Keep all playthrough data beyond the cache boundary, including rejected edits. Measure actual reads, writes, cost, latency and play quality on both models with the [same commands](../build-plans/04d-thinking-cache/PLAN.md).
 
+## Step 04E · Check the scene without spending an action
+
+Show the current place, a short description, known exits, inventory and active objectives during browser play. Start with public information the author provides. Change the display only with an accepted move. Keep it consistent through retries, undo, reload, restart and switching Game Masters. Keep unseen clues, solutions and private notes off the panel. The same Game Master request supplies the narrative and scene.
+
+## Step 04F · Let the author direct the Game Master
+
+Authors can preserve the language of a classic adventure or ask for a human referee's improvisation. Make exact wording deliberate, keep puzzle boundaries clear, and let the way the player solved a problem shape the ending. A personal detail established early can matter after it leaves the recent conversation. Test both styles for fairness, discretion and continuity. See the [working guide](../../authoring/thinking/README.md).
+
+
 ## Longer stories and harder tests
 
 The following are tests for later steps, not features of the rehearsal. Treat implementation examples as options. Test whether a notebook and judgment suffice before prescribing a tool. For a constraint a product must guarantee, enforce it outside the model.

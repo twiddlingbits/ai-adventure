@@ -44,6 +44,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 04B | One-response notebook edits | Complete locally | [Plan](04b-incremental-notebook/PLAN.md) · [Results](04b-incremental-notebook/RESULTS.md) · `95db9ce` |
 | 04C | Thinking web comparison | Complete locally | [Plan](04c-thinking-web/PLAN.md) · [Results](04c-thinking-web/RESULTS.md) · `4b40d35` |
 | 04D | Thinking prompt cache | Complete locally | [Plan](04d-thinking-cache/PLAN.md) · [Results](04d-thinking-cache/RESULTS.md) · [Classic follow-up](04d-thinking-cache/CLASSIC.md) · `e5d4566` |
+| 04E–F | Thinking scene and voice | In progress | [Plan](04ef-thinking-scene-and-voice/PLAN.md) |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |

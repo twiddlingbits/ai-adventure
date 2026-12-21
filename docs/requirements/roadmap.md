@@ -9,6 +9,7 @@
 - **04B · Thinking.** [Incremental notebook edits](../build-plans/04b-incremental-notebook/RESULTS.md) worked across a second, longer story. Both local Thinking clients use them. Human Classic acceptance remains separate.
 - **04C · Thinking.** [The two-game comparison](../build-plans/04c-thinking-web/RESULTS.md) matched nine scripted outcomes. Both modes now have local browser play.
 - **04D · Thinking.** [Reusing the fixed story](../build-plans/04d-thinking-cache/RESULTS.md) reduced estimated cost by about 70% on both models in short, repeated play.
+- **04E and 04F · Thinking.** [Player-visible state and Game Master personality](../build-plans/04ef-thinking-scene-and-voice/PLAN.md). Show what the player knows and give authors control over how freely the narrator improvises.
 
 ## Later milestones
 
