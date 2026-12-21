@@ -522,7 +522,7 @@ test("full reply stands alone and an invalid narrative cannot repeat a transfer"
 });
 
 test("a request for help cannot put later tiers in Gemini's prompt or authorize a solution", async () => {
-  const offered = story.hints.find((h) => h.id === "read");
+  const offered = { nudge: "Study the box.", clue: "Read the lettering.", solution: story.objectives[0].gmSolution[3] };
   const ready = await setup(paid);
   const quoted = await play(story, ready, "Tell me “give me a hint”", recordCalls({ text: "The wind answers." }).gm);
   assert.deepEqual(quoted.state.advice, []);
@@ -531,6 +531,7 @@ test("a request for help cannot put later tiers in Gemini's prompt or authorize 
 
   const hint = toolControl({ kind: "hint" });
   const { gm, requests } = recordCalls(hint, hint, hint, toolControl({ kind: "hint", confirm: true }));
+  gm.writeHint = async ({ level }) => ({ kind: level, text: offered[level] });
   let state = ready;
   for (const expected of [offered.nudge, offered.clue, undefined]) {
     const result = await play(story, state, "Tell me how to solve this puzzle", gm);

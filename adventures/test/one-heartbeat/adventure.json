@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "contentVersion": 1,
   "id": "one-heartbeat",
   "title": "The Dragon's Small Lair",
@@ -8,7 +8,19 @@
   "premise": "You wake up naked on a dragon’s hoard. One of you has armor. The other had better think fast.",
   "gmVoice": "Dry, vivid, terse. Count the danger in breaths. Never supply the player’s aim.",
   "startingLocation": "lair",
-  "objectives": [{"id":"survive","text":"Slay the armored dragon","won":"The last heartbeat"}],
+  "objectives": [
+    {
+      "id": "survive",
+      "text": "Slay the armored dragon",
+      "gmSolution": [
+        "Take the sword from the coins before climbing. Its point can pierce an open eye. A strike against armor is fatal.",
+        "Climb the rocky path, then go up to the ledge. If the sword is still below, descend from the path to fetch it.",
+        "Jump toward the dragon within two actions on the ledge. After the warning there is just one action left to jump.",
+        "The leap interrupts the order. In midair, use the single action to stab the dragon explicitly in the eye with the sword. Even a look spends that chance."
+      ],
+      "won": "The last heartbeat"
+    }
+  ],
   "player": {
     "properties": {"caught":false,"exposed":false,"struck":false}
   },

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -12,6 +12,11 @@
     {
       "id": "main",
       "text": "Print a blue whale",
+      "gmSolution": [
+        "Go west from the shop to the inking bench, take the inked roller and return east.",
+        "Roll blue ink onto the carved whale and align the paper guide with the stack, in either order.",
+        "Pull the press lever. A blank sheet means the block still needs ink. A blue tail alone means the paper guide still needs straightening."
+      ],
       "won": "Whale printed"
     }
   ],

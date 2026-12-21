@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -12,6 +12,11 @@
     {
       "id": "main",
       "text": "Start the film in the projection booth",
+      "gmSolution": [
+        "Examine the silver poster in the stalls for the screening time. Go upstairs to the projection booth.",
+        "Examine the keypad for the HHMM format. Enter 0015 exactly, keeping both leading zeros and omitting the colon from 00:15.",
+        "When the padlock goes dark, press the projector's green start button."
+      ],
       "when": [
         {
           "if": {"keypad.unlocked": true},

@@ -25,7 +25,7 @@ import {
   type Warning,
   type Route,
 } from '../format/adventure.ts';
-import { objectArguments, validateProposal } from '../gm/contract.ts';
+import { type Advice, objectArguments, validateProposal } from '../gm/contract.ts';
 import type { Action, Briefing, Discovery, NarrationInput, Proposal, Scene } from '../gm/contract.ts';
 import { returnRoute } from './shortcuts.ts';
 import { isParameterTest, parametersFor } from '../format/parameters.ts';
@@ -51,7 +51,7 @@ export interface GameState {
   cues: string[];
   focus: string | null;
   pending: Action[];
-  advice: { id: string; level: 'nudge' | 'clue' | 'solution' }[];
+  advice: Advice[];
   hintOffer?: string;
   attempts?: { id: string; count: number };
 }
@@ -60,7 +60,7 @@ export interface Resolution {
   state: GameState;
   request: Proposal;
   interaction?: string;
-  parameterRefusal?: true;
+  blocker?: 'input' | 'state';
   outcome: NarrationInput['outcome'];
   reason?: string;
   event?: { count: number; description?: string };
@@ -354,13 +354,18 @@ function rememberObjectives(a: Adventure, s: GameState) {
   }
 }
 
+export function visibleGoals(a: Adventure, s: GameState) {
+  return a.objectives.filter(goal => !goal.optional ||
+    ((!goal.revealIf || s.revealedObjectives?.includes(goal.id)) &&
+      (!goal.visibleIf || holds(a, s, goal.visibleIf))));
+}
+
 function objectives(a: Adventure, s: GameState) {
   const main = a.objectives.find(goal => goal.optional === undefined)!;
   const objective = s.won ? main.won ?? 'Adventure complete'
     : main.when?.find(entry => holds(a, s, entry.if))?.text ?? main.text;
-  const optionalObjectives = a.objectives.flatMap(goal => {
-    if (!goal.optional || (goal.revealIf && !s.revealedObjectives?.includes(goal.id)) ||
-        (goal.visibleIf && !holds(a, s, goal.visibleIf))) return [];
+  const optionalObjectives = visibleGoals(a, s).flatMap(goal => {
+    if (!goal.optional) return [];
     return [{ text: goal.text, completed: holds(a, s, goal.completedIf) }];
   });
   return { objective, ...(optionalObjectives.length && { optionalObjectives }) };
@@ -644,7 +649,7 @@ type Refusal = { clarification: string; consequence?: never } | {
   reason: string;
   event?: string;
   consequence?: RuleEffect;
-  parameterRefusal?: boolean;
+  blocker?: 'input' | 'state';
   overflow?: boolean;
 };
 
@@ -657,7 +662,7 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, inputs?: A
     const match = matches(a, s, rule.if, undefined, typeof inputs === 'object' ? inputs : undefined);
     if (match) {
       if ((rule.effect || rule.failureEvent) && typeof inputs === 'string') return { clarification: inputs };
-      return { reason: rule.text, event: rule.failureEvent, parameterRefusal: match === 'input', consequence: rule.effect };
+      return { reason: rule.text, event: rule.failureEvent, blocker: match === 'input' ? 'input' : 'state', consequence: rule.effect };
     }
     if (typeof inputs === 'string' && conditionList(rule.if).some(c => alternatives(c).some(isParameterTest)))
       return { clarification: inputs };
@@ -841,7 +846,6 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         !s.attempts &&
         !s.hintOffer &&
         !s.pending.length &&
-        !a.hints?.some((h) => h.attempt === verb) &&
         !s.won &&
         !s.lost
       )
@@ -1384,7 +1388,7 @@ export function resolve(
       consequence: failed.consequence,
       event: failed.event ? { count: 0, description: failed.event } : undefined,
     });
-    if (failed.parameterRefusal) refusal.parameterRefusal = true;
+    if (failed.blocker) refusal.blocker = failed.blocker;
     return refusal;
   }
   function applyGroup(group: NonNullable<Interaction['effects']>) {

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -13,6 +13,15 @@
     {
       "id": "main",
       "text": "Find Tam's bees and bring them home",
+      "gmSolution": [
+        "Read Tam's almanac in the kitchen for the ritual. Take the door key. For smoke, light the smoker at the stove and take it.",
+        "Go south to the yard for the catching basket. Take lemon balm if skipping smoke.",
+        "Examine the straw hive to spot the gap under the east hedge. Crawl through to the orchard.",
+        "Calm the swarm with smoke from the lit smoker or rub crushed lemon balm into the basket and offer it to the bees.",
+        "Take the calm swarm with the basket. Unbolt the gate from the orchard side and go west through it. The gap is too narrow.",
+        "Put the swarm in the straw hive. If in the painted hive, shake it back into the basket first.",
+        "With the door key, knock three times in total on the occupied straw hive. When it falls silent, tell the bees Tam has died."
+      ],
       "when": [
         {
           "if": [
@@ -660,59 +669,6 @@
           "text": "You begin, and the hive hums straight over you, busy with itself. Nobody has asked for their attention."
         }
       ]
-    }
-  ],
-  "hints": [
-    {
-      "id": "settle",
-      "topic": "the swarm",
-      "location": "orchard",
-      "if": {"swarm.calm": false},
-      "nudge": "Bees in a temper will not be handled. What does a beekeeper reach for first?",
-      "clue": "Smoke quiets them. So does a scent they love. Tam's kitchen has one and Tam's yard has the other.",
-      "solution": "Light the smoker at the kitchen stove and smoke the swarm. Or bring the lemon balm and the catching basket and lure them."
-    },
-    {
-      "id": "news",
-      "topic": "telling",
-      "location": "yard",
-      "if": [
-        {
-          "item": "swarm", "inside": "straw-hive"
-        },
-        {
-          "straw-hive.knockCount": {">=": "threshold"}
-        }
-      ],
-      "nudge": "They’re listening now. What happened to Tam last night?",
-      "clue": "It’s the news of their keeper’s death the bees have been waiting for.",
-      "solution": "Tell the bees that Tam has died."
-    },
-    {
-      "id": "telling",
-      "topic": "telling",
-      "location": "yard",
-      "if": {"item": "swarm", "inside": "straw-hive"},
-      "attempt": "tell",
-      "nudge": "Tam wrote down how he wanted it done.",
-      "clue": "Tam’s almanac says to knock before you speak, and what to knock with.",
-      "solution": "Holding the door key, knock on the straw hive three times. Then tell the bees Tam has died."
-    },
-    {
-      "id": "orchard-road",
-      "topic": "reaching the orchard",
-      "location": "yard",
-      "if": [
-        {
-          "notKnown": "straw-hive"
-        },
-        {
-          "gate.open": false
-        }
-      ],
-      "nudge": "Watch the stragglers. They are getting through somehow.",
-      "clue": "Follow their flight from the doorway of the old straw hive.",
-      "solution": "Examine the straw hive, then crawl through the gap in the hedge."
     }
   ]
 }

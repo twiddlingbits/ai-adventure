@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -13,6 +13,19 @@
     {
       "id": "main",
       "text": "Bring the sunstone back to the survey hut",
+      "gmSolution": [
+        "Take and light the hut's brass lamp. Each action while lit burns one unit, even ignition, looking and blocked attempts.",
+        "Backlight the notebook page with the lamp to read the pinpricks. Go east to Drip ledge. Calling across the water here echoes the same pattern but dies at the bend.",
+        "Optional supplies on the ledge include pebbles and a single-use oil flask. Go east to the roost.",
+        "With the flock present, wait quietly for a booming drip and move east to the vault immediately. Any intervening action spends the cover.",
+        "Alternatively, whistle or shout south from the roost or toss a carried pebble down the south tunnel. The louder echo draws the flock to the pool.",
+        "An exposed crossing alerts the flock. Another while alert is fatal. Quiet retreat by the arrival route needs no wait.",
+        "In darkness, retrace traveled paths. Refill at the hut drum or pour the carried flask into the lamp for up to six units. Relight to explore.",
+        "In the vault, tap, sing or shout short, short, long at the humming slab in one performance. Neither clue is required.",
+        "The claws open and the flock returns to the roost. Take the sunstone for light.",
+        "Pull the release lever and climb the shaft to the hut. Or go west to the roost, wait for the drip, head west immediately to the ledge, then west to the hut.",
+        "Explore until ready. Sign the hut register with the sunstone in hand to finish."
+      ],
       "when": [
         {
           "if": [
@@ -36,176 +49,14 @@
       "id": "cricket",
       "optional": true,
       "text": "Bring the silver cricket back to the survey hut.",
+      "gmSolution": [
+        "Take the silver cricket at the fossil pool south of the roost. Wrap it in the hut notebook's loose cloth cover before or after pickup, even after moving north.",
+        "Where the flock is present, rattling prevents even a timed crossing or retreat. Drop the cricket to fetch the notebook if needed.",
+        "Go north from the pool. In the roost, wait quietly and immediately go west to the ledge or east to the vault. Alternatively, divert the flock south to clear the roost even for a rattling load.",
+        "Return to the hut and sign with both treasures for the bonus."
+      ],
       "revealIf": {"at": "pool"},
       "completedIf": [{"at": "hut"}, {"carrying": "cricket"}]
-    }
-  ],
-  "hints": [
-    {
-      "id": "lamp",
-      "topic": "explore",
-      "location": "hut",
-      "if": [
-        {
-          "reachable": "lamp"
-        },
-        {
-          "lamp.on": false
-        },
-        {
-          "slab.open": false
-        }
-      ],
-      "nudge": "What could bring a little of the hut’s daylight underground?",
-      "clue": "Check the oil gauge and the fitting on the side of the lamp.",
-      "solution": "Take the brass lamp, refill it here if empty, light it with its built-in striker and head east."
-    },
-    {
-      "id": "page",
-      "topic": "explore",
-      "location": "hut",
-      "if": [
-        {
-          "reachable": "lamp"
-        },
-        {
-          "reachable": "notebook"
-        },
-        {
-          "notKnown": "action:backlight"
-        },
-        {
-          "notKnown": "action:call"
-        },
-        {
-          "slab.open": false
-        }
-      ],
-      "nudge": "Some of the surveyor’s marks are easier to see from the other side.",
-      "clue": "Try looking at the holes in the page with a light behind them.",
-      "solution": "Hold the notebook up to the lit lamp to see the pattern."
-    },
-    {
-      "id": "sound",
-      "topic": "explore",
-      "location": "ledge",
-      "if": [
-        {
-          "notKnown": "action:call"
-        },
-        {
-          "notKnown": "action:backlight"
-        },
-        {
-          "slab.open": false
-        }
-      ],
-      "nudge": "Listen to what happens to the drip after it lands.",
-      "clue": "The water is making a sound. What would the hollow do with a sound of yours?",
-      "solution": "Shout across the water and listen to the reply."
-    },
-    {
-      "id": "onward",
-      "topic": "explore",
-      "location": "ledge",
-      "if": {"slab.open": false},
-      "nudge": "You can carry a pattern without putting it in your bag.",
-      "clue": "Keep the pattern in mind until you reach the vault.",
-      "solution": "Take the lit lamp east. Listen before you cross the next room."
-    },
-    {
-      "id": "find-pattern",
-      "topic": "rhythm",
-      "attempt": "perform",
-      "if": [
-        {
-          "slab.open": false
-        },
-        {
-          "reachable": "slab"
-        },
-        {
-          "notKnown": "action:backlight"
-        },
-        {
-          "notKnown": "action:call"
-        }
-      ],
-      "nudge": "Before you can answer the hollow, you might need to hear it speak.",
-      "clue": "Try making a sound of your own back at the ledge.",
-      "solution": "In the vault, sound two short beats followed by one long beat. You can tap, sing or shout them."
-    },
-    {
-      "id": "apply-pattern",
-      "topic": "rhythm",
-      "attempt": "perform",
-      "if": [
-        {
-          "slab.open": false
-        },
-        {
-          "reachable": "slab"
-        }
-      ],
-      "nudge": "You already found a pattern. What could the humming slab hear?",
-      "clue": "Answer with that pattern in sound. Give the duration of each beat, in order.",
-      "solution": "Tap twice quickly and once slowly to free the sunstone."
-    },
-    {
-      "id": "return",
-      "topic": "return",
-      "location": "vault",
-      "if": [
-        {
-          "carrying": "stone"
-        },
-        {
-          "lever.pulled": false
-        }
-      ],
-      "nudge": "Look for a quicker way home than the route you took in.",
-      "clue": "Follow the chain from the bars to the wall.",
-      "solution": "Pull the lever, then climb up the shaft."
-    },
-    {
-      "id": "cross",
-      "topic": "crossing",
-      "location": "roost",
-      "nudge": "Listen to the wings as a drop falls.",
-      "clue": "One sound here is louder than your footsteps. Another could draw attention elsewhere.",
-      "solution": "With no rattling load, WAIT for the drip and then move. Or direct a sound down the south tunnel. The louder echo at the pool draws the flock away."
-    },
-    {
-      "id": "quiet-pool",
-      "topic": "cricket",
-      "location": "pool",
-      "if": [
-        {
-          "reachable": "cricket"
-        },
-        {
-          "cricket.wrapped": false
-        }
-      ],
-      "nudge": "Think about what the cricket sounds like on the move.",
-      "clue": "Did you see anything soft at the hut?",
-      "solution": "With the field notebook in hand, wrap the cricket in its cover. Without it, drop the cricket to retreat."
-    },
-    {
-      "id": "quiet-roost",
-      "topic": "cricket",
-      "location": "roost",
-      "if": [
-        {
-          "reachable": "cricket"
-        },
-        {
-          "cricket.wrapped": false
-        }
-      ],
-      "nudge": "Think about what the cricket sounds like on the move.",
-      "clue": "Did you see anything soft at the hut?",
-      "solution": "With the field notebook in hand, wrap the cricket in its cover. Without it, drop the cricket to retreat."
     }
   ],
   "endings": [

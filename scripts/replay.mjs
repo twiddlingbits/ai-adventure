@@ -89,7 +89,10 @@ export function recordedMaster(replies, {
   });
   const named = input => playerName ? { ...input, briefing: { ...input.briefing, playerName } } : input;
   return {
-    ...gm,
+    // Only replay public exchanges. A writeHint request would put private
+    // solution outlines in the trace and in the next unanswered request.
+    presentation: gm.presentation,
+    onFallback: gm.onFallback,
     narrate: input => gm.narrate(named(input)),
     converse: (input, perform) => gm.converse(named(input), operation => {
       const evidence = perform(operation);

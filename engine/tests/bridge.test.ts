@@ -53,7 +53,7 @@ test('both bridge routes charge one toll, spend one dose, clear the bridge and r
   const fed = await run(a, arrive.slice(0, 2));
   assert.deepEqual((await play(a, fed, 'feed the dog', operations(op("feed", "dog")))).state, fed);
   const strong = await run(a, ready);
-  assert.deepEqual((await play(a, strong, 'drink potion', operations(op("drink", "potion")))).state, strong);
+  assert.deepEqual((await play(a, strong, 'drink potion', operations(op("drink", "potion")))).state, { ...strong, attempts: { id: "drink", count: 1 } });
 });
 
 test('strength belongs to the player and the bottle only tracks its dose', async () => {
@@ -101,7 +101,7 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
     { description: 'river' },
   ]) {
     const result = resolveProposal(a, strong, { ...toss, ...change });
-    assert.deepEqual(result.state, strong);
+    assert.deepEqual(result.state, "parameters" in change && change.parameters ? { ...strong, attempts: { id: "throw", count: 1 } } : strong, JSON.stringify(change));
   }
   assert.throws(() => resolveProposal(a, strong, { ...toss, destination: 'unknown' }));
   const far = {
@@ -163,7 +163,7 @@ test('two possible tolls need a choice, never a substitution', async () => {
   const meat = await run(a, [fixtureTurn('take meat', op("take", "meat"))]);
   const wrong = resolveProposal(a, meat, { kind: 'action', verb: 'feed', target: 'dog', parameters: { item: 'ration' } });
   assert.equal(wrong.outcome, 'blocked');
-  assert.deepEqual(wrong.state, meat);
+  assert.deepEqual(wrong.state, { ...meat, attempts: { id: "feed", count: 1 } });
   const both = (await play(a, meat, 'take ration', operations(op("take", "ration")))).state;
   const choice = await play(a, both, 'feed the dog', operations(op("feed", "dog")));
   assert.deepEqual(choice.state.positions, both.positions);

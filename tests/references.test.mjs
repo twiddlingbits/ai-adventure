@@ -39,7 +39,7 @@ test("an exact property report separates the lid from a second property and link
   assert.deepEqual(JSON.parse(run(file, "gate.open").stdout).matches[0].references, links.references);
 });
 
-test("the published local command separates exact counter links from clues and hints to reread", () => {
+test("the local command separates exact counter links from clues and solution steps to reread", () => {
   const result = run(tramFile, "bell.ringCount");
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, run(tramFile, "bell.ringCount").stdout);
@@ -52,17 +52,15 @@ test("the published local command separates exact counter links from clues and h
     'objects[5].status[0].if["bell.ringCount"]',
     'interactions[1].onSuccess[0].if["bell.ringCount"]', 'interactions[1].onSuccess[1].if["bell.ringCount"]',
     'interactions[1].effect.property', 'interactions[2].blockers[1].if["bell.ringCount"]',
-    'hints[0].if["bell.ringCount"]', 'hints[1].if[0]["bell.ringCount"]', 'hints[1].if[1]["bell.ringCount"]',
     'locations[0].details[0].if["bell.ringCount"]', 'locations[0].details[1].if["bell.ringCount"]',
     'locations[1].details[0].if["bell.ringCount"]', 'locations[1].details[1].if["bell.ringCount"]',
     'locations[1].details[2].if[1]["bell.ringCount"]', 'objectives[0].when[0].if["bell.ringCount"]',
   ]);
   assert.ok(counter.review.includes("objects[3].discovery"));
   assert.equal(counter.excerpts["objects[3].discovery"][1].text, "One fare. Two rings.");
-  for (const i of [1, 2, 3]) {
-    assert.ok(counter.review.includes("hints[" + i + "]"));
-    assert.equal(counter.excerpts["hints[" + i + "]"].solution, read(tramFile).hints[i].solution);
-  }
+  const path = "objectives[0].gmSolution";
+  assert.ok(counter.review.includes(path));
+  assert.deepEqual(counter.excerpts[path], read(tramFile).objectives[0].gmSolution);
   assert.match(note, /unlinked prose.*test inputs.*assertions/);
 });
 
@@ -84,12 +82,11 @@ test("the same swarm leads to both hive transfers, distinct conditions and the r
   const swarm = lookup(bees, "swarm");
   assert.deepEqual(swarm.references.filter(path => /container\.accepts|effect\.objectId/.test(path)),
     ["objects[4].container.accepts[0]", "objects[5].container.accepts[0]", "interactions[4].effect.objectId"]);
-  for (const path of ["objects[4]", "objects[5]", "interactions[5]", "interactions[6]", "hints[2]"])
+  for (const path of ["objects[4]", "objects[5]", "interactions[5]", "interactions[6]", "objectives[0].gmSolution"])
     assert.ok(swarm.review.includes(path), path);
   assert.deepEqual(lookup(bees, "straw-hive").references.filter(path => /\.(inside|notInside)$/.test(path)), [
     "objects[4].status[0].if.inside",
     "interactions[5].blockers[0].if.notInside", "interactions[6].blockers[1].if.notInside",
-    "hints[1].if[0].inside", "hints[2].if.inside",
     "locations[1].details[0].if.inside", "locations[1].details[2].if[0].notInside",
     "objectives[0].when[0].if[0].inside", "objectives[0].when[1].if.anyOf[0].inside",
   ]);
@@ -100,13 +97,15 @@ test("the same swarm leads to both hive transfers, distinct conditions and the r
   ]);
 });
 
-test("repeated route IDs stay local and a hint ID cannot absorb an object's references", () => {
+test("repeated route IDs stay local and an objective ID cannot absorb an object's references", () => {
   const [out, back] = references(bees, "gap").matches;
   assert.deepEqual([out.kind, out.scope, out.definition], ["route", "yard", "locations[1].routes[2]"]);
   assert.deepEqual([back.kind, back.scope, back.definition], ["route", "orchard", "locations[2].routes[1]"]);
   assert.ok(out.review.includes("objects[4].discovery"));
   assert.ok(!back.review.includes("objects[4].discovery"));
-  const [lamp, hint] = references(cave, "lamp").matches;
+  const draft = structuredClone(cave);
+  draft.objectives[0].id = "lamp";
+  const [lamp, goal] = references(draft, "lamp").matches;
   assert.equal(lamp.kind, "object");
   assert.ok(lamp.references.includes("interactions[6].effect.property"));
   const fuel = lookup(cave, "lamp.fuel").references;
@@ -114,14 +113,29 @@ test("repeated route IDs stay local and a hint ID cannot absorb an object's refe
     "interactions[6].effect.property", "interactions[7].effects[0].property"]) assert.ok(fuel.includes(path), path);
   assert.ok(lookup(cave, "lamp.on").references.includes("objects[0].onPropertyChange[2].effect.property"));
   assert.ok(lamp.references.includes("objects[0].inventoryDescription[0].if[\"lamp.on\"]"));
-  assert.equal(hint.kind, "hint");
-  assert.deepEqual(hint.references, []);
+  assert.equal(goal.kind, "objective");
+  assert.deepEqual(goal.references, []);
+  assert.deepEqual(goal.excerpts["objectives[0].gmSolution"], draft.objectives[0].gmSolution);
 });
 
-test("distinguish action discoveries, hint attempts, list items and specific placements", () => {
-  assert.deepEqual(lookup(cave, "call").references,
-    ["hints[1].if[3].notKnown", "hints[2].if[0].notKnown", "hints[4].if[3].notKnown"]);
-  assert.deepEqual(lookup(cave, "perform").references, ["hints[4].attempt", "hints[5].attempt"]);
+test("link an outline by its objective conditions only, even when its prose matches an ID", () => {
+  const draft = structuredClone(cave);
+  const [main, bonus] = draft.objectives;
+  delete main.gmSolution;
+  bonus.revealIf = { notKnown: "action:call" };
+  bonus.gmSolution = ["perform", "Check the pool."];
+  const call = lookup(draft, "call");
+  assert.deepEqual(call.references, ["objectives[1].revealIf.notKnown"]);
+  const path = "objectives[1].gmSolution";
+  assert.ok(call.review.includes(path));
+  assert.deepEqual(call.excerpts[path], bonus.gmSolution);
+  assert.ok(!lookup(draft, main.id).review.includes("objectives[0].gmSolution"));
+  const perform = lookup(draft, "perform");
+  assert.deepEqual(perform.references, []);
+  assert.ok(!perform.review.includes(path));
+});
+
+test("distinguish list items and specific placements", () => {
   assert.ok(lookup(cave, "stonewings").references.includes("encounter.objectId"));
   const press = read("adventures/test/last-proof/adventure.json");
   assert.ok(lookup(press, "press.spoiled").references.includes("interactions[2].blockers[1].effect.property"));

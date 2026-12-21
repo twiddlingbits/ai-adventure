@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
@@ -12,6 +12,10 @@
     {
       "id": "main",
       "text": "Bring the missing jewel to the quay",
+      "gmSolution": [
+        "Open the hinged lid of the chest in the customs shed.",
+        "Take the ruby from the chest and carry it west to the quay."
+      ],
       "won": "Jewel recovered"
     }
   ],

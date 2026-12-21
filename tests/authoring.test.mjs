@@ -36,7 +36,7 @@ test("the published reference command separates tram rules from nearby clues", (
   assert.ok(counter.references.includes("interactions[1].effect.property"));
   assert.ok(counter.references.includes("interactions[2].blockers[1].if[\"bell.ringCount\"]"));
   assert.ok(counter.review.some(path => path.startsWith("objects[3].discovery")));
-  assert.ok(counter.review.some(path => path.startsWith("hints[")));
+  assert.ok(counter.review.includes("objectives[0].gmSolution"));
 });
 
 test("the reference compound case and both visits check arrival without the kite", async () => {
@@ -121,7 +121,10 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   assert.equal(before.briefing.storyActions[0].meaning, open.gmActionMeaning);
   assert.deepEqual(after.observations, [open.onSuccess]);
   assert.deepEqual(after.briefing.exits, [south.label]);
-  for (const [key, value] of Object.entries(world)) assert.deepEqual(example[key], value);
+  // The introductory goal examples leave out the optional hint outlines.
+  const withoutOutlines = goals => goals.map(({ gmSolution, ...goal }) => goal);
+  const excerpt = { ...example, objectives: withoutOutlines(example.objectives) };
+  for (const [key, value] of Object.entries(world)) assert.deepEqual(excerpt[key], value);
   assert.deepEqual(
     example.objects.find((o) => o.id === "gate"),
     gate,
@@ -133,7 +136,7 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   const reference = snippets("authoring/FORMAT.md");
   assert.ok(reference.length >= 6);
   const cave = JSON.parse(readFileSync("adventures/catalog/the-hollow-that-answers/adventure.json", "utf8"));
-  assert.deepEqual(reference.find(entry => entry.objectives)?.objectives, cave.objectives);
+  assert.deepEqual(reference.find(entry => entry.objectives)?.objectives, withoutOutlines(cave.objectives));
   const bridge = JSON.parse(readFileSync("adventures/test/toll-bridge/adventure.json", "utf8"));
   assert.deepEqual(reference.find(entry => entry.player)?.player, bridge.player);
   const story = JSON.parse(readFileSync("adventures/test/the-last-tram/adventure.json", "utf8"));

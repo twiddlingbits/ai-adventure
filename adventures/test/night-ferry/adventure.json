@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -12,6 +12,10 @@
     {
       "id": "main",
       "text": "Board the night ferry",
+      "gmSolution": [
+        "Take the pear or the bun from the bench at the landing. Give either snack to the ferryman as payment, naming one if carrying both.",
+        "Once the chain is loose, walk east onto the deck and ring the departure bell."
+      ],
       "when": [
         {
           "if": {"ferryman.paid": true},

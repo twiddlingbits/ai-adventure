@@ -4,7 +4,7 @@ import test from 'node:test';
 import { initialState, briefing, scene, play, resolveProposal } from '../index.ts';
 import { conditionList } from '../format/adventure.ts';
 import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
-import type { Adventure, Evidence, GameState } from '../index.ts';
+import type { Adventure, Evidence, GameMaster, GameState } from '../index.ts';
 import { flashlight, chest } from './lighting.ts';
 
 function data(path: string) {
@@ -554,58 +554,55 @@ test('the louder drip is heard once on arrival and once when the light goes out'
 });
 
 test('three wrong performances offer help once, outside narration, until the next success', async () => {
-  const game: Adventure = {
-    ...cave,
-    hints: [
-      {
-        id: 'test',
-        topic: 'music',
-        location: 'vault',
-        attempt: 'perform',
-        if: [{ 'slab.open': false }],
-        nudge: 'Private nudge.',
-        clue: 'Private clue.',
-        solution: 'Private solution.',
-      },
-    ],
-  };
+  const game = structuredClone(cave);
+  game.objectives[0].gmSolution = ['Private solution: tap two short beats and one long beat.'];
   const seen: Evidence[] = [];
+  let writerCalls = 0;
   const wrong = 'tap long short';
   const incorrect = op('perform', 'slab', { parameters: { beats: ['long', 'short'] } });
   const guess = fixtureTurn(wrong, incorrect);
-  const gm = {
-    async converse(_input: unknown, perform: (operation: unknown) => Evidence) {
+  const gm: GameMaster = {
+    async converse(_input, perform) {
       seen.push(perform(incorrect));
       return 'A dull thud.';
     },
+    async writeHint({ level }) {
+      writerCalls++;
+      return { kind: level, text: 'Listen to the echo.' };
+    },
   };
   const start = await run(vault, game);
-  const before = await run([guess, fixtureTurn('tap', op("perform", "slab")), 'Could I tap long short?', guess, 'journal'], game, start);
+  const before = await run([guess, fixtureTurn('tap', op('perform', 'slab')), 'Could I tap long short?', guess, 'journal'], game, start);
   assert.deepEqual(before.attempts, { id: 'perform', count: 2 });
   const third = await play(game, Object.freeze(before), wrong, gm);
-  assert.match(third.reply, /A dull thud.*HINT music/);
-  assert.doesNotMatch(JSON.stringify(seen), /Private|music|HINT/);
+  assert.match(third.reply, /A dull thud.*Type HINT/s);
+  assert.doesNotMatch(JSON.stringify(seen), /Private solution|Type HINT/);
+  assert.equal(writerCalls, 0);
   assert.equal(before.attempts!.count, 2);
   assert.deepEqual(third.state.advice, []);
-  const declined = await run(['HINT CANCEL'], game, restore(third.state));
-  assert.doesNotMatch((await play(game, declined, wrong, gm)).reply, /HINT/);
-  for (const text of [fixtureTurn('pull lever', op('pull', 'lever')), 'west']) assert.equal((await run([text], game, declined)).attempts, undefined);
-  const helped = await run(['hint', 'hint', 'hint solution', guess, guess], game, start);
-  assert.doesNotMatch((await play(game, helped, wrong, gm)).reply, /HINT/);
-  const free = await run([fixtureTurn('tap short short long', op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } }))], game, declined);
+  const resumed = restore(third.state);
+  assert.doesNotMatch((await play(game, resumed, wrong, gm)).reply, /Type HINT/);
+  const helped = await play(game, resumed, 'HINT', gm);
+  assert.equal(writerCalls, 1);
+  assert.ok(helped.reply.includes('Listen to the echo.'));
+  assert.equal(helped.state.properties['lamp.fuel'], resumed.properties['lamp.fuel']);
+  for (const text of [fixtureTurn('pull lever', op('pull', 'lever')), 'west'])
+    assert.equal((await run([text], game, resumed)).attempts, undefined);
+  const free = await run([fixtureTurn('tap short short long', op('perform', 'slab', { parameters: { beats: ['short', 'short', 'long'] } }))], game, resumed);
   assert.equal(free.attempts, undefined);
-  assert.match((await play(game, free, 'hint', operations())).reply, /no hints/i);
+  const withoutWriter = await play(game, free, 'HINT', operations());
+  assert.deepEqual(withoutWriter.state.advice, free.advice);
+  assert.doesNotMatch(withoutWriter.reply, /Private solution|Listen to the echo/);
+
+  for (const objective of game.objectives) delete objective.gmSolution;
+  const noOutline = await run([guess, guess], game, start);
+  assert.doesNotMatch((await play(game, noOutline, wrong, gm)).reply, /Type HINT/);
+  assert.equal(writerCalls, 1);
 });
 
 test('another interaction, a new observation cue or a discovery breaks the failed attempt streak', async () => {
-  const hint = { topic: 'bell', attempt: 'ring', nudge: 'Nudge.', clue: 'Clue.', solution: 'Solution.' };
-  const game: Adventure = {
-    ...tram,
-    hints: [
-      { ...hint, id: 'first' },
-      { ...hint, id: 'second', topic: 'ride', attempt: 'board' },
-    ],
-  };
+  const game = structuredClone(tram);
+  game.objectives[0].gmSolution = ['Pay, ring the bell twice, then board the tram.'];
   const ready = await run([fixtureTurn('take token', op("take", "token")), 'east', fixtureTurn('ring', op("ring", "bell")), fixtureTurn('ring', op("ring", "bell"))], game);
   assert.equal(ready.attempts?.count, 2);
   const switched = await run([fixtureTurn('board', op("board", "tram"))], game, ready);

@@ -165,7 +165,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 23/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 24/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);
@@ -234,7 +234,7 @@ test('grouped property changes preserve authored guards and roll back at an arit
   const start = initialState(story);
   const refused = attempt(story, start, light.verb);
   assert.equal(refused.outcome, 'blocked');
-  assert.deepEqual(refused.state, start);
+  assert.deepEqual(refused.state, { ...start, attempts: { id: light.verb, count: 1 } });
   assert.doesNotMatch(refused.reply, /gleams|dim glass/);
   const full = attempt(story, start, 'refill-lamp').state;
   const lit = attempt(story, full, light.verb);

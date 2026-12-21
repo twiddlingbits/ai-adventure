@@ -338,8 +338,7 @@ test("an opaque chest cannot be probed via the schema, hints, read or guessed ac
   const observed = [];
   for (const variant of ["ruby", "empty"]) {
     const a = customs(variant);
-    if (variant === "ruby") a.hints = [{ id: "stone", topic: "ruby", if: [{ "chest.open": true }],
-      nudge: "A glint.", clue: "A jewel.", solution: "Take the ruby." }];
+    if (variant === "ruby") a.objectives[0].gmSolution = ["Take the ruby."];
     const state = initialState(a);
     const f = fixture(read("scene", "chest"), "The lid is shut.");
     const turn = await f.run(a, state, "What's inside?");
@@ -347,8 +346,8 @@ test("an opaque chest cannot be probed via the schema, hints, read or guessed ac
     assert.ok(inspect.parameters.properties.targetId.enum.includes("chest"));
     assert.equal(inspect.parameters.properties.target, undefined);
     assert.doesNotMatch(JSON.stringify(f.requests), /ruby|facets/i);
-    const h = fixture("The lid is shut.");
-    const hint = await h.run(a, state, "hint ruby");
+    const h = fixture();
+    const hint = await play(a, state, "hint", {});
     const guess = fixture(ruby);
     await assert.rejects(guess.run(a, state, "Take the ruby"), { name: "InvalidProposal" });
     observed.push([f.requests, turn.reply, h.requests, hint.reply, guess.requests]);
@@ -773,9 +772,10 @@ test("blocked attempts, darkness, loss and interrupting warnings stop writes, ad
 });
 test("hints, cancellation, repeated reads, stops and retry policy are bounded", async () => {
   const state = initialState(tram);
-  const h = fixture(control("hint"));
-  assert.deepEqual(await h.run(tram, state, "nudge"), await play(tram, state, "hint", {}));
-  assert.deepEqual(h.stats(), [1, 0]);
+  const answer = { kind: "nudge", text: "Try the bench." };
+  const h = fixture(control("hint"), JSON.stringify(answer));
+  assert.deepEqual(await h.run(tram, state, "nudge"), await play(tram, state, "hint", {writeHint: async () => answer}));
+  assert.deepEqual(h.stats(), [2, 0]);
   await assert.rejects(fixture(read(), read()).run());
   const retry = fixture(new TurnError("model_timeout"), open, "The gate opens.");
   assert.equal((await retry.run()).state.properties["gate.open"], true);

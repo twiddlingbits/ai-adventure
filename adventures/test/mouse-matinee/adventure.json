@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "id": "mouse-matinee",
   "contentVersion": 2,
   "title": "The Mouse Matinee",
@@ -8,7 +8,19 @@
   "premise": "A hundred mice have paid a crumb apiece to see you dance. Raise the curtain and take the floor.",
   "gmVoice": "Treat the tiny theatre with absolute seriousness. Keep the pace of a quickstep.",
   "startingLocation": "stage",
-  "objectives": [{"id":"main","text":"Step onto the dance floor","won":"The show begins"}],
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Step onto the dance floor",
+      "gmSolution": [
+        "Read the stitches across the curtain hem backstage. Climb up to the loft and follow the instructions on the drum rim.",
+        "Play one phrase on the drum from star to moon. The beats are long, short, short.",
+        "Once the moon glows, play short, short, long as a separate action to trace the hem back. A mistake here preserves the first phrase.",
+        "The winning phrase starts raising the curtain. Climb down to finish the lift, then go east onto the dance floor."
+      ],
+      "won": "The show begins"
+    }
+  ],
   "endings": [{
     "outcome":"win","if":{"at":"floor"},
     "text":"A hundred tails tap the boards in time with your first step."

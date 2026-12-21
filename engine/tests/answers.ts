@@ -40,16 +40,10 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
     details: [],
     routes: [{ id: 'west', to: 'dunes', aliases: ['west'], label: 'West to the dunes' }],
   });
-  a.hints = [{
-    id: 'plaque',
-    topic: 'plaque',
-    location: 'dunes',
-    attempt: 'answer',
-    if: [{ 'gate.open': false }],
-    nudge: 'Read the whole inscription.',
-    clue: mode === 'concept' ? 'Think of flowing water.' : riddle === exactRiddle
-      ? 'Listen for a word with the same sound.' : 'Keep every digit, including leading zeros.',
-    solution: 'The answer is ' + accepted[0] + '.',
-  }];
+  a.objectives[0].gmSolution = [
+    'Read the whole inscription.',
+    'The answer is ' + accepted[0] + '.',
+    'Take the kite through the gate.',
+  ];
   return a;
 }

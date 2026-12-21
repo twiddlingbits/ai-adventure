@@ -11,7 +11,7 @@ const climb = action('move', 'up');
 
 function yard(): Adventure {
   return {
-    formatVersion: 23, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
+    formatVersion: 24, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
     premise: 'Start the crane.', gmVoice: 'Brisk.', startingLocation: 'yard',
     objectives: [{ id: 'start', text: 'Start the crane.' }],
     player: {
@@ -177,7 +177,7 @@ test('a mixed alternative counts only necessary guesses and respects the rest of
   dispatch.parameters = { code: { type: 'string', required: true, source: 'player', match: 'exact' } };
   dispatch.blockers = [{ ...strike, if: [{ 'panel.strikes': { '<': 2 } },
     { anyOf: [{ 'parameters.code': { '!=': 'NINE' } }, { 'panel.locked': true }] }] }];
-  a.hints = [{ id: 'code', topic: 'code', attempt: 'send', nudge: 'Look.', clue: 'A digit.', solution: 'NINE' }];
+  a.objectives[0].gmSolution = ['Use the code NINE on the dispatch panel.'];
   const start = initialState(a);
   const guess = (code: string) => action('send', 'panel', { parameters: { code } });
   assert.equal(briefing(a, start).actions[0].available, true);

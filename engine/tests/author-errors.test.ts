@@ -91,16 +91,16 @@ test('references, unknown fields and non-list values point to the faulty author 
     /interactions: expected a list written as a JSON array/);
 });
 
-test('a missing discovery effect is reported before a hint referencing it', () => {
+test('a missing discovery effect points to its declaration before dependent conditions', () => {
   for (const verb of ['call', 'backlight'])
     malformed(cave, (draft) => { Reflect.deleteProperty(draft.interactions.find((i) => i.verb === verb)!, 'effect'); },
       new RegExp('interactions[.]' + verb + '[.]effect:'));
 });
 
-test('format 23 rejects old drafts and old field names without guessing placements', () => {
-  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 23/);
-  for (const formatVersion of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
-    malformed(starter, a => { Object.assign(a, { formatVersion }); }, /formatVersion: expected format 23/);
+test('format 24 rejects old drafts and old field names without guessing placements', () => {
+  malformed(starter, a => { Object.assign(a, { formatVersion: 3, startRoom: 'dunes' }); }, /formatVersion: expected format 24/);
+  for (const formatVersion of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23])
+    malformed(starter, a => { Object.assign(a, { formatVersion }); }, /formatVersion: expected format 24/);
   malformed(starter, a => { Object.assign(a.objects[0], { room: 'dunes' }); }, /objects.*room/);
 });
 

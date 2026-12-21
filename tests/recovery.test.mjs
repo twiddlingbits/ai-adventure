@@ -742,11 +742,24 @@ test("long sessions roll forward and can still win or recover a distant undo poi
 
 test("hints and acquired knowledge survive resume and rewind with the command that earned them", async () => {
   const calls = [];
+  const hint = id => id === "apply-pattern"
+    ? { nudge: "Recall the echo.", clue: "Use its rhythm.", solution: "Tap twice quickly and once slowly." }
+    : { nudge: "Think about sound.", clue: "Listen for an echo.", solution: "Call on the ledge." };
+  let writes = 0;
   const a = client({
-    observe: (input, history) => calls.push({ input, history }),
+    master: (_reserve, history, _diagnose, gm) => ({
+      ...(gm.converse && { converse(input, perform) {
+        calls.push({ input, history });
+        return gm.converse(input, perform);
+      }}),
+      async writeHint({ level, discoveries }) {
+        writes++;
+        const text = hint(discoveries.some(d => /two short notes/i.test(d)) ? "apply-pattern" : "find-pattern")[level];
+        return { kind: level, text };
+      },
+    }),
   });
   const before = await a.start(cave);
-  const hint = (id) => privateStories.find((s) => s.id === cave).hints.find((h) => h.id === id);
   const lines = (result) => result.transcript.at(-1).reply;
   const unseen = hint("apply-pattern");
   assert.ok(!JSON.stringify(before).includes(unseen.solution));
@@ -781,6 +794,7 @@ test("hints and acquired knowledge survive resume and rewind with the command th
   assert.ok(lines(answer).includes(unseen.solution));
   assert.deepEqual(answer.scene, offered.scene);
   assert.deepEqual(await a.send(accept), answer);
+  assert.equal(writes, 5);
   assert.ok(lines(await a.move("journal")).includes(unseen.solution));
   assert.equal(calls.length, 5);
   await a.control("undo");

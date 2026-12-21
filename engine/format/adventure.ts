@@ -223,17 +223,6 @@ export interface Interaction {
     | { type: 'discover'; text: string; verbatim: true; gmNarrationGuidance?: never };
 }
 
-export interface Hint {
-  id: string;
-  topic: string;
-  location?: string;
-  if?: Conditions;
-  attempt?: string;
-  nudge: string;
-  clue: string;
-  solution: string;
-}
-
 export const caught = 'encounter:caught';
 
 export interface Ending {
@@ -244,13 +233,13 @@ export interface Ending {
   points?: number;
 }
 
-export type Objective = { id: string; text: string } & (
+export type Objective = { id: string; text: string; gmSolution?: string[] } & (
   | { optional?: never; when?: { if: Conditions; text: string }[]; won?: string }
   | { optional: true; visibleIf?: Conditions; revealIf?: Conditions; completedIf: Conditions }
 );
 
 export interface Adventure {
-  formatVersion: 23;
+  formatVersion: 24;
   id: string;
   contentVersion: number;
   title: string;
@@ -275,7 +264,6 @@ export interface Adventure {
     noise: Warning;
     wait: string;
   };
-  hints?: Hint[];
   objectives: Objective[];
 }
 
@@ -505,11 +493,11 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string, objec
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 23, 'formatVersion', 'expected format 23 with object transfers');
+  check(a.formatVersion === 24, 'formatVersion', 'expected format 24 with objective solution outlines');
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise gmVoice gameMasterName banter mode startingLocation player locations objects interactions endings objectives hints encounter',
+    'formatVersion id contentVersion title theme duration premise gmVoice gameMasterName banter mode startingLocation player locations objects interactions endings objectives encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -874,26 +862,6 @@ export function validateAdventure(a: Adventure): void {
     });
   }
   if (a.encounter) check(finalActions.has(caught), 'endings', 'expected a loss after encounter:caught');
-  if (a.hints !== undefined) {
-    for (const hint of index(a.hints, 'hints', 'id').values()) {
-      const path = 'hints.' + hint.id;
-      fields(hint, path, 'id topic location if attempt nudge clue solution');
-      text(hint.topic, path + '.topic', 40);
-      check(
-        /^[\p{L}\p{N}][\p{L}\p{N}'’ -]*$/u.test(hint.topic) &&
-          hint.topic === hint.topic.trim() &&
-          !/^(solution|cancel|please)$/i.test(hint.topic),
-        path + '.topic',
-        'expected a usable hint topic',
-      );
-      if (hint.location !== undefined)
-        check(locations.has(hint.location), path + '.location', 'unknown location' + reference(hint.location));
-      if (hint.attempt !== undefined)
-        check(actions.has(hint.attempt), path + '.attempt', 'unknown interaction' + reference(hint.attempt));
-      if (hint.if !== undefined) conditions(hint.if, path + '.if');
-      for (const key of ['nudge', 'clue', 'solution'] as const) text(hint[key], path + '.' + key);
-    }
-  }
   function objectiveTest(value: Conditions, path: string) {
     check(conditions(value, path).length, path, 'expected at least one condition');
   }
@@ -902,8 +870,14 @@ export function validateAdventure(a: Adventure): void {
   let main = 0;
   a.objectives.forEach((goal, i) => {
     const path = 'objectives[' + i + ']';
+    if (goal.gmSolution !== undefined) {
+      const key = path + '.gmSolution';
+      const steps = list(goal.gmSolution, key);
+      check(steps.length > 0 && steps.length <= 16, key, 'expected 1 to 16 solution steps');
+      steps.forEach((step, j) => text(step, key + '[' + j + ']', 300));
+    }
     if (goal.optional === true) {
-      fields(goal, path, 'id text optional visibleIf revealIf completedIf');
+      fields(goal, path, 'id text gmSolution optional visibleIf revealIf completedIf');
       text(goal.text, path + '.text', 200);
       check(goal.visibleIf === undefined || goal.revealIf === undefined, path, 'choose either visibleIf or revealIf');
       if (goal.visibleIf !== undefined) objectiveTest(goal.visibleIf, path + '.visibleIf');
@@ -911,7 +885,7 @@ export function validateAdventure(a: Adventure): void {
       objectiveTest(goal.completedIf, path + '.completedIf');
     } else {
       main++;
-      fields(goal, path, 'id text when won');
+      fields(goal, path, 'id text gmSolution when won');
       text(goal.text, path + '.text');
       if (goal.won !== undefined) text(goal.won, path + '.won');
       if (goal.when !== undefined) list(goal.when, path + '.when').forEach((branch, j) => {

@@ -155,8 +155,8 @@ test("the final goal names the news and a failed second transfer keeps the bees 
   assert.equal(ready.run.state.properties["straw-hive.knockCount"], 3);
   assert.match(view(bees, ready.run).scene.objective, /tell the bees that Tam has died/i);
   const help = await evaluationSetup(bees, [["hint"]], ready.run.state);
-  assert.match(help.history[0].reply, /what happened to Tam/i);
-  assert.deepEqual(help.state, { ...ready.run.state, advice: [{ id: "news", level: "nudge" }] });
+  assert.match(help.history[0].reply, /no hint is available/i);
+  assert.deepEqual(help.state, ready.run.state);
   const end = await evaluationSetup(bees, [["Speak to them", { kind: "action", verb: "tell", target: "straw-hive" }]], ready.run.state);
   assert.ok(end.state.won);
   assert.match(end.history[0].reply, /Tam Wray has died.*They stayed/);
@@ -269,12 +269,20 @@ test("the painted hive can have residents and the straw hive can fall silent", a
 
 test("a missed route gets a nudge without discovering the gap or opening it", async () => {
   const { turns } = story("wrongHive");
-  const first = turns.slice(0, 5);
-  const nudge = { text: "hint", expect: { visible: ["stragglers"], absent: ["gap"] } };
-  const look = submit("Which way?", say("Look around."));
-  const after = { text: "hint", expect: { absent: ["stragglers"] } };
-  await replay(bees, file(...first, nudge, { ...look, expect: { hidden: ["gap"] } },
-    turns[5], after, { ...look, expect: { offered: ["gap"] } }));
+  const { run } = await replay(bees, file(...turns.slice(0, 5)));
+  const text = "Where are the stragglers flying?";
+  const nudge = await play(bees, run.state, "hint", {
+    writeHint: async () => ({ kind: "nudge", text }),
+  });
+  assert.match(nudge.reply, /stragglers/);
+  assert.doesNotMatch(nudge.reply, /gap/);
+  assert.deepEqual(nudge.state.advice, [{ level: "nudge", text }]);
+  assert.deepEqual(nudge.state.clues, run.state.clues);
+  const offersGap = state => briefing(bees, state).routes.some(route => route.id === "gap");
+  assert.equal(offersGap(nudge.state), false);
+  const inspect = turns[5];
+  const seen = await play(bees, nudge.state, inspect.text, recordedMaster(inspect.replies));
+  assert.equal(offersGap(seen.state), true);
 });
 
 test("the badger gap is hidden, discovered and forgotten on undo", async () => {
@@ -421,6 +429,41 @@ test("an expected invalid ID has no turn of its own and a later error preserves 
   const recovered = await replay(shed, file(late, control("undo")));
   assert.deepEqual(recovered.run.state, run.state);
   await assert.rejects(replay(shed, file({ ...attempt, expect: {} })), /not_offered/);
+});
+
+test("offline hints never expose a private writer request to reports, trace or --next", async t => {
+  const draft = structuredClone(kite);
+  draft.objectives[0].gmSolution = ["PRIVATE_KITE_ROUTE"];
+  const direct = { text: "HINT" };
+  const natural = submit("I'm stuck with the kite.", { call: { name: "game_control", arguments: { kind: "hint" } } });
+  const check = submit("Where am I?", say("On the dunes."));
+  const recording = file(direct, natural, check);
+  assert.equal(recordedMaster([]).writeHint, undefined);
+  for (const provider of ["openai", "gemini"]) {
+    const reports = [];
+    const { run } = await replay(draft, { ...recording, provider }, {
+      after: ({ report }) => reports.push(report),
+    });
+    assert.deepEqual(reports.map(report => report.requests.length), [0, 1, 1]);
+    assert.doesNotMatch(JSON.stringify([reports, run]), /PRIVATE_KITE_ROUTE/);
+    for (const entry of run.history.slice(0, 2)) assert.match(entry.reply, /no hint is available/i);
+    assert.deepEqual(run.state, (await replay(draft, file())).run.state);
+  }
+
+  const dir = mkdtempSync(join(tmpdir(), "hint-replay-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const adventure = join(dir, "draft.json"), path = join(dir, "case.json");
+  writeFileSync(adventure, JSON.stringify(draft));
+  const invoke = flag => execFileSync(process.execPath,
+    ["scripts/try-adventure.mjs", adventure, "--case", path, flag], { encoding: "utf8" });
+  writeFileSync(path, JSON.stringify(recording));
+  assert.doesNotMatch(invoke("--trace"), /PRIVATE_KITE_ROUTE/);
+  writeFileSync(path, JSON.stringify(file(direct, natural, { text: check.text })));
+  const next = invoke("--next");
+  assert.doesNotMatch(next, /PRIVATE_KITE_ROUTE/);
+  const { step, number, request } = JSON.parse(next);
+  assert.deepEqual([step, number], [3, 1]);
+  assert.equal(JSON.parse(request.input[0].content).text, check.text);
 });
 
 test("assistant output excludes expectations, replay rejects stale replies and never rewrites a case", t => {

@@ -13,7 +13,8 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 23;
+  story.formatVersion = 24;
+  delete story.hints;
   story.gmVoice = story.voice;
   delete story.voice;
   const { start, when, won } = story.objectives;
@@ -114,9 +115,9 @@ test("removing a mistyped object names the offending ID before checking storage"
 
 test("an inside condition distinguishes a fixed item, a misspelled item and a missing container", () => {
   const story = translated("m08-not-portable.fixed");
-  const when = story.hints.find(hint => hint.id === "telling").if;
+  const when = story.objectives[0].when[0].if;
   when[0] = { item: "stove", inside: "straw-hive" };
-  assert.throws(() => initialState(story), /objects\.stove\.portable: hints\.telling\.if\[0\]\.item/);
+  assert.throws(() => initialState(story), /objects\.stove\.portable: objectives\[0\]\.when\[0\]\.if\[0\]\.item/);
   when[0] = { item: "swram", inside: "straw-hive" };
   assert.throws(() => initialState(story), /\.item: unknown object ID "swram"/);
   when[0] = { item: "swarm", inside: "hv" };

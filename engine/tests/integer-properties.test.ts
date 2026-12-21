@@ -192,13 +192,13 @@ test('the safe integer maximum succeeds and an overflow in the same order leaves
     if: { 'clock.ticks': { becomes: 0 } }, text: 'The clock stops.', effect: { type: 'set', property: 'on', value: false },
   }];
   story.interactions.push(wind('hourHand'));
-  story.hints = [{ id: 'clock', topic: 'clock', attempt: 'wind', nudge: 'Look.', clue: 'A hand.', solution: 'Wind it.' }];
+  story.objectives[0].gmSolution = ['Wind the clock once.'];
   const start = initialState(story);
   assert.equal(briefing(story, start).actions.find(a => a.verb === 'wind')?.observedCount, undefined);
-  const offered = { ...start, hintOffer: 'clock', attempts: { id: 'wind', count: 2 } };
+  const offered = { ...start, hintOffer: start.location, attempts: { id: 'wind', count: 2 } };
   const original = structuredClone(offered);
   const rejected = await play(story, offered, 'Wind twice.', operations(action('wind', 'clock', { parameters: { count: 2 } })));
-  assert.deepEqual(rejected.state, original);
+  assert.deepEqual({ ...rejected.state, hintOffer: undefined }, { ...original, hintOffer: undefined });
   assert.doesNotMatch(rejected.reply, /Type HINT/);
   const step = action('wind', 'clock');
   const result = await play(story, start, 'Wind it twice, one turn at a time.', operations(step, step));

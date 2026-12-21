@@ -22,10 +22,7 @@ async function playthrough(wrap: (condition: Condition) => Conditions) {
   const main = story.objectives[0];
   assert.ok(!main.optional);
   main.when = [{ if: wrap(open), text: 'Remember to take the kite.' }];
-  story.hints = [{
-    id: 'kite', topic: 'kite', if: wrap(open),
-    nudge: 'Look at the kite.', clue: 'Its ribbon is caught.', solution: 'Inspect the gate, then take the kite.',
-  }];
+  main.gmSolution = ['Inspect the gate, then take the kite.'];
   gate.touch = 'You feel the gate bolt.';
   gate.givesLightIf = wrap(open);
   gate.discovery = [{ text: 'The gate has a ribbon catch.' }];
@@ -44,7 +41,13 @@ async function playthrough(wrap: (condition: Condition) => Conditions) {
   assert.equal(view.routes[0].blocked, 'Bring the kite first.');
   const blocked = resolveProposal(story, opened.state, action('take', 'kite'));
   assert.equal(blocked.reply, 'Check what holds the ribbon first.');
-  const hint = await play(story, blocked.state, 'hint', {});
+  const hint = await play(story, blocked.state, 'hint', {
+    async writeHint({ level, solutions }) {
+      assert.equal(level, 'nudge');
+      assert.deepEqual(solutions[0].steps, main.gmSolution);
+      return { kind: 'nudge', text: 'Look at the kite.' };
+    },
+  });
   assert.equal(hint.reply, 'Look at the kite.');
   const examined = resolveProposal(story, hint.state, action('examine', 'gate'));
   assert.match(examined.reply, /The catch has a brass edge/);

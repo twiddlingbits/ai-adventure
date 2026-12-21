@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -17,6 +17,11 @@
     {
       "id": "main",
       "text": "Get past the first toll collector",
+      "gmSolution": [
+        "Take the dried meat from the tollhouse counter and feed it to the dog. Go north through the released turnstile.",
+        "Read the red bottle's label on the bridge. Take the bottle and drink the potion for lasting strength.",
+        "Throw or roll the boulder at the troll, either directly or after lifting it. Cross north to the fair."
+      ],
       "when": [
         {
           "if": {"lost": "boulder"},

@@ -131,7 +131,20 @@ export type Conversation = (
   perform: (operation: unknown) => Evidence,
 ) => Promise<string>;
 
+export type Advice = { text: string; level: 'nudge' | 'clue' | 'solution' };
+
+// A private, one-shot input. Never add these steps to Briefing or Evidence.
+export interface HintInput {
+  question: string;
+  scene: Scene;
+  solutions: { objective: string; steps: string[] }[];
+  discoveries: string[];
+  previous: Advice[];
+  level: Advice['level'];
+}
+
 export interface GameMaster {
+  writeHint?(input: HintInput): Promise<{ kind: Advice['level'] | 'clarification'; text: string }>;
   converse?: Conversation;
   presentation?: 'baseline' | 'world' | 'guided';
   onFallback?(): void;

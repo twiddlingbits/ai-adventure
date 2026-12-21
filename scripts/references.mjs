@@ -4,7 +4,7 @@ import { caught, discoveryKey, interactionRef, readCondition, validateAdventure 
 
 const fields = {
   parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location",
-  objectId: "object", attempt: "interaction", after: "interaction",
+  objectId: "object", after: "interaction",
   targetId: "object", inside: "object", accepts: "object", about: "object",
 };
 const tests = {
@@ -12,7 +12,7 @@ const tests = {
   unmoved: "object", reachable: "object", property: "property", carrying: "object", lost: "object", inside: "object",
 };
 
-// Only ID-bearing slots form edges. Never scan the contents of public prose.
+// Only ID-bearing slots form edges. Never infer links from prose or solution outlines.
 function scan(value, path, link, condition = false, parameters = value.parameters) {
   if (condition) {
     if (value.anyOf) {
@@ -71,7 +71,7 @@ function index(story) {
     for (const name of Object.keys(story.player.properties ?? {}))
       add("property", "player.properties." + name, { id: "player." + name });
   }
-  for (const kind of ["object", "interaction", "hint"]) {
+  for (const kind of ["object", "interaction"]) {
     const list = kind + "s";
     story[list]?.forEach((entry, i) => {
       const path = list + "[" + i + "]";
@@ -152,7 +152,10 @@ function describe(record) {
       excerpts[path + ".discovery"] = value.discovery;
     }
     if (value.effect?.type === "discover") excerpts[path + ".effect.text"] = value.effect.text;
-    if (kind === "hint") excerpts[path] = { id: value.id, nudge: value.nudge, clue: value.clue, solution: value.solution };
+    if (kind === "objective" && value.gmSolution) {
+      review.push(path + ".gmSolution");
+      excerpts[path + ".gmSolution"] = value.gmSolution;
+    }
   }
   return {
     kind: record.kind, scope: record.scope, definition: record.path || "id",
@@ -166,6 +169,6 @@ export function references(story, id) {
   if (!matches.length) throw Error("Unknown ID " + JSON.stringify(id) + ". Use an exact ID or interaction verb from this adventure.");
   return {
     id, matches,
-    note: "Only references are direct links. Review nearby records and excerpts for possible wording changes. Check unlinked prose, test inputs and assertions separately.",
+    note: "Only references are direct links. Review nearby records and excerpts for possible wording changes. Check unlinked prose, other solution outlines, test inputs and assertions separately.",
   };
 }

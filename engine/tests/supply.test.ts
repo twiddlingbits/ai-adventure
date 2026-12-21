@@ -26,14 +26,15 @@ const reachScanner = { if: { notReachable: 'scanner' }, text: "You can't reach t
 const fullScanner = { if: { 'scanner.charge': { '==': 'max' as const } }, text: 'The UV scanner is already full.' };
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 23,
+  formatVersion: 24,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',
   premise: 'Find a lost package in the sorting tunnels.',
   gmVoice: 'Concise.',
   startingLocation: 'dock',
-  objectives: [{ id: 'parcel', text: 'Read the shipping code', won: 'Delivered' }],
+  objectives: [{ id: 'parcel', text: 'Read the shipping code', won: 'Delivered',
+    gmSolution: ['Tap the radio button once briefly, then decode the reply.'] }],
   locations: ['dock', 'aisle', 'bay'].map((id, i, locations) => ({
     id,
     name: id,
@@ -136,17 +137,6 @@ const depot: Adventure = {
     ),
     action('reset', 'radio', 'reset', { type: 'set', property: 'sent', value: false }, { onSuccess: 'Reset.' }),
   ],
-  hints: [
-    {
-      id: 'receiver',
-      topic: 'Signal',
-      location: 'aisle',
-      attempt: 'signal',
-      nudge: 'Try the radio.',
-      clue: 'Tap the button.',
-      solution: 'Tap once briefly.',
-    },
-  ],
 };
 const step = (state: GameState, text: TestTurn) => playTurn(depot, state, text);
 async function run(commands: TestTurn[], state = initialState(depot)) {
@@ -182,6 +172,16 @@ test('player observations and refusals tick in scope while questions, lookups an
   assert.equal(charge(examined.state), 6);
   assert.match(examined.reply, /6\/8 charge/);
   assert.doesNotMatch(examined.reply, /7\/8 charge/);
+  const hinted = await play(depot, here, 'hint', {
+    async writeHint({ level }) {
+      assert.equal(level, 'nudge');
+      return { kind: 'nudge', text: 'Try the radio.' };
+    },
+  });
+  assert.equal(hinted.reply, 'Try the radio.');
+  assert.equal(hinted.event, undefined);
+  assert.equal(charge(hinted.state), charge(here));
+  assert.deepEqual(hinted.state.clues, here.clues);
   const free = await run(
     [
       'where am I?',
@@ -192,7 +192,7 @@ test('player observations and refusals tick in scope while questions, lookups an
       fixtureTurn('tap', op("signal", "radio")),
       'nothing',
     ],
-    here,
+    hinted.state,
   );
   assert.equal(charge(free), 7);
   const observed = await run([

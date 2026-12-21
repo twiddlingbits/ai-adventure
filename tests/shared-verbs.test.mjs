@@ -17,7 +17,7 @@ function withLid() {
 test("generated lids cannot trigger authored gate endings or hint attempts", () => {
   const a = withLid();
   a.endings = [{ outcome: "win", after: "open", text: "Through the gate!" }];
-  a.hints = [{ id: "lock", topic: "lock", attempt: "open", nudge: "Look.", clue: "Bolt.", solution: "Slide it." }];
+  a.objectives[0].gmSolution = ["Slide the bolt on the gate."];
   const start = initialState(a);
   const opened = resolveProposal(a, start, action("open", "chest"));
   assert.equal(opened.state.won, false);
@@ -92,7 +92,7 @@ test("overriding the automatic deposit removes that placement from validation", 
 test("a wrong target cannot spend a step or count as a puzzle attempt", () => {
   const a = twoOpenings();
   a.interactions.pop();
-  a.hints = [{ id: "lock", topic: "lock", attempt: "open", nudge: "Look.", clue: "Bolt.", solution: "Slide it." }];
+  a.objectives[0].gmSolution = ["Slide the bolt on the gate."];
   const start = initialState(a);
   const wrong = resolveProposal(a, start, action("open", "chest"));
   assert.deepEqual(wrong.state, start);

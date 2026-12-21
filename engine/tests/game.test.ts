@@ -142,7 +142,7 @@ test('payment changes possession and the paid property together, then applies co
   for (const offer of [op('insert', 'box', { parameters: { item: 'card' } }), op('insert', 'box', { description: 'credit card' })]) {
     const rejected = resolveProposal(story, ready, offer);
     assert.equal(rejected.outcome, 'blocked');
-    assert.deepEqual(rejected.state, { ...ready, properties: { ...ready.properties, 'box.ticks': 2 } });
+    assert.deepEqual(rejected.state, { ...ready, ...(offer.parameters && { attempts: { id: 'insert', count: 1 } }), properties: { ...ready.properties, 'box.ticks': 2 } });
   }
   const paid = resolveProposal(story, ready, op('insert', 'box'));
   assert.deepEqual(paid.state.positions.token, { kind: 'consumed' });
@@ -646,7 +646,7 @@ test('observable strikes outlast progress, availability and completion follow th
   const again = ring(last.state, 1, oneShot);
   assert.equal(again.outcome, 'blocked');
   assert.equal(again.event, undefined);
-  assert.deepEqual(again.state, last.state);
+  assert.deepEqual(again.state, { ...last.state, attempts: { id: 'ring', count: 1 } });
 });
 
 test('ruling evidence reports relevant observations without private rules or an unread inscription', async () => {

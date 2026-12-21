@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { briefing, initialState, play, resolveProposal } from '../index.ts';
+import { briefing, initialState, play, resolveProposal, type GameMaster } from '../index.ts';
 import { action as op, operations } from './operations.ts';
 
 import { puzzle, exactRiddle, conceptRiddle, offer, wrong, unclear } from './answers.ts';
@@ -140,18 +140,28 @@ test('failed guesses offer graduated hints without revealing or performing a sol
   for (const count of [1, 2, 3]) {
     const trial = await play(a, state, 'ONE', operations(op("answer", "gate", { parameters: { answer: 'ONE' } })));
     assert.equal(trial.state.attempts?.count, count);
-    assert.equal(trial.reply.includes('Type HINT plaque'), count === 3);
+    assert.equal(trial.reply.includes('Type HINT'), count === 3);
     assert.doesNotMatch(trial.reply, /WON/);
     state = trial.state;
   }
-  for (const expected of ['Read the whole', 'same sound', 'HINT SOLUTION']) {
-    const next = await play(a, state, 'hint', operations());
+  const writer: GameMaster = {
+    async writeHint({ level, solutions }) {
+      const steps = solutions[0].steps;
+      assert.ok(steps.includes('The answer is WON.'));
+      const text = { nudge: steps[0], clue: 'Listen for a word with the same sound.', solution: steps[1] }[level];
+      return { kind: level, text };
+    },
+  };
+  for (const [level, expected] of [['nudge', 'Read the whole'], ['clue', 'same sound']] as const) {
+    const next = await play(a, state, 'hint', writer);
     assert.ok(next.reply.includes(expected));
     assert.doesNotMatch(next.reply, /WON/);
+    assert.equal(next.state.advice.at(-1)?.level, level);
     state = next.state;
   }
+  assert.equal(state.hintOffer, state.location);
   assert.doesNotMatch(JSON.stringify(briefing(a, state)), /WON/);
-  const solution = await play(a, state, 'hint solution', operations());
+  const solution = await play(a, state, 'hint solution', writer);
   assert.match(solution.reply, /WON/);
   assert.equal(solution.state.properties['gate.open'], false);
   assert.match((await play(a, solution.state, 'journal', operations())).reply, /WON/);

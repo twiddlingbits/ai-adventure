@@ -233,21 +233,21 @@ Someone drawing a map, testing different ideas or returning to check a theory ma
 | Already read the clue but misinterpreted it | Help them reason about what it means. Sending them back to reread it may add nothing. |
 | Says they are stuck, asks for a hint or asks to be left alone | Respect that preference immediately. Never require a quota of failed moves to request help. |
 
-For a short introductory puzzle, **review the playtest after three consecutive attempts that yield no new information**. Ask what the player thinks they could try next. Use this as a playtesting cue. Keep the game quiet while the player is thinking. For a deliberately difficult game, decide how much unaided investigation you want. Classic and Adaptive describe freedom of action, a separate choice from how much help to offer.
+For a short introductory puzzle, review a playtest after repeated attempts that yield no new information. Ask what the player thinks they could try next. In play, three qualifying refusals of the same authored interaction may offer `HINT` when an eligible outline exists. The player can request help immediately. Classic and Adaptive describe freedom of action, a separate choice from how much help to offer.
 
 ### 5. Let players choose how much to learn
 
-Use ordinary feedback and discoverable details from the start. In the optional [hint system](FORMAT.md#hints-the-player-controls), reveal one level at a time. The [history of Infocom's InvisiClues](https://www.ifarchive.org/if-archive/books/IFTheoryBook.pdf#page=286) offers a useful precedent. A [study of hints in a spatial puzzle game](https://www.sift.net/sites/default/files/publications/wauck_iui2017hints.pdf#page=10) recommends trying on-demand help first and learning from when players request it. Test timing with our own players before adopting automatic offers.
+Use ordinary feedback and discoverable details from the start. Give the optional [hint system](FORMAT.md#hints-the-player-controls) a private objective outline with the intended steps and valid alternatives. The narrator generates help from the current situation, beginning gently. Repeated requests can lead to a stronger clue and an offer of the immediate answer. Only the player’s literal `HINT SOLUTION` confirms that offer. Test the advice and let the player stop without a spoiler.
 
 Check whether the player is struggling with the puzzle or with the interface. A player who has found the pattern and tried singing it may already know the answer. Ask for clearer input only if a detail is actually missing. If the right notes never reached the rule checker, correct the interpretation before revising the clue. Compare the answer in words, sounds and notation, then try the wrong order.
 
-Suppose the player has paid and rung once. Reveal these hints individually on request.
+Suppose the player has paid and rung once. These are illustrative replies to compare during playtesting, not authored hint records or a guaranteed sequence.
 
 1. **Nudge.** “What changed about the bell after you paid?”
 2. **Point to evidence.** “There's writing just below the slot.” If the player already read it, try “That single ring didn't seem like enough to get its attention.” This draws attention to the count, so save it for a player who wants that much help.
 3. **Explain the solution, only after confirmation.** “The signal needs two paid rings. You've sent one. Ring once more.”
 
-Stop when the player has enough. Recheck the state before giving a hint, especially after undo or a change of approach. Never perform the move for them. A player who declines help should still get honest feedback about the world.
+Check that the player can stop when they have enough, including with `HINT CANCEL` or by continuing play. After undo or a change of approach, compare the advice with the current state. A hint never performs the move. A player who declines help should still get honest feedback about the world. Offline recorded cases do not synthesize hints, so use a substitute for controls and an authorized live evaluation for the actual wording.
 
 ### 6. Ask the authoring AI to review each bottleneck
 
@@ -267,7 +267,7 @@ For a puzzle with an ordered answer, put the accepted rhythm in a private blocke
 
 Before revising a puzzle, write down what you want the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
 
-Use the [reference report](FORMAT.md#review-a-change-by-id) to find nearby clues, then test the revised puzzle at each point where the advice might change. Suppose a third bell stroke is now required. “Ring once more” still works after two strokes, but it sends the player to the tram too early after one. Check both counts and the moment just after paying, with and without reading the inscription. A separate hint may only appear before the first ring. A hint like “Finish the three paid rings” works from either count.
+Use the [reference report](FORMAT.md#review-a-change-by-id) to find nearby clues, then test the revised puzzle at each point where the advice might change. Suppose a third bell stroke is now required. “Ring once more” still works after two strokes, but it sends the player to the tram too early after one. Check both counts and the moment just after paying, with and without reading the inscription. Update the private objective outline to say three rings, then assess the generated advice at each count. Do not assume the same reply fits every situation.
 
 | Try this | Check this |
 | --- | --- |

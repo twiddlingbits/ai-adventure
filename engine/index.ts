@@ -11,7 +11,7 @@ import {
   scene,
 } from './core/game.ts';
 import type { GameState, Resolution } from './core/game.ts';
-import { afterMove, control, hint } from './core/controls.ts';
+import { afterMove, control, dismiss, hint, noHint } from './core/controls.ts';
 import { standard, type Adventure } from './format/adventure.ts';
 export { validInput, type Parameter } from './format/parameters.ts';
 import { maxActions, objectArguments, offeredInteraction, parameterKey, validateProposal } from './gm/contract.ts';
@@ -29,7 +29,7 @@ export function resolveProposal(adventure: Adventure, state: GameState, value: u
   if (state.lost || state.won) return resolve(adventure, state, { kind: 'unsupported' });
   if (request.kind === 'hint')
     return {
-      ...hint(adventure, state),
+      state, reply: noHint,
       request,
       outcome: 'observed',
       observations: [],
@@ -220,6 +220,7 @@ async function converse(
   start: GameState,
   text: string,
   ask: NonNullable<GameMaster['converse']>,
+  writer: GameMaster['writeHint'],
 ): Promise<{ turn: Turn; line?: string } | { state: GameState; reply: string }> {
   let state = start;
   let current = briefing(a, start);
@@ -227,7 +228,7 @@ async function converse(
   const earlierScenes: Briefing[] = [];
   const reads = new Set<string>();
   let stop: Evidence['stop'];
-  let help: ReturnType<typeof hint> | undefined;
+  let help = false;
   let overrun = false;
   const remaining = () => ({ actions: stop ? 0 : maxActions - turns.length, reads: 2 - reads.size });
 
@@ -253,7 +254,7 @@ async function converse(
     }
     const request = validateProposal(a, value);
     if (request.kind === 'hint' && !turns.length) {
-      help = hint(a, state);
+      help = true;
       stop = 'control';
       return { briefing: current, remaining: remaining(), stop };
     }
@@ -323,7 +324,7 @@ async function converse(
     if (!turns.length && !help) throw error;
     if (!stop && turns.length) turns.at(-1)!.reply += ' The Game Master was interrupted. Only the actions shown took effect.';
   }
-  if (help) return help;
+  if (help) return hint(a, state, text, writer);
   if (!turns.length) {
     if (typeof line !== 'string' || !line.trim() || line.length > 900 || /[\r\n]/.test(line)) invalid();
     return { state: start, reply: line.trim() };
@@ -358,8 +359,11 @@ export async function play(
   const command = text.trim();
   if (state.lost) return { state, reply: state.lossText! };
   if (state.won) return { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' };
+  if (/^hint[.!?]*$/i.test(command) || command.toLowerCase() === 'hint solution')
+    return hint(adventure, state, command, gm.writeHint, command.toLowerCase() === 'hint solution');
   const info = control(adventure, state, command);
   if (info) return info;
+  state = dismiss(state);
 
   const selection = command.toLowerCase().replace(/[.!]+$/, '');
   const ordinal = ['first', 'second', 'third'].indexOf(selection);
@@ -379,7 +383,7 @@ export async function play(
   let turn: Turn;
   if (!local) {
     if (!gm.converse) invalid();
-    const result = await converse(adventure, state, command, gm.converse);
+    const result = await converse(adventure, state, command, gm.converse, gm.writeHint);
     if (!('turn' in result)) return result;
     turn = result.turn;
     // The model already supplied its prose. Use the same literal, fallback

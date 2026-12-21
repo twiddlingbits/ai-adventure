@@ -1,5 +1,5 @@
 {
-  "formatVersion": 23,
+  "formatVersion": 24,
   "id": "kite-line",
   "contentVersion": 1,
   "title": "The Kite Line",
@@ -12,6 +12,10 @@
     {
       "id": "main",
       "text": "Bring the kite to the garden",
+      "gmSolution": [
+        "Take the red kite from the grass in the dunes.",
+        "Slide the rusty bolt sideways to open the gate. Walk south into the garden carrying the kite."
+      ],
       "won": "Kite returned"
     }
   ],

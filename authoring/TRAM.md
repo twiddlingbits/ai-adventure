@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the seven recorded moves offline against format 23. The adventure excerpts and briefing shapes below are adapted for format 23. Every resolved action still counts as one step. The replies written by Terra are unchanged. The engine now describes the platform fixtures before the tram on the eastward move. We updated the recording’s field names and available choices to match this version, including `verb`, `targetId` and `parameters.item`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
+We replayed the seven recorded moves offline against format 23. The adventure excerpts and briefing shapes below are adapted for format 24. Every resolved action still counts as one step. The replies written by Terra are unchanged. The engine now describes the platform fixtures before the tram on the eastward move. We updated the recording’s field names and available choices to match this version, including `verb`, `targetId` and `parameters.item`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
 
 ## How to read the walkthrough
 

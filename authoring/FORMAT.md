@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 23 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 24 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":23, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":24, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `gmVoice` | Required text | The Game Master uses it throughout play. | `"gmVoice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -75,7 +75,7 @@ For every objective test, including `if` in `when`, use one [condition](#conditi
 
 Choose at most one of `visibleIf` and `revealIf`. Omit both to show a goal from the start. For example, `{"id":"signal","optional":true,"text":"Light the beacon","completedIf":{"beacon.lit":true}}` follows a declared Boolean property.
 
-The engine checks for discoveries at the start and after each action, including automatic changes. During play, each new lasting discovery gets one brief notice. Check `GOALS`, `JOURNAL` and the panel after leaving, undoing and restoring a save. Objectives never change pickup rules. Only [endings](#endings) determine victory, defeat and score.
+The engine checks for discoveries at the start and after each action, including automatic changes. During play, each new lasting discovery gets one brief notice. Check `GOALS`, `JOURNAL` and the panel after leaving, undoing and restoring a save. Objectives never change pickup rules. Only [endings](#endings) determine victory, defeat and score. An objective can also supply a private [`gmSolution` outline](#hints-the-player-controls) for help.
 
 **Moving from format 14.** Set `formatVersion` to 15. Turn the old `objectives` record into the first list entry. Give it an ID, rename `start` to `text`, keep `won` and keep `when` if it has branches. Replace any top-level `quest` with an optional entry. Use its location for `revealIf` and decide exactly where the player must carry the item for `completedIf`. Then follow the [format 16 migration](#a-player-and-their-properties), start a fresh run and try winning with and without the prize.
 
@@ -128,7 +128,7 @@ A position is a location with `parentLocation` naming an existing top-level loca
 }
 ```
 
-The bench remains an examinable object in the waiting room. `move` with `targetId:"sit"` enters the position. `move` with `targetId:"stand"` leaves it. While seated, the player can also take the parent's east route, subject to its own visibility and blockers. A failed route leaves the player in place. The player sees the combined surroundings without duplicate shared objects. A parent `at` condition, hint, light, time scope or hazard applies in its positions. A child `at` condition is exact. Local fixtures, hints and routes stay private to that position. Shared dark rooms follow the usual visibility and travel rules. Encounters use the parent map.
+The bench remains an examinable object in the waiting room. `move` with `targetId:"sit"` enters the position. `move` with `targetId:"stand"` leaves it. While seated, the player can also take the parent's east route, subject to its own visibility and blockers. A failed route leaves the player in place. The player sees the combined surroundings without duplicate shared objects. A parent `at` condition, light, time scope or hazard applies in its positions. A child `at` condition is exact. Local fixtures and routes stay private to that position. Shared dark rooms follow the usual visibility and travel rules. Encounters use the parent map.
 
 By default, dropped items retain their exact position and are reachable from the parent and its positions. The engine names the position beside the item. If you supply a fallback description, keep it true wherever the item might land. For example, “on the floor” would be misleading on the bench. You can omit the fallback and let the engine show the placement. An object initially placed in a position remains local to it. An authored `moveObject` location destination cannot name a position. Try sitting, dropping the token, standing and recovering it. Try east directly from the bench, a blocked route, darkness, undo and restore. For another story, check that a driver's controls do not appear outside the seat.
 
@@ -426,7 +426,7 @@ An interaction is normally offered only within reach. A unique verb can have a l
 
 An object or route keeps its `id`. An interaction is identified by the pair `verb` and `targetId`, and multiple interactions may share a verb with distinct targets. A tool call uses that pair, never a qualified reference. An explicit target cannot fall through to another interaction. If the target is omitted, the engine uses the only public match or asks the player to clarify. A blocked but public target still counts as a candidate. Selecting a candidate does not authorize a transfer, movement or penalty the player did not request. Clarification spends no step. Test both names, a numbered selection, cancellation, reversed order, a wrong target and a concealed sibling.
 
-Other rules refer to a unique verb by itself. If a verb is shared, qualify the specific interaction as `verb@targetId`, as in `"after":"put@straw-hive"`. Only a rule with a `discover` effect creates a discovery. For example, if listening at the well reveals a clue and `listen` has several targets, check `{"known":"action:listen@well"}`. The qualifier is a reference in the adventure file, not a verb sent to the tool. Use the same form where an ending, hint, discovery or first use needs one interaction. Search references by the bare verb or the qualified form. Generated container actions are not authored event references.
+Other rules refer to a unique verb by itself. If a verb is shared, qualify the specific interaction as `verb@targetId`, as in `"after":"put@straw-hive"`. Only a rule with a `discover` effect creates a discovery. For example, if listening at the well reveals a clue and `listen` has several targets, check `{"known":"action:listen@well"}`. The qualifier is a reference in the adventure file, not a verb sent to the tool. Use the same form where an ending, discovery or first use needs one interaction. Search references by the bare verb or the qualified form. Generated container actions are not authored event references.
 
 These fragments share a verb. Give each its own `gmActionMeaning` and effect.
 
@@ -871,14 +871,19 @@ Try lighting with empty fuel, switching on and off, a blocked attempt, a look, a
 
 ### Hints the player controls
 
-| Field | Type and default | Who uses it and why | Example |
-| --- | --- | --- | --- |
-| `hints` | Optional list of hint records, empty by default | Rules select the first matching record per topic. Put the most specific records first. | `"hints":[]` |
-| `id`, `topic` | Required ID and text | Rules track which levels the player has seen by ID. The player chooses the public topic. It may be shared by several records. | `"id":"after-reading","topic":"signal"` |
-| `location`, `if`, `attempt` | Optional location ID, condition or list, and interaction verb | Without location or conditions, the topic can appear anywhere. `attempt` enables a player invitation after three blocked attempts at that interaction. The player can ask sooner. A success or new discovery breaks the streak. | `"location":"platform","if":[{"known":"box"},{"bell.ringCount":{">":0}},{"bell.ringCount":{"<":"threshold"}}],"attempt":"board"` |
-| `nudge`, `clue`, `solution` | Required text | The player gets a light prompt first, more explicit evidence second, and the answer only on confirmation. | `"nudge":"Compare the instructions with what you have done.","clue":"The first ring counted.","solution":"Ring the bell once more."` |
+An objective may include `gmSolution`, a private list of 1–16 nonblank strings, each at most 300 characters. Describe the intended steps and meaningful alternatives in plain language. This is the only author field for hints. Do not add top-level `hints`, topics or separate hint ladders.
 
-A topic starts with a letter or digit and has up to 40 characters. Letters, digits, spaces, apostrophes and hyphens are allowed. The names `solution`, `cancel` and `please` are reserved. Avoid giving away a hidden object in a topic. Test `HINT` twice, then `HINT SOLUTION` or `HINT CANCEL`. If several topics fit, use `HINT` followed by the topic. `JOURNAL` keeps advice separate from discovered evidence. Reading a hint leaves the game rules and earned knowledge alone.
+```json
+{"id":"main","text":"Bring the kite back","gmSolution":["Pick up the kite.","Slide the gate bolt and return south with the kite."]}
+```
+
+A separate, read-only AI request gets the complete outlines of visible, unfinished objectives, the current scene and inventory, known discoveries, the current question, up to three recent exchanges and up to four delivered hints. The normal Game Master request and public objectives do not receive the outline. A hidden or completed goal is not eligible. Keep other public guidance free of answers. The generated reply can still be wrong or reveal too much, so test it rather than treating isolation as a guarantee.
+
+The player can type `HINT` or ask naturally. The first request seeks a gentle nudge. Repeating before resuming play can yield a stronger clue and then an offer of the immediate answer. Only the literal `HINT SOLUTION` while that offer is active confirms it. `HINT CANCEL`, continuing play, asking a different question or leaving the location dismisses the offer. A change of puzzle starts gently again. A clarification is a question, not a delivered hint. After three qualifying refusals of the same authored interaction, the game can offer `HINT` if an eligible outline exists. The player can ask sooner.
+
+Hints do not advance game time, act on the world or grant discoveries. `JOURNAL` keeps up to the last 24 delivered hint replies separately from discoveries. Undo, save and restore follow the ordinary recovery rules. With no eligible outline or no hint writer, the game offers general ways to get unstuck without claiming a hint was delivered. A failed request does not advance hint progress. Offline recorded replays do not generate live hints.
+
+Test a first and repeated request, confirmation and cancellation, a new question and resumed play, hidden and completed goals, wrong attempts, undo and restore. Check each delivered reply for relevance, repetition, accuracy and unintended spoilers. Try different locations and both before and after a discovery. Use an offline substitute for control tests and a separately authorized live evaluation for actual narration quality.
 
 ### A guarded passage
 
@@ -956,6 +961,8 @@ The engine passes these author fields into the Game Master’s existing briefing
 
 **Moving from format 22.** Set `formatVersion` to 23 and start a fresh run. Replace `store`, `remove`, `consume` and fixture `move` effects with `moveObject` and an authored destination. Replace `stored` and `notStored` with placement tests or durable properties. Declare object parameters and move tool `item` into `parameters.item`. Convert receiving objects to containers when they hold items, choosing access, capacity and acceptance. Remove old transfer `landing`, `source`, `missing` and `rejected` fields. An object parameter may have its own `missing` message. Retest rejected and ambiguous offers, container access and capacity, retrieval, undo and each winning route.
 
+**Moving from format 23.** Set `formatVersion` to 24 and start a fresh run. Remove top-level `hints` and topic records. Write an optional `gmSolution` list on each objective that should support help, covering the intended steps and alternatives. Keep hidden goals hidden and verify their outlines are never provided before the goal is visible. Recheck repeat requests, confirmation, cancellation and the winning path.
+
 ## Review a change by ID
 
 Run `node scripts/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell.ringCount` to find the bell’s count and its checks. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
@@ -967,13 +974,13 @@ For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell.ri
 | `kind`, `scope` | Check which record the ID identifies. For example, the two `gap` routes in *Telling the Bees* have different source locations. |
 | `definition` | Open `objects[4].properties.ringCount` to see the initial value and threshold. |
 | `references` | These paths refer directly to `bell.ringCount`. The bell increments it at `interactions[1].effect.property`. Its first result checks the crossing at `interactions[1].onSuccess[0].if["bell.ringCount"]`. The main direction checks it at `objectives[0].when[0].if["bell.ringCount"]`. Boarding checks it at `interactions[2].blockers[1].if["bell.ringCount"]`. |
-| `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery and the hints in the excerpts keyed by path. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
+| `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery and reread the objective outline. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
 
 To see which interactions act on the bell itself, use `--references bell`. The report includes `interactions[1].targetId`.
 
 The report follows a limited number of links through actions and targets. In *Telling the Bees*, a search for `straw-hive.knockCount` can lead you to its checks. Tam’s almanac spells out how many times to knock without referring to the property by ID. Read that entry separately.
 
-Search the rest of the story and the separate case files for unlinked wording and expectations. For the tram, look for “twice” and “once more” as well as “two”. Check the recorded calls, the expected count and the turn that should first allow boarding. Replay the old solution and a corrected one.
+Search the rest of the story and the separate case files for unlinked wording and expectations. For the tram, look for “twice” and “once more” as well as “two”, including the private objective outline. Check the recorded calls, the expected count and the turn that should first allow boarding. Replay the old solution and a corrected one.
 
 ## How to write a test case
 
