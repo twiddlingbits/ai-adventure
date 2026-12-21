@@ -30,8 +30,9 @@ The [plan](../../docs/build-plans/04a-thinking-experiment/PLAN.md) contains spoi
 ```powershell
 node --env-file=backend/.env experiments/thinking/evaluate.mjs terra normal rewrite
 node --env-file=backend/.env experiments/thinking/evaluate.mjs terra normal edit improvised
+node --env-file=backend/.env experiments/thinking/evaluate.mjs terra followup rewrite claim witness name
 node --env-file=backend/.env experiments/thinking/evaluate.mjs terra stress rewrite
 node --env-file=backend/.env experiments/thinking/evaluate.mjs terra stress edit
 ```
 
-Each line is a JSON record. Check `category` for failed attempts, `intact` for unchanged claim codes and `outcome` for the declared ending. Read the notes and reply against the rubric. An accepted response only proves that its shape was valid. A charge marked `reserved` means the full allowance for that request remains on the meter because no usable receipt was available.
+The normal group tests two solutions, counterexamples and what the cast knows. The follow-up introduces a new name missing from the adventure and asks different witnesses about it. The stress group supplies a deliberately long notebook. Each line is a JSON record. Check `category` for failed attempts, `intact` for unchanged claim codes and `outcome` for the declared ending. Read the notes and reply against the rubric. An accepted response only proves that its shape was valid. A charge marked `reserved` means the full allowance for that request remains on the meter because no usable receipt was available.

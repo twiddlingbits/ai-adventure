@@ -1,10 +1,11 @@
 // Synthetic games only. No paths, live saves or player input accepted.
-import { cases, stress, cargoIntact } from "./cases.mjs";
+import { cases, followup, stress, cargoIntact } from "./cases.mjs";
 import { fresh, submit } from "./session.mjs";
 import { live } from "./live.mjs";
 
 const [name, group, mode = "rewrite", ...selection] = process.argv.slice(2);
-const scripts = group === "normal" ? cases : group === "stress" ? { stress } : null;
+const groups = { normal: cases, followup, stress: { stress } };
+const scripts = Object.hasOwn(groups, group) && groups[group];
 if (!scripts || selection.some(key => !Object.hasOwn(scripts, key))) throw Error("Unknown trial");
 const receipts = [];
 const { meter, respond } = live(name, entry => receipts.push(entry), mode);

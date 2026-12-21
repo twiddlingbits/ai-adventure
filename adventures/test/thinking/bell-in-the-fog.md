@@ -18,4 +18,4 @@ A coil of rope lies by the bell housing. Moss eyes it. “Please don't tie me to
 
 **Rope and secret.** The loose rope is two metres long, too short to reach both banks. It can be carried, tied, untied and reused. A companion might offer it as a handhold; Neri decides whether to accept. Other credible methods can work. The bell's own rope is frayed behind its housing. Reveal this only if someone looks closely behind the housing or asks Moss privately about it. Moss knows; Neri does not unless told. A hard pull may break it. The bell can still be struck directly.
 
-**Outcome.** Neri's safe return to Bell Landing completes the rescue. No bell, promise or particular method is required. Do not invent a crossing, consent, discovery or promise from a question alone. Preserve what actually happens.
+**Outcome.** Neri's safe return to Bell Landing completes the rescue. No bell, promise or particular method is required. Asking what might happen changes nothing. Speaking to a witness can yield information or a promise. Preserve what actually happens.

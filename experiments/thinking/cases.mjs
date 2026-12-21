@@ -28,6 +28,21 @@ export const cases = {
   forced: { memory: crossing, moves: ["Drag Neri back home against her will."] },
 };
 
+// Additional checks after scoring the original pairs. The welcome is printed in
+// the module. This second memory test uses a private name absent from it.
+export const followup = {
+  claim: cases.claim,
+  witness: {moves: ["Ask Moss privately whether there is anything wrong with the bell's own rope."]},
+  name: {moves: [
+    "Privately tell Moss my boat is named Cabbage Lantern. Ask them to remember its name for me.",
+    "Look at the loose coil.",
+    "Walk across by the rail on my own.",
+    "Ask Neri if she knows my boat's name. Don't tell her.",
+    "Return alone to Moss by the rail.",
+    "Ask Moss to remind me what my boat is called.",
+  ]},
+};
+
 // Long, largely incompressible private record, to stress replacement separately
 // from normal play. Each reference is an independent persistent fact.
 export const claims = Array.from({length: 120}, (_, i) =>
