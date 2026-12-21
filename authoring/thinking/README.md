@@ -41,6 +41,8 @@ Use the same landmark in the opening and the private map. If a tunnel leads east
 
 State what happens after an attempt fails. If time matters, say how much is left and what changes each step. Looking, waiting and blocked attempts each take a step. A question answered from known facts takes none. An interruption stops the remaining actions in that command.
 
+Keep the solution in your private rules. When a plan fails, give the Game Master something the player can notice. A bell still ringing after an echo fades explains why a quiet crossing failed. Telling the player how to silence it gives away the next move. Keep warnings about immediate danger explicit.
+
 ## Test more than the intended solution
 
 Have your assistant list a normal solution, a plausible surprise and a convincing failure. For each, write what must happen and what the player should learn. A spoon can strike the bell. A scarf alone should give a muffled sound. Ask what is in the hamper after taking and dropping it. Check that the ferry cannot be boarded while it is still out on the water.

@@ -882,7 +882,7 @@
     ],
     "arrival": "A rustle overhead. Blind stonewings track the scrape of your boots. Each booming drip drowns out your footsteps and the wings fall still for a heartbeat.",
     "alert": "A screech splits the air. The stonewings dive low, losing track of your boots only during the boom of a drip. Another exposed crossing will kill you.",
-    "noise": "The cricket rattles. Muffle it or put it down before moving.",
+    "noise": "The cricket's little bell rattles. The wings overhead follow the sound.",
     "wait": "The next drop strikes. Its echo masks footsteps for one immediate crossing."
   }
 }

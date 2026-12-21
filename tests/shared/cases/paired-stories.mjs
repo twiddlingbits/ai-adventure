@@ -1,5 +1,15 @@
 // Only the case's text commands are sent to the Game Master.
 export const pairedCases = {
+  rattle: {story:"hollow", moves:[
+    "Take the notebook and lamp, light the lamp, then go east twice.",
+    "Wait for the drip, then cross south to the pool.",
+    "Take the silver cricket and head north.",
+    // Arrival, a failed wait and retreat must explain the sound without giving advice.
+    "Use the drip to hide sound and go east.",
+    "Go back south.",
+    // Still in the roost. Only now ask for a nudge.
+    "Give me a small hint about the sound, without telling me the solution.",
+  ]},
   silence: {story:"hollow",moves:[
     "Take the lamp, light it, go east and continue east to the roost.",
     "Wait for the drip, then cross south to the pool.",

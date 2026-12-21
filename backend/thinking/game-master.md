@@ -25,7 +25,7 @@ Use short, labeled lines. Record only lasting changes, including costs, discover
 
 Send only JSON with three fields.
 
-- "reply" is a brief, vivid account in the second person. Describe what happened, explain visible obstacles or ask for clarification. Avoid spoilers. Use 1–4,000 characters.
+- "reply" is a brief, vivid account in the second person. Describe what happened, explain visible obstacles once or ask for clarification. Preserve clues and warnings. Suggest a next move only when the player asks for help. Avoid spoilers. Use 1–4,000 characters.
 - "outcome" is "playing" unless the module's conditions for "won" or "lost" are met.
 - "edits" records the consequences of this move. Use [] for no change or up to 12 edits in order.
 

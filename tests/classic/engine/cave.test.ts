@@ -386,6 +386,22 @@ test('light tracks the holder or floor, darkness hides unknown routes and permit
   assert.equal(glowing.won, true);
 });
 
+test('the cricket gives away the player without giving away a remedy', async () => {
+  const south = fixtureTurn('south', op('move', 'south'));
+  const pool = await run([...lit, 'east', 'east', fixtureTurn('wait', op('wait')), south,
+    fixtureTurn('take cricket', op('take', 'cricket'))]);
+  const enter = await playTurn(cave, pool, fixtureTurn('north', op('move', 'north')));
+  const wait = await playTurn(cave, enter.state,
+    fixtureTurn('use the drip to hide sound and go east', op('wait'), op('move', 'east')));
+  const retreat = await playTurn(cave, wait.state, south);
+  for (const turn of [enter, wait, retreat]) {
+    assert.equal(turn.state.location, 'roost');
+    assert.match(turn.reply, /cricket.*bell/i);
+    assert.doesNotMatch(turn.reply, /muffle|put it down|drop (it|the cricket)|wrap|cloth|notebook/i);
+  }
+  assert.equal(wait.state.encounter?.stage, 'listening');
+});
+
 test('the hut and ledge identify the same tunnel even after a blocked first crossing', async () => {
   const atHut = await run(['east']);
   assert.equal(atHut.location, 'hut');
