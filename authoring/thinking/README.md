@@ -37,6 +37,8 @@ Let them decide when to step aboard.
 
 Give each important object one starting place. If the player drops a loaded hamper, the spoon stays in the hamper. Give characters motives and limits on what they can know. A ferryman across the water can hear a bell without seeing who rang it.
 
+Use the same landmark in the opening and the private map. If a tunnel leads east from the hut, describe that tunnel on the way back west. If darkness stops the player at the hut, make their position clear. A player who hears about a path and then a tunnel may picture two separate places.
+
 State what happens after an attempt fails. If time matters, say how much is left and what changes each step. Looking, waiting and blocked attempts each take a step. A question answered from known facts takes none. An interruption stops the remaining actions in that command.
 
 ## Test more than the intended solution

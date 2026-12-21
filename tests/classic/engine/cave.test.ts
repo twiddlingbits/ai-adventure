@@ -340,7 +340,7 @@ test('knowing a destination does not reveal a second route in darkness', async (
     .find((r) => r.id === 'ledge')!
     .routes.push({ id: 'north', label: 'North by a hidden bridge', aliases: ['north', 'n'], to: 'hut' });
   const dark = await run([...lit, 'east'], story);
-  assert.deepEqual(scene(story, dark).exits, ['West to the hut']);
+  assert.deepEqual(scene(story, dark).exits, ['West through the tunnel to the hut']);
   assert.equal((await run(['n'], story, dark)).location, 'ledge');
   assert.equal((await run(['w'], story, dark)).location, 'hut');
 });
@@ -368,7 +368,7 @@ test('light tracks the holder or floor, darkness hides unknown routes and permit
   assert.equal((await run([...lit, fixtureTurn('drop lamp', op("drop", "lamp", {"method":"drop","destination":"here"})), 'east'])).location, 'hut');
   const dark = await run([...lit, 'east', fixtureTurn('extinguish lamp', op("extinguish", "lamp")), fixtureTurn('drop lamp', op("drop", "lamp", {"method":"drop","destination":"here"}))]);
   const b = briefing(cave, dark);
-  assert.ok(b.scene.exits.includes('West to the hut'));
+  assert.ok(b.scene.exits.includes('West through the tunnel to the hut'));
   assert.match(b.scene.exits.join(' '), /East.*remembered/);
   assert.match(b.scene.description, /dark.*at your feet/);
   assert.doesNotMatch(JSON.stringify(b), /vault|slab|lever|two short/i);
@@ -386,11 +386,23 @@ test('light tracks the holder or floor, darkness hides unknown routes and permit
   assert.equal(glowing.won, true);
 });
 
+test('the hut and ledge identify the same tunnel even after a blocked first crossing', async () => {
+  const atHut = await run(['east']);
+  assert.equal(atHut.location, 'hut');
+  const hut = scene(cave, atHut);
+  assert.match(hut.description, /east of the hut, a tunnel/i);
+  assert.deepEqual(hut.exits, ['East through the tunnel']);
+  const ledge = await run([...lit, 'east'], cave, atHut);
+  assert.equal(ledge.location, 'ledge');
+  assert.match(scene(cave, ledge).description, /tunnel leads west.*hut.*passage continues east/i);
+  assert.equal((await run(['west'], cave, ledge)).location, 'hut');
+});
+
 test('route labels are local and one lever opens both ends without a stone', async () => {
   const ledge = await run([...lit, 'east']);
   const choice = await play(cave, ledge, 'east or west', operations({ kind: "clarify", options: [op("move", "east"), op("move", "west")] }));
-  assert.match(choice.reply, /1\. East through the low passage.*2\. West to the hut/);
-  assert.doesNotMatch(choice.reply, /East into the rock/);
+  assert.match(choice.reply, /1\. East through the low passage.*2\. West through the tunnel to the hut/);
+  assert.doesNotMatch(choice.reply, /East through the tunnel/);
   const before = await run(['first', fixtureTurn('wait', op("wait")), 'east'], cave, choice.state);
   const opened = restore(await run([fixtureTurn('pull lever', op("pull", "lever"))], cave, before));
   for (const s of [opened, restore(before)]) {

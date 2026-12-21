@@ -74,6 +74,8 @@ Try it with the hive empty and with bees inside. Examine the other hive too. Tak
 
 **Let alternatives share an observation.** Either occupied hive can show that the swarm is home using `{"anyOf":[{"item":"swarm","inside":"straw-hive"},{"item":"swarm","inside":"painted-hive"}]}`. Test each solution separately and check that a later ritual still requires its own correct hive.
 
+**Name the same route from both ends.** If the opening describes a tunnel east of the hut, use “tunnel” in the exit label and the description looking back west. Try going through before you can, then cross and return. Can you tell where you are after each attempt?
+
 **Keep a route and its visible state in agreement.** In The Night Ferry, the east route and the chain description both check `ferryman.paid`. Try crossing before paying. Pay, cross, undo the crossing and then undo the payment. Check the route and chain together at each point.
 
 **Respect the order the player gives.** “Open the chest and take the jewel” should reveal the actual contents after opening, then attempt the pickup. A locked lid or an interrupting alarm stops the later action. Try the actions separately and together, a wrong guess about the contents, and one undo of the combined order. Check the chest, inventory and narration at every stop.

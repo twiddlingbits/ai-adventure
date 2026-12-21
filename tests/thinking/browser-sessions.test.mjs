@@ -203,6 +203,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.equal((await post({...start,story:"bell"})).error,"invalid");
   const first=await post(start);
   assert.equal(first.game.opening,stories[0].opening);
+  assert.match(first.game.opening, /east of the hut, a tunnel/i);
   assert.equal((await post(request(first,"move",{text:"a".repeat(1001)}))).error,"invalid");
   const after=await post(request(first,"move",{text:"look"}));
   assert.equal(after.game.history[0].reply,"By the stove.");
