@@ -2,19 +2,20 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { stripVTControlCharacters } from "node:util";
 import { fresh, submit, undo } from "./session.mjs";
-import { live, moduleText, openingForPlayer } from "./live.mjs";
+import { live, loadModule, openingForPlayer } from "./live.mjs";
 
-const [name, mode = "rewrite"] = process.argv.slice(2);
-if (!["terra", "astra"].includes(name) || !["rewrite", "edit"].includes(mode)) {
-  console.log("Local, paid rehearsal. Choose terra or astra, optionally followed by rewrite or edit.");
+const [name, mode = "rewrite", story = "bell", ...extra] = process.argv.slice(2);
+if (!["terra", "astra"].includes(name) || !["rewrite", "edit", "patch"].includes(mode) || !["bell","post"].includes(story) || extra.length) {
+  console.log("Local, paid rehearsal. Choose terra or astra, optionally followed by rewrite, edit or patch and bell or post.");
   process.exitCode = 1;
 } else {
   let provider;
   const terminal = createInterface({input: stdin, output: stdout});
-  const opening = openingForPlayer(moduleText);
+  const module = loadModule(story);
+  const opening = openingForPlayer(module);
   const show = line => console.log("\n" + stripVTControlCharacters(line) + "\n");
   let session = fresh(), id = 0;
-  console.log("The Bell in the Fog · " + name + " · " + mode);
+  console.log(module.split(/\r?\n/)[0].slice(2) + " · " + name + " · " + mode);
   console.log("Paid OpenAI trial. Your moves and private story notes go to the model. No disk saves.");
   console.log(":undo    :restart    :quit");
   show(opening);
@@ -39,7 +40,7 @@ if (!["terra", "astra"].includes(name) || !["rewrite", "edit"].includes(mode)) {
         continue;
       }
       try {
-        provider ??= live(name, () => {}, mode);
+        provider ??= live(name, () => {}, mode, {story});
         session = await submit(session, { id: String(++id), text }, provider.respond);
         show(session.history.at(-1).reply);
         if (session.outcome !== "playing") console.log(session.outcome === "won" ? "Victory" : "Defeat");

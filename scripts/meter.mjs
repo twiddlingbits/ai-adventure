@@ -1,18 +1,31 @@
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { TurnError } from "../backend/failure.ts";
 
-export function metered({ directory, file, limit, rates, send, receipt, maxTokens }) {
-  mkdirSync(directory, { recursive: true });
+export function metered({ directory, file, limit, rates, send, receipt, maxTokens, trial }) {
+  const path = join(directory, file);
+  if (trial && !existsSync(path)) throw Error("Missing shared trial ledger");
+  if (!trial) mkdirSync(directory, { recursive: true });
   // One persistent microdollar ledger shared across local processes. A crash,
   // timeout or missing receipt leaves the full reservation charged.
-  const db = new DatabaseSync(join(directory, file));
-  db.exec(
-    "PRAGMA busy_timeout=2000; CREATE TABLE IF NOT EXISTS meter(id INTEGER PRIMARY KEY, spent INTEGER); INSERT OR IGNORE INTO meter VALUES(1,0)",
-  );
-  const charge = db.prepare("UPDATE meter SET spent=spent+? WHERE id=1 AND spent+? <= ?");
-  const total = () => db.prepare("SELECT spent FROM meter WHERE id=1").get().spent / 1e6;
+  const db = new DatabaseSync(path);
+  const id = trial === "04B" ? 2 : 1;
+  try {
+    db.exec("PRAGMA busy_timeout=2000");
+    if (trial) {
+      const baseline = db.prepare("SELECT spent FROM meter WHERE id=1").get()?.spent;
+      if (!Number.isSafeInteger(baseline) || baseline < 7793772) throw Error("Unexpected trial ledger balance");
+    } else {
+      db.exec("CREATE TABLE IF NOT EXISTS meter(id INTEGER PRIMARY KEY, spent INTEGER)");
+    }
+    db.prepare("INSERT OR IGNORE INTO meter VALUES(?,0)").run(id);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  const charge = db.prepare("UPDATE meter SET spent=spent+? WHERE id=? AND spent>=0 AND spent+? <= ?");
+  const total = () => db.prepare("SELECT spent FROM meter WHERE id=?").get(id).spent / 1e6;
   function transport(record = () => {}) {
     return async (body, signal) => {
       const bytes = Buffer.byteLength(body);
@@ -21,7 +34,7 @@ export function metered({ directory, file, limit, rates, send, receipt, maxToken
         throw new TurnError("invalid_reply");
       // Conservative text-only ceiling, including allowance for wire framing.
       const hold = Math.ceil((bytes + 2048) * rates.input + max * rates.output);
-      if (!charge.run(hold, hold, Math.floor(limit * 1e6)).changes) throw new TurnError("gateway");
+      if (!charge.run(hold, id, hold, Math.floor(limit * 1e6)).changes) throw new TurnError("gateway");
       const entry = { micros: hold, bytes, reserved: true };
       const start = performance.now();
       try {
@@ -30,7 +43,7 @@ export function metered({ directory, file, limit, rates, send, receipt, maxToken
         if (response.ok) {
           const result = receipt(await response.clone().json());
           if (result && Number.isSafeInteger(result.micros) && result.micros >= 0) {
-            db.prepare("UPDATE meter SET spent=spent+? WHERE id=1").run(result.micros - hold);
+            db.prepare("UPDATE meter SET spent=spent+? WHERE id=?").run(result.micros - hold, id);
             Object.assign(entry, result, { reserved: false });
           }
         }

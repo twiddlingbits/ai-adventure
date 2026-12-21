@@ -1,0 +1,155 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { metered } from "../scripts/meter.mjs";
+import { gameMaster } from "../experiments/thinking/master.mjs";
+import { loadModule, openingForPlayer } from "../experiments/thinking/live.mjs";
+import { delivery } from "../experiments/thinking/post.mjs";
+import { fresh, submit, undo } from "../experiments/thinking/session.mjs";
+
+const story = loadModule("post");
+const request = {id:"7", text:"Deliver it."};
+const proposal = (edits, reply = "You present the receipt.", outcome = "playing") => ({reply, edits, outcome});
+const frame = body => JSON.parse(body.input[0].content.split("\n")[1]);
+function harness(queue) {
+  const calls = [], observations = [];
+  const respond = gameMaster(story, "fake", body => {
+    calls.push(JSON.parse(body));
+    const answer = queue.shift();
+    if (answer instanceof Error) throw answer;
+    if (answer instanceof Response) return answer;
+    const text = typeof answer === "string" ? answer : JSON.stringify(answer);
+    return Response.json({status:"completed", output:[{type:"message", role:"assistant", content:[{type:"output_text",text}]}]});
+  }, "patch", observation => observations.push(observation));
+  return {respond, calls, observations};
+}
+
+test("one corrected proposal is one reversible move, even after reload", async () => {
+  const initial = {...fresh(), memory:"Location: Hill\nParcel: player\nWitness: Una"};
+  const rejected = proposal([{append:"Private draft"}, {find:"absent",replace:"secret"}], "Premature.", "lost");
+  const accepted = proposal([
+    {pattern:"^(Location: ).+$",replace:"$1Post"},
+    {find:"Parcel: player",replace:"Parcel: Vale"}, {append:"Proof received."},
+  ], "Una smiles.", "won");
+  const {respond, calls, observations} = harness([rejected, accepted]);
+  const after = await submit(initial, request, respond);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].input.length, 1);
+  assert.deepEqual(calls[1].input[0], calls[0].input[0]);
+  assert.equal(calls[1].input.length, 2);
+  const data = JSON.parse(calls[1].input[1].content);
+  assert.deepEqual(data.rejected, rejected);
+  assert.equal(data.correction.index, 2);
+  assert.match(data.correction.reason, /No match/);
+  assert.deepEqual(observations, [{correction:data.correction},{operations:["pattern","find","append"],patterns:[accepted.edits[0]]}]);
+  assert.equal(after.memory, "Location: Post\nParcel: Vale\nWitness: Una\nProof received.");
+  assert.equal(after.outcome, "won");
+  assert.equal(after.checkpoints.length, 1);
+  assert.deepEqual(after.history, [{text:request.text,reply:accepted.reply}]);
+  const clone = JSON.parse(JSON.stringify(after));
+  assert.equal(await submit(clone, request, respond), clone);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(undo(clone), initial);
+});
+
+test("a retry repairs edits only, never retries a transport or an invalid reply", async () => {
+  const bad = proposal([{append:"provisional"}, {pattern:"^never",replace:""}]);
+  for (const attempts of [
+    [bad,bad], [bad,new Error("timeout")], [bad,"{"], [bad,proposal([], " ")],
+    [new Error("lost")], [Response.json({}, {status:503})], ["{"], [null],
+    [proposal(null, " ", "won")], [proposal([], "Too soon", "win")],
+    [{...bad,memory:"rogue"}], [{reply:"missing field",outcome:"playing"}],
+    [Response.json({status:"incomplete",incomplete_details:{reason:"max_output_tokens"}})],
+  ]) {
+    const before = fresh();
+    const {calls,respond} = harness([...attempts]);
+    await assert.rejects(submit(before, request, respond));
+    assert.equal(calls.length, attempts.length);
+    assert.deepEqual(before, fresh());
+    const after = await submit(before, request, harness([proposal([{append:"Una saw."}])]).respond);
+    assert.equal(after.memory, "Una saw.");
+  }
+});
+
+test("Night Post sends a single complete frame per step and keeps old facts beyond conversation", async () => {
+  const changes = new Map([
+    [1,[{write:"Boat: Plum Pocket (Una only)\nParcel: counter"}]],
+    [2,[{find:"counter",replace:"player"}]], [5,[{find:"player",replace:"sign"}]],
+    [11,[{append:"Pole: player"}]], [13,[{append:"Marker: mud"}]],
+    [14,[{find:"Pole: player",replace:"Pole: sign"},{find:"Parcel: sign",replace:"Parcel: player"}]],
+    [16,[{pattern:"^(Parcel: ).+$",replace:"$1Vale"},{append:"Proof: player"}]],
+    [20,[{find:"Pole: sign",replace:"Pole: player"}]], [21,[{find:"Pole: player",replace:"Pole: Kit"}]],
+  ]);
+  const {respond,calls} = harness(delivery.moves.map((_,i) =>
+    proposal(changes.get(i+1) ?? [], "Answer " + (i+1), i === delivery.moves.length-1 ? "won":"playing")));
+  let state = fresh();
+  for (const [i,text] of delivery.moves.entries()) {
+    const next = await submit(state, {id:String(i),text}, respond);
+    const body = calls[i];
+    assert.equal(body.tools, undefined);
+    assert.equal(body.store, false);
+    assert.equal(body.input.length, 1);
+    assert.deepEqual(frame(body), {module:story,command:text,notebook:state.memory,recent:state.history.slice(-2)});
+    if (i === 22) {
+      assert.match(state.memory, /Plum Pocket/);
+      assert.doesNotMatch(JSON.stringify(frame(body).recent), /Plum Pocket/);
+    }
+    state = next;
+  }
+  assert.equal(calls.length, 24);
+  assert.equal(state.outcome, "won");
+  assert.match(state.memory,/Parcel: Vale\nPole: Kit/);
+  assert.equal(undo(state).outcome,"playing");
+  assert.equal(undo(undo(state)).history.length,20);
+  assert.equal(fresh().memory,"");
+});
+
+test("Post is an allowlisted module, only its opening is printed on startup", () => {
+  assert.throws(() => loadModule("../bell"));
+  assert.doesNotMatch(story,/Plum Pocket/);
+  const cli = spawnSync(process.execPath, ["experiments/thinking/play.mjs","terra","patch","post"],
+    {input:":quit\n", encoding:"utf8",env:{...process.env,OPENAI_API_KEY:""}});
+  assert.equal(cli.status,0);
+  assert.ok(cli.stdout.includes(openingForPlayer(story)));
+  assert.doesNotMatch(cli.stdout,/Private directions|brass lens/);
+});
+
+test("04B requires the original ledger, shares reservations and leaves 04A untouched", async t => {
+  const directory = mkdtempSync(join(tmpdir(),"thinking-b-")), file = "test.sqlite";
+  t.after(() => rmSync(directory,{recursive:true}));
+  const open = (trial, send) => metered({directory,file,trial,limit:0.003, rates:{input:1,output:1},
+    maxTokens:() => 1, send, receipt:() => ({micros:250})});
+  assert.throws(() => open("04B"), /Missing/);
+  const db = new DatabaseSync(join(directory,file));
+  db.exec("CREATE TABLE meter(id INTEGER PRIMARY KEY, spent INTEGER); INSERT INTO meter VALUES(1, 7793771)");
+  assert.throws(() => open("04B"), /balance/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM meter").get().n,1);
+  db.exec("UPDATE meter SET spent=7793772 WHERE id=1");
+  const other = open("04B", async () => Response.json({}));
+  const first = open("04B", async () => {
+    assert.ok(other.total() > 0.002);
+    await assert.rejects(other.transport()("{}"));
+    return Response.json({});
+  });
+  try {
+    await first.transport()("{}");
+    assert.equal(other.total(), 0.000250);
+  } finally {
+    first.close();
+    other.close();
+  }
+  const reopened = open("04B", async () => { throw Error("lost"); });
+  try {
+    assert.equal(reopened.total(),0.000250);
+    await assert.rejects(reopened.transport()("{}"), /lost/);
+    assert.ok(reopened.total() > 0.00225);
+    assert.equal(db.prepare("SELECT spent FROM meter WHERE id=1").get().spent,7793772);
+  } finally {
+    reopened.close();
+    db.close();
+  }
+});

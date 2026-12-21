@@ -10,6 +10,13 @@ function bounded(value, limit) {
   return typeof value === 'string' && value.length <= limit && !!value.trim();
 }
 
+// The provider adapter checks these before attempting a correction. The session
+// checks them again at its trust boundary, including for offline responders.
+export function validEnvelope(value, field) {
+  return exact(value, ['reply', field, 'outcome']) && bounded(value.reply, limits.reply) &&
+    outcomes.includes(value.outcome);
+}
+
 export function fresh() {
   return { memory: '', history: [], outcome: 'playing', ids: [], checkpoints: [] };
 }
@@ -29,10 +36,9 @@ export async function submit(session, request, respond) {
 
   const recent = session.history.slice(-2).map(({ text, reply }) => ({ text, reply }));
   const response = await respond({ memory: session.memory, recent, text });
-  if (!exact(response, ['reply', 'memory', 'outcome'])) throw new Error('Invalid Thinking reply.');
+  if (!validEnvelope(response, 'memory')) throw new Error('Invalid Thinking reply.');
   const { reply, memory, outcome } = response;
-  if (!bounded(reply, limits.reply) || (memory !== null && !bounded(memory, limits.memory)) ||
-      !outcomes.includes(outcome))
+  if (memory !== null && !bounded(memory, limits.memory))
     throw new Error('Invalid Thinking reply.');
 
   const next = structuredClone(session);

@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultModel, openAIModel, openAITransport } from "../backend/ai/openai.ts";
 import { metered } from "./meter.mjs";
@@ -19,24 +20,23 @@ export function localModel(env, name, directory = ".local-saves", openAILimit = 
 }
 
 // The rehearsal can compare Astra without changing the Classic model allowlist.
-export function thinkingModel(env, model) {
+export function thinkingModel(env, model, trial = "04A") {
   if (!["gpt-6.1-terra", "gpt-6.3-astra"].includes(model)) throw Error("Unknown Thinking model");
   // A different working directory or blank checkout must not reset this trial's allowance.
-  const directory = new URL("../.local-saves/", import.meta.url);
-  if (!existsSync(new URL("openai.sqlite", directory))) throw Error("Missing shared trial ledger");
-  const meter = openAIMeter(env, model, fileURLToPath(directory), 9.874114);
-  if (!(meter.total() >= 7.793772)) {
-    meter.close();
-    throw Error("Unexpected trial ledger balance");
-  }
-  return meter;
+  if (!["04A", "04B"].includes(trial)) throw Error("Unknown trial");
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const directory = trial === "04B"
+    ? join(dirname(execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+        { cwd: root, encoding: "utf8" }).trim()), ".local-saves")
+    : join(root, ".local-saves");
+  return openAIMeter(env, model, directory, trial === "04B" ? 2.50 : 9.874114, trial);
 }
 
-function openAIMeter(env, model, directory, openAILimit) {
+function openAIMeter(env, model, directory, openAILimit, trial) {
   if (!Number.isFinite(openAILimit) || openAILimit <= 0 || openAILimit > 10) throw Error("Invalid local meter limit");
   const price = prices[model];
   const meter = metered({
-    directory, file: "openai.sqlite", limit: openAILimit,
+    directory, file: "openai.sqlite", limit: openAILimit, trial,
     rates: { ...price, input: price.input * 2.5 },
     send: openAITransport(env.OPENAI_API_KEY),
     maxTokens: b => b.model === model && b.service_tier === "default" && b.store === false
