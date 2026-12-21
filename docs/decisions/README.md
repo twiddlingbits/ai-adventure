@@ -43,5 +43,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [037 · Portable containers](037-portable-containers.md) | Format 26 separates carrying, closure and contents. |
 | [038 · Classic acceptance](038-classic-acceptance.md) | Separate engine checks, live language trials, creator experience and human judgment. |
 | [039 · Thinking experiment](039-thinking-experiment.md) | Test a prose module and a playthrough notebook separately from Classic. |
+| [040 · Incremental notebook](040-incremental-notebook.md) | Return edits and narration together. Correct a bad batch against the original snapshot. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

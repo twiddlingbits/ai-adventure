@@ -14,6 +14,14 @@ See [the local results](../build-plans/04a-thinking-experiment/RESULTS.md). Use 
 
 **No RPG statistics in this trial.** Describe a risky choice through its fictional consequences. Later, a module might opt into dice. For example, announce the stakes and “You need five or more on a ten-sided die” before resolving the attempt. If the roll must be fair and repeatable, record one generated result for that attempt and let the Game Master describe it. Evaluate hit points and combat separately. Nothing in this rehearsal rolls dice.
 
+## Step 04B · Change only what the move affected
+
+**A longer story should remember earlier decisions without asking the model to copy every fact on every move.** Keep the whole adventure and notebook in view. Let the Game Master return its reply, outcome and notebook edits together. A move might hand off a parcel, record a promise and change location in one response. A question can leave the notebook unchanged.
+
+Allow precise literal edits, bounded regular expressions with capture substitutions, appending and an explicit whole-record replacement. Apply the list in order, privately. If any edit fails, discard the entire proposal and explain the mistake to the model once. The player sees only an accepted turn. Failure, correction and replay never spend another fictional step.
+
+Compare the same longer story with rewriting the notebook. Check the continued truth of old facts, what each witness knows, earned endings, recovery, requests and cost. Use the [04B plan](../build-plans/04b-incremental-notebook/PLAN.md) and [decision 040](../decisions/040-incremental-notebook.md). Keep this a local experiment.
+
 ## Longer stories and harder tests
 
 The following are tests for later steps, not features of the rehearsal. Treat implementation examples as options. Test whether a notebook and judgment suffice before prescribing a tool. For a constraint a product must guarantee, enforce it outside the model.

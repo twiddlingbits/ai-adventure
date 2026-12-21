@@ -6,6 +6,7 @@
 
 - **Steps 1–3E.22 · Classic.** The Last Tram, the cave and later test adventures established natural-language play with checked actions and recovery. See [Classic](classic.md), [acceptance results](../build-plans/03e22-classic-acceptance/RESULTS.md) and the [milestone history](../build-plans/). Independent human review remains open.
 - **04A · Thinking.** The [private rescue experiment](../build-plans/04a-thinking-experiment/RESULTS.md) is complete. A short notebook worked on both models. A separate editing tool helped with a deliberately long record. This experiment does not authorize a release or the larger rescue.
+- **04B · Thinking.** [Test incremental notebook edits](../build-plans/04b-incremental-notebook/PLAN.md) and longer continuity in a second local adventure. Human Classic acceptance remains separate.
 
 ## Later milestones
 
