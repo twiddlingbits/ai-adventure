@@ -1,6 +1,6 @@
 # 04C · The same adventures in Classic and Thinking
 
-**Both modes reached the same outcomes on nine paired routes.** The player commands were identical, including improvised methods. These results describe the evaluated version at `4b40d35`. Later wording changes to the Game Master prompt have separate offline checks.
+**Both modes reached the same outcomes on nine paired routes.** The player commands were identical, including improvised methods. These results describe the evaluated version at `4b40d35`. A follow-up below covers the shorter Game Master prompt.
 
 ## Matched play
 
@@ -27,3 +27,18 @@ No correction or fallback was needed in the matched sample. The largest notebook
 ## Verification
 
 The local browser supports refresh, recovery, undo, restart and return to the picker. A separate offline browser rehearsal exercised desktop and phone layouts. The private history includes notebook edits and request usage. Duplicate requests, stale revisions, uncertain charges and incompatible modules have offline coverage. The pre-move suite passed all 664 tests. Nothing was deployed.
+
+## Follow-up after the layout and prompt review
+
+Commit `1a04c78` moved both modes into [parallel directories](../../decisions/042-repository-layout.md). Independent reviews covered filenames, mode boundaries, the request contract and the [Thinking prompt](../../../backend/thinking/game-master.md). The shorter instructions clarify which actions a player requested, how a blocked step changes the world, and how to correct a rejected edit. The lifecycle specification and the playable story data did not change.
+
+Terra ran four synthetic cases again with the revised prompt. Across 30 moves, all commands and per-move outcomes matched the corresponding Classic runs. All 14 cave oil readings agreed. There were 30 model requests and no edit repairs. The additional estimated spend was $0.135628, bringing the local evaluation total to $4.749973 of $5.
+
+| Case | Observation |
+| --- | --- |
+| `blocked` | Trying to light an already lit lamp spent one step and stopped travel. A second exposed crossing ended in defeat. |
+| `custody` | A false claim about the swarm left the basket in the orchard. Returning and taking it preserved its contents. |
+| `wind` | Upwind smoke and shaking the branch brought the swarm home. The player completed the ritual. |
+| `decoy` | Rolling the pebble and using the lamp as a drumstick led to a ten-point win. |
+
+Both the isolated checkout and the integrated working tree passed type checks, the seven-page guide build and all 665 offline tests. The new test loads Classic through Vite and follows its import of the shared stylesheet. All 460 local references in the generated guides resolved. The Thinking browser passed a separate offline check at desktop, tablet and phone widths. These checks did not publish a game.
