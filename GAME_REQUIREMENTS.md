@@ -497,7 +497,7 @@ Verify the lamp, the ledge, attempted grabs, transport, timing collisions, input
 
 A location can own Boolean and integer properties. Property maintenance runs everywhere by default. Test `at` to depend on player presence, including child positions. A leak drains air on each step until repaired. The player gasps only in the cabin. A stream gains one fish on `onTurnEnd` even if the player takes three actions. A remote event cannot reveal local text, interrupt play or move the player from afar. An author can make an alarm public where it is heard.
 
-Use [Decision 032](docs/decisions/032-global-timing.md). Setup prepares the first turn. After an order with steps, settle turn end once, then start the next turn unless an ending has intervened. Controls, retries, loading a save and conversation alone never tick. Preserve one undo boundary. Follow with a simplification audit (3E.18) and contextual hints (3E.19) and simpler Classic authoring (3E.20), then independent creation and Classic acceptance before deciding on Adaptive.
+Use [Decision 032](docs/decisions/032-global-timing.md). Setup prepares the first turn. After an order with steps, settle turn end once, then start the next turn unless an ending has intervened. Controls, retries, loading a save and conversation alone never tick. Preserve one undo boundary. Follow with a simplification audit (3E.18) and contextual hints (3E.19) and simpler Classic authoring (3E.20), then portable containers (3E.21) and independent creation and Classic acceptance before deciding on Adaptive.
 
 #### 3E.18. Classic architecture review
 
@@ -536,6 +536,12 @@ Before introducing a new adventure field, ask whether the Game Master can do the
 Format 25 uses one stable primary objective, conditional optional goals, one voice and a meaning for each story action. Remove primary `when`, interaction aliases, object `possibility` and adventure `banter`. Keep object and route aliases. Answer hypothetical questions without acting. Supply ordinary transfer failures once, retain special story rules and honor the existing order of checks.
 
 Evaluate natural wording variations, including unfamiliar paraphrases, typos, ambiguous references and commands that sound similar but require different actions. Compare readiness information independently. Retain useful model context unless removal performs at least as well. See [036](docs/decisions/036-classic-language.md) and [3E.20](docs/build-plans/03e20-classic-language/PLAN.md).
+
+#### 3E.21. Portable containers
+
+A player can carry a basket of bees or a closed jewelry box. Moving, dropping and recovering the container must preserve the identity and placement of its contents. Examination, inventory, narration, save, restore and undo must agree. Reveal contents only when the player could see them. Keep objects inside a carried container distinct from objects held directly.
+
+Portability is independent of a lid, capacity and acceptance. Allow containers that stay open without inventing a lid or a close action. Support picking up something that must go into a particular carried container and transferring it to another container without holding it loose. Keep containment one level deep. The swarm must travel in the basket until transferred, including recovery from the wrong hive. See [037](docs/decisions/037-portable-containers.md) and [3E.21](docs/build-plans/03e21-portable-containers/PLAN.md).
 
 ### Step 4. Short rescue
 

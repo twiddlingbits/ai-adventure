@@ -1,5 +1,7 @@
 # 022 · Containers and atomic effects
 
+[037](037-portable-containers.md) supersedes the fixed-only restriction.
+
 [Decision 034](034-object-transfers.md) supersedes earlier object transfer examples and object movement syntax in format 23.
 
 [Decision 033](033-shared-verbs.md) replaces generated verb suffixes with ordinary verb and target pairs.

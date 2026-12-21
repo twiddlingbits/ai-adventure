@@ -50,6 +50,8 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 ## The Game Master interprets player language
 
+[037](../decisions/037-portable-containers.md) permits portable containers. Derive visible contents and reach from the parent’s current position and access policy. A single item has one position, including while its container moves. Never flatten stored contents into direct inventory or permit nested containers.
+
 [036](../decisions/036-classic-language.md) asks first whether existing public facts suffice. Format 25 uses action meanings, a stable primary goal, one voice and ordinary operation failures. Only objects and routes supply aliases. Protect hidden state, exact clues and mandatory warnings.
 
 Handle exact shortcuts such as `i`, `inv`, a bare direction and a numbered choice locally. For a pending choice, accept a unique display label or public object name. A private action ID alone cannot resolve a choice. Send free-form instructions to the Game Master intact. It decides whether the player is asking a question, describing a method or requesting several actions. There is no offline English interpreter. A case supplies explicit steps through one tool loop per order or recorded replies. Generate choices from public differences. Never display a private reference or model instruction as a choice.

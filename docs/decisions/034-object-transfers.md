@@ -2,6 +2,8 @@
 
 Accepted for [3E.18b](../build-plans/03e18b-object-transfers/PLAN.md). Updates [022](022-containers-and-effects.md), [026](026-action-parameters.md), [029](029-movement-and-consequences.md) and the transfer examples in [033](033-shared-verbs.md).
 
+[037](037-portable-containers.md) supersedes the fixed-only restriction.
+
 ## Why
 
 Five uses of `store` hid four different intentions. Two hives receive bees. A dog eats. A fare is paid. A rock disappears into a river. The earlier format made the rock a deposit with a special landing, and storing meat inside a dog doubled as evidence of feeding.
