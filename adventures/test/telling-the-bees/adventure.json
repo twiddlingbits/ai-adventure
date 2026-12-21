@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "id": "telling-the-bees",
   "contentVersion": 2,
   "title": "Telling the Bees",
@@ -12,7 +12,7 @@
   "objectives": [
     {
       "id": "main",
-      "text": "Find Tam's bees and bring them home",
+      "text": "Bring Tam’s bees home and tell them he has died",
       "gmSolution": [
         "Read Tam's almanac in the kitchen for the ritual. Take the door key. For smoke, light the smoker at the stove and take it.",
         "Go south to the yard for the catching basket. Take lemon balm if skipping smoke.",
@@ -21,31 +21,6 @@
         "Take the calm swarm with the basket. Unbolt the gate from the orchard side and go west through it. The gap is too narrow.",
         "Put the swarm in the straw hive. If in the painted hive, shake it back into the basket first.",
         "With the door key, knock three times in total on the occupied straw hive. When it falls silent, tell the bees Tam has died."
-      ],
-      "when": [
-        {
-          "if": [
-            {
-              "item": "swarm", "inside": "straw-hive"
-            },
-            {
-              "straw-hive.knockCount": {">=": "threshold"}
-            }
-          ],
-          "text": "Tell the bees that Tam has died"
-        },
-        {
-          "if": {"anyOf": [{"item": "swarm", "inside": "straw-hive"}, {"item": "swarm", "inside": "painted-hive"}]},
-          "text": "Get the bees’ attention, then tell them about Tam"
-        },
-        {
-          "if": {"carrying": "swarm"},
-          "text": "Carry the swarm home"
-        },
-        {
-          "if": {"known": "straw-hive"},
-          "text": "Bring the swarm back from the orchard"
-        }
       ],
       "won": "Tam’s bees are home to stay"
     }
@@ -112,6 +87,11 @@
         {
           "if": {"gate.open": true},
           "text": "In the east wall the orchard gate stands open."
+        },
+        {
+          "if": [{"item": "swarm", "inside": "straw-hive"}, {"straw-hive.knockCount": {">=": "threshold"}}],
+          "about": "straw-hive",
+          "text": "The hum from the straw hive has stopped. Even the bees at the door seem to be waiting."
         }
       ],
       "routes": [
@@ -476,11 +456,6 @@
     {
       "verb": "light",
       "targetId": "smoker",
-      "aliases": [
-        "light",
-        "light smoker",
-        "kindle"
-      ],
       "gmActionMeaning": "Light the bee smoker from a fire.",
       "blockers": [
         {
@@ -502,12 +477,6 @@
     {
       "verb": "smoke",
       "targetId": "swarm",
-      "aliases": [
-        "smoke",
-        "puff",
-        "smoke the swarm",
-        "smoke the bees"
-      ],
       "gmActionMeaning": "Puff smoke from the bee smoker over the swarm to settle it.",
       "blockers": [
         {
@@ -533,14 +502,6 @@
     {
       "verb": "lure",
       "targetId": "swarm",
-      "aliases": [
-        "lure",
-        "rub",
-        "scent",
-        "rub balm",
-        "lure the swarm",
-        "lure the bees"
-      ],
       "gmActionMeaning": "Rub crushed lemon balm into the catching basket and offer it to the swarm to settle it.",
       "blockers": [
         {
@@ -566,12 +527,6 @@
     {
       "verb": "unbolt",
       "targetId": "gate",
-      "aliases": [
-        "unbolt",
-        "open",
-        "slide",
-        "draw"
-      ],
       "gmActionMeaning": "Draw back the bolt on the orchard gate.",
       "blockers": [
         {
@@ -593,12 +548,6 @@
     {
       "verb": "empty-box",
       "targetId": "painted-hive",
-      "aliases": [
-        "empty",
-        "shake out",
-        "turn out",
-        "empty painted hive"
-      ],
       "gmActionMeaning": "Shake the swarm out of the painted hive and back into the catching basket.",
       "blockers": [
         {
@@ -621,11 +570,6 @@
     {
       "verb": "knock",
       "targetId": "straw-hive",
-      "aliases": [
-        "knock",
-        "rap",
-        "knock on straw hive"
-      ],
       "gmActionMeaning": "Knock on the straw hive the requested number of times. A carried door key is used automatically.",
       "blockers": [
         {
@@ -647,13 +591,6 @@
     {
       "verb": "tell",
       "targetId": "straw-hive",
-      "aliases": [
-        "tell",
-        "tell the bees",
-        "tell bees",
-        "tell them",
-        "break the news"
-      ],
       "gmActionMeaning": "Tell the bees that Tam has died. After the ritual knocks, a simple request to speak to them conveys this news. A different message, a greeting or a question does not.",
       "blockers": [
         {

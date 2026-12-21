@@ -5,7 +5,7 @@ import { timingPhases, validateAdventure, type Adventure } from '../format/adven
 import { declaration, matchesProperty } from '../format/properties.ts';
 
 function draft() {
-  const story = { ...structuredClone(starter), formatVersion: 24 } as Adventure;
+  const story = { ...structuredClone(starter), formatVersion: 25 } as Adventure;
   const garden = story.locations.find(location => location.id === 'garden')!;
   const dunes = story.locations.find(location => location.id === 'dunes')!;
   const gate = story.objects.find(object => object.id === 'gate')!;

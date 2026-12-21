@@ -8,9 +8,9 @@ export function direction(text: string, briefing: Briefing): Action | undefined 
   if (!/^(?:north|south|east|west|up|down|[nsewud])$/.test(word)) return;
   const matches = (entry: { aliases: string[] }) => entry.aliases.some((a) => a.toLowerCase() === word);
   const routes = briefing.routes.filter(matches);
-  if (briefing.dark && !routes.length && !briefing.actions.some(matches) && !briefing.objects.some(matches))
+  if (briefing.dark && !routes.length && !briefing.objects.some(matches))
     return { kind: 'action', verb: 'move' };
-  if (routes.length === 1 && !briefing.actions.some(matches) && !briefing.objects.some(matches))
+  if (routes.length === 1 && !briefing.objects.some(matches))
     return { kind: 'action', verb: 'move', target: routes[0].id };
 }
 

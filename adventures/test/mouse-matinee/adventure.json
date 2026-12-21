@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "id": "mouse-matinee",
   "contentVersion": 2,
   "title": "The Mouse Matinee",
@@ -65,8 +65,7 @@
     "properties":{"phrases":{"initial":0,"max":2}}
   }],
   "interactions":[{
-    "verb":"play","targetId":"drum","aliases":["play","beat","tap"],
-    "gmActionMeaning":"Play a sequence of short and long beats on the cue drum.",
+    "verb":"play","targetId":"drum","gmActionMeaning":"Play a sequence of short and long beats on the cue drum.",
     "parameters":{"beats":{"type":"array","items":{"type":"string","enum":["short","long"]},"required":true}},
     "blockers":[
       {"if":{"drum.phrases":{"==":"max"}},"text":"The drum is already turning."},

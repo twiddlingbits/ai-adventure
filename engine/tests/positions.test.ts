@@ -10,7 +10,7 @@ const travel = (a: Adventure, s: GameState, id: string) => resolveProposal(a, s,
 
 function lair(): Adventure {
   return {
-    formatVersion: 24, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
+    formatVersion: 25, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
     premise: 'Find the dragon.', gmVoice: 'Quiet.', startingLocation: 'cavern',
     objectives: [{ id: 'find', text: 'Find the dragon.' }],
     locations: [
@@ -61,7 +61,7 @@ test('entering a driver position exposes its controls within the same order', as
   a.objects.push({ id: 'ignition', name: 'Ignition', aliases: [], startingLocation: 'tail',
     examination: 'A tiny key.', properties: { running: false } });
   a.interactions.push({ verb: 'start', targetId: 'ignition',
-    gmActionMeaning: 'Start the engine.', aliases: ['turn key'],
+    gmActionMeaning: 'Start the engine.',
     effect: { type: 'set', property: 'running', value: true }, onSuccess: 'The motor starts.' });
   const start = initialState(a);
   assert.doesNotMatch(JSON.stringify(briefing(a, start)), /ignition/);
@@ -115,7 +115,7 @@ test('players share typed effects and step rules but never enter the object voca
 test('a typed player setting and grouped adjustment use the same bounds as object effects', () => {
   const a = lair();
   a.player = { properties: { energy: { initial: 1, max: 5 }, tired: true } };
-  const base = { targetId: 'ice', gmActionMeaning: 'Rest.', aliases: ['pause'], onSuccess: 'Rested.' };
+  const base = { targetId: 'ice', gmActionMeaning: 'Rest.', onSuccess: 'Rested.' };
   a.interactions.push({ ...base, verb: 'rest', parameters: { amount: { type: 'integer', min: 0, max: 5, required: true } },
     effect: { type: 'set', property: 'player.energy', valueFrom: 'parameters.amount' } },
     { ...base, verb: 'recover', effects: [
@@ -182,7 +182,7 @@ test('a shared item cannot skip a pickup cost that applies at the destination po
     onTurnStepEnd: [{ if: [{ at: 'tail' }, { carrying: 'lamp' }], effect: { type: 'decrement', property: 'fuel' } }],
     onPropertyChange: [{ if: { 'lamp.fuel': { becomes: 0 } }, text: 'The lamp goes out.', interrupt: true }] });
   const effect = { type: 'moveObject' as const, objectId: 'parameters.item', from: 'reachable' as const, to: 'lost' as const };
-  a.interactions.push({ verb: 'throw', targetId: 'ice', aliases: ['throw'],
+  a.interactions.push({ verb: 'throw', targetId: 'ice',
     gmActionMeaning: 'Throw the lamp.', parameters: { item: { type: 'object', required: true } },
     blockers: [{ if: { 'parameters.item': { '!=': 'lamp' } }, text: 'Wrong item.' }],
     effect, onSuccess: 'It falls.' });

@@ -11,7 +11,7 @@ const climb = action('move', 'up');
 
 function yard(): Adventure {
   return {
-    formatVersion: 24, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
+    formatVersion: 25, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
     premise: 'Start the crane.', gmVoice: 'Brisk.', startingLocation: 'yard',
     objectives: [{ id: 'start', text: 'Start the crane.' }],
     player: {

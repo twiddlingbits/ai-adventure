@@ -21,7 +21,10 @@ async function playthrough(wrap: (condition: Condition) => Conditions) {
   story.interactions[0].blockers![0].if = wrap(open);
   const main = story.objectives[0];
   assert.ok(!main.optional);
-  main.when = [{ if: wrap(open), text: 'Remember to take the kite.' }];
+  const reminder = 'Remember to take the kite.';
+  story.objectives.push({
+    id: 'retrieve', optional: true, text: reminder, visibleIf: wrap(open), completedIf: wrap(carrying),
+  });
   main.gmSolution = ['Inspect the gate, then take the kite.'];
   gate.touch = 'You feel the gate bolt.';
   gate.givesLightIf = wrap(open);
@@ -34,10 +37,12 @@ async function playthrough(wrap: (condition: Condition) => Conditions) {
   const opening = scene(story, start);
   assert.equal(opening.description, 'The dunes are dark. You feel the gate bolt.');
   assert.deepEqual(opening.exits, []);
+  assert.equal(opening.optionalObjectives, undefined);
   const opened = resolveProposal(story, start, action('open', 'gate'));
   assert.match(opened.reply, /A path winds into the garden/);
   const view = briefing(story, opened.state);
-  assert.equal(view.scene.objective, 'Remember to take the kite.');
+  assert.equal(view.scene.objective, main.text);
+  assert.deepEqual(view.scene.optionalObjectives, [{ text: reminder, completed: false }]);
   assert.equal(view.routes[0].blocked, 'Bring the kite first.');
   const blocked = resolveProposal(story, opened.state, action('take', 'kite'));
   assert.equal(blocked.reply, 'Check what holds the ribbon first.');
@@ -53,6 +58,7 @@ async function playthrough(wrap: (condition: Condition) => Conditions) {
   assert.match(examined.reply, /The catch has a brass edge/);
   const taken = resolveProposal(story, examined.state, action('take', 'kite'));
   assert.deepEqual(scene(story, taken.state).inventory, ['Kite (ribbon loose)']);
+  assert.deepEqual(scene(story, taken.state).optionalObjectives, [{ text: reminder, completed: true }]);
   const won = resolveProposal(story, taken.state, action('move', 'south'));
   assert.equal(won.state.won, true);
   return { opening, opened, view, blocked, hint, examined, taken, won };

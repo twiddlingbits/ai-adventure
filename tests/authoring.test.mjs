@@ -189,8 +189,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
       }
       previousChoices = choices;
       assert.deepEqual(call, excerpts[cursor++]);
-      // The historical recording stays intact. The walkthrough displays today's replayed receipts.
-      if (call.arguments.verb !== "ring") assert.deepEqual(result, excerpts[cursor]);
+      assert.deepEqual(result, excerpts[cursor]);
     }
     const calls = [];
     const turn = await play(story, state, text, callable({
@@ -225,10 +224,10 @@ test("the published tram playtest replays offline with the recorded Terra calls"
         assert.equal("argument" in action, false);
         for (const name of action.parameterNames ?? []) assert.ok(properties.parameters.properties[name]);
       }
-      if (call.arguments.verb === "insert") {
-        const entry = opening.briefing.storyActions.find(a => a.verb === "insert");
-        assert.deepEqual(entry, move.briefing.storyActions.find(a => a.verb === "insert"));
-        const payment = story.interactions.find(a => a.verb === "insert");
+      if (call.arguments.verb === "insert-fare") {
+        const entry = opening.briefing.storyActions.find(a => a.verb === "insert-fare");
+        assert.deepEqual(entry, move.briefing.storyActions.find(a => a.verb === "insert-fare"));
+        const payment = story.interactions.find(a => a.verb === "insert-fare");
         assert.equal("label" in entry, false);
         assert.equal(entry.meaning, payment.gmActionMeaning);
         assert.deepEqual(call.arguments, { verb: entry.verb, targetId: entry.targetId, parameters: { item: "token" } });

@@ -33,7 +33,7 @@ export type Proposal =
   | {
       kind: 'question';
       target?: string;
-      topic?: 'inspect' | 'possibility' | 'general' | 'visibility' | 'location';
+      topic?: 'inspect' | 'general' | 'visibility' | 'location';
     }
   | { kind: 'clarify'; options: Action[] }
   | { kind: 'unsupported' }
@@ -59,7 +59,6 @@ export interface Briefing {
   actions: {
     verb: string;
     meaning: string;
-    aliases: string[];
     targetId?: string;
     parameters?: Parameters;
     available: boolean;
@@ -103,7 +102,6 @@ export interface NarrationInput {
   literal?: string;
   guidance?: string[];
   direct?: boolean;
-  banter?: { voice: string; prefix: string };
   conversational?: boolean;
   text: string;
   briefing: Briefing;
@@ -224,7 +222,7 @@ export function validateProposal(a: Adventure, value: unknown, rules = playInter
         if (
           hasKeys(value, ['kind', 'target', 'topic']) &&
           (value.target === undefined || a.objects.some((object) => object.id === value.target)) &&
-          [undefined, 'inspect', 'possibility', 'general', 'visibility', 'location'].includes(
+          [undefined, 'inspect', 'general', 'visibility', 'location'].includes(
             value.topic as string | undefined,
           )
         ) {

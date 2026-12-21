@@ -1,6 +1,6 @@
 # Which decisions should the Game Master make?
 
-Discussion draft after [the contextual hint experiment](../build-plans/03e19-contextual-hints/RESULTS.md). These are possible changes to Classic. The current format remains 24. The JSON examples show excerpts, omitting unrelated fields.
+Historical discussion of format 24 after [the contextual hint experiment](../build-plans/03e19-contextual-hints/RESULTS.md). For the adopted format 25 changes see [Decision 036](../decisions/036-classic-language.md). The JSON examples show excerpts, omitting unrelated fields.
 
 A useful test for each field is whether two reasonable tellings of the same event could both be correct. The narrator can choose between them. If the choice changes the world, reveals a clue, consumes a turn or determines a win, the adventure and engine still need an explicit rule.
 

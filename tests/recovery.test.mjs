@@ -377,7 +377,8 @@ test("only authored transfers can lose a fare, defeat the player or leave a viab
       continue;
     }
     if (variant === "alternate") {
-      assert.match(after.scene.objective, /footpath/);
+      assert.match(after.scene.description, /footpath/);
+      assert.equal(after.scene.objective, 'Get home from the tram station');
       assert.ok((await a.move("walk home", action("walk", "ravine"))).scene.won);
       continue;
     }

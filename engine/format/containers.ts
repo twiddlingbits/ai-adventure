@@ -32,7 +32,7 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
       if (a.interactions.some(i => i.targetId === target && (i.verb === verb || changesProperty(i, 'open', value)))) continue;
       const state = value ? 'open' : 'closed';
       actions.push({
-        verb, targetId: target, aliases: [verb],
+        verb, targetId: target,
         gmActionMeaning: value ? 'Lift the lid.' : 'Close the lid.',
         blockers: [{ if: { [`${target}.open`]: value }, text: `The lid is already ${state}.` }],
         effect: { type: 'set', property: 'open', value },
@@ -40,7 +40,7 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
       });
     }
     if (acceptsDeposits(a, object)) actions.push({
-      verb: 'put', targetId: target, aliases: ['put', 'add'], automaticPut: true,
+      verb: 'put', targetId: target, automaticPut: true,
       gmActionMeaning: 'Put one carried item inside. Supply both targetId and parameters.item.',
       parameters: { item: { type: 'object', required: true, gmInputGuidance: 'The carried object to put inside.' } },
       effect: { type: 'moveObject', objectId: 'parameters.item', to: { inside: target } },

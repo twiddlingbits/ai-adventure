@@ -40,6 +40,11 @@ export function interpretationBriefing(b: Briefing) {
     objects: b.objects,
     storyActions: b.actions.map(({ available, parameters, ...action }) => ({
       ...action,
+      // The common target enum also includes inventory. Show the exact remote
+      // call so an offered item doesn't stand in for its absent recipient.
+      ...(!action.targetId && !b.freeRefusals?.[action.verb] && {
+        meaning: `No target here. For an attempt call ${JSON.stringify({ verb: action.verb })} only.`,
+      }),
       ...(parameters && { parameterNames: Object.keys(parameters) }),
       preconditionsMet: available,
     })),
@@ -75,7 +80,7 @@ export function callableOpening({ briefing, text }: InterpretationInput, history
 }
 
 export function narrationBriefing(input: NarrationInput, style: GameMaster["presentation"]) {
-  const { briefing, outcome, text, action, conversational, observations, literal, guidance, banter } = input;
+  const { briefing, outcome, text, action, conversational, observations, literal, guidance } = input;
   const baseline = !style || style === "baseline";
   return {
     text,
@@ -94,7 +99,6 @@ export function narrationBriefing(input: NarrationInput, style: GameMaster["pres
     unchanged: input.facts.unchanged,
     literal,
     conversational,
-    banterVoice: conversational ? banter?.voice : undefined,
     guidance: style === "guided" ? guidance : undefined,
     // Only the comparison mode adds a reaction to an already displayed line.
     consequence: baseline && !(conversational && outcome === "no_action") ? input.consequence : undefined,

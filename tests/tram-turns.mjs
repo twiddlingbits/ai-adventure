@@ -1,7 +1,7 @@
 import { action, operations } from "../engine/tests/operations.ts";
 
 export const take = action("take", "token");
-export const pay = action("insert", "box");
+export const pay = action("insert-fare", "box");
 export const ring = action("ring", "bell");
 export const twice = action("ring", "bell", { parameters: { count: 2 } });
 export const boardTram = action("board", "tram");
@@ -15,7 +15,7 @@ export const nine = [
   operations(take),
   {},
   { converse: async () => "Brass is hard on the teeth." },
-  operations(action("insert", "box", { parameters: { item: "token" } })),
+  operations(action("insert-fare", "box", { parameters: { item: "token" } })),
   operations(ring),
   { converse: async ({ briefing }) => briefing.objects.find((o) => o.id === "tram").status },
   operations(ring),

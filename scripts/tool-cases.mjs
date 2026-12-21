@@ -70,7 +70,7 @@ export function twoOpenings() {
   });
   story.interactions.push({
     verb: "open", targetId: "chest",
-    aliases: ["open", "lift the lid"], gmActionMeaning: "Open the sea chest by lifting its lid.",
+    gmActionMeaning: "Open the sea chest by lifting its lid.",
     blockers: [{ if: { "chest.open": true }, text: "The chest is already open." }],
     effect: { type: "set", property: "open", value: true }, onSuccess: "The lid rises.",
   });
@@ -235,7 +235,7 @@ const trials = [
     [east, ["examine box", action("examine", "box")]],
     "observed",
   ],
-  ["absent", tram, [takeToken], "Pay with the token", [["pay", action("insert")]], "blocked"],
+  ["absent", tram, [takeToken], "Pay with the token", [["pay", action("insert-fare")]], "blocked"],
   ["inventory", tram, [takeToken], "inv", [["inv"]], "control"],
   ["paid-bell", tram, paid, "Ring the bell once", [ring], "succeeded", 3],
   ["repeated", tram, paid, "Ring and ring", [ring, ring], "succeeded"],
@@ -381,7 +381,7 @@ export async function cases() {
         "bargain", "joke", "shelf-question", "unsupported-use"].includes(id),
       ...(id === "ferry-cross" && { expectedActions: ["pay", "move"] }),
       ...(id === "ferry-barred" && { expectedActions: ["move"] }),
-      ...(id === "four" && { expectedActions: ["insert", "ring", "ring", "board"] }),
+      ...(id === "four" && { expectedActions: ["insert-fare", "ring", "ring", "board"] }),
       ...(id === "repeated" && { expectedActions: ["ring", "ring"] }),
       ...(id === "gate-return" && { expectedActions: ["move", "take", "move"] }),
       ...(id === "gate-method" && { expectedActions: ["open"] }),

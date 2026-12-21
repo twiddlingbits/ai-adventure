@@ -156,7 +156,6 @@ export interface AdventureObject extends Named, PropertyOwner {
   gmNarrationGuidance?: string;
   descriptions?: Detail[];
   examination: string;
-  possibility?: Detail[];
   cue?: Detail;
   discovery?: DiscoveryText[];
 }
@@ -207,7 +206,6 @@ type Change =
 
 export interface Interaction {
   verb: string;
-  aliases?: string[];
   targetId: string;
   gmActionMeaning: string;
   gmNarrationGuidance?: string;
@@ -234,12 +232,12 @@ export interface Ending {
 }
 
 export type Objective = { id: string; text: string; gmSolution?: string[] } & (
-  | { optional?: never; when?: { if: Conditions; text: string }[]; won?: string }
+  | { optional?: never; won?: string }
   | { optional: true; visibleIf?: Conditions; revealIf?: Conditions; completedIf: Conditions }
 );
 
 export interface Adventure {
-  formatVersion: 24;
+  formatVersion: 25;
   id: string;
   contentVersion: number;
   title: string;
@@ -248,7 +246,6 @@ export interface Adventure {
   premise: string;
   gmVoice: string;
   gameMasterName?: string;
-  banter?: { gmVoice: string; prefix: string };
   mode: 'Classic';
   startingLocation: string;
   player?: Player;
@@ -493,11 +490,11 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string, objec
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 24, 'formatVersion', 'expected format 24 with objective solution outlines');
+  check(a.formatVersion === 25, 'formatVersion', 'expected format 25');
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise gmVoice gameMasterName banter mode startingLocation player locations objects interactions endings objectives encounter',
+    'formatVersion id contentVersion title theme duration premise gmVoice gameMasterName mode startingLocation player locations objects interactions endings objectives encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -514,10 +511,6 @@ export function validateAdventure(a: Adventure): void {
     text(a.gameMasterName, 'gameMasterName', 64);
     check(a.gameMasterName === a.gameMasterName.trim() && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(a.gameMasterName),
       'gameMasterName', 'use a single line without surrounding whitespace');
-  }
-  if (a.banter !== undefined) {
-    fields(a.banter, 'banter', 'gmVoice prefix');
-    for (const key of ['gmVoice', 'prefix'] as const) text(a.banter[key], 'banter.' + key);
   }
   const locations = index(a.locations, 'locations', 'id');
   const objects = index(a.objects, 'objects', 'id');
@@ -657,7 +650,7 @@ export function validateAdventure(a: Adventure): void {
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange givesLightIf touch inventoryDescription take descriptions examination status possibility cue discovery gmNarrationGuidance',
+      'id name aliases startingLocation inside container portable properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange givesLightIf touch inventoryDescription take descriptions examination status cue discovery gmNarrationGuidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -885,15 +878,9 @@ export function validateAdventure(a: Adventure): void {
       objectiveTest(goal.completedIf, path + '.completedIf');
     } else {
       main++;
-      fields(goal, path, 'id text gmSolution when won');
+      fields(goal, path, 'id text gmSolution won');
       text(goal.text, path + '.text');
       if (goal.won !== undefined) text(goal.won, path + '.won');
-      if (goal.when !== undefined) list(goal.when, path + '.when').forEach((branch, j) => {
-        const here = path + '.when[' + j + ']';
-        fields(branch, here, 'if text');
-        objectiveTest(branch.if, here + '.if');
-        text(branch.text, here + '.text');
-      });
     }
   });
   check(main === 1, 'objectives', 'expected exactly one main objective without optional');
@@ -1129,7 +1116,7 @@ export function validateAdventure(a: Adventure): void {
       obj.descriptions.slice(0, -1).forEach((line, i) =>
         check(line.if && conditionList(line.if).length, here + '[' + i + ']', 'put the unconditional description last'));
     }
-    for (const key of ['status', 'possibility', 'inventoryDescription'] as const)
+    for (const key of ['status', 'inventoryDescription'] as const)
       if (obj[key] !== undefined) details(obj[key], path + '.' + key);
     if (obj.cue !== undefined) detail(obj.cue, path + '.cue');
   }
@@ -1316,7 +1303,7 @@ export function validateAdventure(a: Adventure): void {
   const parameterTypes = new Map<string, Parameter['type']>();
   for (const [ref, action] of actions) {
     const path = 'interactions.' + ref;
-    const common = 'verb targetId gmActionMeaning aliases blockers gmNarrationGuidance onSuccess parameters';
+    const common = 'verb targetId gmActionMeaning blockers gmNarrationGuidance onSuccess parameters';
     fields(action, path, common + (action.effects !== undefined ? ' effects' : ' effect'));
     const effect = action.effect;
     const here = path + '.effect';
@@ -1332,7 +1319,6 @@ export function validateAdventure(a: Adventure): void {
     const target = objectAt(action.targetId, path + '.targetId');
     validateNarrationGuidance(action, path);
     check(!standard.some((verb) => verb === action.verb), path, 'reserved verb');
-    if (action.aliases !== undefined) aliases({ id: action.verb, aliases: action.aliases }, path);
     text(action.gmActionMeaning, path + '.gmActionMeaning');
     checkParameters(action, path + '.parameters', parameterTypes, portableIds);
     if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action);

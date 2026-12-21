@@ -706,7 +706,7 @@ test("a receipt describes this successful count and only the matching branch, ev
 
   const shared = structuredClone(adventure);
   const bell = shared.interactions.find(a => a.verb === "ring");
-  shared.interactions.push({ ...bell, verb: "chime", aliases: ["chime"] });
+  shared.interactions.push({ ...bell, verb: "chime" });
   const again = fixture(action("ring", "bell", { parameters: { count: 3 } }), "Three more rings.");
   const repeated = await again.run(shared, turn.state, "Ring three times.");
   assert.equal(repeated.state.properties["bell.ringCount"], 5);
@@ -836,7 +836,7 @@ test("a retry, lookup and duplicate spend slots without repeating an action or e
 test("an unmatched offer in a model call cannot spend the held token", async () => {
   const prepared = await play(tram, initialState(tram), "Take the token and head east",
     operations(step("take", "token"), step("move", "east")));
-  const f = fixture(action("insert", "box", { description: "credit card" }), "The card does not fit.");
+  const f = fixture(action("insert-fare", "box", { description: "credit card" }), "The card does not fit.");
   const turn = await f.run(tram, prepared.state, "Pay with my credit card");
   assert.equal(result(f.requests[1]).stop, "blocked");
   assert.equal(turn.state.positions.token.kind, "held");
@@ -848,14 +848,14 @@ test("a choice of two fares spends only the item selected and undo restores both
   const a = structuredClone(tram);
   a.objects.push({ id: "pass", name: "Pass", startingLocation: a.startingLocation, portable: true,
     aliases: [], examination: "A spare pass." });
-  const insert = a.interactions.find(action => action.verb === "insert");
+  const insert = a.interactions.find(action => action.verb === "insert-fare");
   insert.parameters.item.inferFromInventory = ["token", "pass"];
   insert.blockers = [{ if: { "parameters.item": { notIn: ["token", "pass"] } }, text: "That won't fit." }];
   const run = fresh(a, "Traveler");
   const prepare = await play(a, run.state, "take both and go east",
     operations(step("take", "token"), step("take", "pass"), step("move", "east")));
   const start = advance(a, run, { text: "take both and go east" }, prepare);
-  const question = await fixture(action("insert", "box")).run(a, start.state, "pay");
+  const question = await fixture(action("insert-fare", "box")).run(a, start.state, "pay");
   assert.equal(question.state.pending.length, 2);
   assert.equal(question.state.properties["box.paid"], false);
   const asked = advance(a, start, { text: "pay" }, question);

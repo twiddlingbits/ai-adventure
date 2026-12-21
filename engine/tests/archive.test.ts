@@ -13,7 +13,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 
 // Private test for two ways of acquiring independent evidence.
 const archive: Adventure = {
-  formatVersion: 24,
+  formatVersion: 25,
   contentVersion: 1,
   id: 'archive',
   mode: 'Classic',
@@ -65,7 +65,6 @@ const archive: Adventure = {
     {
       verb: 'give',
       gmActionMeaning: 'Hand over a pass.',
-      aliases: ['give'],
       targetId: 'reader',
       parameters: { item: { type: 'object', required: true } },
       blockers: [
@@ -78,7 +77,6 @@ const archive: Adventure = {
     {
       verb: 'listen',
       gmActionMeaning: 'Play the recording.',
-      aliases: ['listen'],
       targetId: 'recorder',
       blockers: [],
       effect: { type: 'discover', text: 'The clerk says she alone carries key 17.' },
@@ -86,7 +84,6 @@ const archive: Adventure = {
     {
       verb: 'accuse',
       gmActionMeaning: 'File a charge.',
-      aliases: ['accuse'],
       targetId: 'desk',
       blockers: [
         { if: [{ notKnown: 'log' }], text: 'The form needs a time.' },
@@ -126,13 +123,13 @@ test('the archive needs a badge for entry and two independent discoveries to fil
 
 test('interactions without aliases are still offered by verb and require the authored evidence', async () => {
   const story = structuredClone(archive);
-  delete story.interactions.find((i) => i.verb === 'listen')!.aliases;
-  delete story.interactions.find((i) => i.verb === 'accuse')!.aliases;
   let state = initialState(story);
   for (const step of [fixtureTurn('take badge', op('take', 'badge')), fixtureTurn('give badge', op('give', 'reader', { parameters: { item: 'badge' } })), 'north', fixtureTurn('inspect log', op('examine', 'log'))])
     state = (await playTurn(story, state, step)).state;
   assert.deepEqual(state.clues, ['log']);
-  assert.deepEqual(briefing(story, state).actions.find(({ verb }) => verb === 'listen')!.aliases, []);
+  const listen = briefing(story, state).actions.find(({ verb }) => verb === 'listen')!;
+  assert.equal(listen.meaning, 'Play the recording.');
+  assert.ok(!Object.hasOwn(listen, 'aliases'));
   state = (await play(story, state, 'tilt recorder', operations(op("listen", "recorder")))).state;
   assert.ok(state.clues.includes('action:listen'));
 

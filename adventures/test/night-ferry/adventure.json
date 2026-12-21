@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "contentVersion": 1,
   "id": "night-ferry",
   "title": "The Night Ferry",
@@ -11,16 +11,10 @@
   "objectives": [
     {
       "id": "main",
-      "text": "Board the night ferry",
+      "text": "Board the night ferry and ring the departure bell",
       "gmSolution": [
         "Take the pear or the bun from the bench at the landing. Give either snack to the ferryman as payment, naming one if carrying both.",
         "Once the chain is loose, walk east onto the deck and ring the departure bell."
-      ],
-      "when": [
-        {
-          "if": {"ferryman.paid": true},
-          "text": "Board the ferry and ring the departure bell"
-        }
       ],
       "won": "Under way"
     }
@@ -168,16 +162,6 @@
     {
       "verb": "pay",
       "targetId": "ferryman",
-      "aliases": [
-        "offer",
-        "give",
-        "pay",
-        "offer snack",
-        "offer a snack",
-        "give snack",
-        "give a snack",
-        "pay ferryman"
-      ],
       "gmActionMeaning": "Offer the ferryman one snack as the fare. If several eligible snacks are held and none is specified, ask which.",
       "parameters": {
         "item": {
@@ -195,14 +179,6 @@
         {
           "if": {"parameters.item": {"notIn": ["pear", "bun"]}},
           "text": "The ferryman considers it, then shakes his head."
-        },
-        {
-          "if": [{"parameters.item": "pear"}, {"notCarrying": "pear"}],
-          "text": "You have no pear in hand."
-        },
-        {
-          "if": [{"parameters.item": "bun"}, {"notCarrying": "bun"}],
-          "text": "You have no bun in hand."
         }
       ],
       "effects": [
@@ -214,12 +190,6 @@
     {
       "verb": "depart",
       "targetId": "bell",
-      "aliases": [
-        "ring",
-        "ring bell",
-        "ring the bell",
-        "ring departure bell"
-      ],
       "gmActionMeaning": "Ring the departure bell to begin the ferry trip."
     }
   ]

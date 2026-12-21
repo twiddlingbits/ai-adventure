@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "contentVersion": 1,
   "id": "one-heartbeat",
   "title": "The Dragon's Small Lair",
@@ -69,7 +69,6 @@
   "interactions": [
     {
       "verb":"strike","targetId":"sword",
-      "aliases":["stab","thrust","attack","plunge","swing"],
       "gmActionMeaning":"Attack the dragon with the sword. Report the player's stated aim.",
       "parameters":{"aim":{"type":"string","enum":["eye","other"],"default":"other","gmInputGuidance":"Use eye only if the player specifies the eye, eyes or pupil. Any other or unspecified aim is other."}},
       "effect":{"type":"set","property":"player.struck","value":true},

@@ -19,11 +19,12 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     });
   }
   if (variant === 'alternate') {
-    const main = a.objectives[0];
-    if (main.optional) throw new Error('Missing main objective');
-    main.when!.unshift({ if: [{ lost: 'token' }], text: 'Walk home along the footpath from the platform' });
+    a.objectives[0].text = 'Get home from the tram station';
+    a.locations.find(({ id }) => id === 'platform')!.details!.push({
+      if: { lost: 'token' }, text: 'Walk home along the footpath from the platform.',
+    });
     a.interactions.push({
-      verb: 'walk', targetId: 'ravine', aliases: ['walk home'], gmActionMeaning: 'Walk home.',
+      verb: 'walk', targetId: 'ravine', gmActionMeaning: 'Walk home.',
     });
     (a.endings ??= []).push({ outcome: 'win', after: 'walk', text: 'You take the footpath home.' });
   }
@@ -32,7 +33,6 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
   });
   a.interactions.push({
     verb: 'toss', targetId: 'ravine',
-    aliases: ['throw token into ravine', 'throw the token into the ravine', 'throw the token over the railing into the ravine'],
     gmActionMeaning: 'Throw a held object into the ravine.',
     parameters: { item: { type: 'object', required: true } },
     blockers: [

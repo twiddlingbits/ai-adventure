@@ -72,7 +72,7 @@ Use [callable tools](../decisions/009-live-tools.md) for all live free-form play
 
 ### A hint gets a separate model request
 
-[Decision 035](../decisions/035-contextual-hints.md) keeps format 24 objective outlines private. Finish the control first. Only the isolated hint writer receives the visible unfinished objectives’ outlines, current public facts, recent exchanges and previous hints. It has no tools or continuation. Only the delivered sentence goes into ordinary history and the journal. Use the existing meter and retry contract. No game clock or discovery changes.
+[Decision 035](../decisions/035-contextual-hints.md) keeps the solution outlines introduced in format 24 private. Finish the control first. Only the isolated hint writer receives the visible unfinished objectives’ outlines, current public facts, recent exchanges and previous hints. It has no tools or continuation. Only the delivered sentence goes into ordinary history and the journal. Use the existing meter and retry contract. No game clock or discovery changes.
 
 ## The result comes before the story
 

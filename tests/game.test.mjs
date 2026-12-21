@@ -245,7 +245,7 @@ test("the migrated PostgreSQL store handles rollback, concurrent reservations an
   assert.deepEqual(await c.send(ring), once);
   await c.send({ ...ring, text: "board" }, 409);
   const arrived = await c.send(c.command("ring"));
-  assert.equal(arrived.scene.objective, "Board the tram");
+  assert.equal(arrived.scene.objective, "Call and board the last tram");
   const board = c.command("board");
   assert.deepEqual(await c.send(ring), once);
   const won = await c.send(board);
@@ -427,7 +427,7 @@ test("turn seven failures preserve the request and recover exactly once", async 
     assert.equal(observations, failure === "lost_commit" ? 1 : 2);
     useCallable = false;
     const arrival = await c.send(c.command(commands.nine[7]));
-    assert.equal(arrival.scene.objective, "Board the tram");
+    assert.equal(arrival.scene.objective, "Call and board the last tram");
     const won = await c.send(c.command(commands.nine[8]));
     assert.equal(won.scene.won, true);
     assert.equal(won.transcript.length, 9);

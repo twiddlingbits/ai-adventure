@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed the seven recorded moves offline against format 23. The adventure excerpts and briefing shapes below are adapted for format 24. Every resolved action still counts as one step. The replies written by Terra are unchanged. The engine now describes the platform fixtures before the tram on the eastward move. We updated the recording’s field names and available choices to match this version, including `verb`, `targetId` and `parameters.item`. We kept the original player commands, replies and earlier bell observations in the linked recording for comparison.
+We replayed Terra’s recorded calls against format 25, updating the payment verb from `insert` to `insert-fare`. The new name conveys the purpose even when the traveler is away from the signal box. The briefings, tool choices and results below reflect this replay. The game handles the second move, `east`, directly, so its description also comes from the current adventure file. The other six replies preserve Terra’s original wording.
 
 ## How to read the walkthrough
 
@@ -62,7 +62,7 @@ You can give Terra room to tell the story in its own voice. “A flash of brass 
     "currentLocationFacts": "Location: Waiting room. You're alone in the waiting room of a mountain tram station. A notice reads OUT OF HOURS — SIGNAL FROM THE PLATFORM. Outside, the last tram sits across a ravine. A brass token glints beneath the bench. The platform door stands open to the east.",
     "carrying": "nothing",
     "storyActions": [
-      {"verb": "insert", "preconditionsMet": false},
+      {"verb": "insert-fare", "preconditionsMet": false},
       {"verb": "ring", "preconditionsMet": false},
       {"verb": "board", "preconditionsMet": false}
     ]
@@ -70,7 +70,7 @@ You can give Terra room to tell the story in its own voice. “A flash of brass 
 }
 ```
 
-The `storyActions` list describes actions you added to the adventure. We show just two fields here. Each `verb` is an action Terra can send to the `attempt_action` tool. The engine sets `preconditionsMet` to false for all three actions because the signal box, bell and tram are on the platform.
+The `storyActions` list describes actions you added to the adventure. We show just two fields here. Each `verb` is an action Terra can send to the `attempt_action` tool. The engine sets `preconditionsMet` to false for all three actions because the signal box, bell and tram are on the platform. The full entry for an absent target omits `targetId`. If the traveler tries to pay here while holding the token, the briefing shows Terra how to request a ruling with just `{"verb":"insert-fare"}`. The token is the fare, so using it as the target would be a mistake.
 
 Why list a blocked action? If a player asks to ring the bell from the waiting room, Terra can recognize the request and ask the engine to try it. The engine can then explain the obstacle. [Move four](#4-pay) shows a full entry once the player reaches the platform.
 
@@ -85,7 +85,7 @@ The backend also sends Terra a definition for each tool. The definition of `atte
     "properties": {
       "verb": {
         "type": "string",
-        "enum": ["look", "examine", "take", "drop", "move", "wait", "insert", "ring", "board"]
+        "enum": ["look", "examine", "take", "drop", "move", "wait", "insert-fare", "ring", "board"]
       },
       "targetId": {
         "type": "string",
@@ -96,7 +96,7 @@ The backend also sends Terra a definition for each tool. The definition of `atte
 }
 ```
 
-The engine supplies the first six verbs. Your tram adventure adds `insert`, `ring` and `board`. The box and bell are out of reach here. On the platform the tool will add `parameters.item` for payment and `parameters.count` for repeated rings.
+The engine supplies the first six verbs. Your tram adventure adds `insert-fare`, `ring` and `board`. The box and bell are out of reach here. On the platform the tool will add `parameters.item` for payment and `parameters.count` for repeated rings.
 
 All verbs share one `targetId` list. It includes `bench`, `east` and `sit` because the player can examine the bench, go east or move to the bench position. For `move`, Terra should choose a route such as `east`. The engine checks whether the player can actually go that way.
 
@@ -203,7 +203,7 @@ The bench position has its own `stand` route back to the waiting room. From the 
 
 **What the player saw**
 
-> The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west.
+> The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The round slot looks about the size of the brass token. The waiting room is west.
 
 ## 3. Find the inscription
 
@@ -237,10 +237,10 @@ The engine prepares a fresh briefing for Terra. Compare `carrying` with the firs
 {
   "text": "Read the lettering on the box",
   "briefing": {
-    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west.",
+    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The round slot looks about the size of the brass token. The waiting room is west.",
     "carrying": "Brass token",
     "storyActions": [
-      {"verb": "insert", "preconditionsMet": true},
+      {"verb": "insert-fare", "preconditionsMet": true},
       {"verb": "ring", "parameterNames": ["count"], "preconditionsMet": false},
       {"verb": "board", "preconditionsMet": false}
     ]
@@ -316,7 +316,7 @@ The box declares `"properties":{"paid":false}`. It accepts one particular object
 {
   "interactions": [
     {
-      "verb": "insert",
+      "verb": "insert-fare",
       "gmActionMeaning": "Offer an item to the slot. Plain payment uses the usual fare.",
       "targetId": "box",
       "parameters": {"item":{"type":"object","required":true,"inferFromInventory":["token"],"missing":"You have no fare to put in the slot."}},
@@ -344,12 +344,11 @@ The token is still in the player’s bag. The box is within reach. Compare your 
 {
   "text": "Put my token in the slot",
   "briefing": {
-    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west.",
+    "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The round slot looks about the size of the brass token. The waiting room is west.",
     "carrying": "Brass token",
     "storyActions": [
       {
-        "verb": "insert",
-        "aliases": ["pay", "insert", "deposit", "feed", "slot", "slide", "put", "slip"],
+        "verb": "insert-fare",
         "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
         "targetId": "box",
         "parameterNames": ["item"],
@@ -364,11 +363,11 @@ The token is still in the player’s bag. The box is within reach. Compare your 
 
 **How the briefing becomes a tool call**
 
-The full `insert` entry explains how Terra connects “Put my token in the slot” to an action you defined. The system instructions tell Terra how to use these fields.
+The full `insert-fare` entry explains how Terra connects “Put my token in the slot” to an action you defined. The system instructions tell Terra how to use these fields.
 
 | What Terra reads | What it sends to `attempt_action` |
 | --- | --- |
-| The meaning and aliases describe paying at the slot. | The action’s `verb` is `"insert"`. |
+| The meaning describes paying at the slot. | The action’s `verb` is `"insert-fare"`. |
 | The signal box receives the payment. | The entry supplies `"targetId": "box"`. |
 | `parameterNames` says this action takes an item. | Terra supplies `"parameters": {"item": "token"}` from the player’s words. |
 
@@ -380,14 +379,14 @@ The choices are the same as on the last move. This time Terra needs two object I
 
 **Tool call**
 
-Terra chooses `insert`, naming the box as the recipient and the token as the item.
+Terra chooses `insert-fare`, naming the box as the recipient and the token as the item.
 
 ```json
 {
   "type": "function_call",
   "name": "attempt_action",
   "arguments": {
-    "verb": "insert",
+    "verb": "insert-fare",
     "targetId": "box",
     "parameters": {"item": "token"}
   }
@@ -453,7 +452,7 @@ A paid ring increments the bell’s `ringCount` property. Before payment the `fa
 
 **Briefing**
 
-The box has accepted the fare. The `insert` action consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
+The box has accepted the fare. The `insert-fare` action consumes the token and sets `box.paid` together. The bell’s blocker checks whether `box.paid` is false. The [payment guide](FORMAT.md#spending-an-item-and-recording-a-change) explains the change and how to test undo. The tram is still across the gorge.
 
 ```json
 {
@@ -462,7 +461,7 @@ The box has accepted the fare. The `insert` action consumes the token and sets `
     "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
     "carrying": "nothing",
     "storyActions": [
-      {"verb": "insert", "preconditionsMet": false},
+      {"verb": "insert-fare", "preconditionsMet": false},
       {"verb": "ring", "parameterNames": ["count"], "preconditionsMet": true},
       {"verb": "board", "preconditionsMet": false}
     ]
@@ -472,7 +471,7 @@ The box has accepted the fare. The `insert` action consumes the token and sets `
 
 **Tool choices**
 
-The token has disappeared from both lists. Terra can still name the `insert` action, but the box has already taken the fare. The bell is ready for the first ring.
+The token has disappeared from both lists. Terra can still name the `insert-fare` action, but the box has already taken the fare. The bell is ready for the first ring.
 
 ```json
 {
@@ -526,7 +525,7 @@ Neither threshold test matches, so the engine selects the fallback. It reports o
 
 **Player** · Ring it again
 
-The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The second branch describes further rings. Use a blocker if a different adventure should stop repeats. The [main objective](FORMAT.md#objectives) checks the same count. “Board the tram” stays visible until the player boards.
+The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The second branch describes further rings. Use a blocker if a different adventure should stop repeats. The [main objective](FORMAT.md#objectives) remains “Call and board the last tram”. The tram’s arrival is visible progress toward that goal.
 
 **Adventure file**
 
@@ -536,7 +535,6 @@ The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The 
     {
       "id": "main",
       "text": "Call and board the last tram",
-      "when": [{"if":{"bell.ringCount":{">=":"threshold"}},"text":"Board the tram"}],
       "won": "Journey complete"
     }
   ],
@@ -573,7 +571,7 @@ The previous exchange gives “it” a clear meaning. The local `ring` briefing 
     "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The signal box has accepted the fare and the bell is ready. The waiting room is west.",
     "carrying": "nothing",
     "storyActions": [
-      {"verb": "insert", "preconditionsMet": false},
+      {"verb": "insert-fare", "preconditionsMet": false},
       {"verb": "ring", "parameterNames": ["count"], "observedCount": 1, "preconditionsMet": true},
       {"verb": "board", "preconditionsMet": false}
     ]
@@ -613,9 +611,7 @@ The second ring crosses the threshold. The engine selects the first matching `on
     "performedCount": 1,
     "observations": ["The bell rings. The tram glides up to the platform and opens its doors."],
     "facts": {
-      "changed": [
-        "objective: \"Call and board the last tram\" → \"Board the tram\""
-      ]
+      "changed": []
     }
   }
 }
@@ -665,7 +661,7 @@ The tram is at the platform with its doors open.
     "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram waits at the platform with its doors open. The waiting room is west.",
     "carrying": "nothing",
     "storyActions": [
-      {"verb": "insert", "preconditionsMet": false},
+      {"verb": "insert-fare", "preconditionsMet": false},
       {"verb": "ring", "parameterNames": ["count"], "observedCount": 2, "preconditionsMet": true},
       {"verb": "board", "preconditionsMet": true}
     ]
@@ -706,7 +702,7 @@ The engine confirms that the journey is complete. The final change to `won` ends
     ],
     "facts": {
       "changed": [
-        "objective: \"Board the tram\" → \"Journey complete\"",
+        "objective: \"Call and board the last tram\" → \"Journey complete\"",
         "won: false → true"
       ]
     }

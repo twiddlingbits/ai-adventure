@@ -7,7 +7,6 @@ import { action, operations } from '../engine/tests/operations.ts';
 import { take, pay, drop, ring, twice, boardTram, choice, nine } from './tram-turns.mjs';
 
 const call = 'Call and board the last tram';
-const board = 'Board the tram';
 const complete = 'Journey complete';
 const token = 'Brass token';
 const inscription = /One fare\. Two rings\./;
@@ -53,7 +52,7 @@ test('the direct route preserves the opening, exact clue, arrival and ending', a
   assert.equal(opening.won, false);
 
   const { turns, state } = await trace(commands.direct, [
-    take, east, box, action('insert', 'box', { parameters: { item: 'token' } }), twice, boardTram,
+    take, east, box, action('insert-fare', 'box', { parameters: { item: 'token' } }), twice, boardTram,
   ].map((step) => operations(step)));
   const [pickup, platform, clue, paid, arrived, won] = turns;
   assert.deepEqual(pickup.view.inventory, [token]);
@@ -69,7 +68,7 @@ test('the direct route preserves the opening, exact clue, arrival and ending', a
   assert.equal(paid.view.objective, call);
   assert.match(arrived.reply, arrival);
   assert.equal(arrived.view.location, 'Platform');
-  assert.equal(arrived.view.objective, board);
+  assert.equal(arrived.view.objective, call);
   assert.equal(arrived.view.won, false);
   assert.equal(won.view.won, true);
   assert.equal(won.view.objective, complete);
@@ -126,7 +125,7 @@ test('the detour preserves one token, rejects early attempts and keeps a paid ri
   assert.equal(returned.view.location, 'Platform');
   assert.equal(returned.view.objective, call);
   assert.match(arrived.reply, arrival);
-  assert.equal(arrived.view.objective, board);
+  assert.equal(arrived.view.objective, call);
   assert.equal(arrived.view.won, false);
   assert.equal(won.view.won, true);
   assertNoClue(turns);
@@ -147,9 +146,9 @@ test('wrong payment, replies without actions and clarification preserve the play
     'board',
   ], [
     operations(take),
-    operations(action('insert')),
+    operations(action('insert-fare')),
     {},
-    operations(action('insert', 'box', { description: 'credit card' })),
+    operations(action('insert-fare', 'box', { description: 'credit card' })),
     { converse: async () => 'The slot is round.' },
     { converse: async () => 'The station is quiet.' },
     { converse: async () => 'What do you want to use?' },
@@ -166,7 +165,7 @@ test('wrong payment, replies without actions and clarification preserve the play
   assert.match(compound.reply, /\?/);
   assert.deepEqual(selected.view.inventory, []);
   assert.equal(selected.view.won, false);
-  assert.equal(arrived.view.objective, board);
+  assert.equal(arrived.view.objective, call);
   assert.equal(won.view.won, true);
   assertNoClue(turns);
 });
@@ -193,7 +192,7 @@ test('the nine recorded replies win without reading the inscription', async () =
   );
   assert.deepEqual(observation.view, firstRing.view);
   assert.match(arrived.reply, arrival);
-  assert.equal(arrived.view.objective, board);
+  assert.equal(arrived.view.objective, call);
   assert.equal(arrived.view.won, false);
   assert.equal(won.view.objective, complete);
   assert.equal(won.view.won, true);
@@ -215,7 +214,7 @@ test('a paid bell inspection points to the unread clue once and reading it keeps
   assert.deepEqual(cue.view, before.at(-1).view);
   assert.match(discovery.reply, inscription);
   assert.equal(discovery.view.objective, call);
-  assert.equal(arrived.view.objective, board);
+  assert.equal(arrived.view.objective, call);
   assert.equal(won.view.won, true);
 });
 
@@ -246,6 +245,6 @@ test('the incidental lettering cue is not offered again on inspection after read
   assert.equal(returned.view.objective, call);
   assert.doesNotMatch(afterReturn.reply, /\b(?:glint\w*|catches? (?:the light|your eye))\b/i);
   assert.notEqual(afterReturn.reply, firstCue.reply);
-  assert.equal(arrived.view.objective, board);
+  assert.equal(arrived.view.objective, call);
   assert.equal(won.view.won, true);
 });

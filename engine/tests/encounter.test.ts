@@ -27,14 +27,14 @@ function interaction(
   onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { verb, targetId, aliases: [phrase], gmActionMeaning: phrase, blockers, effect, onSuccess };
+  return { verb, targetId, gmActionMeaning: phrase, blockers, effect, onSuccess };
 }
 
 function museum(charge = 30): Adventure {
   const route = (id: string, to: string) => ({ id, to, label: id, aliases: [id] });
   return {
     id: 'museum',
-    formatVersion: 24,
+    formatVersion: 25,
     contentVersion: 1,
     title: 'Museum',
     mode: 'Classic',
@@ -101,7 +101,6 @@ function museum(charge = 30): Adventure {
         ...interaction('pack', 'clock', 'pack', { type: 'set', property: 'packed', value: true }, 'The ticking is muffled.', [
           { if: [{ notCarrying: 'case' }], text: 'You need the case.' },
         ]),
-        aliases: ['pack', 'pack in the case'],
       },
       { verb: 'lift', targetId: 'crown', gmActionMeaning: 'Lift the crown.',
         effects: [{ type: 'set', property: 'lifted', value: true }, { type: 'moveObject', objectId: 'watch', to: { location: 'gallery' } }],

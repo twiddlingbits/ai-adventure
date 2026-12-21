@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "contentVersion": 1,
   "id": "cat-cinema",
   "title": "One Night at the Cat Cinema",
@@ -16,12 +16,6 @@
         "Examine the silver poster in the stalls for the screening time. Go upstairs to the projection booth.",
         "Examine the keypad for the HHMM format. Enter 0015 exactly, keeping both leading zeros and omitting the colon from 00:15.",
         "When the padlock goes dark, press the projector's green start button."
-      ],
-      "when": [
-        {
-          "if": {"keypad.unlocked": true},
-          "text": "Start the projector"
-        }
       ],
       "won": "Show underway"
     }
@@ -124,11 +118,6 @@
     {
       "verb": "unlock",
       "targetId": "keypad",
-      "aliases": [
-        "enter",
-        "type",
-        "answer"
-      ],
       "gmActionMeaning": "Enter a numerical code on the keypad.",
       "parameters": {
         "answer": {
@@ -159,11 +148,6 @@
     {
       "verb": "start",
       "targetId": "projector",
-      "aliases": [
-        "start",
-        "press",
-        "play"
-      ],
       "gmActionMeaning": "Start the projector by pressing its green button.",
       "blockers": [
         {

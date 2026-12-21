@@ -214,7 +214,6 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
 ```json
 {
   "verb": "open", "targetId": "gate",
-  "aliases": ["open", "slide", "unbolt"],
   "gmActionMeaning": "Open the garden gate by sliding the bolt.",
   "blockers": [
     {"if": {"gate.open":true}, "text": "The gate is already open."}
@@ -224,7 +223,7 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
 }
 ```
 
-The words in `gmActionMeaning` help the Game Master recognize the intention. The actual change comes from `effect`; `onSuccess` supplies the observation after it succeeds. Optional aliases suggest other natural wording. A player using the live Game Master can say it another way. Try a wrong target too. “Slide the kite” must never open the gate.
+The words in `gmActionMeaning` help the Game Master recognize the intention. The actual change comes from `effect`; `onSuccess` supplies the observation after it succeeds. A player using the live Game Master can say it in different ways. Interactions have no aliases, although objects and routes still do. Try a wrong target too. “Slide the kite” must never open the gate.
 
 ### 4. Let the world react
 

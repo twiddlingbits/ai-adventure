@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 24,
+  formatVersion: 25,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
@@ -53,7 +53,7 @@ function action(
   onSuccess: string,
   blockers: Interaction['blockers'] = [],
 ): Interaction {
-  return { verb, targetId, aliases: [label], gmActionMeaning: label, blockers, effect, onSuccess };
+  return { verb, targetId, gmActionMeaning: label, blockers, effect, onSuccess };
 }
 
 const inserted = { item: 'battery', inside: 'socket' };

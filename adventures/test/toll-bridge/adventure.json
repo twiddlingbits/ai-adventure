@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "id": "toll-bridge",
   "contentVersion": 2,
   "title": "The Toll Bridge",
@@ -16,21 +16,11 @@
   "objectives": [
     {
       "id": "main",
-      "text": "Get past the first toll collector",
+      "text": "Cross the toll bridge to the river fair",
       "gmSolution": [
         "Take the dried meat from the tollhouse counter and feed it to the dog. Go north through the released turnstile.",
         "Read the red bottle's label on the bridge. Take the bottle and drink the potion for lasting strength.",
         "Throw or roll the boulder at the troll, either directly or after lifting it. Cross north to the fair."
-      ],
-      "when": [
-        {
-          "if": {"lost": "boulder"},
-          "text": "Cross to the fair"
-        },
-        {
-          "if": {"dog.fed": true},
-          "text": "Get across the bridge"
-        }
       ],
       "won": "In time for pie"
     }
@@ -216,10 +206,6 @@
     {
       "verb": "feed",
       "targetId": "dog",
-      "aliases": [
-        "feed",
-        "give"
-      ],
       "gmActionMeaning": "Offer food to the dog. Take the food first if necessary. Use the only food if unambiguous. Ask which if more than one.",
       "parameters": {
         "item": {
@@ -248,10 +234,6 @@
     {
       "verb": "drink",
       "targetId": "potion",
-      "aliases": [
-        "drink",
-        "swallow"
-      ],
       "gmActionMeaning": "Drink from the bottle. You must hold it to drink.",
       "blockers": [
         {
@@ -276,13 +258,6 @@
     {
       "verb": "throw",
       "targetId": "troll",
-      "aliases": [
-        "throw the boulder at the troll",
-        "throw it at the troll",
-        "throw boulder at troll",
-        "hurl the rock at the troll",
-        "roll the boulder at the troll"
-      ],
       "gmActionMeaning": "Send an object at the troll by throwing or rolling it. Both require moving the object. Preserve the chosen method.",
       "parameters": {
         "item": {"type": "object", "required": true, "missing": "Which item do you mean?"}

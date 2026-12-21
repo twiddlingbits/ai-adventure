@@ -108,7 +108,8 @@ test('both faces share the same current obstruction even when relocked in the da
 test('an explicit unavailable bun does not spend a carried pear', async () => {
   const state = await walk(paths.direct_pear.slice(0, 1));
   const attempt = await play(ferry, state, 'Pay with a bun', operations(op('pay', 'ferryman', { parameters: { item: 'bun' } })));
-  assert.match(attempt.reply, /no bun in hand/);
+  assert.match(attempt.reply, /need the bun in hand/i);
+  assert.deepEqual(attempt.state.attempts, { id: 'pay', count: 1 });
   assert.deepEqual(attempt.state.positions, state.positions);
   assert.equal(attempt.state.properties['ferryman.paid'], false);
 
@@ -149,7 +150,7 @@ test('route blockers reject event costs and legacy storage predicates', () => {
   }
 });
 
-test('a malformed transfer declaration takes precedence over its dependent objective', () => {
+test('a malformed transfer declaration reports the affected action', () => {
   for (const effect of [null, {}, { type: 'store', item: 'pear' }, { type: 'moveObject', objectId: 'parameters.item' }]) {
     const a = structuredClone(ferry);
     const pay = a.interactions.find(({ verb }) => verb === 'pay')!;

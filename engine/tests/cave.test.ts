@@ -141,7 +141,14 @@ test('a glowing treasure allows a return for supplies and a second trip before s
   const hut = await run([fixtureTurn('wait', op("wait")), 'west', 'west'], game, roost.state);
   assert.equal(hut.location, 'hut');
   assert.ok(!hut.won);
-  assert.match(scene(game, hut).objective, /sign.*register/i);
+  const goal = 'Bring the sunstone home and sign the survey register';
+  assert.equal(scene(game, vaultWithStone).objective, goal);
+  const resumed = restore(hut);
+  assert.equal(briefing(game, resumed).scene.objective, goal);
+  assert.equal((await play(game, resumed, 'GOALS', {})).reply, goal);
+  const look = await play(game, resumed, 'LOOK', operations(op('look')));
+  assert.match(look.reply, /signing the register ends it.*head back out/i);
+  assert.equal(look.state.won, false);
   const supplied = await run([fixtureTurn('refill lamp', op("refill", "reservoir")), fixtureTurn('take notebook', op("take", "notebook"))], game, hut);
   assert.equal(supplied.properties['lamp.fuel'], 20);
   assert.ok(!supplied.won);
@@ -152,6 +159,8 @@ test('a glowing treasure allows a return for supplies and a second trip before s
   );
   assert.ok(!second.won);
   assert.equal(second.score, undefined);
+  assert.equal(scene(game, second).objective, goal);
+  assert.equal(scene(game, second).optionalObjectives?.[0].completed, true);
   const scored = await run([fixtureTurn('sign register', op("sign", "register"))], game, second);
   assert.equal(scored.score, 15);
   assert.doesNotMatch(scene(game, scored).description, /still open/);
@@ -315,7 +324,7 @@ test('a look gives the current grip and inspection adds permanent details before
       assert.doesNotMatch(text, s === held ? /warm light/i : /claws grip/i);
     }
   }
-  for (const commands of [['east'], [fixtureTurn('take token', op('take', 'token')), 'east', fixtureTurn('pay', op('insert', 'box')), fixtureTurn('ring twice', op('ring', 'bell', { parameters: { count: 2 } }))]]) {
+  for (const commands of [['east'], [fixtureTurn('take token', op('take', 'token')), 'east', fixtureTurn('pay', op('insert-fare', 'box')), fixtureTurn('ring twice', op('ring', 'bell', { parameters: { count: 2 } }))]]) {
     const s = await run(commands, tram);
     const inspected = await play(tram, s, 'inspect tram', operations(op("examine", "tram")));
     assert.match(inspected.reply, /single cable/);
@@ -608,7 +617,7 @@ test('another interaction, a new observation cue or a discovery breaks the faile
   const switched = await run([fixtureTurn('board', op("board", "tram"))], game, ready);
   assert.deepEqual(switched.attempts, { id: 'board', count: 1 });
   assert.equal((await run([fixtureTurn('ring', op("ring", "bell"))], game, switched)).attempts?.count, 1);
-  const partial = await run([fixtureTurn('pay', op("insert", "box")), fixtureTurn('ring', op("ring", "bell")), fixtureTurn('board', op("board", "tram")), fixtureTurn('board', op("board", "tram"))], game, ready);
+  const partial = await run([fixtureTurn('pay', op("insert-fare", "box")), fixtureTurn('ring', op("ring", "bell")), fixtureTurn('board', op("board", "tram")), fixtureTurn('board', op("board", "tram"))], game, ready);
   assert.equal(partial.attempts?.count, 2);
   for (const target of ['bell', 'box']) {
     const learned = await run([fixtureTurn('examine ' + target, op('examine', target))], game, partial);

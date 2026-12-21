@@ -1,16 +1,12 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "id": "the-last-tram",
   "contentVersion": 7,
   "title": "The Last Tram",
   "theme": "railway",
   "mode": "Classic",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
-  "gmVoice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer.",
-  "banter": {
-    "gmVoice": "An unseen heckler across the ravine. A wry retort, never a helpful attendant.",
-    "prefix": "A distant voice calls back"
-  },
+  "gmVoice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer. If the traveler jokes across the ravine, an unseen heckler may answer wryly. Never let the heckler solve puzzles.",
   "startingLocation": "waiting-room",
   "objectives": [
     {
@@ -22,12 +18,6 @@
         "Insert the token in the slot once to free the bell. Dry clicks before payment do not count.",
         "Ring the bell twice in total after paying. The first ring carries over even if you leave. The second brings the tram.",
         "Board the waiting tram on the platform."
-      ],
-      "when": [
-        {
-          "if": {"bell.ringCount": {">=": "threshold"}},
-          "text": "Board the tram"
-        }
       ],
       "won": "Journey complete"
     }
@@ -98,6 +88,10 @@
             }
           ],
           "text": "The signal box has accepted the fare and the bell is ready."
+        },
+        {
+          "if": [{"reachable": "box"}, {"reachable": "token"}],
+          "text": "The round slot looks about the size of the brass token."
         }
       ],
       "routes": [
@@ -137,10 +131,6 @@
       ],
       "startingLocation": "waiting-room",
       "examination": "The slats are worn smooth by people waiting for a ride home.",
-      "possibility": [
-        {"if": {"at": "bench-seat"}, "text": "You're already sitting on the bench."},
-        {"text": "You can sit on the bench."}
-      ],
       "gmNarrationGuidance": "The wood has been polished smooth by generations of waiting passengers."
     },
     {
@@ -171,12 +161,6 @@
       "portable": true,
       "descriptions": [
         {"if": {"unmoved": "token"}, "text": "A brass token glints beneath the bench."}
-      ],
-      "possibility": [
-        {
-          "if": {"reachable": "box"},
-          "text": "The slot and token look about the same size."
-        }
       ]
     },
     {
@@ -201,12 +185,6 @@
         {
           "text": "One fare. Two rings.",
           "verbatim": true
-        }
-      ],
-      "possibility": [
-        {
-          "if": {"reachable": "token"},
-          "text": "The slot and token look about the same size."
         }
       ]
     },
@@ -255,18 +233,8 @@
   ],
   "interactions": [
     {
-      "verb": "insert",
+      "verb": "insert-fare",
       "targetId": "box",
-      "aliases": [
-        "pay",
-        "insert",
-        "deposit",
-        "feed",
-        "slot",
-        "slide",
-        "put",
-        "slip"
-      ],
       "gmActionMeaning": "Offer an item to the slot. Plain payment uses the usual fare.",
       "parameters": {
         "item": {
@@ -303,14 +271,6 @@
     {
       "verb": "ring",
       "targetId": "bell",
-      "aliases": [
-        "ring",
-        "ding",
-        "sound",
-        "give it a ding",
-        "another ding",
-        "give it one more ding"
-      ],
       "gmActionMeaning": "Sound the bell. Count only the strikes requested now.",
       "gmNarrationGuidance": "Let the valley go quiet after the sound. Leave the traveler to draw conclusions.",
       "blockers": [
@@ -334,18 +294,6 @@
     {
       "verb": "board",
       "targetId": "tram",
-      "aliases": [
-        "board",
-        "hop aboard",
-        "climb aboard",
-        "climb on",
-        "get on",
-        "get aboard",
-        "get in",
-        "step aboard",
-        "step onto",
-        "embark"
-      ],
       "gmActionMeaning": "Get aboard the tram.",
       "blockers": [
         {

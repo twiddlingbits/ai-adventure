@@ -13,7 +13,7 @@ async function run(adventure: Adventure, steps: TestTurn[], state = initialState
   return state;
 }
 const take = action('take', 'token');
-const pay = action('insert', 'box');
+const pay = action('insert-fare', 'box');
 const ring = action('ring', 'bell', { parameters: { count: 1 } });
 const board = action('board', 'tram');
 const ready = [turn('take token', take), 'east'];
@@ -86,7 +86,7 @@ test('pickup survives a blocked or invalid second call without spending the fare
   assert.equal(jammed.event?.outcome, 'blocked');
   assert.match(jammed.reply, /take the brass token.*jammed/);
   for (const target of ['unknown', 'bench']) {
-    const failed = await play(tram, floor, text, operations(take, action('insert', target)));
+    const failed = await play(tram, floor, text, operations(take, action('insert-fare', target)));
     assert.equal(failed.state.positions.token.kind, 'held');
     assert.doesNotMatch(failed.reply, /slides into the slot/);
   }

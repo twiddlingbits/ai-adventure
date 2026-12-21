@@ -13,7 +13,7 @@ For no_action no game action occurred. Respond to the specific words or question
 const reaction =
   role + "\n" + sceneAuthority +
   `
-Return JSON with outcome copied exactly, line and spoken (boolean). If consequence is supplied the player sees it first. Add only a short optional reaction in line. Do not repeat the result. An empty line is fine. Otherwise give the whole response in line. Use spoken true only for an answering voice with bare dialogue. At most 160 characters.`;
+Return JSON with outcome copied exactly and line. If consequence is supplied the player sees it first. Add only a short optional reaction in line. Do not repeat the result. An empty line is fine. Otherwise give the whole response in line. At most 160 characters.`;
 
 export const storytelling = `
 ${sceneAuthority}

@@ -18,7 +18,6 @@ export function puzzle(mode: 'exact' | 'concept', accepted: string[], riddle: st
   a.interactions[0] = {
     ...old,
     verb: 'answer',
-    aliases: ['answer', 'enter code'],
     gmActionMeaning: 'Offer a single answer to the plaque on the gate.',
     parameters: {
       answer: { type: 'string', source: 'player', match: mode, required: true,

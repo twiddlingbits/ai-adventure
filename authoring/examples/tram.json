@@ -9,7 +9,7 @@
         "carrying": "nothing",
         "storyActions": [
           {
-            "verb": "insert",
+            "verb": "insert-fare",
             "preconditionsMet": false
           },
           {
@@ -58,7 +58,7 @@
                 "drop",
                 "move",
                 "wait",
-                "insert",
+                "insert-fare",
                 "ring",
                 "board"
               ]
@@ -80,17 +80,17 @@
     {
       "text": "east",
       "modelRequests": 0,
-      "reply": "The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west."
+      "reply": "The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The round slot looks about the size of the brass token. The waiting room is west."
     },
     {
       "text": "Read the lettering on the box",
       "modelRequests": 2,
       "briefing": {
-        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west.",
+        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The round slot looks about the size of the brass token. The waiting room is west.",
         "carrying": "Brass token",
         "storyActions": [
           {
-            "verb": "insert",
+            "verb": "insert-fare",
             "preconditionsMet": true
           },
           {
@@ -144,7 +144,7 @@
                 "drop",
                 "move",
                 "wait",
-                "insert",
+                "insert-fare",
                 "ring",
                 "board"
               ]
@@ -186,22 +186,12 @@
       "text": "Put my token in the slot",
       "modelRequests": 2,
       "briefing": {
-        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The waiting room is west.",
+        "currentLocationFacts": "Location: Platform. The platform hangs over a steep ravine. A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it. The last tram sits across the gorge. The round slot looks about the size of the brass token. The waiting room is west.",
         "carrying": "Brass token",
         "storyActions": [
           {
-            "verb": "insert",
+            "verb": "insert-fare",
             "preconditionsMet": true,
-            "aliases": [
-              "pay",
-              "insert",
-              "deposit",
-              "feed",
-              "slot",
-              "slide",
-              "put",
-              "slip"
-            ],
             "meaning": "Offer an item to the slot. Plain payment uses the usual fare.",
             "targetId": "box",
             "parameterNames": [
@@ -225,7 +215,7 @@
         "type": "function_call",
         "name": "attempt_action",
         "arguments": {
-          "verb": "insert",
+          "verb": "insert-fare",
           "targetId": "box",
           "parameters": {
             "item": "token"
@@ -260,7 +250,7 @@
                 "drop",
                 "move",
                 "wait",
-                "insert",
+                "insert-fare",
                 "ring",
                 "board"
               ]
@@ -306,7 +296,7 @@
         "carrying": "nothing",
         "storyActions": [
           {
-            "verb": "insert",
+            "verb": "insert-fare",
             "preconditionsMet": false
           },
           {
@@ -337,9 +327,9 @@
         "type": "function_call_output",
         "output": {
           "outcome": "succeeded",
+          "performedCount": 1,
           "observations": [
-            "The bell rings once.",
-            "Across the gorge, the tram hasn't moved."
+            "The bell rings. Across the gorge, the tram hasn't moved."
           ],
           "facts": {
             "changed": []
@@ -360,7 +350,7 @@
                 "drop",
                 "move",
                 "wait",
-                "insert",
+                "insert-fare",
                 "ring",
                 "board"
               ]
@@ -404,7 +394,7 @@
         "carrying": "nothing",
         "storyActions": [
           {
-            "verb": "insert",
+            "verb": "insert-fare",
             "preconditionsMet": false
           },
           {
@@ -436,14 +426,12 @@
         "type": "function_call_output",
         "output": {
           "outcome": "succeeded",
+          "performedCount": 1,
           "observations": [
-            "The bell rings once.",
-            "The tram glides up to the platform and opens its doors."
+            "The bell rings. The tram glides up to the platform and opens its doors."
           ],
           "facts": {
-            "changed": [
-              "objective: \"Call and board the last tram\" → \"Board the tram\""
-            ]
+            "changed": []
           }
         }
       },
@@ -461,7 +449,7 @@
                 "drop",
                 "move",
                 "wait",
-                "insert",
+                "insert-fare",
                 "ring",
                 "board"
               ]
@@ -505,7 +493,7 @@
         "carrying": "nothing",
         "storyActions": [
           {
-            "verb": "insert",
+            "verb": "insert-fare",
             "preconditionsMet": false
           },
           {
@@ -539,7 +527,7 @@
           ],
           "facts": {
             "changed": [
-              "objective: \"Board the tram\" → \"Journey complete\"",
+              "objective: \"Call and board the last tram\" → \"Journey complete\"",
               "won: false → true"
             ]
           }
@@ -559,7 +547,7 @@
                 "drop",
                 "move",
                 "wait",
-                "insert",
+                "insert-fare",
                 "ring",
                 "board"
               ]

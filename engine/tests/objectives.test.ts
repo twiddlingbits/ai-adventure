@@ -15,23 +15,19 @@ function draft(): Adventure {
   return story;
 }
 
-test('the primary objective picks the first matching text and has a neutral victory fallback', async () => {
+test('the primary objective stays visible through progress and has a neutral victory fallback', async () => {
   const story = draft();
-  story.objectives = [{
-    ...main,
-    when: [
-      { if: { 'gate.open': true }, text: 'Follow the garden path.' },
-      { if: { carrying: 'kite' }, text: 'Open the gate.' },
-    ],
-  }];
   const start = initialState(story);
   assert.equal(scene(story, start).objective, main.text);
   assert.ok(!Object.hasOwn(scene(story, start), 'optionalObjectives'));
   assert.ok(!Object.hasOwn(briefing(story, start).scene, 'optionalObjectives'));
   const picked = (await play(story, start, 'Take the kite', operations(take))).state;
-  assert.equal(scene(story, picked).objective, 'Open the gate.');
+  assert.equal(scene(story, picked).objective, main.text);
+  assert.deepEqual(scene(story, picked).inventory, ['Kite']);
   const opened = (await play(story, picked, 'Open the gate', operations(open))).state;
-  assert.equal(scene(story, opened).objective, 'Follow the garden path.');
+  assert.equal(briefing(story, opened).scene.objective, main.text);
+  assert.deepEqual(scene(story, opened).exits, ['South to the garden']);
+  assert.equal((await play(story, opened, 'GOALS', {})).reply, main.text);
   const won = (await play(story, opened, 'south', operations())).state;
   assert.equal(won.won, true);
   assert.equal(scene(story, won).objective, 'Adventure complete');
@@ -140,7 +136,6 @@ test('a costly refusal can reveal a goal through an automatic change', async () 
 
 test('malformed objective lists and conditions report the author field', () => {
   const goal = { id: 'extra', optional: true, text: 'Track the kite.', completedIf: { carrying: 'kite' } };
-  const when = (condition: unknown) => ({ ...main, when: [{ if: condition, text: 'Keep going.' }] });
   const invalid: [unknown, RegExp][] = [
     [{ start: main.text }, /objectives:/],
     [[], /objectives:/],
@@ -159,9 +154,8 @@ test('malformed objective lists and conditions report the author field', () => {
     [[main, { ...goal, revealIf: [] }], /objectives.*revealIf/],
     [[main, { ...goal, completedIf: [] }], /objectives.*completedIf/],
     [[main, { ...goal, completedIf: { 'parameters.answer': 'kite' } }], /objectives.*completedIf/],
-    [[when([])], /objectives.*when\[0\]\.if/],
-    [[when(undefined)], /objectives.*when\[0\]\.if/],
-    [[when({ at: 'missing' })], /objectives.*when\[0\]\.if\.at/],
+    [[main, { ...goal, visibleIf: { at: 'missing' } }], /objectives\[1\]\.visibleIf\.at/],
+    [[main, { ...goal, revealIf: [{ at: 'missing' }] }], /objectives\[1\]\.revealIf\[0\]\.at/],
   ];
   for (const [objectives, error] of invalid)
     assert.throws(() => initialState(Object.assign(draft(), { objectives })), error);

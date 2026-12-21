@@ -153,7 +153,8 @@ test("the final goal names the news and a failed second transfer keeps the bees 
     arguments: { verb: "knock", targetId: "straw-hive", parameters: { count } } } }, say("Iron raps on straw."));
   const ready = await replay(bees, file(...path, both, knock(1), knock(2)));
   assert.equal(ready.run.state.properties["straw-hive.knockCount"], 3);
-  assert.match(view(bees, ready.run).scene.objective, /tell the bees that Tam has died/i);
+  assert.equal(view(bees, ready.run).scene.objective, bees.objectives[0].text);
+  assert.match(view(bees, ready.run).scene.description, /waiting/i);
   const help = await evaluationSetup(bees, [["hint"]], ready.run.state);
   assert.match(help.history[0].reply, /no hint is available/i);
   assert.deepEqual(help.state, ready.run.state);
@@ -214,7 +215,7 @@ test("a second fare can be accepted without changing the ring or boarding rules"
   const tram = JSON.parse(readFileSync("adventures/test/the-last-tram/adventure.json", "utf8"));
   tram.objects.push({ id: "pass", name: "Pass", portable: true, aliases: [],
     examination: "A round pass.", startingLocation: tram.startingLocation });
-  const insert = tram.interactions.find(i => i.verb === "insert");
+  const insert = tram.interactions.find(i => i.verb === "insert-fare");
   const fares = ["token", "pass"];
   insert.parameters.item.inferFromInventory = fares;
   insert.blockers = insert.blockers.filter(rule => !("notCarrying" in rule.if));
@@ -222,10 +223,10 @@ test("a second fare can be accepted without changing the ring or boarding rules"
   insert.onSuccess = "The fare drops out of reach. The bell mechanism clicks free.";
   for (const [first, second] of [["pass", "token"], ["token", "pass"]]) {
     const check = (verb, target, item) => submit(verb + " " + target, call(verb, target, item), say("Checked."));
-    const duplicate = check("insert", "box", second);
+    const duplicate = check("insert-fare", "box", second);
     duplicate.expect = { outcome: "blocked", state: { positions: { [second]: { kind: "held" } } } };
     const { run } = await replay(tram, file(check("take", first), check("take", second), { text: "east" },
-      check("insert", "box", first), duplicate, check("ring", "bell"), check("ring", "bell"), check("board", "tram")));
+      check("insert-fare", "box", first), duplicate, check("ring", "bell"), check("ring", "bell"), check("board", "tram")));
     assert.equal(run.state.positions[first].kind, "consumed");
     assert.ok(run.state.won);
   }
@@ -370,7 +371,7 @@ test("two hive knocks outlast conversation history without giving away the thres
   more.objects.find(o => o.id === "straw-hive").properties.knockCount.threshold = 7;
   assert.deepEqual(await check(more), known);
   const shared = structuredClone(bees);
-  shared.interactions.push({ ...shared.interactions.find(i => i.verb === "knock"), verb: "tap", aliases: ["tap"] });
+  shared.interactions.push({ ...shared.interactions.find(i => i.verb === "knock"), verb: "tap" });
   assert.equal((await check(shared)).observedCount, undefined);
 });
 

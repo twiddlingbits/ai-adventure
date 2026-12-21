@@ -25,7 +25,6 @@ const gem = {
 };
 const opening: Interaction = {
   verb: 'open',
-  aliases: ['open'],
   targetId: chest.id,
   gmActionMeaning: 'Lift the lid.',
   blockers: [],
@@ -34,14 +33,13 @@ const opening: Interaction = {
 const close: Interaction = {
   ...opening,
   verb: 'close',
-  aliases: ['close'],
   gmActionMeaning: 'Lower the lid.',
   onSuccess: 'You lower the lid.', effect: { type: 'set', property: 'open', value: false },
 };
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 24,
+    formatVersion: 25,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -107,6 +105,7 @@ test('two containers share verbs and concealed contents cannot be deposited or p
   );
   const start = initialState(a);
   const offered = briefing(a, start).actions;
+  assert.ok(offered.every(action => !Object.hasOwn(action, 'aliases')));
   for (const name of ['open', 'close', 'put']) {
     const targets = offered.filter(({ verb }) => verb === name).map(({ targetId }) => targetId);
     assert.deepEqual(targets.sort(), [chest.id, 'coffer'], name);
@@ -175,7 +174,7 @@ test('opaque contents, their interactions, focus and choices stay private until 
   empty.objects.pop();
   const emptyStart = initialState(empty);
   full.interactions.push({
-    verb: 'weigh-secret-ruby', aliases: ['weigh the ruby'],
+    verb: 'weigh-secret-ruby',
     targetId: gem.id, gmActionMeaning: 'Weigh the oval ruby.',
     blockers: [{ if: { notReachable: gem.id }, text: 'The ruby is too far away.' }],
     effect: { type: 'discover', text: 'The scale settles.' },
@@ -262,7 +261,7 @@ test('visible glass contents can be examined while take and direct transfer both
     container: { access: 'depositOnly', accepts: [gem.id] },
   });
   const offer: Interaction = {
-    verb: 'display', aliases: ['display'], targetId: 'plinth',
+    verb: 'display', targetId: 'plinth',
     gmActionMeaning: 'Place the ruby on the plinth.',
     parameters: { item: { type: 'object', required: true } },
     onSuccess: 'The jewel is displayed.',
@@ -306,7 +305,7 @@ test('explicit unlocking leaves the lid shut and a failed attempt leaves the ala
   assert.equal(open.effect?.type, 'set');
   open.effect.firstUse = { text: 'A brass alarm rings.' };
   a.interactions.push({
-    verb: 'unlock', aliases: ['unlock'], targetId: 'lock',
+    verb: 'unlock', targetId: 'lock',
     gmActionMeaning: 'Unlock the chest with the key.',
     blockers: [{ if: [{ notCarrying: 'key' }], text: 'You need the key.' }],
     onSuccess: 'The lock clicks.', effect: { type: 'set', property: 'locked', value: false },
@@ -344,7 +343,6 @@ test('a first-use advisory only fires on that interaction’s first successful p
     {
       ...opening,
       verb: 'enable',
-      aliases: ['enable'],
       targetId: 'sign',
       onSuccess: 'The sign glows.', effect: { type: 'set', property: 'on', value: true, firstUse: {
         text: 'A small indicator flashes.', interrupt: false,
@@ -353,7 +351,6 @@ test('a first-use advisory only fires on that interaction’s first successful p
     {
       ...close,
       verb: 'disable',
-      aliases: ['disable'],
       targetId: 'sign',
       onSuccess: 'The sign goes dark.', effect: { type: 'set', property: 'on', value: false, firstUse: {
         text: 'The relay ticks.', interrupt: false,
@@ -432,7 +429,7 @@ test('an explicit removal from an opted-in container still checks the item’s o
   a.objects.push({ id: 'mitt', name: 'Mitt', startingLocation: 'shed', aliases: [], portable: true, examination: 'A mitt.' });
   a.objects[1].take = { blockers: [{ if: [{ notCarrying: 'mitt' }], text: 'Put on the protective mitt first.' }] };
   a.interactions.push({
-    verb: 'lift', aliases: ['lift'], targetId: chest.id,
+    verb: 'lift', targetId: chest.id,
     gmActionMeaning: 'Remove the stone.',
     blockers: [{ if: { notCarrying: 'mitt' }, text: 'Put on the protective mitt first.' }],
     onSuccess: 'You lift it.', effect: { type: 'moveObject', objectId: gem.id, from: { inside: chest.id }, to: 'inventory' },
@@ -453,7 +450,7 @@ test('storage cannot use an initially contained item as another container', () =
   const a = shed();
   a.objects.push({ id: 'tag', name: 'Tag', startingLocation: 'shed', aliases: [], portable: true, examination: 'A tag.' });
   a.interactions.push({
-    verb: 'nest', aliases: ['nest'], targetId: gem.id,
+    verb: 'nest', targetId: gem.id,
     gmActionMeaning: 'Put the tag inside the jewel.', blockers: [],
     onSuccess: 'Stored.',
     effect: { type: 'moveObject', objectId: 'tag', to: { inside: gem.id } },
@@ -521,6 +518,30 @@ test('a private inference list leaves the eligible held item usable and conceals
   const placed = await play(a, holding, 'Deposit the key', operations(op('deposit', 'tray')));
   assert.deepEqual(placed.state.positions.key, { kind: 'inside', container: 'tray' });
   assert.deepEqual(placed.state.positions[gem.id], holding.positions[gem.id]);
+});
+
+test('an ordinary inventory transfer names only a visible item and does not count as a puzzle guess', async () => {
+  const a = shed();
+  a.objectives[0].gmSolution = ['Open the chest and take the ruby.'];
+  a.interactions.push({
+    verb: 'offer', targetId: chest.id, gmActionMeaning: 'Offer an item to customs.',
+    parameters: { item: { type: 'object', required: true } },
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: 'consumed' },
+    onSuccess: 'The item is accepted.',
+  });
+  const offer = op('offer', chest.id, { parameters: { item: gem.id } });
+  const start = initialState(a);
+  const guessed = resolveProposal(a, start, offer);
+  assert.equal(guessed.outcome, 'blocked');
+  assert.doesNotMatch(guessed.reply, /ruby/i);
+  assert.deepEqual(guessed.state, start);
+
+  const opened = resolveProposal(a, start, action('open')).state;
+  const refusal = await play(a, opened, 'Offer the ruby', operations(offer));
+  assert.match(refusal.reply, /need the oval ruby in hand/i);
+  assert.doesNotMatch(refusal.reply, /concealed-ruby/);
+  assert.deepEqual(refusal.state.positions, opened.positions);
+  assert.equal(refusal.state.attempts, undefined);
 });
 
 test('a side prize can start out of sight in a fixed container in the side room', async () => {

@@ -21,13 +21,12 @@ function lockedChest() {
   chest.properties = { ...chest.properties, locked: true, polished: false };
   story.objects.push(object('gate', { open: false }), { ...object('key', {}), portable: true });
   const open = set('open', 'chest', 'open', true);
-  open.aliases = ['open'];
   open.blockers = [{ if: { 'chest.locked': true }, text: 'The chest is locked.' }];
   story.interactions.push(open);
   assert.equal(open.effect?.type, 'set');
   open.effect.firstUse = { text: 'The alarm rings.' };
   story.interactions.push(
-    { ...set('open', 'gate', 'open', true), aliases: ['open'] },
+    set('open', 'gate', 'open', true),
     { ...set('unlock-chest', 'chest', 'locked', false),
       blockers: [{ if: [{ notCarrying: 'key' }], text: 'You need the key.' }] },
     set('polish-chest', 'chest', 'polished', true),
@@ -165,7 +164,7 @@ test('rejects obsolete forms, malformed keys and undeclared reads and writes', (
     edit(story);
     assert.throws(() => initialState(story), message);
   };
-  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 24/);
+  invalid(story => Object.assign(story, { formatVersion: 10 }), /formatVersion.*expected format 25/);
   invalid(story => Object.assign(story.objects[0], { switch: false }), /chest\.switch.*use properties/);
   invalid(story => { story.objects[0].properties!['lid.open'] = false; }, /chest\.properties\.lid\.open.*invalid ID/);
   invalid(story => Object.assign(story.objects[0].properties!, { locked: 'true' }), /chest\.properties\.locked.*boolean/);

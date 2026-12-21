@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "id": "kite-line",
   "contentVersion": 1,
   "title": "The Kite Line",
@@ -105,11 +105,6 @@
     {
       "verb": "open",
       "targetId": "gate",
-      "aliases": [
-        "open",
-        "slide",
-        "unbolt"
-      ],
       "gmActionMeaning": "Open the garden gate by sliding the bolt.",
       "blockers": [
         {

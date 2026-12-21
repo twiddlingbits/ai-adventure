@@ -142,7 +142,7 @@ function nearby(record) {
   return seen;
 }
 
-function describe(record) {
+function describe(record, main) {
   const review = [];
   const excerpts = {};
   for (const { path, value, kind } of nearby(record)) {
@@ -157,6 +157,13 @@ function describe(record) {
       excerpts[path + ".gmSolution"] = value.gmSolution;
     }
   }
+  // A stable main objective has no condition links. Review its private
+  // outline for any puzzle edit without claiming a direct reference.
+  if (main?.value.gmSolution) {
+    const path = main.path + ".gmSolution";
+    if (!review.includes(path)) review.push(path);
+    excerpts[path] = main.value.gmSolution;
+  }
   return {
     kind: record.kind, scope: record.scope, definition: record.path || "id",
     references: record.incoming, review, excerpts,
@@ -165,7 +172,9 @@ function describe(record) {
 
 export function references(story, id) {
   validateAdventure(story);
-  const matches = index(story).filter(r => r.key === id || (r.kind === 'interaction' && r.value.verb === id)).map(describe);
+  const records = index(story);
+  const main = records.find(r => r.kind === "objective" && !r.value.optional);
+  const matches = records.filter(r => r.key === id || (r.kind === 'interaction' && r.value.verb === id)).map(r => describe(r, main));
   if (!matches.length) throw Error("Unknown ID " + JSON.stringify(id) + ". Use an exact ID or interaction verb from this adventure.");
   return {
     id, matches,

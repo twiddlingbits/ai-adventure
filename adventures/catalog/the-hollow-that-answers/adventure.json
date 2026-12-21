@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "id": "the-hollow-that-answers",
   "contentVersion": 7,
   "title": "The Hollow That Answers",
@@ -12,7 +12,7 @@
   "objectives": [
     {
       "id": "main",
-      "text": "Bring the sunstone back to the survey hut",
+      "text": "Bring the sunstone home and sign the survey register",
       "gmSolution": [
         "Take and light the hut's brass lamp. Each action while lit burns one unit, even ignition, looking and blocked attempts.",
         "Backlight the notebook page with the lamp to read the pinpricks. Go east to Drip ledge. Calling across the water here echoes the same pattern but dies at the bend.",
@@ -25,23 +25,6 @@
         "The claws open and the flock returns to the roost. Take the sunstone for light.",
         "Pull the release lever and climb the shaft to the hut. Or go west to the roost, wait for the drip, head west immediately to the ledge, then west to the hut.",
         "Explore until ready. Sign the hut register with the sunstone in hand to finish."
-      ],
-      "when": [
-        {
-          "if": [
-            {
-              "carrying": "stone"
-            },
-            {
-              "reachable": "register"
-            }
-          ],
-          "text": "Sign the register to finish, or keep exploring"
-        },
-        {
-          "if": {"carrying": "stone"},
-          "text": "Return to the survey hut"
-        }
       ],
       "won": "Sunstone recovered"
     },
@@ -637,15 +620,6 @@
     {
       "verb": "light",
       "targetId": "lamp",
-      "aliases": [
-        "light",
-        "relight",
-        "ignite",
-        "turn on",
-        "switch on",
-        "strike a light",
-        "turn the lamp on"
-      ],
       "gmActionMeaning": "Ignite the lamp, by touch if necessary.",
       "blockers": [
         {
@@ -670,15 +644,6 @@
     {
       "verb": "extinguish",
       "targetId": "lamp",
-      "aliases": [
-        "extinguish",
-        "snuff",
-        "blow out",
-        "put out",
-        "turn off",
-        "switch off",
-        "turn the lamp off"
-      ],
       "gmActionMeaning": "Extinguish the lamp.",
       "blockers": [
         {
@@ -696,15 +661,6 @@
     {
       "verb": "backlight",
       "targetId": "notebook",
-      "aliases": [
-        "hold",
-        "raise",
-        "backlight",
-        "shine",
-        "read by lamplight",
-        "read notebook by lamplight",
-        "read the notebook by lamplight"
-      ],
       "gmActionMeaning": "Hold the page to the light to see the pinpricks. This action includes handling the page in place. Ordinary reading uses examine.",
       "blockers": [
         {
@@ -724,16 +680,6 @@
     {
       "verb": "call",
       "targetId": "drip",
-      "aliases": [
-        "shout",
-        "shout across the hollow",
-        "call out",
-        "call",
-        "yell",
-        "holler",
-        "sing",
-        "cry out"
-      ],
       "gmActionMeaning": "Shout or call across the water.",
       "effect": {
         "type": "discover",
@@ -744,22 +690,6 @@
     {
       "verb": "perform",
       "targetId": "slab",
-      "aliases": [
-        "tap",
-        "taps",
-        "yell",
-        "shout",
-        "call",
-        "knock",
-        "drum",
-        "sing",
-        "hum",
-        "ring",
-        "strike",
-        "play",
-        "sound",
-        "clap"
-      ],
       "gmActionMeaning": "Sound an explicit rhythm by voice or percussion. Shouts, singing and tapping all work. Give the durations in order.",
       "parameters": {
         "beats": {
@@ -795,15 +725,6 @@
     {
       "verb": "pull",
       "targetId": "lever",
-      "aliases": [
-        "pull",
-        "open shaft",
-        "open the shaft",
-        "use lever",
-        "use the lever",
-        "tug",
-        "yank"
-      ],
       "gmActionMeaning": "Pull the release lever by the shaft.",
       "blockers": [
         {
@@ -821,19 +742,6 @@
     {
       "verb": "refill",
       "targetId": "reservoir",
-      "aliases": [
-        "refill",
-        "refuel",
-        "refill lamp",
-        "refill the lamp",
-        "fill lamp",
-        "fill the lamp",
-        "use drum",
-        "refill the lamp from the drum",
-        "refill lamp from drum",
-        "use the oil drum",
-        "use the drum"
-      ],
       "gmActionMeaning": "Fill the lamp at the hut. Use the drum for a general refill here.",
       "blockers": [
         {
@@ -862,28 +770,6 @@
     {
       "verb": "pour",
       "targetId": "flask",
-      "aliases": [
-        "refill",
-        "refuel",
-        "refill lamp",
-        "refill the lamp",
-        "fill lamp",
-        "fill the lamp",
-        "use flask",
-        "use oil",
-        "use the flask",
-        "refill lamp from flask",
-        "refill the lamp from the flask",
-        "refill from flask",
-        "refill from the flask",
-        "use oil flask",
-        "use the oil flask",
-        "pour oil into lamp",
-        "pour oil into the lamp",
-        "pour the oil from the flask into the lamp",
-        "use the flask again",
-        "refill the lamp with the flask"
-      ],
       "gmActionMeaning": "Empty the carried flask into the lamp, only for an oil refill. Never substitute the flask for another source.",
       "blockers": [
         {
@@ -924,16 +810,6 @@
     {
       "verb": "toss",
       "targetId": "pool-mouth",
-      "aliases": [
-        "throw pebble at pool",
-        "throw a pebble toward the pool",
-        "throw a pebble into the pool",
-        "throw pebbles into the pool",
-        "toss a pebble toward the pool",
-        "toss pebble toward pool",
-        "throw pebble into pool",
-        "toss a pebble down the tunnel"
-      ],
       "gmActionMeaning": "Aim a pebble down the tunnel toward the pool.",
       "blockers": [
         {
@@ -951,19 +827,6 @@
     {
       "verb": "whistle",
       "targetId": "pool-mouth",
-      "aliases": [
-        "whistle toward the pool",
-        "whistle down the tunnel",
-        "whistle into the tunnel",
-        "whistle towards the pool",
-        "whistle toward pool",
-        "whistle south",
-        "shout south",
-        "yell into the tunnel",
-        "shout down the tunnel",
-        "yell toward the pool",
-        "yell down the tunnel toward the pool"
-      ],
       "gmActionMeaning": "Direct a vocal sound such as a whistle, yell or call into the pool tunnel or south. Requires a specified direction or destination.",
       "effect": {
         "type": "moveObject",
@@ -975,16 +838,6 @@
     {
       "verb": "wrap",
       "targetId": "cricket",
-      "aliases": [
-        "wrap",
-        "muffle",
-        "silence",
-        "quiet",
-        "wrap it in cloth",
-        "wrap the cricket in the notebook cover",
-        "wrap the cricket in cloth",
-        "muffle the cricket with the notebook cover"
-      ],
       "gmActionMeaning": "Silence the cricket's bell with the notebook's loose cloth cover.",
       "blockers": [
         {
@@ -1006,15 +859,6 @@
     {
       "verb": "sign",
       "targetId": "register",
-      "aliases": [
-        "sign register",
-        "sign the register",
-        "sign the expedition register",
-        "finish expedition",
-        "end expedition",
-        "turn in the sunstone",
-        "turn in sunstone"
-      ],
       "gmActionMeaning": "Explicitly sign the register, turn in the sunstone, or finish the expedition. Merely returning or refilling does not end it.",
       "blockers": [
         {

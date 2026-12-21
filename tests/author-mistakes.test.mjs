@@ -13,12 +13,12 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 24;
+  story.formatVersion = 25;
   delete story.hints;
   story.gmVoice = story.voice;
   delete story.voice;
-  const { start, when, won } = story.objectives;
-  story.objectives = [{ id: "main", text: start, when, won }];
+  const { start, won } = story.objectives;
+  story.objectives = [{ id: "main", text: start, won }];
   updateConditions(story);
   const hive = story.objects.find(o => o.id === "straw-hive");
   hive.properties = { ...hive.properties, knockCount: { initial: 0, threshold: story.counters[0].limit } };
@@ -43,7 +43,7 @@ function translated(name) {
     delete object.fact;
   }
   story.interactions = story.interactions.filter(i => i.effect.type !== "store");
-  story.interactions = story.interactions.map(({id: verb, target: targetId, label, meaning, effect, ...rest}) => {
+  story.interactions = story.interactions.map(({id: verb, target: targetId, label, meaning, aliases, effect, ...rest}) => {
     if (effect.type === "finish") {
       story.endings = [{ outcome: "win", after: verb, text: effect.ending }];
       effect = undefined;
@@ -115,14 +115,15 @@ test("removing a mistyped object names the offending ID before checking storage"
 
 test("an inside condition distinguishes a fixed item, a misspelled item and a missing container", () => {
   const story = translated("m08-not-portable.fixed");
-  const when = story.objectives[0].when[0].if;
-  when[0] = { item: "stove", inside: "straw-hive" };
-  assert.throws(() => initialState(story), /objects\.stove\.portable: objectives\[0\]\.when\[0\]\.if\[0\]\.item/);
-  when[0] = { item: "swram", inside: "straw-hive" };
+  const checks = [];
+  story.locations[1].details = [{ if: checks, text: "A stir in the hive." }];
+  checks[0] = { item: "stove", inside: "straw-hive" };
+  assert.throws(() => initialState(story), /objects\.stove\.portable: locations\.yard\.details\[0\]\.if\[0\]\.item/);
+  checks[0] = { item: "swram", inside: "straw-hive" };
   assert.throws(() => initialState(story), /\.item: unknown object ID "swram"/);
-  when[0] = { item: "swarm", inside: "hv" };
+  checks[0] = { item: "swarm", inside: "hv" };
   assert.throws(() => initialState(story), /\.inside: unknown object ID "hv"/);
-  when[0] = { item: "swarm", inside: "private\ntext" };
+  checks[0] = { item: "swarm", inside: "private\ntext" };
   assert.throws(() => initialState(story), /\.inside: unknown object ID\. Use an ID from objects\.$/);
 });
 

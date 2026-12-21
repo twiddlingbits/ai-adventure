@@ -461,7 +461,6 @@ export async function play(
     literal: turn.literal,
     guidance: turn.guidance,
     direct: turn.direct,
-    banter: adventure.banter && { voice: adventure.banter.gmVoice, prefix: adventure.banter.prefix },
     text: command,
     briefing: after,
     consequence: turn.reply,

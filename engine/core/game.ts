@@ -362,8 +362,7 @@ export function visibleGoals(a: Adventure, s: GameState) {
 
 function objectives(a: Adventure, s: GameState) {
   const main = a.objectives.find(goal => goal.optional === undefined)!;
-  const objective = s.won ? main.won ?? 'Adventure complete'
-    : main.when?.find(entry => holds(a, s, entry.if))?.text ?? main.text;
+  const objective = s.won ? main.won ?? 'Adventure complete' : main.text;
   const optionalObjectives = visibleGoals(a, s).flatMap(goal => {
     if (!goal.optional) return [];
     return [{ text: goal.text, completed: holds(a, s, goal.completedIf) }];
@@ -685,14 +684,14 @@ function prerequisites(a: Adventure, s: GameState, action: PlayInteraction, plac
   }
   if (effect?.type === 'movePlayer' && s.location === effect.to)
     return { reason: 'You are already there.' };
-  if (placement.reason) return { reason: placement.reason };
+  if (placement.reason) return { reason: placement.reason, blocker: placement.blocker };
 }
 
 function movements(action: Interaction): ObjectMove[] {
   return (action.effects ?? [action.effect]).filter((c): c is ObjectMove => c?.type === 'moveObject');
 }
 
-type Placement = { positions?: GameState['positions']; reason?: string };
+type Placement = { positions?: GameState['positions']; reason?: string; blocker?: 'input' };
 
 // Read every source from the original state. Only the finished arrangement
 // needs to fit, so exchanging two objects never depends on declaration order.
@@ -759,7 +758,17 @@ function planObjects(a: Adventure, s: GameState, action: Interaction, inputs?: A
         const reason = pickupObstacle(a, s, object);
         if (reason) return { reason };
       }
-    } else if (pos.kind !== 'held') return { reason: 'You need the item in hand.' };
+    } else if (pos.kind !== 'held') {
+      const visible = addressable(a, s, id);
+      // A checked offer can fail possession after passing its item-specific
+      // blockers. Count that like a rejected input, not a general obstacle.
+      const checkedOffer = visible && role && action.blockers?.some(rule =>
+        conditionList(rule.if).some(clause => alternatives(clause).some(test => Object.hasOwn(test, objectId))));
+      return {
+        reason: visible ? `You need the ${object.name.toLowerCase()} in hand.` : 'You need the item in hand.',
+        blocker: checkedOffer ? 'input' : undefined,
+      };
+    }
 
     const next: Position = to === 'inventory' ? { kind: 'held' }
       : typeof to === 'string' ? { kind: to }
@@ -830,7 +839,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       (remoteRefusal(action) && !rules.some(other => other !== action && other.verb === action.verb))) &&
       !usesHiddenContents(a, s, action))
     .map((action) => {
-      const { verb, aliases, targetId, gmActionMeaning, effect } = action;
+      const { verb, targetId, gmActionMeaning } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
       const local = reachable(a, s, targetId);
       const running = local ? observedCount(a, s, action) : undefined;
@@ -852,7 +861,6 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         freeRefusals[verb] = refusal;
       return {
         verb,
-        aliases: [...(aliases ?? [])],
         available: !blocked(a, s, action),
         ...(running !== undefined && { observedCount: running }),
         ...(local && movements(action).some(m => m.from === 'reachable') &&
@@ -1209,9 +1217,7 @@ export function resolve(
             ? "It's too dark to see it."
             : (status(a, s, nearby) ?? "It's too dark to see any detail."),
         );
-      const response =
-        (seen && status(a, s, seen)) ??
-        (proposal.topic === 'possibility' && details(a, s, seen?.possibility)[0]);
+      const response = seen && status(a, s, seen);
       if (response) return answer('observed', response, undefined, { direct: true });
       if (proposal.topic === 'inspect') return answer('observed', project(a, s).observations);
       if (seen && proposal.topic === 'visibility')

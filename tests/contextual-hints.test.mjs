@@ -9,7 +9,7 @@ import { TurnError } from "../backend/failure.ts";
 const secret = "PRIVATE OUTLINE SENTINEL";
 const story = structuredClone(tram);
 story.objectives[0].gmSolution = [secret];
-story.objectives[0].when = [{ if: { at: "waiting-room" }, text: "Find your fare" }];
+story.objectives[0].text = "Find your fare";
 const start = initialState(story);
 const hint = { name: "game_control", args: { kind: "hint" } };
 const nudge = JSON.stringify({ kind: "nudge", text: "Look under the bench." });

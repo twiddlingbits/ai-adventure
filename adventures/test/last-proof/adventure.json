@@ -1,5 +1,5 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "id": "last-proof",
   "contentVersion": 2,
   "mode": "Classic",
@@ -138,10 +138,6 @@
     {
       "verb": "ink",
       "targetId": "block",
-      "aliases": [
-        "roll",
-        "coat"
-      ],
       "gmActionMeaning": "Roll ink onto the carved whale.",
       "blockers": [
         {
@@ -163,11 +159,6 @@
     {
       "verb": "align",
       "targetId": "guide",
-      "aliases": [
-        "square",
-        "straighten",
-        "line up"
-      ],
       "gmActionMeaning": "Set the paper guide square with the stack.",
       "blockers": [
         {
@@ -185,11 +176,6 @@
     {
       "verb": "print",
       "targetId": "press",
-      "aliases": [
-        "pull",
-        "print",
-        "run the press"
-      ],
       "gmActionMeaning": "Operate the press by pulling its lever to make a print.",
       "blockers": [
         {

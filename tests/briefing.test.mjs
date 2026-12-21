@@ -28,6 +28,15 @@ async function setup(inputs, adventure = story) {
   return state;
 }
 
+test("remote attempts show only the verb, never the unavailable target or the offered item", async () => {
+  const { storyActions } = interpretationBriefing(briefing(story, await setup([take])));
+  const insert = storyActions.find(entry => entry.verb === "insert-fare");
+  assert.equal(insert.targetId, undefined);
+  assert.equal(insert.meaning, 'No target here. For an attempt call {"verb":"insert-fare"} only.');
+  const local = interpretationBriefing(briefing(story, await setup([take, "east"])));
+  assert.equal(local.storyActions.find(entry => entry.verb === "insert-fare").targetId, "box");
+});
+
 // Only a resolved shortcut needs a separate narration request. Offer a real
 // choice first so all the usual visibility and selection checks run.
 async function ask(adventure, state, text, option) {
@@ -277,10 +286,10 @@ test("rhythm tools accept ordered beats without supplying the solution", async (
 
 test("tool responses preserve a partial success with no future requirements", async () => {
   const ready = await setup([take, "east"]);
-  const { gm, requests } = recordCalls(toolAction("insert", "box"), toolAction("board", "tram"));
+  const { gm, requests } = recordCalls(toolAction("insert-fare", "box"), toolAction("board", "tram"));
   const turn = await play(story, ready, "pay and board", gm);
   const action = tools(requests[0]).find((tool) => tool.name === "attempt_action").parameters;
-  assert.ok(action.properties.verb.enum.includes("insert"));
+  assert.ok(action.properties.verb.enum.includes("insert-fare"));
   assert.equal(action.properties.parameters.properties.count.type, "INTEGER");
   assert.deepEqual(requests.slice(1).map((request) => evidence(request).outcome), ["succeeded", "blocked"]);
   assert.equal(evidence(requests[2]).briefing.carrying, "nothing");

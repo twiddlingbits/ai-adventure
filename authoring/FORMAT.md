@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 24 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 25 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":24, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":25, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `gmVoice` | Required text | The Game Master uses it throughout play. | `"gmVoice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -41,14 +41,7 @@ Give each objective a unique `id` and nonempty public `text`. Exactly one is the
   "objectives": [
     {
       "id": "main",
-      "text": "Bring the sunstone back to the survey hut",
-      "when": [
-        {
-          "if": [{"carrying":"stone"},{"reachable":"register"}],
-          "text": "Sign the register to finish, or keep exploring"
-        },
-        {"if":{"carrying":"stone"},"text":"Return to the survey hut"}
-      ],
+      "text": "Bring the sunstone home and sign the survey register",
       "won": "Sunstone recovered"
     },
     {
@@ -61,9 +54,9 @@ Give each objective a unique `id` and nonempty public `text`. Exactly one is the
 }
 ```
 
-**Main direction.** Only the main objective can have `when` and `won`. Each `when` entry needs `if` and `text`. The first match replaces the main text. At the hut with the stone, both tests pass, so put the invitation to sign first. If none matches, the original text returns. On victory the heading is `won` or, if omitted, “Adventure complete”. Allow up to 500 characters per text field.
+**Main direction.** Give the player one stable purpose. Only the main objective can have `won`, the victory heading, which defaults to “Adventure complete”. Allow up to 500 characters per main text field. Show changing progress through ordinary observations and scene details. For example, when the player returns with the sunstone, the register can make the opportunity to sign clear without forcing the ending. Verify the observation on arrival, `LOOK`, resume and narration fallback.
 
-For every objective test, including `if` in `when`, use one [condition](#conditions-details-and-refusals) or a nonempty list of conditions. All must hold. Action parameters are unavailable here.
+For an optional objective test, use one [condition](#conditions-details-and-refusals) or a nonempty list of conditions. All must hold. Action parameters are unavailable here.
 
 **Optional goals.** Use up to 200 characters per goal. Only optional goals use the following fields.
 
@@ -77,7 +70,7 @@ Choose at most one of `visibleIf` and `revealIf`. Omit both to show a goal from 
 
 The engine checks for discoveries at the start and after each action, including automatic changes. During play, each new lasting discovery gets one brief notice. Check `GOALS`, `JOURNAL` and the panel after leaving, undoing and restoring a save. Objectives never change pickup rules. Only [endings](#endings) determine victory, defeat and score. An objective can also supply a private [`gmSolution` outline](#hints-the-player-controls) for help.
 
-**Moving from format 14.** Set `formatVersion` to 15. Turn the old `objectives` record into the first list entry. Give it an ID, rename `start` to `text`, keep `won` and keep `when` if it has branches. Replace any top-level `quest` with an optional entry. Use its location for `revealIf` and decide exactly where the player must carry the item for `completedIf`. Then follow the [format 16 migration](#a-player-and-their-properties), start a fresh run and try winning with and without the prize.
+**Moving from format 14.** Set `formatVersion` to 15. Turn the old `objectives` record into the first list entry. Give it an ID, rename `start` to `text`, keep `won` and, for this historical intermediate format, keep `when` if it has branches. Later remove it in the format 25 migration. Replace any top-level `quest` with an optional entry. Use its location for `revealIf` and decide exactly where the player must carry the item for `completedIf`. Then follow the [format 16 migration](#a-player-and-their-properties), start a fresh run and try winning with and without the prize.
 
 ## Locations and routes
 
@@ -92,7 +85,7 @@ The engine checks for discoveries at the start and after each action, including 
 | Route `label`, `aliases` | Required text and list of text | The player sees the label. The Game Master sees it and the alternate names. Include each direction and abbreviation you want to work as a shortcut. | `"label":"East onto the ferry", "aliases":["east","e","gangway"]` |
 | Route `visibleIf`, `blockers` | Optional condition or list of conditions and blocker list, both empty by default | Rules use `visibleIf` for whether the exit appears and `blockers` for whether a crossing is allowed. The player can see a blocked route and its obstacle when they try it. The Game Master can see the obstacle in light before they try. | `"visibleIf":{"known":"chart"}, "blockers":[{"if":{"ferryman.paid":false},"text":"The chain bars the gangway."}]` |
 
-**Direction shortcuts depend on aliases.** A bare `east` or `e` works locally when that exact alias matches one current route and no visible object or action shares it. The route ID alone is insufficient. Matching ignores case. The six directions are north, south, east, west, up and down, plus their first letters. A phrase like “go east” goes to the Game Master. In darkness the engine can also handle a bare direction with no match, so it can explain limited visibility.
+**Direction shortcuts depend on aliases.** A bare `east` or `e` works locally when that exact alias matches one current route and no visible object shares it. A route ID or interaction verb by itself does not create a shortcut. Matching ignores case. The six directions are north, south, east, west, up and down, plus their first letters. A phrase like “go east” goes to the Game Master. In darkness the engine can also handle a bare direction with no match, so it can explain limited visibility.
 
 In [The Night Ferry adventure](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json), the chart reveals the service steps. The gangway, on the other hand, is visible before payment. An attempted crossing explains the chain and stops the rest of the order.
 
@@ -267,7 +260,7 @@ A valve on the bridge can seal the leak with a qualified property name. Its acti
 
 ```json
 {
-  "verb":"seal","targetId":"valve","aliases":["seal","close"],
+  "verb":"seal","targetId":"valve",
   "gmActionMeaning":"Seal the cabin from the bridge.",
   "effect":{"type":"set","property":"cabin.leaking","value":false},
   "onSuccess":"You close the valve."
@@ -415,7 +408,6 @@ An interaction gives the player a new action with a rule for what happens. Use t
 | --- | --- | --- | --- |
 | `verb`, `targetId` | Required interaction verb and object ID | Rules identify the action by its verb and apply it to the target object. The Game Master sends the same fields in a tool call. | `"verb":"unbolt", "targetId":"gate"` |
 | `gmActionMeaning` | Required text | The Game Master sees this as `meaning` when the target is in reach. Describe which player requests fit the action. Leave the solution out. | `"gmActionMeaning":"Play a sequence of short and long beats on the cue drum."` |
-| `aliases` | Optional list of text, empty by default | The Game Master can recognize alternate phrasings. Recorded cases use the verb and target. | `"aliases":["unlatch","slide the bolt"]` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
 
 **Who reads each line?** In *Telling the Bees*, the same `put` verb targets either `straw-hive` or `painted-hive`, with `swarm` as the item. A request for “the hive” can leave two public options. The engine distinguishes those options using their public targets and asks which the player means. The player can answer by name or number. If options cannot be distinguished safely, the engine asks for a more specific action. It does not use hidden facts or Game Master instructions as choice labels.
@@ -431,14 +423,14 @@ Other rules refer to a unique verb by itself. If a verb is shared, qualify the s
 These fragments share a verb. Give each its own `gmActionMeaning` and effect.
 
 ```json
-{"verb":"open","targetId":"gate","aliases":["open"]}
+{"verb":"open","targetId":"gate"}
 ```
 
 ```json
-{"verb":"open","targetId":"chest","aliases":["open"]}
+{"verb":"open","targetId":"chest"}
 ```
 
-Keep secret targets, numbers and answers out of public aliases and meanings. Distinct public objects, items or parameters help the player choose.
+Interactions use `gmActionMeaning` to explain intent and have no aliases. Object and route aliases remain available. Keep secret targets, numbers and answers out of public aliases and meanings. Distinct public objects, items or parameters help the player choose.
 
 Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, fixed adjustments and movement. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and movement have their own sections below.
 
@@ -486,7 +478,7 @@ End every result list with one plain `{"text":"…"}`. It means “otherwise.”
 Use `effects` instead of `effect` when one action makes several changes together. Each source is checked against the original state, and capacity against the resulting positions, before any change is committed. Two effects cannot move the same object, even through different parameters. Do not mix `effect` and `effects` or write a property twice.
 
 ```json
-{"verb":"insert","targetId":"box","gmActionMeaning":"Offer an item to the slot.","parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"Name the item offered."}},"blockers":[{"if":{"box.paid":true},"text":"You already paid."},{"if":{"parameters.item":{"!=":"token"}},"text":"The slot only takes a token."}],"effects":[{"type":"moveObject","objectId":"parameters.item","to":"consumed"},{"type":"set","property":"paid","value":true}],"onSuccess":"The token drops out of reach and the bell clicks free."}
+{"verb":"insert-fare","targetId":"box","gmActionMeaning":"Offer an item to the slot.","parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"Name the item offered."}},"blockers":[{"if":{"box.paid":true},"text":"You already paid."},{"if":{"parameters.item":{"!=":"token"}},"text":"The slot only takes a token."}],"effects":[{"type":"moveObject","objectId":"parameters.item","to":"consumed"},{"type":"set","property":"paid","value":true}],"onSuccess":"The token drops out of reach and the bell clicks free."}
 ```
 
 Declare `"paid":false` on the box. A consumed item has position `{"kind":"consumed"}` and does not satisfy `{"lost":"token"}`. Use `"lost"` for an identifiable item that has left play and can be tested for loss. Neither normally returns, but undo restores the earlier state. Check correct and wrong offers, empty hands, repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
@@ -495,7 +487,7 @@ Declare `"paid":false` on the box. A consumed item has position `{"kind":"consum
 
 Declare an object input with `"parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"What is offered?"}}`. The Game Master supplies `{"verb":"pay","targetId":"ferryman","parameters":{"item":"pear"}}`. `targetId` is the recipient and `parameters.item` identifies the offered object. For several roles, declare separate object parameters such as `tool` and `surface`. For example, `{"parameters":{"tool":{"type":"object","required":true},"surface":{"type":"object","required":true}}}` lets a call name each role separately. Refer to them as `parameters.tool` and `parameters.surface`. Destinations are always fixed by the author, never selected by a parameter. Public guidance describes the requested input without disclosing private eligibility or solutions.
 
-Optional `inferFromInventory` on the object parameter lists candidate portable IDs for an omitted input. One carried candidate is filled in, two or three produce a choice, and none produces the ordinary missing-item refusal. An explicitly offered wrong item is never silently replaced. Use parameter comparisons in blockers to reject it, and `notCarrying` when a specific item must be held. For direct handling of a loose object, supply both target and item explicitly. Test both alternatives, an explicit wrong offer, empty hands and ambiguity.
+Optional `inferFromInventory` on the object parameter lists candidate portable IDs for an omitted input. One carried candidate is filled in, two or three produce a choice, and none produces the ordinary missing-item refusal. An explicitly offered wrong item is never silently replaced. Use parameter comparisons in blockers to reject it. Ordinary transfer checks handle an offered item that is not carried, so do not duplicate them for each accepted snack. Keep a `notCarrying` blocker when a separate story rule needs a specific possession. For direct handling of a loose object, supply both target and item explicitly. Test each snack, a visible but uncarried snack, an omitted item, a wrong offer, a paid ferry, two held snacks, repeated refusals and undo. The outcome must not invent a pickup or expose a hidden object.
 
 ### How a later rule checks a transfer
 
@@ -542,7 +534,7 @@ With the chest and ruby above and `"interactions":[]`, open the chest, take the 
 For this example, define a portable token and a fixed railing at the same location.
 
 ```json
-{"verb":"throw-token","targetId":"railing","aliases":["throw token over railing"],"gmActionMeaning":"Throw the carried token over the railing.","effect":{"type":"moveObject","objectId":"token","to":"lost"},"onSuccess":"The token vanishes into the gorge."}
+{"verb":"throw-token","targetId":"railing","gmActionMeaning":"Throw the carried token over the railing.","effect":{"type":"moveObject","objectId":"token","to":"lost"},"onSuccess":"The token vanishes into the gorge."}
 ```
 
 The Game Master requests the throw with this tool call.
@@ -658,11 +650,6 @@ A player can supply a code in their own words. The Game Master copies the code i
 {
   "verb": "unlock",
   "targetId": "keypad",
-  "aliases": [
-    "enter",
-    "type",
-    "answer"
-  ],
   "gmActionMeaning": "Enter a numerical code on the keypad.",
   "parameters": {
     "answer": {
@@ -936,8 +923,6 @@ These optional fields default to no extra text. Use public scenery, evidence and
 | Field | Type | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `gmNarrationGuidance` | Optional text up to 220 characters | The Game Master uses it when narrating a relevant result. | `"gmNarrationGuidance":"Let the slow creak carry the moment."` |
-| Object `possibility` | List of details | A direct engine question about what an object can do can use the first matching text. Ordinary live conversation does not receive this field. | `"possibility":[{"text":"The stool is sturdy enough to sit on."}]` |
-| Top-level `banter.gmVoice`, `banter.prefix` | Optional `banter` record with two required text fields | In a separate narration mode, the Game Master can use the voice for a spoken aside and the player sees the prefix when the aside is spoken. | `"banter":{"gmVoice":"Dry and distant","prefix":"A distant voice calls back"}` |
 
 ### Where does the Game Master see guidance?
 
@@ -963,6 +948,8 @@ The engine passes these author fields into the Game Master’s existing briefing
 
 **Moving from format 23.** Set `formatVersion` to 24 and start a fresh run. Remove top-level `hints` and topic records. Write an optional `gmSolution` list on each objective that should support help, covering the intended steps and alternatives. Keep hidden goals hidden and verify their outlines are never provided before the goal is visible. Recheck repeat requests, confirmation, cancellation and the winning path.
 
+**Moving from format 24.** Set `formatVersion` to 25 and start a fresh run. Remove interaction `aliases`, the primary objective’s `when`, object `possibility` and top-level `banter`. Keep object and route aliases. Write a stable main goal and put necessary progress facts in ordinary scene observations. Give the narrator one `gmVoice`. Let the engine check ordinary missing possession during transfers, retaining story-specific blockers. Test wording variations, hypothetical questions, arrival and resume, transfer refusals and undo.
+
 ## Review a change by ID
 
 Run `node scripts/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell.ringCount` to find the bell’s count and its checks. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
@@ -973,8 +960,8 @@ For [the tram example](./#find-the-clues-affected-by-a-change), look up `bell.ri
 | --- | --- |
 | `kind`, `scope` | Check which record the ID identifies. For example, the two `gap` routes in *Telling the Bees* have different source locations. |
 | `definition` | Open `objects[4].properties.ringCount` to see the initial value and threshold. |
-| `references` | These paths refer directly to `bell.ringCount`. The bell increments it at `interactions[1].effect.property`. Its first result checks the crossing at `interactions[1].onSuccess[0].if["bell.ringCount"]`. The main direction checks it at `objectives[0].when[0].if["bell.ringCount"]`. Boarding checks it at `interactions[2].blockers[1].if["bell.ringCount"]`. |
-| `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery and reread the objective outline. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
+| `references` | These paths refer directly to `bell.ringCount`. The bell increments it at `interactions[1].effect.property`. Its first result checks the crossing at `interactions[1].onSuccess[0].if["bell.ringCount"]`. Boarding checks it at `interactions[2].blockers[1].if["bell.ringCount"]`. |
+| `review`, `excerpts` | Reread the related records. Look for the signal box’s discovery. The main solution outline is always included for review, even without a direct link. Compare the advice with what each player can know and do. A link alone cannot tell you whether the wording needs to change. |
 
 To see which interactions act on the bell itself, use `--references bell`. The report includes `interactions[1].targetId`.
 

@@ -2,7 +2,7 @@ import type { GameMaster, NarrationInput } from './contract.ts';
 
 // One resolved turn, whether or not the Game Master can tell its story.
 export async function narrate(gm: GameMaster, input: NarrationInput): Promise<string> {
-  const { consequence, outcome, conversational, banter, literal } = input;
+  const { consequence, outcome, conversational, literal } = input;
   if (!gm.narrate) return consequence;
   const fallback = () => {
     gm.onFallback?.();
@@ -23,8 +23,7 @@ export async function narrate(gm: GameMaster, input: NarrationInput): Promise<st
     reply.outcome !== outcome ||
     !('line' in reply) ||
     typeof reply.line !== 'string' ||
-    ('spoken' in reply && typeof reply.spoken !== 'boolean') ||
-    Object.keys(reply).some((key) => !['outcome', 'line', 'spoken'].includes(key))
+    Object.keys(reply).some((key) => !['outcome', 'line'].includes(key))
   )
     return fallback();
 
@@ -40,9 +39,6 @@ export async function narrate(gm: GameMaster, input: NarrationInput): Promise<st
     return line;
   }
   if (!line) return consequence;
-  if (outcome === 'no_action' && conversational) {
-    if (banter && 'spoken' in reply && reply.spoken === true) return `${banter.prefix}, “${line}”`;
-    return line;
-  }
+  if (outcome === 'no_action' && conversational) return line;
   return `${consequence} ${line}`;
 }
