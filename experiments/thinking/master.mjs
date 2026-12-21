@@ -25,12 +25,20 @@ If correction is present, the rejected draft never happened. Repair the whole pr
 // Comparison variant. Keep the notebook free-form and record changes only.
 export const itemReminder = "Keep track of where each item is, who carries it and what’s inside each container. If you drop a container (chest, basket, box, bag, etc.), its contents go with it. Keep one current location for each item. The module already gives starting positions. Record changes in whatever layout helps you.";
 
+const sample = `Example only, from an unrelated theatre story. Choose your own format and use only facts from the actual game.
+Player: lobby
+Ticket stub: carried by player
+Violin case: backstage, closed
+Violin: in the case
+Usher: saw the case backstage. Ticket seller did not.`;
+
 export function gameMaster(module, model, send, mode = "rewrite", observeBatch = () => {}, options = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   if (!["rewrite", "edit", "patch"].includes(mode)) throw Error("Unknown notebook mode");
   const editing = mode === "edit";
   const patching = mode === "patch";
-  const instructions = (options.organize ? itemReminder + "\n" : "") + common + (patching ? patch : '"memory" ' + (editing ? "(always null)" + outcome + edit : rewrite + outcome));
+  const instructions = (options.organize ? itemReminder + "\n" : "") +
+    (options.organize === "example" ? sample + "\n" : "") + common + (patching ? patch : '"memory" ' + (editing ? "(always null)" + outcome + edit : rewrite + outcome));
   return async ({ memory, recent, text }) => {
     const input = [{role: "user", content: "Respond in JSON.\n" + JSON.stringify({module, notebook: memory, recent, command: text})}];
     let staged;

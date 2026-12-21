@@ -5,10 +5,10 @@ import { pairedStories } from "./modules.mjs";
 import { fresh, submit } from "./session.mjs";
 
 const [name, variant, ...keys] = process.argv.slice(2);
-if (!["plain","items"].includes(variant) || keys.some(key => !Object.hasOwn(pairedCases,key)))
-  throw Error("Choose plain or items and optional case names");
+if (!["plain","items","example"].includes(variant) || keys.some(key => !Object.hasOwn(pairedCases,key)))
+  throw Error("Choose plain, items or example and optional case names");
 const stories = pairedStories();
-const provider = pairedModel(name, variant === "items");
+const provider = pairedModel(name, variant === "example" ? "example" : variant === "items");
 const log = value => console.log(JSON.stringify(value));
 try {
   log({name, variant, start: provider.meter.total()});

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+  <title>A honey-coloured evening over a cottage bee yard</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#77513f"/><stop offset=".43" stop-color="#e4a95e"/><stop offset="1" stop-color="#f5d28c"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fff2bd" stop-opacity=".9"/><stop offset="1" stop-color="#f5c273" stop-opacity="0"/></radialGradient>
+    <linearGradient id="field" x2="0" y2="1"><stop stop-color="#a08044"/><stop offset="1" stop-color="#253d2e"/></linearGradient>
+    <linearGradient id="thatch" x2=".8" y2="1"><stop stop-color="#d5a35d"/><stop offset="1" stop-color="#6b4a31"/></linearGradient>
+    <linearGradient id="skep" x2="1" y2=".2"><stop stop-color="#82572d"/><stop offset=".45" stop-color="#e1b65f"/><stop offset="1" stop-color="#9b7137"/></linearGradient>
+    <pattern id="grain" width="24" height="18" patternUnits="userSpaceOnUse"><path d="M0 15l10-5M14 4l7-3" fill="none" stroke="#ffe9a4" stroke-opacity=".11" stroke-width="1"/></pattern>
+    <g id="bee"><ellipse rx="10" ry="5" fill="#d5a343" stroke="#34291c" stroke-width="2"/><path d="M-3-4v8M3-4v8" stroke="#463322" stroke-width="2"/><ellipse cx="-3" cy="-7" rx="5" ry="7" transform="rotate(-28 -3 -7)" fill="#f8dfac" fill-opacity=".8"/><ellipse cx="4" cy="-7" rx="5" ry="7" transform="rotate(28 4 -7)" fill="#f8dfac" fill-opacity=".8"/><circle cx="10" r="2.5" fill="#34291c"/></g>
+    <g id="flower"><path d="M0 0v-24m0 14q-8-8-12-4m12-3q8-7 12-5" fill="none" stroke="#748452" stroke-width="2"/><circle cy="-26" r="4" fill="#f0cf83"/><circle cx="-4" cy="-25" r="2.5" fill="#f6e4b3"/><circle cx="4" cy="-25" r="2.5" fill="#f6e4b3"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v360H0z"/><circle cx="810" cy="88" r="175" fill="url(#glow)"/><circle cx="810" cy="88" r="39" fill="#ffe5a3" opacity=".74"/>
+  <path d="M0 185q116-70 246-23 112-60 223 4 100-48 201 6 128-72 255-10 131-48 275 8v190H0z" fill="#858058" opacity=".7"/>
+  <path d="M0 221q144-43 280 8 160-56 314 0 145-54 284-7 158-51 322-8v146H0z" fill="url(#field)"/>
+  <path d="M0 291q200-32 365-9 168-35 300-3 240-51 535-2v83H0z" fill="#384f36"/>
+  <path d="M0 312q206-29 392 7 211-47 395-8 241-48 413-16v65H0z" fill="#253a2b"/>
+  <!-- distant cottage -->
+  <g stroke="#5a4935" stroke-width="3" stroke-linejoin="round">
+    <path d="M700 151l81-63 139 18 49 52-9 4-10-7v92H714v-95z" fill="#d4b082"/>
+    <path d="M685 154l94-80 148 19 54 60-17 4-48-49-130-14-84 68z" fill="url(#thatch)"/>
+    <path d="M865 90V57h24v36" fill="#735440"/><path d="M858 58h38v-8h-38z" fill="#564132"/>
+    <path d="M726 163l65-49v133h-65z" fill="#c3a075"/><path d="M791 116v131M713 210h240" fill="none" stroke="#765c43" stroke-width="4"/>
+    <rect x="810" y="152" width="54" height="51" fill="#f3c77f"/><path d="M837 152v51m-27-26h54" fill="none"/>
+    <rect x="888" y="150" width="40" height="50" fill="#efc17b"/><path d="M908 150v50m-20-25h40" fill="none"/>
+    <path d="M751 247v-67q19-18 37 0v67" fill="#594b36"/><circle cx="778" cy="215" r="2.5" fill="#e6c67c" stroke="none"/>
+    <path d="M704 152l80-64 140 18M716 164l72-58m-84 47 87-53m19-12 119 16m-114-9 121 17" fill="none" stroke="#f3cf85" stroke-opacity=".35" stroke-width="2"/>
+  </g>
+  <!-- orchard and garden -->
+  <path d="M1043 265q-4-76 12-148m-5 42-31-28m34 11 31-30" fill="none" stroke="#473f2d" stroke-width="12" stroke-linecap="round"/>
+  <g fill="#485a35"><circle cx="1030" cy="113" r="34"/><circle cx="1061" cy="99" r="43"/><circle cx="1094" cy="119" r="34"/><circle cx="1020" cy="143" r="26"/><circle cx="1078" cy="145" r="36"/></g>
+  <g fill="#dba65e"><circle cx="1031" cy="121" r="4"/><circle cx="1067" cy="103" r="4"/><circle cx="1091" cy="135" r="4"/><circle cx="1048" cy="149" r="3"/></g>
+  <path d="M604 255h472M620 250v42m55-42v38m55-38v41m56-41v38m56-38v41m55-41v40m55-40v41m56-41v39m55-39v43" fill="none" stroke="#6e6040" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  <path d="M613 272h458" stroke="#a3895d" stroke-width="3" opacity=".8"/>
+  <!-- wooden stand and skep -->
+  <g transform="translate(890 209)"><ellipse cx="73" cy="111" rx="94" ry="13" fill="#1c3026" opacity=".6"/><path d="M4 86h140v13H4zM18 99h12v29H18zm103 0h12v29h-12z" fill="#574430" stroke="#392f24" stroke-width="3"/><path d="M28 86c0-45 15-73 45-73s45 28 45 73z" fill="url(#skep)" stroke="#674924" stroke-width="4"/><path d="M32 68q41-12 82 0M30 57q43-13 86 0M33 46q40-13 80 0M38 35q35-11 70 0M46 25q27-9 54 0M29 79q44-12 88 0" fill="none" stroke="#725027" stroke-width="3" opacity=".75"/><path d="M34 71q39-10 78 0M34 49q39-10 77 0M42 30q30-8 61 0" fill="none" stroke="#f5d58a" stroke-width="1.5" opacity=".7"/><path d="M65 86v-8q0-9 8-9t8 9v8" fill="#352b20"/><path d="M63 14q10-10 20 0" fill="none" stroke="#e1bc72" stroke-width="5" stroke-linecap="round"/></g>
+  <!-- flowers, grasses and bees -->
+  <g opacity=".95"><use href="#flower" x="652" y="340"/><use href="#flower" x="705" y="350" transform="scale(.9)"/><use href="#flower" x="780" y="340"/><use href="#flower" x="1090" y="345"/><use href="#flower" x="1140" y="338"/><use href="#flower" x="565" y="352"/></g>
+  <g fill="none" stroke="#a6a15f" stroke-width="2" opacity=".65"><path d="M520 360q8-26-3-41m14 41q-3-23 8-34m543 34q-8-25 1-39m16 39q3-27 14-40m-42 40q-12-16-20-19"/></g>
+  <g><use href="#bee" x="847" y="169" transform="rotate(-15 847 169)"/><use href="#bee" x="1027" y="191" transform="rotate(20 1027 191) scale(.9)"/><use href="#bee" x="1100" y="180" transform="rotate(-12 1100 180) scale(.7)"/></g>
+  <path d="M818 207q-24-25-2-44m207 49q20-29 4-42" fill="none" stroke="#f5dfaa" stroke-width="1.5" stroke-dasharray="2 7" opacity=".7"/>
+  <path fill="url(#grain)" d="M0 0h1200v360H0z"/><path fill="#20291f" opacity=".15" d="M0 0h1200v360H0z"/>
+</svg>
