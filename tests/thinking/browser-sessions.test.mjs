@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { browserModels } from "../../backend/thinking/browser-model.mjs";
 import { thinkingServer } from "../../backend/thinking/http.mjs";
 import { localGames } from "../../backend/thinking/session-store.mjs";
 import { pairedStories } from "../../backend/thinking/story-modules.mjs";
@@ -19,9 +20,70 @@ function folder(t) {
 }
 const stories = pairedStories();
 const request = (s,action,fields={}) => ({revision:s.revision,id:randomUUID(),action,...fields});
-const fake = fn => ({name:"terra",respond: (story,audit) => frame=>fn(frame,audit,story)});
+const fake = fn => ({name:"terra-low",models:[{id:"terra-low",label:"Terra Low"}],respond: (story,audit) => frame=>fn(frame,audit,story)});
 const events = dir => readdirSync(dir).filter(n=>n.endsWith(".jsonl"))
   .flatMap(n=>readFileSync(join(dir,n),"utf8").trim().split("\n").map(l=>JSON.parse(l)));
+
+test("a player can switch models without changing games, retries or the shared budget", async t => {
+  let games;
+  t.after(()=>games?.close());
+  const dir = folder(t), opened = [], closed = [], calls = [];
+  function open(model, trial) {
+    opened.push([model,trial]);
+    return {
+      model, close:()=>closed.push(model),
+      transport:record=>async json=>{
+        const body = JSON.parse(json);
+        const turn = JSON.parse(body.input[2].content);
+        calls.push([body.model,body.reasoning.effort,turn.notebook,turn.recent.length]);
+        record({reserved:false,model,micros:100});
+        // Force one repair on the first Terra High turn.
+        const edits = calls.length === 2 ? [{find:"missing",replace:"test"}] : [{write:turn.command}];
+        const text = JSON.stringify({edits, reply:"Done", outcome:"playing"});
+        return Response.json({status:"completed",output:[
+          {type:"message",role:"assistant",content:[{type:"output_text",text}]},
+        ]});
+      },
+    };
+  }
+  assert.throws(()=>browserModels("custom",open), /Unknown/);
+  const provider = browserModels(undefined,open);
+  games = localGames(dir,stories,provider);
+  const {token,data} = games.open();
+  assert.equal(data.model,"astra");
+  assert.deepEqual(data.models,[
+    {id:"astra",label:"Astra"}, {id:"terra-high",label:"Terra High"}, {id:"terra-low",label:"Terra Low"},
+  ]);
+  const start = await games.act(token,request(data,"start",{story:"bees"}));
+  for (const model of [null,1,["astra"],"constructor","gpt-6.3-astra","terra","max"]) {
+    assert.deepEqual(await games.act(token,request(start,"move",{text:"a",model})),{error:"invalid"});
+  }
+  assert.deepEqual(await games.act(token,request(start,"move",{text:"a",effort:"high"})),{error:"invalid"});
+  assert.equal(calls.length,0);
+  const first = await games.act(token,request(start,"move",{text:"a"}));
+  const high = request(first,"move",{text:"b",model:"terra-high"});
+  const second = await games.act(token,high);
+  assert.equal(second.game.history.length,2);
+  assert.deepEqual(await games.act(token,high),second);
+  assert.deepEqual(await games.act(token,{...high,model:"terra-low"}),{error:"invalid"});
+  const third = await games.act(token,request(second,"move",{text:"c",model:"terra-low"}));
+  const back = await games.act(token,request(third,"undo"));
+  assert.deepEqual(back.game,second.game);
+  await games.act(token,request(back,"move",{text:"d",model:"astra"}));
+  assert.deepEqual(calls,[
+    ["gpt-6.3-astra","low","",0],
+    ["gpt-6.1-terra","high","a",1],
+    ["gpt-6.1-terra","high","a",1],
+    ["gpt-6.1-terra","low","b",2],
+    ["gpt-6.3-astra","low","b",2],
+  ]);
+  assert.equal(games.open().data.model,"astra");
+  assert.deepEqual(events(dir).filter(e=>e.action==="move").map(e=>e.model),
+    ["astra","terra-high","terra-low","astra"]);
+  provider.close();
+  assert.deepEqual(opened,[["gpt-6.3-astra","04C-play"],["gpt-6.1-terra","04C-play"]]);
+  assert.deepEqual(closed,opened.map(([id])=>id));
+});
 
 test("browser sessions commit one paid move, recover across restart and do not resurrect undone actions",async t=>{
   const dir=folder(t);

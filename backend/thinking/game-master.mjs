@@ -7,7 +7,7 @@ import { applyBatch } from "../../engine/thinking/notebook-edits.mjs";
 
 const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trim();
 
-export function gameMaster(module, model, send, {observeBatch = () => {}, proposal: record} = {}) {
+export function gameMaster(module, model, send, {effort = "low", observeBatch = () => {}, proposal: record} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   // Only the instructions and complete story are shared across plays.
   const prefix = [
@@ -23,7 +23,7 @@ export function gameMaster(module, model, send, {observeBatch = () => {}, propos
       const body = {
         model, store: false, service_tier: "default",
         prompt_cache_key: cacheKey, prompt_cache_options: {mode: "explicit", ttl: "30m"},
-        reasoning: { effort: "low" }, max_output_tokens: 1024,
+        reasoning: { effort }, max_output_tokens: 1024,
         text: { format: { type: "json_object" } }, input,
       };
       const response = await send(JSON.stringify(body), AbortSignal.timeout(45000));

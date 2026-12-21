@@ -6,12 +6,14 @@ import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
 
 const digest = text => createHash("sha256").update(text).digest("hex");
 const uuid = s => typeof s === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
-function valid(p) {
+function valid(p, models) {
   if (!p || !uuid(p.id) || !uuid(p.revision)) return false;
   const n = Object.keys(p).length;
   return (p.action === "undo" && n === 3)
     || (p.action === "start" && n === 4 && typeof p.story === "string")
-    || (p.action === "move" && n === 4 && typeof p.text === "string" &&
+    || (p.action === "move" &&
+      (p.model === undefined ? n === 4 : n === 5 && models.some(m => m.id === p.model)) &&
+      typeof p.text === "string" &&
       p.text.length <= 1000 && p.text.trim().length > 0 && p.text.isWellFormed());
 }
 
@@ -36,7 +38,7 @@ export function localGames(directory, stories, provider) {
     const saved = JSON.parse(row.game);
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;
-    return {revision:row.revision, model:provider.name, stories:catalog, incompatible:!!saved && !story, game:story ? {
+    return {revision:row.revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
       story:story.id, opening:story.opening, history:state.history, outcome:state.outcome,
       canUndo:state.checkpoints.length > 0, paused:!!saved.paused,
     } : null};
@@ -52,11 +54,15 @@ export function localGames(directory, stories, provider) {
   }
 
   async function act(token, p) {
-    if (!valid(p)) return {error:"invalid"};
+    if (!valid(p, provider.models)) return {error:"invalid"};
     const owner = uuid(token) && digest(token);
     const row = owner && lookup.get(owner);
     if (!row) return {error:"expired"};
-    const fingerprint = digest(JSON.stringify([p.revision,p.action,p.story,p.text]));
+    const model = p.action === "move" ? p.model ?? provider.name : undefined;
+    // A retry must identify the original selection, even after a refresh.
+    const fields = [p.revision,p.action,p.story,p.text];
+    if (p.model !== undefined) fields.push(p.model);
+    const fingerprint = digest(JSON.stringify(fields));
     const prior = db.prepare("SELECT fingerprint FROM attempts WHERE owner=? AND request=? AND accepted=1").get(owner,p.id);
     if (prior) return prior.fingerprint === fingerprint ? view(row) : {error:"invalid"};
     if (p.revision !== row.revision) return {error:"stale"};
@@ -81,13 +87,13 @@ export function localGames(directory, stories, provider) {
     if (!locked.changes) return {error:"busy"};
     const run = starting ? randomUUID() : saved.run;
     const audit = {run, at:new Date(now).toISOString(), action:p.action, story:story.id, moduleHash:story.hash,
-      model:provider.name, before:state.history.length, text:p.text,
+      model, before:state.history.length, text:p.text,
       receipts:[], proposals:[], batches:[]};
     let next = state;
     try {
       if (p.action === "undo") next = undo(state);
       if (p.action === "move")
-        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit));
+        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit,model));
     } catch (error) {
       audit.error = error.category ?? "failed";
     }

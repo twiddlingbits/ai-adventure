@@ -10,7 +10,7 @@ Use Node.js 24. Run `npm ci` in the repository root, then choose a command.
 | --- | --- | --- |
 | `npm run dev:classic` or `npm run dev` | [Classic rehearsal](http://127.0.0.1:5173/), a recorded Tram route | Offline |
 | `npm run dev:live` | [Classic](http://127.0.0.1:5176/), free-form play | Paid, Terra by default |
-| `npm run dev:thinking` | [Thinking](http://127.0.0.1:5188/), the cave and Bees | Paid, Astra by default |
+| `npm run dev:thinking` | [Thinking](http://127.0.0.1:5188/), the cave and Bees | Paid, choose Astra (default), Terra High or Terra Low |
 
 Live play requires `OPENAI_API_KEY` in the ignored `backend/.env`. Use fictional player details. Keep private saves, notebooks and transcripts under `.local-saves/` out of Git. See [Classic setup and limits](scripts/classic/README.md) or [Thinking setup, terminal play and limits](scripts/thinking/README.md) before making paid requests.
 

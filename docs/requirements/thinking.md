@@ -26,6 +26,8 @@ Compare the same longer story with rewriting the notebook. Check the continued t
 
 Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web interface clearly labeled Thinking. Preserve the Classic stories, solutions and consequences. The model has the whole adventure and its own notebook. Give it an opportunity to organize useful notes on locations, carried items and containers. Illustrate note keeping with an unrelated example at the end of the prompt. Compare play directly with Classic on both expected and improvised solutions. Keep the player's experience in prose. Test failures and recovery alongside victories.
 
+Let players choose Astra (low effort by default), Terra High or Terra Low before starting or between moves. Remember the selection in this browser. Changing it must preserve the story, notebook, undo history and any unsent command. Corrections and retries stay with the original selection.
+
 Record moves, replies, proposed edits, accepted state and usage privately for diagnosis. Keep refresh, retry and undo reliable. Do not share transcripts or let experimental stories leak into Classic builds. See [04C](../build-plans/04c-thinking-web/PLAN.md).
 
 ## Step 04D · Reuse the stable part of each request

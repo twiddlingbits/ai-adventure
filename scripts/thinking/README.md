@@ -4,7 +4,9 @@
 
 ## Play in the browser
 
-From the project root, run `npm run dev:thinking` and open [the local game](http://127.0.0.1:5188/). Choose *The Hollow That Answers* or *Telling the Bees*. The badge says **Mode: Thinking**. The default Game Master is Astra. Use `npm run dev:thinking -- terra` to start a Terra server instead.
+From the project root, run `npm run dev:thinking` and open [the local game](http://127.0.0.1:5188/). Choose *The Hollow That Answers* or *Telling the Bees*. The badge says **Mode: Thinking**. Use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget.
+
+A new browser starts with Astra. To change the initial choice, run `npm run dev:thinking -- terra-high` or `npm run dev:thinking -- terra-low`. A saved browser preference takes precedence.
 
 - Type a move and press Enter. You can ask a question, try something unexpected or describe several actions in order.
 - Refresh in the same browser to resume. Undo returns to before the last change. Starting a new journey replaces the active game. The local diagnostic history remains.
