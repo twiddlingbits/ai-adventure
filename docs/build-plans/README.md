@@ -38,7 +38,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.18b | Object references and transfers | Complete | [Plan](03e18b-object-transfers/PLAN.md) · [Results](03e18b-object-transfers/RESULTS.md) |
 | 03E.19 | AI-generated contextual hints | Complete | [Plan](03e19-contextual-hints/PLAN.md) · [Results](03e19-contextual-hints/RESULTS.md) |
 | 03E.20 | Simplify Classic language and authoring | Complete | [Plan](03e20-classic-language/PLAN.md) · [Results](03e20-classic-language/RESULTS.md) |
-| 03E.21 | Portable containers | Planned | [Plan](03e21-portable-containers/PLAN.md) |
+| 03E.21 | Portable containers | Complete | [Plan](03e21-portable-containers/PLAN.md) · [Results](03e21-portable-containers/RESULTS.md) |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
