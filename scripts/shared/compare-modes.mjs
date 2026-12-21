@@ -10,10 +10,12 @@ import bees from "../../adventures/classic/test/telling-the-bees/adventure.json"
 import hollow from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with {type:"json"};
 
 const [name, mode, ...keys] = process.argv.slice(2);
+const cacheEval = mode === "thinking" && keys[0] === "--cache-eval";
+if (cacheEval) keys.shift();
 if (!["thinking","classic"].includes(mode) || keys.some(key => !Object.hasOwn(pairedCases,key)) ||
     (mode === "classic" && name !== "terra")) throw Error("Use terra classic, terra thinking or astra thinking");
 const stories = pairedStories();
-const provider = pairedModel(name);
+const provider = pairedModel(name, {cacheEval});
 const log = value => console.log(JSON.stringify(value));
 try {
   log({name, mode, start: provider.meter.total()});
@@ -24,6 +26,7 @@ try {
     let state = mode === "classic" ? initialState(book) : fresh();
     for (const [i,text] of scenario.moves.entries()) {
       const audit = {key, index:i+1, text, receipts:[]};
+      const start = performance.now();
       try {
         if (mode === "classic") {
           let calls = 0;
@@ -41,17 +44,17 @@ try {
           const result = await play(book,state,text,gm);
           state=result.state;
           history.push({input:text,reply:result.reply,drops:result.event?.drops});
-          log({...audit, reply:result.reply, state, outcome:state.won?"won":state.lost?"lost":"playing"});
+          log({...audit, elapsedMs:Math.round(performance.now()-start), reply:result.reply, state, outcome:state.won?"won":state.lost?"lost":"playing"});
           if (audit.receipts.some(r=>r.reserved)) { process.exitCode=1; break; }
           if (state.won || state.lost) break;
         } else {
           Object.assign(audit,{hash:story.hash,proposals:[],batches:[]});
           state = await submit(state, {id:String(i),text}, provider.respond(story,audit));
-          log({...audit, memory:state.memory, outcome:state.outcome, reply:state.history.at(-1).reply});
+          log({...audit, elapsedMs:Math.round(performance.now()-start), memory:state.memory, outcome:state.outcome, reply:state.history.at(-1).reply});
           if (state.outcome !== "playing") break;
         }
       } catch (error) {
-        log({...audit,category:error.category ?? "failed"});
+        log({...audit,elapsedMs:Math.round(performance.now()-start),category:error.category ?? "failed"});
         process.exitCode = 1;
         break;
       }

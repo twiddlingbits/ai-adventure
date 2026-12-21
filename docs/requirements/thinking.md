@@ -28,6 +28,10 @@ Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web
 
 Record moves, replies, proposed edits, accepted state and usage privately for diagnosis. Keep refresh, retry and undo reliable. Do not share transcripts or let experimental stories leak into Classic builds. See [04C](../build-plans/04c-thinking-web/PLAN.md).
 
+## Step 04D · Reuse the stable part of each request
+
+Every request must still work with an empty cache. Make the Game Master instructions and the complete private module eligible for reuse. Keep all playthrough data beyond the cache boundary, including rejected edits. Measure actual reads, writes, cost, latency and play quality on both models with the [same commands](../build-plans/04d-thinking-cache/PLAN.md).
+
 ## Longer stories and harder tests
 
 The following are tests for later steps, not features of the rehearsal. Treat implementation examples as options. Test whether a notebook and judgment suffice before prescribing a tool. For a constraint a product must guarantee, enforce it outside the model.

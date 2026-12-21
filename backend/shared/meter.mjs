@@ -4,14 +4,14 @@ import { join } from "node:path";
 import { TurnError } from "./failure.ts";
 
 export function metered({ directory, file, limit, rates, send, receipt, maxTokens, trial }) {
-  if (trial !== undefined && !["04A","04B","04C","04C-play"].includes(trial)) throw Error("Unknown trial");
+  if (trial !== undefined && !["04A","04B","04C","04C-play","04D"].includes(trial)) throw Error("Unknown trial");
   const path = join(directory, file);
   if (trial && !existsSync(path)) throw Error("Missing shared trial ledger");
   if (!trial) mkdirSync(directory, { recursive: true });
   // One persistent microdollar ledger shared across local processes. A crash,
   // timeout or missing receipt leaves the full reservation charged.
   const db = new DatabaseSync(path);
-  const id = trial ? {"04A":1, "04B":2, "04C":3, "04C-play":4}[trial] : 1;
+  const id = trial ? {"04A":1, "04B":2, "04C":3, "04C-play":4, "04D":5}[trial] : 1;
   try {
     db.exec("PRAGMA busy_timeout=2000");
     if (trial) {

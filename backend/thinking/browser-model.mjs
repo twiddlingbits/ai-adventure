@@ -4,10 +4,10 @@ import { thinkingModel } from "../shared/local-model.mjs";
 import { verifiedTransport } from "../shared/meter.mjs";
 import { gameMaster } from "./game-master.mjs";
 
-export function pairedModel(name, {browser=false} = {}) {
+export function pairedModel(name, {browser=false, cacheEval=false} = {}) {
   const model = {terra:"gpt-6.1-terra", astra:"gpt-6.3-astra"}[name];
   const env = parseEnv(readFileSync(new URL("../.env", import.meta.url), "utf8"));
-  const meter = thinkingModel(env, model, browser ? "04C-play" : "04C");
+  const meter = thinkingModel(env, model, browser ? "04C-play" : cacheEval ? "04D" : "04C");
   return {
     name, meter,
     respond(story, audit) {
