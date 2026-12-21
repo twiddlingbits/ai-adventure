@@ -1,0 +1,15 @@
+# Independent Classic review for Claude
+
+Copy the following instructions into a fresh Claude Code session.
+
+```text
+Please independently review AI Adventure in C:\ai_adventure. The question is whether an AI-assisted author can create, test and revise a good Classic game without reading engine code or asking for engine changes. Be candid. Do not read previous reviews or other reviewers’ drafts before writing your own findings.
+
+Others may be working in this checkout. Record git rev-parse HEAD. Use a clean local export of that commit in a unique folder under the system temporary directory for all experiments. No new folders at C:\. Follow AGENTS.md for safety. Only write your finished report and evidence into the original checkout, under claude-review-3e22/ (REPORT.md, game, cases, revision diff and reproduction instructions). If occupied, use a unique suffix. Do not alter existing files, commit, push, deploy, use credentials, access saves, contact external services, run paid tests or start a server. Work offline. If tooling is missing, record the limitation.
+
+Pass 1. Use only authoring/ and its documented local commands to create an original 5–10 minute adventure in current format. Pick a setting and puzzle unlike a treasure hunt. Include two credible solutions, an observable consequence that persists, an optional goal and a recoverable mistake. Make at least one puzzle depend on an object's current placement. Decide what counts as success before implementing. Keep a journal of guesses, confusing distinctions, time and duplicated rules. Write and run offline cases proving both wins, a blocked attempt, the alternative path, undo, premature victory and recovery. Separate checks of deterministic actions from language judgments. Save the first working version. Now change a significant rule so an earlier shortcut no longer works. Show exactly what had to change and rerun your cases. Write your first-pass findings before reading source.
+
+Pass 2. Read the engine, backend model adapter, tests, execution lifecycle, requirements and relevant decisions. Compare documentation with behavior in BOTH directions. Identify undocumented capabilities, outdated examples and differences between the advertised model context and what the tools actually send. Probe only ordinary author mistakes and player actions. Review briefing quality, tool clarity, unnecessary special cases and duplication. Compare your experience to writing this game from scratch. Identify which simplifications could preserve existing behavior. Do not assume the model will choose a particular call based on offline tests.
+
+Report what worked, the strongest evidence against your own conclusions, defects ranked by player or author impact, the smallest reproducer and expected vs actual behavior for each. Cite commit, file and line, give exact commands and counts, and label untested claims. Recommend what must change before Adaptive, what can wait, what to remove and what should stay. Include short before/after JSON examples for significant proposals. Finish with the report path and a concise verdict.
+```
