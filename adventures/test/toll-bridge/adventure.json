@@ -9,7 +9,7 @@
   "gmVoice": "Tell a brisk riverside tall tale. Treat the absurd rules of the local toll collectors with perfect respect.",
   "startingLocation": "approach",
   "player": {
-    "description": "A traveler on the way to the fair.",
+    "description": "You’re on your way to the river fair.",
     "properties": {"strength": 1},
     "status": [{"if": {"player.strength": {">=": 2}}, "text": "You feel strong enough to lift a boulder."}]
   },

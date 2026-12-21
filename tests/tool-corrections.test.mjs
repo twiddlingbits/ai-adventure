@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { advance, rewind, view } from "../backend/run.ts";
 import { initialState, play } from "../engine/index.ts";
 import { recordedMaster, replay } from "../scripts/replay.mjs";
+import bridge from "../adventures/test/toll-bridge/adventure.json" with { type: "json" };
+import { action } from "../engine/tests/operations.ts";
+import { replay as setup } from "../scripts/eval-replay.mjs";
 import starter from "../authoring/templates/starter.json" with { type: "json" };
 import bees from "../adventures/test/telling-the-bees/adventure.json" with { type: "json" };
 import wrongHive from "../adventures/test/telling-the-bees/wrongHive.case.json" with { type: "json" };
@@ -48,6 +51,28 @@ function checkCorrection(report, acceptedActions = 0) {
 }
 
 for (const provider of ["openai", "gemini"]) {
+  test(provider + " distinguishes a repeated verb from an unmatched transfer reference", async () => {
+    const { state } = await setup(bridge, [
+      ["take meat", action("take", "meat")], ["feed dog", action("feed", "dog")], ["north"],
+      ["take potion", action("take", "potion")], ["drink potion", action("drink", "potion")],
+    ]);
+    const attempt = async description => {
+      const report = {};
+      const result = await play(bridge, structuredClone(state), "Take the boulder and throw it at the troll",
+        recordedMaster([call("take", "boulder"),
+          call("throw", "troll", { parameters: { item: "boulder" }, description }),
+          { text: "The bridge shudders." }], { provider, report }));
+      assert.equal(report.requests.length, 3);
+      return result;
+    };
+    const clean = await attempt(undefined);
+    assert.equal(clean.event.outcome, "succeeded");
+    assert.deepEqual((await attempt("throw")).state, clean.state);
+    const other = await attempt("throw beyond the troll");
+    assert.equal(other.event.outcome, "blocked");
+    assert.equal(other.state.positions.boulder.kind, "held");
+  });
+
   test(provider + " rejects the obsolete target key even alongside targetId", async () => {
     const state = initialState(starter);
     for (const args of [{ target: "kite" }, { target: "kite", targetId: "kite" }]) {

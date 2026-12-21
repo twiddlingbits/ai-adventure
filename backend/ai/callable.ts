@@ -3,7 +3,7 @@ import { correctionFor, rejectedCall, type Diagnose } from "./diagnostic.ts";
 import { maxActions, offeredInteraction, standardVerbs, type Briefing, type Parameter, type Evidence, type GameMaster } from "../../engine/index.ts";
 import { TurnError } from "../failure.ts";
 import { callableBriefing, callableOpening, serializePrompt } from "./briefing.ts";
-import { shortcutNarration, storytelling, type Options, type Direct } from "./gemini.ts";
+import { geminiContent, shortcutNarration, storytelling, type Options, type Direct } from "./gemini.ts";
 
 const requestLimit = 6;
 const correctionLimit = 2;
@@ -94,7 +94,7 @@ function declarations(b: Briefing, compact: boolean, reads: number) {
       destination: { ...id(["here", "unknown", ...ids]), description: "Only for verb drop." },
       description: {
         type: "STRING",
-        description: "Only unmatched wording, never an ID, up to 80 characters.",
+        description: "Only for an unmatched reference. Omit when the object IDs are known. Never repeat the verb or an ID. Up to 80 characters.",
       },
     },
   };
@@ -181,6 +181,15 @@ export function operation({ name, args }: Call, scene?: Briefing): unknown {
     return { kind: "action", verb: "move" };
   const { dropMethod, ...action } = rest;
   if ("method" in args) invalid();
+  // Some calls repeat the verb as unmatched wording. With an explicit
+  // recipient and every object role filled, that adds no new reference.
+  if (scene && typeof targetId === "string" && typeof action.verb === "string" &&
+      action.description === action.verb && fields(action.parameters)) {
+    const rule = offeredInteraction(scene, action.verb, targetId);
+    const roles = Object.entries(rule?.parameters ?? {}).filter(([, field]) => field.type === "object");
+    const values = action.parameters;
+    if (roles.length && roles.every(([key]) => typeof values[key] === "string")) delete action.description;
+  }
   return { kind: "action", ...action, ...reference, ...(dropMethod !== undefined && { method: dropMethod }) };
 }
 
@@ -231,41 +240,7 @@ async function completion(settings: Settings, body: string, signal: AbortSignal,
     settings.observe?.({ phase, served: data.model ?? "unreported", ms: Date.now() - start,
       input: data.usage?.input_tokens ?? 0, output: data.usage?.output_tokens ?? 0 });
   } else {
-    const candidate = data.candidates?.[0];
-    const usage = data.usageMetadata;
-    settings.observe?.({
-      phase,
-      served: data.modelVersion ?? "unreported",
-      ms: Date.now() - start,
-      input: usage?.promptTokenCount ?? 0,
-      output: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
-    });
-    if (
-      data.promptFeedback?.blockReason ||
-      ["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"].includes(
-        candidate?.finishReason,
-      )
-    )
-      throw new TurnError("provider_refusal");
-    if (candidate?.finishReason === "MAX_TOKENS") throw new TurnError("reply_truncated");
-    if (
-      candidate?.finishReason !== "STOP" ||
-      candidate.content?.role !== "model" ||
-      !Array.isArray(candidate.content.parts)
-    )
-      invalid();
-    turn = candidate.content;
-    if (
-      turn.parts.some(
-        (p) =>
-          !fields(p) ||
-          (p.text !== undefined && typeof p.text !== "string") ||
-          (p.thought !== undefined && typeof p.thought !== "boolean") ||
-          (p.functionCall !== undefined &&
-            (!fields(p.functionCall) || p.thought || p.text !== undefined)),
-      )
-    )
-      invalid();
+    turn = geminiContent(data, settings, phase, start);
   }
   return turn;
 }

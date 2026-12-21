@@ -4,7 +4,7 @@
 
 [031](031-execution-lifecycle.md) supersedes the timing and event names for format 19.
 
-Classic format 17 extends [blockers](021-blockers.md), [atomic groups](022-containers-and-effects.md), [automatic changes](025-automatic-properties.md) and [position](028-player-and-position.md). See the [build plan](../03e14-movement-and-consequences/PLAN.md).
+Classic format 17 extends [blockers](021-blockers.md), [atomic groups](022-containers-and-effects.md), [automatic changes](025-automatic-properties.md) and [position](028-player-and-position.md). See the [build plan](../build-plans/03e14-movement-and-consequences/PLAN.md).
 
 ## Decision
 
@@ -16,7 +16,7 @@ Condition lists still require every entry. Use anyOf within the list for alterna
 
 ## Test of simplicity
 
-The press must charge for a spoiled proof only once. Either occupied hive can prompt the same instruction. A move should work for the guards as well as the flock. Try replacing the crossing behavior with ordinary rules. Retain specialized behavior only where removing it would cost clarity, fairness or recovery. Record the [trial](../03e15-cave-trial/PLAN.md) before choosing further work.
+The press must charge for a spoiled proof only once. Either occupied hive can prompt the same instruction. A move should work for the guards as well as the flock. Try replacing the crossing behavior with ordinary rules. Retain specialized behavior only where removing it would cost clarity, fairness or recovery. Record the [trial](../build-plans/03e15-cave-trial/PLAN.md) before choosing further work.
 
 ## Outcome of the cave trial
 

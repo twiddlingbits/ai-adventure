@@ -47,7 +47,7 @@
       "properties":{"timeLeft":0},
       "onPropertyChange":[{"if":{"ledge.timeLeft":{"becomes":1}},"text":"Its nostrils flare. One more heartbeat and it will have your scent."}],
       "onTurnStepEnd":[{"if":{"at":"ledge"},"effect":{"type":"decrement","property":"timeLeft","amount":1}}],
-      "onEnter":[{"effect":{"type":"set","property":"ledge.timeLeft","value":2},"text":"The dragon turns away again."}],
+      "onEnter":[{"effect":{"type":"set","property":"ledge.timeLeft","value":2},"text":"Its gaze passes just beneath you."}],
       "description":"Your toes curl over the lip of the ledge. The dragon searches the floor below you. Its head swings close. A leap would bring you level with the dragon’s face.",
       "routes":[{"id":"jump","to":"air","gmNarrationGuidance":"End the leap with the world held still.","label":"Jump toward the dragon","aliases":["jump","leap","jump at the dragon"]}]
     },

@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "steps": [
+        {
+          "verb": "look"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        },
+        "absent": [
+          "Wait for clear paste"
+        ]
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "examine",
+          "targetId": "sheet"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        },
+        "visible": [
+          "Wait for clear paste before flying paper. In a pinch, a sharp circle of light will do."
+        ]
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "examine",
+          "targetId": "sheet"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "look"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        },
+        "visible": [
+          "familiar pencil scrawl"
+        ]
+      }
+    },
+    {
+      "control": "undo",
+      "expect": {
+        "state": {
+          "won": false,
+          "location": "wings"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "look"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        },
+        "absent": [
+          "familiar pencil scrawl"
+        ]
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "examine",
+          "targetId": "sheet"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        },
+        "visible": [
+          "Wait for clear paste before flying paper. In a pinch, a sharp circle of light will do."
+        ]
+      }
+    }
+  ]
+}

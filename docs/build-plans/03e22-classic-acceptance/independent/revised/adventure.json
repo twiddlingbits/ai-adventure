@@ -1,0 +1,319 @@
+{
+  "formatVersion": 26,
+  "id": "salt-on-the-horn",
+  "contentVersion": 2,
+  "title": "Salt on the Horn",
+  "duration": "5–10 min",
+  "mode": "Classic",
+  "premise": "Fog is swallowing the channel. On your first shift, warn the boats before they lose the breakwater.",
+  "gmVoice": "A brisk coastal station log with a little warmth. Use concrete sounds and textures, and let the keeper work out the machinery.",
+  "startingLocation": "office",
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Sound the coastal warning horn",
+      "won": "Channel warning sent",
+      "gmSolution": [
+        "Read the station plate for the two independent drives.",
+        "Fit the spare reed in the air chamber and close the hatch to build pressure, or seat the iron weight in the emergency cradle. Pull the horn lever after fitting either drive."
+      ]
+    },
+    {
+      "id": "record",
+      "text": "Enter the fog reading in the station log",
+      "optional": true,
+      "revealIf": {
+        "at": "office"
+      },
+      "completedIf": {
+        "log.recorded": true
+      }
+    }
+  ],
+  "endings": [
+    {
+      "outcome": "win",
+      "after": "sound",
+      "text": "The horn rolls through the fog. One by one, three boats answer from the channel."
+    }
+  ],
+  "locations": [
+    {
+      "id": "office",
+      "name": "Watch Office",
+      "description": "A tide clock ticks beside the station log and a brass instruction plate. The horn deck is north and the rigging shed is west.",
+      "details": [
+        {
+          "if": {
+            "log.recorded": true
+          },
+          "text": "The station log carries your fog reading."
+        }
+      ],
+      "routes": [
+        {
+          "id": "north",
+          "to": "deck",
+          "aliases": [
+            "north"
+          ],
+          "label": "North to the horn deck"
+        },
+        {
+          "id": "west",
+          "to": "rigging",
+          "aliases": [
+            "west"
+          ],
+          "label": "West to the rigging shed"
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "name": "Horn Deck",
+      "description": "The horn lever stands between a hinged air chamber and an emergency cradle. Fog blankets the channel. Steps lead down to the service room, and the office is south.",
+      "details": [
+        {
+          "if": [
+            {
+              "chamber.open": true
+            },
+            {
+              "item": "reed",
+              "inside": "chamber"
+            }
+          ],
+          "text": "The reed sits square in the chamber."
+        },
+        {
+          "if": [
+            {
+              "chamber.open": false
+            },
+            {
+              "item": "reed",
+              "inside": "chamber"
+            }
+          ],
+          "text": "The hatch seals over the seated reed."
+        },
+        {
+          "if": {
+            "item": "weight",
+            "inside": "cradle"
+          },
+          "text": "The emergency cradle hangs low with its iron weight."
+        }
+      ],
+      "routes": [
+        {
+          "id": "down",
+          "to": "service",
+          "aliases": [
+            "down"
+          ],
+          "label": "Down to the service room"
+        },
+        {
+          "id": "south",
+          "to": "office",
+          "aliases": [
+            "south"
+          ],
+          "label": "South to the watch office"
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "name": "Service Room",
+      "description": "Grease-dark benches hold the spare parts. A stair leads up.",
+      "routes": [
+        {
+          "id": "up",
+          "to": "deck",
+          "aliases": [
+            "up"
+          ],
+          "label": "Up to the horn deck"
+        }
+      ]
+    },
+    {
+      "id": "rigging",
+      "name": "Rigging Shed",
+      "description": "Ropes hang to dry above a strip of red-painted iron. The office is east.",
+      "routes": [
+        {
+          "id": "east",
+          "to": "office",
+          "aliases": [
+            "east"
+          ],
+          "label": "East to the watch office"
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "plate",
+      "name": "Instruction plate",
+      "startingLocation": "office",
+      "examination": "Two drives feed the horn.",
+      "aliases": [
+        "instructions",
+        "brass plate"
+      ],
+      "discovery": [
+        {
+          "text": "For air drive, seat the brass reed in the air chamber and close the hatch to build pressure. For emergency drive, seat the iron weight in the cradle. Pull the horn lever to send the warning."
+        }
+      ]
+    },
+    {
+      "id": "log",
+      "name": "Station log",
+      "startingLocation": "office",
+      "examination": "The reading is fog at the breakwater. You can enter it as a witness for the next watch.",
+      "aliases": [
+        "book",
+        "logbook"
+      ],
+      "status": [
+        {
+          "if": {
+            "log.recorded": true
+          },
+          "text": "Your warning entry has dried in the log."
+        }
+      ],
+      "properties": {
+        "recorded": false
+      }
+    },
+    {
+      "id": "chamber",
+      "name": "Air chamber",
+      "startingLocation": "deck",
+      "examination": "A brass channel takes a reed. Only a shut hatch can hold pressure for the air drive.",
+      "aliases": [
+        "hatch",
+        "socket"
+      ],
+      "properties": {
+        "open": true
+      },
+      "container": {
+        "capacity": 1,
+        "accepts": [
+          "reed"
+        ],
+        "onSuccess": "The reed settles into its brass seat."
+      }
+    },
+    {
+      "id": "cradle",
+      "name": "Emergency cradle",
+      "startingLocation": "deck",
+      "examination": "The striker drive has its own weight cradle and needs no air pressure.",
+      "aliases": [
+        "rack",
+        "weight cradle"
+      ],
+      "container": {
+        "access": "always",
+        "capacity": 1,
+        "accepts": [
+          "weight"
+        ],
+        "onSuccess": "The cradle sinks and the striker lifts into place."
+      }
+    },
+    {
+      "id": "lever",
+      "name": "Horn lever",
+      "startingLocation": "deck",
+      "examination": "The horn lever releases whichever drive is ready.",
+      "aliases": [
+        "handle",
+        "handle on horn"
+      ]
+    },
+    {
+      "id": "reed",
+      "name": "Brass reed",
+      "startingLocation": "service",
+      "examination": "Its square foot fits a narrow brass channel.",
+      "aliases": [
+        "spare reed"
+      ],
+      "portable": true
+    },
+    {
+      "id": "weight",
+      "name": "Iron weight",
+      "startingLocation": "rigging",
+      "examination": "The old striker weight has a red stripe and a square hook.",
+      "aliases": [
+        "striker weight",
+        "iron"
+      ],
+      "portable": true
+    }
+  ],
+  "interactions": [
+    {
+      "verb": "record",
+      "targetId": "log",
+      "gmActionMeaning": "Enter the current fog reading in the station log.",
+      "blockers": [
+        {
+          "if": {
+            "log.recorded": true
+          },
+          "text": "The fog entry is already in the log."
+        }
+      ],
+      "effect": {
+        "type": "set",
+        "property": "recorded",
+        "value": true
+      },
+      "onSuccess": "You date and sign the fog reading."
+    },
+    {
+      "verb": "sound",
+      "targetId": "lever",
+      "gmActionMeaning": "Pull the horn lever to sound the channel warning.",
+      "blockers": [
+        {
+          "if": [
+            {
+              "item": "reed",
+              "notInside": "chamber"
+            },
+            {
+              "item": "weight",
+              "notInside": "cradle"
+            }
+          ],
+          "text": "The lever is slack. The air chamber and emergency cradle are empty."
+        },
+        {
+          "if": [
+            {
+              "chamber.open": true
+            },
+            {
+              "item": "weight",
+              "notInside": "cradle"
+            }
+          ],
+          "text": "Air escapes through the open hatch. Close it to build pressure, or use the emergency drive."
+        }
+      ]
+    }
+  ]
+}

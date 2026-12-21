@@ -30,7 +30,7 @@ Use format 26 for adventure files. The runner rejects older drafts. Revise the f
 | `endings` | Optional ordered list of ending records | Rules select the first matching ending after a game step. An unfinished draft may omit it. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
 | [`objectives`](#objectives) | Required list of 1–9 goals | Player and Game Master see the main direction and any visible optional goals. | `"objectives":[{"id":"main","text":"Bring the kite to the garden","won":"Kite returned"}]` |
 
-An ID starts with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores. Use at most 64 characters. IDs must be unique within their list. A route ID only needs to be unique within its location. The ID `constructor` is reserved. Objects also reserve `here`, `unknown` and `player`. Locations reserve `player` and `parameters`. A location declaring properties cannot share its ID with an object. Aliases are nonempty strings of up to 80 characters. Most other text fields allow 500 characters. Both `gmInputGuidance` and `gmNarrationGuidance` allow 220 characters each. The limit for `duration` is 40.
+An ID starts with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores. Use at most 64 characters. IDs must be unique within their list. A route ID only needs to be unique within its location. The ID `constructor` is reserved. Objects also reserve `here`, `unknown`, `player` and `parameters`. Locations reserve `player` and `parameters`. A location declaring properties cannot share its ID with an object. Aliases are nonempty strings of up to 80 characters. Most other text fields allow 500 characters. Both `gmInputGuidance` and `gmNarrationGuidance` allow 220 characters each. The limit for `duration` is 40.
 
 ## Objectives
 
@@ -288,7 +288,7 @@ An optional top-level `player` record can have `description`, typed `properties`
 ```json
 {
   "player": {
-    "description": "A traveler on the way to the fair.",
+    "description": "You’re on your way to the river fair.",
     "properties": {"strength": 1},
     "status": [{"if":{"player.strength":{">=":2}},"text":"You feel strong enough to lift a boulder."}]
   }
@@ -317,7 +317,7 @@ Try drinking, dropping the bottle and lifting. The strength should remain while 
 
 An optional `descriptions` list must be nonempty. The first matching detail describes the visible object at its location. The kite example above uses the location to choose the line. An unconditional entry, including one with an empty `if`, can only come last. If no entry matches, a portable object gets the usual notice by name. A fixed object needs an introduction in the location description or a matching description of its own. Contents in a container are listed by name. Light and actual placement still determine what can be seen.
 
-The player’s `INVENTORY` shows directly carried objects and their visible contents under the parent. A crowded live briefing can abbreviate the Game Master’s inventory view, omitting both a parent and its children. The Game Master can inspect the full list when needed. Visible children in the briefing identify their parent with `inside`. Closed opaque containers do not reveal their contents.
+The player’s `INVENTORY` shows directly carried objects and their visible contents under the parent. In a crowded opening briefing, `inventoryComplete: false` means the object descriptions omit carried items and their visible contents. Their public IDs can still appear in the tool choices. The Game Master can inspect the inventory immediately. A new action result also refreshes the full briefing. Visible children in the briefing identify their parent with `inside`. Closed opaque containers do not reveal their contents.
 
 Declare each property before a rule reads or writes it. Property names also allow lower camel case, such as `ringCount`. Dots separate an object from its property. `{"chest.locked":false}` checks a Boolean. An integer starts as a nonnegative safe integer or a record such as `{"initial":0,"min":0,"max":16,"threshold":4,"label":"fuel"}`. `min` defaults to zero. A declared `max` must exceed it and contains the initial value and any threshold. A threshold is a positive safe integer kept in the adventure. A `label` requires `max` and shows a public gauge. Unlabeled numbers stay private by default. A `set` effect assigns a fixed value of the declared type on its own target. Add a blocker if a locked chest should refuse to open.
 
@@ -402,7 +402,7 @@ For a format 7 draft, rename `near` and `notNear` to `reachable` and `notReachab
 
 ## What changes the world
 
-An interaction gives the player a new action with a rule for what happens. Use the built-in actions for looking, examining, taking, dropping, moving and waiting. Sitting and standing can use ordinary routes to and from a position. Their names are reserved. See the [built-in actions](ENGINE.md) for their arguments.
+An interaction gives the player a new action with a rule for what happens. Six verbs are reserved for built-in actions. They are `look`, `examine`, `take`, `drop`, `move` and `wait`. You can define `sit` and `stand` yourself or use ordinary routes to and from a position. See the [built-in actions](ENGINE.md) for their arguments.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
@@ -432,11 +432,11 @@ These fragments share a verb. Give each its own `gmActionMeaning` and effect.
 
 Interactions use `gmActionMeaning` to explain intent and have no aliases. Object and route aliases remain available. Keep secret targets, numbers and answers out of public aliases and meanings. Distinct public objects, items or parameters help the player choose.
 
-Each effect needs a `type` string. Every authored state-changing interaction requires `onSuccess` beside `effect` or `effects`, including transfers, fixed adjustments and movement. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and movement have their own sections below.
+Each effect needs a `type` string. Use `onSuccess` beside `effect` or `effects` for transfers, assignments, adjustments and movement. Omit it for `discover` and for an interaction whose only result is an ending. Those supply their own text and reject `onSuccess`. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and movement have their own sections below.
 
 | `type` | Fields, defaults and readers | Example |
 | --- | --- | --- |
-| `set` | Required `property` names a property declared on the target or an explicitly qualified player or location property. Required `value` sets a fixed Boolean or nonnegative safe integer of the matching type. An unchanged property does not produce a success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
+| `set` | Required `property` names a property declared on the target or an explicitly qualified player or location property. Supply either a fixed `value` of the matching type or `valueFrom` to copy a compatible parameter. Setting an unchanged property by itself gives no success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
 | `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `gmNarrationGuidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","gmNarrationGuidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
 | `moveObject` | Required `objectId` is a fixed object ID or an object parameter such as `parameters.item`. Required `to` is an author-chosen destination. Optional `from` controls the source. | `{"type":"moveObject","objectId":"token","to":"consumed"}` |
 
@@ -477,6 +477,8 @@ End every result list with one plain `{"text":"…"}`. It means “otherwise.”
 
 Use `effects` instead of `effect` when one action makes several changes together. Each source is checked against the original state, and capacity against the resulting positions, before any change is committed. Two effects cannot move the same object, even through different parameters. Do not mix `effect` and `effects` or write a property twice.
 
+A group accepts `set`, `movePlayer`, `moveObject` and fixed `increment` or `decrement`. Keep `discover`, increments driven by the requested count and `firstUse` out of lists. A list with one entry behaves like the same effect written alone. For example, moving to your current position refuses the action and stops the order. In a group with several entries, an unchanged position can stay in place while another change takes effect.
+
 ```json
 {"verb":"insert-fare","targetId":"box","gmActionMeaning":"Offer an item to the slot.","parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"Name the item offered."}},"blockers":[{"if":{"box.paid":true},"text":"You already paid."},{"if":{"parameters.item":{"!=":"token"}},"text":"The slot only takes a token."}],"effects":[{"type":"moveObject","objectId":"parameters.item","to":"consumed"},{"type":"set","property":"paid","value":true}],"onSuccess":"The token drops out of reach and the bell clicks free."}
 ```
@@ -487,7 +489,7 @@ Declare `"paid":false` on the box. A consumed item has position `{"kind":"consum
 
 Declare an object input with `"parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"What is offered?"}}`. The Game Master supplies `{"verb":"pay","targetId":"ferryman","parameters":{"item":"pear"}}`. `targetId` is the recipient and `parameters.item` identifies the offered object. For several roles, declare separate object parameters such as `tool` and `surface`. For example, `{"parameters":{"tool":{"type":"object","required":true},"surface":{"type":"object","required":true}}}` lets a call name each role separately. Refer to them as `parameters.tool` and `parameters.surface`. Destinations are always fixed by the author, never selected by a parameter. Public guidance describes the requested input without disclosing private eligibility or solutions.
 
-Optional `inferFromInventory` on the object parameter lists candidate portable IDs for an omitted input. One carried candidate is filled in, two or three produce a choice, and none produces the ordinary missing-item refusal. An explicitly offered wrong item is never silently replaced. Use parameter comparisons in blockers to reject it. Ordinary transfer checks handle an offered item that is not carried, so do not duplicate them for each accepted snack. Keep a `notCarrying` blocker when a separate story rule needs a specific possession. For direct handling of a loose object, supply both target and item explicitly. Test each snack, a visible but uncarried snack, an omitted item, a wrong offer, a paid ferry, two held snacks, repeated refusals and undo. The outcome must not invent a pickup or expose a hidden object.
+Optional `inferFromInventory` on the object parameter lists candidate portable IDs for an omitted input. One carried candidate is filled in, two or three produce a choice, and none produces the ordinary missing-item refusal. If the action also takes a literal answer (`source:"player"`), ambiguity prompts for the full action again. A numbered choice alone would lose the player's words. An explicitly offered wrong item is never silently replaced. Use parameter comparisons in blockers to reject it. Ordinary transfer checks handle an offered item that is not carried, so do not duplicate them for each accepted snack. Keep a `notCarrying` blocker when a separate story rule needs a specific possession. For direct handling of a loose object, supply both target and item explicitly. Test each snack, a visible but uncarried snack, an omitted item, a wrong offer, a paid ferry, two held snacks, repeated refusals and undo. The outcome must not invent a pickup or expose a hidden object.
 
 ### How a later rule checks a transfer
 
@@ -571,10 +573,21 @@ Each entry needs an `outcome` of `win` or `lose`, closing `text` and at least on
 - Use `after` for an authored interaction the player successfully completed on this action. Give its verb, qualified with `@targetId` when shared. A blocked action does not satisfy it. A property-only group that changes nothing does not complete an action. Trying to board too early, or merely having the tram waiting, cannot satisfy `"after":"board"`. For an automatic container action, test its resulting property with `if` instead.
 - Combine the two when the result of an action depends on what the player has done. The engine checks the resulting state after step rules and reactions. A state condition can end play after a blocked attempt, but `after` requires that interaction to succeed in this step. The first matching entry decides the outcome. The rest of the player's order stops immediately.
 
-Boarding still checks that the tram is present and ready. Omit the interaction’s `effect` only if its `after` rule has no `if` and therefore always ends play on success.
+In *The Last Tram*, the player must still be at the platform with the tram ready. Boarding has no separate effect because its unconditional `after` ending supplies the entire result. Omit both `effect` and `onSuccess` here. Try boarding before the second ring, then again after the tram arrives.
 
 ```json
-{"endings":[{"after":"board","outcome":"win","text":"The tram carries you home."}]}
+{
+  "interactions": [{
+    "verb": "board",
+    "targetId": "tram",
+    "gmActionMeaning": "Get aboard the tram.",
+    "blockers": [
+      {"if": {"notReachable": "tram"}, "text": "There is nothing you can board here."},
+      {"if": {"bell.ringCount": {"<": "threshold"}}, "text": "The tram is still across the ravine."}
+    ]
+  }],
+  "endings": [{"after": "board", "outcome": "win", "text": "The tram carries you home."}]
+}
 ```
 
 A loss can follow a lost item. It belongs in the same list, separate from the throw interaction.
@@ -642,7 +655,7 @@ A single counted increment automatically supplies `parameters.count` as an integ
 }
 ```
 
-`set` uses a fixed author-supplied value or a checked parameter via `valueFrom`. An unqualified property belongs to the target. `player.propertyName` explicitly writes a player property, and a qualified location property such as `cabin.leaking` can also be written. Setting an integer to zero can reset it. A group can contain fixed `set` effects, fixed arithmetic and compatible object or player movement. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
+`set` uses a fixed author-supplied value or a checked parameter via `valueFrom`. An unqualified property belongs to the target. `player.propertyName` explicitly writes a player property, and a qualified location property such as `cabin.leaking` can also be written. Setting an integer to zero can reset it. A group can contain fixed or parameter-driven `set` effects, fixed arithmetic and compatible object or player movement. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
 
 **Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker, then follow the [format 13 migration](#light-and-automatic-changes).
 
@@ -652,13 +665,13 @@ An interaction may declare one to eight named `parameters`. Each declaration sup
 
 | Type | Constraints and examples |
 | --- | --- |
-| `string` | Up to 80 characters. An optional public `enum` has 1–16 unique values. For a literal puzzle answer use `source:"player"`, no enum or default, and require the input. `match:"exact"` is the default. `match:"concept"` also normalizes articles and repeated spaces. |
+| `string` | Up to 80 characters. An optional public `enum` has 1–16 unique values. For a literal puzzle answer use `source:"player"`, no enum or default, and require the input. The model must copy a whole word or phrase from the command with case intact. The engine then compares answers after Unicode NFC normalization, trimming and lowercasing, even for the default `match:"exact"`. `match:"concept"` also removes a leading *a*, *an* or *the* and collapses repeated spaces. |
 | `object` | A public object ID. Set `required:true`. An optional private `inferFromInventory` list names one to three portable candidates for an omitted input. An explicit choice always stands. |
 | `integer` | A nonnegative safe integer. Optional `min` and `max` are inclusive. |
 | `boolean` | A true or false value. |
 | `array` | One to 32 ordered choices, declared with `items:{"type":"string","enum":[...]}`. Order and repeated entries matter. |
 
-An optional `firstUse` record still supplies a warning on the first successful change. It has required `text` and optional `interrupt`, which defaults to true. Undo can make that warning happen again.
+On a single `set` effect, `firstUse` supplies a warning on the first successful change. It is unavailable inside `effects`, even for a one-entry list. It has required `text` and optional `interrupt`, which defaults to true. Undo can make that warning happen again.
 
 A player can supply a code in their own words. The Game Master copies the code into `parameters.answer`, including leading zeroes. The private blocker tests it. This example uses the cinema's keypad and its `unlocked` Boolean.
 
@@ -759,7 +772,7 @@ Try “3:15 PM”, a missing hour, an out-of-range value and undo. After success
 
 ### Light and automatic changes
 
-A property can track lamp fuel, a fuse or water in a boat. Declare a maximum to expose a gauge or increase by a fixed amount. Integer declarations accept `initial`, optional `min` (zero by default), `max`, `threshold` and `label`. Values are nonnegative safe integers, and a declared maximum must exceed the minimum. Fixed adjustments stay within those bounds. A counted increment that would exceed a maximum is refused without mutation.
+A property can track lamp fuel, a fuse or water in a boat. A gauge needs both `max` and a `label` of up to 40 characters. A fixed increase needs a maximum even if you omit the label. Integer declarations accept `initial`, optional `min` (zero by default), `max`, `threshold` and `label`. Values are nonnegative safe integers, and a declared maximum must exceed the minimum. Fixed adjustments stay within those bounds. A counted increment that would exceed a maximum is refused without mutation.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
@@ -882,7 +895,7 @@ An objective may include `gmSolution`, a private list of 1–16 nonblank strings
 
 A separate, read-only AI request gets the complete outlines of visible, unfinished objectives, the current scene and inventory, known discoveries, the current question, up to three recent exchanges and up to four delivered hints. The normal Game Master request and public objectives do not receive the outline. A hidden or completed goal is not eligible. Keep other public guidance free of answers. The generated reply can still be wrong or reveal too much, so test it rather than treating isolation as a guarantee.
 
-The player can type `HINT` or ask naturally. The first request seeks a gentle nudge. Repeating before resuming play can yield a stronger clue and then an offer of the immediate answer. Only the literal `HINT SOLUTION` while that offer is active confirms it. `HINT CANCEL`, continuing play, asking a different question or leaving the location dismisses the offer. A change of puzzle starts gently again. A clarification is a question, not a delivered hint. After three qualifying refusals of the same authored interaction, the game can offer `HINT` if an eligible outline exists. The player can ask sooner.
+The player can type `HINT` or ask naturally. The first request seeks a gentle nudge. Repeating before resuming play can yield a stronger clue and then an offer of the immediate answer. Only the literal `HINT SOLUTION` while that offer is active confirms it. `HINT CANCEL`, continuing play, asking a different question or leaving the location dismisses the offer. The Game Master is asked to start gently again when the puzzle changes. The wording and strength of that nudge can vary. A clarification is a question, not a delivered hint. After three qualifying refusals of the same authored interaction, the game can offer `HINT` if an eligible outline exists. The player can ask sooner.
 
 Hints do not advance game time, act on the world or grant discoveries. `JOURNAL` keeps up to the last 24 delivered hint replies separately from discoveries. Undo, save and restore follow the ordinary recovery rules. With no eligible outline or no hint writer, the game offers general ways to get unstuck without claiming a hint was delivered. A failed request does not advance hint progress. Offline recorded replays do not generate live hints.
 
@@ -904,7 +917,7 @@ An optional top-level `encounter` defines one threat. With no record there is no
 | Field | Type | Who uses it and why |
 | --- | --- | --- |
 | `objectId` | Required fixture object ID | The threat starts outside the starting room. Rules follow its current top-level location. The fixture cannot be portable, a container or a storage recipient. |
-| `noisy` | Condition or list including a positive `carrying` condition | Rules treat the player as noisy when all hold. A player may need to drop or silence the item to retreat or use cover. |
+| `noisy` | Condition or list with at least one clause requiring `carrying`. For that clause to use `anyOf`, every alternative must require `carrying`. | Rules treat the player as noisy when all hold. A player may need to drop or silence the item to retreat or use cover. |
 | `arrival`, `noise` | Warning text or a record with required `text` and optional boolean `interrupt` | The player receives the first warning and the noise warning. They interrupt by default. |
 | `alert`, `wait` | Text | The player gets the final interrupting warning and the sign of cover from waiting. |
 
@@ -913,6 +926,8 @@ Use an explicit targeted interaction with a `moveObject` effect to send the thre
 ```json
 {"effects":[{"type":"set","property":"open","value":true},{"type":"moveObject","objectId":"stonewings","to":{"location":"roost"}}]}
 ```
+
+A quiet `wait` gives cover for the next non-wait step. Without cover, an attempt to press on raises the alarm and another can lead to capture. A quiet player can retreat along the remembered entry route. Noise prevents both cover and retreat. Even picking up a noisy item can raise the alarm.
 
 Put the audible return in the interaction's `onSuccess`. A move to an already occupied destination does not repeat a standalone distraction. Test wrong targets, waiting, sound, a noisy pickup, retreat from each entry direction, darkness, capture, undo and retry. The crossing policy still handles warning, cover and recovery. It is not a general schedule for characters.
 
@@ -942,7 +957,7 @@ These optional fields default to no extra text. Use public scenery, evidence and
 
 ### Where does the Game Master see guidance?
 
-Use `gmVoice` for the whole adventure. Use `gmActionMeaning` to explain when an interaction fits. Use `gmInputGuidance` in a parameter definition to help the model choose a value **before** it calls a tool. Use `gmNarrationGuidance` for a storytelling note **after** an action. The note is optional. Essential facts belong in the public result, and only rules can change the world.
+Use `gmVoice` for the whole adventure. Use `gmActionMeaning` to explain when an interaction fits. Use `gmInputGuidance` in a parameter definition to help the model choose a value **before** it calls a tool. Use `gmNarrationGuidance` for a storytelling note **after** an action. The Game Master receives these notes with the relevant tool result or a separate narration request, such as a winning direction shortcut. A local reply with no model request uses the authored facts directly. The note is optional. Essential facts belong in the public result, and only rules can change the world.
 
 | Put `gmNarrationGuidance` on | When it reaches the narrator | Example |
 | --- | --- | --- |
@@ -958,7 +973,7 @@ The engine passes these author fields into the Game Master’s existing briefing
 
 **Moving from format 20.** Set `formatVersion` to 21. Rename the adventure’s `voice` to `gmVoice`, including `banter.voice` to `banter.gmVoice`. Rename each interaction’s `actionDescription` to `gmActionMeaning`, each parameter’s `inputGuidance` to `gmInputGuidance`, and each adventure `guidance` field to `gmNarrationGuidance`. Use the new names everywhere in the adventure file. Existing model briefings and tool schemas keep their own wire field names. Recheck a numbered choice, an action, a parameter and a narrated result.
 
-**Moving from format 21.** Set `formatVersion` to 22 and start a fresh run. Remove every `choiceText`. Interactions can share a verb when their targets differ. Update references to shared verbs to `verb@targetId` and convert each specific hive placement check to `item` with `inside` or `notInside`. Replace `lt`, `lte`, `gt`, `gte`, `eq` and `ne` with `<`, `<=`, `>`, `>=`, `==` and `!=`. Recheck named and ambiguous choices, hidden targets, refusals, undo and the winning path.
+**Moving from format 21.** Set `formatVersion` to 22 and start a fresh run. Remove every `choiceText`. Interactions can share a verb when their targets differ. Update references to shared verbs to `verb@targetId` and convert each specific hive placement check to `item` with `inside` or `notInside`. Replace `lt`, `lte`, `gt`, `gte` and `eq` with `<`, `<=`, `>`, `>=` and `==`. For parameters only, replace `ne` with `!=`. Integer properties reject `!=`. Recheck named and ambiguous choices, hidden targets, refusals, undo and the winning path.
 
 **Moving from format 22.** Set `formatVersion` to 23 and start a fresh run. Replace `store`, `remove`, `consume` and fixture `move` effects with `moveObject` and an authored destination. Replace `stored` and `notStored` with placement tests or durable properties. Declare object parameters and move tool `item` into `parameters.item`. Convert receiving objects to containers when they hold items, choosing access, capacity and acceptance. Remove old transfer `landing`, `source`, `missing` and `rejected` fields. An object parameter may have its own `missing` message. Retest rejected and ambiguous offers, container access and capacity, retrieval, undo and each winning route.
 
@@ -991,7 +1006,7 @@ Search the rest of the story and the separate case files for unlinked wording an
 
 Keep the case in a separate JSON file. Set `version` to 1 and put the turns in order in `turns`. The optional `provider` selects which reply format to simulate, `openai` by default or `gemini`. Both run offline. Record only the replies the model would supply. The engine computes the rulings and checks the resulting state.
 
-For a mechanics check, use a compact case. Each entry's `steps` are explicit tool arguments and run as one player command. Supply `text` when the action needs literal player evidence. An early stop must be acknowledged with its reason, such as `"stop":"blocked"`. The runner does not interpret the words or contact a model.
+For a mechanics check, use a compact case. Each entry's `steps` contain only `attempt_action` arguments and run as one player command. Supply `text` when the action needs literal player evidence. Avoid text that matches a local shortcut or control because it bypasses the steps and the runner rejects the case. If a stop leaves steps unused, set `expect.stop` to the exact reason. Valid reasons are `blocked`, `interrupted`, `limit`, `finished`, `loss` and `control`. The runner does not interpret the words or contact a model.
 
 ```json
 {
@@ -1044,7 +1059,7 @@ Each turn can include an `expect` object. An unchecked case can finish without r
 
 | Check | What the runner compares |
 | --- | --- |
-| `state` | Only the object fields you specify. Use IDs, as in `{"properties":{"gate.open":true}}`. Arrays must match exactly, including order. |
+| `state` | Only the state fields you specify. Use IDs, as in `{"properties":{"gate.open":true}}`. Arrays must match exactly, including order. An ending with `"points":15` writes `score` to the run. Check `"expect":{"state":{"won":true,"score":15}}`. |
 | `actions` | The ordered list of tool verbs or tool names. The winning shortcut has `[]` even though the player moves. |
 | `outcome`, `stop` | The turn outcome (for example `succeeded` or `blocked`) and the tool loop’s stopping reason. The winning shortcut has `stop: null` because it used no action tool. |
 | `visible`, `absent` | Nonempty lists of case-sensitive snippets in the player reply. Recorded prose can say a gate opened even if it stayed shut. Check the property too. |

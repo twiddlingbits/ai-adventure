@@ -48,6 +48,8 @@ If climbing the fence should also work, ask the assistant to add that route and 
 
 Give the main objective one stable purpose. Use observations to show progress, including when a player returns or resumes. For an [optional goal](FORMAT.md#objectives), tell your assistant when players should learn about it and what counts as complete. Ask what happens if they leave halfway through or finish the main story without it.
 
+If a change is visible from across the room and on closer inspection, write it once. A location detail with `"about":"gate"` can describe the open gate both when the player returns and when they examine it. Test both views before and after opening it.
+
 For a second example, [The Night Ferry](FORMAT.md#locations-and-routes) shows a visible blocked crossing, two accepted fares and a shortcut that appears after a discovery.
 
 ## Give the storyteller a voice

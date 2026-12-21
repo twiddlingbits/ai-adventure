@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "text": "Read the brass plate",
+      "steps": [
+        {
+          "verb": "examine",
+          "targetId": "plate"
+        }
+      ],
+      "expect": {
+        "state": {}
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "record",
+          "targetId": "log"
+        }
+      ],
+      "expect": {
+        "state": {
+          "properties": {
+            "log.recorded": true
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "north"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "deck"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "down"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "service"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "take",
+          "targetId": "reed"
+        }
+      ],
+      "expect": {
+        "state": {
+          "positions": {
+            "reed": {
+              "kind": "held"
+            }
+          },
+          "won": false
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "up"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "deck",
+          "won": false
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "put",
+          "targetId": "chamber",
+          "parameters": {
+            "item": "reed"
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "positions": {
+            "reed": {
+              "kind": "inside",
+              "container": "chamber"
+            }
+          },
+          "won": false
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "south"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "office",
+          "properties": {
+            "log.recorded": true
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "north"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "deck",
+          "properties": {
+            "log.recorded": true
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "sound",
+          "targetId": "lever"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": true
+        }
+      }
+    }
+  ]
+}

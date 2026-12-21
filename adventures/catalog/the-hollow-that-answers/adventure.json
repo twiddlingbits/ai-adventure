@@ -6,7 +6,7 @@
   "theme": "lantern",
   "duration": "10–15 min",
   "mode": "Classic",
-  "premise": "Twenty measures of oil. One very dark mountain. Bring the sunstone back to the survey hut. The silver cricket earns a bonus.",
+  "premise": "Twenty units of oil. One very dark mountain. Bring the sunstone back to the survey hut. The silver cricket earns a bonus.",
   "gmVoice": "Brief and quietly curious. Listen for sounds that belong to this place. Give the explorer the evidence, then leave room for a thought.",
   "startingLocation": "hut",
   "objectives": [
@@ -148,7 +148,7 @@
       "details": [
         {
           "if": {"notCarrying": "cricket"},
-          "text": "A painted cricket points south. Getting to the pool and back will burn at least two measures of lamp oil with the lamp lit."
+          "text": "A painted cricket points south. Getting to the pool and back will burn at least two units of lamp oil with the lamp lit."
         }
       ],
       "routes": [

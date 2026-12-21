@@ -65,7 +65,7 @@ A generated put can transfer from a carried, accessible container without first 
 
 Two other tools handle information and choices.
 
-- `inspect` takes `subject` equal to `scene` or `inventory`. An optional `targetId` narrows the list to one public object in that scope. Full inventory inspection includes visible contents under their containers. A focused result cannot establish that the rest of the pack is empty. A lookup cannot discover an inscription.
+- `inspect` takes `subject` equal to `scene` or `inventory`. An optional `targetId` narrows the list to one public object in that scope. Full inventory inspection includes visible contents under their containers. A focused result cannot establish that the rest of the pack is empty. A lookup cannot discover an inscription. The Game Master can make up to two inspections per turn. Repeating the same subject and target at the same step is rejected.
 - `game_control` takes `kind` equal to `hint`, `cancel` or `clarify`. Use `hint` or `cancel` before any action. Cancellation needs a pending choice. For `clarify`, supply `options` with two or three distinct action argument objects using `targetId`, without puzzle answers. Pending choices use the same field. For example, give the choice between two recipients before transferring a gift. A numbered answer selects one pending option. It can need a single narration request.
 
 ## Inside a live turn
@@ -99,6 +99,8 @@ The Game Master can request this action.
 ```
 
 For each story action, `preconditionsMet` summarizes the author’s state blockers and the engine’s own checks. A parameter-dependent blocker is checked when the action has input, not when preparing the briefing. An authored fuel blocker can prevent an empty lamp from being lit. A blocked verb can still appear so the Game Master can try it and learn what went wrong. A value of `true` leaves the specific arguments to check. A traveler may be carrying the fare but offer the wrong item. The tool result tells the Game Master what actually happened.
+
+A refusal can sometimes be answered directly. For example, the player asks to board while still in the waiting room. If `remoteRefusalsWithoutCall` lists that verb and `inventoryComplete` is true, the Game Master can use the supplied obstacle without spending a step. This shortcut is limited to a unique remote action with a public refusal, empty hands, no encounter or timed rules, no tracked attempts and no outstanding hint offer or choice. Carrying even an unrelated object can change the request. With no shortcut, the model calls the offered verb without a remote target ID and the engine rules on the attempt.
 
 ### 2. Check the rule and update the world
 

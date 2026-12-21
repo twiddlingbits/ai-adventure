@@ -9,6 +9,16 @@ import { callable } from "../backend/ai/callable.ts";
 import { shortcutNarration } from "../backend/ai/gemini.ts";
 import { interpretationBriefing, narrationBriefing, serializePrompt } from "../backend/ai/briefing.ts";
 
+test("portable items without custom scenery keep their names without a guessed article", () => {
+  const draft = structuredClone(story);
+  const token = draft.objects.find(o => o.id === "token");
+  delete token.descriptions;
+  for (const name of ["Iron weight", "Old Tam’s keys", "Apples"]) {
+    token.name = name;
+    assert.ok(briefing(draft, initialState(draft)).scene.description.includes("In sight · " + name + "."));
+  }
+});
+
 const inscription = "One fare. Two rings.";
 const platform = story.locations.find((r) => r.id === "platform").gmNarrationGuidance;
 const ring = story.interactions.find((a) => a.verb === "ring").gmNarrationGuidance;
@@ -389,15 +399,15 @@ test("world direction persists while place and interaction guidance follow the a
   const { run, calls } = recordNarration();
   assert.ok(platform && ring);
   const state = await setup(paid);
-  for (const presentation of ["guided", "world"]) {
+  for (const presentation of [undefined, "guided", "world"]) {
     const turn = await run(state, "ring", sound, { presentation });
     const [after] = calls;
     for (const { wire, prompt } of calls) {
       assert.equal(prompt.briefing.voice, story.gmVoice);
       assert.doesNotMatch(wire, /One fare\. Two rings\.|"blockers"|"effect"|"counter"|"limit"/);
     }
-    assert.equal(after.wire.includes(platform), presentation === "guided");
-    assert.equal(after.wire.includes(ring), presentation === "guided");
+    assert.equal(after.wire.includes(platform), presentation !== "world");
+    assert.equal(after.wire.includes(ring), presentation !== "world");
     assert.equal(after.prompt.briefing.storyActions, undefined);
     assert.equal(after.prompt.consequence, undefined);
     assert.match(turn.reply, /bell rings.*hasn't moved/i);

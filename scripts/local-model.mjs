@@ -10,12 +10,13 @@ const prices = {
   "gpt-6.1-terra": { input: 1, cached: 0.05, output: 5 },
 };
 
-export function localModel(env, name, directory = ".local-saves") {
+export function localModel(env, name, directory = ".local-saves", openAILimit = 7) {
   if (name === "gemini-3.8-flash") return { ...vertex(env, directory), rates, name: "gemini-3.8-flash" };
+  if (!Number.isFinite(openAILimit) || openAILimit <= 0 || openAILimit > 10) throw Error("Invalid local meter limit");
   const model = openAIModel(name ?? env.OPENAI_MODEL ?? defaultModel);
   const price = prices[model];
   const meter = metered({
-    directory, file: "openai.sqlite", limit: 7,
+    directory, file: "openai.sqlite", limit: openAILimit,
     rates: { ...price, input: price.input * 2.5 },
     send: openAITransport(env.OPENAI_API_KEY),
     maxTokens: b => b.model === model && b.service_tier === "default" && b.store === false

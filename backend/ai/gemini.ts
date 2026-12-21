@@ -40,10 +40,63 @@ export interface Options {
   }) => void;
 }
 
+// Check the same provider envelope for ordinary, hint and narration-only requests.
+interface GeminiEnvelope {
+  candidates?: { finishReason: string; content?: {
+    role: string; parts: { text?: string; thought?: boolean; functionCall?: { name: string; args: Record<string, unknown> } }[]
+  } }[];
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+  promptFeedback?: { blockReason?: string };
+  modelVersion?: string;
+}
+
+export function geminiContent(data: GeminiEnvelope, options: Options, phase: string, start: number) {
+  const candidate = data.candidates?.[0];
+  const usage = data.usageMetadata;
+  options.observe?.({
+    phase,
+    served: data.modelVersion ?? "unreported",
+    ms: Date.now() - start,
+    input: usage?.promptTokenCount ?? 0,
+    output: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
+  });
+  if (
+    data.promptFeedback?.blockReason ||
+    ["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"].includes(
+      candidate?.finishReason ?? "",
+    )
+  )
+    throw new TurnError("provider_refusal");
+  if (candidate?.finishReason === "MAX_TOKENS") throw new TurnError("reply_truncated");
+  if (
+    candidate?.finishReason !== "STOP" ||
+    candidate.content?.role !== "model" ||
+    !Array.isArray(candidate.content.parts)
+  )
+    throw new TurnError("invalid_reply");
+  const turn = candidate.content;
+  if (
+    turn.parts.some(
+      (p) =>
+        !fields(p) || "functionResponse" in p ||
+        (p.text !== undefined && typeof p.text !== "string") ||
+        (p.thought !== undefined && typeof p.thought !== "boolean") ||
+        (p.functionCall !== undefined &&
+          (!fields(p.functionCall) || p.thought || p.text !== undefined)),
+    )
+  )
+    throw new TurnError("invalid_reply");
+  return turn;
+}
+
+function fields(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
 export function shortcutNarration(
   options: Options & { direct: Direct },
 ): Pick<GameMaster, "presentation" | "onFallback" | "narrate"> {
-  const presentation = options.presentation ?? "world";
+  const presentation = options.presentation ?? "guided";
   const deadline = Date.now() + 25_000;
   return {
     presentation,
@@ -85,28 +138,11 @@ export function shortcutNarration(
             input: data.usage?.input_tokens ?? 0, output: data.usage?.output_tokens ?? 0 });
           return JSON.parse(parts.map(p => p.text).join(""));
         }
-        const candidate = data.candidates?.[0];
-        const usage = data.usageMetadata;
-        options.observe?.({
-          phase: "narrate",
-          served: data.modelVersion ?? "unreported",
-          ms: Date.now() - start,
-          input: usage?.promptTokenCount ?? 0,
-          output: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
-        });
-        if (
-          data.promptFeedback?.blockReason ||
-          ["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"].includes(candidate?.finishReason)
-        ) {
-          throw new TurnError("provider_refusal");
-        }
-        if (candidate?.finishReason === "MAX_TOKENS") throw new TurnError("reply_truncated");
-        const text = candidate?.content?.parts
-          ?.filter((part: { thought?: boolean }) => !part.thought)
-          .map((part: { text?: string }) => part.text ?? "")
-          .join("")
-          .trim();
-        if (candidate?.finishReason !== "STOP" || !text) throw new TurnError("invalid_reply");
+        const { parts } = geminiContent(data, options, "narrate", start);
+        if (parts.some(p => p.functionCall || typeof p.text !== "string"))
+          throw new TurnError("invalid_reply");
+        const text = parts.filter(p => !p.thought).map(p => p.text).join("").trim();
+        if (!text) throw new TurnError("invalid_reply");
         return JSON.parse(text);
       } catch (error) {
         if (error instanceof TurnError) throw error;

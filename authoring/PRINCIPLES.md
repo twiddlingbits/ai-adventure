@@ -159,6 +159,8 @@ Let players connect details for themselves. “The smoker’s tin spout is cold�
 
 When iron claws release a stone, the new scene may no longer describe the claws at all. Say “The iron claws fold away” in the outcome. Include the material once, even if the player last saw it ten turns ago. Test after a detour longer than the dialogue window. Read both the facts the Game Master received and the line the player got.
 
+Test the view from both ends of a route after partial progress. In *Paper Moon*, opening the shutter before focusing the lantern puts a blur on the stage. Walk back and check that the stage shows the blur. Then focus the lantern and confirm the blur gives way to the correct shape. Testing only the final picture can miss a contradiction on the way there.
+
 #### Let players inspect what draws their eye
 
 Try “search”, “look in the hive” and “look in the hives” in the same yard. A general search can point out promising places in plain sight. It should leave discoveries for closer inspection. With two equally likely hives, the singular needs a choice. The plural asks for both. Check that the reply distinguishes them and preserves any clue earned along the way.

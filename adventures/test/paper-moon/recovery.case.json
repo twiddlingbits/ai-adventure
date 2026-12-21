@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "steps": [
+        {
+          "verb": "paste",
+          "targetId": "moon"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 2
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "hoist",
+          "targetId": "moon"
+        },
+        {
+          "verb": "wind",
+          "targetId": "orchestra"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "moon.raised": false,
+            "wings.seam": 0,
+            "orchestra.wound": false
+          }
+        },
+        "stop": "blocked",
+        "outcome": "blocked"
+      }
+    },
+    {
+      "control": "undo",
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 2
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "wait"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 3
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "hoist",
+          "targetId": "moon"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 0
+          }
+        },
+        "stop": "blocked",
+        "outcome": "blocked"
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "paste",
+          "targetId": "moon"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 2
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "wait"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 3
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "wait"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 4
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "hoist",
+          "targetId": "moon"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "moon.raised": true
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "open-curtain",
+          "targetId": "cord"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": true,
+          "properties": {
+            "orchestra.wound": false
+          }
+        },
+        "visible": [
+          "cat quietly"
+        ]
+      }
+    }
+  ]
+}

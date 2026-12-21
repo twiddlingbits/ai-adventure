@@ -158,3 +158,31 @@ test("a timed-out shortcut narration falls back without reopening the turn", asy
   assert.equal(calls, 1);
   assert.equal(fallbacks, 1);
 });
+
+test("a narration-only choice rejects calls and wrong roles on either adapter without replaying the move", async t => {
+  const line = JSON.stringify({ outcome: "succeeded", line: "Unexpected provider line." });
+  const extra = { name: "attempt_action", args: { verb: "take", targetId: "token" } };
+  const message = { type: "message", role: "assistant", content: [{ type: "output_text", text: line }] };
+  const parts = [{ text: line }];
+  const gemini = (role, parts) => ({ candidates: [{ finishReason: "STOP", content: { role, parts } }] });
+  for (const [name, data] of [
+    ["mixed", gemini("model", [...parts, { functionCall: extra }])],
+    ["wrong role", gemini("user", parts)],
+    ["hidden call", gemini("model", [{ thought: true, functionCall: extra }, ...parts])],
+    ["response", gemini("model", [{ functionResponse: {} }, ...parts])],
+    ["malformed", gemini("model", [{ thought: "yes" }, ...parts])],
+    ["openai mixed", { status: "completed", output: [message, { type: "function_call", call_id: "a",
+      name: extra.name, arguments: JSON.stringify(extra.args) }] }],
+    ["openai wrong role", { status: "completed", output: [{ ...message, role: "user" }] }],
+  ]) await t.test(name, async () => {
+    let requests = 0, fallback = 0;
+    const turn = await play(testAdventure, pendingChoice(), "1", master(async () => {
+      requests++;
+      return Response.json(data);
+    }, { ...(name.startsWith("openai") && { model: "gpt-6.1-terra" }), onFallback: () => fallback++ }));
+    assert.equal(requests, 1);
+    assert.equal(fallback, 1);
+    assert.doesNotMatch(turn.reply, /Unexpected provider/);
+    assert.deepEqual(turn.state, (await play(testAdventure, pendingChoice(), "1", {})).state);
+  });
+});

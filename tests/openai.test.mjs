@@ -163,7 +163,20 @@ test("Responses requests use a fixed host, reject redirects and share a metered 
   } finally {
     meter.close();
   }
-  const restarted = localModel(env, "gpt-6-luna", dir);
+  for (const limit of [-1, 0, NaN, Infinity, 10.01]) {
+    assert.throws(() => localModel(env, model, dir, limit), /meter limit/);
+  }
+  const capped = localModel(env, model, dir, 0.000505);
+  try {
+    const prior = capped.total();
+    assert.ok(prior > capped.limit);
+    await assert.rejects(capped.transport()(body), /gateway/);
+    assert.equal(capped.total(), prior);
+    assert.equal(request.mock.callCount(), 2);
+  } finally {
+    capped.close();
+  }
+  const restarted = localModel(env, "gpt-6-luna", dir, 9.9);
   try {
     assert.ok(restarted.total() > 505 / 1e6);
     assert.equal(request.mock.callCount(), 2);

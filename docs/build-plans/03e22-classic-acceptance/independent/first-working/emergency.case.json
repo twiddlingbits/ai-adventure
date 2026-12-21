@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "west"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "rigging"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "take",
+          "targetId": "weight"
+        }
+      ],
+      "expect": {
+        "state": {
+          "positions": {
+            "weight": {
+              "kind": "held"
+            }
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "east"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "office"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "north"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "deck"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "put",
+          "targetId": "cradle",
+          "parameters": {
+            "item": "weight"
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "positions": {
+            "weight": {
+              "kind": "inside",
+              "container": "cradle"
+            }
+          },
+          "properties": {
+            "log.recorded": false,
+            "chamber.open": true
+          },
+          "won": false
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "sound",
+          "targetId": "lever"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": true
+        }
+      }
+    }
+  ]
+}

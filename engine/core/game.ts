@@ -584,7 +584,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     if (placement) scenery.push(placement + ' · ' + (description ?? o.name + '.'));
     else if (description) scenery.push(description);
     else if (position.kind === 'floor') scenery.push(`You see the ${o.name.toLowerCase()} on the floor.`);
-    else if (o.portable) scenery.push(`You see a ${o.name.toLowerCase()}.`);
+    else if (o.portable) scenery.push(`In sight · ${o.name}.`);
     if (current && (description || o.portable || o.container)) scenery.push(current);
     else if (current && gauge(o, s)) scenery.push(o.name + ' · ' + current);
     const contents = contentsDescription(a, s, o);
@@ -693,10 +693,14 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, inputs?: A
   return prerequisites(a, s, action, placement, inputs);
 }
 
+function singleEffect(action: Interaction): Interaction['effect'] {
+  return action.effect ?? (action.effects?.length === 1 ? action.effects[0] : undefined);
+}
+
 // A consequential refusal requires the same valid inputs and resources as success.
 function prerequisites(a: Adventure, s: GameState, action: PlayInteraction, placement: Placement, inputs?: ActionInputs) {
   const count = inputs?.values.count;
-  const { effect } = action;
+  const effect = singleEffect(action);
   for (const change of action.effects ?? (effect ? [effect] : [])) {
     if (change.type !== 'increment' && change.type !== 'decrement') continue;
     const key = propertyPath(action.targetId, change.property);
@@ -724,6 +728,7 @@ function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs
   const previewDelta = new Map<string, number>();
   let unboundPickups = 0;
   let positions: GameState['positions'] | undefined;
+  const effect = singleEffect(action);
   for (const move of movements(action)) {
     const { from, to, objectId } = move;
     const role = objectId.startsWith('parameters.') ? objectId.slice('parameters.'.length) : undefined;
@@ -754,7 +759,7 @@ function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs
     if (!object.portable) {
       if (role || typeof to !== 'object' || !('location' in to)) return { reason: 'That cannot be moved.' };
       if (objectLocation(a, s, id) === to.location) {
-        if (action.effect) return { reason: 'It is already there.' };
+        if (effect) return { reason: 'It is already there.' };
         continue;
       }
       (positions ??= { ...s.positions })[id] = { kind: 'placed', location: to.location };
@@ -819,7 +824,7 @@ function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs
       : { kind: 'floor', location: to.location };
     if ((next.kind === 'held' && pos.kind === 'held') ||
         (next.kind === 'floor' && pos.kind !== 'held' && objectLocation(a, s, id) === next.location)) {
-      if (action.effect) return { reason: 'It is already there.' };
+      if (effect) return { reason: 'It is already there.' };
       continue;
     }
     (positions ??= { ...s.positions })[id] = next;
@@ -1408,7 +1413,8 @@ export function resolve(
   }
 
   if (!action) throw new Error('Unknown action.');
-  const { effect, targetId: focus } = action;
+  const focus = action.targetId;
+  const effect = singleEffect(action);
   const definitions = parametersFor(action);
   const supplied = { ...proposal.parameters };
   const transfers = movements(action);
@@ -1487,9 +1493,11 @@ export function resolve(
     if (!changes.properties && !changes.positions && !destination) return answer('observed', 'It is already set that way.');
     return answer('succeeded', [], { focus, ...changes }, { destination });
   }
-  if (action.effects) return applyGroup(action.effects);
-  // The loader guarantees an unconditional ending for an interaction without an effect.
-  if (!effect) return answer('succeeded', [], { focus });
+  if (!effect) {
+    if (action.effects) return applyGroup(action.effects);
+    // The loader guarantees an unconditional ending for an interaction without an effect.
+    return answer('succeeded', [], { focus });
+  }
   switch (effect.type) {
     case 'movePlayer':
     case 'moveObject': return applyGroup([effect]);

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "north"
+        }
+      ],
+      "expect": {
+        "state": {
+          "location": "deck"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "sound",
+          "targetId": "lever"
+        }
+      ],
+      "expect": {
+        "stop": "blocked",
+        "state": {
+          "won": false
+        },
+        "visible": [
+          "The lever is slack."
+        ]
+      }
+    }
+  ]
+}

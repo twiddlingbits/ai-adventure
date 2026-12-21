@@ -18,7 +18,9 @@ const { recordedMaster } = direct ? {} : await import("./replay.mjs");
 // Read a server-only file explicitly. Never put the key in Vite's environment.
 const env = direct ? parseEnv(readFileSync(new URL("../backend/.env", import.meta.url), "utf8")) : {};
 const model = gemini ? "gemini-3.8-flash" : undefined;
-const meter = direct ? (await import("./local-model.mjs")).localModel({ ...env, OPENAI_MODEL: process.env.OPENAI_MODEL ?? env.OPENAI_MODEL }, model) : undefined;
+const limitFlag = process.argv.find(arg => arg.startsWith("--openai-limit="));
+const openAILimit = limitFlag ? Number(limitFlag.slice("--openai-limit=".length)) : undefined;
+const meter = direct ? (await import("./local-model.mjs")).localModel({ ...env, OPENAI_MODEL: process.env.OPENAI_MODEL ?? env.OPENAI_MODEL }, model, ".local-saves", openAILimit) : undefined;
 if (!direct) console.log("Offline developer rehearsal. Recorded case only. Wording not checked.");
 if (meter)
   console.log("Private " + meter.name + " play. Local $" + meter.limit + " ledger, USD used:", meter.total());

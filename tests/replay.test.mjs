@@ -14,6 +14,15 @@ import kite from "../authoring/templates/starter.json" with { type: "json" };
 import win from "../authoring/templates/win.case.json" with { type: "json" };
 import bees from "../adventures/test/telling-the-bees/adventure.json" with { type: "json" };
 import shed from "../adventures/test/the-customs-shed/adventure.json" with { type: "json" };
+import paper from "../adventures/test/paper-moon/adventure.json" with { type: "json" };
+
+for (const name of ["win", "alternative", "away", "star", "switch", "blocked", "discovery", "recovery"]) {
+  test("Paper Moon · " + name, async () => {
+    const sample = JSON.parse(readFileSync("adventures/test/paper-moon/" + name + ".case.json", "utf8"));
+    const { run } = await replay(paper, sample);
+    assert.equal(run.state.won, !["blocked", "discovery"].includes(name));
+  });
+}
 
 const story = name => JSON.parse(readFileSync("adventures/test/telling-the-bees/" + name + ".case.json", "utf8"));
 const call = (verb, targetId, item) => ({

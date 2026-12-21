@@ -121,7 +121,7 @@ test('an unmatched description retains portable scenery without announcing a fix
   gate.status = [{ text: 'The hinge is nicked.' }];
   const start = initialState(story);
   const view = checkView(story, start);
-  assert.match(view.scene.description, /see a kite/i);
+  assert.match(view.scene.description, /In sight · Kite\./);
   assert.doesNotMatch(view.scene.description, /hinge is nicked/);
   assert.match(resolveProposal(story, start, action('examine', 'gate')).reply, /hinge is nicked/);
 });

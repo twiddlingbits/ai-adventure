@@ -1,0 +1,236 @@
+{
+  "openai": {
+    "shortcut": {
+      "won": true,
+      "requests": 1,
+      "toolCounts": [
+        0
+      ],
+      "engineGuidance": [
+        "LOCATION_NARRATION_MARKER",
+        "ROUTE_NARRATION_MARKER"
+      ],
+      "markersOnWire": [
+        []
+      ]
+    },
+    "order": {
+      "location": "deck",
+      "requests": 4,
+      "openingClue": [],
+      "finalReceipts": [
+        {
+          "observations": [
+            "The reading is fog at the breakwater. You can enter it as a witness for the next watch."
+          ],
+          "hasBriefing": false,
+          "guidance": [
+            "OBJECT_NARRATION_MARKER"
+          ]
+        },
+        {
+          "observations": [
+            "You date and sign the fog reading."
+          ],
+          "hasBriefing": false,
+          "guidance": [
+            "OBJECT_NARRATION_MARKER"
+          ]
+        },
+        {
+          "observations": [
+            "The horn lever stands between a hinged air chamber and an emergency cradle. Fog blankets the channel. Steps lead down to the service room, and the office is south.",
+            "The air chamber is empty.",
+            "The emergency cradle is empty."
+          ],
+          "hasBriefing": true,
+          "guidance": [
+            "LOCATION_NARRATION_MARKER",
+            "ROUTE_NARRATION_MARKER"
+          ]
+        }
+      ],
+      "markersOnWire": [
+        [],
+        [
+          "OBJECT_NARRATION_MARKER"
+        ],
+        [
+          "OBJECT_NARRATION_MARKER",
+          "OBJECT_NARRATION_MARKER"
+        ],
+        [
+          "OBJECT_NARRATION_MARKER",
+          "OBJECT_NARRATION_MARKER",
+          "LOCATION_NARRATION_MARKER",
+          "ROUTE_NARRATION_MARKER"
+        ]
+      ]
+    },
+    "crowded": [
+      {
+        "openingCharacters": 6780,
+        "openingInventoryComplete": false,
+        "openingHeldObjects": 0,
+        "targetEnumHeldIds": 22
+      },
+      {
+        "openingCharacters": 6780,
+        "openingInventoryComplete": false,
+        "openingHeldObjects": 0,
+        "targetEnumHeldIds": 22,
+        "currentReceiptInventoryComplete": true,
+        "currentReceiptHeldObjects": 22
+      }
+    ]
+  },
+  "gemini": {
+    "shortcut": {
+      "won": true,
+      "requests": 1,
+      "toolCounts": [
+        0
+      ],
+      "engineGuidance": [
+        "LOCATION_NARRATION_MARKER",
+        "ROUTE_NARRATION_MARKER"
+      ],
+      "markersOnWire": [
+        []
+      ]
+    },
+    "order": {
+      "location": "deck",
+      "requests": 4,
+      "openingClue": [],
+      "finalReceipts": [
+        {
+          "observations": [
+            "The reading is fog at the breakwater. You can enter it as a witness for the next watch."
+          ],
+          "hasBriefing": false,
+          "guidance": [
+            "OBJECT_NARRATION_MARKER"
+          ]
+        },
+        {
+          "observations": [
+            "You date and sign the fog reading."
+          ],
+          "hasBriefing": false,
+          "guidance": [
+            "OBJECT_NARRATION_MARKER"
+          ]
+        },
+        {
+          "observations": [
+            "The horn lever stands between a hinged air chamber and an emergency cradle. Fog blankets the channel. Steps lead down to the service room, and the office is south.",
+            "The air chamber is empty.",
+            "The emergency cradle is empty."
+          ],
+          "hasBriefing": true,
+          "guidance": [
+            "LOCATION_NARRATION_MARKER",
+            "ROUTE_NARRATION_MARKER"
+          ]
+        }
+      ],
+      "markersOnWire": [
+        [],
+        [
+          "OBJECT_NARRATION_MARKER"
+        ],
+        [
+          "OBJECT_NARRATION_MARKER",
+          "OBJECT_NARRATION_MARKER"
+        ],
+        [
+          "OBJECT_NARRATION_MARKER",
+          "OBJECT_NARRATION_MARKER",
+          "LOCATION_NARRATION_MARKER",
+          "ROUTE_NARRATION_MARKER"
+        ]
+      ]
+    },
+    "crowded": [
+      {
+        "openingCharacters": 6780,
+        "openingInventoryComplete": false,
+        "openingHeldObjects": 0,
+        "targetEnumHeldIds": 22
+      },
+      {
+        "openingCharacters": 6780,
+        "openingInventoryComplete": false,
+        "openingHeldObjects": 0,
+        "targetEnumHeldIds": 22,
+        "currentReceiptInventoryComplete": true,
+        "currentReceiptHeldObjects": 22
+      }
+    ]
+  },
+  "effect": {
+    "rulings": [
+      {
+        "outcome": "blocked",
+        "stop": "blocked",
+        "observations": [
+          "It is already there."
+        ]
+      }
+    ],
+    "reply": "It is already there.",
+    "location": "deck"
+  },
+  "effects": {
+    "rulings": [
+      {
+        "outcome": "observed",
+        "observations": [
+          "It is already set that way."
+        ]
+      },
+      {
+        "outcome": "succeeded",
+        "observations": [
+          "A tide clock ticks beside the station log and a brass instruction plate. The horn deck is north and the rigging shed is west."
+        ]
+      }
+    ],
+    "reply": "It is already set that way. A tide clock ticks beside the station log and a brass instruction plate. The horn deck is north and the rigging shed is west.",
+    "location": "office"
+  },
+  "about": {
+    "look": {
+      "outcome": "observed",
+      "reply": "A tide clock ticks beside the station log and a brass instruction plate. The horn deck is north and the rigging shed is west. The station log carries your fog reading.",
+      "location": "office"
+    },
+    "examine": {
+      "outcome": "observed",
+      "reply": "The reading is fog at the breakwater. You can enter it as a witness for the next watch. The station log carries your fog reading. Your warning entry has dried in the log.",
+      "location": "office"
+    }
+  },
+  "remoteRefusal": [
+    {
+      "carrying": "nothing",
+      "action": {
+        "verb": "sound",
+        "meaning": "No target here.",
+        "preconditionsMet": false
+      },
+      "withoutCall": {
+        "sound": "There is no horn lever here."
+      }
+    },
+    {
+      "carrying": "Iron weight",
+      "action": {
+        "verb": "sound",
+        "meaning": "No target here. For an attempt call {\"verb\":\"sound\"} only.",
+        "preconditionsMet": false
+      }
+    }
+  ]
+}

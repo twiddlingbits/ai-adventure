@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "steps": [
+        {
+          "verb": "examine",
+          "targetId": "sheet"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        },
+        "visible": [
+          "Wait for clear paste before flying paper. In a pinch, a sharp circle of light will do."
+        ]
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "paste",
+          "targetId": "moon"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 2
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "wind",
+          "targetId": "orchestra"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "orchestra.wound": true,
+            "wings.seam": 3
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "examine",
+          "targetId": "moon"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "wings.seam": 4
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "hoist",
+          "targetId": "moon"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "moon.raised": true
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "open-curtain",
+          "targetId": "cord"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": true,
+          "score": 15,
+          "properties": {
+            "orchestra.wound": true
+          }
+        },
+        "visible": [
+          "smallest swan"
+        ]
+      }
+    }
+  ]
+}

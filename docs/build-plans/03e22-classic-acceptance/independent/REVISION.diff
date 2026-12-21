@@ -1,0 +1,149 @@
+diff --git a/evidence/first-working/adventure.json b/evidence/revised/adventure.json
+index 77f9e9a..8d1ef6f 100644
+--- a/evidence/first-working/adventure.json
++++ b/evidence/revised/adventure.json
+@@ -1,7 +1,7 @@
+ {
+   "formatVersion": 26,
+   "id": "salt-on-the-horn",
+-  "contentVersion": 1,
++  "contentVersion": 2,
+   "title": "Salt on the Horn",
+   "duration": "5–10 min",
+   "mode": "Classic",
+@@ -15,7 +15,7 @@
+       "won": "Channel warning sent",
+       "gmSolution": [
+         "Read the station plate for the two independent drives.",
+-        "Fit the spare reed in the air chamber, or seat the iron weight in the emergency cradle. Pull the horn lever after fitting either drive."
++        "Fit the spare reed in the air chamber and close the hatch to build pressure, or seat the iron weight in the emergency cradle. Pull the horn lever after fitting either drive."
+       ]
+     },
+     {
+@@ -86,6 +86,18 @@
+           ],
+           "text": "The reed sits square in the chamber."
+         },
++        {
++          "if": [
++            {
++              "chamber.open": false
++            },
++            {
++              "item": "reed",
++              "inside": "chamber"
++            }
++          ],
++          "text": "The hatch seals over the seated reed."
++        },
+         {
+           "if": {
+             "item": "weight",
+@@ -156,7 +168,7 @@
+       ],
+       "discovery": [
+         {
+-          "text": "For air drive, seat the brass reed in the air chamber. For emergency drive, seat the iron weight in the cradle. Pull the horn lever to send the warning."
++          "text": "For air drive, seat the brass reed in the air chamber and close the hatch to build pressure. For emergency drive, seat the iron weight in the cradle. Pull the horn lever to send the warning."
+         }
+       ]
+     },
+@@ -185,7 +197,7 @@
+       "id": "chamber",
+       "name": "Air chamber",
+       "startingLocation": "deck",
+-      "examination": "A brass channel takes a reed. The hatch keeps salt spray out when the horn is idle.",
++      "examination": "A brass channel takes a reed. Only a shut hatch can hold pressure for the air drive.",
+       "aliases": [
+         "hatch",
+         "socket"
+@@ -288,6 +300,18 @@
+             }
+           ],
+           "text": "The lever is slack. The air chamber and emergency cradle are empty."
++        },
++        {
++          "if": [
++            {
++              "chamber.open": true
++            },
++            {
++              "item": "weight",
++              "notInside": "cradle"
++            }
++          ],
++          "text": "Air escapes through the open hatch. Close it to build pressure, or use the emergency drive."
+         }
+       ]
+     }
+diff --git a/evidence/first-working/reed.case.json b/evidence/revised/reed.case.json
+index 7101b05..691f35b 100644
+--- a/evidence/first-working/reed.case.json
++++ b/evidence/revised/reed.case.json
+@@ -140,6 +140,39 @@
+         }
+       }
+     },
++    {
++      "steps": [
++        {
++          "verb": "sound",
++          "targetId": "lever"
++        }
++      ],
++      "expect": {
++        "stop": "blocked",
++        "state": {
++          "won": false
++        },
++        "visible": [
++          "Air escapes through the open hatch."
++        ]
++      }
++    },
++    {
++      "steps": [
++        {
++          "verb": "close",
++          "targetId": "chamber"
++        }
++      ],
++      "expect": {
++        "state": {
++          "properties": {
++            "chamber.open": false
++          },
++          "won": false
++        }
++      }
++    },
+     {
+       "steps": [
+         {
+diff --git a/evidence/first-working/recovery.case.json b/evidence/revised/recovery.case.json
+index 1bd2d18..4c2be5e 100644
+--- a/evidence/first-working/recovery.case.json
++++ b/evidence/revised/recovery.case.json
+@@ -167,6 +167,22 @@
+         }
+       }
+     },
++    {
++      "steps": [
++        {
++          "verb": "close",
++          "targetId": "chamber"
++        }
++      ],
++      "expect": {
++        "state": {
++          "properties": {
++            "chamber.open": false
++          },
++          "won": false
++        }
++      }
++    },
+     {
+       "steps": [
+         {

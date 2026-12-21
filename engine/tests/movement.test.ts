@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { briefing, initialState, play, resolveProposal, scene, type Adventure } from '../index.ts';
+import { briefing, initialState, play, resolveProposal, scene, type Adventure, type Evidence } from '../index.ts';
 import { action, operations } from './operations.ts';
 
 const route = (id: string, to: string) => ({ id, to, aliases: [id], label: id });
@@ -345,4 +345,120 @@ test('entry text precedes the ending even when an entry warning interrupts the o
   const result = await play(a, initialState(a), 'up', operations());
   assert.equal(result.state.won, true);
   assert.match(result.reply, /Power drops.*buzzer.*You made it\.$/);
+});
+
+type GroupEffect = NonNullable<Adventure['interactions'][number]['effects']>[number];
+const panel = action('operate', 'panel');
+
+function operate(a: Adventure, change: GroupEffect, list: boolean) {
+  const interaction = {
+    verb: 'operate', targetId: 'panel', gmActionMeaning: 'Operate the panel.',
+    ...(list ? { effects: [change] } : { effect: change }),
+    onSuccess: 'The panel responds.',
+  } satisfies Adventure['interactions'][number];
+  a.interactions.push(interaction);
+  return a.interactions.at(-1)!;
+}
+
+test('a single ineffective relocation spends one step and stops before pickup in either form', async () => {
+  for (const list of [false, true]) {
+    const a = yard();
+    operate(a, { type: 'movePlayer', to: 'yard' }, list);
+    a.endings = [{ outcome: 'win', after: 'operate', text: 'The panel ends the shift.' }];
+    const start = initialState(a);
+    const rulings: Evidence[] = [];
+    const result = await play(a, start, 'Operate the panel, then take the pass.', {
+      async converse(_input, perform) {
+        const ruling = perform(panel);
+        rulings.push(ruling);
+        if (!ruling.stop) perform(take);
+        return '';
+      },
+    });
+    assert.equal(briefing(a, start).actions.find(({ verb }) => verb === 'operate')?.available, false);
+    const [ruling] = rulings;
+    assert.equal(ruling?.stop, 'blocked');
+    assert.equal(ruling?.result?.outcome, 'blocked');
+    assert.deepEqual(ruling?.result?.observations, ['You are already there.']);
+    assert.equal(result.event?.meaningful, true);
+    assert.equal(result.reply, 'You are already there.');
+    assert.equal(result.state.properties['player.power'], 8);
+    assert.deepEqual(result.state.positions, start.positions);
+    assert.deepEqual(result.state.visits, start.visits);
+    assert.equal(result.state.won, false);
+  }
+});
+
+test('a consequential refusal still needs an effective relocation in either form', () => {
+  for (const list of [false, true]) {
+    for (const to of ['yard', 'bay']) {
+      const a = yard();
+      const interaction = operate(a, { type: 'movePlayer', to }, list);
+      interaction.blockers = [{
+        if: { 'panel.locked': false }, text: 'The switch jars the panel.',
+        effect: { type: 'increment', property: 'panel.strikes', amount: 1 },
+        failureEvent: 'A strike rings out.',
+      }];
+      const result = resolveProposal(a, initialState(a), panel);
+      assert.equal(result.outcome, 'blocked');
+      assert.equal(result.state.location, 'yard');
+      assert.equal(result.state.properties['player.power'], 8);
+      assert.equal(result.state.properties['panel.strikes'], to === 'yard' ? 0 : 1);
+      assert.equal(result.event?.count, to === 'yard' ? undefined : 0);
+      assert.equal(result.reply.includes('A strike rings out.'), to === 'bay');
+    }
+  }
+});
+
+test('an ineffective relocation in either form leaves automatic travel eligible', () => {
+  for (const list of [false, true]) {
+    const a = yard();
+    operate(a, { type: 'movePlayer', to: 'yard' }, list);
+    a.locations[0].onTurnStepEnd = [{ effect: { type: 'movePlayer', to: 'bay' }, text: 'The trolley rolls.' }];
+    const result = resolveProposal(a, initialState(a), panel);
+    assert.equal(result.outcome, 'blocked');
+    assert.equal(result.state.location, 'bay');
+    assert.match(result.reply, /already there.*trolley rolls/is);
+    assert.equal(result.state.visits.bay, 1);
+  }
+});
+
+test('equivalent singleton object moves, sets and fixed adjustments use the same ruling', () => {
+  const cases: [GroupEffect, RegExp][] = [
+    [{ type: 'moveObject', objectId: 'crane', to: { location: 'yard' } }, /already there/],
+    [{ type: 'moveObject', objectId: 'crane', to: { location: 'bay' } }, /panel responds/],
+    [{ type: 'moveObject', objectId: 'pass', from: { location: 'yard' }, to: { location: 'yard' } }, /already there/],
+    [{ type: 'set', property: 'locked', value: false }, /panel is unlocked/],
+    [{ type: 'set', property: 'locked', value: true }, /panel responds/],
+    [{ type: 'increment', property: 'strikes', amount: 1 }, /panel responds/],
+    [{ type: 'decrement', property: 'strikes', amount: 1 }, /already at its limit/],
+  ];
+  for (const [change, reply] of cases) {
+    const [single, listed] = [false, true].map(list => {
+      const a = yard();
+      delete a.player!.onTurnStepEnd;
+      a.objects[0].status = [{ text: 'The panel is unlocked.' }];
+      operate(a, change, list);
+      const state = initialState(a);
+      const available = briefing(a, state).actions.find(({ verb }) => verb === 'operate')?.available;
+      return { available, result: resolveProposal(a, state, panel) };
+    });
+    assert.match(single.result.reply, reply);
+    assert.deepEqual(listed, single, JSON.stringify(change));
+  }
+});
+
+test('a real move or another effective change can complete an after ending', () => {
+  for (const [list, to, setLock] of [[false, 'bay', false], [true, 'bay', false], [true, 'yard', true]] as const) {
+    const a = yard();
+    const interaction = operate(a, { type: 'movePlayer', to }, list);
+    if (setLock) interaction.effects!.push({ type: 'set', property: 'locked', value: true });
+    a.endings = [{ outcome: 'win', after: 'operate', text: 'The shift ends.' }];
+    const result = resolveProposal(a, initialState(a), panel);
+    assert.equal(result.outcome, 'succeeded');
+    assert.equal(result.state.location, to);
+    assert.equal(result.state.properties['panel.locked'], setLock);
+    assert.equal(result.state.won, true);
+    assert.match(result.reply, /The shift ends\.$/);
+  }
 });

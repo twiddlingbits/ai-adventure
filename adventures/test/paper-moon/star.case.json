@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "steps": [
+        {
+          "verb": "examine",
+          "targetId": "sheet"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        },
+        "visible": [
+          "Wait for clear paste before flying paper. In a pinch, a sharp circle of light will do."
+        ]
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "east"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "location": "booth"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "examine",
+          "targetId": "lantern"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "open-shutter",
+          "targetId": "lantern"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "lantern.open": true,
+            "lantern.focused": false
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "focus",
+          "targetId": "lantern"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "lantern.focused": true,
+            "lantern.round": false
+          }
+        },
+        "visible": [
+          "five-pointed star"
+        ]
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "west"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "location": "wings"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "open-curtain",
+          "targetId": "cord"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "lantern.focused": true,
+            "lantern.round": false
+          }
+        },
+        "stop": "blocked",
+        "outcome": "blocked"
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "east"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "location": "booth"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "turn-mask",
+          "targetId": "lantern"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "properties": {
+            "lantern.round": true,
+            "lantern.focused": true
+          }
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "move",
+          "targetId": "west"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": false,
+          "location": "wings"
+        }
+      }
+    },
+    {
+      "steps": [
+        {
+          "verb": "open-curtain",
+          "targetId": "cord"
+        }
+      ],
+      "expect": {
+        "state": {
+          "won": true,
+          "properties": {
+            "orchestra.wound": false
+          }
+        },
+        "visible": [
+          "cat quietly"
+        ]
+      }
+    }
+  ]
+}
