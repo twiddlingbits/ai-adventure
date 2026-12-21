@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defaultModel, openAIModel, openAITransport } from "../backend/ai/openai.ts";
 import { metered } from "./meter.mjs";
 import { vertex, rates } from "./vertex.mjs";
@@ -8,12 +10,30 @@ const prices = {
   "gpt-5.4-mini": { input: 0.75, cached: 0.075, output: 4.5 },
   "gpt-6-luna": { input: 0.1, cached: 0.01, output: 0.5 },
   "gpt-6.1-terra": { input: 1, cached: 0.05, output: 5 },
+  "gpt-6.3-astra": { input: 8, cached: 0.4, output: 40 },
 };
 
 export function localModel(env, name, directory = ".local-saves", openAILimit = 7) {
   if (name === "gemini-3.8-flash") return { ...vertex(env, directory), rates, name: "gemini-3.8-flash" };
+  return openAIMeter(env, openAIModel(name ?? env.OPENAI_MODEL ?? defaultModel), directory, openAILimit);
+}
+
+// The rehearsal can compare Astra without changing the Classic model allowlist.
+export function thinkingModel(env, model) {
+  if (!["gpt-6.1-terra", "gpt-6.3-astra"].includes(model)) throw Error("Unknown Thinking model");
+  // A different working directory or blank checkout must not reset this trial's allowance.
+  const directory = new URL("../.local-saves/", import.meta.url);
+  if (!existsSync(new URL("openai.sqlite", directory))) throw Error("Missing shared trial ledger");
+  const meter = openAIMeter(env, model, fileURLToPath(directory), 9.874114);
+  if (!(meter.total() >= 7.793772)) {
+    meter.close();
+    throw Error("Unexpected trial ledger balance");
+  }
+  return meter;
+}
+
+function openAIMeter(env, model, directory, openAILimit) {
   if (!Number.isFinite(openAILimit) || openAILimit <= 0 || openAILimit > 10) throw Error("Invalid local meter limit");
-  const model = openAIModel(name ?? env.OPENAI_MODEL ?? defaultModel);
   const price = prices[model];
   const meter = metered({
     directory, file: "openai.sqlite", limit: openAILimit,

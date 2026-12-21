@@ -1,0 +1,58 @@
+import { createInterface } from "node:readline/promises";
+import { stdin, stdout } from "node:process";
+import { stripVTControlCharacters } from "node:util";
+import { fresh, submit, undo } from "./session.mjs";
+import { live, moduleText, openingForPlayer } from "./live.mjs";
+
+const [name, mode = "rewrite"] = process.argv.slice(2);
+if (!["terra", "astra"].includes(name) || !["rewrite", "edit"].includes(mode)) {
+  console.log("Local, paid rehearsal. Choose terra or astra, optionally followed by rewrite or edit.");
+  process.exitCode = 1;
+} else {
+  let provider;
+  const terminal = createInterface({input: stdin, output: stdout});
+  const opening = openingForPlayer(moduleText);
+  const show = line => console.log("\n" + stripVTControlCharacters(line) + "\n");
+  let session = fresh(), id = 0;
+  console.log("The Bell in the Fog · " + name + " · " + mode);
+  console.log("Paid OpenAI trial. Your moves and private story notes go to the model. No disk saves.");
+  console.log(":undo    :restart    :quit");
+  show(opening);
+  try {
+    for await (const line of terminal) {
+      const text = line.trim();
+      if (text === ":quit") break;
+      if (!text) continue;
+      if (text === ":restart" || text === ":undo") {
+        const next = text === ":restart" ? fresh() : undo(session);
+        if (next === session) show("Nothing to undo.");
+        else show(next.history.at(-1)?.reply ?? opening);
+        session = next;
+        continue;
+      }
+      if (session.outcome !== "playing") {
+        show("This story has ended. Choose :undo, :restart or :quit.");
+        continue;
+      }
+      if (text.length > 1000 || session.history.length >= 100) {
+        show("Limit of 1,000 characters per command and 100 moves per game.");
+        continue;
+      }
+      try {
+        provider ??= live(name, () => {}, mode);
+        session = await submit(session, { id: String(++id), text }, provider.respond);
+        show(session.history.at(-1).reply);
+        if (session.outcome !== "playing") console.log(session.outcome === "won" ? "Victory" : "Defeat");
+      } catch {
+        show("No move saved. Check the shared spending limit, connection and model access before retrying.");
+      }
+    }
+  } finally {
+    terminal.close();
+    if (provider) {
+      const {meter} = provider;
+      console.log("Shared local OpenAI meter $" + meter.total().toFixed(6) + " of $" + meter.limit);
+      meter.close();
+    }
+  }
+}
