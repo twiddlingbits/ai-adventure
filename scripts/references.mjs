@@ -5,7 +5,7 @@ import { caught, discoveryKey, interactionRef, readCondition, validateAdventure 
 const fields = {
   parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location",
   objectId: "object", after: "interaction",
-  targetId: "object", inside: "object", accepts: "object", about: "object",
+  targetId: "object", inside: "object", into: "object", accepts: "object", about: "object",
 };
 const tests = {
   at: "location", known: "discovery",

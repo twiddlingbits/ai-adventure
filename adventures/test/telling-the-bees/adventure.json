@@ -1,7 +1,7 @@
 {
-  "formatVersion": 25,
+  "formatVersion": 26,
   "id": "telling-the-bees",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "title": "Telling the Bees",
   "duration": "5–10 min",
   "mode": "Classic",
@@ -136,7 +136,7 @@
           ],
           "blockers": [
             {
-              "if": {"carrying": "swarm"},
+              "if": [{"carrying": "basket"}, {"item": "swarm", "inside": "basket"}],
               "text": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ],
@@ -189,7 +189,7 @@
           ],
           "blockers": [
             {
-              "if": {"carrying": "swarm"},
+              "if": [{"carrying": "basket"}, {"item": "swarm", "inside": "basket"}],
               "text": "The gap is barely wide enough for you. You would scrape the swarm against the stones."
             }
           ]
@@ -367,6 +367,7 @@
     {
       "id": "basket",
       "name": "Catching basket",
+      "container": {"access": "always", "capacity": 1, "accepts": ["swarm"]},
       "aliases": [
         "basket",
         "swarm basket"
@@ -376,7 +377,7 @@
       "descriptions": [
         {"if": {"unmoved": "basket"}, "text": "A straw catching basket hangs from a peg under the eaves."}
       ],
-      "examination": "A deep straw basket with a cloth to tie over the top. It is made for carrying a swarm."
+      "examination": "A deep straw basket, open at the top. A loop of cord makes a handle."
     },
     {
       "id": "balm",
@@ -415,7 +416,7 @@
           "text": "The cluster seethes, and its roar rises when you step close."
         },
         {
-          "if": [{"carrying": "basket"}, {"notCarrying": "swarm"}],
+          "if": [{"carrying": "basket"}, {"item": "swarm", "notInside": "basket"}],
           "text": "The swarm is calm enough to gather into the catching basket."
         },
         {
@@ -423,6 +424,7 @@
         }
       ],
       "take": {
+        "into": "basket",
         "blockers": [
           {
             "if": {"swarm.calm": false},
@@ -563,7 +565,7 @@
         "type": "moveObject",
         "objectId": "swarm",
         "from": {"inside": "painted-hive"},
-        "to": "inventory"
+        "to": {"inside": "basket"}
       },
       "onSuccess": "You lift the painted hive and shake. The cluster drops back into the basket, grumbling but whole."
     },

@@ -199,7 +199,8 @@ function containerOf(a: Adventure, s: GameState, id: string) {
 function canSeeContents(a: Adventure, s: GameState, container: AdventureObject) {
   return container.container !== undefined && container.container.access !== 'depositOnly' &&
     present(a, s, container.id) && lit(a, s) &&
-    (container.container.reveal === 'always' || s.properties[`${container.id}.open`] === true);
+    (container.container.access === 'always' || container.container.reveal === 'always' ||
+      s.properties[`${container.id}.open`] === true);
 }
 
 // A distant object can still cast light and be examined.
@@ -209,7 +210,8 @@ function withinReach(a: Adventure, s: GameState, id: string) {
 }
 
 function canReachContents(a: Adventure, s: GameState, container: AdventureObject) {
-  return !!container.container && (container.container.access ?? 'open') === 'open' && !!s.properties[`${container.id}.open`] &&
+  const access = container.container && (container.container.access ?? 'open');
+  return (access === 'always' || (access === 'open' && s.properties[`${container.id}.open`] === true)) &&
     withinReach(a, s, container.id) && lit(a, s);
 }
 
@@ -245,12 +247,17 @@ function usesHiddenContents(a: Adventure, s: GameState, action: Interaction) {
     hiddenContents(a, s, change.property.split('.')[0]));
 }
 
-function contentsDescription(a: Adventure, s: GameState, container: AdventureObject) {
+function visibleContents(a: Adventure, s: GameState, container: AdventureObject) {
   if (!canSeeContents(a, s, container)) return;
-  const names = a.objects.filter(({ id }) => {
+  return a.objects.filter(({ id }) => {
     const position = s.positions[id];
     return position.kind === 'inside' && position.container === container.id;
   }).map(({ name }) => name);
+}
+
+function contentsDescription(a: Adventure, s: GameState, container: AdventureObject) {
+  const names = visibleContents(a, s, container);
+  if (!names) return;
   return names.length
     ? `Inside the ${container.name.toLowerCase()} — ${names.join(', ')}.`
     : `The ${container.name.toLowerCase()} is empty.`;
@@ -556,7 +563,11 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     const position = s.positions[o.id];
     if (position.kind === 'inside' || !addressable(a, s, o.id)) continue;
     if (position.kind === 'held') {
-      const label = [details(a, s, o.inventoryDescription)[0], gauge(o, s)].filter(Boolean).join(', ');
+      const contents = visibleContents(a, s, o);
+      const label = [
+        details(a, s, o.inventoryDescription)[0], gauge(o, s),
+        contents?.length && 'contains ' + contents.join(', '),
+      ].filter(Boolean).join(', ');
       inventory.push(label ? `${o.name} (${label})` : o.name);
       continue;
     }
@@ -634,12 +645,24 @@ function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
   if (p.kind === 'held') return `You already have the ${object.name.toLowerCase()}.`;
 }
 
+function depositObstacle(box: AdventureObject, item: AdventureObject) {
+  if (box.id === item.id || item.container) return 'That cannot go inside a container.';
+  if (box.container?.accepts && !box.container.accepts.includes(item.id))
+    return 'That does not belong in the ' + box.name.toLowerCase() + '.';
+}
+
+function contentsCount(positions: GameState['positions'], box: string) {
+  return Object.values(positions).filter(p => p.kind === 'inside' && p.container === box).length;
+}
+
 function needsSeparateTake(a: Adventure, s: GameState, item: string) {
+  const take = a.objects.find(o => o.id === item)?.take;
+  if (take?.into) return true;
   // A pickup moves the item to the player's position before step costs apply.
   const held: GameState = { ...s, positions: { ...s.positions, [item]: { kind: 'held' } } };
   return (
     inDanger(a, s) || a.locations.some(l => locationRule(a, held, l, 'onTurnStepEnd')) ||
-    !!firstBlocker(a, s, a.objects.find(o => o.id === item)?.take?.blockers)?.effect ||
+    !!firstBlocker(a, s, take?.blockers)?.effect ||
     propertyOwners(a).some(o => o.onTurnStepEnd?.some(rule => activeTick(a, held, o.id, rule)))
   );
 }
@@ -684,18 +707,18 @@ function prerequisites(a: Adventure, s: GameState, action: PlayInteraction, plac
   }
   if (effect?.type === 'movePlayer' && s.location === effect.to)
     return { reason: 'You are already there.' };
-  if (placement.reason) return { reason: placement.reason, blocker: placement.blocker };
+  if (placement.reason) return { reason: placement.reason, blocker: placement.blocker, consequence: placement.consequence };
 }
 
 function movements(action: Interaction): ObjectMove[] {
   return (action.effects ?? [action.effect]).filter((c): c is ObjectMove => c?.type === 'moveObject');
 }
 
-type Placement = { positions?: GameState['positions']; reason?: string; blocker?: 'input' };
+type Placement = { positions?: GameState['positions']; reason?: string; blocker?: 'input'; consequence?: RuleEffect };
 
 // Read every source from the original state. Only the finished arrangement
 // needs to fit, so exchanging two objects never depends on declaration order.
-function planObjects(a: Adventure, s: GameState, action: Interaction, inputs?: ActionInputs): Placement {
+function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs?: ActionInputs): Placement {
   const moved = new Set<string>();
   const deposits = new Map<string, number>();
   const previewDelta = new Map<string, number>();
@@ -739,27 +762,47 @@ function planObjects(a: Adventure, s: GameState, action: Interaction, inputs?: A
     }
     if (pos.kind === 'consumed' || pos.kind === 'lost') return { reason: 'That is no longer available.' };
     if (box && pos.kind === 'inside' && pos.container === box.id) return { reason: 'It is already inside.' };
-    if (box?.container?.accepts && !box.container.accepts.includes(id))
-      return { reason: 'That does not belong in the ' + box.name.toLowerCase() + '.' };
-    if (typeof from === 'object' && 'inside' in from) {
-      const holder = a.objects.find(o => o.id === from.inside)!;
+    if (box) {
+      const reason = depositObstacle(box, object);
+      if (reason) return { reason };
+      if (box.id === object.take?.into && s.positions[box.id].kind !== 'held')
+        return { reason: 'You need to be holding the container first.' };
+    }
+    if (object.take?.into && to === 'inventory')
+      return { reason: 'That needs to stay in a container.' };
+    // Only a generated put can treat visible contents of a held container
+    // as the source of an otherwise inventory-only transfer.
+    const source = (!from || from === 'inventory') && action.automaticPut &&
+      pos.kind === 'inside' && s.positions[pos.container].kind === 'held'
+      ? { inside: pos.container } : from;
+    if (typeof source === 'object' && 'inside' in source) {
+      const holder = a.objects.find(o => o.id === source.inside)!;
       const withdrawal = holder.container?.access === 'depositOnly' && holder.id === action.targetId && !role;
       if (!reachable(a, s, holder.id) || (!withdrawal && !canReachContents(a, s, holder)))
         return { reason: 'You cannot reach inside from here.' };
       if (pos.kind !== 'inside' || pos.container !== holder.id) return { reason: 'There is nothing to remove.' };
       const blocker = firstBlocker(a, s, object.take?.blockers);
-      if (blocker) return { reason: blocker.text };
-    } else if (from === 'reachable' || typeof from === 'object') {
-      if (typeof from === 'object' && (pos.kind === 'held' || objectLocation(a, s, id) !== from.location))
+      // Generated transfers physically handle the item, like a single take.
+      if (blocker) return { reason: blocker.text, consequence: action.automaticPut ? blocker.effect : undefined };
+    } else if (source === 'reachable' || typeof source === 'object') {
+      if (typeof source === 'object' && (pos.kind === 'held' || objectLocation(a, s, id) !== source.location))
         return { reason: 'That is not there.' };
       if (pos.kind !== 'held') {
         if (!reachable(a, s, id)) return { reason: 'That is out of reach.' };
-        if (to !== 'inventory' && needsSeparateTake(a, s, id)) return { reason: 'Pick it up separately first.' };
+        if (to !== 'inventory' && needsSeparateTake(a, s, id))
+          return { reason: 'Pick it up separately first.' };
         const reason = pickupObstacle(a, s, object);
         if (reason) return { reason };
       }
     } else if (pos.kind !== 'held') {
       const visible = addressable(a, s, id);
+      if (visible && object.take?.into && action.automaticPut) {
+        if (pos.kind === 'inside' && pos.container === object.take.into) {
+          const carrier = a.objects.find(o => o.id === pos.container)!;
+          return { reason: `Pick up the ${carrier.name.toLowerCase()} first.` };
+        }
+        return { reason: 'Gather it in a suitable container first.' };
+      }
       // A checked offer can fail possession after passing its item-specific
       // blockers. Count that like a rejected input, not a general obstacle.
       const checkedOffer = visible && role && action.blockers?.some(rule =>
@@ -782,7 +825,7 @@ function planObjects(a: Adventure, s: GameState, action: Interaction, inputs?: A
     (positions ??= { ...s.positions })[id] = next;
   }
   for (const [id, capacity] of deposits) {
-    const count = Object.values(positions ?? s.positions).filter(p => p.kind === 'inside' && p.container === id).length;
+    const count = contentsCount(positions ?? s.positions, id);
     const overflow = count + (previewDelta.get(id) ?? 0) - capacity;
     if (overflow <= 0) continue;
     // Before the call, reachable inputs could free space in an open container.
@@ -813,7 +856,7 @@ function observedCount(a: Adventure, s: GameState, action: Interaction) {
   if (!key.startsWith(action.targetId + '.') || initial(declaration(a, key)) !== 0) return;
   const writesCount = (rule: { effect?: RuleEffect }) => rule.effect?.property === key;
   if (a.locations.some(l => l.onEnter?.some(writesCount) || l.routes.some(r => r.blockers?.some(writesCount))) ||
-      a.objects.some(o => o.take?.blockers.some(writesCount)) ||
+      a.objects.some(o => o.take?.blockers?.some(writesCount)) ||
       a.interactions.some(other => (other !== action && writes(other, key)) || other.blockers?.some(writesCount)) ||
       [...a.locations, ...propertyOwners(a)].some(owner => timingPhases.some(phase =>
         owner[phase]?.some(r => r.effect.type !== 'movePlayer' && propertyPath(owner.id, r.effect.property) === key)))) return;
@@ -823,15 +866,19 @@ function observedCount(a: Adventure, s: GameState, action: Interaction) {
 export function briefing(a: Adventure, s: GameState): Briefing {
   const objects = a.objects
     .filter((o) => addressable(a, s, o.id))
-    .map((o) => ({
-      id: o.id,
-      name: o.name,
-      aliases: [...o.aliases],
-      portable: !!o.portable,
-      ...(!reachable(a, s, o.id) && { outOfReach: true as const }),
-      ...(s.positions[o.id].kind === 'held' && { held: true as const }),
-      status: status(a, s, o),
-    }));
+    .map((o) => {
+      const position = s.positions[o.id];
+      return {
+        id: o.id,
+        name: o.name,
+        aliases: [...o.aliases],
+        portable: !!o.portable,
+        ...(!reachable(a, s, o.id) && { outOfReach: true as const }),
+        ...(position.kind === 'held' && { held: true as const }),
+        ...(position.kind === 'inside' && { inside: position.container }),
+        status: status(a, s, o),
+      };
+    });
   const freeRefusals: Record<string, string> = {};
   const rules = playInteractions(a);
   const actions: Briefing['actions'] = rules
@@ -1302,11 +1349,28 @@ export function resolve(
     }
     case 'take': {
       if (!target) return answer('clarify', 'What do you want to take?');
+      const into = target.take?.into;
+      const position = s.positions[target.id];
+      if (into && nearby && position.kind === 'inside' && position.container === into)
+        return answer('blocked', s.positions[into].kind === 'held' ? 'It is already inside.'
+          : 'It is already inside. Pick up the container to carry it.');
       const obstacle = pickupObstacle(a, s, target);
       if (obstacle) return answer('blocked', obstacle, undefined, {
-        consequence: nearby && s.positions[target.id].kind !== 'held'
-          ? firstBlocker(a, s, target.take?.blockers)?.effect : undefined,
+        consequence: nearby && position.kind !== 'held' ? firstBlocker(a, s, target.take?.blockers)?.effect : undefined,
       });
+      if (into) {
+        const box = a.objects.find(o => o.id === into);
+        if (!box?.portable || !box.container || s.positions[box.id].kind !== 'held')
+          return answer('blocked', 'You need a suitable container in hand.');
+        if (!canReachContents(a, s, box))
+          return answer('blocked', 'You cannot reach inside from here.');
+        const refusal = depositObstacle(box, target);
+        if (refusal) return answer('blocked', refusal);
+        if (box.container.capacity !== undefined && contentsCount(s.positions, box.id) >= box.container.capacity)
+          return answer('blocked', 'There is no more room inside.');
+        return answer('succeeded', box.container.onSuccess ?? `${target.name} placed inside the ${box.name.toLowerCase()}.`,
+          { positions: transfer(target.id, { kind: 'inside', container: box.id }), focus: target.id });
+      }
       return answer(
         'succeeded',
         `${target.name} added to inventory.`,
@@ -1352,6 +1416,11 @@ export function resolve(
     const item = objectArguments(definitions, supplied)[0];
     const reason = 'That is not a supported placement.';
     return answer('blocked', item ? retained(reason, item) : reason);
+  }
+  // Reuse the pickup ruling so guards, timing and fallback agree with take.
+  if (action.automaticPut && proposal.target === focus && typeof supplied.item === 'string' &&
+      a.objects.some(o => o.id === supplied.item && o.take?.into === focus)) {
+    return { ...resolve(a, previous, { kind: 'action', verb: 'take', target: supplied.item }, playerText), request: proposal };
   }
   const local = reachable(a, s, focus);
   if (local && definitions) {

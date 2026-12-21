@@ -6,7 +6,7 @@ import { action } from './operations.ts';
 
 function draft(): Adventure {
   return {
-    formatVersion: 25, contentVersion: 1, id: 'signal-box', title: 'Signal Box', mode: 'Classic',
+    formatVersion: 26, contentVersion: 1, id: 'signal-box', title: 'Signal Box', mode: 'Classic',
     startingLocation: 'hall', premise: 'Find the sleeper car.', gmVoice: 'Brief and observant.',
     gameMasterName: 'The Conductor',
     objectives: [{ id: 'find-car', text: 'Find the sleeper car.' }],
@@ -44,7 +44,7 @@ function draft(): Adventure {
   };
 }
 
-test('format 25 Game Master fields reach the established briefing and narration fields', async () => {
+test('format 26 Game Master fields reach the established briefing and narration fields', async () => {
   const story = draft();
   const start = initialState(story);
   const view = briefing(story, start);
@@ -99,7 +99,7 @@ test('retired question topics and narration flags cannot change the ruling', asy
   assert.deepEqual(result, expected);
 });
 
-test('format 25 rejects legacy Game Master spelling at its author path', () => {
+test('format 26 rejects legacy Game Master spelling at its author path', () => {
   const invalid: [(story: Adventure) => object, string, string][] = [
     [story => story, 'story', 'voice'],
     [story => story.interactions[0], 'interactions.signal', 'choiceText'],
@@ -118,5 +118,5 @@ test('format 25 rejects legacy Game Master spelling at its author path', () => {
     assert.throws(() => validateAdventure(story), (error: Error) =>
       error.message.startsWith('Invalid adventure at ' + path + '.' + field + ': unknown field'));
   }
-  assert.throws(() => validateAdventure(Object.assign(draft(), { formatVersion: 20 })), /formatVersion: expected format 25/);
+  assert.throws(() => validateAdventure(Object.assign(draft(), { formatVersion: 20 })), /formatVersion: expected format 26/);
 });

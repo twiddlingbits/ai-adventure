@@ -4,16 +4,28 @@ import type { Adventure, AdventureObject, Interaction } from './adventure.ts';
 // never become authored IDs for endings or hints.
 export type PlayInteraction = Interaction & { automaticPut?: true };
 
-export function depositsInto(action: Interaction, container: string, item?: string) {
+function deposits(action: Interaction, container: string) {
   const effects = action.effects ?? (action.effect ? [action.effect] : []);
-  return effects.some(e => e.type === 'moveObject' && typeof e.to === 'object' && 'inside' in e.to &&
-    e.to.inside === container && (!item || e.objectId === item || e.objectId.startsWith('parameters.')));
+  return effects.filter(e => e.type === 'moveObject').filter(e =>
+    typeof e.to === 'object' && 'inside' in e.to && e.to.inside === container);
+}
+
+export function depositsInto(action: Interaction, container: string, item: string) {
+  return deposits(action, container).some(e => e.objectId === item || e.objectId.startsWith('parameters.'));
 }
 
 export function acceptsDeposits(a: Adventure, target: AdventureObject) {
   // A locked deposit may use another verb or target. Never generate a way around it.
   return !!target.container && target.container.access !== 'never' &&
-    !a.interactions.some(i => (i.targetId === target.id && i.verb === 'put') || depositsInto(i, target.id));
+    !a.interactions.some(i => (i.targetId === target.id && i.verb === 'put') ||
+      deposits(i, target.id).some(({ from, objectId }) => {
+        // Returning a designated item from one-way storage is a withdrawal.
+        // It must not disable the ordinary way to gather the item initially.
+        const recovery = typeof from === 'object' && 'inside' in from && from.inside === i.targetId &&
+          a.objects.find(o => o.id === from.inside)?.container?.access === 'depositOnly' &&
+          a.objects.find(o => o.id === objectId)?.take?.into === target.id;
+        return !recovery;
+      }));
 }
 
 export function changesProperty(action: Interaction, property: string, value: boolean) {
@@ -26,7 +38,7 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
   for (const object of a.objects) {
     const { id: target, container } = object;
     if (!container || container.access === 'never') continue;
-    const lidStates = container.access === 'depositOnly' ? [] : [true, false];
+    const lidStates = container.access === 'depositOnly' || container.access === 'always' ? [] : [true, false];
     for (const value of lidStates) {
       const verb = value ? 'open' : 'close';
       if (a.interactions.some(i => i.targetId === target && (i.verb === verb || changesProperty(i, 'open', value)))) continue;
@@ -41,8 +53,8 @@ export function playInteractions(a: Adventure): PlayInteraction[] {
     }
     if (acceptsDeposits(a, object)) actions.push({
       verb: 'put', targetId: target, automaticPut: true,
-      gmActionMeaning: 'Put one carried item inside. Supply both targetId and parameters.item.',
-      parameters: { item: { type: 'object', required: true, gmInputGuidance: 'The carried object to put inside.' } },
+      gmActionMeaning: 'Put one item inside, including a transfer from an open carried container. Supply targetId and parameters.item.',
+      parameters: { item: { type: 'object', required: true, gmInputGuidance: 'The object to put inside.' } },
       effect: { type: 'moveObject', objectId: 'parameters.item', to: { inside: target } },
       onSuccess: container.onSuccess ?? 'You put it inside.',
     });

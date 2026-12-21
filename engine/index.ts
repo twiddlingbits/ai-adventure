@@ -245,7 +245,9 @@ async function converse(
         (target !== undefined && typeof target !== 'string')
       )
         invalid();
-      const items = current.objects.filter((o) => (subject === 'scene' || o.held) && (!target || o.id === target));
+      const held = new Set(current.objects.filter(o => o.held).map(o => o.id));
+      const items = current.objects.filter(o =>
+        (subject === 'scene' || o.held || (o.inside && held.has(o.inside))) && (!target || o.id === target));
       if (target !== undefined && (!target || !items.length)) invalid();
       const key = JSON.stringify([turns.length, subject, target]);
       if (reads.size >= 2 || reads.has(key)) invalid();

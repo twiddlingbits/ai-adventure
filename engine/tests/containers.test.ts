@@ -39,7 +39,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 25,
+    formatVersion: 26,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -397,12 +397,12 @@ test('one opening that also lights a room describes the contents once', () => {
   assert.match(opened.reply, /The shed smells of salt/);
 });
 
-test('adventure validation requires a single placement and a fixed container with an open property', () => {
+test('adventure validation requires a single placement and a matching container access policy', () => {
   const cases: [string, (a: Adventure) => void, RegExp][] = [
     ['two placements', (a) => { a.objects[1].startingLocation = 'shed'; }, /one initial placement/],
-    ['missing container', (a) => { a.objects[1].inside = 'unknown'; }, /fixed location container/],
-    ['inside itself', (a) => { delete a.objects[0].startingLocation; a.objects[0].inside = 'chest'; }, /fixed location container/],
-    ['portable container', (a) => { a.objects[0].portable = true; }, /chest\.container: expected a fixed container/],
+    ['missing container', (a) => { a.objects[1].inside = 'unknown'; }, /container at a location/],
+    ['inside itself', (a) => { delete a.objects[0].startingLocation; a.objects[0].inside = 'chest'; }, /container at a location/],
+    ['lidless container with open', (a) => { a.objects[0].container!.access = 'always'; }, /chest\.properties\.open/],
     ['no open property', (a) => { delete a.objects[0].properties; }, /chest\.properties\.open:/],
     ['invalid reveal', (a) => { Object.assign(a.objects[0].container!, { reveal: 'sometimes' }); }, /open or always/],
     ['invalid warning', (a) => { Object.assign(a.interactions[0].effect!, { firstUse: { text: '' } }); }, /firstUse.text/],

@@ -486,7 +486,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   const a = client({ store: db.store, adventures });
   await a.start(flashlight.id);
   await a.move("take battery", action("take", "battery"));
-  const inserted = await a.move("insert battery into flashlight", action("insert", "socket", { parameters: { item: "battery" } }));
+  const inserted = await a.move("insert battery into flashlight", action("insert", "flashlight", { parameters: { item: "battery" } }));
   assert.deepEqual(inserted.scene.inventory, []);
   assert.doesNotMatch(inserted.scene.description, /latch/);
   await a.start(cave);
@@ -536,12 +536,12 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   b.cookie = cookie;
   assert.deepEqual(await b.start(flashlight.id), inserted);
   assert.deepEqual((await b.control("undo")).scene.inventory, ["Battery"]);
-  await b.move("insert battery", action("insert", "socket", { parameters: { item: "battery" } }));
+  await b.move("insert battery", action("insert", "flashlight", { parameters: { item: "battery" } }));
   assert.match((await b.move("turn on flashlight", action("on", "flashlight"))).scene.description, /latch/);
   await b.move("where am I?", describeLocation);
   assert.deepEqual((await b.control("undo")).scene, inserted.scene);
   await b.move("turn on flashlight", action("on", "flashlight"));
-  assert.doesNotMatch((await b.move("remove battery", action("remove", "socket"))).scene.description, /latch/);
+  assert.doesNotMatch((await b.move("remove battery", action("remove", "flashlight"))).scene.description, /latch/);
   assert.match((await b.start(chest.id)).scene.description, /latch/);
   const dark = await b.move("close chest", action("close", "chest"));
   assert.doesNotMatch(dark.scene.description, /latch/);

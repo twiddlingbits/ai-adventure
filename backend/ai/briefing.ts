@@ -56,13 +56,15 @@ export function interpretationBriefing(b: Briefing) {
 
 export function callableBriefing(briefing: Briefing, abbreviated = false) {
   const facts = interpretationBriefing(briefing);
-  if (abbreviated)
+  if (abbreviated) {
+    const held = new Set(facts.objects.filter(o => o.held).map(o => o.id));
     return {
       ...facts,
       inventoryComplete: false,
       carrying: "Use inspect inventory for the full list.",
-      objects: facts.objects.filter((object) => !object.held),
+      objects: facts.objects.filter(o => !o.held && !(o.inside && held.has(o.inside))),
     };
+  }
   return { ...facts, inventoryComplete: true, remoteRefusalsWithoutCall: briefing.freeRefusals };
 }
 

@@ -60,7 +60,7 @@ Handle exact shortcuts such as `i`, `inv`, a bare direction and a numbered choic
 
 Separate [placement, visibility and reach](../decisions/010-visible-and-reachable.md). Make every scene, tool list and ruling agree on the same state. A successful opening can add an object to the next call. A blocked crossing ends the order. Shared turn assembly preserves the confirmed steps and their observations, including drops at intermediate locations. Older observations never authorize another action.
 
-**Object transfers.** [Decision 034](../decisions/034-object-transfers.md) uses object parameters for additional roles, fixed containers with optional constraints and an authored `moveObject` destination. Validate all placements together. Keep `movePlayer` on the approved travel schedule.
+**Object transfers.** [Decision 034](../decisions/034-object-transfers.md) uses object parameters for additional roles, containers with optional constraints and an authored `moveObject` destination. Validate all placements together. Keep `movePlayer` on the approved travel schedule.
 
 **Tool references.** [Decision 033](../decisions/033-shared-verbs.md) requires a unique pair of `verb` and `targetId` in format 22. Share verbs across targets. Use that same pair for authored interactions, briefing entries and tool arguments. Keep `id` for the object itself. Use a route ID for movement and an object ID for other targeted actions. Translate at the model boundary so the adventure, engine state and public client protocol need no duplicate names.
 

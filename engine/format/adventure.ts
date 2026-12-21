@@ -143,7 +143,7 @@ export interface AdventureObject extends Named, PropertyOwner {
   inside?: string;
   container?: {
     reveal?: 'open' | 'always';
-    access?: 'open' | 'never' | 'depositOnly';
+    access?: 'open' | 'always' | 'never' | 'depositOnly';
     capacity?: number;
     accepts?: string[];
     onSuccess?: string;
@@ -152,7 +152,7 @@ export interface AdventureObject extends Named, PropertyOwner {
   touch?: string;
   givesLightIf?: Conditions;
   inventoryDescription?: Detail[];
-  take?: { blockers: Blocker[] };
+  take?: { into?: string; blockers?: Blocker[] };
   gmNarrationGuidance?: string;
   descriptions?: Detail[];
   examination: string;
@@ -237,7 +237,7 @@ export type Objective = { id: string; text: string; gmSolution?: string[] } & (
 );
 
 export interface Adventure {
-  formatVersion: 25;
+  formatVersion: 26;
   id: string;
   contentVersion: number;
   title: string;
@@ -490,7 +490,7 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string, objec
 
 export function validateAdventure(a: Adventure): void {
   record(a, 'story');
-  check(a.formatVersion === 25, 'formatVersion', 'expected format 25');
+  check(a.formatVersion === 26, 'formatVersion', 'expected format 26');
   fields(
     a,
     'story',
@@ -685,7 +685,9 @@ export function validateAdventure(a: Adventure): void {
   function canContain(item: string, container: string) {
     const target = objects.get(container);
     if (!target?.container || (target.container.accepts && !target.container.accepts.includes(item))) return false;
-    return objects.get(item)?.inside === container || acceptsDeposits(a, target) ||
+    const object = objects.get(item);
+    if (object?.container) return false;
+    return object?.inside === container || object?.take?.into === container || acceptsDeposits(a, target) ||
       a.interactions.some(i => depositsInto(i, container, item));
   }
   const clueChecks: { clue: string; path: string }[] = [];
@@ -1062,8 +1064,18 @@ export function validateAdventure(a: Adventure): void {
     checkPropertyChanges(obj, obj.id, path);
     if (obj.givesLightIf !== undefined) conditions(obj.givesLightIf, path + '.givesLightIf', { light: true });
     if (obj.take !== undefined) {
-      fields(obj.take, path + '.take', 'blockers');
-      blockers(obj.take.blockers, path + '.take.blockers');
+      fields(obj.take, path + '.take', 'into blockers');
+      check(obj.take.into !== undefined || obj.take.blockers !== undefined, path + '.take', 'expected into or blockers');
+      if (obj.take.blockers !== undefined) blockers(obj.take.blockers, path + '.take.blockers');
+      if (obj.take.into !== undefined) {
+        const key = path + '.take.into';
+        const holder = objectAt(obj.take.into, key);
+        check(!obj.container, key, 'containers cannot be nested');
+        check(holder.portable && holder.container && holder.container.access !== 'never' &&
+          holder.container.access !== 'depositOnly', key, 'expected a portable container that allows retrieval');
+        const accepts = holder.container.accepts;
+        if (Array.isArray(accepts)) check(accepts.includes(obj.id), key, 'item not accepted by ' + holder.id);
+      }
     }
     if (obj.startingLocation !== undefined)
       check(locations.has(obj.startingLocation), path + '.startingLocation',
@@ -1073,7 +1085,7 @@ export function validateAdventure(a: Adventure): void {
       check(
         parent?.container && parent.startingLocation !== undefined && parent.inside === undefined,
         path + '.inside',
-        'expected a fixed location container' + reference(obj.inside),
+        'expected a container at a location' + reference(obj.inside),
       );
       portableItem(obj.id, path + '.inside');
     }
@@ -1082,21 +1094,25 @@ export function validateAdventure(a: Adventure): void {
       fields(obj.container, here, 'reveal access capacity accepts onSuccess');
       const { access, reveal, capacity, accepts, onSuccess } = obj.container;
       check(
-        obj.startingLocation !== undefined && !obj.portable,
+        obj.startingLocation !== undefined,
         here,
-        'expected a fixed container in a location',
+        'containers must start in a location and cannot be nested',
       );
-      if (access === 'depositOnly') {
-        check(obj.properties?.open === undefined, path + '.properties.open', 'a depositOnly container has no lid');
-        check(reveal === undefined, here + '.reveal', 'a depositOnly container cannot reveal contents');
+      if (access === 'depositOnly' || access === 'always') {
+        check(obj.properties?.open === undefined, path + '.properties.open', access + ' containers have no lid');
+        check(reveal === undefined, here + '.reveal', 'omit reveal for ' + access + ' containers');
       } else {
         check(access === undefined || access === 'open' || access === 'never', here + '.access',
-          'expected open, never or depositOnly');
+          'expected open, always, never or depositOnly');
         booleanProperty(obj, path, 'open', path + '.properties.open');
         check(reveal === undefined || reveal === 'open' || reveal === 'always', here + '.reveal', 'expected open or always');
       }
       if (onSuccess !== undefined) text(onSuccess, here + '.onSuccess');
-      if (accepts !== undefined) portableIds(accepts, here + '.accepts');
+      if (accepts !== undefined) {
+        portableIds(accepts, here + '.accepts');
+        accepts.forEach((id, index) =>
+          check(!objects.get(id)?.container, here + '.accepts[' + index + ']', 'containers cannot be nested'));
+      }
       const initial = a.objects.filter(item => item.inside === obj.id);
       if (capacity !== undefined) {
         check(Number.isSafeInteger(capacity) && capacity > 0, here + '.capacity', 'expected a positive safe integer');
@@ -1235,7 +1251,8 @@ export function validateAdventure(a: Adventure): void {
       if ('location' in place) return checkLocation(place.location, here + '.location');
       const key = here + '.inside';
       const container = objectAt(place.inside, key).container;
-      check(container && container.access !== 'never', key, 'expected an accessible fixed container');
+      check(container && container.access !== 'never', key, 'expected an accessible container');
+      if (!parameter) check(!objects.get(objectId)?.container, key, 'containers cannot be nested');
       if (!parameter && container.accepts)
         check(container.accepts.includes(objectId), key, 'item not accepted by ' + place.inside);
       if (side === 'from') {
@@ -1246,6 +1263,8 @@ export function validateAdventure(a: Adventure): void {
     }
     if (from === 'reachable') check(parameter, field, 'direct handling requires an explicit object parameter');
     if (from !== undefined && from !== 'inventory' && from !== 'reachable') placement(from, 'from');
+    if (to === 'inventory' && !parameter)
+      check(!objects.get(objectId)?.take?.into, path + '.to', 'move the item into its required carrier');
     if (to !== 'inventory' && to !== 'lost' && to !== 'consumed') placement(to, 'to');
     return objectId;
   }
@@ -1364,6 +1383,10 @@ export function validateAdventure(a: Adventure): void {
     if (objects.has(clue))
       check(false, 'objects.' + clue + '.discovery', path + ' refers to "' + clue + '" but the object has no discovery');
     check(false, path, 'unknown discovery' + reference(clue) + '. Use an object with a discovery or a discover interaction');
+  }
+  for (const object of a.objects) {
+    if (object.take?.into) check(acceptsDeposits(a, objects.get(object.take.into)!),
+      'objects.' + object.id + '.take.into', 'cannot bypass a custom deposit rule');
   }
   if (parameterTypes.has('item') && a.objects.some(target => acceptsDeposits(a, target)))
     check(parameterTypes.get('item') === 'object', 'interactions.parameters.item', 'generated put requires an object parameter');

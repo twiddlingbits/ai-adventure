@@ -10,7 +10,9 @@ const tram = JSON.parse(readFileSync(new URL('../adventures/test/the-last-tram/a
 function ready(story) {
   const state = initialState(story);
   state.location = 'yard';
-  state.positions.swarm = {kind:'held'};
+  state.positions.basket = {kind:'held'};
+  state.positions.swarm = {kind:'inside', container:'basket'};
+  state.properties['swarm.calm'] = true;
   return state;
 }
 const straw = action('put','straw-hive',{parameters:{item:'swarm'}});

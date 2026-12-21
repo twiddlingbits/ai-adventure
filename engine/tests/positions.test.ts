@@ -10,7 +10,7 @@ const travel = (a: Adventure, s: GameState, id: string) => resolveProposal(a, s,
 
 function lair(): Adventure {
   return {
-    formatVersion: 25, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
+    formatVersion: 26, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
     premise: 'Find the dragon.', gmVoice: 'Quiet.', startingLocation: 'cavern',
     objectives: [{ id: 'find', text: 'Find the dragon.' }],
     locations: [

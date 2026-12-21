@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 25 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 26 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":25, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":26, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `gmVoice` | Required text | The Game Master uses it throughout play. | `"gmVoice":"Warm and brisk. Let the wind do most of the talking."` |
@@ -306,10 +306,10 @@ Try drinking, dropping the bottle and lifting. The strength should remain while 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `id`, `name`, `aliases` | Required ID, text and list of text | Rules identify the object by ID. The player sees the name. The Game Master can use aliases for objects it knows about. | `"id":"kite", "name":"Red kite", "aliases":["kite","red sail"]` |
-| `startingLocation` or `inside` | Exactly one required ID | Rules place the object at a location or inside a fixed container. | `"startingLocation":"dunes"` or `"inside":"chest"` |
+| `startingLocation` or `inside` | Exactly one required ID | Rules place the object at a location or inside a fixed or portable container. | `"startingLocation":"dunes"` or `"inside":"chest"` |
 | `portable` | Optional Boolean, false by default | Rules allow pickup for portable objects. | `"portable":true` |
 | `properties` | Optional map of property names to Boolean or integer declarations, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
-| `take` | Optional record with a `blockers` list, absent by default | Rules check extra pickup restrictions on a portable object. Put the whole refusal in `text`. | `"take":{"blockers":[{"if":{"trap.armed":true},"text":"The spring pins the coin down."}]}` |
+| `take` | Optional record with `into` and/or a `blockers` list | Rules check extra pickup restrictions. `into` names a particular carried container needed for pickup. Put each refusal in `text`. | `"take":{"into":"basket","blockers":[{"if":{"swarm.calm":false},"text":"The bees are too lively to gather."}]}` |
 | `descriptions`, `examination` | Optional nonempty list of details and required text | In light, the first matching description shows an object at its location. The examination appears on closer inspection. | `"descriptions":[{"if":{"at":"dunes"},"text":"A red kite flutters in the grass."},{"text":"A red kite lies here, its ribbon trailing loose."}], "examination":"The kite is patched with blue silk."` |
 | `status`, `inventoryDescription` | Optional lists of details, no added text by default | The first matching status accompanies examination. It can also appear in lit scenery for containers, loose portable objects and fixtures with a matching description. The first matching inventory detail goes beside the carried item's name. | `"status":[{"if":{"gate.open":true},"text":"The bolt is drawn."}], "inventoryDescription":[{"text":"blue silk patch"}]` |
 | `cue` | Optional single detail | The player gets this observation on the first examination that meets its conditions. | `"cue":{"if":{"gate.open":false},"text":"The bolt can slide sideways."}` |
@@ -317,11 +317,11 @@ Try drinking, dropping the bottle and lifting. The strength should remain while 
 
 An optional `descriptions` list must be nonempty. The first matching detail describes the visible object at its location. The kite example above uses the location to choose the line. An unconditional entry, including one with an empty `if`, can only come last. If no entry matches, a portable object gets the usual notice by name. A fixed object needs an introduction in the location description or a matching description of its own. Contents in a container are listed by name. Light and actual placement still determine what can be seen.
 
-The player's `INVENTORY` shows what they carry. A crowded live briefing can abbreviate the Game Master's inventory view. The Game Master can inspect the full list when needed.
+The player’s `INVENTORY` shows directly carried objects and their visible contents under the parent. A crowded live briefing can abbreviate the Game Master’s inventory view, omitting both a parent and its children. The Game Master can inspect the full list when needed. Visible children in the briefing identify their parent with `inside`. Closed opaque containers do not reveal their contents.
 
 Declare each property before a rule reads or writes it. Property names also allow lower camel case, such as `ringCount`. Dots separate an object from its property. `{"chest.locked":false}` checks a Boolean. An integer starts as a nonnegative safe integer or a record such as `{"initial":0,"min":0,"max":16,"threshold":4,"label":"fuel"}`. `min` defaults to zero. A declared `max` must exceed it and contains the initial value and any threshold. A threshold is a positive safe integer kept in the adventure. A `label` requires `max` and shows a public gauge. Unlabeled numbers stay private by default. A `set` effect assigns a fixed value of the declared type on its own target. Add a blocker if a locked chest should refuse to open.
 
-Containers use the Boolean property `open`. Other names, including `on` and `spent`, have only the meaning your rules give them. For a lamp, author the fuel blocker, step rule and empty reaction explicitly. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
+Openable containers use the Boolean property `open`. Lidless containers use `access:"always"` without an `open` property. Other names, including `on` and `spent`, have only the meaning your rules give them. For a lamp, author the fuel blocker, step rule and empty reaction explicitly. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
 
 A discovery entry needs `text`. Optional `verbatim` defaults to false, so the Game Master can rephrase it while keeping its meaning. Set it to true when the player needs exact wording. The engine can supply the original quotation if the reply omits or changes it. Several discoveries on one object share its `known` check. Allow at most one exact quotation per object. A repeat examination can show the evidence again without adding another journal entry.
 
@@ -332,11 +332,11 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | Positive and negative tests | Meaning | Examples |
 | --- | --- | --- |
 | Property `true` / `false` | The declared Boolean has that value. | `{"gate.open":true}`, `{"gate.open":false}` |
-| `carrying` / `notCarrying` | The portable item is in inventory / is elsewhere or lost. | `{"carrying":"kite"}`, `{"notCarrying":"kite"}` |
+| `carrying` / `notCarrying` | The portable item is directly in inventory / is elsewhere, including inside a carried container, or is lost. | `{"carrying":"kite"}`, `{"notCarrying":"kite"}` |
 | `unmoved` / `moved` | The item has never left its original placement / has moved at least once. These tests require a portable object with `startingLocation`. | `{"unmoved":"token"}`, `{"moved":"token"}` |
 | `lost` / `notLost` | The portable item has been lost from play / has not. | `{"lost":"token"}`, `{"notLost":"token"}` |
 | `at` / `notAt` | The player is at / is not at the named location. A parent check includes its positions, while a position check is exact. | `{"at":"garden"}`, `{"notAt":"garden"}` |
-| `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a declared container need light, an open lid and permission to reach inside. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
+| `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a container need light and access: an open lid for an openable container, or an accessible lidless container. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction verb with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
 | Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"==":1}}` |
@@ -444,7 +444,7 @@ Each effect needs a `type` string. Every authored state-changing interaction req
 
 `moveObject` moves a portable object or a fixed fixture. Its author-chosen `to` is `{"location":"dock"}`, `{"inside":"chest"}`, `"inventory"`, `"lost"` or `"consumed"`. Fixture movement uses a location, for example `{"type":"moveObject","objectId":"guards","to":{"location":"dock"}}`. Fixed scenery can move remotely when the authored interaction allows it. A no-op fixture relocation can be harmless in a group with another change.
 
-A portable object normally comes from inventory. Use `"from":"reachable"` with an object parameter for direct handling of a loose object. The Game Master supplies the target and the loose object’s ID. Ordinary pickup checks still apply. Some pickup consequences require a separate take first. For explicit recovery, `"from":{"inside":"painted-hive"}` requires the actual placement and appropriate access. A location source can similarly be written `"from":{"location":"dock"}`. The engine checks sight, reach, pickup restrictions, access, capacity and acceptance. It cannot move an object out of lost or consumed.
+An authored portable-object move normally comes from direct inventory, not a carried container. Use `"from":"reachable"` with an object parameter for direct handling of a loose object. The Game Master supplies the target and the loose object’s ID. Ordinary pickup checks still apply. Some pickup consequences require a separate take first. For explicit recovery, `"from":{"inside":"painted-hive"}` requires the actual placement and appropriate access. A location source can similarly be written `"from":{"location":"dock"}`. The engine checks sight, reach, pickup restrictions, access, capacity and acceptance. It cannot move an object out of lost or consumed.
 
 A chute or portal can send the player to a top-level location with `{"type":"movePlayer","to":"cellar"}`. This is different from moving an object and from the built-in `move` verb for a route. Arrival, step rules, light, objectives, danger and endings follow the travel rules. Only a traversed route records the path and its identifiable reverse. Test wrong targets, arrival, a repeat, blocked actions, undo and retry.
 
@@ -491,7 +491,7 @@ Optional `inferFromInventory` on the object parameter lists candidate portable I
 
 ### How a later rule checks a transfer
 
-In *Telling the Bees*, the hives are fixed containers: the generated `put` deposits the swarm, so `{"item":"swarm","inside":"straw-hive"}` becomes true. This tracks the actual position instead of a separate record of an interaction. The hive's deposit-only access accepts bees without granting ordinary retrieval. The painted hive has an authored recovery action, including its basket and placement checks.
+In *Telling the Bees*, the hives are fixed containers: the generated `put` deposits the swarm, so `{"item":"swarm","inside":"straw-hive"}` becomes true. This tracks the actual position instead of a separate record of an interaction. The hive’s deposit-only access accepts bees without granting ordinary retrieval. The swarm travels inside a carried basket. The painted hive has an authored recovery action that returns it to that basket after its placement and possession checks.
 
 Placement does not grant sight or reach. If a line describes a ruby in an opaque chest, include both checks: `"if":[{"chest.open":true},{"item":"ruby","inside":"chest"}]`. In a case, check `{"positions":{"ruby":{"kind":"inside","container":"chest"}}}`. For a lasting payment fact, set a property such as `box.paid` instead of assuming the item remains inside.
 
@@ -501,7 +501,7 @@ Each feature uses the same conditions and interactions. An adventure needs only 
 
 ### Containers, landings and loss
 
-A fixed chest can hold a jewel. Opening the chest changes visibility and reach, while taking the jewel changes its position. Declare the lid and container on the fixed object and start the portable jewel inside it.
+A fixed or portable chest can hold a jewel. Opening the chest changes visibility and reach, while taking the jewel changes its position. This fixed chest starts with a portable jewel inside it.
 
 ```json
 {"id":"chest","name":"Chest","startingLocation":"shed","aliases":["lid"],"examination":"A hinged lid.","properties":{"open":false},"container":{}}
@@ -514,7 +514,7 @@ A fixed chest can hold a jewel. Opening the chest changes visibility and reach, 
 | Field | Meaning |
 | --- | --- |
 | `reveal` | `"open"` by default, or `"always"` to show contents through glass. |
-| `access` | `"open"` by default, `"never"` for sealed contents, or `"depositOnly"` for a lidless recipient with no default opening, closing, looking inside or extraction. |
+| `access` | `"open"` by default, `"always"` for a lidless container open to deposit and retrieval, `"never"` for sealed contents, or `"depositOnly"` for a lidless recipient with no default opening, closing, looking inside or extraction. `"always"` has no lid property, reveal policy or generated open/close verbs. |
 | `capacity` | Optional positive integer limiting the number of contents, including those initially inside. Omit for no count limit. |
 | `accepts` | Optional distinct portable object IDs. Omit to allow any eligible portable object. |
 | `onSuccess` | Optional deposit observation. Otherwise a generic observation is used. |
@@ -525,9 +525,25 @@ A hive can hold the swarm without giving the player a way to open it. Add this f
 {"container":{"access":"depositOnly","capacity":1,"accepts":["swarm"],"onSuccess":"The bees settle."}}
 ```
 
+A portable basket needs no lid. A swarm that requires the basket names it in `take.into`. Any pickup blockers remain on the same record. These are object fragments, alongside their usual names, aliases, examinations and starting locations.
+
+```json
+{"id":"basket","portable":true,"container":{"access":"always","capacity":1,"accepts":["swarm"]}}
+```
+
+```json
+{"id":"swarm","portable":true,"take":{"into":"basket","blockers":[{"if":{"swarm.calm":false},"text":"The bees are too lively to gather."}]}}
+```
+
+The player must carry an accessible basket that accepts the swarm and has room. Taking the swarm, or putting it into its designated basket, applies the same pickup blockers once and puts it inside. It never becomes a loose inventory item. Taking an ordinary jewel from an open box still puts the jewel directly in hand. A generated `put` can move a visible, reachable item directly from a held accessible container into another container. Other inventory effects and inference still require direct possession. The player cannot bypass pickup blockers with a direct put. A custom deposit rule conflicting with `take.into` is invalid. An authored recovery from the matching deposit-only hive can return the swarm to its designated basket without suppressing the basket’s normal put.
+
+Try taking the swarm before and after calming it, with and without the basket. Drop and recover the loaded basket on each side of a passage, examine it, and transfer the swarm to each hive. In a case, check `{"positions":{"swarm":{"kind":"inside","container":"basket"}}}` and use both `{"carrying":"basket"}` and `{"item":"swarm","inside":"basket"}` to test a carried, loaded basket. Check that `{"carrying":"swarm"}` is false. Undo the transfer and test save and restore. If the basket is lost or consumed, the swarm remains inside it but is out of reach. Nested containers and self-placement are never allowed.
+
+For a portable jewelry box, add `"portable":true` to an ordinary openable chest and use a jewel inside it. Compare a closed opaque box with one that has `"reveal":"always"`: a visible jewel behind glass is not necessarily reachable. Take the box, open it, take the jewel, replace it, close it, drop it and undo. Check inventory, examination and the current scene at each stage. Hidden contents must not appear in public choices or focused inspection. Contents remain stored for timing even when visible.
+
 The hive accepts only the swarm. An explicit recovery action can move a fixed object from the exact reachable hive after the author's checks. Never publish a concealed object ID as a public parameter.
 
-With the chest and ruby above and `"interactions":[]`, open the chest, take the ruby, put it back and close the lid. The generated put uses `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`. The engine derives contents from positions. An authored lid set in the same direction replaces the corresponding default. Any authored move into a container suppresses its generated put, even under another verb or in a group, so a lock cannot be bypassed. `access:"never"` suppresses the defaults. Containers cannot be nested. Test full and rejected deposits, visibility, recovery and undo.
+With the chest and ruby above and `"interactions":[]`, open the chest, take the ruby, put it back and close the lid. The generated put uses `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`. The engine derives contents from positions. An authored lid set in the same direction replaces the corresponding default. An authored move into a container normally suppresses its generated put, even under another verb or in a group, so a lock cannot be bypassed. The matching recovery into a designated pickup container is the exception described above. `access:"never"` suppresses the defaults. Containers cannot be nested. Test full and rejected deposits, visibility, recovery and undo.
 
 ### Where does the item land?
 
@@ -949,6 +965,8 @@ The engine passes these author fields into the Game Master’s existing briefing
 **Moving from format 23.** Set `formatVersion` to 24 and start a fresh run. Remove top-level `hints` and topic records. Write an optional `gmSolution` list on each objective that should support help, covering the intended steps and alternatives. Keep hidden goals hidden and verify their outlines are never provided before the goal is visible. Recheck repeat requests, confirmation, cancellation and the winning path.
 
 **Moving from format 24.** Set `formatVersion` to 25 and start a fresh run. Remove interaction `aliases`, the primary objective’s `when`, object `possibility` and top-level `banter`. Keep object and route aliases. Write a stable main goal and put necessary progress facts in ordinary scene observations. Give the narrator one `gmVoice`. Let the engine check ordinary missing possession during transfers, retaining story-specific blockers. Test wording variations, hypothetical questions, arrival and resume, transfer refusals and undo.
+
+**Moving from format 25.** Set `formatVersion` to 26 and start a fresh run. Mark a container `portable:true` when it should travel. Use `access:"always"` for an open, lidless basket, and set `take.into` on anything that must be gathered into a specific carried container. Replace checks for loose possession with the intended combination of carrying the parent and the child’s placement. Retest pickup, blocked and direct put, both hive transfers and recovery from the painted hive, privacy, dropping, undo and restore.
 
 ## Review a change by ID
 

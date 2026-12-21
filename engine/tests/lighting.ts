@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../format/adventure.ts';
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 25,
+  formatVersion: 26,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
@@ -56,7 +56,7 @@ function action(
   return { verb, targetId, gmActionMeaning: label, blockers, effect, onSuccess };
 }
 
-const inserted = { item: 'battery', inside: 'socket' };
+const inserted = { item: 'battery', inside: 'flashlight' };
 export const flashlight: Adventure = {
   ...location,
   id: 'flashlight',
@@ -64,27 +64,27 @@ export const flashlight: Adventure = {
     ...location.objects,
     {
       ...object('flashlight', 'Work light'),
+      portable: true, container: { access: 'depositOnly', capacity: 1, accepts: ['battery'] },
       properties: { on: false },
       givesLightIf: [inserted, { 'flashlight.on': true }],
     },
     { ...object('battery', 'Battery'), portable: true },
-    { ...object('socket', 'Battery socket'), container: { access: 'depositOnly', capacity: 1, accepts: ['battery'] } },
   ],
   interactions: [
     {
-      ...action('insert', 'socket', 'insert', {
-        type: 'moveObject', objectId: 'parameters.item', to: { inside: 'socket' },
+      ...action('insert', 'flashlight', 'insert', {
+        type: 'moveObject', objectId: 'parameters.item', to: { inside: 'flashlight' },
       }, 'The battery clicks into place.', [
         { if: { 'parameters.item': { '!=': 'battery' } }, text: 'That does not fit.' },
         { if: { notCarrying: 'battery' }, text: 'You need a battery.' },
       ]),
       parameters: { item: { type: 'object', required: true } },
     },
-    action('remove', 'socket', 'remove battery', {
-      type: 'moveObject', objectId: 'battery', from: { inside: 'socket' }, to: 'inventory',
+    action('remove', 'flashlight', 'remove battery', {
+      type: 'moveObject', objectId: 'battery', from: { inside: 'flashlight' }, to: 'inventory',
     }, 'You remove the battery.'),
     action('on', 'flashlight', 'turn on', { type: 'set', property: 'on', value: true }, 'A narrow beam shines out.', [
-      { if: [{ item: 'battery', notInside: 'socket' }], text: 'The switch springs back. The room stays dark.' },
+      { if: [{ item: 'battery', notInside: 'flashlight' }], text: 'The switch springs back. The room stays dark.' },
     ]),
     action('off', 'flashlight', 'turn off', { type: 'set', property: 'on', value: false }, 'The flashlight goes out.'),
   ],

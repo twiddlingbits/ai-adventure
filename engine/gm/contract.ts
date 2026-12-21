@@ -54,6 +54,7 @@ export interface Briefing {
     portable: boolean;
     outOfReach?: true;
     held?: true;
+    inside?: string;
     status?: string;
   }[];
   actions: {

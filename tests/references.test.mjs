@@ -80,8 +80,9 @@ test("follow a prerequisite through its transfer target even without another clu
 
 test("the same swarm leads to both hive transfers, distinct conditions and the removal", () => {
   const swarm = lookup(bees, "swarm");
+  assert.ok(lookup(bees, "basket").references.includes("objects[9].take.into"));
   assert.deepEqual(swarm.references.filter(path => /container\.accepts|effect\.objectId/.test(path)),
-    ["objects[4].container.accepts[0]", "objects[5].container.accepts[0]", "interactions[4].effect.objectId"]);
+    ["objects[4].container.accepts[0]", "objects[5].container.accepts[0]", "objects[7].container.accepts[0]", "interactions[4].effect.objectId"]);
   for (const path of ["objects[4]", "objects[5]", "interactions[5]", "interactions[6]", "objectives[0].gmSolution"])
     assert.ok(swarm.review.includes(path), path);
   assert.deepEqual(lookup(bees, "straw-hive").references.filter(path => /\.(inside|notInside)$/.test(path)), [

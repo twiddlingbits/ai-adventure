@@ -13,7 +13,7 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 25;
+  story.formatVersion = 26;
   delete story.hints;
   story.gmVoice = story.voice;
   delete story.voice;
@@ -145,7 +145,10 @@ for (const [name, diagnostic] of [
 }
 
 // Claude's original 16-turn route starts with taking the key, without reading the almanac.
-const route = { version: 1, turns: smoke.turns.slice(1) };
+// These archived drafts still track a loose swarm and use the basket as a prerequisite.
+const route = { version: 1, turns: smoke.turns.slice(1).map(turn => turn.text === "take swarm"
+  ? { ...turn, expect: { state: { positions: { swarm: { kind: "held" } } } } }
+  : turn) };
 for (const name of [
   "m04-if-shape-detail", "m05-if-shape-requires", // Both original condition shapes are now supported.
   "m02-route-typo.fixed", "m04-if-shape-detail.fixed", "m08-not-portable.fixed",

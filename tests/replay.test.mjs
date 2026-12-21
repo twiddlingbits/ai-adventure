@@ -195,7 +195,7 @@ test("the painted hive keeps the swarm until the basket is back in hand", async 
   const take = { steps: [{ verb: "take", targetId: "basket" }] };
   const recover = {
     steps: [empty],
-    expect: { outcome: "succeeded", state: { positions: { swarm: { kind: "held" } } } },
+    expect: { outcome: "succeeded", state: { positions: { swarm: { kind: "inside", container: "basket" } } } },
   };
   const { run } = await replay(bees, file(...turns.slice(0, 12), drop, blocked, take, recover, control("undo")));
   assert.deepEqual(run.state.positions.swarm, { kind: "inside", container: "painted-hive" });
@@ -232,19 +232,26 @@ test("a second fare can be accepted without changing the ring or boarding rules"
   }
 });
 
-test("the basket is a gathering tool, not a portable container", async () => {
-  const { turns } = story("wrongHive");
-  const drop = submit("Drop basket", { call: { name: "attempt_action", arguments: {
-    verb: "drop", targetId: "basket", dropMethod: "drop", destination: "here",
-  } } }, say("The basket lies on the ground."));
-  const { run } = await replay(bees, file(...turns.slice(0, 11), drop));
+test("dropping the basket keeps the swarm inside through undo, save and restore", async () => {
+  const ready = story("wrongHive").turns.slice(0, 11);
+  const drop = { steps: [{ verb: "drop", targetId: "basket", dropMethod: "drop", destination: "here" }] };
+  const show = { steps: [{ verb: "examine", targetId: "basket" }], expect: { visible: ["Swarm"] } };
+  const give = { steps: [{ verb: "put", targetId: "straw-hive", parameters: { item: "swarm" } }] };
+  const slot = control("save", "loaded");
+  const held = { kind: "inside", container: "basket" };
+  for (const tail of [[control("undo")], [control("restore", "loaded")]]) {
+    const { run } = await replay(bees, file(...ready, show, slot, drop, ...tail));
+    assert.equal(run.state.positions.basket.kind, "held");
+    assert.deepEqual(run.state.positions.swarm, held);
+    assert.match(scene(bees, run.state).inventory.join(" "), /basket.*swarm/i);
+  }
+  const { run } = await replay(bees, file(...ready, drop, show, { ...give, expect: { outcome: "blocked" } }));
   assert.equal(run.state.positions.basket.kind, "floor");
-  assert.deepEqual(scene(bees, run.state).inventory, ["Door key", "Bee smoker (lit)", "Swarm"]);
-  const report = {};
-  const turn = await play(bees, run.state, "Put the bees in the straw hive",
-    recordedMaster([call("put", "straw-hive", "swarm"), say("They settle into the straw.")], { report }));
-  assert.equal(turn.state.positions.swarm.container, "straw-hive");
-  assert.doesNotMatch(JSON.stringify(report.results[0].result.observations), /basket/i);
+  assert.deepEqual(run.state.positions.swarm, held);
+  assert.deepEqual(scene(bees, run.state).inventory, ["Door key", "Bee smoker (lit)"]);
+  const take = { steps: [{ verb: "take", targetId: "basket" }] };
+  const recovered = await replay(bees, file(...ready, drop, take, give));
+  assert.deepEqual(recovered.run.state.positions.swarm, { kind: "inside", container: "straw-hive" });
 });
 
 test("the painted hive can have residents and the straw hive can fall silent", async () => {

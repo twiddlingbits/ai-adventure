@@ -57,11 +57,15 @@ A call to `attempt_action` has one `verb`. For example, `{"verb":"take","targetI
 
 Sitting and standing can be ordinary routes. For example, `{"verb":"move","targetId":"sit"}` takes the traveler to the bench position, and a `stand` route takes them back. Both use the same movement checks as any other route.
 
-Container actions also appear in `storyActions`: open and close target a container, and put names the container and a held object with `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`. An authored action uses its `verb`, `targetId` and nested `parameters` for extra inputs, such as `count`, `item`, or distinct object roles. There is no top-level tool `item`. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows public object IDs and input guidance without disclosing hidden eligibility. The engine checks the selected action and its arguments. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+Container actions also appear in `storyActions`. Open and close target a container with a lid. To put a ruby in a chest, the model names the destination and the item in one call, `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`.
+
+An authored action uses its `verb`, `targetId` and nested `parameters` for extra inputs, such as `count`, `item`, or distinct object roles. There is no top-level tool `item`. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows public object IDs and input guidance without disclosing hidden eligibility. The engine checks the selected action and its arguments. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+
+A generated put can transfer from a carried, accessible container without first taking its visible contents into hand. Other inventory effects still require direct possession. A pickup with `take.into` requires its designated carried container and applies pickup blockers, even when phrased as a put. The model sees `inside` on each visible child in its briefing. Hidden contents remain absent. Check the actual positions after each call.
 
 Two other tools handle information and choices.
 
-- `inspect` takes `subject` equal to `scene` or `inventory`. An optional `targetId` narrows the list to one public object in that scope. A focused result cannot establish that the rest of the pack is empty. A lookup cannot discover an inscription.
+- `inspect` takes `subject` equal to `scene` or `inventory`. An optional `targetId` narrows the list to one public object in that scope. Full inventory inspection includes visible contents under their containers. A focused result cannot establish that the rest of the pack is empty. A lookup cannot discover an inscription.
 - `game_control` takes `kind` equal to `hint`, `cancel` or `clarify`. Use `hint` or `cancel` before any action. Cancellation needs a pending choice. For `clarify`, supply `options` with two or three distinct action argument objects using `targetId`, without puzzle answers. Pending choices use the same field. For example, give the choice between two recipients before transferring a gift. A numbered answer selects one pending option. It can need a single narration request.
 
 ## Inside a live turn

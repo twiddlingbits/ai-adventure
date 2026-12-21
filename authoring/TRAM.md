@@ -10,7 +10,7 @@ The last tram waits across a ravine. How do you call it back? The player starts 
 
 We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
 
-We replayed Terra’s recorded calls against format 25, updating the payment verb from `insert` to `insert-fare`. The new name conveys the purpose even when the traveler is away from the signal box. The briefings, tool choices and results below reflect this replay. The game handles the second move, `east`, directly, so its description also comes from the current adventure file. The other six replies preserve Terra’s original wording.
+We replayed Terra’s recorded calls against format 25, updating the payment verb from `insert` to `insert-fare`. The new name conveys the purpose even when the traveler is away from the signal box. The briefings, tool choices and results below reflect this replay. The game handles the second move, `east`, directly, so its description also comes from the current adventure file. The other six replies preserve Terra’s original wording. This is the recorded format 25 replay; it has not been re-recorded for format 26.
 
 ## How to read the walkthrough
 

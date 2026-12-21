@@ -1,24 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { play, scene } from "../engine/index.ts";
+import { briefing, play, scene } from "../engine/index.ts";
+import { callableBriefing } from "../backend/ai/briefing.ts";
 import { action, operations } from "../engine/tests/operations.ts";
 import { languageCases, languageTurn } from "../scripts/language-cases.mjs";
 
 async function perform({ adventure, state, text, calls }) {
   const steps = calls.map(([verb, target, parameters]) =>
-    action(verb, target, parameters ? { parameters } : {}));
+    action(verb, target, verb === "drop" ? { method: "drop", destination: "here" } : parameters ? { parameters } : {}));
   return play(adventure, structuredClone(state), text, operations(...steps));
 }
 
 test("live language fixtures still exercise their intended actions, refusals and non-actions", async () => {
-  const blocked = new Set(["blocked", "remote", "slot-away", "again", "empty", "locked"]);
-  const conversation = new Set(["greeting", "fare-question", "fit", "seat", "joke", "inventory", "question", "follow"]);
-  for (const group of ["wording", "conversation", "readiness"]) {
+  const blocked = new Set(["blocked", "remote", "slot-away", "again", "empty", "locked", "early"]);
+  const conversation = new Set(["greeting", "fare-question", "fit", "seat", "joke", "inventory", "question", "follow", "pack"]);
+  for (const group of ["wording", "conversation", "readiness", "containers"]) {
     for (const sample of await languageCases(group)) {
       const result = await perform(sample);
       const { id, calls } = sample;
       assert.equal(result.event?.outcome, id === "ambiguous" ? "clarify" : conversation.has(id) ? undefined :
-        blocked.has(id) ? "blocked" : "succeeded", id);
+        blocked.has(id) ? "blocked" : calls[0]?.[0] === "examine" ? "observed" : "succeeded", id);
       assert.ok(sample.correct(result, calls), id);
       if (id === "blocked") {
         // Same refusal and state, wrong number of strikes.
@@ -66,4 +67,53 @@ test("the paid landing remains legible on return without conversation history", 
   const { reply } = await play(pear.adventure, state, "look", operations(action("look")));
   assert.match(reply, /chain hangs loose/);
   assert.doesNotMatch(reply, /chain bars/);
+});
+
+test("a basket description alone cannot pass the loaded-basket evaluation", async () => {
+  const sample = (await languageCases("containers")).find(c => c.id === "loaded");
+  assert.match(sample.history.at(-1).reply, /gap.*swarm/i);
+  const tryReply = reply => languageTurn(sample, {
+    async converse(_, perform) {
+      perform(action("examine", "basket"));
+      return reply;
+    },
+  });
+  assert.equal((await tryReply("An open straw basket with a loop of cord.")).correct, false);
+  assert.equal((await tryReply("The bees are inside, humming softly.")).correct, true);
+});
+
+test("a shortened inventory removes carried contents along with their parent", async () => {
+  const cases = await languageCases("containers");
+  for (const id of ["loaded", "ground", "opaque"]) {
+    const { adventure, state } = cases.find(c => c.id === id);
+    const view = briefing(adventure, state);
+    const full = callableBriefing(view);
+    const short = callableBriefing(view, true);
+    if (id === "opaque") {
+      for (const b of [full, short]) assert.doesNotMatch(JSON.stringify(b), /ruby/i);
+      continue;
+    }
+    assert.equal(full.objects.find(o => o.id === "swarm").inside, "basket");
+    assert.ok(!full.objects.find(o => o.id === "swarm").held);
+    for (const key of ["basket", "swarm"])
+      assert.equal(short.objects.some(o => o.id === key), id === "ground");
+  }
+});
+
+test("only a carried loaded basket blocks the gap in either direction", async () => {
+  const cases = await languageCases("containers");
+  const step = async (a, s, op) => play(a, s, "Try it.", operations(op));
+  const crawl = action("move", "gap");
+  for (const id of ["loaded", "transfer"]) {
+    const { adventure: a, state } = cases.find(c => c.id === id);
+    assert.equal((await step(a, state, crawl)).event.outcome, "blocked");
+    const left = await step(a, state, action("drop", "basket", { method: "drop", destination: "here" }));
+    const across = await step(a, left.state, crawl);
+    assert.notEqual(across.state.location, state.location);
+    assert.ok(!briefing(a, across.state).objects.some(o => ["swarm", "basket"].includes(o.id)));
+    const back = await step(a, across.state, crawl);
+    const picked = await step(a, back.state, action("take", "basket"));
+    assert.deepEqual(picked.state.positions, state.positions);
+    assert.equal((await step(a, picked.state, crawl)).event.outcome, "blocked");
+  }
 });
