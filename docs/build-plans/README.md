@@ -36,6 +36,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.18 | Classic architecture review | Review complete · GM field names at `18cdb42` · remaining decisions open | [Plan](03e18-architecture-review/PLAN.md) · [Results](03e18-architecture-review/RESULTS.md) |
 | 03E.18a | Shared verbs and simpler author tests | Complete | [Plan](03e18a-shared-verbs/PLAN.md) · [Results](03e18a-shared-verbs/RESULTS.md) |
 | 03E.18b | Object references and transfers | Complete | [Plan](03e18b-object-transfers/PLAN.md) · [Results](03e18b-object-transfers/RESULTS.md) |
+| 03E.19 | AI-generated contextual hints | Planned | [Plan](03e19-contextual-hints/PLAN.md) |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |

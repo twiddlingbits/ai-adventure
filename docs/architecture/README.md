@@ -68,6 +68,10 @@ Use [callable tools](../decisions/009-live-tools.md) for all live free-form play
 
 **Tool validation.** [Decision 014](../decisions/014-tool-corrections.md) allows up to two argument corrections per turn. Use the current public tool contract to explain what failed before execution. Keep earlier rulings, remaining limits and one undo. Revalidate the next call normally. Never correct a game refusal, bypass a stop or expose a private rule.
 
+### A hint gets a separate model request
+
+[Decision 035](../decisions/035-contextual-hints.md) keeps format 24 objective outlines private. Finish the control first. Only the isolated hint writer receives the visible unfinished objectives’ outlines, current public facts, recent exchanges and previous hints. It has no tools or continuation. Only the delivered sentence goes into ordinary history and the journal. Use the existing meter and retry contract. No game clock or discovery changes.
+
 ## The result comes before the story
 
 **From Step 2A.1**, the engine resolves the player's intent into a structured result. Distinguish the action, observable events and lasting changes. Build the Game Master's English briefing from that result, the current scene and relevant author direction. Keep hidden rules private. A reply cannot change the world. See [decision 002](../decisions/002-action-results.md).

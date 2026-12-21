@@ -497,7 +497,7 @@ Verify the lamp, the ledge, attempted grabs, transport, timing collisions, input
 
 A location can own Boolean and integer properties. Property maintenance runs everywhere by default. Test `at` to depend on player presence, including child positions. A leak drains air on each step until repaired. The player gasps only in the cabin. A stream gains one fish on `onTurnEnd` even if the player takes three actions. A remote event cannot reveal local text, interrupt play or move the player from afar. An author can make an alarm public where it is heard.
 
-Use [Decision 032](docs/decisions/032-global-timing.md). Setup prepares the first turn. After an order with steps, settle turn end once, then start the next turn unless an ending has intervened. Controls, retries, loading a save and conversation alone never tick. Preserve one undo boundary. Follow with a simplification audit (3E.18) and independent creation and Classic acceptance (3E.19) before deciding on Adaptive.
+Use [Decision 032](docs/decisions/032-global-timing.md). Setup prepares the first turn. After an order with steps, settle turn end once, then start the next turn unless an ending has intervened. Controls, retries, loading a save and conversation alone never tick. Preserve one undo boundary. Follow with a simplification audit (3E.18) and contextual hints (3E.19), then independent creation and Classic acceptance before deciding on Adaptive.
 
 #### 3E.18. Classic architecture review
 
@@ -518,6 +518,16 @@ A player can put the swarm in either hive. Both are containers that accept one s
 Represent “put the bees in the straw hive” as `{"verb":"put","targetId":"straw-hive","parameters":{"item":"swarm"}}`. Use an object parameter per additional role. The engine checks current public scope and never substitutes a different item for an explicit offer. Use ordinary blockers for puzzle-specific failures.
 
 Authors use `moveObject` to relocate a declared object or an object selected by a validated parameter. The adventure determines the destination. Spending a fare removes it and records payment together. A lost boulder is outside play, still testable and recoverable by undo. No implicit cloning or resurrection. Keep ordinary route travel distinct from `movePlayer`. See [Decision 034](docs/decisions/034-object-transfers.md) and the [format 23 plan](docs/build-plans/03e18b-object-transfers/PLAN.md).
+
+#### 3E.19. AI-generated contextual hints
+
+**Play.** “Help!” should distinguish instructions from a puzzle nudge. “I’m stuck getting past the wings” should earn one relevant suggestion without an action, time cost or special vocabulary. Asking again after carrying the cricket north should build on the previous advice. Taking a hint never grants a discovery. Signing the register still decides when the cave expedition ends.
+
+**Author.** Give each objective an optional private `gmSolution` outline covering the intended route and alternatives. The narrator writes the hints. No hand-written hint ladders, topic menus or solution-selection logic. Reuse ordinary visible facts, known clues, a few recent exchanges including mistakes and prior delivered help. Avoid inferring a puzzle graph, reconstructing a walk or logging extra player actions.
+
+**Protect.** Give only the isolated, read-only hint request access to eligible outlines. Never expose a hidden bonus, private outline or unrevealed future puzzle through the normal model request, diagnostics, save transcript or website. Offer a stronger clue on request. Require explicit confirmation before intentionally revealing the immediate answer. Preserve retry, undo, journal and spending limits. Compare usefulness, spoilers, repetition, effort, latency and cost against the old system with matched situations.
+
+See [Decision 035](docs/decisions/035-contextual-hints.md) and the [build plan](docs/build-plans/03e19-contextual-hints/PLAN.md).
 
 ### Step 4. Short rescue
 
@@ -629,7 +639,7 @@ Accept terse commands such as **N**, **I**, **X MAP** and **LOOK**, ordinary sen
 | Observe | Look, examine, search, listen, smell, read or ask a question. “Could I open it?” checks feasibility. “Open it” attempts the action. |
 | Act | Move, enter, climb, take, drop, wear, give, put, unlock, light, combine, use, wait or try an adventure-specific action. **TAKE ALL** reports exceptions. |
 | Talk | Address a character, ask, lie, negotiate, offer a trade, enlist help or answer a riddle in context. |
-| Orient | **HELP** offers spoiler-free examples. **INVENTORY** (also **I** and **INV**), **EXITS**, **GOALS** and **JOURNAL** show known facts and discoveries. **HINT** is optional. |
+| Orient | **HELP** offers spoiler-free examples and distinguishes controls from a puzzle hint. **INVENTORY** (also **I** and **INV**), **EXITS**, **GOALS** and **JOURNAL** show known facts and discoveries. **HINT** is optional. |
 | Manage | **SAVE**, **RESTORE**, **UNDO**, **RESTART** and **QUIT** work independently of the narrator. Confirm before discarding progress. “Restart the clock” acts on a clock. |
 
 Ask before guessing among materially different targets, quantities or outcomes, especially when a mistake would destroy a useful object. Keep the question open for a short answer, cancellation or replacement command. From Step 3, attempt a short sequence in order. A method and its purpose can describe one experience. “Raise the page to the lamp and inspect the holes” should reveal what the light shows, even with ordinary typos. Check both parts and the actual light. A separate action like “and go east” still needs its own ruling.
@@ -664,11 +674,11 @@ Every resolved action advances one step, including examination and valid blocked
 
 ### Puzzles and hints
 
-Recognize a request for help such as **hint?** outside the fiction. In 3A, offer a hint after three blocked attempts at the same puzzle. Unclear input is a request for clarification, not a failed guess. Never count a retry twice. A player who has already discovered a pattern may need help expressing it. Accept plausible sounds, written durations, minor spelling errors and dot–dash notation. Check what was actually attempted. A puzzle can remain strict even while accepting many ways to say the answer.
+Recognize a request for help such as **hint?** outside the fiction. Offer help after three qualifying blocked attempts at the same authored action. Unclear input is a request for clarification, not a failed guess. Never count a retry twice. A player who has already discovered a pattern may need help expressing it. Accept plausible sounds, written durations, minor spelling errors and dot–dash notation. Check what was actually attempted. A puzzle can remain strict even while accepting many ways to say the answer.
 
 - **Exact word.** A lock reads “I sound like one, but I mean victory. Three letters.” Accept **WON** and reject **ONE**. Respect meaningful spelling, order and leading zeros. Preserve the author's inscriptions verbatim.
 - **Concept.** “I have a mouth but cannot speak. I run without legs. What am I?” Accept “Is it a river?” when answering, along with the author's approved alternatives. Distinguish an attempted answer from listing possibilities or asking about the riddle. Let players leave and return.
-- A wrong attempt should teach something without revealing the solution. **HINT** progresses from nudge to a specific clue to a solution with explicit confirmation. Offer HINT SOLUTION without requiring a decline. Continuing play dismisses the offer. Ask which puzzle if unclear. Track hints shown and never perform the solution for the player. Use these examples as test cases.
+- A wrong attempt should teach something without revealing the solution. **HINT** asks the narrator for a gentle nudge, then a more specific clue when repeated. Only explicit confirmation requests the immediate solution. Offer HINT SOLUTION without requiring a decline. Continuing play dismisses the offer. Ask which puzzle if unclear. Track hints shown and never perform the solution for the player. Use these examples as test cases.
 
 ### Side quests
 
