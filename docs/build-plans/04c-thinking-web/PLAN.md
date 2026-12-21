@@ -11,3 +11,9 @@
 ## Independent design review
 
 Keep experimental assets under `experiments/thinking/web` to exclude them from both Classic Vite and its package. Use an explicit meter allocation. Check for duplicate IDs outside the undo stack, reserve a revision before contacting the provider, allow for both 45-second attempts and reject stale updates. A module hash change must preserve the original record and prevent resuming incompatible state. Snapshot export errors must never trigger a second move. Keep runtime material private while versioning the authored test modules.
+
+## Changes during testing
+
+The owner requested a clean cut and a direct comparison with Classic, including unlisted solutions. End the initial prompt comparison. Use the structured Markdown prompt with the unrelated theatre example last, and remove the previous response paths. Compare both modes with Terra on identical commands. Include a rolled decoy, an improvised drumstick, carrying smoke on a breeze, shaking a branch and trying to damp a bell by holding its clapper. Judge physical plausibility separately from whether an action has a Classic mapping.
+
+Preserve the $5 local evaluation ceiling. The owner authorized increasing test spend as needed. Reserve a separate cumulative $5 for manual web play so the comparisons cannot exhaust the player's allowance. These are limits on local requests, with independent rows in the same ledger. No change to cloud billing settings.

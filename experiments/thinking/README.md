@@ -1,57 +1,49 @@
 # Play a Thinking adventure
 
-In **The Night Post**, a postmistress entrusts you with a private parcel on a rainy night. In **The Bell in the Fog**, someone needs help getting home across a bridge. Play either story in a local terminal. Ask questions, make a promise or try a solution of your own.
+**You can try any idea you can describe.** The Game Master reads a short adventure and remembers what you changed in a private notebook. Classic uses checked game actions. Thinking lets the model judge the consequences and write down what changed.
 
-## Start a game
+## Play in the browser
 
-From the project root with Node 24, use one of these commands. **Each move makes paid requests to OpenAI.** Use only made-up details. The model receives your input, the complete private module, this game's notebook and the last two exchanges. The player sees only the opening and replies. As in any model-led test, a reply might give away a secret.
+From the project root, run `npm run dev:thinking` and open [the local game](http://127.0.0.1:5188/). Choose *The Hollow That Answers* or *Telling the Bees*. The badge says **Mode: Thinking**. The default Game Master is Astra. Use `npm run dev:thinking -- terra` to start a Terra server instead.
 
-```powershell
-# The Night Post
-node --env-file=backend/.env experiments/thinking/play.mjs astra patch post
+- Type a move and press Enter. You can ask a question, try something unexpected or describe several actions in order.
+- Refresh in the same browser to resume. Undo returns to before the last change. Starting a new journey replaces the active game. The local diagnostic history remains.
+- **Paid and recorded.** The full adventure, notebook, last two exchanges and current move go to OpenAI. Use fictional details only. The local server records accepted commands, replies, changes to the notebook, attempted corrections, errors and request usage. Other browsers get their own games.
+- A confirmed failure leaves the move editable. If the connection drops, retry the same request to find out whether it already succeeded. An unverified cost pauses that game. Starting over never clears the spending meter.
 
-# The Bell in the Fog
-node --env-file=backend/.env experiments/thinking/play.mjs terra
-```
-
-Type a move and press Enter. Use `:undo` to rewind the last notebook change or ending, `:restart` to begin again, and `:quit` to leave. These commands are local. There is no disk save. A failed move leaves your place unchanged. Play one command at a time. The trial caps each run at 100 moves. Check your balance before retrying a provider failure.
-
-The arguments are model (`terra` or `astra`), notebook mode and story (`post` or `bell`). With only a model, you get `rewrite bell` as before.
-
-- `patch` sends the story and a list of edits together. The model can change several facts while leaving the rest untouched. A rejected batch can take one extra request to repair.
-- `rewrite` sends the entire new notebook with the story or keeps it unchanged.
-- `edit` uses an earlier tool to change one passage and read back the result before narrating. This usually needs a second request.
-
-The model judges what happened in all three. See [one example with two edits](../../docs/architecture/thinking.md#how-a-single-response-updates-several-facts).
-
-Paid rehearsals require the backend OpenAI key and the existing project meter at `.local-saves/openai.sqlite`. The original Bell modes share the 04A ceiling of $9.874114, including at least $7.793772 in earlier usage. All `patch` runs and all Post runs share a separate $2.50 allowance for 04B. They locate the main checkout through Git and require at least the verified 04A close of $9.184259 on the original meter. These are local, cumulative trial limits. A request can stop early if its maximum charge won't fit. Never reset the ledger. A fresh clone can run the offline checks below.
-
-## Repeat the experiment
-
-No key, provider calls or existing saves are required for these checks.
+## Play in a terminal
 
 ```powershell
-node --test tests/thinking*.test.mjs
+node --env-file=backend/.env experiments/thinking/play.mjs astra
+node --env-file=backend/.env experiments/thinking/play.mjs terra post
 ```
 
-The [plan](../../docs/build-plans/04a-thinking-experiment/PLAN.md) contains spoilers. Use the paid commands below only for an authorized evaluation with enough room on the meter. Substitute `astra` to compare. These commands print synthetic private notes, model text and usage receipts to standard output. Keep the output private and outside Git. Never substitute human transcripts.
+The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Either model can play either game. Use `:undo`, `:restart` or `:quit`. A terminal story lives in memory and leaves no disk transcript. All four adventures use [the same Game Master prompt](game-master.md) and ordered edits. The old full-rewrite and separate editor implementations are preserved in Git at `321c1b9`.
+
+## What runs where
+
+| File | Purpose |
+| --- | --- |
+| [Modules](modules.mjs) | Select private [stories](../../adventures/test/thinking/) and extract only the delimited opening for display. |
+| [Game Master](master.mjs) | Send the current situation to the model. Validate its response and request one repair when an edit fails. |
+| [Editor](patch.mjs) and [session](session.mjs) | Apply text edits in order and save one complete move. Neither knows the puzzles. |
+| [Browser assets](web/) and [HTTP adapter](http.mjs) | Present two explicitly selected games on loopback. Serve only named assets, including shared Classic styling. |
+| [Private store](store.mjs) | Commit browser progress and the audit together. Write a separate local review copy after commit. |
+| [Paired trials](evaluate-pair.mjs) | Run the same [synthetic commands](paired-cases.mjs) through Classic and Thinking. This evaluator alone imports Classic rules. |
+
+The local server writes a private SQLite file and a disposable `review-<run>.jsonl` per journey beneath `.local-saves/thinking/`. Inspect a copy of a review file. Never open a second database client against the preview. A record includes story and module hash, request time, model, proposed changes, corrections, cost, final notebook, reply and outcome. The private history includes earlier branches after undo. There is no transcript download endpoint. A cookie can last 30 days. Local records remain on disk after it expires.
+
+## Reproduce the tests
+
+Use Node 24. `node --test tests/thinking*.test.mjs` runs offline without credentials. Live use requires the project's existing server key and private ledger. The following examples use paid OpenAI requests and print private synthetic notes. Keep that output outside Git. Do not feed human transcripts into an evaluation.
 
 ```powershell
-# 04B
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra post patch
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra post rewrite
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra pattern patch
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra stress patch
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra favor patch
-
-# 04A
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra normal rewrite
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra normal edit improvised
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra followup rewrite claim witness name
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra stress rewrite
-node --env-file=backend/.env experiments/thinking/evaluate.mjs terra stress edit
+node experiments/thinking/evaluate-pair.mjs terra classic decoy wind silence
+node experiments/thinking/evaluate-pair.mjs terra thinking decoy wind silence
+node --env-file=backend/.env experiments/thinking/evaluate.mjs terra post
+node --env-file=backend/.env experiments/thinking/evaluate.mjs terra pattern
 ```
 
-For 04B, [score the same 24 moves](../../docs/build-plans/04b-incremental-notebook/CASES.md) on both models and modes. `pattern` asks for a captured label, `stress` leaves the editing method open and `favor` tests an outstanding promise. In patch runs, `batches` shows corrections, operations and accepted regex templates. Keep those private too.
+Omit the case names in paired trials for all routes. Classic uses its real callable tools. Thinking uses only the edit list. Other terminal groups are `normal`, `followup`, `stress` and `favor`. [04B](../../docs/build-plans/04b-incremental-notebook/RESULTS.md) explains the dense notebook and [04C](../../docs/build-plans/04c-thinking-web/PLAN.md) explains the paired tests.
 
-The normal group tests two solutions, counterexamples and what the cast knows. The follow-up introduces a new name missing from the adventure and asks different witnesses about it. The stress group supplies a deliberately long notebook. Each line is a JSON record. Check `category` for failed attempts, `intact` for unchanged claim codes and `outcome` for the declared ending. Read the notes and reply against the rubric. An accepted response only proves that its shape was valid. A charge marked `reserved` means the full allowance for that request remains on the meter because no usable receipt was available.
+The local meter reserves an upper bound before each request. Browser play and paired evaluations have separate cumulative $5 limits. Terminal runs share the earlier $2.50 allocation. All require the original project meter with at least the recorded 04A closing balance. A fresh clone can run offline checks. Never reset the ledger. These limits do not change the provider's billing settings.

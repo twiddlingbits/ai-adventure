@@ -23,13 +23,13 @@ export function localModel(env, name, directory = ".local-saves", openAILimit = 
 export function thinkingModel(env, model, trial = "04A") {
   if (!["gpt-6.1-terra", "gpt-6.3-astra"].includes(model)) throw Error("Unknown Thinking model");
   // A different working directory or blank checkout must not reset this trial's allowance.
-  if (!["04A", "04B", "04C"].includes(trial)) throw Error("Unknown trial");
+  if (!["04A", "04B", "04C", "04C-play"].includes(trial)) throw Error("Unknown trial");
   const root = fileURLToPath(new URL("../", import.meta.url));
   const directory = trial !== "04A"
     ? join(dirname(execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"],
         { cwd: root, encoding: "utf8" }).trim()), ".local-saves")
     : join(root, ".local-saves");
-  return openAIMeter(env, model, directory, { "04A":9.874114, "04B":2.50, "04C":5 }[trial], trial);
+  return openAIMeter(env, model, directory, { "04A":9.874114, "04B":2.50, "04C":5, "04C-play":5 }[trial], trial);
 }
 
 function openAIMeter(env, model, directory, openAILimit, trial) {

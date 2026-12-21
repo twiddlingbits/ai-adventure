@@ -26,6 +26,13 @@ test("only intended API handlers are packaged as Turn Zero functions", async () 
   assert.deepEqual(routes, ["api/game.js", "api/health.js"]);
 });
 
+test("Thinking files, prompt and notebook stay outside the Classic release", async () => {
+  for (const directory of ["client/", "lib/"]) {
+    const files = await readdir(new URL(directory, deploy), {recursive:true});
+    assert.ok(!files.some(f => /thinking|game-master\.md|\.jsonl$|\.sqlite$/i.test(f)));
+  }
+});
+
 test("the compiled health endpoint supports GET and HEAD", async () => {
   const { default: health } = await import(new URL("functions/api/health.js", deploy));
   const request = (method) => health.fetch(new Request("https://example.test/api/health", { method }));

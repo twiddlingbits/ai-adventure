@@ -24,7 +24,7 @@ function harness(queue) {
     if (answer instanceof Response) return answer;
     const text = typeof answer === "string" ? answer : JSON.stringify(answer);
     return Response.json({status:"completed", output:[{type:"message", role:"assistant", content:[{type:"output_text",text}]}]});
-  }, "patch", observation => observations.push(observation));
+  }, {observeBatch: observation => observations.push(observation)});
   return {respond, calls, observations};
 }
 
@@ -111,7 +111,7 @@ test("Night Post sends a single complete frame per step and keeps old facts beyo
 test("Post is an allowlisted module, only its opening is printed on startup", () => {
   assert.throws(() => loadModule("../bell"));
   assert.doesNotMatch(story,/Plum Pocket/);
-  const cli = spawnSync(process.execPath, ["experiments/thinking/play.mjs","terra","patch","post"],
+  const cli = spawnSync(process.execPath, ["experiments/thinking/play.mjs","terra","post"],
     {input:":quit\n", encoding:"utf8",env:{...process.env,OPENAI_API_KEY:""}});
   assert.equal(cli.status,0);
   assert.ok(cli.stdout.includes(openingForPlayer(story)));
@@ -128,8 +128,8 @@ test("a contradictory receipt cannot publish a move or adjust the reservation", 
     maxTokens:() => 1, send:async body => Response.json(JSON.parse(body)), receipt:body => body});
   try {
     const charges = [];
-    const transport = verifiedTransport(meter, entry => charges.push(entry));
     for (const event of [{micros:4000,output:1}, {micros:5,output:2}]) {
+      const transport = verifiedTransport(meter, entry => charges.push(entry));
       const body = JSON.stringify(event);
       await assert.rejects(transport(body), /Unverified/);
       assert.equal(charges.at(-1).reserved,true);

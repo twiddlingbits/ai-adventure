@@ -4,9 +4,9 @@ import { stripVTControlCharacters } from "node:util";
 import { fresh, submit, undo } from "./session.mjs";
 import { live, loadModule, openingForPlayer } from "./live.mjs";
 
-const [name, mode = "rewrite", story = "bell", ...extra] = process.argv.slice(2);
-if (!["terra", "astra"].includes(name) || !["rewrite", "edit", "patch"].includes(mode) || !["bell","post"].includes(story) || extra.length) {
-  console.log("Local, paid rehearsal. Choose terra or astra, optionally followed by rewrite, edit or patch and bell or post.");
+const [name, story = "bell", ...extra] = process.argv.slice(2);
+if (!["terra", "astra"].includes(name) || !["bell","post"].includes(story) || extra.length) {
+  console.log("Local, paid rehearsal. Choose terra or astra, optionally followed by bell or post.");
   process.exitCode = 1;
 } else {
   let provider;
@@ -15,7 +15,7 @@ if (!["terra", "astra"].includes(name) || !["rewrite", "edit", "patch"].includes
   const opening = openingForPlayer(module);
   const show = line => console.log("\n" + stripVTControlCharacters(line) + "\n");
   let session = fresh(), id = 0;
-  console.log(module.split(/\r?\n/)[0].slice(2) + " · " + name + " · " + mode);
+  console.log(module.split(/\r?\n/)[0].slice(2) + " · " + name);
   console.log("Paid OpenAI trial. Your moves and private story notes go to the model. No disk saves.");
   console.log(":undo    :restart    :quit");
   show(opening);
@@ -40,7 +40,7 @@ if (!["terra", "astra"].includes(name) || !["rewrite", "edit", "patch"].includes
         continue;
       }
       try {
-        provider ??= live(name, () => {}, mode, {story});
+        provider ??= live(name, () => {}, {story});
         session = await submit(session, { id: String(++id), text }, provider.respond);
         show(session.history.at(-1).reply);
         if (session.outcome !== "playing") console.log(session.outcome === "won" ? "Victory" : "Defeat");

@@ -19,8 +19,8 @@ Keep Classic playable on its own. Two different ways to run a story don't requir
 1. Give the model its standing role, **the whole original module**, the saved notebook, the last few complete exchanges and current input, clearly separated. Include the whole module again after a tool call. Never silently truncate a module.
 2. The module describes the starting situation. The notebook records changes specific to this run. A rope tied to a beam is no longer in a pack. A claim by a visitor changes what a guard has heard, without making it true.
 3. Respect the [execution lifecycle](execution-lifecycle.md). Resolve each step in order from its starting place, apply consequences, finish the move and check the ending before another step. Stop on refusal, interruption or ending. No timers or additional hooks in this fixture. A tool round trip is never an extra fictional action. Check these behaviors from outside the trial. This rehearsal does not implement arbitrary Classic rules.
-4. Ask the Game Master to return the reply, ending status and notebook update together. It can replace the record in `rewrite` or change selected passages in `patch`. An older comparison mode, `edit`, makes a separate tool call and reads back the proposed record. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
-5. Validate shape and limits, commit the reply and notebook together once. A declared win or loss closes play until recovery. Undo restores the prior notebook and outcome, removing later unchanged exchanges as well. An unchanged turn uses `null` in `rewrite` or `[]` in `patch`. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
+4. Ask the Game Master to return the reply, ending status and notebook update together. Every current Thinking game uses an ordered list of edits. The full replacement and separate tool trials live in the milestone history. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
+5. Validate shape and limits, commit the reply and notebook together once. A declared win or loss closes play until recovery. Undo restores the prior notebook and outcome, removing later unchanged exchanges as well. An unchanged turn returns `[]`. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
 
 ## How a single response updates several facts
 
@@ -33,7 +33,7 @@ Parcel: beside sign
 Promise: return pole to Kit
 ```
 
-In `patch` mode the model sends one proposal. It chooses the edits as well as the words the player will see.
+The model sends one proposal. It chooses the edits as well as the words the player will see.
 
 ```json
 {
@@ -66,32 +66,14 @@ A batch holds at most 12 edits. Lengths count UTF-16 units. A pattern can use 24
 
 First ask whether the module makes intent clear and whether the model saw the right record. Test the same situation on stronger and cheaper models. If an explicit promise still fails, isolate the smallest check. A private combination verifier could withhold a code, while an object transfer could prevent duplicate ownership. Avoid carrying over a complete rules engine to fix one failure. No such capability is assumed in the minimum trial.
 
-## What 04A taught us
+## Browser rehearsal
 
-Keep **one product with two ways of deciding what happens**. The rehearsal shares the OpenAI transport, receipt checks and spending ledger with local Classic tests. It imports no puzzle logic. Leave publication, identity, save storage and UI with the application. A future website integration would pass a mode-specific runner a frozen session and player intent and receive one complete proposed turn. It would still have to verify the session version, isolate private state and commit exactly once. The terminal is single-user and serial. It has no database of games or concurrency guarantee.
+[The Thinking interface](../../experiments/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, moves and replies, outcome and recovery controls. There is no inferred inventory panel. The [Markdown instructions](../../experiments/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
 
-```text
-                  Author's module, current notebook, two exchanges
-                                      |
-Player command --------------------> Game Master
-                                      |       ^
-                                      |       |  only in the editing trial
-                                      |       +----- exact edit and readback
-                                      v
-                               proposed turn
-                                      |
-                           validate all fields
-                           /                 \
-                    reject                   accept
-              keep prior snapshot    save one new snapshot
-                                               |
-                                    display reply and ending
-```
+An opaque cookie identifies a browser. A random revision identifies the current snapshot. The service reserves the revision before asking the model and checks it when committing. A retry of an accepted request returns the current view without repeating the move, even after undo. Incompatible module versions require a fresh start. A failed model turn consumes no fictional time. If the provider charge is unknown, that game is paused.
 
-In the default trial, one model request returns a public reply, a replacement string or null, and an outcome. A note could read “Moss lent me a key. Neri didn't see the exchange.” The model decides whether a key really changed hands and who could know. Code checks the envelope and limits. It cannot verify this statement, catch every leak or prove an ending was earned. Never give the notebook privileged instructions or expose it in a player view.
+The local store commits each new state and its diagnostic event together. The reviewer reads a separate private copy. A failed copy cannot roll back a committed action. No private story or diagnostic data enters the Classic package. The [comparison runner](../../experiments/thinking/evaluate-pair.mjs) uses the same player commands on the two separate paths. It never supplies the expected outcomes to the Game Master.
 
-**Use replacement for the short module.** The two models managed short notes, including an unexpected rescue. The observed four failures involved a deliberately dense record exceeding the 1,024-token response budget. The 4,000-character limit on an accepted notebook cannot guarantee that it will fit in a model response. Input, output and character limits are different. See [the comparison](../build-plans/04a-thinking-experiment/RESULTS.md).
+## Why ordered edits
 
-**Keep exact editing as a measured alternative.** One optional function, `edit_notebook({find,replace})`, changes a unique literal passage or appends a line when the search is empty. No access to files. The harness sends back the complete proposed notebook, or the unchanged notebook and a reason. Permit one correction of a rejected edit. After success withdraw the tool. The final reply must leave the memory field null. A failed readback or final response discards the draft. Replaying the current exchange with a readback costs more requests and input tokens. A syntactically valid edit can still record the wrong fact. Use this path explicitly for tests, never as a silent retry.
-
-The [local runner](../../experiments/thinking/) keeps the model request separate from the provider-free session. It never reads a Classic save. The only top-level text shown from the module is the delimited opening. Evaluation commands use synthetic worlds and print private diagnostic data. Keep their output out of Git.
+The [first experiment](../build-plans/04a-thinking-experiment/RESULTS.md) showed that a short story worked with a replacement string. Copying a dense record exceeded the output allowance. An editor call and readback solved that problem at the cost of additional requests. [Ordered edits](../build-plans/04b-incremental-notebook/RESULTS.md) retained the record in one response. Earlier experiments are available at Git revision 321c1b9.

@@ -57,21 +57,29 @@ function render() {
   if (!state) return;
   renderCatalog(); renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
-  retryArea.hidden = !pending;
+  retryArea.hidden = !pending || busy;
+  const waiting = busy && pending?.action === 'move';
+  $('#progress').textContent = waiting ? '✦  The Game Master is considering your move…' : 'ENTER TO SEND · UP TO 1,000 CHARACTERS';
+  $('#send').textContent = waiting ? '•••' : 'SEND ↗';
   const locked = busy || !!pending;
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
   $('#retry').disabled = busy || !pending;
   $('#help-open').disabled = busy;
   document.querySelectorAll('.close-dialog').forEach((node) => { node.disabled = false; });
   if (!locked && state.game) { $('#undo').disabled = !state.game.canUndo; $('#ending-undo').disabled = !state.game.canUndo; }
+  if (state.game?.paused) {
+    command.disabled = true;
+    $('#send').disabled = true;
+    $('#progress').textContent = 'A charge could not be verified. This story is paused. Start again to play a new game.';
+  }
   document.body.setAttribute('aria-busy', String(busy));
 }
-function showStory() { if (!state?.game || pending || busy) return; inStory = true; more = false; status.textContent = ''; render(); if (state.game.outcome === 'playing') command.focus(); else $('#ending-title').focus(); }
+function showStory() { if (!state?.game || pending || busy) return; sessionStorage.removeItem('thinking-home'); inStory = true; more = false; status.textContent = ''; render(); if (state.game.outcome === 'playing') command.focus(); else $('#ending-title').focus(); }
 function showHome() { if (pending || busy) return; inStory = false; more = false; render(); $('#catalog-title').setAttribute('tabindex', '-1'); $('#catalog-title').focus(); }
 function requestStart(id) {
   if (pending || busy) return;
   if (!state.game) { void sendNew('start', {story:id}); return; }
-  selectedStory = id; $('#confirm-message').textContent = 'Your current journey and transcript will be replaced with a fresh start.'; confirmDialog.showModal();
+  selectedStory = id; $('#confirm-message').textContent = 'This will replace your active journey. Earlier playtest logs will remain on this computer.'; confirmDialog.showModal();
 }
 async function load({message = ''} = {}) {
   busy = true; render();
@@ -81,7 +89,8 @@ async function load({message = ''} = {}) {
     state = await response.json();
     if (!state.game) inStory = false;
     else if (!sessionStorage.getItem('thinking-home')) inStory = true;
-    status.textContent = message;
+    status.textContent = state.incompatible ? 'The adventure has changed. The previous playtest is on file. Start a new journey to continue.' : message;
+    if (pending && pending.revision !== state.revision) keepPending(null);
   } catch { status.textContent = 'Could not connect to the local story service. Refresh to try again.'; $('#catalog-list').replaceChildren(el('p', 'load-error', status.textContent)); }
   finally { busy = false; render(); if (pending) $('#retry').focus(); }
 }
@@ -102,17 +111,23 @@ async function sendPending() {
       if (error === 'stale' || error === 'expired') {
         keepPending(null); busy = false; await load({message: error === 'stale' ? 'This journey changed. Showing its latest state.' : 'This session expired. Showing the current journeys.'}); return;
       }
-      if (['budget','invalid','limit'].includes(error)) {
-        keepPending(null); status.textContent = ({budget:'The local spending limit has been reached.', invalid:'That request could not be accepted.', limit:'This journey has reached its move limit.'})[error];
+      if (error === 'unverified') {
+        keepPending(null); busy = false; await load({message:'Play paused because the model charge could not be verified.'}); return;
+      }
+      if (['budget','invalid','limit','failed'].includes(error)) {
+        keepPending(null); status.textContent = ({failed:'The Game Master couldn’t finish that move. Nothing changed. Edit your move or send it again.',budget:'The local spending limit has been reached.', invalid:'That request could not be accepted.', limit:'This journey has reached its move limit.'})[error];
       } else status.textContent = error === 'busy' ? 'A request is still in progress. Retry the same request shortly.' : 'We couldn’t confirm the result. Retry the same request.';
       return;
     }
     const action = pending.action; keepPending(null); state = data; inStory = !!state.game; more = false; sessionStorage.removeItem('thinking-home');
     status.textContent = action === 'undo' ? 'Last change undone.' : action === 'start' ? 'A new journey begins.' : '';
-    if (action === 'move') command.value = '';
+    if (action === 'move' || action === 'start') command.value = '';
     completed = true;
   } catch { status.textContent = 'Connection interrupted. Retry the same request to check its result.'; }
-  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else command.focus(); } }
+  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else command.focus(); }
+    if (pending || status.textContent && !completed) status.scrollIntoView({block:'nearest'});
+    if (completed && state.game && inStory && !form.hidden) form.scrollIntoView({block:'nearest'});
+  }
 }
 form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text}); });
 $('#retry').addEventListener('click', () => void sendPending());

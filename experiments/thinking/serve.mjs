@@ -5,7 +5,7 @@ import { pairedModel } from "./paired.mjs";
 const port = Number(process.env.ADVENTURE_PORT ?? 5188);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error("Invalid local port");
 const name = process.argv[2] ?? "astra";
-const provider = pairedModel(name,true);
+const provider = pairedModel(name,{browser:true});
 const directory = fileURLToPath(new URL("../../.local-saves/thinking/",import.meta.url));
 const server = thinkingServer(directory,provider);
 server.listen(port,"127.0.0.1",()=>{

@@ -2,7 +2,7 @@
 
 AI Adventure reimagines classic text adventures and tabletop role-playing for the AI era. Players describe what they want to do in their own words. A Game Master interprets and narrates, while the engine keeps the facts straight.
 
-**Current status** · [Classic](docs/build-plans/03e22-classic-acceptance/RESULTS.md) is playable locally with format 26, callable tools and Terra. Human acceptance remains open. [Thinking](experiments/thinking/) is a local terminal experiment. Play *The Bell in the Fog* or *The Night Post* with a Game Master that reads the full adventure and keeps a private notebook. Nothing has been publicly released.
+**Current status** · [Classic](docs/build-plans/03e22-classic-acceptance/RESULTS.md) is playable locally with format 26, callable tools and Terra. Human acceptance remains open. [Thinking](experiments/thinking/) runs the cave and Bees in a separate local browser rehearsal. The same Game Master can run two more adventures in a terminal. Nothing has been publicly released.
 
 The offline preview rehearses a recorded Tram case. The local live picker also includes [Telling the Bees](adventures/test/telling-the-bees/) and [A Whale in Blue](adventures/test/last-proof/). Both stay out of the hosted selection. Use [the starter cases](authoring/templates/) or the recorded solutions in each of those games to check the rules without a provider.
 
@@ -17,14 +17,19 @@ The offline preview rehearses a recorded Tram case. The local live picker also i
 | [engine](engine/) | Reusable game rules and Game Master logic, independent of hosting |
 | [adventures](adventures/) | Private test games and website catalog stories |
 | [authoring](authoring/) | [Write with AI](authoring/README.md), [design and playtesting](authoring/PRINCIPLES.md), [live walkthrough](authoring/TRAM.md), [engine diagrams](authoring/ENGINE.md) and [format reference](authoring/FORMAT.md) |
-| [web](web/) | Browser application |
+| [web](web/) | Classic browser application |
+| [experiments/thinking](experiments/thinking/) | Thinking Game Master, notebook, local browser and terminal |
 | [backend](backend/) | HTTP handlers and hosted integrations |
 | [contracts](contracts/) | Player-facing request and response types for the web and future clients |
 | [scripts](scripts/) | Local play, opt-in Game Master evaluations and packaging |
 | [tests](tests/) | Checks that span components and the deployment package |
 | [deploy](deploy/) | Turn Zero manifest and locally generated release files |
 
-## Local development
+## Thinking playtests
+
+Run `npm run dev:thinking` and open [Thinking mode](http://127.0.0.1:5188/). Paid OpenAI requests and local private transcript recording are enabled. See [setup, play and limits](experiments/thinking/) and the [Game Master prompt](experiments/thinking/game-master.md).
+
+## Classic local development
 
 You only need Node.js 24 and npm to run and build AI Adventure locally.
 

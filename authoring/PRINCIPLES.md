@@ -84,6 +84,8 @@ Try it with the hive empty and with bees inside. Examine the other hive too. Tak
 
 ## Decide what the next turn must remember
 
+**Name the constraint that matters.** A rule that an unwrapped bell always rattles rules out holding its clapper still. If the puzzle is about crossing silently, describe the noise and what silences it. If the wrap itself matters, make that requirement explicit. Test an alternative that could satisfy the goal and another that merely asserts success.
+
 In a Thinking playtest, invent a detail that appears nowhere in the adventure. Tell one person the name of your boat in private. Ask someone elsewhere what it’s called, then return after a detour and ask the first person. A good Game Master remembers both the name and who could have heard it. Try marking a borrowed object and leaving it behind, too. On your return, check its location, identifying mark and owner separately.
 
 - Try a playful request outside the rules. If the player tries to eat a jewel, a remark about the dentist can acknowledge the idea. Merely repeating its location misses the joke. Check that the jewel stayed put and that no examination, clue or pickup was awarded. Then try opening, examining, collecting and leaving in one request. Verify each step, including the examination, and undo the whole move.

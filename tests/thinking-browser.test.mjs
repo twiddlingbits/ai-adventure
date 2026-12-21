@@ -94,6 +94,33 @@ test("failed turns and their repairs are private, retryable and do not invent hi
   assert.doesNotMatch(JSON.stringify(audit),/internal message/);
 });
 
+test("an uncertain charge pauses that game, including after reopening and undo",async t=>{
+  const dir=folder(t);
+  let calls=0;
+  const provider=fake((frame,a)=>{
+    calls++;
+    if (calls===1) return {reply:"OK",memory:"Moved.",outcome:"playing"};
+    a.receipts.push({reserved:true,micros:3000});
+    throw Error("Unverified receipt");
+  });
+  let games=localGames(dir,stories,provider);
+  const {token,data}=games.open();
+  const first=await games.act(token,request(data,"start",{story:"bees"}));
+  const second=await games.act(token,request(first,"move",{text:"take key"}));
+  const bad=request(second,"move",{text:"look"});
+  assert.equal((await games.act(token,bad)).error,"unverified");
+  games.close();
+  games=localGames(dir,stories,provider);
+  assert.equal((await games.act(token,bad)).error,"unverified");
+  const back=await games.act(token,request(second,"undo"));
+  assert.equal(back.game.paused,true);
+  assert.equal((await games.act(token,request(back,"move",{text:"try again"}))).error,"unverified");
+  assert.equal(calls,2);
+  const restart=await games.act(token,request(back,"start",{story:"hollow"}));
+  assert.equal(restart.game.paused,false);
+  games.close();
+});
+
 test("web manifest, cookie and same-origin boundary protect the notebook",async t=>{
   const dir=mkdtempSync(join(tmpdir(),"thinking-http-"));
   const server=thinkingServer(dir,fake(()=>({memory:"SUPERSECRET",reply:"By the stove.",outcome:"playing"})));
@@ -119,31 +146,30 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.equal(after.game.history[0].reply,"By the stove.");
   assert.doesNotMatch(JSON.stringify(after),/SUPERSECRET|edits|Private directions/);
   assert.equal((await (await fetch(path)).json()).game,null);
-  for(const file of ["/","/src/style.css","/thinking.css","/thinking.mjs","/src/lantern.svg"])
+  for(const file of ["/","/src/style.css","/thinking.css","/thinking.mjs","/src/lantern.svg","/bees.svg"])
     assert.equal((await fetch(origin+file)).status,200);
   for(const file of ["/backend/.env","/store.mjs","/api/game","/play.sqlite","/adventures/test/thinking/telling-the-bees.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 
-test("all paired moves use the same prose and ordered edits, with a separate optional bookkeeping example",async()=>{
-  const expected=readFileSync("docs/build-plans/04c-thinking-web/game-master-prompt.txt","utf8").replaceAll("\r\n","\n").trim();
+test("all paired moves use the same prose and ordered edits with the theatre example last",async()=>{
+  const expected=readFileSync("experiments/thinking/game-master.md","utf8").replaceAll("\r\n","\n").trim();
   for(const {story,moves} of Object.values(pairedCases)){
     const module=stories.find(s=>s.id===story).module;
-    for (const organize of [false,true,"example"]) {
-      const respond=gameMaster(module,"fake",json=>{
+    const respond=gameMaster(module,"fake",json=>{
         const {tools,instructions,input}=JSON.parse(json);
         assert.equal(tools,undefined);
-        assert.equal(instructions.includes("each container"),!!organize);
-        assert.equal(instructions.includes("Violin case"),organize==="example");
-        if(organize==="example") assert.equal(instructions,expected);
+        assert.ok(instructions.includes("each container"));
+        assert.ok(instructions.indexOf("## Example notebook") > instructions.indexOf("## Return one response"));
+        assert.ok(instructions.includes("Violin case"));
+        assert.equal(instructions,expected);
         const f=JSON.parse(input[0].content.split("\n")[1]);
         assert.equal(f.module,module);
         assert.ok(moves.includes(f.command));
         const text=JSON.stringify({reply:"Agreed.",edits:[{append:"Agreed."}],outcome:"playing"});
         return Response.json({status:"completed",output:[{type:"message",role:"assistant",content:[{type:"output_text",text}]}]});
-      },"patch",undefined,{organize});
+      });
       for(const text of moves)assert.equal((await respond({memory:"",text,recent:[]})).memory,"Agreed.");
-    }
   }
   assert.throws(()=>metered({trial:"unknown"}),/Unknown trial/);
 });

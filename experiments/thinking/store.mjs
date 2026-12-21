@@ -36,9 +36,9 @@ export function localGames(directory, stories, provider) {
     const saved = JSON.parse(row.game);
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;
-    return {revision:row.revision, model:provider.name, stories:catalog, game:story ? {
+    return {revision:row.revision, model:provider.name, stories:catalog, incompatible:!!saved && !story, game:story ? {
       story:story.id, opening:story.opening, history:state.history, outcome:state.outcome,
-      canUndo:state.checkpoints.length > 0,
+      canUndo:state.checkpoints.length > 0, paused:!!saved.paused,
     } : null};
   }
   function open(token) {
@@ -68,6 +68,7 @@ export function localGames(directory, stories, provider) {
     const state = starting ? fresh() : saved.state;
     if (p.action === "undo" && !state.checkpoints.length) return {error:"invalid"};
     if (p.action === "move") {
+      if (saved.paused) return {error:"unverified"};
       if (state.outcome !== "playing") return {error:"invalid"};
       if (state.history.length >= 100) return {error:"limit"};
     }
@@ -90,9 +91,16 @@ export function localGames(directory, stories, provider) {
     } catch (error) {
       audit.error = error.category ?? "failed";
     }
+    const unverified = audit.receipts.some(r=>r.reserved);
+    if (unverified) {
+      next = state;
+      audit.error = "unverified";
+    }
     const ok = !audit.error;
     const revision = ok ? randomUUID() : row.revision;
-    const game = ok ? JSON.stringify({run,id:story.id,hash:story.hash,state:next}) : row.game;
+    const game = ok || unverified ? JSON.stringify({
+      run,id:story.id,hash:story.hash,state:next, paused:unverified || (!starting && !!saved.paused),
+    }) : row.game;
     const event = JSON.stringify({...audit, elapsedMs:Date.now()-now, accepted:ok,
       turn:next.history.length, memory:next.memory, outcome:next.outcome,
       reply:ok && p.action === "move" ? next.history.at(-1).reply : undefined});
@@ -115,6 +123,7 @@ export function localGames(directory, stories, provider) {
     } catch {
       console.warn("Local review copy unavailable. The private audit is in the game database.");
     }
+    if (unverified) return {error:"unverified"};
     if (!ok) return {error: audit.error === "gateway" && !audit.receipts.length ? "budget" : "failed"};
     return view({game,revision});
   }
