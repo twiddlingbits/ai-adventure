@@ -3,6 +3,9 @@ const catalog = $('#catalog'), story = $('#story'), status = $('#status');
 const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
 const confirmDialog = $('#confirm-dialog'), helpDialog = $('#help-dialog');
 const storageKey = 'thinking-pending-request';
+const modelKey = 'thinking-game-master';
+const master = $('#master-select');
+let selectedModel = null;
 let state = null, pending = null, busy = false, inStory = false, selectedStory = null, more = false;
 try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch { sessionStorage.removeItem(storageKey); }
 
@@ -17,6 +20,34 @@ function el(tag, className, text) {
   if (text != null) node.textContent = text;
   return node;
 }
+function rememberModel(value) {
+  try { localStorage.setItem(modelKey, value); } catch { /* The current tab still keeps the selection. */ }
+}
+function syncModel() {
+  const models = Array.isArray(state.models) ? state.models : [];
+  const valid = (id) => models.some((model) => model.id === id);
+  let saved = null;
+  try { saved = localStorage.getItem(modelKey); } catch { /* Storage is optional. */ }
+  const pendingModel = pending?.action === 'move' && valid(pending.model) ? pending.model : null;
+  const choice = pendingModel || (valid(selectedModel) && selectedModel) || (valid(saved) && saved) || (valid(state.model) && state.model) || models[0]?.id || '';
+  selectedModel = choice;
+  if (pendingModel) rememberModel(pendingModel);
+  const signature = JSON.stringify(models);
+  if (master.dataset.models !== signature) {
+    master.replaceChildren();
+    for (const model of models) {
+      const option = document.createElement('option'); option.value = model.id; option.textContent = model.label; master.append(option);
+    }
+    master.dataset.models = signature;
+  }
+  master.value = choice;
+  $('#model').textContent = models.find((model) => model.id === choice)?.label || '';
+}
+master.addEventListener('change', () => {
+  if (busy || pending || !state?.models?.some((model) => model.id === master.value)) { syncModel(); return; }
+  selectedModel = master.value; rememberModel(selectedModel);
+  $('#model').textContent = state.models.find((model) => model.id === selectedModel)?.label || '';
+});
 function renderCatalog() {
   const list = $('#catalog-list'); list.replaceChildren();
   for (const item of state.stories) {
@@ -40,7 +71,6 @@ function renderStory() {
   const item = state.stories.find((x) => x.id === game.story);
   $('#story-title').textContent = item?.title || 'Your adventure';
   $('#story-art').dataset.theme = game.story;
-  $('#model').textContent = state.model === 'astra' ? 'Astra' : 'Terra';
   const transcript = $('#transcript'); transcript.replaceChildren();
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
   game.history.forEach((turn, index) => {
@@ -55,7 +85,7 @@ function renderStory() {
 }
 function render() {
   if (!state) return;
-  renderCatalog(); renderStory();
+  syncModel(); renderCatalog(); renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
   retryArea.hidden = !pending || busy;
   const waiting = busy && pending?.action === 'move';
@@ -64,6 +94,7 @@ function render() {
   const locked = busy || !!pending;
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
   $('#retry').disabled = busy || !pending;
+  master.disabled = locked || !selectedModel;
   $('#help-open').disabled = busy;
   document.querySelectorAll('.close-dialog').forEach((node) => { node.disabled = false; });
   if (!locked && state.game) { $('#undo').disabled = !state.game.canUndo; $('#ending-undo').disabled = !state.game.canUndo; }
@@ -129,7 +160,7 @@ async function sendPending() {
     if (completed && state.game && inStory && !form.hidden) form.scrollIntoView({block:'nearest'});
   }
 }
-form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text}); });
+form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text, model:selectedModel}); });
 $('#retry').addEventListener('click', () => void sendPending());
 for (const id of ['#undo','#ending-undo']) $(id).addEventListener('click', () => void sendNew('undo'));
 for (const id of ['#restart','#ending-restart']) $(id).addEventListener('click', () => requestStart(state.game.story));

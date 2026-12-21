@@ -32,3 +32,11 @@ body[aria-busy=true] #progress { color:#f1d28b; font:italic 18px Georgia,serif; 
   .thinking-page .command-form label span {display:none}
   .story-art-copy h1 {font-size:30px}
 }
+
+.master-bar { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:12px; padding:10px 14px; background:#1d2b22; border:1px solid #52624d; color:#e7e9d7; }
+.master-bar label { color:#d5c28e; font:10px monospace; letter-spacing:.12em; white-space:nowrap; }
+.master-bar select { min-height:38px; min-width:130px; padding:6px 30px 6px 10px; background:#15201b; color:#f1ecd7; border:1px solid #a49b6e; font:14px Arial,sans-serif; }
+.master-bar select:focus-visible { outline:2px solid #d4b66a; outline-offset:3px; }
+.master-bar select:disabled { opacity:.55; }
+#master-note { color:#b9c4b2; font:12px/1.35 Arial,sans-serif; }
+@media(max-width:520px) { .master-bar { gap:8px; padding:8px; flex-wrap:wrap; } .master-bar label { font-size:9px; } .master-bar select { min-width:116px; flex:1; } #master-note { flex-basis:100%; font-size:11px; } }
