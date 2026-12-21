@@ -4,9 +4,9 @@
 
 **Playable locally · 18 December 2026.** Started at `46e3d24`. Implementation through `3766a67` on `codex/step-2a-tram`. This is the first stop in the [plan](PLAN.md). Step 2B has not started.
 
-The [tram definition](../../../adventures/test/the-last-tram/adventure.json) now supplies the interactions, prerequisites, thresholds, feedback and ending. One item position determines possession and payment. The engine checks reach and typed arguments, applies a transfer, advances a bounded counter or finishes the game. The same facts drive the scene and Game Master briefing. A new session starts fresh. The Step 1 reader and tram-specific state are retired.
+The [tram definition](../../../adventures/classic/test/the-last-tram/adventure.json) now supplies the interactions, prerequisites, thresholds, feedback and ending. One item position determines possession and payment. The engine checks reach and typed arguments, applies a transfer, advances a bounded counter or finishes the game. The same facts drive the scene and Game Master briefing. A new session starts fresh. The Step 1 reader and tram-specific state are retired.
 
-The tram is a **test game**. The development entry points select it explicitly. The private package contains one server-side definition. Neither its hidden rules nor the [command fixtures](../../../adventures/test/the-last-tram/commands.json) belong in the browser. The production handler stays disabled. The [catalog](../../../adventures/catalog/) is empty.
+The tram is a **test game**. The development entry points select it explicitly. The private package contains one server-side definition. Neither its hidden rules nor the [command fixtures](../../../adventures/classic/test/the-last-tram/commands.json) belong in the browser. The production handler stays disabled. The [catalog](../../../adventures/classic/catalog/) is empty.
 
 ### Comparison with Step 1
 
@@ -38,7 +38,7 @@ All four reached the ending. Each row represents one run. The account balance ch
 
 - Earlier runs had one narration fallback and two interrupted interpretations at the original 12-second deadline. Replayed the interrupted routes. Kept the overall 25-second model budget and allocated up to 18 seconds to interpretation and seven to optional narration. The final detour still had two turns over ten seconds. Interpretation took 8.73 and 12.30 seconds respectively. No cause was established. Latency remains above the three-second target.
 - The Game Master recognized the typo and the aside and made a natural callback to the snack. In one trial it repeated the status answer. In another it volunteered that one chime was insufficient. Focused status answers now stand alone and the tram author requests exact bell feedback. No prose filter is used. The final nine-turn run preserved discovery and answered the motion question in 1.23 seconds. Some reactions still embellished incidental scenery.
-- Updated the [authoring principles](../../../authoring/PRINCIPLES.md) with near misses, testing the whole response and separating the author's expectations from the game's implementation. The future creator-facing runner and optional MCP interface are specified in the [requirements](../../../GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft).
+- Updated the [authoring principles](../../../authoring/classic/PRINCIPLES.md) with near misses, testing the whole response and separating the author's expectations from the game's implementation. The future creator-facing runner and optional MCP interface are specified in the [requirements](../../../GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft).
 
 ### Still open for Step 2
 

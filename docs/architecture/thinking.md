@@ -46,7 +46,7 @@ The model sends one proposal. It chooses the edits as well as the words the play
 }
 ```
 
-[The editor](../../experiments/thinking/patch.mjs) changes the pole line first. The pattern matches the entire parcel line. The parentheses capture `Parcel: `, and `$1` puts that label back before `player`. The promise survives word for word. On the next command, the model reads the full updated notebook. Labels are a convention the model can invent for the story. The harness knows nothing about parcels.
+[The editor](../../engine/thinking/notebook-edits.mjs) changes the pole line first. The pattern matches the entire parcel line. The parentheses capture `Parcel: `, and `$1` puts that label back before `player`. The promise survives word for word. On the next command, the model reads the full updated notebook. Labels are a convention the model can invent for the story. The harness knows nothing about parcels.
 
 | Edit | Meaning |
 | --- | --- |
@@ -58,9 +58,9 @@ The model sends one proposal. It chooses the edits as well as the words the play
 
 The model supplies data. It cannot run code. A search must match one nonempty passage, including when checking for overlapping matches. For example, `aa` occurs twice in `aaa`. Patterns use RE2JS multiline matching with LF line boundaries and no surrounding slashes. Double backslashes in JSON. Use `$1` to `$9` for participating groups and `$$` for a literal dollar. The editor rejects `$10`, absent captures, counted repeats, inline flags, lookaround, pattern backreferences, brace escapes and nested character classes. It permits ordinary captures and `(?:...)`. The guard limits nesting to eight levels, captures to nine, simple quantifiers to sixteen and compiled program size to 256.
 
-A batch holds at most 12 edits. Lengths count UTF-16 units. A pattern can use 240. An append, literal search, replacement template or expanded replacement can use 1,000 each. Every intermediate notebook must fit 4,000. Only the completed batch trims outer whitespace. A changed notebook must end nonblank and contain complete Unicode characters.
+A batch holds at most 12 edits. Lengths count UTF-16 units. A pattern can use 240. An append, literal search, replacement template or expanded replacement can use 1,000 each. Every intermediate notebook must fit 4,000. Only the completed batch trims outer whitespace. An untouched notebook can be empty. A changed notebook must end nonblank and contain complete Unicode characters. This catches an accidental deletion of the entire record. An empty edit list preserves the previous notebook. The 4,000-unit limit bounds how much context we resend. The [paired runs](../build-plans/04c-thinking-web/RESULTS.md) peaked at 785 units, so they tell us little about the needs of a long game.
 
-**When an edit fails**, discard all provisional edits and withhold the reply and outcome. [The adapter](../../experiments/thinking/master.mjs) sends the original request again with the rejected proposal, a short reason and the edit number, starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
+**When an edit fails**, discard all provisional edits and withhold the reply and outcome. [The adapter](../../backend/thinking/game-master.mjs) sends the original request again with the rejected proposal, a short reason and the edit number, starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
 
 ## When to add a tool
 
@@ -68,11 +68,11 @@ First ask whether the module makes intent clear and whether the model saw the ri
 
 ## Browser rehearsal
 
-[The Thinking interface](../../experiments/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, moves and replies, outcome and recovery controls. There is no inferred inventory panel. The [Markdown instructions](../../experiments/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
+[The Thinking interface](../../scripts/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, moves and replies, outcome and recovery controls. There is no inferred inventory panel. The [Markdown instructions](../../backend/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
 
 An opaque cookie identifies a browser. A random revision identifies the current snapshot. The service reserves the revision before asking the model and checks it when committing. A retry of an accepted request returns the current view without repeating the move, even after undo. Incompatible module versions require a fresh start. A failed model turn consumes no fictional time. If the provider charge is unknown, that game is paused.
 
-The local store commits each new state and its diagnostic event together. The reviewer reads a separate private copy. A failed copy cannot roll back a committed action. No private story or diagnostic data enters the Classic package. The [comparison runner](../../experiments/thinking/evaluate-pair.mjs) uses the same player commands on the two separate paths. It never supplies the expected outcomes to the Game Master.
+The local store commits each new state and its diagnostic event together. The reviewer reads a separate private copy. A failed copy cannot roll back a committed action. No private story or diagnostic data enters the Classic package. The [comparison runner](../../scripts/shared/compare-modes.mjs) uses the same player commands on the two separate paths. It never supplies the expected outcomes to the Game Master.
 
 ## Why ordered edits
 

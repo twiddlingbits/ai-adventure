@@ -4,7 +4,7 @@
 
 **Initial decision on December 19, 2026. Keep the preview opt-in.** Gemini handled dependent actions much better when it could see the results of its own calls. Median turn time barely changed. The model sometimes mistook a question for permission to act during development. We need stronger evidence on that risk before changing the default.
 
-[Plan](PLAN.md) · [Private preview and setup](../../../README.md) · [Author walkthrough](../../../authoring/ENGINE.md)
+[Plan](PLAN.md) · [Private preview and setup](../../../README.md) · [Author walkthrough](../../../authoring/classic/ENGINE.md)
 
 ## What changed
 
@@ -80,7 +80,7 @@ Implementation `f2d4175`. An order to use a reachable item can include taking it
 
 The focused live run reached the expected outcome in 12 of 13 trials. Two used fallback narration, including the miss. In two of three shelf trials the Game Master took the bottle and drank from it. In the third, the next request timed out after pickup. The bottle remained in hand and the dose remained available. Preserve that distinction in the reply and verify recovery before promotion. The live run preceded a final prompt clarification about explicit pickup sequences. The earlier full comparison has not been repeated.
 
-The [offline recovery test](../../../tests/recovery.test.mjs) forces the second request to time out. The reply confirms only the pickup. Replaying the request returns the original receipt without contacting the model again. One undo restores the scene and transcript. Replaying the old request after undo returns HTTP 409.
+The [offline recovery test](../../../tests/classic/save-recovery.test.mjs) forces the second request to time out. The reply confirms only the pickup. Replaying the request returns the original receipt without contacting the model again. One undo restores the scene and transcript. Replaying the old request after undo returns HTTP 409.
 
 Type checks, 180 offline tests and the five-page author guide passed. Browser checks covered three wins and one defeat at 390 and 1280 pixels. The ending leaves the final turn readable. The player can return home or reveal recovery and replay choices. Checks covered keyboard navigation, expanding and collapsing the choices, canceling confirmations, resuming a finished run and undoing the last change.
 

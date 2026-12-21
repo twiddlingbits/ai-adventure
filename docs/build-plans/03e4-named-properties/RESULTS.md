@@ -1,6 +1,6 @@
 # Step 3E.4 · Named object properties
 
-**Implemented locally through `539a54a`.** [Plan](PLAN.md) · [Decision 016](../../decisions/016-named-properties.md) · [Author reference](../../../authoring/FORMAT.md)
+**Implemented locally through `539a54a`.** [Plan](PLAN.md) · [Decision 016](../../decisions/016-named-properties.md) · [Author reference](../../../authoring/classic/FORMAT.md)
 
 ## Follow-up · Single checks without brackets
 

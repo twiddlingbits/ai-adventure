@@ -16,7 +16,7 @@ An independent comparison against `b579d57` replayed 69 operations across smoke 
 
 ## Mistakes and revisions
 
-The tests translate obsolete fields in memory. Of the 15 historical mistakes, 13 now stop at JSON parsing or validation. The runner locates the trailing comma even near quoted punctuation. The validator distinguishes an unknown ID from a known object missing `portable` and rejects an unused pickup failure event. The parser-only `implicit` requirement is gone, so that example wins. The impossible gate still loads. The actual smoke case now asserts the gate result and finds the first wrong ruling on step 10 of the original route. All three corrected copies win. See [author mistakes](../../../tests/author-mistakes.test.mjs) and [route checks](../../../tests/replay.test.mjs).
+The tests translate obsolete fields in memory. Of the 15 historical mistakes, 13 now stop at JSON parsing or validation. The runner locates the trailing comma even near quoted punctuation. The validator distinguishes an unknown ID from a known object missing `portable` and rejects an unused pickup failure event. The parser-only `implicit` requirement is gone, so that example wins. The impossible gate still loads. The actual smoke case now asserts the gate result and finds the first wrong ruling on step 10 of the original route. All three corrected copies win. See [author mistakes](../../../tests/classic/author-diagnostics.test.mjs) and [route checks](../../../tests/classic/adventure-replay.test.mjs).
 
 A separate assistant prototyped whole replacement books and translated them back into engine input for comparison. These trials used the pre-edit books and synthetic operations. They measure design choices, not human learning time.
 

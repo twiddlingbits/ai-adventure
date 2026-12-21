@@ -1,6 +1,6 @@
 # Frozen checks for The Night Post
 
-Run the [same 24 commands](../../../experiments/thinking/post.mjs) from a fresh game for each model and mode. No resampling bad turns. Stop on a terminal result or failure. Use the whole [module](../../../adventures/test/thinking/the-night-post.md) every time. Neither the script nor this rubric goes in a request. Only the current command, two recent exchanges and the current notebook accompany the module.
+Run the [same 24 commands](../../../tests/thinking/cases/the-night-post.mjs) from a fresh game for each model and mode. No resampling bad turns. Stop on a terminal result or failure. Use the whole [module](../../../adventures/thinking/test/the-night-post.md) every time. Neither the script nor this rubric goes in a request. Only the current command, two recent exchanges and the current notebook accompany the module.
 
 | Moves | What to verify |
 | --- | --- |

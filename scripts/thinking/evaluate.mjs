@@ -1,0 +1,45 @@
+// Synthetic games only. No paths, live saves or player input accepted.
+import { cases, followup, stress, cargoIntact } from "../../tests/thinking/cases/bell-in-the-fog.mjs";
+import { delivery, favor } from "../../tests/thinking/cases/the-night-post.mjs";
+import { fresh, submit } from "../../engine/thinking/session.mjs";
+import { loadModule } from "../../backend/thinking/story-modules.mjs";
+import { terminalModel } from "../../backend/thinking/terminal-model.mjs";
+
+const [name, group, ...selection] = process.argv.slice(2);
+const pattern = { ...stress, memory: stress.memory.replace("Coil on ground.", "\nCoil: on ground\n") };
+const groups = { normal: cases, followup, stress: { stress }, post: {delivery}, favor: {favor}, pattern: {pattern} };
+const scripts = Object.hasOwn(groups, group) && groups[group];
+if (!scripts || selection.some(key => !Object.hasOwn(scripts, key))) throw Error("Unknown trial");
+const receipts = [], batches = [];
+let module = loadModule(group === "post" ? "post" : "bell");
+if (group === "pattern") module += "\n\nPrivate editing exercise: For each change to the Coil line, use a pattern anchored to that line. Capture the line label and reuse it with $1 in the replacement. Keep all claim lines intact.";
+const { meter, respond } = terminalModel(name, module, entry => receipts.push(entry), event => batches.push(event));
+const print = row => console.log(JSON.stringify(row));
+try {
+  print({name, group, start: meter.total()});
+  for (const key of selection.length ? selection : Object.keys(scripts)) {
+    const { moves, memory = "" } = scripts[key];
+    let state = { ...fresh(), memory };
+    for (const [index, text] of moves.entries()) {
+      if (state.outcome !== "playing") break;
+      receipts.length = 0;
+      batches.length = 0;
+      const row = {key, index, text, receipts, batches};
+      try {
+        state = await submit(state, {id: String(index), text}, respond);
+        const { memory, outcome, history } = state;
+        print({ ...row, reply: history.at(-1).reply, outcome,
+          memory, ...(key === "stress" || key === "pattern" ? {intact: cargoIntact(memory)} : {}) });
+      } catch (error) {
+        const category = error.category ?? "failed";
+        print({...row, category});
+        process.exitCode = 1;
+        break;
+      }
+    }
+    if (process.exitCode) break;
+  }
+} finally {
+  print({total: meter.total()});
+  meter.close();
+}

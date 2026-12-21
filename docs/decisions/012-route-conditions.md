@@ -20,4 +20,4 @@ No new AI tool or client state is required. The public exit label marks a visibl
 
 ## Verification
 
-Run `node --test engine/tests/ferry.test.ts tests/ferry-recovery.test.mjs`. Check two different payments, an additional ingredient, a shared obstruction in darkness, disclosure of the chart shortcut, duplicate requests, undo and restoration. See the [comparison](../build-plans/03e1-classic-readiness/RESULTS.md).
+Run `node --test tests/classic/engine/ferry.test.ts tests/classic/crossing-recovery.test.mjs`. Check two different payments, an additional ingredient, a shared obstruction in darkness, disclosure of the chart shortcut, duplicate requests, undo and restoration. See the [comparison](../build-plans/03e1-classic-readiness/RESULTS.md).

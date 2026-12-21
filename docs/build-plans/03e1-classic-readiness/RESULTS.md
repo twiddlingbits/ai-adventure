@@ -2,7 +2,7 @@
 
 **Implemented locally at `e2cfa04`. Hold Step 4.** Newcomer balance evidence is still missing. A pending independent Claude review is separate from this record. Nothing was deployed.
 
-[Plan](PLAN.md) · [Decision 012](../../decisions/012-route-conditions.md) · [Authoring guide](../../../authoring/README.md)
+[Plan](PLAN.md) · [Decision 012](../../decisions/012-route-conditions.md) · [Authoring guide](../../../authoring/classic/README.md)
 
 ## What changed
 

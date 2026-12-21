@@ -12,4 +12,4 @@ The three private references comprise a player book, a referee book with scenari
 
 For a short game use a premise, an opening, places with sensory cues, people with motives and limited knowledge, essential boundaries, suggested approaches, consequences and a clear finish. Let the writer choose the headings. Give one way through as a feasibility check. Leave other paths open. Most encounter statistics, rule lookups, scaling advice and page navigation solve problems this experiment does not have.
 
-[Original module](../../../adventures/test/thinking/bell-in-the-fog.md)
+[Original module](../../../adventures/thinking/test/bell-in-the-fog.md)

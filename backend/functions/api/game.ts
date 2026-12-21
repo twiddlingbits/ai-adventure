@@ -1,8 +1,8 @@
-import { privateStories } from "../../private-stories.ts";
-import { gameHandler, type Session } from "../../game.ts";
-import { defaultModel, openAIModels, openAITransport } from "../../ai/openai.ts";
-import { callable } from "../../ai/callable.ts";
-import { postgresStore } from "../../storage/postgres.ts";
+import { privateStories } from "../../classic/private-stories.ts";
+import { gameHandler, type Session } from "../../classic/game-api.ts";
+import { defaultModel, openAIModels, openAITransport } from "../../shared/openai.ts";
+import { callable } from "../../classic/ai/callable.ts";
+import { postgresStore } from "../../classic/storage/postgres.ts";
 
 let handle: ReturnType<typeof gameHandler> | undefined;
 

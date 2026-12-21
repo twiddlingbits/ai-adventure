@@ -1,0 +1,64 @@
+// The same synthetic player commands, each with a fresh state. No test key in the model input.
+import { pairedCases } from "../../tests/shared/cases/paired-stories.mjs";
+import { pairedModel } from "../../backend/thinking/browser-model.mjs";
+import { pairedStories } from "../../backend/thinking/story-modules.mjs";
+import { fresh, submit } from "../../engine/thinking/session.mjs";
+import { verifiedTransport } from "../../backend/shared/meter.mjs";
+import { initialState, play } from "../../engine/classic/index.ts";
+import { callable } from "../../backend/classic/ai/callable.ts";
+import bees from "../../adventures/classic/test/telling-the-bees/adventure.json" with {type:"json"};
+import hollow from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with {type:"json"};
+
+const [name, mode, ...keys] = process.argv.slice(2);
+if (!["thinking","classic"].includes(mode) || keys.some(key => !Object.hasOwn(pairedCases,key)) ||
+    (mode === "classic" && name !== "terra")) throw Error("Use terra classic, terra thinking or astra thinking");
+const stories = pairedStories();
+const provider = pairedModel(name);
+const log = value => console.log(JSON.stringify(value));
+try {
+  log({name, mode, start: provider.meter.total()});
+  for (const key of keys.length ? keys : Object.keys(pairedCases)) {
+    const scenario = pairedCases[key], story = stories.find(s => s.id === scenario.story);
+    const book = {hollow,bees}[story.id];
+    const history = [];
+    let state = mode === "classic" ? initialState(book) : fresh();
+    for (const [i,text] of scenario.moves.entries()) {
+      const audit = {key, index:i+1, text, receipts:[]};
+      try {
+        if (mode === "classic") {
+          let calls = 0;
+          audit.actions = [];
+          const gm = callable({
+            history, model:provider.meter.model, retryInterpretation:true,
+            direct:verifiedTransport(provider.meter, entry=>audit.receipts.push(entry)),
+            trace:(verb,targetId)=>audit.actions.push({verb,targetId}),
+            reserve:async()=>{
+              if (audit.receipts.some(r=>r.reserved)) throw Error("Unverified receipt");
+              if (++calls>6) throw Error("call limit");
+            },
+            onFallback:()=>{audit.fallback=true;},
+          });
+          const result = await play(book,state,text,gm);
+          state=result.state;
+          history.push({input:text,reply:result.reply,drops:result.event?.drops});
+          log({...audit, reply:result.reply, state, outcome:state.won?"won":state.lost?"lost":"playing"});
+          if (audit.receipts.some(r=>r.reserved)) { process.exitCode=1; break; }
+          if (state.won || state.lost) break;
+        } else {
+          Object.assign(audit,{hash:story.hash,proposals:[],batches:[]});
+          state = await submit(state, {id:String(i),text}, provider.respond(story,audit));
+          log({...audit, memory:state.memory, outcome:state.outcome, reply:state.history.at(-1).reply});
+          if (state.outcome !== "playing") break;
+        }
+      } catch (error) {
+        log({...audit,category:error.category ?? "failed"});
+        process.exitCode = 1;
+        break;
+      }
+    }
+    if (process.exitCode) break;
+  }
+} finally {
+  log({total:provider.meter.total()});
+  provider.meter.close();
+}

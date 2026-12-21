@@ -29,7 +29,7 @@
   <rect class="node" x="40" y="145" width="300" height="202" rx="12"/>
   <text class="tag" x="61" y="177">PLAYER</text>
   <text class="name" x="61" y="213">Web browser</text>
-  <text class="file" x="61" y="240">web/src/main.ts</text>
+  <text class="file" x="61" y="240">web/classic/main.ts</text>
   <text class="body" x="61" y="278">Send the player's words.</text>
   <text class="body" x="61" y="303">Show the reply, exits, inventory</text>
   <text class="body" x="61" y="326">and current objective.</text>
@@ -37,7 +37,7 @@
   <rect class="node" x="425" y="145" width="350" height="202" rx="12"/>
   <text class="tag" x="448" y="177">POST /api/game</text>
   <text class="name" x="448" y="213">Backend</text>
-  <text class="file" x="448" y="240">backend/game.ts</text>
+  <text class="file" x="448" y="240">backend/classic/game-api.ts</text>
   <text class="body" x="448" y="278">Check the session and revision.</text>
   <text class="body" x="448" y="303">Reserve one turn. Save its result</text>
   <text class="body" x="448" y="326">once, even after a retry.</text>
@@ -45,7 +45,7 @@
   <rect class="node" x="860" y="145" width="300" height="202" rx="12"/>
   <text class="tag" x="882" y="177">PER PLAYTHROUGH</text>
   <text class="name" x="882" y="213">Game state and history</text>
-  <text class="file" x="882" y="240">backend/storage/</text>
+  <text class="file" x="882" y="240">backend/classic/storage/</text>
   <text class="body" x="882" y="278">Local PostgreSQL via PGlite</text>
   <text class="body" x="882" y="303">PostgreSQL for hosted play</text>
   <text class="quiet" x="882" y="327">Hosted verification pending</text>
@@ -62,7 +62,7 @@
   <rect class="node" x="40" y="460" width="300" height="235" rx="12"/>
   <text class="tag" x="61" y="493">AUTHOR</text>
   <text class="name" x="61" y="530">Adventure definition</text>
-  <text class="file" x="61" y="557">adventures/test/</text>
+  <text class="file" x="61" y="557">adventures/classic/test/</text>
   <text class="file" x="61" y="577">the-last-tram/adventure.json</text>
   <text class="body" x="61" y="617">Rooms, clues, voice and rules</text>
   <text class="example" x="61" y="660">“One fare. Two rings.”</text>
@@ -71,7 +71,7 @@
   <rect class="engine" x="400" y="428" width="400" height="298" rx="12"/>
   <text class="tag" x="424" y="462">DETERMINISTIC HARNESS</text>
   <text class="name" x="424" y="498">Game engine</text>
-  <text class="file" x="424" y="524">engine/index.ts · engine/core/game.ts</text>
+  <text class="file" x="424" y="524">engine/classic/core/game.ts</text>
   <path class="line" d="M424 545H776"/>
   <text class="body" x="424" y="577">1. Describe what the player can see.</text>
   <text class="body" x="424" y="608">2. Offer visible targets and routes.</text>
@@ -82,10 +82,10 @@
   <rect class="node" x="860" y="460" width="300" height="235" rx="12"/>
   <text class="tag" x="882" y="493">INTERPRET + NARRATE</text>
   <text class="name" x="882" y="530">Game Master</text>
-  <text class="file" x="882" y="557">engine/gm/contract.ts</text>
+  <text class="file" x="882" y="557">engine/classic/gm/contract.ts</text>
   <text class="body" x="882" y="595">Scripted responses offline</text>
   <text class="body" x="882" y="621">Gemini tool conversation</text>
-  <text class="file" x="882" y="660">backend/ai/callable.ts</text>
+  <text class="file" x="882" y="660">backend/classic/ai/callable.ts</text>
   <path class="flow" d="M800 557H858"/>
   <path class="back" d="M860 613H802"/>
   <path class="line" d="M40 761H1160"/>

@@ -69,7 +69,7 @@ Add this route to the permanent regression suite alongside the direct route and 
 
 ### Make the inscription discoverable
 
-Winning by experiment is valid. The risk is a player who stops after one ring and has no lead. Use the [authoring principles](../../../authoring/PRINCIPLES.md) to test a small change to the platform description. Keep the two-ring rule and exact inscription intact.
+Winning by experiment is valid. The risk is a player who stops after one ring and has no lead. Use the [authoring principles](../../../authoring/classic/PRINCIPLES.md) to test a small change to the platform description. Keep the two-ring rule and exact inscription intact.
 
 > A signal box is bolted to the railing. Beneath its round brass slot, someone has scratched a line of tiny lettering. A bell hangs beside it.
 
@@ -106,7 +106,7 @@ Winning by experiment is valid. The risk is a player who stops after one ring an
 
 **Winning route.** Take the lamp → light it → east → shout → east → “Tap twice quickly and once slowly” → take the sunstone → pull the release → climb the shaft. For the second route, discover the rhythm with the notebook, skip the shout, sing the pattern and walk home via the ledge. No command requires the player to copy a specific verb.
 
-**Apply the [authoring principles](../../../authoring/PRINCIPLES.md).** Give each clue a visible or audible invitation. For example, a drip at the ledge comes back louder than it landed. A page of pinpricks invites a closer look against the light. Test a player who reaches the vault having missed both clues. After a wrong attempt, a faint answering sound from the ledge can give them somewhere to investigate without spelling out the rhythm.
+**Apply the [authoring principles](../../../authoring/classic/PRINCIPLES.md).** Give each clue a visible or audible invitation. For example, a drip at the ledge comes back louder than it landed. A page of pinpricks invites a closer look against the light. Test a player who reaches the vault having missed both clues. After a wrong attempt, a faint answering sound from the ledge can give them somewhere to investigate without spelling out the rhythm.
 
 **Make discovery fair.** Convert a clear performance into ordered short and long beats. Compare exact order and length privately in code. Tapping, singing or ringing a suitable object can convey the same pattern. An explicit correct performance works even without a discovery flag. A question, an unclear rhythm or “solve it for me” does not count. Wrong beats give audible feedback and allow another attempt. A second success cannot duplicate the stone. Keep the ordered pattern, its two clues and the release effect in the file. The engine only needs an ordered comparison with repeats preserved. Until the player discovers a clue, keep the answer out of model-facing action descriptions, aliases, error text, metadata and the browser.
 

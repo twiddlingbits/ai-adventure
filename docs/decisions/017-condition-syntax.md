@@ -10,7 +10,7 @@ Accepted as a readability revision to [016](016-named-properties.md) in Step 3E.
 
 In the starter, checking whether a gate was closed required mentally negating “open”. Format 6 writes the desired Boolean value directly. Both `{"gate.open":false}` and `{"gate.open":true}` require an object with a declared property. A missing declaration is an error. Each dotted key is a literal reference to one object and property.
 
-Use a positive or negative name for each other check, such as `{"carrying":"key"}` and `{"notCarrying":"key"}`. Placement keeps the subject first, as in `{"item":"token","notInside":"box"}`. The [condition table](../../authoring/FORMAT.md#conditions-details-and-refusals) defines all pairs. Test exactly one fact per entry. Lists still require all entries to hold.
+Use a positive or negative name for each other check, such as `{"carrying":"key"}` and `{"notCarrying":"key"}`. Placement keeps the subject first, as in `{"item":"token","notInside":"box"}`. The [condition table](../../authoring/classic/FORMAT.md#conditions-details-and-refusals) defines all pairs. Test exactly one fact per entry. Lists still require all entries to hold.
 
 Each pair shares one underlying rule. The checker, engine and reference report use the same interpretation, preserving the author’s actual field path for diagnostics. A negative result establishes no additional facts. Dropping a key satisfies `notCarrying` without losing the key.
 

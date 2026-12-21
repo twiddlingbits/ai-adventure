@@ -4,13 +4,13 @@
 
 A general rule can admit an idea the author never anticipated. If a heavy blow can open a chest, a sword pommel might do it. If the chest requires a key, the narrator cannot let a convincing argument open it. Either way, the lid can suffer lasting damage only if the adventure provides for it. Explain a failed attempt in the story’s voice. Acknowledge limits honestly. Never invent an obstacle to defend a puzzle.
 
-Classic is playable locally with **format 26**. See the [product overview](../../GAME_REQUIREMENTS.md), [author guide](../../authoring/README.md), [file reference](../../authoring/FORMAT.md) and [acceptance results](../build-plans/03e22-classic-acceptance/RESULTS.md). The examples below reveal solutions.
+Classic is playable locally with **format 26**. See the [product overview](../../GAME_REQUIREMENTS.md), [author guide](../../authoring/classic/README.md), [file reference](../../authoring/classic/FORMAT.md) and [acceptance results](../build-plans/03e22-classic-acceptance/RESULTS.md). The examples below reveal solutions.
 
 ## Commands and time
 
 Accept short commands, ordinary sentences, synonyms, minor typos, pronouns and quoted speech. Follow the player’s meaning, including the method, target, destination and order. Use recent conversation to resolve a reference. After a mention of the quay, “Which way?” asks for directions. “Then go there” authorizes travel.
 
-In live play, give the Game Master the whole instruction. It can answer directly, read public facts with `inspect`, try one step with `attempt_action` or use `game_control` for hints, clarification or cancellation. Handle exact controls, unambiguous bare directions and numbered choices locally. Use the same rulings for shortcuts, live calls and offline rehearsals. Only the live Game Master interprets free-form English. See [how a move works](../../authoring/ENGINE.md).
+In live play, give the Game Master the whole instruction. It can answer directly, read public facts with `inspect`, try one step with `attempt_action` or use `game_control` for hints, clarification or cancellation. Handle exact controls, unambiguous bare directions and numbered choices locally. Use the same rulings for shortcuts, live calls and offline rehearsals. Only the live Game Master interprets free-form English. See [how a move works](../../authoring/classic/ENGINE.md).
 
 | Player’s words | Expected response |
 | --- | --- |
@@ -33,7 +33,7 @@ Deliver interrupting warnings verbatim even if narration fails. An advisory can 
 
 ### What the Game Master knows
 
-Use the author’s voice and optional narrator name. A brief factual reply can be enough. Distinguish the narrator from the player and speaking characters. Remember who was addressed, respect what they know and answer follow-ups in character. In [The Night Ferry](../../adventures/test/night-ferry/adventure.json), the ferryman can answer “Would you like a pear?” Only a successful payment releases the chain. Either the pear or bun will do. If both are held and the player just says “Pay,” ask which.
+Use the author’s voice and optional narrator name. A brief factual reply can be enough. Distinguish the narrator from the player and speaking characters. Remember who was addressed, respect what they know and answer follow-ups in character. In [The Night Ferry](../../adventures/classic/test/night-ferry/adventure.json), the ferryman can answer “Would you like a pear?” Only a successful payment releases the chain. Either the pear or bun will do. If both are held and the player just says “Pay,” ask which.
 
 Keep the original instruction, opening context, ordered calls and public results. Include up to three recent exchanges as space allows. Refresh the available actions and current briefing after each ruling. A remembered drop tells us where the kite was left. Only current facts establish where it is now. A partial inventory cannot establish that the bag is empty. Keep private rules, answers, thresholds and unseen targets out of ordinary briefings, tools and errors.
 
@@ -81,7 +81,7 @@ Only endings decide victory, defeat and score. Select the first matching ending 
 
 ### The Hollow That Answers
 
-The [Classic expedition](../../adventures/catalog/the-hollow-that-answers/adventure.json) should take about 10–15 minutes on a first visit. Make the cost of one more treasure a real decision. Announce the silver cricket bonus in the premise and warn about fuel before the detour.
+The [Classic expedition](../../adventures/classic/catalog/the-hollow-that-answers/adventure.json) should take about 10–15 minutes on a first visit. Make the cost of one more treasure a real decision. Announce the silver cricket bonus in the premise and warn about fuel before the detour.
 
 1. Start at the survey hut with a lamp available, its built-in striker visible and 20 units of oil. Show the fuel gauge. Warn at four and one without interrupting. Allow repeated refills at the hut and a single flask worth up to six units on Drip ledge. In darkness allow recovery by touch or a return along a traveled path. Never reveal an unseen exit.
 2. Reach the roost from the ledge. A rustle interrupts the order. Waiting quietly gives cover for the next non-wait step. A look spends it. A whistle, shout or pebble aimed down the south tunnel can draw the stonewings to the fossil pool. Let players hear the stronger echo there before a hint. A shout from the ledge dies at the bend. Follow the flock’s actual position.
@@ -91,7 +91,7 @@ The [Classic expedition](../../adventures/catalog/the-hollow-that-answers/advent
 
 ### The Last Tram
 
-In this [private test game](../../authoring/TRAM.md), take the token from beneath the bench, go east, inspect the box, pay, ring twice and board. Try to pay in the waiting room, ring before payment and board early. None can advance the puzzle. Drop and recover the same token. Check that the original hiding place stays empty.
+In this [private test game](../../authoring/classic/TRAM.md), take the token from beneath the bench, go east, inspect the box, pay, ring twice and board. Try to pay in the waiting room, ring before payment and board early. None can advance the puzzle. Drop and recover the same token. Check that the original hiding place stays empty.
 
 Show the tiny lettering on arrival. Examining the box reveals **“One fare. Two rings.”** Before payment the bell clicks. The first paid ring sounds and the tram stays still. If the lettering is unread, examining the bell then draws attention to it once. Preserve the ring through travel. A lost reply and retry must never count as a second ring. An intentional second ring brings the tram. Further rings leave its doors open. Only boarding wins.
 
@@ -99,7 +99,7 @@ Restart and check that the initial state returns. Then change the clue and count
 
 ### Telling the Bees
 
-In [Telling the Bees](../../adventures/test/telling-the-bees/adventure.json), find the gap under the hedge. Calm the swarm with smoke or lemon balm. Return through the gate with the swarm in the basket and transfer it directly to the straw hive. Recover a mistaken deposit in the painted hive with the basket. Resume after two knocks with the door key and make the third. Once the bees are listening, “Talk to them” can convey the news of Tam’s death. A greeting or a different message cannot. The ending should make clear what the player told them and that they stayed.
+In [Telling the Bees](../../adventures/classic/test/telling-the-bees/adventure.json), find the gap under the hedge. Calm the swarm with smoke or lemon balm. Return through the gate with the swarm in the basket and transfer it directly to the straw hive. Recover a mistaken deposit in the painted hive with the basket. Resume after two knocks with the door key and make the third. Once the bees are listening, “Talk to them” can convey the news of Tam’s death. A greeting or a different message cannot. The ending should make clear what the player told them and that they stayed.
 
 ## Classic acceptance
 
@@ -108,6 +108,6 @@ Keep [four kinds of evidence](../decisions/038-classic-acceptance.md) separate.
 1. **Rules and recovery.** Replay every built-in game offline after engine changes. Exercise wins, failed and interrupted orders, equivalent action forms, hidden information, malformed provider replies, retries, undo and restore. Compare the ruling, briefing, displayed facts and saved state. Test browser recovery on desktop and phone.
 2. **Live understanding and writing.** Use approved synthetic cases with the intended model. Compare paraphrases, typos, questions, false claims and unexpected methods from matching states. Review actual replies for continuity, voice, spoilers and false progress. Report failures even after recovery, alongside speed, calls and cost. Compare changes to instructions on matched cases. A scripted replay cannot establish how a model understood a sentence.
 3. **Independent creation.** A fresh creator using the guide and local tools must be able to build, test and revise a supported game without engine changes. Keep format 26 stable during acceptance. Check the guides against implementation in both directions.
-4. **Human play.** Observe newcomers trying [Paper Moon](../../adventures/test/paper-moon/adventure.json), the cave, Bees and the ferry without a walkthrough. Ask where a change was unclear, whether clues and risks felt fair, how recovery worked and whether they would play again.
+4. **Human play.** Observe newcomers trying [Paper Moon](../../adventures/classic/test/paper-moon/adventure.json), the cave, Bees and the ferry without a walkthrough. Ask where a change was unclear, whether clues and risks felt fair, how recovery worked and whether they would play again.
 
 Investigate and resolve broken winning paths, unauthorized changes, leaked facts and unrecoverable saves before acceptance. The [recorded results](../build-plans/03e22-classic-acceptance/RESULTS.md) leave human acceptance and the decision to begin the larger Step 4 rescue to the project owner.

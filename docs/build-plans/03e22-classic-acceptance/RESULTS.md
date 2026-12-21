@@ -14,7 +14,7 @@ Baseline `99bb6c1`, reviewed plan `1dbf355`, implementation `d9af4d6`. **Ready f
 
 ## Independent creation
 
-[Paper Moon](../../../adventures/test/paper-moon/AUTHOR.md) was built from the author materials. The first six cases covered 43 entries. Requiring a circular mask broke the old shortcut at entry seven. Only one old case needed editing. Adding a wrong shape and a change of approach brought the total to eight cases and 64 entries. Both winning paths passed live. The final tests check both scores. The game is selected only in the local live list.
+[Paper Moon](../../../adventures/classic/test/paper-moon/AUTHOR.md) was built from the author materials. The first six cases covered 43 entries. Requiring a circular mask broke the old shortcut at entry seven. Only one old case needed editing. Adding a wrong shape and a change of approach brought the total to eight cases and 64 entries. Both winning paths passed live. The final tests check both scores. The game is selected only in the local live list.
 
 A separate fresh Codex session using GPT-6.2 Sol ran the [Claude assignment](CLAUDE.md) on a clean export. [Salt on the Horn](independent/REPORT.md) had two solutions. Adding a pressure requirement broke the old route at entry ten. Four cases passed before and four after revision, 61 entries in total. This is archived offline review evidence, outside the playable selection. The original report and captures describe the earlier commit. Its follow-up probes confirmed the singleton and guidance fixes. Claude has not reviewed this version yet.
 
@@ -54,7 +54,7 @@ Compared 14,111 versus 3,779 characters of fixed instructions, alternating order
 
 All 577 requests together moved the shared local OpenAI estimate from $6.874114 to $7.793772, a difference of **$0.919658** against $3 authorized for this step. This includes failed trials, repeated diagnostics and hints. These are usage estimates, not invoices. The normal $7 preview ceiling is exhausted. No meter reset. A fresh local session can opt into this step's approved absolute ceiling using `npm run dev:live -- --openai-limit=9.874114` once the existing preview has cleanly released its store. Never run two owners of that store. The old previews were left alone.
 
-For a new paid run, check the cumulative balance and approval first. See the [local commands](../../../README.md#optional-live-testing) for `check-classic.mjs`, `check-instructions.mjs` and `check-hints.mjs`. Keep synthetic output private.
+For a new paid run, check the cumulative balance and approval first. See the [local commands](../../../scripts/classic/README.md#optional-live-testing) for `check-routes.mjs`, `check-instructions.mjs` and `check-hints.mjs`. Keep synthetic output private.
 
 ## Morning checkpoint
 

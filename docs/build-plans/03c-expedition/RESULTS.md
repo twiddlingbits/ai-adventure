@@ -4,7 +4,7 @@
 
 ## The decision
 
-The lamp holds 16 units. A flask can add up to six. Reading and thinking are free. With the lamp burning throughout, the [walkthroughs](../../../adventures/catalog/the-hollow-that-answers/commands.json) leave these amounts without a refill.
+The lamp holds 16 units. A flask can add up to six. Reading and thinking are free. With the lamp burning throughout, the [walkthroughs](../../../adventures/classic/catalog/the-hollow-that-answers/commands.json) leave these amounts without a refill.
 
 | Route | Commands | Fuel left | Points |
 | --- | ---: | ---: | ---: |
@@ -62,7 +62,7 @@ Both old cave routes and the bonus route now need an explicit signature. Arrival
 
 **Checks.** Type checking and 152 automated tests passed. The 63 offline scenarios cover orders (14), expedition hazards (13), supplies (14) and discoveries (22). In the first 16 live discovery probes 12 produced valid model replies, three used factual fallback and one interpretation timed out. In the expanded 21-turn sample, 20 state checks passed, including four factual fallbacks. “Listen closely” spent time as a wait. After clarifying the interpretation instruction, all eight focused state checks passed, including both listening cases and deliberate waiting. Five used model prose and three used fallback. The listening replies identified the acoustic timing but varied in how plainly they explained it. These samples overlap. Do not sum them as independent trials. Review wording by reading the replies, especially whether a second clue in one move stays distinct and whether the correct step gets charged.
 
-**Independent author trial.** Both authors loaded a new story on the first attempt from the [author guide](../../../authoring/README.md). One needed two pieces of evidence to prove a forgery. The other broadcast a warning with a removable radio cell. Their negative tests caught an unrelated target, a misleading pronoun, an explicitly authored “send” that became a drop and absent recovery controls. The draft command now shares the backend's undo, restore and restart functions. The offline adapter handles those cases. Nine independent follow-up probes passed. The model remains responsible for live language. The [requirements](../../../GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft) retain larger design experiments.
+**Independent author trial.** Both authors loaded a new story on the first attempt from the [author guide](../../../authoring/classic/README.md). One needed two pieces of evidence to prove a forgery. The other broadcast a warning with a removable radio cell. Their negative tests caught an unrelated target, a misleading pronoun, an explicitly authored “send” that became a drop and absent recovery controls. The draft command now shares the backend's undo, restore and restart functions. The offline adapter handles those cases. Nine independent follow-up probes passed. The model remains responsible for live language. The [requirements](../../../GAME_REQUIREMENTS.md#how-an-authoring-assistant-tests-a-draft) retain larger design experiments.
 
 **Documentation.** `npm run docs:build` validated three source pages and generated the HTML and AI exports. Both flow diagrams were checked at 1440 and 390 pixels. The second shows the actual structured proposal and the engine's checks. Use the zoom link on narrow screens.
 

@@ -1,6 +1,6 @@
 # Game Master comparison after Step 3E
 
-[One callable turn](../../decisions/011-provider-turns.md) · [3E evidence](RESULTS.md) · [Instructions](../../../README.md#optional-live-testing)
+[One callable turn](../../decisions/011-provider-turns.md) · [3E evidence](RESULTS.md) · [Instructions](../../../scripts/classic/README.md#optional-live-testing)
 
 **Try Terra next. Keep Gemini available.** Terra gave the strongest writing in a small blind review, took less time and cost less in these trials. Gemini followed the rules best. Neither result establishes a production default. No release was made.
 

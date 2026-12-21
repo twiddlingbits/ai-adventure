@@ -1,170 +1,20 @@
 ---
-title: From idea to playable draft
+title: Choose how to author
 slug: /
 order: 1
-description: Give an AI assistant a creative brief, review its proposed rules and test a playable Classic adventure.
+description: Pick a format for your story and start a first draft with an AI assistant.
 ---
 
-# Writing your adventure with AI
+# Write an adventure with AI
 
-AI Adventure lets you create a playable text adventure by describing it to an AI assistant in plain English. You design the world, the puzzles and the experience you want players to have. You don’t need to write code or learn the file format.
+AI Adventure lets you work with an AI assistant to turn a story idea into a playable text adventure. You decide what the world is like, what the player can change and how the story can end. The format you pick determines who judges each move.
 
-Give your assistant this guide, the starter file and your idea. Together you decide what players can do and what should happen when they try. The assistant turns those decisions into an **adventure file**. You play a draft, tell the assistant what you’d like to change and try it again.
+## Classic
 
-When someone plays, the adventure file serves as the Game Master’s book. The AI Game Master interprets the player’s words and tells the story. The game engine applies your rules and remembers what changed.
+Choose [Classic](classic/README.md) when a puzzle needs precise rules. Your assistant creates a JSON file that the engine can check and play back. For example, you can require exactly two signals before a tram arrives. The Game Master interprets what the player says and narrates the result.
 
-## How to use this guide
+Start with [a playable draft](classic/README.md), then use the [authoring principles](classic/PRINCIPLES.md) to refine it. The [Tram walkthrough](classic/TRAM.md), [turn diagrams](classic/ENGINE.md) and [format reference](classic/FORMAT.md) explain how the rules work.
 
-- **Writing your adventure with AI** starts below. Follow the example from a first conversation to a playable draft, then use the [authoring principles](PRINCIPLES.md) to refine puzzles and clues.
-- **How it works under the hood** is optional. Follow [a live playthrough of The Last Tram](TRAM.md), explore the [engine diagrams](ENGINE.md) or look up a field in the [JSON reference](FORMAT.md).
+## Thinking
 
-## Give your assistant a brief
-
-In a **Classic** adventure, you decide which actions can change the world. Players can ask for those actions in their own words. For example, “draw back the bolt” and “open the gate” might both trigger the same rule.
-
-An assistant working in this project can read the files in `authoring/` directly. Otherwise, attach the guide and [The Kite Line starter file](templates/starter.json) to your conversation. Here’s a first request you can adapt.
-
-For the local checks below, use an assistant that can read files and run commands in this project. It can create a draft, run a case and show you the result. The case runner works without a model connection. Each resolved player action advances one step, including a look or blocked attempt. A question or internal lookup does not. Step rules use the action’s result at its starting location before travel. Eligible rules can change a distant place, though its private readings and messages stay local. Entry, reactions and endings settle before the next action. An interruption stops the rest of the command after the current step settles. An action-bearing command then runs turn-end rules once before the next turn starts, unless play has ended. Undo returns to before the last command that made meaningful progress. A separate live playtest is needed to judge the deployed Game Master's understanding and narration.
-
-> Help me write a short Classic adventure. A child has lost a red kite on the dunes. I want the player to get it back to the garden before the wind picks up. Keep it warm and brisk. The puzzle is noticing how to open the garden gate. Let the player forget the kite and come back for it.
->
-> Ask about any choices that change how it plays. Show me the map, the winning path and one recoverable mistake. Tell me which ideas the current format supports. Wait for my approval before you write the file.
-
-“Before the wind picks up” could mean a deadline. In this version, the wind sets the mood and the player has time to explore. Deciding that now changes what your assistant needs to build.
-
-## Review the plan in player terms
-
-Ask the assistant to describe an actual playthrough. Read it as a player would. You can catch a surprising number of mistakes before looking at any code.
-
-| What you ask | What a good answer establishes |
-| --- | --- |
-| What draws my eye? | A red kite flutters in the grass. A rusty bolt holds a rattling gate shut. |
-| How could I figure it out? | A closer look reveals that the bolt slides sideways. |
-| What happens when I slide it? | The gate opens. I can go south. The kite stays where I left it. |
-| What if I leave empty-handed? | I arrive in the garden. I can head north and retrieve the kite. |
-| Exactly when do I win? | I enter the garden carrying the kite. |
-
-If climbing the fence should also work, ask the assistant to add that route and show you how the player would discover it.
-
-Give the main objective one stable purpose. Use observations to show progress, including when a player returns or resumes. For an [optional goal](FORMAT.md#objectives), tell your assistant when players should learn about it and what counts as complete. Ask what happens if they leave halfway through or finish the main story without it.
-
-If a change is visible from across the room and on closer inspection, write it once. A location detail with `"about":"gate"` can describe the open gate both when the player returns and when they examine it. Test both views before and after opening it.
-
-For a second example, [The Night Ferry](FORMAT.md#locations-and-routes) shows a visible blocked crossing, two accepted fares and a shortcut that appears after a discovery.
-
-## Give the storyteller a voice
-
-Tell your assistant how the Game Master should sound on an ordinary move and when the player does something unexpected. The adventure stores that direction in `gmVoice`. You can also give the storyteller a name. Here’s how you might describe the voice for a different adventure, *The Customs Shed*.
-
-> Call the storyteller Kit. Enjoy the absurdity of customs paperwork, but keep routine actions brief. If someone tries to eat a jewel, acknowledge the joke and make it clear where the jewel stayed.
-
-Ask “Who are you?” and “Can you hand me the treasure?” A named narrator can chat with the player. To give someone in the world the power to hand over treasure, design a character and a rule for the exchange.
-
-## Ask for a playable file
-
-> Use the starter as a model. Write my adventure as one complete Classic JSON file in a new draft. Keep the starter intact. Check the format, run the winning path and try a blocked move, a repeat and a recovery. Show me the commands you ran, the replies and the final state. Identify anything you could only review on paper.
-
-A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like. Saving a draft does not list it on the website. For a local live playtest, ask your developer to add the draft explicitly to `localLiveStories` in `scripts/local-stories.mjs` and restart the local live server. Live play requires a configured model and incurs usage costs.
-
-## Test the draft locally
-
-Ask your assistant to create a separate case file with explicit actions and expected outcomes. A compact `steps` case checks mechanics without a model. A recorded `replies` case can also check the tool exchange and narration. It can replay the same case whenever you change a rule. The runner needs Node 24 and local access to this project. These checks use no account, hosting or live model.
-
-Start with [a winning case](templates/win.case.json). The first turn says “take kite” and supplies the pickup call. The engine checks that the kite is within reach and can be carried.
-
-```sh
-node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring/templates/win.case.json
-node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring/templates/visit.case.json
-node scripts/try-adventure.mjs authoring/templates/starter.json --case authoring/templates/return.case.json
-```
-
-The first case wins. The second reaches the garden without the kite. The third returns for it and wins. Each command starts fresh. Run just the adventure path to check that the file loads.
-
-The final summary is written for the player. It shows location names and a list of inventory labels. When testing `state`, use the IDs you gave the engine. The first turn of the winning case checks the player is still on the dunes and holds the kite.
-
-```json
-{
-  "expect": {
-    "outcome": "succeeded",
-    "state": {
-      "location": "dunes",
-      "positions": { "kite": { "kind": "held" } }
-    }
-  }
-}
-```
-
-In [A Whale in Blue](https://github.com/twiddlingbits/ai-adventure/tree/main/adventures/test/last-proof), for a location named “Print Shop” with ID `shop`, check `"location": "shop"`. To check an item, look under `positions` using its ID. A held item has `kind` equal to `held`. Check just the facts that matter to the puzzle.
-
-### Read a failed check
-
-Ask your assistant to copy the winning case to `bad.case.json` and change the first call's target from `kite` to `kiet`. Leave the expectation and player words unchanged. Run the copy with `--case bad.case.json`. The local runner reports the following.
-
-```text
-Walkthrough step 1 failed. The Game Master returned an invalid interpretation. Request 1. Offered targets: kite, gate. not_offered
-```
-
-The first mismatch is the unoffered target. Compare it with the offered IDs, correct the call to `"targetId":"kite"` and run the copied case again. It reaches the garden with the kite and wins. An offered ID identifies a possible target, but the engine still checks whether the action is legal. This fixes the recorded call. It does not show whether a live Game Master understood the words “take kite.”
-
-**What does “wording not checked” mean?** The test supplies the decision. A script can pair “take gate” with a call to take the kite and still pass. Use the live Game Master separately to find out whether it understands the player’s words. Ask a new player whether the puzzle feels fair.
-
-Add `--trace` to inspect each request, the recorded replies and the result. A trace can reveal answers. Add `--check-live` for a local estimate of whether the opening briefing fits. A long sequence may still exceed the request limit later in the turn.
-
-A case entry can also test a control without advancing time. Use `{"control":"undo"}` to rewind one decision, `{"control":"restore"}` for the latest safe point or `{"control":"restart"}` for a fresh game. Give `save` and `restore` the same `slot` name to try a named save.
-
-### Try an adventure with two solutions
-
-[Telling the Bees](https://github.com/twiddlingbits/ai-adventure/tree/main/adventures/test/telling-the-bees) adds a hidden route, two ways to gather a swarm and a mistake the player can recover from. The three cases use the same adventure file. Run them from the project directory.
-
-```sh
-node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json --case adventures/test/telling-the-bees/smoke.case.json --check-live
-node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json --case adventures/test/telling-the-bees/balm.case.json
-node scripts/try-adventure.mjs adventures/test/telling-the-bees/adventure.json --case adventures/test/telling-the-bees/wrongHive.case.json
-```
-
-Each path should win. The swarm travels inside the carried basket. Examine the basket before and after gathering it, then drop and recover the loaded basket. Check that both hive deposits and recovery from the painted hive preserve the swarm’s position. `carrying` tests direct possession, so check the basket and its contents separately. In the smoke case, find the `unbolt gate` turn. Its case checks both that the action succeeded and that `state.properties["gate.open"]` became `true`, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/test/night-ferry/adventure.json).
-
-**Test the consequence.** An action can succeed without delivering what the player expected. Reaching the garden without the kite and never leaving the dunes both give `won: false`. The [visit case](templates/visit.case.json) also checks that the player is in the garden and the kite is still on the dunes. See [how to write a test case](FORMAT.md#how-to-write-a-test-case) for shortcuts, reply types and assertions.
-
-### Let your assistant try the Game Master's role
-
-Ask your assistant to create a new local file named `case.json` with the following contents. This is a fresh case with no recorded calls.
-
-```json
-{"version":1,"turns":[{"text":"Open the gate and go south."}]}
-```
-
-The assistant can now act as the Game Master one request at a time. The runner stays offline and never calls a paid provider to fill a gap. The assistant's own service may use a network and may charge for its work.
-
-1. Run `node scripts/try-adventure.mjs authoring/templates/starter.json --case case.json --next`. Give the acting Game Master only the returned `request`. Keep the answer key and assertions separate.
-2. Save the returned `key` and one model reply in `reply.json`. For example, use `{"key":"…","reply":{"call":{"name":"attempt_action","arguments":{"verb":"open","targetId":"gate"}}}}`. Replace the ellipsis with the actual key.
-3. Run `node scripts/try-adventure.mjs authoring/templates/starter.json --case case.json --append reply.json --out next-case.json`. The runner writes a new case without displaying the answer key. Run `--next` on that new case, save the new key with the next reply, and append again to a fresh output path. The updated request shows whether the move south is possible.
-4. After both actions succeed, append a final reply such as `{"text":"You slide the bolt and step into the garden."}` inside the same key-and-reply wrapper. A numbered choice may instead ask for `{"narration":{"outcome":"succeeded","line":"…"}}`. When the runner reports completion, replay the completed case without `--next` to read the player transcript.
-
-Each append replays from the start and writes a new file. It does not keep a running session. If a reply is missing, the case is incomplete, even if earlier actions succeeded. If a key is stale, run `--next` again. Advance `revision` by one when manually editing or rewinding a case. The append command advances it automatically.
-
-A fresh assistant that has never seen your draft makes a better test of the briefing. Record which assistant acted and what it could see. Its success does not prove that the live Game Master will make the same choices. Repeat the same words with the intended live model before judging the dialogue.
-
-## Decide what to revise
-
-Ask someone who hasn’t seen the solution to play. Where did they look first? Did the bolt seem worth examining? If they tried a plausible action that failed, ask what they expected to happen.
-
-Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path.
-
-### Find the clues affected by a change
-
-Suppose you want the [last tram](TRAM.md) to arrive after three paid rings. Ask your assistant to work on a copy.
-
-> Before editing, show me which rules count the rings or check for arrival. List the clues, private solution outline and tests you suspect will be wrong, and tell me why. Change the rule in the copy and try the old solution. Can the player still recover and board?
-
-The bell records its count in `bell.ringCount`. Your assistant can look it up in the original game with this local command.
-
-```sh
-node scripts/try-adventure.mjs adventures/test/the-last-tram/adventure.json --references bell.ringCount
-```
-
-The [reference report](FORMAT.md#review-a-change-by-id) separates direct links from related material to reread. The boarding rule checks the property directly. It can stay as written. The inscription never names the property, but “One fare. Two rings.” would now mislead the player. Update the objective’s private `gmSolution` outline too. Check gentle and stronger help and the offered solution immediately after paying, after one ring and after two, both with and without reading the inscription. Offline recorded replay does not synthesize live hints. Try boarding after two rings, ring once more and confirm that boarding works.
-
-For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how the live Game Master will respond. The default AI model for live games is GPT-6.1 Terra.
-
-Continue with [authoring principles](PRINCIPLES.md) for a puzzle review or follow [The Last Tram](TRAM.md) through the engine.
+Choose [Thinking](thinking/README.md) when you want the Game Master to judge unexpected approaches using your written directions. Describe the situation, constraints and consequences in Markdown. The Game Master uses a notebook to remember what changes. Playtest a few different ways through the story to see whether the rulings feel fair and consistent.

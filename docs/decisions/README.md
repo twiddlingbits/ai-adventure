@@ -45,5 +45,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [039 · Thinking experiment](039-thinking-experiment.md) | Test a prose module and a playthrough notebook separately from Classic. |
 | [040 · Incremental notebook](040-incremental-notebook.md) | Return edits and narration together. Correct a bad batch against the original snapshot. |
 | [041 · Paired Thinking games](041-paired-thinking.md) | A local web rehearsal of two Classic stories, with private session records. |
+| [042 · Repository layout](042-repository-layout.md) | Use parallel mode directories and share only what both use. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

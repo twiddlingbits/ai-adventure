@@ -11,7 +11,7 @@
 
 ## Evidence
 
-Type checks, the deployment build and 111 offline tests passed. The 14 offline comparisons in [check-orders.mjs](../../../scripts/check-orders.mjs) check the resulting state against separately played steps. Recovery checks include an interrupted order, lost response, duplicate receipt, discovery, clarification and pre-victory checkpoint. Browser checks covered both stories, keyboard input, inventory changes and undo.
+Type checks, the deployment build and 111 offline tests passed. The 14 offline comparisons in [check-orders.mjs](../../../scripts/classic/check-orders.mjs) check the resulting state against separately played steps. Recovery checks include an interrupted order, lost response, duplicate receipt, discovery, clarification and pre-victory checkpoint. Browser checks covered both stories, keyboard input, inventory changes and undo.
 
 | Synthetic Gemini sample | Result | Median elapsed | Approximate cost |
 | --- | --- | --- | --- |

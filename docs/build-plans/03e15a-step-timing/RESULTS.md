@@ -1,6 +1,6 @@
 # 3E.15a · One tick per action
 
-Implemented locally in `cd4afc8` and `56796da`. See the [plan](PLAN.md), [decision](../../decisions/030-step-timing.md) and [One Heartbeat](../../../adventures/test/one-heartbeat/adventure.json). Format 18 requires a fresh game.
+Implemented locally in `cd4afc8` and `56796da`. See the [plan](PLAN.md), [decision](../../decisions/030-step-timing.md) and [One Heartbeat](../../../adventures/classic/test/one-heartbeat/adventure.json). Format 18 requires a fresh game.
 
 ## What the dragon proved
 
@@ -8,7 +8,7 @@ The jump interrupts the order on arrival. The player has one action beside the d
 
 An adapter test captures the failed grab, landing, claw and defeat in order, with no remaining tools. It also checks the fallback after narration failure and undo back to midair. A separate clock test distinguishes opening a game, spending several steps in one command and requesting clarification. An ending triggered after an earlier step withdraws any unanswered choice.
 
-A known stop gives the model all the facts before it narrates. When narration itself ends the order, the engine appends the public next-turn text once. No extra model call is required. See the [guidance reference](../../../authoring/FORMAT.md#where-does-the-game-master-see-guidance).
+A known stop gives the model all the facts before it narrates. When narration itself ends the order, the engine appends the public next-turn text once. No extra model call is required. See the [guidance reference](../../../authoring/classic/FORMAT.md#where-does-the-game-master-see-guidance).
 
 ## Cave comparison
 

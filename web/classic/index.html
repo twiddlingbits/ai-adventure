@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111916" />
+    <title>AI Adventure</title>
+    <script type="module" src="/main.ts"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="masthead">
+        <a class="brand" href="#story" aria-label="AI Adventure"
+          ><span class="brand-mark" aria-hidden="true"
+            ><svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="15" stroke="currentColor" />
+              <path
+                d="m20 6 3 11 11 3-11 3-3 11-3-11-11-3 11-3 3-11Z"
+                stroke="currentColor"
+              />
+              <circle cx="20" cy="20" r="2" fill="currentColor" /></svg></span
+          ><span class="brand-word"
+            >AI ADVENTURE<small>AN INTERACTIVE STORY</small></span
+          ></a
+        >
+        <div class="header-right">
+          <span class="mode"><i></i> MODE: CLASSIC</span
+          ><button id="help" class="text-button" type="button">
+            <span aria-hidden="true">?</span> HOW TO PLAY
+          </button>
+        </div>
+      </header>
+      <section id="catalog" class="catalog">
+        <div class="catalog-intro">
+          <svg
+            class="catalog-illustration"
+            viewBox="0 0 220 220"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle
+              cx="110"
+              cy="110"
+              r="98"
+              stroke="currentColor"
+              stroke-width="1"
+              stroke-dasharray="2 7"
+            />
+            <circle
+              cx="110"
+              cy="110"
+              r="78"
+              stroke="currentColor"
+              stroke-width="1"
+            />
+            <path
+              d="M110 13v18m0 158v18M13 110h18m158 0h18M42 42l13 13m110 110 13 13M178 42l-13 13M55 165l-13 13"
+              stroke="currentColor"
+              stroke-width="1"
+            />
+            <path
+              d="M110 40l9 59 59 11-59 11-9 59-10-59-58-11 58-11 10-59Z"
+              stroke="currentColor"
+              stroke-width="1.4"
+            />
+            <path
+              d="m110 76 5 29 29 5-29 5-5 29-5-29-29-5 29-5 5-29Z"
+              fill="currentColor"
+              fill-opacity=".14"
+              stroke="currentColor"
+            />
+            <circle cx="110" cy="110" r="4" fill="currentColor" />
+            <path
+              d="M61 146q-12 2-16 14m114-14q12 2 16 14M101 24h18m-9-9v18"
+              stroke="currentColor"
+            />
+          </svg>
+
+          <h1>Choose your <em>adventure</em></h1>
+          <p>Pick a story. See where it leads.</p>
+        </div>
+        <div id="catalog-status" role="status"></div>
+        <div class="catalog-foot">
+          <label for="player-name">YOUR NAME / OPTIONAL</label
+          ><input
+            id="player-name"
+            maxlength="32"
+            placeholder="Traveler"
+            autocomplete="nickname"
+          />
+          <p id="disclosure"></p>
+        </div>
+        <div id="catalog-list" class="catalog-list"></div>
+        <button id="catalog-retry" class="dialog-action" type="button" hidden>
+          TRY AGAIN ↗
+        </button>
+      </section>
+      <main id="story" class="layout" hidden>
+        <section class="story-column" aria-label="Story transcript">
+          <div class="title-block">
+            <div class="story-art" aria-hidden="true"></div>
+            <svg
+              class="story-landscape"
+              viewBox="0 0 840 180"
+              preserveAspectRatio="xMidYMid slice"
+              aria-hidden="true"
+              fill="none"
+            >
+              <defs>
+                <linearGradient id="sky" x1="0" y1="0" x2="1" y2="0">
+                  <stop stop-color="#263729" />
+                  <stop offset="1" stop-color="#705440" />
+                </linearGradient>
+                <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+                  <stop stop-color="#1d2d22" stop-opacity=".96" />
+                  <stop offset=".62" stop-color="#1d2d22" stop-opacity=".3" />
+                  <stop offset="1" stop-color="#1d2d22" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <rect width="840" height="180" fill="url(#sky)" />
+              <circle cx="660" cy="43" r="25" fill="#edc98f" opacity=".86" />
+              <circle
+                cx="660"
+                cy="43"
+                r="33"
+                stroke="#f6dba5"
+                stroke-opacity=".35"
+              />
+              <path
+                d="M0 145 110 83l72 46 96-76 86 75 89-58 75 52 74-52 72 59 70-58 96 64v45H0Z"
+                fill="#65705a"
+              />
+              <path
+                d="m0 155 115-41 69 28 89-52 76 48 80-38 81 51 77-37 65 33 63-33 125 40v26H0Z"
+                fill="#3d5443"
+              />
+              <path
+                d="m0 154 115-40 69 28 89-52 76 48 80-38 81 51 77-37 65 33 63-33 125 40"
+                stroke="#d8c59c"
+                stroke-opacity=".5"
+              />
+              <path
+                d="m210 130 63-40 23 17-23-7-14 10m170 25 24-15 15 11m133 9 21-14 19 12"
+                stroke="#e7d0a7"
+                stroke-opacity=".45"
+              />
+              <path
+                d="M0 171q92-19 170-3t155 0q98-23 180 3t174-1q80-22 161-4v14H0Z"
+                fill="#243b2d"
+              />
+              <g fill="#1e3428">
+                <path
+                  d="m735 171 12-52 13 52Zm-7-14 19-26 18 26Zm-4-11 23-30 22 30ZM781 174l9-43 10 43Zm-6-11 15-22 15 22Zm-3-9 18-25 18 25ZM571 175l8-39 9 39Zm-6-10 14-20 14 20Zm-3-9 17-23 17 23Z"
+                />
+              </g>
+              <g stroke="#f4d7a1" stroke-opacity=".7">
+                <path d="M559 24v8m-4-4h8M750 31v8m-4-4h8M704 14v6m-3-3h6" />
+              </g>
+              <rect width="840" height="180" fill="url(#fade)" />
+            </svg>
+            <h1>AI <em>Adventure</em></h1>
+          </div>
+          <button id="back-catalog" class="text-button" type="button">
+            ← ALL ADVENTURES
+          </button>
+          <div
+            id="transcript"
+            class="transcript"
+            aria-live="polite"
+            aria-relevant="additions"
+          ></div>
+          <section id="outcome" class="outcome" aria-live="polite" hidden>
+            <div class="outcome-ornament">
+              <span aria-hidden="true">✦</span>
+              <span id="outcome-label"></span>
+              <span aria-hidden="true">✦</span>
+            </div>
+            <h2 id="outcome-title" tabindex="-1"></h2>
+            <p id="outcome-score" class="outcome-score" hidden></p>
+            <div class="ending-actions">
+              <button id="ending-catalog" class="home-button" type="button">
+                BACK TO HOME
+              </button>
+              <button id="back-to-game" class="text-button" type="button"
+                aria-expanded="false" aria-controls="journey-controls">
+                UNDO OR PLAY AGAIN <span aria-hidden="true">▾</span>
+              </button>
+            </div>
+          </section>
+          <p id="rehearsal-next" class="notice" hidden></p>
+          <div id="notice" class="notice" role="status"></div>
+          <form id="command-form" class="command-form">
+            <label for="command"
+              >YOUR MOVE <span> / TYPE WHAT YOU WANT TO DO</span></label
+            >
+            <div class="input-wrap">
+              <span aria-hidden="true">›</span
+              ><input
+                id="command"
+                name="command"
+                autocomplete="off"
+                placeholder="What do you do?"
+                maxlength="500"
+              /><button id="send" type="submit" aria-label="Send command">
+                SEND <span>↗</span>
+              </button>
+            </div>
+            <p class="prompt-hint">
+              <span><kbd>↑</kbd> Previous command</span
+              ><span><kbd>ENTER</kbd> to send</span>
+            </p>
+          </form>
+          <div id="retry-area" class="retry-area" hidden>
+            <p>
+              Your last move may still be in progress. Retry it safely before
+              continuing.
+            </p>
+            <button id="retry" type="button">RETRY LAST MOVE ↗</button>
+            <button id="edit-move" type="button" hidden>EDIT MOVE</button>
+          </div>
+          <div class="journey-controls" id="journey-controls">
+            <button id="save" type="button">SAVE</button><button id="restore-list" type="button">RESTORE</button><button id="undo" type="button">↶ UNDO</button
+            ><button id="restore" type="button">
+              ↺ RETURN TO LAST SAFE AUTOSAVE</button
+            ><button id="restart-button" type="button">START AGAIN</button>
+          </div>
+        </section>
+        <aside class="side-panel" aria-label="Current journey">
+          <div class="panel-top">
+            <span>JOURNEY NOTES</span><span id="turn-count">TURN 00</span>
+          </div>
+          <div class="panel-heading">
+            <div>
+              <span class="tiny">CURRENT LOCATION</span>
+              <div id="traveler-name" class="traveler-name"></div>
+              <h2 id="location">—</h2>
+            </div>
+            <span class="location-symbol" aria-hidden="true">✳</span>
+          </div>
+          <div class="panel-section exits-panel">
+            <h3><span>01</span> EXITS</h3>
+            <div id="exits">—</div>
+          </div>
+          <div class="panel-section inventory-panel">
+            <h3><span>02</span> INVENTORY</h3>
+            <div id="inventory">Empty</div>
+          </div>
+          <div class="panel-section objective">
+            <h3><span>03</span> <span id="objective-label">OBJECTIVE</span></h3>
+            <div id="objective">—</div>
+          </div>
+          <div id="optional-objectives-panel" class="panel-section optional-objectives-panel" hidden>
+            <h3>OPTIONAL OBJECTIVES</h3>
+            <ul id="optional-objectives" class="optional-objectives"></ul>
+          </div>
+          <div class="panel-bottom">
+            <span data-story></span><span id="service">CONNECTING</span>
+          </div>
+        </aside>
+      </main>
+      <footer>
+        <span>AI ADVENTURE <b>✳</b> <span data-story></span></span
+        ><span>TAKE YOUR TIME. LOOK AROUND.</span>
+      </footer>
+    </div>
+    <dialog id="invite-dialog">
+      <div class="dialog-head"><span>PRIVATE TEST</span></div>
+      <h2>Enter the adventure</h2>
+      <p>
+        This private test uses Gemini to interpret your words. Your commands and
+        relevant scene context are sent to Gemini.
+      </p>
+      <form id="invite-form">
+        <label for="invite-code">INVITATION CODE</label
+        ><input
+          id="invite-code"
+          type="password"
+          autocomplete="off"
+          required
+        /><button class="dialog-action" type="submit">CONTINUE ↗</button>
+      </form>
+    </dialog>
+    <dialog id="help-dialog">
+      <div class="dialog-head">
+        <span>FIELD GUIDE / 01</span
+        ><button class="close" type="button" aria-label="Close help">×</button>
+      </div>
+      <h2>How to play</h2>
+      <p>
+        In Classic mode, the world follows its own rules. Explore, notice
+        details and tell the narrator what you want to do in your own words.
+      </p>
+      <p>
+        Try looking around, examining an object, moving in a direction or asking
+        a question. You can also type
+        <strong>HELP</strong>, <strong>INVENTORY</strong> or
+        <strong>RESTART</strong>. <strong>INV</strong> and
+        <strong>I</strong> also show what you carry. Type
+        <strong>UNDO</strong> or <strong>RESTORE</strong> to go back. Type <strong>SAVE</strong> or <strong>SAVE name</strong> to bookmark your place, and <strong>QUIT</strong> to return home.
+      </p>
+      <p>
+        You can give several actions in order. Try “look around and go
+        east.” If you hit an obstacle or run out of time, you keep what worked.
+        <strong>UNDO</strong> takes back the whole move. Ask for hints or check
+        your inventory separately.
+      </p>
+      <p>
+        Ask for a hint in your own words or type <strong>HINT</strong>. Ask
+        again for a stronger clue. When an answer is offered, type
+        <strong>HINT SOLUTION</strong> to see it or <strong>HINT CANCEL</strong>
+        to decline. Continuing to play also dismisses the offer. Hints take no game time.
+      </p>
+      <p>
+        <strong>JOURNAL</strong> recalls discoveries and recent hints,
+        <strong>GOALS</strong> shows your aims, and <strong>EXITS</strong>
+        lists ways onward.
+      </p>
+      <p>
+        Optional objectives appear in your journey notes as they become available.
+        Check <strong>GOALS</strong> or <strong>JOURNAL</strong> to review your aims.
+      </p>
+      <button class="dialog-action close" type="button">
+        BACK TO THE STORY ↗
+      </button>
+    </dialog>
+    <dialog id="save-dialog" aria-labelledby="save-title">
+      <div class="dialog-head"><span>BOOKMARK</span><button class="close" type="button" aria-label="Cancel save">×</button></div>
+      <h2 id="save-title">Save your place</h2>
+      <form id="save-form"><label for="save-name">SAVE NAME</label><input id="save-name" maxlength="32" required autocomplete="off" />
+        <p id="save-message" role="status">Up to five named saves.</p>
+        <div class="dialog-actions"><button class="close secondary" type="button">CANCEL</button><button id="save-confirm" class="dialog-action" type="submit">SAVE ↗</button></div>
+      </form>
+    </dialog>
+    <dialog id="saves-dialog" aria-labelledby="saves-title">
+      <div class="dialog-head"><span>YOUR SAVES</span><button class="close" type="button" aria-label="Cancel restore">×</button></div>
+      <h2 id="saves-title">Restore a journey</h2><p>Choose a save. You’ll confirm before later progress is discarded.</p>
+      <div id="save-list" class="save-list"></div><button class="close secondary" type="button">CANCEL</button>
+    </dialog>
+    <dialog id="restore-choice-dialog" aria-labelledby="restore-choice-title" aria-describedby="restore-choice-description restore-choice-warning">
+      <h2 id="restore-choice-title">Restore this save?</h2><p id="restore-choice-description"></p><p id="restore-choice-warning">Later moves and their replies will be discarded.</p>
+      <div class="dialog-actions"><button class="close secondary" type="button">CANCEL</button><button id="restore-choice-confirm" class="dialog-action" type="button">RESTORE ↗</button></div>
+    </dialog>
+    <dialog
+      id="restore-dialog"
+      aria-labelledby="restore-title"
+      aria-describedby="restore-description"
+    >
+      <div class="dialog-head">
+        <span>SAFE AUTOSAVE</span
+        ><button class="close" type="button" aria-label="Cancel restore">
+          ×
+        </button>
+      </div>
+      <h2 id="restore-title">Return to your last safe autosave?</h2>
+      <p id="restore-description">
+        This returns your journey to its last safe autosave. You’ll lose later
+        moves and their replies. Restart begins a completely new journey
+        instead.
+      </p>
+      <div class="dialog-actions">
+        <button class="close secondary" type="button">KEEP PLAYING</button
+        ><button id="confirm-restore" class="dialog-action" type="button">
+          RETURN TO AUTOSAVE ↗
+        </button>
+      </div>
+    </dialog>
+    <dialog id="restart-dialog">
+      <div class="dialog-head">
+        <span>NEW JOURNEY</span
+        ><button class="close" type="button" aria-label="Cancel restart">
+          ×
+        </button>
+      </div>
+      <h2>Start again?</h2>
+      <p id="restart-description"></p>
+      <label for="restart-name">NAME / OPTIONAL</label
+      ><input
+        id="restart-name"
+        maxlength="32"
+        placeholder="Traveler"
+        autocomplete="nickname"
+      />
+      <div class="dialog-actions">
+        <button class="close secondary" type="button">KEEP PLAYING</button
+        ><button id="confirm-restart" class="dialog-action" type="button">
+          START AGAIN ↗
+        </button>
+      </div>
+    </dialog>
+  </body>
+</html>

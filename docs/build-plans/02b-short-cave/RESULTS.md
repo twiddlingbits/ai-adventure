@@ -14,7 +14,7 @@
 
 **Clues and continuity.** Show a built-in striker at first sight. Reuse the same lit state in the panel. Give the shaft two inspectable ends and state where it stops. Keep the audible comparison distinct in the GM's observations. Remove visible page detail in darkness and restate iron when the claws move. The comparison had previously disappeared in some generated looks. A request for a hint was treated as speech. Address help and journal explicitly in 3A. Keep the notebook discovery subtle.
 
-**Authoring.** Independent tests found that the format supported movement, physical interlocks, shared conditions and two ways of finding a clue. It lacked a reusable test for whether evidence was known. One condition now covers examined facts and discovered interactions. The archive fixture requires evidence from two sources, in either order. Invalid containment now fails at load time. The [starter](../../../authoring/FORMAT.md) and archive use existing operations. Lighting, removal, visibility, arrival goals and ordered sounds needed new mechanics for this step. Moving characters, new kinds of evaluation and general events still need work. No claim yet about comparative authoring cost.
+**Authoring.** Independent tests found that the format supported movement, physical interlocks, shared conditions and two ways of finding a clue. It lacked a reusable test for whether evidence was known. One condition now covers examined facts and discovered interactions. The archive fixture requires evidence from two sources, in either order. Invalid containment now fails at load time. The [starter](../../../authoring/classic/FORMAT.md) and archive use existing operations. Lighting, removal, visibility, arrival goals and ordered sounds needed new mechanics for this step. Moving characters, new kinds of evaluation and general events still need work. No claim yet about comparative authoring cost.
 
 ## Writing comparison
 
@@ -64,4 +64,4 @@ The table reports returned tokens and mean milliseconds for completed calls by p
 | selective | echo | 9 | 10282 / 160 | 2849 / – | 0.01 / 3.56 | 0 / 0 | $0.0104 |
 | selective | notebook | 9 | 4874 / 79 | 2589 / – | 0.00 / 20.33 | 0 / 1 | $0.0049 |
 
-Reproduce with the [opt-in commands](../../../README.md#optional-live-gemini-testing). The matrix followed the schema fix. Later probes exercised the additional spellings and symbols separately. Keep operational diagnostics free of commands and replies.
+Reproduce with the [opt-in commands](../../../scripts/classic/README.md#optional-live-testing). The matrix followed the schema fix. Later probes exercised the additional spellings and symbols separately. Keep operational diagnostics free of commands and replies.

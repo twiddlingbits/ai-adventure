@@ -2,7 +2,7 @@
 
 **Implemented locally through `3b36b5b`.** All eight adventures and the starter use format 4. The new reference report identifies which rules use a value and which clues merit a second look. It did not eliminate the work of revising prose. The most useful reduction in repetition came from sharing a visible fact between a location and a fixture.
 
-[Plan](PLAN.md) · [Decision 015](../../decisions/015-authoring-rules.md) · [Format reference](../../../authoring/FORMAT.md) · [Previous trials](../03e2-classic-simplification/PHASE-C.md)
+[Plan](PLAN.md) · [Decision 015](../../decisions/015-authoring-rules.md) · [Format reference](../../../authoring/classic/FORMAT.md) · [Previous trials](../03e2-classic-simplification/PHASE-C.md)
 
 ## A. Migration
 

@@ -6,8 +6,8 @@
 
 - **Steps 1–3E.22 · Classic.** The Last Tram, the cave and later test adventures established natural-language play with checked actions and recovery. See [Classic](classic.md), [acceptance results](../build-plans/03e22-classic-acceptance/RESULTS.md) and the [milestone history](../build-plans/). Independent human review remains open.
 - **04A · Thinking.** The [private rescue experiment](../build-plans/04a-thinking-experiment/RESULTS.md) is complete. A short notebook worked on both models. A separate editing tool helped with a deliberately long record. This experiment does not authorize a release or the larger rescue.
-- **04B · Thinking.** [Incremental notebook edits](../build-plans/04b-incremental-notebook/RESULTS.md) worked across a second, longer story. Use them in the next trial. Human Classic acceptance remains separate.
-- **04C · Thinking.** [Compare two Classic games in a private web rehearsal](../build-plans/04c-thinking-web/PLAN.md).
+- **04B · Thinking.** [Incremental notebook edits](../build-plans/04b-incremental-notebook/RESULTS.md) worked across a second, longer story. Both local Thinking clients use them. Human Classic acceptance remains separate.
+- **04C · Thinking.** [The two-game comparison](../build-plans/04c-thinking-web/RESULTS.md) matched nine scripted outcomes. Both modes now have local browser play.
 
 ## Later milestones
 
@@ -70,7 +70,7 @@ These are design targets. Decide which guarantees need code using evidence from 
 
 **Play.** An independent creator uses an ordinary AI assistant, the guide and a template to produce a private Palo Alto investment adventure. Import it as a guest, meet Richard and save mid-pitch. Sign in, attach the guest game, then resume on a second device and win the investment.
 
-**Add** the [author and hosting requirements](common.md#hosted-play-and-abuse-controls), including [local evaluation and private preview checks](authoring.md#how-an-authoring-assistant-tests-a-draft), validation, private storage, account migration, optional sign-in, public abuse controls and documentation. Review the full text interface for keyboard, screen reader and mobile use.
+**Add** the [author and hosting requirements](shared.md#hosted-play-and-abuse-controls), including [local evaluation and private preview checks](authoring.md#how-an-authoring-assistant-tests-a-draft), validation, private storage, account migration, optional sign-in, public abuse controls and documentation. Review the full text interface for keyboard, screen reader and mobile use.
 
 **Prove** an independent creator can use a tool-enabled assistant to test both routes and repair a broken exit using a validation report without editing JSON. Test a rejected revision, a successful revision and resuming the original save. Check isolation between guests and accounts, deletion, sign-out, a service outage and an abuse limit. Use the [investment and mystery tests](authoring.md#authoring-tests) to check new stories against the author’s intent. Replay the two catalog games and the private tram regression suite. Verify that a public client cannot list or start the tram, even by ID.
 
@@ -97,7 +97,7 @@ Compare each candidate with fresh runs of the current default and Gemini on the 
 | Goal | How to decide |
 | --- | --- |
 | Lower cost | Compare total cost per completed game and per successful turn at quiet, typical and peak traffic. Count failed and abandoned sessions, retries, fallback calls, idle capacity, storage, network and the amortized cost of training and operations. Report the traffic level at which hosting pays off. |
-| Better quality | Reuse [the Game Master checks](common.md#how-we-test-the-game-master). Score correct intent and facts separately from blind player preference for voice, humor, fairness, continuity and improvisation. Include unseen creator games. Require a meaningful quality win without worse rule fidelity, spoilers or reliability. |
+| Better quality | Reuse [the Game Master checks](shared.md#how-we-test-the-game-master). Score correct intent and facts separately from blind player preference for voice, humor, fairness, continuity and improvisation. Include unseen creator games. Require a meaningful quality win without worse rule fidelity, spoilers or reliability. |
 | Faster turns | Measure from submission until the complete usable reply and updated state appear. Compare median and 95th percentile, including cold starts, queueing, retries and timeouts. Report busy and infrequent play separately. |
 
 Switch only for the modes and workloads where all three goals hold together. If the result is inconclusive, keep the incumbent and record what would justify another evaluation. A cheap token price or a good writing sample alone cannot settle the decision.

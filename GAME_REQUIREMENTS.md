@@ -2,13 +2,13 @@
 
 **Build a world worth exploring and let players try their own ideas.** Keep puzzles fair, discoveries earned and consequences consistent. Give authors control of what matters to their story.
 
-The [requirements](docs/requirements/README.md) are organized by intent. Start with [shared goals](docs/requirements/common.md), then read [Classic](docs/requirements/classic.md) for rule-driven adventures or [Thinking](docs/requirements/thinking.md) for the local prose experiment. See [authoring](docs/requirements/authoring.md) for creation and testing.
+The [requirements](docs/requirements/README.md) are organized by intent. Start with [shared goals](docs/requirements/shared.md), then read [Classic](docs/requirements/classic.md) for rule-driven adventures or [Thinking](docs/requirements/thinking.md) for prose adventures. See [authoring](docs/requirements/authoring.md) for creation and testing.
 
 ## Playable build steps
 
 [Roadmap](docs/requirements/roadmap.md) · [Build plans and evidence](docs/build-plans/) · [Decision records](docs/decisions/) · [Execution lifecycle](docs/architecture/execution-lifecycle.md)
 
-Classic is playable locally. The owner still decides acceptance. Thinking is a separate research trial. Neither is a public release.
+Classic is playable locally. The owner still decides acceptance. Thinking is playable locally in the browser and terminal. Neither is a public release.
 
 <details>
 <summary>Cross-references from earlier plans</summary>
@@ -42,7 +42,7 @@ Classic is playable locally. The owner still decides acceptance. Thinking is a s
 <a id="3e9-integer-properties-and-comparisons"></a>[3e9 integer properties and comparisons](docs/build-plans/03e9-integer-properties/PLAN.md)<br>
 <a id="a2-a-fresh-english-briefing"></a>[a2 a fresh english briefing](docs/architecture/README.md)<br>
 <a id="a4-a-small-dependable-harness"></a>[a4 a small dependable harness](docs/architecture/README.md)<br>
-<a id="a6-testing-the-game-master"></a>[a6 testing the game master](docs/requirements/common.md#how-we-test-the-game-master)<br>
+<a id="a6-testing-the-game-master"></a>[a6 testing the game master](docs/requirements/shared.md#how-we-test-the-game-master)<br>
 <a id="appendix-a-helping-the-game-master"></a>[appendix a helping the game master](docs/architecture/README.md)<br>
 <a id="appendix-b-adventure-extensions"></a>[appendix b adventure extensions](docs/requirements/authoring.md#adventure-extensions)<br>
 <a id="authoring-tests"></a>[authoring tests](docs/requirements/authoring.md#authoring-tests)<br>

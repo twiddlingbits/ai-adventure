@@ -29,7 +29,7 @@ One of three initial location replies placed the kite in the wrong room. A drop 
 
 ## What Gemini can choose
 
-The three [callable tools](../../../backend/ai/callable.ts) survived the review. The [guide](../../../authoring/ENGINE.md) shows actual target enums, checked against generated requests in the test suite.
+The three [callable tools](../../../backend/classic/ai/callable.ts) survived the review. The [guide](../../../authoring/classic/ENGINE.md) shows actual target enums, checked against generated requests in the test suite.
 
 | Tool | What it does | What helps the next decision |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ For a closed chest the allowed targets are chest and west. After opening, ruby j
 
 | Author intent | Current support and limit |
 | --- | --- |
-| Change a property | A declared switch. In [The Toll Bridge](../../../adventures/test/toll-bridge/adventure.json) drinking spends the dose, leaving an empty bottle. The boulder checks that switch. A second source of strength would justify reconsidering a player property. |
+| Change a property | A declared switch. In [The Toll Bridge](../../../adventures/classic/test/toll-bridge/adventure.json) drinking spends the dose, leaving an empty bottle. The boulder checks that switch. A second source of strength would justify reconsidering a player property. |
 | Move or remove an item | Checked pickup, drop, transfer, landing, loss and removal from storage. Taking from an opted-in container reuses pickup restrictions. Paid fares stay spent. No arbitrary creation or deletion. |
 | Advance a counter or record a discovery | Existing bounded counters, discoveries and exact inscriptions remain separate. Inspection cannot substitute for an action that reveals evidence. |
 | Trigger an event | A switch interaction can deliver one first-use notice or interruption. Opening the chest and spending the alarm share a ruling. A general event interpreter, named flag map and arbitrary effect lists remain deferred. |

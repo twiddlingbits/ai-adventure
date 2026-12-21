@@ -4,9 +4,9 @@
 
 ## Independent authoring trial
 
-A fresh session received only a copy of the five author pages, their starter and examples, and the documented offline command as a black box. Its [One Night at the Cat Cinema](../../../adventures/test/cat-cinema/adventure.json) uses two rooms, a poster, a keypad and a projector. The screening time is a clue. A correct guess also works without examining the poster. The player still has to start the film.
+A fresh session received only a copy of the five author pages, their starter and examples, and the documented offline command as a black box. Its [One Night at the Cat Cinema](../../../adventures/classic/test/cat-cinema/adventure.json) uses two rooms, a poster, a keypad and a projector. The screening time is a clue. A correct guess also works without examining the poster. The player still has to start the film.
 
-- The first draft loaded. A deliberate misspelling produced a useful field error. The author changed one wrong-code response, from a beep to four blinking windows marked SHOWTIME. Both [routes](../../../adventures/test/cat-cinema/commands.json) still won. Undo cleared the journal or relocked the projector as appropriate.
+- The first draft loaded. A deliberate misspelling produced a useful field error. The author changed one wrong-code response, from a beep to four blinking windows marked SHOWTIME. Both [routes](../../../adventures/classic/test/cat-cinema/commands.json) still won. Undo cleared the journal or relocked the projector as appropriate.
 - The author estimated about a minute for the exercise. That is a single self-report. There was no matched from-scratch trial. A different session won blind in eight commands, including an unsuccessful attempt to pet a cat. Both live routes won with Terra.
 - The guide now shows the complete keypad interaction and explains the difference between an observation and a change that counts toward progress. An automated test compares the example with the actual game. The game stays outside the website and deployment package.
 

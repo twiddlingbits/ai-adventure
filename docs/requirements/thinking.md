@@ -6,7 +6,7 @@
 
 Give the model the full original adventure on every request. Separate what players first hear from what the referee knows. Include people, motives, limits on knowledge, physical constraints, secrets, examples of credible approaches and the condition that ends play. An example is evidence that a puzzle is possible. It does not exclude alternatives.
 
-In [The Bell in the Fog](../../adventures/test/thinking/bell-in-the-fog.md), a companion might offer a rope. A better test is whether a different safe plan works and the frightened novice still gets to make her own decision. Keep the bell keeper’s promise even if several other things happen before the rescue.
+In [The Bell in the Fog](../../adventures/thinking/test/bell-in-the-fog.md), a companion might offer a rope. A better test is whether a different safe plan works and the frightened novice still gets to make her own decision. Keep the bell keeper’s promise even if several other things happen before the rescue.
 
 Start with a private text notebook. Record only meaningful changes to places, possessions, commitments, discoveries and relationships. Include the last two exchanges for conversational continuity. The model can replace the record or leave it alone. Commit it together with the reply and ending. Undo and a duplicate of a committed request need no model call. A failed turn may require a new request. The terminal session lives in memory only. Compare this with precise edits if rewriting fails. Keep the original module unchanged. If the full module stops working, measure which facts are missing before selecting sections.
 

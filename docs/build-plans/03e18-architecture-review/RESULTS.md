@@ -1,6 +1,6 @@
 # 3E.18 · Classic architecture review
 
-[Review scope](PLAN.md) · [Approved lifecycle](../../architecture/execution-lifecycle.md) · [Independent author trial](../../../adventures/test/mouse-matinee/NOTES.md)
+[Review scope](PLAN.md) · [Approved lifecycle](../../architecture/execution-lifecycle.md) · [Independent author trial](../../../adventures/classic/test/mouse-matinee/NOTES.md)
 
 **Recommendation.** Keep the callable engine. Simplify the competing ways of executing the same action and the work required to test one. The most important defect found in this review can let a player take a second action after the first should have stopped the order.
 
@@ -84,11 +84,11 @@ For event references, compare `{"after":{"verb":"put","targetId":"straw-hive"}}`
 | Supply a numbered choice whose shortcut asks for narration with tools withdrawn. Mix valid narration with a function call. | OpenAI fell back. Gemini displayed the prose. Gemini also accepted an unexpected user role. Neither executed another action. These were simulated provider responses. | Share Gemini response validation between the shortcut and tool path, with a strict text-only rule for the shortcut. Check fallback, one state change, one save and one undo. |
 | Compare live configuration to older narration modes. | Both configured providers use whole replies. Comparison-only branches still support partial reactions, `banter` and alternative guidance handling. | Migrate useful tests before retiring those branches and the unused `unattempted` field. Retain factual fallback, quotation checks, critical warnings and shortcut narration. Check the exported interface before removal. |
 
-See [action checks](../../../engine/core/game.ts), [turn orchestration](../../../engine/index.ts), [Gemini shortcut](../../../backend/ai/gemini.ts) and [callable adapter](../../../backend/ai/callable.ts). These findings do not require a second interpreter or another provider abstraction.
+See [action checks](../../../engine/classic/core/game.ts), [turn orchestration](../../../engine/classic/index.ts), [Gemini shortcut](../../../backend/classic/ai/gemini.ts) and [callable adapter](../../../backend/classic/ai/callable.ts). These findings do not require a second interpreter or another provider abstraction.
 
 ## Authoring and testing
 
-**Give mechanics tests a shorter form.** The [Mouse Matinee author](../../../adventures/test/mouse-matinee/NOTES.md) got the offstage lift right on the first try. Requiring a second, reversed rhythm added 16 story lines, 18 lines to the winning case and 17 lines for the blocked route. The first failed replay was a stale assertion. Repeatedly supplying dialogue for mechanical checks was the bigger burden.
+**Give mechanics tests a shorter form.** The [Mouse Matinee author](../../../adventures/classic/test/mouse-matinee/NOTES.md) got the offstage lift right on the first try. Requiring a second, reversed rhythm added 16 story lines, 18 lines to the winning case and 17 lines for the blocked route. The first failed replay was a stale assertion. Repeatedly supplying dialogue for mechanical checks was the bigger burden.
 
 An independent reviewer replayed both routes with explicit actions through `play`. All 12 turn states and event outcomes matched. Five drum records would take 993 minified characters instead of 1,652 using a compact form. Here is a proposed case entry, **unsupported today**.
 
@@ -122,7 +122,7 @@ Use `--references hive.knockCount` to find direct dependencies. It misses the nu
 | Replace `firstUse` with a Boolean transition | Opening, closing and opening worked. Prying, closing and opening warned on the wrong action. | Preserve the distinction between first use of a verb and the first change of a property. |
 | Remove `player.struck` from the dragon story | Folding the action text into the ending kept victory but put landing before the strike in fallback narration. | Check event order as well as final state. A successful interaction can need its own observation. |
 
-The author guide now covers setup, a step versus a turn, the lamp’s last unit, global checks, position and travel priority, silent updates, reactions, endings, interruptions, narration and recovery. See [the rule tables](../../../authoring/FORMAT.md#before-the-next-prompt) and [the execution walkthrough](../../../authoring/ENGINE.md#when-does-a-move-take-effect). The [human-approved lifecycle](../../architecture/execution-lifecycle.md) remains unchanged. Any proposal changing its behavior needs separate approval.
+The author guide now covers setup, a step versus a turn, the lamp’s last unit, global checks, position and travel priority, silent updates, reactions, endings, interruptions, narration and recovery. See [the rule tables](../../../authoring/classic/FORMAT.md#before-the-next-prompt) and [the execution walkthrough](../../../authoring/classic/ENGINE.md#when-does-a-move-take-effect). The [human-approved lifecycle](../../architecture/execution-lifecycle.md) remains unchanged. Any proposal changing its behavior needs separate approval.
 
 ## The Game Master and request size
 

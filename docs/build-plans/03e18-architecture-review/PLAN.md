@@ -7,7 +7,7 @@ Review format 20 at `3bb306a`. Can an author and their assistant describe, chang
 ## Evidence to collect
 
 1. Have independent reviewers inspect the runtime, adventure format and Game Master interface. Ask each to compare a smaller alternative with keeping the current behavior. Require examples that would distinguish them.
-2. Check the ten adventures and starter. Use the independent [Mouse Matinee trial](../../../adventures/test/mouse-matinee/NOTES.md) to compare the effort to write a puzzle with the effort to test it. Change one puzzle rule in memory. Check what a passing replay can miss.
+2. Check the ten adventures and starter. Use the independent [Mouse Matinee trial](../../../adventures/classic/test/mouse-matinee/NOTES.md) to compare the effort to write a puzzle with the effort to test it. Change one puzzle rule in memory. Check what a passing replay can miss.
 3. Compare equivalent effects, questions with pending choices, exact and inherited position, competing timers and the cave crossing. Judge a simplification by what the player experiences, including stops, recovery, private information and the order of confirmed events.
 4. Inspect both callable adapters using local substitutes. Distinguish request size from latency, cost and writing quality. Separate evidence from historical experiments.
 5. Have the Experience session align the author guides with the approved lifecycle. Cross-check the updated text independently, including setup, timing, travel, reactions, narration and recovery. Build the site, check examples and run the offline suite.

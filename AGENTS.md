@@ -16,5 +16,5 @@ Follow the [development workflow](docs/development.md). Use the relevant section
 - **Plan, resume a milestone, close out or release.** Follow [board and tzTrack triage](docs/development.md#board-or-tztrack). Track unresolved issues. Keep coordination files private.
 - **When deferring an idea**, including “wait until a game needs it,” immediately file a tzTrack `idea` in AI Adventure or update its existing match. Include a concrete example and when to revisit it.
 - **Build and verify.** Follow [architecture and history practices](docs/development.md#keep-the-architecture-and-history-intact). Run `npm run check` and `npm test` after source or build changes. Replay every built-in game after engine changes. Preserve plans and results in Git.
-- **Design or review adventures.** Read and update [authoring principles](authoring/PRINCIPLES.md) with tested lessons at closeout.
+- **Design or review adventures.** Read and update the relevant [Classic principles](authoring/classic/PRINCIPLES.md) or [Thinking guide](authoring/thinking/README.md) with tested lessons at closeout.
 - **Use Turn Zero.** Record meaningful use in the private `turnzero-<role>.md` logs. Follow the [feedback procedure](docs/development.md#turn-zero-usage-and-feedback) to submit new sanitized findings and maintain `feedback.md`. Never include private or identifying material.

@@ -4,11 +4,11 @@ Use this guide with the [project instructions](../AGENTS.md).
 
 ## Keep the architecture and history intact
 
-- Keep `engine/` usable without the website, Turn Zero, a network connection or a live model. The backend supplies external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
-- Keep complete test games such as The Last Tram in `adventures/test/` and games intended for the website in `adventures/catalog/`. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
+- Keep each mode in `engine/` usable without the website, Turn Zero, a network connection or a live model. The backend supplies external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
+- Use `<area>/classic/` and `<area>/thinking/` for mode-specific files and `<area>/shared/` for common work. Keep test games under `adventures/<mode>/test/` and games intended for the website under `adventures/<mode>/catalog/`. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
 - Keep player-facing code in `web/`, handlers in `backend/functions/` and hosting integrations elsewhere in `backend/`. Keep hidden rules and secrets out of the client bundle. Edit source files, never generated deployment output.
 - Keep `contracts/` limited to the public protocol. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
-- Maintain one implementation across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.
+- Maintain one implementation per mode across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.
 - When a decision changes a lasting boundary, read the relevant [decision records](decisions/), document the reason in a new numbered record and update the architecture guide and checks together. Link any superseded decision. Avoid records for routine edits.
 - Run `npm run check` and `npm test` after source or build changes. Keep offline playthroughs for every built-in adventure in `npm test`, using local substitutes for external services. Replay earlier games after every engine change. When rewriting an adventure, compare its scenarios before and after the rewrite and document intentional behavior changes.
 
@@ -16,7 +16,7 @@ When reviewing a local playtest, keep the running save database under the sole c
 
 ## Keep the authoring principles current
 
-Read [the authoring principles](../authoring/PRINCIPLES.md) when designing or reviewing adventures. Update them as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.
+Read the [Classic principles](../authoring/classic/PRINCIPLES.md) or [Thinking guide](../authoring/thinking/README.md) when designing or reviewing adventures. Update them as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.
 
 ## Working together
 

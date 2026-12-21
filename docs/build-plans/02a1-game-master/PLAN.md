@@ -4,7 +4,7 @@
 
 Review added checks for long conversations, live intent from identical states, comparable model limits and delivery of the one-time clue.
 
-[Requirements](../../../GAME_REQUIREMENTS.md#2a1-game-master-refinement) · [Authoring principles](../../../authoring/PRINCIPLES.md) · [Architecture](../../architecture/README.md) · [2A results](../02-short-cave/RESULTS.md)
+[Requirements](../../../GAME_REQUIREMENTS.md#2a1-game-master-refinement) · [Authoring principles](../../../authoring/classic/PRINCIPLES.md) · [Architecture](../../architecture/README.md) · [2A results](../02-short-cave/RESULTS.md)
 
 **The question.** Can a creator describe the experience in ordinary English, specify what must happen and trust the Game Master to give a good performance? Test this in *The Last Tram* before introducing a second game. A better model should be able to improve the telling without changing the adventure.
 

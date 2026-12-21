@@ -32,10 +32,11 @@
     }
 
     const guide = group('Writing your adventure with AI')
-    const technical = group('How it works under the hood')
+    const thinking = group('Thinking')
+    const technical = group('How Classic works under the hood')
     const files = document.createElement('div')
     content.append(files)
-    for (const [title, path] of [['Starter adventure · JSON', 'templates/starter.json'], ['Author guide for AI · TXT', 'llms-full.txt']]) {
+    for (const [title, path] of [['Starter adventure · JSON', 'classic/templates/starter.json'], ['Author guide for AI · TXT', 'llms-full.txt']]) {
       const link = document.createElement('a')
       link.href = new URL(path, root)
       link.textContent = title
@@ -45,7 +46,8 @@
     for (const [index, { route, headings, title }] of pages.entries()) {
       const link = links.get(new URL(route.slice(1), root).href)
       if (!link) continue
-      const parent = route === '/' || route === '/PRINCIPLES/' ? guide : technical
+      const parent = route.startsWith('/thinking/') ? thinking
+        : ['/', '/classic/README/', '/classic/PRINCIPLES/'].includes(route) ? guide : technical
       const row = document.createElement('div')
       row.className = 'chapter'
       row.append(link)

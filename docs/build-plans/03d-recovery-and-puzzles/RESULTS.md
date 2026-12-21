@@ -1,6 +1,6 @@
 # Step 3D · Recovery and puzzles
 
-[Plan](PLAN.md) · [Callable play results](../03c1-callable-tools/RESULTS.md) · [Author examples](../../../authoring/FORMAT.md)
+[Plan](PLAN.md) · [Callable play results](../03c1-callable-tools/RESULTS.md) · [Author examples](../../../authoring/classic/FORMAT.md)
 
 Implemented locally in `529a82f` and `00b0d79`. No deployment or public catalog changes.
 
@@ -18,7 +18,7 @@ A transfer can land in a named room or permanently remove an item. Only an expli
 
 ## Evidence
 
-- Type checks, build and all 195 automated tests passed. Offline order, expedition, supply and discovery checks found no failing cases. The author guide builds five pages. Its [seven-move live tram example](../../../authoring/TRAM.md) replays the actual tool arguments and replies offline, including the zero-request east move.
+- Type checks, build and all 195 automated tests passed. Offline order, expedition, supply and discovery checks found no failing cases. The author guide builds five pages. Its [seven-move live tram example](../../../authoring/classic/TRAM.md) replays the actual tool arguments and replies offline, including the zero-request east move.
 - Verified named saves and recovery across process restart in PGlite, a pending choice, retries, isolation, stale requests and recovery after loss. An additional disk run restored a bookmark after 82 inventory commands and a pickup, then checked 20 undos after 22 moves. Browser checks covered saving from the keyboard, restoring the earlier inventory, 390-pixel layout with a 32-character unbroken name, Escape and focus return.
 - A reviewer reproduced incomplete transfer arguments, a defeat checked before fuel use and a whitespace-only answer. Regression cases cover those errors, empty quotes, natural throw phrasing and a visible objective for the alternate route. Two different hidden solutions produced identical opening requests.
 - The expanded live suite passed 86 of 87 checks. A subsequent 17-trial serial check passed 14, including all three ravine outcomes and all three ambiguous food offers. The other three timed out before a ruling. A focused run of the affected word cases passed all four attempts. Repeats are separate observations. A passing rerun does not erase a timeout.

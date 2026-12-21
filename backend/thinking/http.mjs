@@ -1,0 +1,63 @@
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { localGames } from "./session-store.mjs";
+import { pairedStories } from "./story-modules.mjs";
+
+// Never serve a directory. In particular, modules and saved notebooks are private.
+const assets = new Map([
+  ["/", ["../../web/thinking/index.html","text/html"]],
+  ["/main.mjs", ["../../web/thinking/main.mjs","text/javascript"]],
+  ["/style.css", ["../../web/thinking/style.css","text/css"]],
+  ["/shared/style.css", ["../../web/shared/style.css","text/css"]],
+  ["/bees.svg", ["../../web/thinking/bees.svg","image/svg+xml"]],
+  ["/shared/lantern.svg", ["../../web/shared/lantern.svg","image/svg+xml"]],
+]);
+
+export function thinkingServer(directory,provider,stories = pairedStories()) {
+  const games = localGames(directory,stories,provider);
+  const server = createServer(async (req,res) => {
+    const host = "127.0.0.1:" + req.socket.localPort;
+    res.setHeader("Cache-Control","no-store");
+    res.setHeader("X-Content-Type-Options","nosniff");
+    res.setHeader("Content-Security-Policy","default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader("Content-Type","application/json; charset=utf-8");
+    const send = (status,data) => res.writeHead(status).end(JSON.stringify(data));
+    try {
+      if (req.headers.host !== host) return send(403,{error:"invalid"});
+      if (req.method === "GET" && assets.has(req.url)) {
+        const [path,type] = assets.get(req.url);
+        const content = readFileSync(new URL(path,import.meta.url));
+        res.setHeader("Content-Type",type+"; charset=utf-8");
+        return res.end(content);
+      }
+      if (req.url !== "/api/thinking") return send(404,{error:"invalid"});
+      const name = "thinking_"+req.socket.localPort;
+      const token = req.headers.cookie?.split(/;\s*/).find(c=>c.startsWith(name+"="))?.slice(name.length+1);
+      if (req.method === "GET") {
+        const visit = games.open(token);
+        if (token !== visit.token)
+          res.setHeader("Set-Cookie",name+"="+visit.token+"; Path=/api/thinking; HttpOnly; SameSite=Strict; Max-Age=2592000");
+        return send(200,visit.data);
+      }
+      if (req.method !== "POST" || req.headers.origin !== "http://"+host ||
+          req.headers["content-type"]?.split(";")[0] !== "application/json")
+        return send(403,{error:"invalid"});
+      let size=0;
+      const chunks=[];
+      for await (const chunk of req) {
+        size+=chunk.length;
+        if (size>8192) return send(413,{error:"invalid"});
+        chunks.push(chunk);
+      }
+      let payload;
+      try { payload=JSON.parse(Buffer.concat(chunks).toString()); }
+      catch { return send(400,{error:"invalid"}); }
+      const result = await games.act(token,payload);
+      return send(result.error ? 409 : 200,result);
+    } catch {
+      if (!res.headersSent) send(500,{error:"unknown"});
+    }
+  });
+  server.once("close",()=>games.close());
+  return server;
+}
