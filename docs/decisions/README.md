@@ -6,7 +6,7 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | --- | --- |
 | [001 · Keep the game engine independent](001-engine-independence.md) | Accepted |
 | [002 · Resolve the action before telling its story](002-action-results.md) | Accepted for Step 2A.1 |
-| [003 · Run every adventure and mode through one engine](003-shared-rules.md) | Accepted |
+| [003 · Run every adventure and mode through one engine](003-shared-rules.md) | Classic. See [039](039-thinking-experiment.md) for the separate Thinking trial. |
 | [004 · Keep one authoritative state per playthrough](004-playthrough.md) | Accepted |
 | [005 · Treat adventures as untrusted data](005-adventure-boundary.md) | Accepted |
 | [006 · Let the Game Master interpret language](006-language.md) | Accepted. Transport choice settled by 007. |
@@ -44,5 +44,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [038 · Classic acceptance](038-classic-acceptance.md) | Separate engine checks, live language trials, creator experience and human judgment. |
 | [039 · Thinking experiment](039-thinking-experiment.md) | Test a prose module and a playthrough notebook separately from Classic. |
 | [040 · Incremental notebook](040-incremental-notebook.md) | Return edits and narration together. Correct a bad batch against the original snapshot. |
+| [041 · Paired Thinking games](041-paired-thinking.md) | A local web rehearsal of two Classic stories, with private session records. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

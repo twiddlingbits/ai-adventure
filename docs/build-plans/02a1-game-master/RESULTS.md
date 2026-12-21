@@ -21,7 +21,7 @@ The direct route, detour, nine commands and missed clue still win. The extra rin
 
 Requested Gemini 3.8 Flash at low effort through Turn Zero. The provider reported `gemini-3.8-flash` without confirming effort. The same gameplay limits applied across treatments, including 18 seconds for interpretation, seven for narration and 25 combined. Narration allowed 768 generated tokens including reasoning, with a 900-character display limit on full replies.
 
-The [comparison script](../../../scripts/compare-narrators.mjs) used ten resolved situations, two phrasings, two trials and three presentation styles. An independent AI reviewer ranked 40 shuffled sets without seeing the labels and rejected the planted false payment. All required inscriptions survived. No writing sample needed a fallback.
+The [comparison script](https://github.com/twiddlingbits/ai-adventure/blob/b0979d93856e5b17e3a07d2f002195330af6dff3/scripts/compare-narrators.mjs) used ten resolved situations, two phrasings, two trials and three presentation styles. An independent AI reviewer ranked 40 shuffled sets without seeing the labels and rejected the planted false payment. All required inscriptions survived. No writing sample needed a fallback.
 
 | Comparison | Preferred first | Tie | Preferred second |
 | --- | ---: | ---: | ---: |

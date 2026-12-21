@@ -22,6 +22,12 @@ Allow precise literal edits, bounded regular expressions with capture substituti
 
 Compare the same longer story with rewriting the notebook. Check the continued truth of old facts, what each witness knows, earned endings, recovery, requests and cost. Use the [04B plan](../build-plans/04b-incremental-notebook/PLAN.md) and [decision 040](../decisions/040-incremental-notebook.md). Keep this a local experiment.
 
+## Step 04C · Same adventures, different referee
+
+Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web interface clearly labeled Thinking. Preserve the Classic stories, solutions and consequences. The model has the whole adventure and its own notebook. Give it an opportunity to organize useful notes on locations, carried items and containers. Compare that advice against giving it no extra guidance. Keep the player's experience in prose. Test failures and recovery alongside victories.
+
+Record moves, replies, proposed edits, accepted state and usage privately for diagnosis. Keep refresh, retry and undo reliable. Do not share transcripts or let experimental stories leak into Classic builds. See [04C](../build-plans/04c-thinking-web/PLAN.md).
+
 ## Longer stories and harder tests
 
 The following are tests for later steps, not features of the rehearsal. Treat implementation examples as options. Test whether a notebook and judgment suffice before prescribing a tool. For a constraint a product must guarantee, enforce it outside the model.

@@ -76,7 +76,7 @@ Every resolved action advances one step, including examination and valid blocked
 
 ### Saves and recovery
 
-These are website requirements. The separate Thinking trial supports in-memory undo and restart only.
+These are website requirements. The Thinking terminal trials keep sessions in memory. The local Thinking browser trial stores private playtest sessions on the developer machine.
 
 - Keep five named saves per guest and adventure version. Confirm replacement and restore. Save names stay out of the Game Master’s context. Restore begins a new branch with no undo into the discarded future.
 - Autosave resolved turns for resume. Pin each run to its original adventure version. Restart creates a fresh run without overwriting named checkpoints.

@@ -102,7 +102,7 @@ Run builds from the repository root. [Turn Zero's function routing](https://turn
 
 | Source | Packaged destination | When |
 | --- | --- | --- |
-| `web/` | `deploy/client/` | Starter |
+| `web/` | `deploy/client/` | Classic Vite entry only. The local [Thinking interface](../../experiments/thinking/) stays outside this package. |
 | `backend/functions/` | `deploy/functions/` | Starter |
 | `engine/`, selected adventure definitions and backend helpers | `deploy/lib/engine/`, `deploy/lib/adventures/` and `deploy/lib/backend/` | As introduced from Step 1 |
 | `backend/migrations/` | `deploy/migrations/` | When hosted storage is introduced |
