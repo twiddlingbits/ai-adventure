@@ -8,4 +8,4 @@ Support exact replacement, a bounded regular expression with capture substitutio
 
 Keep the free-form notebook and the complete adventure in context. A line such as “Location” is a useful convention, never a required game schema. Measure natural use, retained facts and cost independently of structured output validity. Keep the earlier approaches for comparison. No changes to Classic, deployment or the public protocol.
 
-[Plan and acceptance checks](../build-plans/04b-incremental-notebook/PLAN.md)
+[Plan and acceptance checks](../build-plans/04b-incremental-notebook/PLAN.md) · [Results](../build-plans/04b-incremental-notebook/RESULTS.md). Use ordered edits for the next comparison. Both models preserved unrelated facts and the dense notebook with one request per move.

@@ -41,7 +41,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.21 | Portable containers | Complete | [Plan](03e21-portable-containers/PLAN.md) · [Results](03e21-portable-containers/RESULTS.md) |
 | 03E.22 | Classic acceptance | Implemented, human acceptance pending | [Plan](03e22-classic-acceptance/PLAN.md) · [Results](03e22-classic-acceptance/RESULTS.md) · [Audit](03e22-classic-acceptance/AUDIT.md) |
 | 04A | Thinking experiment | Complete locally. Research only | [Plan](04a-thinking-experiment/PLAN.md) · [Study](04a-thinking-experiment/STUDY.md) · [Results](04a-thinking-experiment/RESULTS.md) · `ac1cf89` |
-| 04B | One-response notebook edits | In review | [Plan](04b-incremental-notebook/PLAN.md) |
+| 04B | One-response notebook edits | Complete locally | [Plan](04b-incremental-notebook/PLAN.md) · [Results](04b-incremental-notebook/RESULTS.md) · `95db9ce` |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
