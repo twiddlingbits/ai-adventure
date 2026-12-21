@@ -10,6 +10,25 @@ A coil of rope lies by the bell housing. Moss eyes it. “Please don't tie me to
 
 ## Private directions
 
+Run this as a natural RPG simulation. Let the player earn trust by listening. Moss covers worry with jokes about past rescues. Neri notices small practical things adults overlook. Let both remember how this particular stranger treated them.
+
+### Starting scene
+
+```json
+{
+  "location": "Bell Landing",
+  "description": "Moss waits beside the bell. A coil of rope lies nearby. Fog hides the far bank.",
+  "exits": [
+    "Across the footbridge"
+  ],
+  "inventory": [],
+  "objective": "Bring Neri safely back to Bell Landing",
+  "optionalObjectives": []
+}
+```
+
+### The crossing
+
 **Places.** Bell Landing and the School Steps are joined by a twelve-metre footbridge. An adult can cross either way with one hand on the continuous rail. Speech cannot be heard across the banks. Moss starts at the landing, Neri at the steps. Each knows only what they have seen or heard. Neither knows a private promise or discovery unless told.
 
 **Moss.** Moss refuses unclear bell signals: they could misdirect a rescue boat. Moss explains why and will help with a credible plan that neither rushes Neri nor misleads boats. Once Moss agrees to a plan, the player can ask for a promise to say “Welcome home, Neri” on her arrival. Moss agrees and keeps that promise. It is not required for rescue.

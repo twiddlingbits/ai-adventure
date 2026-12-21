@@ -63,16 +63,33 @@ function renderCatalog() {
     card.append(image, copy); list.append(card);
   }
 }
+const mobileScene = $('#mobile-scene');
+new ResizeObserver(([entry]) => {
+  document.documentElement.style.setProperty('--bar-height', entry.target.offsetHeight + 'px');
+}).observe($('.master-bar'));
+document.addEventListener('focusin', event => {
+  if (mobileScene.open && !mobileScene.contains(event.target)) mobileScene.open = false;
+});
+
+function narration(text) {
+  const line = el('p', 'reply');
+  // Only paired bold markers in the narrator's prose. All text stays inert.
+  const parts = text.split(/\*\*([^*\n]+)\*\*/g);
+  parts.forEach((part,i) => line.append(i % 2 ? el('strong', '', part) : part));
+  return line;
+}
+
 function renderScene(scene) {
   const desktop = $('#scene-panel'), mobile = $('#mobile-scene');
   desktop.hidden = mobile.hidden = !scene;
   if (!scene) return;
+  $('#scene-panel').scrollTop = 0;
   $('#scene-location').textContent = scene.location;
   $('#mobile-location').textContent = scene.location;
   $('#scene-description').textContent = scene.description;
   const populate = (target, includeDescription) => {
     target.replaceChildren();
-    if (includeDescription && scene.description) target.append(el('p', 'scene-description', scene.description));
+    if (includeDescription) target.append(el('h2', '', scene.location), el('p', 'scene-description', scene.description));
     const sections = [
       ['EXITS', scene.exits], ['CARRYING', scene.inventory],
       ['OBJECTIVE', scene.objective ? [scene.objective] : []], ['OPTIONAL GOALS', scene.optionalObjectives]
@@ -102,7 +119,7 @@ function renderStory() {
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
   game.history.forEach((turn, index) => {
     const row = el('article', 'turn'); const num = el('span', 'turn-number', String(index + 1).padStart(2, '0')); const content = el('div', 'turn-content');
-    content.append(el('p', 'player-line', '›  ' + turn.text), el('p', 'reply', turn.reply)); row.append(num, content); transcript.append(row);
+    content.append(el('p', 'player-line', '›  ' + turn.text), narration(turn.reply)); row.append(num, content); transcript.append(row);
   });
   $('#ending').hidden = !ended;
   $('#ending-label').textContent = game.outcome === 'won' ? 'VICTORY' : 'DEFEAT';

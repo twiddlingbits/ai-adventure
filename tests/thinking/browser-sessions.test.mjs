@@ -39,7 +39,7 @@ test("a player can switch models without changing games, retries or the shared b
         record({reserved:false,model,micros:100});
         // Force one repair on the first Terra High turn.
         const edits = calls.length === 2 ? [{find:"missing",replace:"test"}] : [{write:turn.command}];
-        const text = JSON.stringify({edits, reply:"Done", outcome:"playing"});
+        const text = JSON.stringify({edits, reply:"Done", outcome:"playing",scene:{...turn.scene,location:turn.command}});
         return Response.json({status:"completed",output:[
           {type:"message",role:"assistant",content:[{type:"output_text",text}]},
         ]});
@@ -64,6 +64,7 @@ test("a player can switch models without changing games, retries or the shared b
   const high = request(first,"move",{text:"b",model:"terra-high"});
   const second = await games.act(token,high);
   assert.equal(second.game.history.length,2);
+  assert.equal(second.game.scene.location,"b");
   assert.deepEqual(await games.act(token,high),second);
   assert.deepEqual(await games.act(token,{...high,model:"terra-low"}),{error:"invalid"});
   const third = await games.act(token,request(second,"move",{text:"c",model:"terra-low"}));
@@ -88,15 +89,17 @@ test("a player can switch models without changing games, retries or the shared b
 test("browser sessions commit one paid move, recover across restart and do not resurrect undone actions",async t=>{
   const dir=folder(t);
   let release, calls=0;
-  const responder=fake(async ({text},a)=>{
+  const responder=fake(async ({text,scene},a)=>{
     calls++; a.receipts.push({micros:900});
     await new Promise(resolve=>{release=resolve;});
-    return {reply:"Heard "+text,memory:"Private change",outcome:"won"};
+    return {reply:"Heard "+text,memory:"Private change",outcome:"won",scene:{...scene,objective:"The swarm is home"}};
   });
   let games=localGames(dir,stories,responder);
   const {token,data}=games.open();
   const start=request(data,"start",{story:"bees"});
   const ready=await games.act(token,start);
+  assert.deepEqual(ready.game.scene,stories.find(s=>s.id==="bees").scene);
+  assert.doesNotMatch(JSON.stringify(ready),/badger|shakier|smoke test/);
   assert.equal(await games.act(games.open().token,request(ready,"move",{text:"test"})).then(v=>v.error),"stale");
   assert.equal((await games.act("bogus",start)).error,"expired");
   const action=request(ready,"move",{text:"Tell them"});
@@ -106,6 +109,7 @@ test("browser sessions commit one paid move, recover across restart and do not r
   release();
   const win=await waiting;
   assert.equal(win.game.outcome,"won");
+  assert.equal(win.game.scene.objective,"The swarm is home");
   assert.doesNotMatch(JSON.stringify(win),/Private change|micros|Private directions/);
   games.close();
   games=localGames(dir,stories,responder);
@@ -129,6 +133,7 @@ test("browser sessions commit one paid move, recover across restart and do not r
   changed.close();
   const log=events(dir);
   assert.equal(log.length,4);
+  assert.deepEqual(log.find(e=>e.action==="move").scene,win.game.scene);
   assert.equal(log.find(e=>e.action==="move").memory,"Private change");
   assert.equal(log.find(e=>e.action==="undo").memory,"");
   assert.ok(!JSON.stringify(log).includes(token));
@@ -139,7 +144,7 @@ test("failed turns and their repairs are private, retryable and do not invent hi
   const games=localGames(dir,stories,fake((frame,a)=>{
     a.proposals.push({reply:"Draft",edits:[{append:"Private"}]});
     if(!pass) throw Error("internal message");
-    return {reply:"Done",memory:"Note",outcome:"playing"};
+    return {reply:"Done",memory:"Note",outcome:"playing",scene:null};
   }));
   let pass=false;
   const {token,data}=games.open();
@@ -161,7 +166,7 @@ test("an uncertain charge pauses that game, including after reopening and undo",
   let calls=0;
   const provider=fake((frame,a)=>{
     calls++;
-    if (calls===1) return {reply:"OK",memory:"Moved.",outcome:"playing"};
+    if (calls===1) return {reply:"OK",memory:"Moved.",outcome:"playing",scene:null};
     a.receipts.push({reserved:true,micros:3000});
     throw Error("Unverified receipt");
   });
@@ -185,7 +190,7 @@ test("an uncertain charge pauses that game, including after reopening and undo",
 
 test("web manifest, cookie and same-origin boundary protect the notebook",async t=>{
   const dir=mkdtempSync(join(tmpdir(),"thinking-http-"));
-  const server=thinkingServer(dir,fake(()=>({memory:"SUPERSECRET",reply:"By the stove.",outcome:"playing"})));
+  const server=thinkingServer(dir,fake(()=>({memory:"SUPERSECRET",reply:"By the stove.",outcome:"playing",scene:null})));
   server.listen(0,"127.0.0.1");
   await once(server,"listening");
   t.after(async()=>{await new Promise(resolve=>server.close(resolve)); rmSync(dir,{recursive:true,force:true});});
@@ -230,7 +235,7 @@ test("all paired moves use the same prose and ordered edits with the theatre exa
         const f=JSON.parse(input[2].content);
         assert.deepEqual(JSON.parse(input[1].content[0].text),{module});
         assert.ok(moves.includes(f.command));
-        const text=JSON.stringify({reply:"Agreed.",edits:[{append:"Agreed."}],outcome:"playing"});
+        const text=JSON.stringify({reply:"Agreed.",edits:[{append:"Agreed."}],outcome:"playing",scene:null});
         return Response.json({status:"completed",output:[{type:"message",role:"assistant",content:[{type:"output_text",text}]}]});
       });
       for(const text of moves)assert.equal((await respond({memory:"",text,recent:[]})).memory,"Agreed.");

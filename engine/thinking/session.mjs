@@ -48,7 +48,9 @@ function sameScene(left, right) {
 // The provider adapter checks these before attempting a correction. The session
 // checks them again at its trust boundary, including for offline responders.
 export function validEnvelope(value, field) {
-  return exact(value, ['reply', field, 'outcome', 'scene']) && bounded(value.reply, limits.reply) &&
+  const keys = ['reply', field, 'outcome', 'scene'];
+  return exact(value, keys) && keys.every(key => dataValue(value, key) !== undefined) &&
+    bounded(value.reply, limits.reply) &&
     outcomes.includes(value.outcome) && (value.scene === null || validScene(value.scene));
 }
 

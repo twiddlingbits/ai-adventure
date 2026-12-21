@@ -8,9 +8,10 @@ From the project root, run `npm run dev:thinking` and open [the local game](http
 
 A new browser starts with Astra. To change the initial choice, run `npm run dev:thinking -- terra-high` or `npm run dev:thinking -- terra-low`. A saved browser preference takes precedence.
 
+- Read Journey Notes for the current location, description, exits, inventory and goals. On a narrow screen, open the location above the story. Checking the panel spends no action.
 - Type a move and press Enter. You can ask a question, try something unexpected or describe several actions in order.
 - Refresh in the same browser to resume. Undo returns to before the last change. Starting a new journey replaces the active game. The local diagnostic history remains.
-- **Paid and recorded.** The full adventure, notebook, last two exchanges and current move go to OpenAI. Use fictional details only. The local server records accepted commands, replies, changes to the notebook, attempted corrections, errors and request usage. Other browsers get their own games.
+- **Paid and recorded.** The full adventure, current scene, notebook, last two exchanges and current move go to OpenAI. Use fictional details only. The local server records accepted commands, replies, changes to the notebook, attempted corrections, errors and request usage. Other browsers get their own games.
 - A confirmed failure leaves the move editable. If the connection drops, retry the same request to find out whether it already succeeded. An unverified cost pauses that game. Starting over never clears the spending meter.
 
 ## Play in a terminal
@@ -20,20 +21,20 @@ node --env-file=backend/.env scripts/thinking/play.mjs astra
 node --env-file=backend/.env scripts/thinking/play.mjs terra post
 ```
 
-The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Either model can play either game. Use `:undo`, `:restart` or `:quit`. A terminal story lives in memory and leaves no disk transcript. All four adventures use [the same Game Master prompt](../../backend/thinking/game-master.md) and ordered edits. The old full-rewrite and separate editor implementations are preserved in Git at `321c1b9`.
+The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Either model can play either game. Use `:scene` to check the current place, exits, inventory and objectives for free. Use `:undo`, `:restart` or `:quit`. A terminal story lives in memory and leaves no disk transcript. All four adventures use [the same Game Master prompt](../../backend/thinking/game-master.md) and ordered edits. The old full-rewrite and separate editor implementations are preserved in Git at `321c1b9`.
 
 ## What runs where
 
 | File | Purpose |
 | --- | --- |
-| [Modules](../../backend/thinking/story-modules.mjs) | Select private [stories](../../adventures/thinking/test/) and extract only the delimited opening for display. |
-| [Game Master](../../backend/thinking/game-master.mjs) | Send the current situation to the model. Validate its response and request one repair when an edit fails. |
+| [Modules](../../backend/thinking/story-modules.mjs) | Select private [stories](../../adventures/thinking/test/) and read the delimited opening and starting scene. See the [module guide](../../authoring/thinking/README.md). |
+| [Game Master](../../backend/thinking/game-master.mjs) | Send the current situation to the model. Validate its response and request one repair when an edit or scene fails. |
 | [Editor](../../engine/thinking/notebook-edits.mjs) and [session](../../engine/thinking/session.mjs) | Apply text edits in order and save one complete move. Neither knows the puzzles. |
 | [Browser assets](../../web/thinking/) and [HTTP adapter](../../backend/thinking/http.mjs) | Present two explicitly selected games on loopback. Serve only named assets, including shared styling. |
 | [Private store](../../backend/thinking/session-store.mjs) | Commit browser progress and the audit together. Write a separate local review copy after commit. |
 | [Paired trials](../shared/compare-modes.mjs) | Run the same [synthetic commands](../../tests/shared/cases/paired-stories.mjs) through Classic and Thinking. This evaluator alone imports Classic rules. |
 
-The local server writes a private SQLite file and a disposable `review-<run>.jsonl` per journey beneath `.local-saves/thinking/`. Inspect a copy of a review file. Never open a second database client against the preview. A record includes story and module hash, request time, model, proposed changes, corrections, cost, final notebook, reply and outcome. The private history includes earlier branches after undo. There is no transcript download endpoint. A cookie can last 30 days. Local records remain on disk after it expires.
+The local server writes a private SQLite file and a disposable `review-<run>.jsonl` per journey beneath `.local-saves/thinking/`. Inspect a copy of a review file. Never open a second database client against the preview. A record includes story and module hash, request time, model, proposed changes, corrections, cost, final notebook, public scene, reply and outcome. The private history includes earlier branches after undo. There is no transcript download endpoint. A cookie can last 30 days. Local records remain on disk after it expires.
 
 ## Reproduce the tests
 
@@ -43,11 +44,12 @@ Use Node 24. `npm run test:thinking` runs offline without credentials. Live use 
 node scripts/shared/compare-modes.mjs terra classic decoy wind silence
 node scripts/shared/compare-modes.mjs terra thinking decoy wind silence
 node scripts/shared/compare-modes.mjs astra thinking --cache-eval custody
+node scripts/thinking/rehearse-guide.mjs astra
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra post
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra pattern
 ```
 
-Omit the case names in paired trials for all routes. Classic uses its real callable tools. Thinking uses only the edit list. Other terminal groups are `normal`, `followup`, `stress` and `favor`. [04B](../../docs/build-plans/04b-incremental-notebook/RESULTS.md) explains the dense notebook and [04C](../../docs/build-plans/04c-thinking-web/PLAN.md) explains the paired tests.
+Omit the case names in paired trials for all routes. Classic uses its real callable tools. Thinking uses ordered edits and the public scene. The guide rehearsal tests the same improvised solution under two different sets of author instructions, then checks names, a favor and a sealed parcel. It uses the 04D allowance. Other terminal groups are `normal`, `followup`, `stress` and `favor`. [04B](../../docs/build-plans/04b-incremental-notebook/RESULTS.md) explains the dense notebook and [04C](../../docs/build-plans/04c-thinking-web/PLAN.md) explains the paired tests.
 
 Use `--cache-eval` immediately after `thinking` to charge the separate $10 [04D evaluation](../../docs/build-plans/04d-thinking-cache/PLAN.md) allowance. This flag only selects a budget. The checked-out adapter determines the request layout. Every current Thinking client uses the same explicit cache boundary.
 

@@ -24,7 +24,7 @@ Compare the same longer story with rewriting the notebook. Check the continued t
 
 ## Step 04C · Same adventures, different referee
 
-Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web interface clearly labeled Thinking. Preserve the Classic stories, solutions and consequences. The model has the whole adventure and its own notebook. Give it an opportunity to organize useful notes on locations, carried items and containers. Illustrate note keeping with an unrelated example at the end of the prompt. Compare play directly with Classic on both expected and improvised solutions. Keep the player's experience in prose. Test failures and recovery alongside victories.
+Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web interface clearly labeled Thinking. Preserve the Classic stories, solutions and consequences. The model has the whole adventure and its own notebook. Give it an opportunity to organize useful notes on locations, carried items and containers. Illustrate note keeping with an unrelated example at the end of the prompt. Compare play directly with Classic on both expected and improvised solutions. Use prose for the story and a separate panel for checking current facts. Test failures and recovery alongside victories.
 
 Let players choose Astra (low effort by default), Terra High or Terra Low before starting or between moves. Remember the selection in this browser. Changing it must preserve the story, notebook, undo history and any unsent command. Corrections and retries stay with the original selection.
 
@@ -40,7 +40,7 @@ Show the current place, a short description, known exits, inventory and active o
 
 ## Step 04F · Let the author direct the Game Master
 
-Authors can preserve the language of a classic adventure or ask for a human referee's improvisation. Make exact wording deliberate, keep puzzle boundaries clear, and let the way the player solved a problem shape the ending. A personal detail established early can matter after it leaves the recent conversation. Test both styles for fairness, discretion and continuity. See the [working guide](../../authoring/thinking/README.md).
+Ask authors to choose a classic text adventure or a natural RPG simulation at the start of the private directions. Make explicit which solutions are fixed and which the Game Master can judge freely. Make exact wording deliberate, keep puzzle boundaries clear, and let the way the player solved a problem shape the ending. A personal detail established early can matter after it leaves the recent conversation. Test both styles for fairness, discretion and continuity. See the [working guide](../../authoring/thinking/README.md).
 
 
 ## Longer stories and harder tests

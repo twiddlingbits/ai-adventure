@@ -1,6 +1,6 @@
 # Thinking architecture
 
-**Question.** Can a Game Master run a small prose module, honor a player's unusual idea and remember its consequences with just one notebook? Start with a private rehearsal. Use the same world and same tests for both models. [Product intent](../requirements/thinking.md) · [Short rescue](../build-plans/04a-thinking-experiment/PLAN.md) · [Longer delivery](../build-plans/04b-incremental-notebook/PLAN.md).
+**Question.** Can a Game Master run a small prose module, honor a player's unusual idea and remember its consequences with one private notebook and a public scene? Start with a private rehearsal. Use the same world and same tests for both models. [Product intent](../requirements/thinking.md) · [Short rescue](../build-plans/04a-thinking-experiment/PLAN.md) · [Longer delivery](../build-plans/04b-incremental-notebook/PLAN.md).
 
 ## Division of labor
 
@@ -9,18 +9,18 @@
 | Adventure | Validated JSON, named actions and effects | One complete Markdown module, including secrets |
 | Interpretation and judgment | The model chooses one action. Code rules on it. | The model judges a plan, plays the cast and proposes the resulting record. |
 | Author's constraints | Code can guarantee the combination lock | Plain instructions under test. An evaluator can detect a breach without preventing it. |
-| Continuity | Typed game state and recent exchanges | One editable playthrough record and recent exchanges |
+| Continuity | Typed game state and recent exchanges | A private notebook, a public scene and the last two exchanges |
 | Shared responsibility | Session isolation, provider transport, accounting, valid response, durable turn and recovery | Same responsibilities. Reuse transport and metering now. Test local snapshots before connecting any database. |
 
 Keep Classic playable on its own. Two different ways to run a story don't require two websites. Avoid coupling a small trial to Classic's parser, action vocabulary or hidden rules. Access to the model and paid services belongs outside the engine. Keep test scenarios, scoring and the module outside the player bundle.
 
 ## What happens on a command
 
-1. Give the model its standing role, **the whole original module**, the saved notebook, the last few complete exchanges and current input, clearly separated. Include the whole module again after a tool call. Never silently truncate a module.
+1. Give the model its standing role, **the whole original module**, the saved notebook, current public scene, last two complete exchanges and current input, clearly separated. Never silently truncate a module.
 2. The module describes the starting situation. The notebook records changes specific to this run. A rope tied to a beam is no longer in a pack. A claim by a visitor changes what a guard has heard, without making it true.
 3. Respect the [execution lifecycle](execution-lifecycle.md). Resolve each step in order from its starting place, apply consequences, finish the move and check the ending before another step. Stop on refusal, interruption or ending. No timers or additional hooks in this fixture. A tool round trip is never an extra fictional action. Check these behaviors from outside the trial. This rehearsal does not implement arbitrary Classic rules.
-4. Ask the Game Master to return the reply, ending status and notebook update together. Every current Thinking game uses an ordered list of edits. The full replacement and separate tool trials live in the milestone history. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
-5. Validate shape and limits, commit the reply and notebook together once. A declared win or loss closes play until recovery. Undo restores the prior notebook and outcome, removing later unchanged exchanges as well. An unchanged turn returns `[]`. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
+4. Ask the Game Master to return the reply, ending status, notebook edits and public scene together. Every current Thinking game uses an ordered list of edits. The full replacement and separate tool trials live in the milestone history. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
+5. Validate shape and limits, commit the full turn once. A declared win or loss closes play until recovery. Undo restores the prior notebook, scene and outcome, removing later unchanged exchanges as well. An unchanged turn has `edits: []` and `scene: null`. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
 
 ## What the model receives
 
@@ -30,12 +30,20 @@ On each move the [adapter](../../backend/thinking/game-master.mjs) sends a singl
 | --- | --- | --- | --- |
 | 1 | developer | [Game Master instructions](../../backend/thinking/game-master.md), including the JSON response contract | When the prompt changes |
 | 2 | user | `module`, the complete adventure including its private directions | When the adventure changes |
-| 3 | user | `notebook`, `recent` and `command` | Every move |
+| 3 | user | `notebook`, `scene`, `recent` and `command` | Every move |
 | 4, only on correction | user | `correction` and `rejected` | One repair attempt |
 
 The sole [cache breakpoint](https://developers.openai.com/api/docs/guides/prompt-caching/) is at the end of message 2. We request the 30-minute option and derive a routing key from the first two messages. Even on a hit, the client sends the full request. A new player can reuse the same story without inheriting anyone's notebook. Undo and recovery read the local session. The service does not depend on a previous response ID.
 
 The API format setting requests a JSON object. The developer message specifies the fields. The player's message contains only the data for this move. A correction repeats the original three messages unchanged and appends the fourth.
+
+## What the player can see
+
+The [module loader](../../backend/thinking/story-modules.mjs) reads the public opening and one marked starting scene in the [author's module](../../authoring/thinking/README.md). The scene is the only structured part of the story. The rest of the private directions stay on the server and travel to the Game Master. The model reads the author's choice of a classic text adventure or a natural RPG simulation as prose. Both styles use exactly the same engine.
+
+After the opening, the model proposes either a complete public scene or `null` to retain the current one. It describes what the player knows after the last resolved step. This costs no extra tool call. The display is a summary. The model uses the notebook for private facts and corrections. No code infers the contents of a parcel or eligibility for a reward.
+
+The [session](../../engine/thinking/session.mjs) accepts only the six fields with bounded, single-line values. The adapter can detect a missing or malformed scene. It cannot detect a plausible spoiler or an incorrect exit within an allowed field. The browser reads the accepted scene from the same snapshot as the transcript. It never receives the notebook, rejected drafts or raw module. In the terminal, `:scene` reads the same summary without contacting the model.
 
 ## How a single response updates several facts
 
@@ -57,6 +65,14 @@ The model sends one proposal. It chooses the edits as well as the words the play
     {"find":"Pole: player","replace":"Pole: beside sign"},
     {"pattern":"^(Parcel: ).+$","replace":"$1player"}
   ],
+  "scene": {
+    "location": "Bridge End",
+    "description": "The borrowed pole leans against the sign in the rain.",
+    "exits": ["West to the Night Post", "East to the Repair Shed", "North to the Observatory"],
+    "inventory": ["Sealed blue parcel"],
+    "objective": "Deliver the parcel to Dr. Vale and bring Una proof",
+    "optionalObjectives": []
+  },
   "outcome":"playing"
 }
 ```
@@ -75,7 +91,7 @@ The model supplies data. It cannot run code. A search must match one nonempty pa
 
 A batch holds at most 12 edits. Lengths count UTF-16 units. A pattern can use 240. An append, literal search, replacement template or expanded replacement can use 1,000 each. Every intermediate notebook must fit 4,000. Only the completed batch trims outer whitespace. An untouched notebook can be empty. A changed notebook must end nonblank and contain complete Unicode characters. This catches an accidental deletion of the entire record. An empty edit list preserves the previous notebook. The 4,000-unit limit bounds how much context we resend. The [paired runs](../build-plans/04c-thinking-web/RESULTS.md) peaked at 785 units, so they tell us little about the needs of a long game.
 
-**When an edit fails**, discard all provisional edits and withhold the reply and outcome. [The adapter](../../backend/thinking/game-master.mjs) sends the original request again with the rejected proposal, a short reason and the edit number, starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
+**When an edit or scene fails validation**, discard the whole draft. [The adapter](../../backend/thinking/game-master.mjs) sends the original request again with the rejected proposal, a short reason and, for edit errors, the edit number starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
 
 ## When to add a tool
 
@@ -83,7 +99,7 @@ First ask whether the module makes intent clear and whether the model saw the ri
 
 ## Browser rehearsal
 
-[The Thinking interface](../../scripts/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, moves and replies, outcome and recovery controls. There is no inferred inventory panel. The [Markdown instructions](../../backend/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
+[The Thinking interface](../../scripts/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, current scene, moves, replies, outcome and recovery controls. The inventory comes directly from the public scene. The [Markdown instructions](../../backend/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
 
 The local server offers [three Game Master choices](../../backend/thinking/browser-model.mjs). The browser remembers a preference and sends the selected ID on each move. The server chooses the corresponding model and reasoning effort, logs the ID and uses the same choice for any correction. The ID is part of the retry fingerprint. All choices share one play allowance. Switching requires no model call and leaves the saved game intact.
 

@@ -2,7 +2,7 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { stripVTControlCharacters } from "node:util";
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
-import { loadModule, openingForPlayer } from "../../backend/thinking/story-modules.mjs";
+import { loadModule, openingForPlayer, startingScene } from "../../backend/thinking/story-modules.mjs";
 import { terminalModel } from "../../backend/thinking/terminal-model.mjs";
 
 const [name, story = "bell", ...extra] = process.argv.slice(2);
@@ -15,18 +15,25 @@ if (!["terra", "astra"].includes(name) || !["bell","post"].includes(story) || ex
   const module = loadModule(story);
   const opening = openingForPlayer(module);
   const show = line => console.log("\n" + stripVTControlCharacters(line) + "\n");
-  let session = fresh(), id = 0;
+  const start = startingScene(module);
+  let session = fresh(start), id = 0;
   console.log(module.split(/\r?\n/)[0].slice(2) + " · " + name);
   console.log("Paid OpenAI play. Your moves and private story notes go to the model. No disk saves.");
-  console.log(":undo    :restart    :quit");
+  console.log(":scene   :undo    :restart    :quit");
   show(opening);
   try {
     for await (const line of terminal) {
       const text = line.trim();
       if (text === ":quit") break;
       if (!text) continue;
+      if (text === ":scene") {
+        const { location, description, exits, inventory, objective, optionalObjectives } = session.scene;
+        show([location, description, "Exits: " + (exits.join(" · ") || "None known"),
+          "Carrying: " + (inventory.join(" · ") || "Nothing"), objective, ...optionalObjectives].join("\n"));
+        continue;
+      }
       if (text === ":restart" || text === ":undo") {
-        const next = text === ":restart" ? fresh() : undo(session);
+        const next = text === ":restart" ? fresh(start) : undo(session);
         if (next === session) show("Nothing to undo.");
         else show(next.history.at(-1)?.reply ?? opening);
         session = next;

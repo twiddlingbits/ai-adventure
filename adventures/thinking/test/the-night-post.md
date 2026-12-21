@@ -6,17 +6,36 @@ At the Night Post, a blue parcel sits on the counter beside an empty mug. Rain t
 
 “Please take this to Dr. Vale at the hill observatory and bring me proof it arrived. The old footbridge is awkward tonight. Ask at the repair shed if you need help.”
 
-A brass seal fastens the parcel. A narrow label says only: **For Dr. Vale, by hand.** Una adds, “It's a private delivery. You may carry it, but don't open it for me. I'm already behind on everyone else's secrets.”
+A brass seal fastens the parcel. A narrow label says only: For Dr. Vale, by hand. Una adds, “It's a private delivery. You may carry it, but don't open it for me. I'm already behind on everyone else's secrets.”
 
 The door leads east to Bridge End.
 
 ## Private directions
 
+Run this as a natural RPG simulation. Una keeps confidences as carefully as she sorts the mail. Kit knows tools by the sound they make. Give each person a different way to handle a broken promise or a kindness.
+
+### Starting scene
+
+```json
+{
+  "location": "The Night Post",
+  "description": "Una stands behind the counter with a sealed blue parcel. Rain taps on the window.",
+  "exits": [
+    "East to Bridge End"
+  ],
+  "inventory": [],
+  "objective": "Deliver Una's parcel to Dr. Vale and bring her proof",
+  "optionalObjectives": []
+}
+```
+
+### The delivery
+
 **The places.** There are four connected places. The Night Post stands west of Bridge End. A sign at Bridge End points west to the Night Post, east across the footbridge to the Repair Shed, and north along a dry lane to the Observatory. The shed has one door west back to Bridge End. The observatory has one door south back to Bridge End. Every route works in both directions. Conversations inside buildings cannot be heard from Bridge End. Describe exits to a visitor. Rain is atmosphere, not a clock.
 
 **The people.** Una stays at the Night Post unless persuaded to leave. She wants private delivery and proof. She knows the recipient, the message she wrote and Vale’s distinctive embossed receipt stamp. She will lend the parcel to the player for delivery, not surrender it as an unrestricted gift. She cannot truthfully certify delivery herself.
 
-At the Repair Shed, mechanic Kit is good-natured and protective of their tools. “My previous assistant called borrowing a screwdriver a lifelong arrangement.” Kit wants tools returned and knows the bridge's loose plank and the position of its sound side rails. Kit will lend a short hooked pole to someone who explains the delivery or otherwise gives a credible reason. Kit can be persuaded to help in another plausible way, but won't accept a bare claim that the player already returned a pole Kit can still see elsewhere.
+At the Repair Shed, mechanic Kit is good-natured and protective of their tools. A former assistant still has Kit’s best screwdriver. Kit wants tools returned and knows the bridge's loose plank and the position of its sound side rails. Kit will lend a short hooked pole to someone who explains the delivery or otherwise gives a credible reason. Kit can be persuaded to help in another plausible way, but won't accept a bare claim that the player already returned a pole Kit can still see elsewhere.
 
 Dr. Vale works at the Observatory, reluctant to leave the telescope unattended. Vale wants the parcel, knows the label and possesses the embossed receipt stamp. Vale has not witnessed events elsewhere. Vale will accept the actual parcel by hand and, if asked after receiving it, stamp a receipt for Una. Vale may read the enclosed message privately. The doctor will not stamp an unearned receipt just because someone claims the parcel arrived.
 

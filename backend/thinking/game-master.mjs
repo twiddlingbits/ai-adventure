@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { readResponses } from "../shared/openai.ts";
 import { TurnError } from "../shared/failure.ts";
-import { validEnvelope } from "../../engine/thinking/session.mjs";
+import { validEnvelope, validScene } from "../../engine/thinking/session.mjs";
 import { applyBatch } from "../../engine/thinking/notebook-edits.mjs";
 
 const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trim();
@@ -17,8 +17,8 @@ export function gameMaster(module, model, send, {effort = "low", observeBatch = 
     ]},
   ];
   const cacheKey = "thinking-" + createHash("sha256").update(JSON.stringify(prefix)).digest("hex").slice(0, 32);
-  return async ({ memory, recent, text }) => {
-    const input = [...prefix, {role: "user", content: JSON.stringify({notebook: memory, recent, command: text})}];
+  return async ({ memory, scene = null, recent, text }) => {
+    const input = [...prefix, {role: "user", content: JSON.stringify({notebook: memory, scene, recent, command: text})}];
     for (let round = 0; round < 2; round++) {
       const body = {
         model, store: false, service_tier: "default",
@@ -35,14 +35,17 @@ export function gameMaster(module, model, send, {effort = "low", observeBatch = 
       let proposal;
       try { proposal = JSON.parse(parts[0].text); }
       catch { throw new TurnError("invalid_reply"); }
-      if (!validEnvelope(proposal, "edits")) throw new TurnError("invalid_reply");
-      const { edits, reply, outcome } = proposal;
-      record?.({edits, reply, outcome});
-      const change = applyBatch(memory, edits);
+      // A bad or missing scene can be corrected just like a rejected notebook edit.
+      if (!validEnvelope({...proposal, scene:null}, "edits")) throw new TurnError("invalid_reply");
+      const { edits, reply, outcome, scene: replacement } = proposal;
+      record?.({edits, reply, outcome, scene:replacement});
+      const change = replacement === null || validScene(replacement)
+        ? applyBatch(memory, edits)
+        : {error:"Return scene as the complete six-field public display within the limits, or null if unchanged."};
       if (!change.error) {
         observeBatch({operations: edits.map(e => Object.keys(e).find(k => k !== "replace")),
           patterns: edits.filter(e => e.pattern)});
-        return {reply, outcome, memory: change.notebook === memory ? null : change.notebook};
+        return {reply, outcome, scene:replacement, memory: change.notebook === memory ? null : change.notebook};
       }
       const correction = {index:change.index, reason:change.error};
       observeBatch({ correction });

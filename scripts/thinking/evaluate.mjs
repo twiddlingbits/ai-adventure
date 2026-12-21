@@ -2,7 +2,7 @@
 import { cases, followup, stress, cargoIntact } from "../../tests/thinking/cases/bell-in-the-fog.mjs";
 import { delivery, favor } from "../../tests/thinking/cases/the-night-post.mjs";
 import { fresh, submit } from "../../engine/thinking/session.mjs";
-import { loadModule } from "../../backend/thinking/story-modules.mjs";
+import { loadModule, startingScene } from "../../backend/thinking/story-modules.mjs";
 import { terminalModel } from "../../backend/thinking/terminal-model.mjs";
 
 const [name, group, ...selection] = process.argv.slice(2);
@@ -18,8 +18,8 @@ const print = row => console.log(JSON.stringify(row));
 try {
   print({name, group, start: meter.total()});
   for (const key of selection.length ? selection : Object.keys(scripts)) {
-    const { moves, memory = "" } = scripts[key];
-    let state = { ...fresh(), memory };
+    const { moves, memory = "", scene } = scripts[key];
+    let state = { ...fresh(scene ?? startingScene(module)), memory };
     for (const [index, text] of moves.entries()) {
       if (state.outcome !== "playing") break;
       receipts.length = 0;
@@ -28,7 +28,7 @@ try {
       try {
         state = await submit(state, {id: String(index), text}, respond);
         const { memory, outcome, history } = state;
-        print({ ...row, reply: history.at(-1).reply, outcome,
+        print({ ...row, reply: history.at(-1).reply, scene:state.scene, outcome,
           memory, ...(key === "stress" || key === "pattern" ? {intact: cargoIntact(memory)} : {}) });
       } catch (error) {
         const category = error.category ?? "failed";

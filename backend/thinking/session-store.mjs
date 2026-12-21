@@ -39,7 +39,7 @@ export function localGames(directory, stories, provider) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;
     return {revision:row.revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
-      story:story.id, opening:story.opening, history:state.history, outcome:state.outcome,
+      story:story.id, opening:story.opening, scene:state.scene, history:state.history, outcome:state.outcome,
       canUndo:state.checkpoints.length > 0, paused:!!saved.paused,
     } : null};
   }
@@ -71,7 +71,7 @@ export function localGames(directory, stories, provider) {
     const story = stories.find(s => s.id === (starting ? p.story : saved?.id));
     if (!story) return {error:"invalid"};
     if (!starting && saved.hash !== story.hash) return {error:"expired"};
-    const state = starting ? fresh() : saved.state;
+    const state = starting ? fresh(story.scene) : saved.state;
     if (p.action === "undo" && !state.checkpoints.length) return {error:"invalid"};
     if (p.action === "move") {
       if (saved.paused) return {error:"unverified"};
@@ -108,7 +108,7 @@ export function localGames(directory, stories, provider) {
       run,id:story.id,hash:story.hash,state:next, paused:unverified || (!starting && !!saved.paused),
     }) : row.game;
     const event = JSON.stringify({...audit, elapsedMs:Date.now()-now, accepted:ok,
-      turn:next.history.length, memory:next.memory, outcome:next.outcome,
+      turn:next.history.length, memory:next.memory, scene:next.scene, outcome:next.outcome,
       reply:ok && p.action === "move" ? next.history.at(-1).reply : undefined});
     db.exec("BEGIN IMMEDIATE");
     try {

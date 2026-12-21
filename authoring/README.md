@@ -17,4 +17,4 @@ Start with [a playable draft](classic/README.md), then use the [authoring princi
 
 ## Thinking
 
-Choose [Thinking](thinking/README.md) when you want the Game Master to judge unexpected approaches using your written directions. Describe the situation, constraints and consequences in Markdown. The Game Master uses a notebook to remember what changes. Playtest a few different ways through the story to see whether the rulings feel fair and consistent.
+In [Thinking](thinking/README.md), first choose a classic text adventure or a natural RPG simulation. Tell the Game Master how freely to interpret unexpected approaches. Describe the situation, constraints and consequences in Markdown. The Game Master uses a notebook to remember what changes. Playtest a few different ways through the story to see whether the rulings feel fair and consistent.

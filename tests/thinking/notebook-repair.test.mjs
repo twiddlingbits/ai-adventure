@@ -7,13 +7,13 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { metered, verifiedTransport } from "../../backend/shared/meter.mjs";
 import { gameMaster } from "../../backend/thinking/game-master.mjs";
-import { loadModule, openingForPlayer } from "../../backend/thinking/story-modules.mjs";
+import { loadModule, openingForPlayer, startingScene } from "../../backend/thinking/story-modules.mjs";
 import { delivery } from "./cases/the-night-post.mjs";
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
 
 const story = loadModule("post");
 const request = {id:"7", text:"Deliver it."};
-const proposal = (edits, reply = "You present the receipt.", outcome = "playing") => ({reply, edits, outcome});
+const proposal = (edits, reply = "You present the receipt.", outcome = "playing") => ({reply, edits, outcome, scene:null});
 const frame = ({input}) => ({...JSON.parse(input[1].content[0].text), ...JSON.parse(input[2].content)});
 function harness(queue) {
   const calls = [], observations = [];
@@ -58,7 +58,7 @@ test("one corrected proposal is one reversible move, even after reload", async (
   assert.deepEqual(undo(clone), initial);
 });
 
-test("a retry repairs edits only, never retries a transport or an invalid reply", async () => {
+test("a retry repairs drafts, never retries a transport or an invalid reply", async () => {
   const bad = proposal([{append:"provisional"}, {pattern:"^never",replace:""}]);
   for (const attempts of [
     [bad,bad], [bad,new Error("timeout")], [bad,"{"], [bad,proposal([], " ")],
@@ -95,7 +95,7 @@ test("Night Post sends a single complete frame per step and keeps old facts beyo
     assert.equal(body.tools, undefined);
     assert.equal(body.store, false);
     assert.equal(body.input.length, 3);
-    assert.deepEqual(frame(body), {module:story,command:text,notebook:state.memory,recent:state.history.slice(-2)});
+    assert.deepEqual(frame(body), {module:story,command:text,notebook:state.memory,scene:state.scene,recent:state.history.slice(-2)});
     if (i === 22) {
       assert.match(state.memory, /Plum Pocket/);
       assert.doesNotMatch(JSON.stringify(frame(body).recent), /Plum Pocket/);
@@ -190,4 +190,23 @@ test("Trial budgets share reservations within each evaluation, isolated from pla
     reopened.close();
     db.close();
   }
+});
+
+test("a malformed public scene rejects the entire draft and gets one correction", async () => {
+  const scene = startingScene(story);
+  const initial = fresh(scene);
+  const invalid = {...proposal([{append:"Spoiler"}]),scene:{...scene,private:"no"}};
+  const accepted = {...proposal([{append:"Parcel delivered."}]),scene:{...scene,inventory:["Receipt"]}};
+  const {respond, calls} = harness([invalid, accepted]);
+  const after = await submit(initial,request,respond);
+  assert.deepEqual(frame(calls[1]).scene, scene);
+  assert.equal(frame(calls[1]).notebook, "");
+  assert.match(JSON.parse(calls[1].input[3].content).correction.reason, /scene/);
+  assert.equal(after.memory,"Parcel delivered.");
+  assert.deepEqual(after.scene.inventory, ["Receipt"]);
+  assert.deepEqual(undo(after), initial);
+  const again = harness([invalid, invalid]);
+  await assert.rejects(submit(initial, request, again.respond));
+  assert.equal(again.calls.length,2);
+  assert.deepEqual(initial,fresh(scene));
 });

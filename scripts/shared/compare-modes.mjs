@@ -23,7 +23,7 @@ try {
     const scenario = pairedCases[key], story = stories.find(s => s.id === scenario.story);
     const book = {hollow,bees}[story.id];
     const history = [];
-    let state = mode === "classic" ? initialState(book) : fresh();
+    let state = mode === "classic" ? initialState(book) : fresh(story.scene);
     for (const [i,text] of scenario.moves.entries()) {
       const audit = {key, index:i+1, text, receipts:[]};
       const start = performance.now();
@@ -50,7 +50,7 @@ try {
         } else {
           Object.assign(audit,{hash:story.hash,proposals:[],batches:[]});
           state = await submit(state, {id:String(i),text}, provider.respond(story,audit));
-          log({...audit, elapsedMs:Math.round(performance.now()-start), memory:state.memory, outcome:state.outcome, reply:state.history.at(-1).reply});
+          log({...audit, elapsedMs:Math.round(performance.now()-start), memory:state.memory, scene:state.scene, outcome:state.outcome, reply:state.history.at(-1).reply});
           if (state.outcome !== "playing") break;
         }
       } catch (error) {

@@ -15,7 +15,7 @@ import { localModel, thinkingModel } from "../../backend/shared/local-model.mjs"
 const moduleText = loadModule('bell');
 const action = {id:"one", text:"Take the rope."};
 const message = (memory, reply = "You lift the coil.", outcome = "playing") => ({
-  type:"message", role:"assistant", content:[{type:"output_text", text:JSON.stringify({edits:memory ? [{write:memory}] : [],reply,outcome})}],
+  type:"message", role:"assistant", content:[{type:"output_text", text:JSON.stringify({edits:memory ? [{write:memory}] : [],reply,outcome,scene:null})}],
 });
 const edit = (find, replace, name = "edit_notebook") => ({
   type:"function_call", call_id:"tool1", name, arguments:JSON.stringify({find, replace}),
@@ -30,7 +30,7 @@ const master = send => gameMaster(moduleText, "test", (json, signal) => {
   assert.ok(signal instanceof AbortSignal);
   const frame = {...JSON.parse(body.input[1].content[0].text), ...JSON.parse(body.input[2].content)};
   assert.equal(frame.module, moduleText);
-  assert.deepEqual(Object.keys(frame).sort(), ["command", "module", "notebook", "recent"]);
+  assert.deepEqual(Object.keys(frame).sort(), ["command", "module", "notebook", "recent", "scene"]);
   assert.ok(frame.recent.length <= 2);
   return send(body, frame);
 });
@@ -83,7 +83,7 @@ test("Thinking reuses only the instructions and story across plays and changes k
     {type:"input_text",text:JSON.stringify({module:moduleText}),prompt_cache_breakpoint:{mode:"explicit"}},
   ]});
   assert.deepEqual(first.input[2], {role:"user",content:JSON.stringify({
-    notebook:turn.memory, recent:turn.recent, command:turn.text,
+    notebook:turn.memory, scene:null, recent:turn.recent, command:turn.text,
   })});
   assert.deepEqual(first.text.format, {type:"json_object"});
   assert.doesNotMatch(JSON.stringify(first), /Respond in JSON\./);
@@ -136,7 +136,7 @@ test("local player sees only the public opening and may quit without spending", 
   const cwd = mkdtempSync(join(tmpdir(), "thinking-cli-"));
   t.after(() => rmSync(cwd, { recursive:true }));
   const result = spawnSync(process.execPath, [resolve("scripts/thinking/play.mjs"),"terra"], { cwd,
-    env:{ ...process.env, OPENAI_API_KEY:"" }, input:":quit\n", encoding:"utf8",
+    env:{ ...process.env, OPENAI_API_KEY:"" }, input:":scene\n:quit\n", encoding:"utf8",
   });
   assert.equal(result.status, 0);
   assert.deepEqual(readdirSync(cwd), []);

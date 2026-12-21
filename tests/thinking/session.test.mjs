@@ -248,3 +248,10 @@ test('invalid scenes leave the reply, notebook, outcome and request uncommitted'
   assert.deepEqual(resumed.scene, { ...pier, objective: 'Bell rung.' });
   assert.deepEqual(undo(resumed), original);
 });
+
+test('a scene accessor cannot change the public fields after validation', async () => {
+  let reads = 0;
+  const response = { ...answer(), get scene() { reads++; return null; } };
+  await assert.rejects(submit(fresh(), { id: '1', text: 'look' }, () => response), /Invalid Thinking reply/);
+  assert.equal(reads, 0);
+});

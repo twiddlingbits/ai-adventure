@@ -1,6 +1,6 @@
 # AI Adventure
 
-Play a text adventure in your own words. In **Classic**, an engine checks the rules and the Game Master narrates the result. In **Thinking**, the Game Master judges the move from the author's prose and keeps a private notebook. Both modes run locally. Public release and human Classic acceptance are still pending.
+Play a text adventure in your own words. In **Classic**, an engine checks the rules and the Game Master narrates the result. In **Thinking**, the Game Master judges the move from the author's prose and keeps a private notebook alongside a public view of the current scene. Start with the [Thinking module guide](authoring/thinking/README.md) to choose a classic text adventure or a natural RPG simulation. Both modes run locally. Public release and human Classic acceptance are still pending.
 
 ## Run locally
 
