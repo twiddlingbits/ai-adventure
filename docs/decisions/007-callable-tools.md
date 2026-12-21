@@ -1,6 +1,6 @@
 # 007 · Let the Game Master choose the next action through callable tools
 
-**Accepted direction for Step 3C.1.** Extends [002](002-action-results.md), [003](003-shared-rules.md) and [004](004-playthrough.md). Replaces only the open transport choice in [006](006-language.md). [009](009-live-tools.md) supersedes the temporary comparison and default activation rules.
+**Accepted direction for Step 3C.1.** Extends [002](002-action-results.md), [003](003-shared-rules.md) and [004](004-playthrough.md). Replaces only the open transport choice in [006](006-language.md). [009](009-live-tools.md) supersedes the temporary comparison and default activation rules. [039](039-thinking-experiment.md) supersedes the expectation of checked effects for the private Thinking trial.
 
 ## Context
 

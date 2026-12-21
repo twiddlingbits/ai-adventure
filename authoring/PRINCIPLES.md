@@ -12,7 +12,7 @@ Use these questions with your assistant when reviewing a draft. Pick one puzzle 
 
 ## Write the adventure in three parts
 
-Ask these three questions about a scene and answer in plain English. Ask your authoring assistant to show you what it understood, turn the rules into adventure data and test the result. Have it flag an unsupported rule before promising it will work. Only Classic is playable today. Examples labeled Adaptive are design ideas for future play.
+Ask these three questions about a scene and answer in plain English. Ask your authoring assistant to show you what it understood, turn the rules into adventure data and test the result. Have it flag an unsupported rule before promising it will work. The website currently plays Classic. Thinking examples explore a separate experiment in which a Game Master runs a prose adventure.
 
 | Question | Example from a mountain station |
 | --- | --- |
@@ -32,7 +32,9 @@ Put essential style direction in `gmVoice`. For a `discover` effect whose `text`
 
 **Try the scene without the extra note.** In our tram comparison, “The handle is cold even through a glove” made the Game Master give the traveler gloves. Repeated instructions about the drop made even routine replies dwell on the ravine. If the temperature matters, try “The brass feels cold.” Read three consecutive uses together. Check for invented gear, repeated imagery and any suggestion that a player chose to abandon an action the rules blocked. Keep the simpler direction when it works better.
 
-**Separate a character’s voice from their powers.** A kind innkeeper might enjoy a good joke. That gives the Game Master a voice to aim for. If the player needs a cellar key, give it a definite location and decide what makes it accessible. Test taking it twice. A character who decides whether a new argument earns the key would need a future Adaptive ruling.
+**Decide who knows a secret.** Suppose the keeper knows a bell rope is frayed and the apprentice is across the river. Ask the apprentice about the rope before and after telling her. She can worry about it without knowing what the keeper saw. In Classic author how that knowledge changes. In a Thinking rehearsal check the reply and the private record separately.
+
+**Separate a character’s voice from their powers.** A kind innkeeper might enjoy a good joke. That gives the Game Master a voice to aim for. If the player needs a cellar key, give it a definite location and decide what makes it accessible. Test taking it twice. A character who decides whether a new argument earns the key would need a future Thinking ruling.
 
 **Let a speaking character answer.** A greeting or ordinary question to someone present deserves a response from that character in the adventure's `gmVoice`. In *The Night Ferry*, the ferryman might greet a traveler with “Evening. One snack per passenger.” A follow-up about the fare can refer to the visible sign. Keep the reply grounded in what the player can observe and what has already been revealed. Do not introduce a hidden route, a new bargain or an unearned clue through casual talk.
 
@@ -87,7 +89,7 @@ Try it with the hive empty and with bees inside. Examine the other hive too. Tak
 - A joke about eating the fare can come back when the player pays. Don't make a heckler answer every question just because a voice is available. Try a quiet exchange immediately after a joke.
 - A ledge can share the view of the floor. Check whether the player should still be able to pick up a sword far below. If the ledge and the leap are positions, try a pickup blocker with `{"anyOf":[{"at":"ledge"},{"at":"air"}]}`. Test the climb both with and without the sword. Also check whether actions other than pickup should work at that distance.
 - Sitting on the bench is a position within the waiting room. After several unrelated questions, “Where am I?” should mention the bench. Try a blocked exit, then stand, leave and return. The player should remain seated only until standing or leaving. Asking “Could I sit?” never seats them. Drop a token while seated, stand and retrieve it. Check the ordinary east exit is still available from the bench.
-- Some details eventually carry consequences. A raised sword stays raised until lowered or put away. Mud can wash off. A broken latch needs repair. If a detail changes what the player can do, specify the effect or identify it as a later Adaptive ruling. Test a return visit and, when available, an undo.
+- Some details eventually carry consequences. A raised sword stays raised until lowered or put away. Mud can wash off. A broken latch needs repair. If a detail changes what the player can do, specify the effect or identify it as a later Thinking ruling. Test a return visit and, when available, an undo.
 
 ## Try a question that depends on the last reply
 
@@ -171,13 +173,13 @@ A barred shaft is an invitation to look down. Give each end a local description 
 
 Decide which discoveries should reward deliberate investigation and which a character would naturally make while doing something else. The same physical detail can support either experience.
 
-| Player action | Classic tram | Possible Adaptive treatment |
+| Player action | Classic tram | Possible Thinking treatment |
 | --- | --- | --- |
 | Walk onto the platform | The player can see lettering beneath the slot. | The same distant view may be enough. |
 | Guide the token into the slot | Take payment. Leave the words for closer inspection. | If the words are plainly legible at arm's length, the player might read them while paying. If grime obscures them, mention the grime. |
 | “I crouch down to see what the scratches say.” | Reveal the exact inscription. This counts as examining the box. | Reveal the same words if visible. A covered inscription may require cleaning first. |
 
-**Reward attention without demanding a magic verb.** In a tabletop game, “I run a finger along the underside of the desk” is a better reason to discover a concealed catch than “I examine the room.” Let specific actions matter in either mode. An Adaptive character can still walk past a secret compartment. Decide whether the intended challenge is noticing, investigating or interpreting the clue. If an action reveals something useful, record the discovery before describing it and respect the author's protected conditions.
+**Reward attention without demanding a magic verb.** In a tabletop game, “I run a finger along the underside of the desk” is a better reason to discover a concealed catch than “I examine the room.” Let specific actions matter in either mode. A Thinking character can still walk past a secret compartment. Decide whether the intended challenge is noticing, investigating or interpreting the clue. If an action reveals something useful, record the discovery before describing it and respect the author's protected conditions.
 
 ### 2. Give the player another way in
 
@@ -235,7 +237,7 @@ Someone drawing a map, testing different ideas or returning to check a theory ma
 | Already read the clue but misinterpreted it | Help them reason about what it means. Sending them back to reread it may add nothing. |
 | Says they are stuck, asks for a hint or asks to be left alone | Respect that preference immediately. Never require a quota of failed moves to request help. |
 
-For a short introductory puzzle, review a playtest after repeated attempts that yield no new information. Ask what the player thinks they could try next. In play, three qualifying refusals of the same authored interaction may offer `HINT` when an eligible outline exists. The player can request help immediately. Classic and Adaptive describe freedom of action, a separate choice from how much help to offer.
+For a short introductory puzzle, review a playtest after repeated attempts that yield no new information. Ask what the player thinks they could try next. In play, three qualifying refusals of the same authored interaction may offer `HINT` when an eligible outline exists. The player can request help immediately. Classic and Thinking describe freedom of action, a separate choice from how much help to offer.
 
 ### 5. Let players choose how much to learn
 
@@ -291,7 +293,7 @@ Use the [reference report](FORMAT.md#review-a-change-by-id) to find nearby clues
 | Compare “Could I pay and ring the bell?” with “Please pay and ring the bell.” | Only the second request should spend the token. Check the inventory and bell state even if the reply sounds convincing. |
 | Examine a bottle, then look at the shelf again. | A label that always faces the wall can contradict a player who just turned it around. Describe the label’s condition, or make its orientation depend on what has happened. |
 | Try “throw the rock” alongside “take the rock and throw it”, first without enough strength and then with a blocked throw. | Allow one motion only when pickup has no separate consequence. A failed direct throw leaves the rock on the ground. An explicit pickup followed by a blocked throw leaves it in hand. |
-| Try a creative shortcut and a plausible mistake. | In Classic, respect the written constraints. In Adaptive, allow another valid method when the goal permits it. Test the consequences later, such as climbing the hill with a lid tied shut. |
+| Try a creative shortcut and a plausible mistake. | In Classic, respect the written constraints. In Thinking, allow another valid method when the goal permits it. Test the consequences later, such as climbing the hill with a lid tied shut. |
 | Leave, restore or undo where supported, then try again. | Check ownership, memories, clues and the ending. A restored ally should know only what they witnessed on this path. |
 
 [Run the draft locally](./#test-the-draft-locally). Report which cases actually ran. A paper review is useful when the assistant cannot run the game. Label it as a review. Use offline checks for rules and recovery. With permission and a budget, compare short and long paraphrases, omitted verbs, typos, pronouns, ambiguous targets, a misleading similar command and a compound request through the live model. Check the chosen verb, target, parameters and resulting state, along with unnecessary questions or invented actions. A scripted tool call checks rules but cannot prove the model understood the wording. Read the replies together for tone, accidental hints, repetition and contradictions. Compare meaning, reserving exact matches for required wording.

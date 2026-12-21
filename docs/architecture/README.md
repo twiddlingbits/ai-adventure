@@ -1,6 +1,6 @@
 # Architecture rules
 
-Use these rules when planning, reviewing or changing the system.
+Use these rules when planning, reviewing or changing the system. The diagram and checked action loop describe Classic. The [Thinking rehearsal](thinking.md) tests a prose module and a notebook in isolation. Both use the [execution lifecycle](execution-lifecycle.md) as the standard for resolving a command.
 
 ![A turn from the browser through the backend, engine, adventure definition, storage and Game Master](turn.svg)
 
@@ -92,7 +92,7 @@ Verify each ruling, the context provided before and after it, the displayed repl
 
 [Decision 012](../decisions/012-route-conditions.md) applies the same principle to exits and payments. A route’s visibility and its passage checks answer separate questions. Derive both from the current state. Use current possession for recoverable transfers. For a spent fare use an explicit paid property and consume the item in the same ruling.
 
-- [Shared rules](../decisions/003-shared-rules.md) keep Classic and future Adaptive rulings on the same checked operations. Replay a changed puzzle and renamed entities with the same engine.
+- [Shared rules](../decisions/003-shared-rules.md) keep Classic adventures on the same checked operations. See [039](../decisions/039-thinking-experiment.md) for the Thinking trial. Replay a changed puzzle and renamed entities with the same engine.
 - [Playthrough state](../decisions/004-playthrough.md) governs what can happen. Verify state, response and receipt agree through retries, restart and undo. The [run record](../../backend/run.ts) keeps up to 20 undo points, 80 visible turns and 80 retry receipts. Five named saves compare names without regard to case. Restoring starts a branch without the previous undo history. A saved partial order retains its own linked undo point.
 - [Adventure data](../decisions/005-adventure-boundary.md) cannot grant permissions. Validate the definition and check the allowed games in each package. Preserve compatibility from the first customer release.
 

@@ -1,6 +1,6 @@
 # 003 · Run every adventure and mode through one engine
 
-**Accepted · 18 December 2026**
+**Accepted · 18 December 2026.** [039](039-thinking-experiment.md) supersedes the single-engine requirement for the private Thinking experiment. Classic still uses one engine.
 
 ## Context
 

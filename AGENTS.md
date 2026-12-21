@@ -1,6 +1,6 @@
 # AI Adventure project instructions
 
-Before planning or building, read the [requirements](GAME_REQUIREMENTS.md), [architecture](docs/architecture/README.md), relevant [decisions](docs/decisions/README.md) and [build plan](docs/build-plans/README.md). Stay within the requested step. A request for a plan stops at the plan.
+Before planning or building, read the [requirements](docs/requirements/README.md), [architecture](docs/architecture/README.md), relevant [decisions](docs/decisions/README.md) and [build plan](docs/build-plans/README.md). Stay within the requested step. A request for a plan stops at the plan.
 
 ## Non-negotiable boundaries
 
