@@ -22,12 +22,15 @@ Keep brief lines with stable labels, e.g. Location: Wharf. Update changed lines,
 An empty replacement deletes. No empty matches. Use {"write":"entire notebook"} alone only to initialize or compact. Limit notebook to 4000 characters, pattern to 240, other edit fields except write to 1000.
 If correction is present, the rejected draft never happened. Repair the whole proposal using the original notebook and command. Do not repeat the action in the story.`;
 
-export function gameMaster(module, model, send, mode = "rewrite", observeBatch = () => {}) {
+// Comparison variant. Keep the notebook free-form and record changes only.
+export const itemReminder = "Keep track of where each item is, who carries it and what’s inside each container. If you drop a container (chest, basket, box, bag, etc.), its contents go with it. Keep one current location for each item. The module already gives starting positions. Record changes in whatever layout helps you.";
+
+export function gameMaster(module, model, send, mode = "rewrite", observeBatch = () => {}, options = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   if (!["rewrite", "edit", "patch"].includes(mode)) throw Error("Unknown notebook mode");
   const editing = mode === "edit";
   const patching = mode === "patch";
-  const instructions = common + (patching ? patch : '"memory" ' + (editing ? "(always null)" + outcome + edit : rewrite + outcome));
+  const instructions = (options.organize ? itemReminder + "\n" : "") + common + (patching ? patch : '"memory" ' + (editing ? "(always null)" + outcome + edit : rewrite + outcome));
   return async ({ memory, recent, text }) => {
     const input = [{role: "user", content: "Respond in JSON.\n" + JSON.stringify({module, notebook: memory, recent, command: text})}];
     let staged;
@@ -60,6 +63,7 @@ export function gameMaster(module, model, send, mode = "rewrite", observeBatch =
       if (patching) {
         if (!validEnvelope(proposal, "edits")) throw new TurnError("invalid_reply");
         const { edits, reply, outcome } = proposal;
+        options.proposal?.({edits, reply, outcome});
         const change = applyBatch(memory, edits);
         if (!change.error) {
           observeBatch({operations: edits.map(e => Object.keys(e).find(k => k !== "replace")),

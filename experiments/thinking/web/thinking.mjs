@@ -1,0 +1,126 @@
+const $ = (s) => document.querySelector(s);
+const catalog = $('#catalog'), story = $('#story'), status = $('#status');
+const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
+const confirmDialog = $('#confirm-dialog'), helpDialog = $('#help-dialog');
+const storageKey = 'thinking-pending-request';
+let state = null, pending = null, busy = false, inStory = false, selectedStory = null, more = false;
+try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch { sessionStorage.removeItem(storageKey); }
+
+function keepPending(value) {
+  pending = value;
+  if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
+  else sessionStorage.removeItem(storageKey);
+}
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+function renderCatalog() {
+  const list = $('#catalog-list'); list.replaceChildren();
+  for (const item of state.stories) {
+    const card = el('article', 'story-card'); card.dataset.theme = item.id;
+    const image = el('div', 'card-art'); image.setAttribute('aria-hidden', 'true');
+    const copy = el('div', 'card-copy');
+    copy.append(el('p', 'card-kicker', '✳  THINKING ADVENTURE'), el('h2', '', item.title), el('p', 'card-description', item.description));
+    const isCurrent = state.game?.story === item.id;
+    if (isCurrent) {
+      const resume = el('button', 'primary', 'RESUME JOURNEY ↗'); resume.type = 'button'; resume.addEventListener('click', () => showStory()); copy.append(resume);
+      const fresh = el('button', 'card-secondary', 'START A NEW JOURNEY'); fresh.type = 'button'; fresh.addEventListener('click', () => requestStart(item.id)); copy.append(fresh);
+    } else {
+      const start = el('button', 'primary', 'BEGIN THE STORY ↗'); start.type = 'button'; start.addEventListener('click', () => requestStart(item.id)); copy.append(start);
+    }
+    card.append(image, copy); list.append(card);
+  }
+}
+function renderStory() {
+  if (!state.game) return;
+  const game = state.game, ended = game.outcome !== 'playing';
+  const item = state.stories.find((x) => x.id === game.story);
+  $('#story-title').textContent = item?.title || 'Your adventure';
+  $('#story-art').dataset.theme = game.story;
+  $('#model').textContent = state.model === 'astra' ? 'Astra' : 'Terra';
+  const transcript = $('#transcript'); transcript.replaceChildren();
+  const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
+  game.history.forEach((turn, index) => {
+    const row = el('article', 'turn'); const num = el('span', 'turn-number', String(index + 1).padStart(2, '0')); const content = el('div', 'turn-content');
+    content.append(el('p', 'player-line', '›  ' + turn.text), el('p', 'reply', turn.reply)); row.append(num, content); transcript.append(row);
+  });
+  $('#ending').hidden = !ended;
+  $('#ending-label').textContent = game.outcome === 'won' ? 'VICTORY' : 'DEFEAT';
+  $('#ending-title').textContent = game.outcome === 'won' ? 'Your journey is complete' : 'Your journey ends here';
+  form.hidden = ended; $('#story-controls').hidden = ended; $('#ending-options').hidden = !more; $('#ending-more').setAttribute('aria-expanded', String(more));
+  $('#undo').disabled = !game.canUndo; $('#ending-undo').disabled = !game.canUndo;
+}
+function render() {
+  if (!state) return;
+  renderCatalog(); renderStory();
+  catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
+  retryArea.hidden = !pending;
+  const locked = busy || !!pending;
+  for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
+  $('#retry').disabled = busy || !pending;
+  $('#help-open').disabled = busy;
+  document.querySelectorAll('.close-dialog').forEach((node) => { node.disabled = false; });
+  if (!locked && state.game) { $('#undo').disabled = !state.game.canUndo; $('#ending-undo').disabled = !state.game.canUndo; }
+  document.body.setAttribute('aria-busy', String(busy));
+}
+function showStory() { if (!state?.game || pending || busy) return; inStory = true; more = false; status.textContent = ''; render(); if (state.game.outcome === 'playing') command.focus(); else $('#ending-title').focus(); }
+function showHome() { if (pending || busy) return; inStory = false; more = false; render(); $('#catalog-title').setAttribute('tabindex', '-1'); $('#catalog-title').focus(); }
+function requestStart(id) {
+  if (pending || busy) return;
+  if (!state.game) { void sendNew('start', {story:id}); return; }
+  selectedStory = id; $('#confirm-message').textContent = 'Your current journey and transcript will be replaced with a fresh start.'; confirmDialog.showModal();
+}
+async function load({message = ''} = {}) {
+  busy = true; render();
+  try {
+    const response = await fetch('/api/thinking', {cache:'no-store'});
+    if (!response.ok) throw new Error('load');
+    state = await response.json();
+    if (!state.game) inStory = false;
+    else if (!sessionStorage.getItem('thinking-home')) inStory = true;
+    status.textContent = message;
+  } catch { status.textContent = 'Could not connect to the local story service. Refresh to try again.'; $('#catalog-list').replaceChildren(el('p', 'load-error', status.textContent)); }
+  finally { busy = false; render(); if (pending) $('#retry').focus(); }
+}
+async function sendNew(action, extra = {}) {
+  if (busy || pending || !state) return;
+  const payload = {id:crypto.randomUUID(), revision:state.revision, action, ...extra};
+  keepPending(payload); await sendPending();
+}
+async function sendPending() {
+  if (!pending || busy) return;
+  busy = true; status.textContent = 'The story is thinking…'; render();
+  let completed = false;
+  try {
+    const response = await fetch('/api/thinking', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(pending)});
+    const data = await response.json();
+    if (!response.ok || data.error) {
+      const error = data.error;
+      if (error === 'stale' || error === 'expired') {
+        keepPending(null); busy = false; await load({message: error === 'stale' ? 'This journey changed. Showing its latest state.' : 'This session expired. Showing the current journeys.'}); return;
+      }
+      if (['budget','invalid','limit'].includes(error)) {
+        keepPending(null); status.textContent = ({budget:'The local spending limit has been reached.', invalid:'That request could not be accepted.', limit:'This journey has reached its move limit.'})[error];
+      } else status.textContent = error === 'busy' ? 'A request is still in progress. Retry the same request shortly.' : 'We couldn’t confirm the result. Retry the same request.';
+      return;
+    }
+    const action = pending.action; keepPending(null); state = data; inStory = !!state.game; more = false; sessionStorage.removeItem('thinking-home');
+    status.textContent = action === 'undo' ? 'Last change undone.' : action === 'start' ? 'A new journey begins.' : '';
+    if (action === 'move') command.value = '';
+    completed = true;
+  } catch { status.textContent = 'Connection interrupted. Retry the same request to check its result.'; }
+  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else command.focus(); } }
+}
+form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text}); });
+$('#retry').addEventListener('click', () => void sendPending());
+for (const id of ['#undo','#ending-undo']) $(id).addEventListener('click', () => void sendNew('undo'));
+for (const id of ['#restart','#ending-restart']) $(id).addEventListener('click', () => requestStart(state.game.story));
+for (const id of ['#home','#ending-home']) $(id).addEventListener('click', () => { sessionStorage.setItem('thinking-home','1'); showHome(); });
+$('#ending-more').addEventListener('click', () => { more = !more; render(); });
+$('#confirm-start').addEventListener('click', () => { const id = selectedStory; confirmDialog.close(); void sendNew('start', {story:id}); });
+$('#help-open').addEventListener('click', () => helpDialog.showModal());
+document.querySelectorAll('.close-dialog').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
+void load();

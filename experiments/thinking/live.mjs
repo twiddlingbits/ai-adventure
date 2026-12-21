@@ -1,24 +1,9 @@
-import { readFileSync } from "node:fs";
+import { loadModule } from './modules.mjs';
+export { loadModule, openingForPlayer } from './modules.mjs';
 import { thinkingModel } from "../../scripts/local-model.mjs";
 import { gameMaster } from "./master.mjs";
 
-export function loadModule(story) {
-  const names = {bell:"bell-in-the-fog", post:"the-night-post"};
-  if (!Object.hasOwn(names, story)) throw Error("Unknown story");
-  const module = readFileSync(new URL("../../adventures/test/thinking/" + names[story] + ".md", import.meta.url), "utf8").trim();
-  openingForPlayer(module);
-  return module;
-}
-
-export const moduleText = loadModule("bell");
-
-// Only a single clearly delimited opening can be displayed before play.
-export function openingForPlayer(module) {
-  const parts = module.replaceAll("\r\n", "\n").split(/^## /m);
-  if (parts.length !== 3 || !parts[1].startsWith("Opening for the player\n") ||
-      !parts[2].startsWith("Private directions\n")) throw Error("Missing public/private boundary");
-  return parts[1].slice("Opening for the player".length).trim();
-}
+export const moduleText = loadModule('bell');
 
 export function verifiedTransport(meter, observe) {
   return async (body, signal) => {
