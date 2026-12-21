@@ -1,6 +1,6 @@
 # Thinking architecture
 
-**Question.** Can a Game Master run a small prose module, honor a player's unusual idea and remember its consequences with just one notebook? Start with a private rehearsal. Use the same world and same tests for both models. [Product intent](../requirements/thinking.md) · [Experiment](../build-plans/04a-thinking-experiment/PLAN.md).
+**Question.** Can a Game Master run a small prose module, honor a player's unusual idea and remember its consequences with just one notebook? Start with a private rehearsal. Use the same world and same tests for both models. [Product intent](../requirements/thinking.md) · [Short rescue](../build-plans/04a-thinking-experiment/PLAN.md) · [Longer delivery](../build-plans/04b-incremental-notebook/PLAN.md).
 
 ## Division of labor
 
@@ -19,8 +19,48 @@ Keep Classic playable on its own. Two different ways to run a story don't requir
 1. Give the model its standing role, **the whole original module**, the saved notebook, the last few complete exchanges and current input, clearly separated. Include the whole module again after a tool call. Never silently truncate a module.
 2. The module describes the starting situation. The notebook records changes specific to this run. A rope tied to a beam is no longer in a pack. A claim by a visitor changes what a guard has heard, without making it true.
 3. Respect the [execution lifecycle](execution-lifecycle.md). Resolve each step in order from its starting place, apply consequences, finish the move and check the ending before another step. Stop on refusal, interruption or ending. No timers or additional hooks in this fixture. A tool round trip is never an extra fictional action. Check these behaviors from outside the trial. This rehearsal does not implement arbitrary Classic rules.
-4. Start with no domain tools. Return a complete notebook replacement with the reply, or null for no change. Only trial exact editing if rewriting corrupts unchanged facts or grows too costly to fit. For edits, show the fresh file after acceptance or an explanation on rejection. No host filesystem, code execution, path arguments, regex or shell. Keep all provisional changes private until the whole command succeeds.
-5. Validate shape and limits, commit the reply and notebook together once. A declared win or loss closes play until recovery. Undo restores the prior notebook and outcome, removing later unchanged exchanges as well. Ask for null on unchanged turns. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
+4. Ask the Game Master to return the reply, ending status and notebook update together. It can replace the record in `rewrite` or change selected passages in `patch`. An older comparison mode, `edit`, makes a separate tool call and reads back the proposed record. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
+5. Validate shape and limits, commit the reply and notebook together once. A declared win or loss closes play until recovery. Undo restores the prior notebook and outcome, removing later unchanged exchanges as well. An unchanged turn uses `null` in `rewrite` or `[]` in `patch`. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
+
+## How a single response updates several facts
+
+Suppose the player says “Leave the pole here and take the parcel.” The last two exchanges may have been about the bridge. The saved notebook still says who has what.
+
+```text
+Location: Bridge End
+Pole: player
+Parcel: beside sign
+Promise: return pole to Kit
+```
+
+In `patch` mode the model sends one proposal. It chooses the edits as well as the words the player will see.
+
+```json
+{
+  "reply": "You prop the pole against the sign and pick up the parcel.",
+  "edits": [
+    {"find":"Pole: player","replace":"Pole: beside sign"},
+    {"pattern":"^(Parcel: ).+$","replace":"$1player"}
+  ],
+  "outcome":"playing"
+}
+```
+
+[The editor](../../experiments/thinking/patch.mjs) changes the pole line first. The pattern matches the entire parcel line. The parentheses capture `Parcel: `, and `$1` puts that label back before `player`. The promise survives word for word. On the next command, the model reads the full updated notebook. Labels are a convention the model can invent for the story. The harness knows nothing about parcels.
+
+| Edit | Meaning |
+| --- | --- |
+| `{"append":"Kit has seen the letter."}` | Add a nonblank passage on a new line. This can start an empty notebook. |
+| `{"find":"sealed","replace":"open"}` | Change exactly one literal passage. Dollar signs are ordinary text here. |
+| `{"pattern":"^Debt: .+$","replace":""}` | Remove the matching passage. An empty replacement also deletes a literal match. Include the newline to remove the line break. |
+| `{"write":"Location: Dock"}` | Replace everything. Use alone to initialize or compact the record. |
+| `[]` as the edit list | Leave all notes untouched. A question can still receive a reply. |
+
+The model supplies data. It cannot run code. A search must match one nonempty passage, including when checking for overlapping matches. For example, `aa` occurs twice in `aaa`. Patterns use RE2JS multiline matching with LF line boundaries and no surrounding slashes. Double backslashes in JSON. Use `$1` to `$9` for participating groups and `$$` for a literal dollar. The editor rejects `$10`, absent captures, counted repeats, inline flags, lookaround, pattern backreferences, brace escapes and nested character classes. It permits ordinary captures and `(?:...)`. The guard limits nesting to eight levels, captures to nine, simple quantifiers to sixteen and compiled program size to 256.
+
+A batch holds at most 12 edits. Lengths count UTF-16 units. A pattern can use 240. An append, literal search, replacement template or expanded replacement can use 1,000 each. Every intermediate notebook must fit 4,000. Only the completed batch trims outer whitespace. A changed notebook must end nonblank and contain complete Unicode characters.
+
+**When an edit fails**, discard all provisional edits and withhold the reply and outcome. [The adapter](../../experiments/thinking/master.mjs) sends the original request again with the rejected proposal, a short reason and the edit number, starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
 
 ## When to add a tool
 

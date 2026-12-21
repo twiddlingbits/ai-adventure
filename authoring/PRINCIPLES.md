@@ -84,6 +84,8 @@ Try it with the hive empty and with bees inside. Examine the other hive too. Tak
 
 ## Decide what the next turn must remember
 
+In a Thinking playtest, invent a detail that appears nowhere in the adventure. Tell one person the name of your boat in private. Ask someone elsewhere what it’s called, then return after a detour and ask the first person. A good Game Master remembers both the name and who could have heard it. Try marking a borrowed object and leaving it behind, too. On your return, check its location, identifying mark and owner separately.
+
 - Try a playful request outside the rules. If the player tries to eat a jewel, a remark about the dentist can acknowledge the idea. Merely repeating its location misses the joke. Check that the jewel stayed put and that no examination, clue or pickup was awarded. Then try opening, examining, collecting and leaving in one request. Verify each step, including the examination, and undo the whole move.
 - Give the Game Master a name if it suits the story. Tell your assistant, “Call the narrator Kit. Give Kit a dry sense of humor.” Ask for the name twice, then ask for a free treasure. Look for a consistent identity, a fresh reply and an unchanged inventory. If every answer is a joke about the same thing, lighten the voice description.
 - A joke about eating the fare can come back when the player pays. Don't make a heckler answer every question just because a voice is available. Try a quiet exchange immediately after a joke.

@@ -9,6 +9,7 @@ const missing = 'Match one passage. No match found.';
 const repeated = 'Match one passage. More than one match found.';
 const overflow = 'Keep the notebook within 4000 characters.';
 const unsupported = 'Use a simple RE2 pattern without counted repeats, special groups or brace escapes.';
+const unicode = 'Use complete Unicode characters.';
 const complexity = 'Use a simpler pattern with fewer groups or repetitions.';
 
 function exact(value, ...keys) {
@@ -134,12 +135,18 @@ export function applyBatch(before, edits) {
   if (typeof before !== 'string' || before.length > notebookLimit) return { error: overflow, index: 0 };
   if (!Array.isArray(edits) || edits.length > editLimit)
     return { error: 'Supply a list of up to 12 edits.', index: 0 };
+  if (!before.isWellFormed()) return { error: unicode, index: 0 };
   if (!edits.length) return { notebook: before };
   let notebook = before;
   for (let i = 0; i < edits.length; i++) {
-    const draft = applyEdit(notebook, edits[i], edits.length === 1);
+    const edit = edits[i];
+    if (edit && typeof edit === 'object' &&
+        Object.values(edit).some(value => typeof value === 'string' && !value.isWellFormed()))
+      return { error: unicode, index: i + 1 };
+    const draft = applyEdit(notebook, edit, edits.length === 1);
     if (draft.error) return { error: draft.error, index: i + 1 };
     if (draft.notebook.length > notebookLimit) return { error: overflow, index: i + 1 };
+    if (!draft.notebook.isWellFormed()) return { error: unicode, index: i + 1 };
     notebook = draft.notebook;
   }
   notebook = notebook.trim();

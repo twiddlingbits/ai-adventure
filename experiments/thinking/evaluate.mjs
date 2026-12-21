@@ -34,7 +34,10 @@ try {
       } catch (error) {
         const category = error.category ?? "failed";
         print({...row, category});
-        if (category === "reply_truncated" || category === "invalid_reply") break;
+        // Older experiments intentionally elicited truncation. A failed 04B
+        // route must also be visible to automation reading the exit code.
+        if (mode !== "patch" && group !== "post" &&
+            (category === "reply_truncated" || category === "invalid_reply")) break;
         process.exitCode = 1;
         break;
       }

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { metered } from "../scripts/meter.mjs";
 import { gameMaster } from "../experiments/thinking/master.mjs";
-import { loadModule, openingForPlayer } from "../experiments/thinking/live.mjs";
+import { loadModule, openingForPlayer, verifiedTransport } from "../experiments/thinking/live.mjs";
 import { delivery } from "../experiments/thinking/post.mjs";
 import { fresh, submit, undo } from "../experiments/thinking/session.mjs";
 
@@ -118,17 +118,45 @@ test("Post is an allowlisted module, only its opening is printed on startup", ()
   assert.doesNotMatch(cli.stdout,/Private directions|brass lens/);
 });
 
+test("a contradictory receipt cannot publish a move or adjust the reservation", async t => {
+  const directory = mkdtempSync(join(tmpdir(),"thinking-meter-")), file = "fake.sqlite";
+  t.after(() => rmSync(directory,{recursive:true}));
+  const db = new DatabaseSync(join(directory,file));
+  db.exec("CREATE TABLE meter(id INTEGER PRIMARY KEY, spent INTEGER); INSERT INTO meter VALUES(1,9184259)");
+  db.close();
+  const meter = metered({directory,file,trial:"04B",limit:0.01,rates:{input:1,output:1},
+    maxTokens:() => 1, send:async body => Response.json(JSON.parse(body)), receipt:body => body});
+  try {
+    const charges = [];
+    const transport = verifiedTransport(meter, entry => charges.push(entry));
+    for (const event of [{micros:4000,output:1}, {micros:5,output:2}]) {
+      const body = JSON.stringify(event);
+      await assert.rejects(transport(body), /Unverified/);
+      assert.equal(charges.at(-1).reserved,true);
+      assert.equal(charges.at(-1).micros,Buffer.byteLength(body)+2049);
+    }
+    assert.equal(meter.total(),charges.reduce((sum,v) => sum+v.micros,0)/1e6);
+  } finally {
+    meter.close();
+  }
+});
+
 test("04B requires the original ledger, shares reservations and leaves 04A untouched", async t => {
   const directory = mkdtempSync(join(tmpdir(),"thinking-b-")), file = "test.sqlite";
   t.after(() => rmSync(directory,{recursive:true}));
   const open = (trial, send) => metered({directory,file,trial,limit:0.003, rates:{input:1,output:1},
-    maxTokens:() => 1, send, receipt:() => ({micros:250})});
+    maxTokens:() => 1, send, receipt:() => ({micros:250, output:1})});
   assert.throws(() => open("04B"), /Missing/);
   const db = new DatabaseSync(join(directory,file));
   db.exec("CREATE TABLE meter(id INTEGER PRIMARY KEY, spent INTEGER); INSERT INTO meter VALUES(1, 7793771)");
   assert.throws(() => open("04B"), /balance/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM meter").get().n,1);
   db.exec("UPDATE meter SET spent=7793772 WHERE id=1");
+  assert.throws(() => open("04B"), /balance/);
+  const original = open("04A");
+  assert.equal(original.total(), 7.793772);
+  original.close();
+  db.exec("UPDATE meter SET spent=9184259 WHERE id=1");
   const other = open("04B", async () => Response.json({}));
   const first = open("04B", async () => {
     assert.ok(other.total() > 0.002);
@@ -147,7 +175,7 @@ test("04B requires the original ledger, shares reservations and leaves 04A untou
     assert.equal(reopened.total(),0.000250);
     await assert.rejects(reopened.transport()("{}"), /lost/);
     assert.ok(reopened.total() > 0.00225);
-    assert.equal(db.prepare("SELECT spent FROM meter WHERE id=1").get().spent,7793772);
+    assert.equal(db.prepare("SELECT spent FROM meter WHERE id=1").get().spent,9184259);
   } finally {
     reopened.close();
     db.close();

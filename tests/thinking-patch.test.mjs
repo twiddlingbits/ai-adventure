@@ -5,6 +5,12 @@ import { applyBatch } from '../experiments/thinking/patch.mjs';
 const literal = (find, replace) => ({ find, replace });
 const regex = (pattern, replace) => ({ pattern, replace });
 
+test('an edit cannot split a Unicode character or create a lone surrogate', () => {
+  for (const edit of [literal('\ud83d', 'X'), literal('🙂', '\ude42'), {append:'\ud83d'}, {write:'\ude42'}])
+    rejected('🙂', [edit], 1, /Unicode/);
+  rejected('\ude42', [], 0, /Unicode/);
+});
+
 function rejected(before, edits, index, message) {
   const result = applyBatch(before, edits);
   assert.deepEqual(Object.keys(result).sort(), ['error', 'index']);

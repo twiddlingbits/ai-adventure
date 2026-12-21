@@ -15,7 +15,9 @@ export function metered({ directory, file, limit, rates, send, receipt, maxToken
     db.exec("PRAGMA busy_timeout=2000");
     if (trial) {
       const baseline = db.prepare("SELECT spent FROM meter WHERE id=1").get()?.spent;
-      if (!Number.isSafeInteger(baseline) || baseline < 7793772) throw Error("Unexpected trial ledger balance");
+      // 04B requires at least the verified close of 04A, even in a linked checkout.
+      const minimum = trial === "04B" ? 9184259 : 7793772;
+      if (!Number.isSafeInteger(baseline) || baseline < minimum) throw Error("Unexpected trial ledger balance");
     } else {
       db.exec("CREATE TABLE IF NOT EXISTS meter(id INTEGER PRIMARY KEY, spent INTEGER)");
     }
@@ -42,7 +44,10 @@ export function metered({ directory, file, limit, rates, send, receipt, maxToken
         entry.status = response.status;
         if (response.ok) {
           const result = receipt(await response.clone().json());
-          if (result && Number.isSafeInteger(result.micros) && result.micros >= 0) {
+          // A trial cannot verify a receipt that contradicts the request.
+          // Leave the reservation in place. verifiedTransport stops before play.
+          if (result && Number.isSafeInteger(result.micros) && result.micros >= 0 &&
+              (!trial || (result.micros <= hold && result.output <= max))) {
             db.prepare("UPDATE meter SET spent=spent+? WHERE id=?").run(result.micros - hold, id);
             Object.assign(entry, result, { reserved: false });
           }
