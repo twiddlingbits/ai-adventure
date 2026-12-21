@@ -41,9 +41,17 @@ function openAIMeter(env, model, directory, openAILimit, trial) {
     send: openAITransport(env.OPENAI_API_KEY),
     maxTokens: b => b.model === model && b.service_tier === "default" && b.store === false
       ? b.max_output_tokens : undefined,
-    receipt({ usage, model: served, service_tier: tier }) {
+    receipt({ usage, model: served, service_tier: tier }, request) {
       const input = usage?.input_tokens, output = usage?.output_tokens;
       const details = usage?.input_tokens_details;
+      // Explicit caching reports all four counts, even on a miss. Never
+      // release the reservation if a missing or inconsistent count hides cost.
+      if (request.prompt_cache_options?.mode === "explicit") {
+        const short = details?.cache_write_tokens_details?.ttl_30m_tokens;
+        const long = details?.cache_write_tokens_details?.ttl_12h_tokens;
+        if (![details?.cached_tokens, details?.cache_write_tokens, short, long]
+          .every(n => Number.isSafeInteger(n) && n >= 0) || short + long !== details.cache_write_tokens) return;
+      }
       const cached = details?.cached_tokens ?? 0, writes = details?.cache_write_tokens ?? 0;
       const long = details?.cache_write_tokens_details?.ttl_12h_tokens ?? 0;
       if (tier !== "default" || !(served === model || served?.startsWith(model + "-")) ||

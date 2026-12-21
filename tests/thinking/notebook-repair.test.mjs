@@ -14,7 +14,7 @@ import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
 const story = loadModule("post");
 const request = {id:"7", text:"Deliver it."};
 const proposal = (edits, reply = "You present the receipt.", outcome = "playing") => ({reply, edits, outcome});
-const frame = body => JSON.parse(body.input[0].content.split("\n")[1]);
+const frame = ({input}) => ({...JSON.parse(input[1].content[0].text), ...JSON.parse(input[2].content)});
 function harness(queue) {
   const calls = [], observations = [];
   const respond = gameMaster(story, "fake", body => {
@@ -38,10 +38,12 @@ test("one corrected proposal is one reversible move, even after reload", async (
   const {respond, calls, observations} = harness([rejected, accepted]);
   const after = await submit(initial, request, respond);
   assert.equal(calls.length, 2);
-  assert.equal(calls[0].input.length, 1);
-  assert.deepEqual(calls[1].input[0], calls[0].input[0]);
-  assert.equal(calls[1].input.length, 2);
-  const data = JSON.parse(calls[1].input[1].content);
+  assert.equal(calls[0].input.length, 3);
+  assert.equal(calls[1].input.length, 4);
+  assert.equal(calls[1].prompt_cache_key, calls[0].prompt_cache_key);
+  assert.deepEqual(calls[1].input.slice(0, 3), calls[0].input);
+  const data = JSON.parse(calls[1].input[3].content);
+  assert.deepEqual(calls[1].input[3], {role:"user", content:JSON.stringify(data)});
   assert.deepEqual(data.rejected, rejected);
   assert.equal(data.correction.index, 2);
   assert.match(data.correction.reason, /No match/);
@@ -92,7 +94,7 @@ test("Night Post sends a single complete frame per step and keeps old facts beyo
     const body = calls[i];
     assert.equal(body.tools, undefined);
     assert.equal(body.store, false);
-    assert.equal(body.input.length, 1);
+    assert.equal(body.input.length, 3);
     assert.deepEqual(frame(body), {module:story,command:text,notebook:state.memory,recent:state.history.slice(-2)});
     if (i === 22) {
       assert.match(state.memory, /Plum Pocket/);
@@ -141,7 +143,7 @@ test("a contradictory receipt cannot publish a move or adjust the reservation", 
   }
 });
 
-test("04B requires the original ledger, shares reservations and leaves 04A untouched", async t => {
+test("Trial budgets share reservations within each evaluation, isolated from play and other trials", async t => {
   const directory = mkdtempSync(join(tmpdir(),"thinking-b-")), file = "test.sqlite";
   t.after(() => rmSync(directory,{recursive:true}));
   const open = (trial, send) => metered({directory,file,trial,limit:0.003, rates:{input:1,output:1},
@@ -157,7 +159,15 @@ test("04B requires the original ledger, shares reservations and leaves 04A untou
   assert.equal(original.total(), 7.793772);
   original.close();
   db.exec("UPDATE meter SET spent=9184259 WHERE id=1");
+  const cacheEval = open("04D", async () => Response.json({}));
+  await cacheEval.transport()("{}");
+  assert.equal(cacheEval.total(), 0.000250);
+  cacheEval.close();
+  const browser = open("04C-play");
+  assert.equal(browser.total(), 0);
+  browser.close();
   const other = open("04B", async () => Response.json({}));
+  assert.equal(other.total(), 0);
   const first = open("04B", async () => {
     assert.ok(other.total() > 0.002);
     await assert.rejects(other.transport()("{}"));

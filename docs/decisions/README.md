@@ -46,5 +46,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [040 · Incremental notebook](040-incremental-notebook.md) | Return edits and narration together. Correct a bad batch against the original snapshot. |
 | [041 · Paired Thinking games](041-paired-thinking.md) | A local web rehearsal of two Classic stories, with private session records. |
 | [042 · Repository layout](042-repository-layout.md) | Use parallel mode directories and share only what both use. |
+| [043 · Thinking prompt cache](043-thinking-cache.md) | Reuse the instructions and module. Keep each playthrough outside the cache boundary. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

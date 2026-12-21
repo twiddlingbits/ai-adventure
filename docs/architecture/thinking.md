@@ -22,6 +22,21 @@ Keep Classic playable on its own. Two different ways to run a story don't requir
 4. Ask the Game Master to return the reply, ending status and notebook update together. Every current Thinking game uses an ordered list of edits. The full replacement and separate tool trials live in the milestone history. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
 5. Validate shape and limits, commit the reply and notebook together once. A declared win or loss closes play until recovery. Undo restores the prior notebook and outcome, removing later unchanged exchanges as well. An unchanged turn returns `[]`. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
 
+## What the model receives
+
+On each move the [adapter](../../backend/thinking/game-master.mjs) sends a single request with three messages. The order lets OpenAI reuse the work of reading the first two.
+
+| Message | Role | Contents | Changes |
+| --- | --- | --- | --- |
+| 1 | developer | [Game Master instructions](../../backend/thinking/game-master.md), including the JSON response contract | When the prompt changes |
+| 2 | user | `module`, the complete adventure including its private directions | When the adventure changes |
+| 3 | user | `notebook`, `recent` and `command` | Every move |
+| 4, only on correction | user | `correction` and `rejected` | One repair attempt |
+
+The sole [cache breakpoint](https://developers.openai.com/api/docs/guides/prompt-caching/) is at the end of message 2. We request the 30-minute option and derive a routing key from the first two messages. Even on a hit, the client sends the full request. A new player can reuse the same story without inheriting anyone's notebook. Undo and recovery read the local session. The service does not depend on a previous response ID.
+
+The API format setting requests a JSON object. The developer message specifies the fields. The player's message contains only the data for this move. A correction repeats the original three messages unchanged and appends the fourth.
+
 ## How a single response updates several facts
 
 Suppose the player says “Leave the pole here and take the parcel.” The last two exchanges may have been about the bridge. The saved notebook still says who has what.

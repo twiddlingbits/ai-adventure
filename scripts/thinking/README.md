@@ -40,10 +40,13 @@ Use Node 24. `npm run test:thinking` runs offline without credentials. Live use 
 ```powershell
 node scripts/shared/compare-modes.mjs terra classic decoy wind silence
 node scripts/shared/compare-modes.mjs terra thinking decoy wind silence
+node scripts/shared/compare-modes.mjs astra thinking --cache-eval custody
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra post
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra pattern
 ```
 
 Omit the case names in paired trials for all routes. Classic uses its real callable tools. Thinking uses only the edit list. Other terminal groups are `normal`, `followup`, `stress` and `favor`. [04B](../../docs/build-plans/04b-incremental-notebook/RESULTS.md) explains the dense notebook and [04C](../../docs/build-plans/04c-thinking-web/PLAN.md) explains the paired tests.
 
-The local meter reserves an upper bound before each request. Browser play and paired evaluations have separate cumulative $5 limits. Terminal runs share the earlier $2.50 allocation. All require the original project meter with at least the recorded 04A closing balance. A fresh clone can run offline checks. Never reset the ledger. These limits do not change the provider's billing settings.
+Use `--cache-eval` immediately after `thinking` to charge the separate $10 [04D evaluation](../../docs/build-plans/04d-thinking-cache/PLAN.md) allowance. This flag only selects a budget. The checked-out adapter determines the request layout. Every current Thinking client uses the same explicit cache boundary.
+
+The local meter reserves an upper bound before each request. Browser play and the original paired evaluations have separate cumulative $5 limits. Terminal runs share the earlier $2.50 allocation. All require the original project meter with at least the recorded 04A closing balance. A fresh clone can run offline checks. Never reset the ledger. These limits do not change the provider's billing settings.

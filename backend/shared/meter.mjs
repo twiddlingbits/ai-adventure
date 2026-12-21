@@ -32,7 +32,8 @@ export function metered({ directory, file, limit, rates, send, receipt, maxToken
   function transport(record = () => {}) {
     return async (body, signal) => {
       const bytes = Buffer.byteLength(body);
-      const max = maxTokens(JSON.parse(body));
+      const request = JSON.parse(body);
+      const max = maxTokens(request);
       if (bytes > 80000 || !Number.isInteger(max) || max < 1 || max > 1024)
         throw new TurnError("invalid_reply");
       // Conservative text-only ceiling, including allowance for wire framing.
@@ -44,7 +45,7 @@ export function metered({ directory, file, limit, rates, send, receipt, maxToken
         const response = await send(body, signal);
         entry.status = response.status;
         if (response.ok) {
-          const result = receipt(await response.clone().json());
+          const result = receipt(await response.clone().json(), request);
           // A trial cannot verify a receipt that contradicts the request.
           // Leave the reservation in place. verifiedTransport stops before play.
           if (result && Number.isSafeInteger(result.micros) && result.micros >= 0 &&

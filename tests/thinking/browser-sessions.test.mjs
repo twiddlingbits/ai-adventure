@@ -157,14 +157,15 @@ test("all paired moves use the same prose and ordered edits with the theatre exa
   for(const {story,moves} of Object.values(pairedCases)){
     const module=stories.find(s=>s.id===story).module;
     const respond=gameMaster(module,"fake",json=>{
-        const {tools,instructions,input}=JSON.parse(json);
+        const {tools,input}=JSON.parse(json);
+        const instructions=input[0].content;
         assert.equal(tools,undefined);
         assert.ok(instructions.includes("each container"));
         assert.ok(instructions.indexOf("## Example notebook") > instructions.indexOf("## Return one response"));
         assert.ok(instructions.includes("Violin case"));
         assert.equal(instructions,expected);
-        const f=JSON.parse(input[0].content.split("\n")[1]);
-        assert.equal(f.module,module);
+        const f=JSON.parse(input[2].content);
+        assert.deepEqual(JSON.parse(input[1].content[0].text),{module});
         assert.ok(moves.includes(f.command));
         const text=JSON.stringify({reply:"Agreed.",edits:[{append:"Agreed."}],outcome:"playing"});
         return Response.json({status:"completed",output:[{type:"message",role:"assistant",content:[{type:"output_text",text}]}]});

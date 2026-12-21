@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { readResponses } from "../shared/openai.ts";
 import { TurnError } from "../shared/failure.ts";
@@ -8,11 +9,20 @@ const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"u
 
 export function gameMaster(module, model, send, {observeBatch = () => {}, proposal: record} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
+  // Only the instructions and complete story are shared across plays.
+  const prefix = [
+    {role: "developer", content: instructions},
+    {role: "user", content: [
+      {type: "input_text", text: JSON.stringify({module}), prompt_cache_breakpoint: {mode: "explicit"}},
+    ]},
+  ];
+  const cacheKey = "thinking-" + createHash("sha256").update(JSON.stringify(prefix)).digest("hex").slice(0, 32);
   return async ({ memory, recent, text }) => {
-    const input = [{role: "user", content: "Respond in JSON.\n" + JSON.stringify({module, notebook: memory, recent, command: text})}];
+    const input = [...prefix, {role: "user", content: JSON.stringify({notebook: memory, recent, command: text})}];
     for (let round = 0; round < 2; round++) {
       const body = {
-        model, instructions, store: false, service_tier: "default",
+        model, store: false, service_tier: "default",
+        prompt_cache_key: cacheKey, prompt_cache_options: {mode: "explicit", ttl: "30m"},
         reasoning: { effort: "low" }, max_output_tokens: 1024,
         text: { format: { type: "json_object" } }, input,
       };
