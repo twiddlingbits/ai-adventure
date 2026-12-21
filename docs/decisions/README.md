@@ -39,5 +39,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [033 · Shared verbs](033-shared-verbs.md) | Format 22 matches verbs and targets and supports compact testing. |
 | [034 · Object transfers](034-object-transfers.md) | Format 23 uses typed object inputs, constrained containers and one object movement effect. |
 | [035 · Contextual hints](035-contextual-hints.md) | Format 24 isolates solution outlines from ordinary play. |
+| [036 · Classic language](036-classic-language.md) | Format 25 simplifies action vocabulary, objectives and narration. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

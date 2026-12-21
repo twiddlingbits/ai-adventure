@@ -1,5 +1,7 @@
 # 027 · Track objectives from world facts
 
+[036](036-classic-language.md) supersedes conditional primary directions in format 25. Optional objectives retain their rules.
+
 Accepted for Classic, format 15. Replaces the single-prize focus described in [019](019-endings.md). Its ending rules still apply.
 
 ## Why
