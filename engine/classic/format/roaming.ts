@@ -102,7 +102,6 @@ export function worldTransfers() {
 }
 
 interface RoamingChecks {
-  verbs: Set<string>;
   checkLocation: (room: string, path: string) => void;
   guard: Guard;
   member: (id: string, path: string) => AdventureObject;
@@ -121,8 +120,6 @@ export function checkRoaming(groups: RoamingGroup[], checks: RoamingChecks) {
     names.add(group.id);
     if (group.if !== undefined) checks.guard(group.if, path + '.if');
     distinct(group.advanceOn, path + '.advanceOn');
-    group.advanceOn.forEach((verb, j) =>
-      check(checks.verbs.has(verb), path + '.advanceOn[' + j + ']', 'expected a standard or authored verb'));
     check((group.itinerary !== undefined) !== (group.neighbors !== undefined), path, 'supply either itinerary or neighbors');
     if (group.itinerary !== undefined) {
       const field = path + '.itinerary';

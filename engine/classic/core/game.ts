@@ -1,8 +1,12 @@
+import { planTransfers, depositObstacle, contentsCount, placementFor } from './transfers.ts';
+import { advanceRoaming, blockedRetreat, depart, initializeRoaming, type RoamingState } from './roaming.ts';
+import type { AutoEffect } from '../format/roaming.ts';
 import { at, exits, place, room, routeOwner, surroundings } from './locations.ts';
 import { adjusted, initial, declaration, propertyPath, matchesProperty, writes, type Value } from '../format/properties.ts';
 import { playInteractions, type PlayInteraction } from '../format/containers.ts';
 import {
   type ObjectMove,
+  type WorldStepRule,
   alternatives,
   type RuleEffect,
   timingPhases,
@@ -37,6 +41,7 @@ type Position =
 export interface GameState {
   location: string;
   random?: string;
+  roaming?: RoamingState;
   positions: Record<string, Position>;
   properties: Record<string, Value>;
   usedSetInteractions?: string[];
@@ -190,6 +195,7 @@ export function initialState(a: Adventure, opening?: string[], seed = 0): GameSt
     pending: [],
     advice: [],
   };
+  initializeRoaming(a, state);
   const first = prepareTurn(a, state)!;
   opening?.push(...first.observations);
   return first.state;
@@ -199,6 +205,7 @@ function objectLocation(a: Adventure, s: GameState, id: string) {
   const p = s.positions[id];
   switch (p.kind) {
     case 'initial':
+      if (s.roaming && Object.hasOwn(s.roaming, id)) return;
       return a.objects.find((o) => o.id === id)!.startingLocation;
     case 'placed':
     case 'floor':
@@ -382,7 +389,10 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
   switch (test.kind) {
     case 'unmoved': return (s.positions[id].kind === 'initial') === expected;
     case 'at': return at(a, s.location, id) === expected;
-    case 'property': return matchesProperty(a, id, s.properties[id], expected, previous?.properties[id]);
+    case 'property':
+      if (id === 'player.carriedCount')
+        return matchesProperty(a, id, Object.values(s.positions).filter(p => p.kind === 'held').length, expected);
+      return matchesProperty(a, id, s.properties[id], expected, previous?.properties[id]);
     case 'inside': {
       const p = s.positions[test.item];
       return (p.kind === 'inside' && p.container === id) === expected;
@@ -487,6 +497,27 @@ function locationRule(a: Adventure, state: GameState, location: Adventure['locat
     (rule.effect.type !== 'movePlayer' || location.id === state.location) && (!rule.if || holds(a, state, rule.if)));
 }
 
+function autoEffects(rule: { effect?: AutoEffect | { type: 'movePlayer' }; effects?: AutoEffect[] }): AutoEffect[] {
+  return rule.effects ?? (rule.effect && rule.effect.type !== 'movePlayer' ? [rule.effect] : []);
+}
+
+// Positions are planned before rolling. Only accepted groups may draw.
+function assignGroup(a: Adventure, state: GameState, writes: GameState['properties'], owner: string, effects: AutoEffect[]) {
+  let changed = false;
+  for (const effect of effects) {
+    if (!('property' in effect)) continue;
+    const key = propertyPath(owner, effect.property);
+    const current = state.properties[key];
+    const next = effect.type === 'set' ? assignment(state, effect) :
+      adjusted(declaration(a, key), current as number, effect)!;
+    if (next !== current) {
+      writes[key] = next;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 // All guards see the same snapshot. Each phase commits its writes together.
 function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling = false) {
   const writes: GameState['properties'] = {};
@@ -496,35 +527,33 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
   let interrupt = false;
   let destination: string | undefined;
   let selectedMove = false;
-  function apply(location: Adventure['locations'][number] | undefined, rule: NonNullable<Adventure['locations'][number]['onTurnStepEnd']>[number]) {
+  function apply(location: Adventure['locations'][number] | undefined, rule: WorldStepRule, effects: AutoEffect[], moved = false) {
     const effect = rule.effect;
-    if (effect.type === 'movePlayer') {
+    if (effect?.type === 'movePlayer') {
       if (selectedMove || effect.to === state.location) return;
       // Select once. Losing to requested travel doesn't offer the next automatic move.
       selectedMove = true;
       if (traveling && !effect.overrideRequestedMove) return;
       destination = effect.to;
-    } else {
-      const key = propertyPath(location?.id ?? 'world', effect.property);
-      const current = state.properties[key];
-      const value = effect.type === 'set' ? assignment(state, effect) : adjusted(declaration(a, key), current as number, effect)!;
-      if (value === current) return;
-      writes[key] = value;
-    }
+    } else if (!assignGroup(a, state, writes, location?.id ?? 'world', effects) && !moved) return;
     if (location && !at(a, state.location, location.id)) return;
     if (rule.text) text.push(rule.text);
     if (rule.gmNarrationGuidance) guidance.push(rule.gmNarrationGuidance);
     if (rule.interrupt) {
       interrupt = true;
-      if (effect.type !== 'movePlayer') warningStart ??= text.length - 1;
+      if (effect?.type !== 'movePlayer') warningStart ??= text.length - 1;
     }
   }
-  for (const rule of a.world?.[phase] ?? []) {
-    if (!rule.if || holds(a, state, rule.if)) apply(undefined, rule);
+  const world = (a.world?.[phase] ?? []).filter(rule => !rule.if || holds(a, state, rule.if));
+  const groups = world.map(autoEffects);
+  const { positions, selections } = planTransfers(a, state, groups, c => holds(a, state, c));
+  for (const [i, rule] of world.entries()) {
+    const moves = selections[i];
+    if (moves) apply(undefined, rule, groups[i], !!moves.length);
   }
   for (const location of a.locations) {
     const rule = locationRule(a, state, location, phase);
-    if (rule) apply(location, rule);
+    if (rule) apply(location, rule, autoEffects(rule));
   }
   for (const owner of propertyOwners(a)) {
     for (const tick of owner[phase] ?? []) {
@@ -535,8 +564,35 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
       if (value !== next) writes[key] = next;
     }
   }
+  if (positions) state.positions = positions;
   if (Object.keys(writes).length) state.properties = { ...state.properties, ...writes };
   return { text, guidance, interrupt, warnings: warningStart === undefined ? [] : text.slice(warningStart), destination };
+}
+
+function resolveContact(a: Adventure, state: GameState, verb: string) {
+  const events: Warning[] = [];
+  if (!state.roaming) return events;
+  // Preserve the original state for undo, retries and property comparisons.
+  state.positions = { ...state.positions };
+  state.roaming = structuredClone(state.roaming);
+  const contacts = advanceRoaming(a, state, verb);
+  const groups = contacts.map(c => autoEffects(c.rule));
+  const { positions, selections } = planTransfers(a, state, groups, c => holds(a, state, c));
+  const writes: GameState['properties'] = {};
+  if (positions) state.positions = positions;
+  for (const [i, contact] of contacts.entries()) {
+    if (!selections[i]) continue;
+    const { rule, stationary } = contact;
+    assignGroup(a, state, writes, 'world', groups[i]);
+    if (rule.eachStationary) {
+      for (const id of stationary)
+        writes[propertyPath(id, rule.eachStationary.property)] = assignment(state, rule.eachStationary);
+    }
+    if (rule.depart) depart(a, state, contact);
+    if (rule.text) events.push({ text: rule.text, interrupt: rule.interrupt });
+  }
+  if (Object.keys(writes).length) state.properties = { ...state.properties, ...writes };
+  return events;
 }
 
 function reactToProperties(a: Adventure, before: GameState, state: GameState) {
@@ -554,7 +610,7 @@ function reactToProperties(a: Adventure, before: GameState, state: GameState) {
       if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = assignment(state, rule.effect);
     }
   }
-  Object.assign(state.properties, changes);
+  if (Object.keys(changes).length) state.properties = { ...state.properties, ...changes };
   return warnings;
 }
 
@@ -702,19 +758,9 @@ function pickupObstacle(a: Adventure, s: GameState, object: AdventureObject) {
   if (p.kind === 'held') return `You already have the ${object.name.toLowerCase()}.`;
 }
 
-function depositObstacle(box: AdventureObject, item: AdventureObject) {
-  if (box.id === item.id || item.container) return 'That cannot go inside a container.';
-  if (box.container?.accepts && !box.container.accepts.includes(item.id))
-    return 'That does not belong in the ' + box.name.toLowerCase() + '.';
-}
-
-function contentsCount(positions: GameState['positions'], box: string) {
-  return Object.values(positions).filter(p => p.kind === 'inside' && p.container === box).length;
-}
-
 function needsSeparateTake(a: Adventure, s: GameState, item: string) {
   const take = a.objects.find(o => o.id === item)?.take;
-  if (take?.into) return true;
+  if (take?.into || a.world?.roaming?.some(group => group.advanceOn.includes('take'))) return true;
   // A pickup moves the item to the player's position before step costs apply.
   const held: GameState = { ...s, positions: { ...s.positions, [item]: { kind: 'held' } } };
   return (
@@ -877,10 +923,7 @@ function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs
       };
     }
 
-    const next: Position = to === 'inventory' ? { kind: 'held' }
-      : typeof to === 'string' ? { kind: to }
-      : 'inside' in to ? { kind: 'inside', container: to.inside }
-      : { kind: 'floor', location: to.location };
+    const next = placementFor(to, s.location);
     if ((next.kind === 'held' && pos.kind === 'held') ||
         (next.kind === 'floor' && pos.kind !== 'held' && objectLocation(a, s, id) === next.location)) {
       if (effect) return { reason: 'It is already there.' };
@@ -922,8 +965,12 @@ function observedCount(a: Adventure, s: GameState, action: Interaction) {
   if (a.locations.some(l => l.onEnter?.some(writesCount) || l.routes.some(r => r.blockers?.some(writesCount))) ||
       a.objects.some(o => o.take?.blockers?.some(writesCount)) ||
       a.interactions.some(other => (other !== action && writes(other, key)) || other.blockers?.some(writesCount)) ||
+      a.world?.roaming?.some(group => group.onContact?.some(r =>
+        autoEffects(r).some(e => 'property' in e && propertyPath('world', e.property) === key) ||
+        (r.eachStationary && group.members.some(m => propertyPath(m.objectId, r.eachStationary!.property) === key)))) ||
       allOwners(a).some(owner => timingPhases.some(phase =>
-        owner[phase]?.some(r => r.effect.type !== 'movePlayer' && propertyPath(owner.id, r.effect.property) === key)))) return;
+        owner[phase]?.some(r => ('effects' in r && r.effects ? r.effects : [r.effect]).some(e =>
+          e && 'property' in e && propertyPath(owner.id, e.property) === key))))) return;
   return count;
 }
 
@@ -961,7 +1008,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       if (
         !local &&
         refusal &&
-        !a.encounter && !allOwners(a).some(owner => timingPhases.some(phase => owner[phase])) &&
+        !a.encounter && !a.world?.roaming?.length && !allOwners(a).some(owner => timingPhases.some(phase => owner[phase])) &&
         !objects.some((o) => o.held) &&
         !s.attempts &&
         !s.hintOffer &&
@@ -1138,6 +1185,7 @@ export function resolve(
     if (takenRoute) state.paths = rememberTravel(a, previous.location, takenRoute, state);
     const arrived = previous.location !== state.location;
     if (arrived) collect(enter(a, previous, state), false);
+    if (step) collect(resolveContact(a, state, verb!), false);
     const reactions = reactToProperties(a, previous, state);
     collect(reactions, false);
     collect(encounter, true);
@@ -1411,6 +1459,8 @@ export function resolve(
           );
         }
       }
+      const block = blockedRetreat(a, s, route.to);
+      if (block) return answer('blocked', lit(a, s) ? block : 'The way is blocked.');
       return answer('succeeded', [], undefined, { route });
     }
     case 'take': {
@@ -1537,6 +1587,9 @@ export function resolve(
   function applyGroup(group: NonNullable<Interaction['effects']>) {
     // Every guard ran on the original snapshot. No partial result, cost or
     // ending is visible until all the changes have been assembled.
+    const travel = group.find(effect => effect.type === 'movePlayer');
+    const block = travel && blockedRetreat(a, s, travel.to);
+    if (block) return answer('blocked', lit(a, s) ? block : 'The way is blocked.');
     const changes: Partial<GameState> = {};
     let destination: string | undefined;
     for (const change of group) {

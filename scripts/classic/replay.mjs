@@ -208,12 +208,14 @@ export function recent(run) {
 }
 
 export async function replay(story, file, { before, after, onRequests, rehearse = false } = {}) {
-  fields(file, ["version", "revision", "provider", "turns"], "case");
+  fields(file, ["version", "revision", "provider", "turns", "seed"], "case");
   if (file.provider !== undefined && !["openai", "gemini"].includes(file.provider)) throw Error("Unknown case provider");
   if (file.version !== 1 || !Array.isArray(file.turns) || file.turns.length > 200)
     throw Error("Expected case version 1 and an array of up to 200 turns");
   if (!Number.isSafeInteger(file.revision ?? 0) || (file.revision ?? 0) < 0) throw Error("Invalid case revision");
-  let run = fresh(story, "Tester", 0);
+  const { seed = 0 } = file;
+  if (!Number.isSafeInteger(seed) || seed < 0) throw Error("Invalid case seed");
+  let run = fresh(story, "Tester", seed);
   for (const [index, turn] of file.turns.entries()) {
     const step = index + 1;
     const report = {};
@@ -247,7 +249,7 @@ export async function replay(story, file, { before, after, onRequests, rehearse 
       const gm = recordedMaster(replies, { history: recent(run), playerName: run.playerName, provider: file.provider, report });
       let result;
       if (control) {
-        const next = control === "restart" ? restart(story, run, command, 0)
+        const next = control === "restart" ? restart(story, run, command, seed)
           : control === "save" ? save(story, run, command) : rewind(story, run, command);
         if (!next) throw Error("No point available for " + control);
         run = next;

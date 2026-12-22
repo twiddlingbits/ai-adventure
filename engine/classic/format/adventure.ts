@@ -1023,7 +1023,6 @@ export function validateAdventure(a: Adventure) {
     checkPropertyChanges(a.world, 'world', 'world');
     if (a.world.roaming !== undefined) {
       const checked = checkRoaming(a.world.roaming, {
-        verbs: new Set([...standard, ...a.interactions.map(i => i.verb)]),
         checkLocation, guard, contact: checkAutomatic,
         member(id, path) {
           const actor = objectAt(id, path);
@@ -1521,7 +1520,13 @@ export function validateAdventure(a: Adventure) {
   }
   // Include generated container actions. A verb without an object must never
   // shadow an omitted recipient or change meaning as objects come into reach.
-  const targeted = new Set(playInteractions(a).filter(i => i.targetId !== undefined).map(i => i.verb));
+  const playable = playInteractions(a);
+  if (a.world?.roaming) {
+    const verbs = new Set([...standard, ...playable.map(i => i.verb)]);
+    a.world.roaming.forEach((group, i) => group.advanceOn.forEach((verb, j) =>
+      check(verbs.has(verb), 'world.roaming[' + i + '].advanceOn[' + j + ']', 'expected a playable verb')));
+  }
+  const targeted = new Set(playable.filter(i => i.targetId !== undefined).map(i => i.verb));
   for (const action of actions.values())
     check(action.targetId !== undefined || !targeted.has(action.verb), 'interactions.' + action.verb + '.verb',
       'cannot use the same verb with and without a target');
