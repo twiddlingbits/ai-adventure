@@ -1,3 +1,4 @@
+import { el, storyCard } from "/shared/story-card.js";
 const $ = (s) => document.querySelector(s);
 const catalog = $('#catalog'), story = $('#story'), status = $('#status');
 const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
@@ -24,12 +25,6 @@ function keepPending(value) {
   pending = value;
   if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
   else sessionStorage.removeItem(storageKey);
-}
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
 }
 function rememberModel(value) {
   try { localStorage.setItem(modelKey, value); } catch { /* The current tab still keeps the selection. */ }
@@ -58,31 +53,21 @@ master.addEventListener('change', () => {
   if (busy || pending || !state?.models?.some((model) => model.id === master.value)) { syncModel(); return; }
   selectedModel = master.value; rememberModel(selectedModel);
 });
-function storyCard(item,mode,resume,open) {
-  const card = el('article','story-card');
-  card.dataset.theme = item.id;
-  const image = el('img','card-art');
-  image.alt = '';
-  image.loading = 'lazy';
-  image.src = item.cover ? '/covers/' + encodeURIComponent(item.cover) : '/shared/lantern.svg';
-  const copy = el('div','card-copy');
-  const start = el('button','primary',resume ? 'Resume journey' : 'Begin the story');
-  start.type = 'button';
-  start.setAttribute('aria-label',(resume ? 'Resume ' : 'Begin ') + item.title + ' · ' + mode);
-  start.addEventListener('click',open);
-  copy.append(el('p','card-kicker','A ' + mode + ' adventure'),el('h3','',item.title));
-  const details = [item.difficulty,item.duration,item.illustrated ? 'Illustrated' : 'Text only'];
-  copy.append(el('p','card-estimates',details.filter(Boolean).join(' · ')),
-    el('p','card-description',item.description));
-  if (item.saved) copy.append(el('p','card-note','Saved at ' + item.saved.location));
-  if (item.updated) copy.append(el('p','card-note','This adventure changed. Starting it replaces your previous journey.'));
-  copy.append(start);
-  card.append(image,copy);
-  return card;
+const libraryFilter = $('#library-filter');
+let catalogIds, classicStories;
+function visibleStories(stories,engine) {
+  if (libraryFilter.value === 'all' || !catalogIds) return stories;
+  return stories.filter(item=>catalogIds[engine].includes(item.id) === (libraryFilter.value === 'catalog'));
 }
+libraryFilter.addEventListener('change', () => {
+  sessionStorage.setItem('library-filter',libraryFilter.value);
+  if (state) renderCatalog();
+});
 function renderCatalog() {
   const list = $('#catalog-list'); list.replaceChildren();
-  for (const item of state.stories) {
+  const stories = visibleStories(state.stories,'thinking');
+  $('#thinking-shelf').hidden = !stories.length;
+  for (const item of stories) {
     const resume = state.game?.story === item.id;
     const card = storyCard(item,'Thinking',resume,resume ? showStory : () => requestStart(item.id));
     if (resume) {
@@ -93,6 +78,7 @@ function renderCatalog() {
     }
     list.append(card);
   }
+  if (classicStories) renderClassic();
 }
 
 // The Classic server supplies its own saved journeys. Selecting one opens its
@@ -107,9 +93,18 @@ async function loadClassic(covers) {
       body:JSON.stringify({action:'catalog'})});
     if (!response.ok) throw Error('Classic unavailable');
     const {stories} = await response.json();
-    list.replaceChildren(...stories.map(item => storyCard({
-      ...item,cover:covers[item.id],description:item.premise,
-    },'Classic',!!item.saved,()=>{
+    classicStories = stories.map(item=>({...item,cover:covers[item.id],description:item.premise}));
+    renderClassic();
+  } catch {
+    const retry = el('button','primary','Retry loading Classic');
+    retry.addEventListener('click',()=>loadClassic(covers));
+    list.replaceChildren(retry);
+  }
+}
+function renderClassic() {
+  const stories = visibleStories(classicStories,'classic');
+  $('#classic-shelf').hidden = !stories.length;
+  $('#classic-list').replaceChildren(...stories.map(item => storyCard(item,'Classic',!!item.saved,()=>{
       if (busy || pending) return;
       if (!item.saved && /[\x00-\x1f\x7f]/.test(playerName.value)) {
         playerName.setCustomValidity('Please use a name without control characters.');
@@ -120,12 +115,7 @@ async function loadClassic(covers) {
       if (!item.saved && name) sessionStorage.setItem('classic-player-name',name);
       sessionStorage.setItem('thinking-home','1');
       location.assign('/classic?story='+encodeURIComponent(item.id));
-    })));
-  } catch {
-    const retry = el('button','primary','Retry loading Classic');
-    retry.addEventListener('click',()=>loadClassic(covers));
-    list.replaceChildren(retry);
-  }
+  })));
 }
 const masterBar = $('.master-bar');
 function measureMasterBar() {
@@ -628,7 +618,7 @@ function render() {
   syncModel();
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
-  document.title = story.hidden ? 'Take a Lantern · Adventures Reimagined' : $('#illustrated-title').textContent + ' · Take a Lantern';
+  document.title = story.hidden ? 'Take a Lantern · Adventure Evolved' : $('#illustrated-title').textContent + ' · Take a Lantern';
   masterBar.hidden = story.hidden;
   if (!catalog.hidden) renderCatalog();
   if (story.hidden) document.body.dataset.illustrationTheme = '';
@@ -702,6 +692,10 @@ async function load({message = ''} = {}) {
     const response = await fetch('/api/thinking', {cache:'no-store'});
     if (!response.ok) throw new Error('load');
     state = await response.json();
+    catalogIds = state.catalogIds;
+    libraryFilter.parentElement.hidden = !catalogIds;
+    libraryFilter.value = sessionStorage.getItem('library-filter') || 'all';
+    if (!libraryFilter.value) libraryFilter.value = 'all';
     if (state.classicCovers) void loadClassic(state.classicCovers);
     if (location.hash === '#adventures') {
       sessionStorage.setItem('thinking-home','1');

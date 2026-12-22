@@ -1,13 +1,27 @@
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const projectRoot = fileURLToPath(new URL("../../",import.meta.url));
 
-// Only entries explicitly listed here appear in a private browser preview.
+// Catalog names are single directories. A release can never name a test path.
+export function catalogFolders(engine, selection = JSON.parse(sourceFile(join(projectRoot,"adventures"),"catalog.json"))) {
+  if (!["thinking","classic"].includes(engine)) throw Error("Unknown engine");
+  const folders = join(projectRoot,"adventures",engine,"catalog");
+  return selection[engine].map(name => {
+    if (typeof name !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(name))
+      throw Error("Invalid catalog folder name");
+    const directory = join(folders,name);
+    if (!lstatSync(directory).isDirectory() || realpathSync(directory) !== directory)
+      throw Error("Expected a catalog folder: "+directory);
+    return directory;
+  });
+}
+
+// Local previews add explicitly listed tests and author templates.
 export function localFolders(engine) {
   const menu = JSON.parse(readFileSync(join(projectRoot,"adventures/local-menu.json"),"utf8"));
-  return menu[engine].map(path => join(projectRoot,path));
+  return [...catalogFolders(engine),...menu[engine].map(path => join(projectRoot,path))];
 }
 
 export function sourceFile(directory,name) {

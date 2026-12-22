@@ -221,16 +221,18 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   const cookie=initial.headers.get("set-cookie");
   assert.match(cookie,/HttpOnly; SameSite=Strict/);
   const data=await initial.json();
-  assert.deepEqual(data.stories.map(s=>s.id),["dragon","bees","hollow"]);
+  assert.deepEqual(data.stories.map(s=>s.id),["dragon","bees","hollow","bell","post"]);
+  assert.deepEqual(data.catalogIds.thinking,["dragon","bees","hollow"]);
   assert.deepEqual(data.stories.map(s=>[s.difficulty,s.duration,s.illustrated]),[
     ["Easy","5–10 min",true],["Moderate","10–20 min",true],["Hard","20–35 min",true],
+    ["Easy","5–10 min",false],["Moderate","10–20 min",false],
   ]);
   assert.equal(data.game,null);
   const post=(p,site=origin)=>fetch(path,{method:"POST",body:JSON.stringify(p),
     headers:{cookie:cookie.split(";")[0],origin:site,"content-type":"application/json"}}).then(r=>r.json());
   const start=request(data,"start",{story:"hollow"});
   assert.equal((await post(start,"https://example.net")).error,"invalid");
-  assert.equal((await post({...start,story:"bell"})).error,"invalid");
+  assert.equal((await post({...start,story:"unlisted"})).error,"invalid");
   const first=await post(start);
   assert.equal(first.game.opening,stories[0].opening);
   assert.match(first.game.opening, /east of the hut, a tunnel/i);
@@ -239,10 +241,16 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.equal(after.game.history[0].reply,"By the stove.");
   assert.doesNotMatch(JSON.stringify(after),/SUPERSECRET|edits|Private directions/);
   assert.equal((await (await fetch(path)).json()).game,null);
-  for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/shared/lantern.svg","/bees.svg","/adventure.webp","/history.css"])
+  for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/shared/lantern.svg","/bees.svg","/adventure.webp","/pages.css","/germany-1942.jpg","/space-hunt.jpg"])
     assert.equal((await fetch(origin+file)).status,200);
   const menu=await (await fetch(origin+"/")).text();
   assert.match(menu,/href="\/history.html"/);
+  assert.match(menu,/href="\/about.html"/);
+  assert.match(menu,/Adventure Evolved/);
+  const about=await (await fetch(origin+"/about.html")).text();
+  assert.match(about,/Anthony Wood/);
+  assert.match(about,/href="\/history.html"/);
+  assert.match(about,/twiddlingbits\/ai-adventure/);
   assert.doesNotMatch(menu,/HOW TO PLAY|↗/i);
   const history=await (await fetch(origin+"/history.html")).text();
   assert.match(history,/Dungeons &amp; Dragons/);
@@ -250,7 +258,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.match(history,/href="#today"[^>]*>.*Take a Lantern/);
   assert.match(history,/<h3>Take a Lantern<\/h3>/);
   for(const [,id] of history.matchAll(/href="#([\w-]+)"/g)) assert.ok(history.includes('id="'+id+'"'));
-  for(const file of ["/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/adventures/thinking/test/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
+  for(const file of ["/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/adventures/thinking/catalog/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 

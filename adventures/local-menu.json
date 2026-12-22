@@ -1,11 +1,9 @@
 {
   "thinking": [
-    "adventures/thinking/test/the-dragons-small-lair",
-    "adventures/thinking/test/telling-the-bees",
-    "adventures/thinking/test/the-hollow-that-answers"
+    "adventures/thinking/test/bell-in-the-fog",
+    "adventures/thinking/test/the-night-post"
   ],
   "classic": [
-    "adventures/classic/catalog/the-hollow-that-answers",
     "adventures/classic/test/the-last-tram",
     "adventures/classic/test/toll-bridge",
     "adventures/classic/test/the-customs-shed",

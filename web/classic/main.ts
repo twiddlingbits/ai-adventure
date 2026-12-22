@@ -1,4 +1,5 @@
 import "../shared/style.css";
+import { storyCard } from "../shared/story-card.js";
 
 import type {
   GameView,
@@ -232,6 +233,12 @@ async function dispatch(request: Request) {
       body: JSON.stringify(request),
       signal: AbortSignal.timeout(34_000),
     });
+    if (import.meta.env.PROD && request.action === "catalog" && [404,405,503].includes(response.status)) {
+      await showPublicCatalog();
+      pending = undefined;
+      notice.textContent = "";
+      return;
+    }
     const data = (await response.json()) as Game & {
       error?: string;
       reference?: string;
@@ -547,10 +554,34 @@ document
       button.closest("dialog")?.close();
     }),
   );
+// The published starter has no paid play service. Keep the catalog readable
+// without a session, and omit controls that would submit an unavailable move.
+async function showPublicCatalog() {
+  const response = await fetch("/catalog.json");
+  if (!response.ok) throw Error("Catalog unavailable");
+  const cards = await response.json();
+  const shelves = document.createDocumentFragment();
+  for (const [key, title] of [["thinking", "Thinking"], ["classic", "Classic"]]) {
+    if (!cards[key].length) continue;
+    const heading = document.createElement("h2");
+    heading.className = "shelf-heading";
+    heading.textContent = title;
+    const list = document.createElement("div");
+    list.className = "story-grid";
+    for (const story of cards[key]) list.append(storyCard(story, title, false, null));
+    shelves.append(heading, list);
+  }
+  $<HTMLElement>(".catalog-foot").hidden = true;
+  $(".catalog-intro > p").textContent = "Explore the collection. Online play is coming soon.";
+  $("#catalog-list").className = "";
+  $("#catalog-list").replaceChildren(shelves);
+  $("#catalog-status").textContent = "";
+  $<HTMLButtonElement>("#catalog-retry").hidden = true;
+}
 function renderCatalog() {
   if (!catalog) return;
   catalogView.hidden = false;
-  document.title = "Take a Lantern · Adventures Reimagined";
+  document.title = "Take a Lantern · Adventure Evolved";
   storyView.hidden = true;
   document.body.dataset.theme = "";
   $("#catalog-status").textContent = "";

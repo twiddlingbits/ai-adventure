@@ -65,15 +65,8 @@ a:focus-visible {
   display: flex;
   align-items: center;
 }
-.history-link {
-  color: inherit;
-  font: 17px/1.4 Georgia, serif;
-  text-underline-offset: 5px;
-  text-decoration-thickness: 1px;
-}
-.history-link:hover { text-decoration-thickness: 2px; }
-.page:has(#catalog[hidden]) .history-link,
-.page:has(#catalog:not([hidden])) .history-link + .mode { display: none; }
+.page:has(#catalog[hidden]) :is(.catalog-tools, .site-links),
+.page:has(#catalog:not([hidden])) .site-links + .mode { display: none; }
 .mode,
 .text-button,
 .eyebrow,
@@ -715,7 +708,7 @@ dialog p {
   justify-content: stretch;
 }
 .page:has(#catalog:not([hidden])) .masthead .brand {
-  grid-area: 1/1;
+  grid-area: 2/1;
   aspect-ratio: 3;
   display: flex;
   justify-content: center;
@@ -739,28 +732,33 @@ dialog p {
   text-transform: uppercase;
   letter-spacing: .24em;
 }
-.page:has(#catalog:not([hidden])) .masthead > :is(.history-link, .header-right) {
+.page:has(#catalog:not([hidden])) .masthead > :is(.catalog-tools, .header-right) {
   grid-area: 1/1;
-  place-self: start end;
-  margin: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding: 4px 0;
+  gap: 0 18px;
 }
-.history-link {
-  color: #fff7db;
-  background: #142c29e8;
-  padding: 7px 15px 10px;
-  border-radius: 5px;
+.site-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: var(--accent);
+  font: 14px/1.4 "Segoe UI", Arial, sans-serif;
 }
-.history-link:focus-visible { outline: 3px solid #fff7db }
-@media (max-width: 660px) {
-  .page:has(#catalog:not([hidden])) .masthead > :is(.history-link, .header-right) {
-    grid-area: 2/1;
-    place-self: center;
-    margin: 4px 0 0;
-  }
-  .page:has(#catalog:not([hidden])) .history-link {
-    color: inherit;
-    background: transparent;
-    font-size: 15px;
+.site-links a {
+  padding: 10px 0;
+  color: inherit;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.site-links a:hover { text-decoration-thickness: 2px }
+.site-links a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+@media (max-width: 500px) {
+  .page:has(#catalog:not([hidden])) .masthead > :is(.catalog-tools, .header-right) {
+    justify-content: center;
   }
 }
 #restart-name {
@@ -1693,3 +1691,44 @@ body[data-theme="railway"] .outcome {
     width: 100%;
   }
 }
+
+/* Field Notes is the library palette. Each story keeps its own presentation. */
+body:has(#catalog:not([hidden])) {
+  color-scheme: light;
+  --paper: #fffaf0;
+  --ink: #312d25;
+  --copy: #574e40;
+  --accent: #8e4125;
+  --rule: #ceb990;
+  --display: "Palatino Linotype", Palatino, Georgia, serif;
+  background: #f7efdc;
+  color: var(--ink);
+}
+body:has(#catalog:not([hidden])) :is(.notice, .retry-area button) { color:var(--accent); border-color:var(--accent) }
+body:has(#catalog:not([hidden])) footer, body:has(#catalog:not([hidden])) footer b { color:var(--copy); border-color:var(--rule) }
+body:has(#catalog:not([hidden])) :focus-visible { outline-color:var(--accent) }
+.page .catalog { max-width:1120px; margin:auto; padding:0 0 72px }
+.page .catalog-intro { text-align:center; margin:0 0 16px }
+.page .catalog-intro h1 { margin:10px 0; font:normal clamp(40px,5vw,66px)/1.05 var(--display); letter-spacing:-.035em; color:var(--ink) }
+.page .catalog h1 em { color:var(--accent); font-weight:normal }
+.page .catalog-intro>p:last-child { color:var(--copy); font:18px/1.6 Georgia,serif }
+
+/* Adventure shelves in the preview and public catalog. */
+.catalog .story-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,294px),1fr)); gap:22px }
+.shelf-heading { display:flex; align-items:center; gap:18px; margin:32px 0 18px; font:italic 28px var(--display); color:var(--accent) }
+.shelf-heading::after { content:""; height:1px; flex:1; background:var(--rule) }
+.catalog .story-card { display:flex; flex-direction:column; min-width:0; overflow:hidden; border:1px solid var(--rule); background:var(--paper); color:var(--ink) }
+.catalog .card-art { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; background:#25352c }
+.catalog .card-copy { padding:21px 22px 23px; display:flex; flex:1; align-items:flex-start; flex-direction:column }
+.catalog .card-kicker { margin:0; color:var(--accent); font:11px/1.4 monospace; letter-spacing:.12em; text-transform:uppercase }
+.catalog .card-copy h3 { font:normal clamp(21px,1.9vw,26px)/1.14 var(--display); letter-spacing:-.02em; margin:8px 0; color:var(--ink); text-wrap:balance }
+.catalog .card-note { color:var(--accent); font:15px/1.4 Georgia,serif; margin:0 0 15px }
+.catalog .card-estimates { margin:1px 0 11px; color:var(--accent); font:14px/1.45 Arial,sans-serif; overflow-wrap:anywhere }
+.catalog .card-description { margin:2px 0 22px; font:16px/1.6 Georgia,serif; color:var(--copy) }
+.card-copy .primary {
+  margin-top:auto; padding:12px 24px; border-radius:7px;
+  background:#244637; border-color:#244637; color:var(--paper);
+  font:600 15px "Segoe UI",Arial,sans-serif; letter-spacing:.012em;
+}
+.card-copy .primary:is(:focus-visible,:hover) { background:#163428 }
+.card-copy .card-secondary { display:block; border:0; padding:16px 0 0; text-align:left; color:var(--accent) }

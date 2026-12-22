@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7efdc">
+  <title>About Take a Lantern · Adventure Evolved</title>
+  <link rel="icon" href="/adventure.webp">
+  <link rel="stylesheet" href="/pages.css">
+</head>
+<body>
+  <header>
+    <a href="/#adventures">All adventures</a>
+    <a href="/history.html">History of Adventure</a>
+  </header>
+  <main class="about">
+    <div class="intro">
+      <h1>About <em>Take a Lantern</em></h1>
+      <p class="tagline">Adventure Evolved</p>
+    </div>
+    <div class="letter">
+      <p>I’m Anthony Wood. I built Take a Lantern for people who love RPGs and computer adventures.</p>
+      <p>One of my favorite things about <cite>Dungeons &amp; Dragons</cite> is that you can ask the Dungeon Master anything. Say there’s a dragon asleep on a pile of gold. Can I slip a coin out from under its nose? What if I wait until it snores?</p>
+      <p>I wanted to bring that freedom to the computer adventures I grew up playing. With an AI Game Master, you can describe your idea in your own words. The games that inspired me are in the <a href="/history.html">History of Adventure</a>.</p>
+    </div>
+
+    <section aria-labelledby="engines">
+      <h2 id="engines">Two ways to <em>run a game</em></h2>
+      <div class="engines">
+        <div>
+          <h3>Classic</h3>
+          <p>The author puts the rooms, objects and rules in one JSON file. The AI is a fancy parser and a storyteller. It works out what you meant, asks the engine to try it, then tells you what happened. The author’s rules decide whether you get the gold.</p>
+        </div>
+        <div>
+          <h3>Thinking</h3>
+          <p>The author writes the adventure in a plain text file called a module. On every turn the AI gets its instructions, the whole module and a private notebook it can edit. It runs the game, improvises where the author gives it room and remembers which pocket you put that coin in.</p>
+        </div>
+      </div>
+      <p class="letter">The menu also tells you how each adventure looks. <strong>Text only</strong> leaves the scene to your imagination. <strong>Illustrated</strong> adds pictures of places and objects you can interact with. Classic games here are text only. Thinking supports both formats.</p>
+    </section>
+
+    <section aria-labelledby="early-games">
+      <h2 id="early-games">My first <em>adventures</em></h2>
+      <div class="keepsake">
+        <div>
+          <h3>Germany 1942</h3>
+          <p>In high school I played <cite>Dungeons &amp; Dragons</cite>, started <a href="https://github.com/twiddlingbits/anthonys-early-code/tree/main/awsoftware">AW Software</a> and released <a href="https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/germany-1942"><cite>Germany 1942</cite></a> for the TRS-80. You’ve parachuted out of a bomber over Germany. Can you get home to England?</p>
+          <p>I wrote my own <a href="https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/micro-adventure-language">Micro Adventure Language</a> to make games like this one. I could write the rules, describe the rooms and connect them on a map. A program I wrote in Z80 assembly ran the adventure.</p>
+        </div>
+        <figure>
+          <img src="/germany-1942.jpg" alt="The original wraparound cover shows an airman running past a hangar and a giant rodent at a petrol pump." width="1218" height="932" loading="lazy">
+          <figcaption>Germany 1942 · AW Software, 1983</figcaption>
+        </figure>
+      </div>
+      <div class="keepsake">
+        <div>
+          <h3>Space Hunt</h3>
+          <p>I sold <a href="https://github.com/twiddlingbits/anthonys-early-code/tree/main/C64/space-hunt"><cite>Space Hunt</cite></a>, a Commodore 64 adventure, to <cite>Ahoy!</cite> for $200. The magazine printed it in April 1985. To play it, readers typed the BASIC program into their computers, one line at a time.</p>
+          <p>You can still <a href="https://github.com/twiddlingbits/anthonys-early-code/blob/main/C64/space-hunt/space-hunt-ahoy-april-1985.pdf">read the article and the listing</a>. I’ve also saved a disk image for anyone who’d like to skip the typing.</p>
+        </div>
+        <figure>
+          <img src="/space-hunt.jpg" alt="Space Hunt on the Commodore 64. Press Return to start." width="754" height="523" loading="lazy">
+          <figcaption>Space Hunt · Commodore 64 title screen</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="letter return">
+      <p>Then I took a long break from writing adventures and did a few other things.</p>
+      <p>When I came back, I wrote Take a Lantern in a couple of weeks with Codex. I’m still interested in the same question I was working on in high school. How do you make a computer understand what a player wants to try?</p>
+      <p><a href="https://github.com/twiddlingbits/ai-adventure">Explore the Take a Lantern source on GitHub</a></p>
+      <a class="play" href="/#adventures">Choose an adventure</a>
+    </div>
+  </main>
+</body>
+</html>

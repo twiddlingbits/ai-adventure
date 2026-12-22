@@ -1,13 +1,13 @@
 # Adventures
 
-**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The [local menu](local-menu.json) lists the source folders in display order, relative to the repository root. Add a path to the appropriate list when you want to play a draft locally.
+**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The [catalog](catalog.json) lists approved folder names under each engine’s catalog directory. The [local menu](local-menu.json) adds test games and templates using paths relative to the repository root. Each list controls display order. Add drafts only to the local menu.
 
 ## What goes in the folder
 
 | File | Purpose |
 | --- | --- |
 | `adventure.json` | Classic rules and menu information. See [Classic Dragon](classic/test/one-heartbeat/). |
-| `module.md` and `listing.json` | Thinking story and public menu information. The title comes from the first heading. See [Thinking Dragon](thinking/test/the-dragons-small-lair/). |
+| `module.md` and `listing.json` | Thinking story and public menu information. The title comes from the first heading. See [Thinking Dragon](thinking/catalog/the-dragons-small-lair/). |
 | `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
 
@@ -15,12 +15,12 @@ For both engines, supply optional `difficulty` and `duration` in the file with t
 
 ## Build and play
 
-Run `npm run dev:adventures` to rebuild the menu and run the results at [the local picker](http://127.0.0.1:5203/). Restart after editing a story. The separate development commands still read source directly. For setup and paid play see the [project README](../README.md).
+Run `npm run dev:adventures` to rebuild the menu and run the results at [the local picker](http://127.0.0.1:5203/). The local picker starts with **Test + catalog**. Use **Local preview** above the banner to see just **Test** or **Catalog**. The tab remembers your selection. Restart the server after editing a story. The separate development commands still read source directly. For setup and paid play see the [project README](../README.md).
 
 For a free file check, run `npm run build:adventure` to build the whole menu or pass one source folder, even if it is absent from the menu.
 
 ```sh
-npm run build:adventure -- adventures/thinking/test/the-dragons-small-lair
+npm run build:adventure -- adventures/thinking/catalog/the-dragons-small-lair
 npm run build:adventure -- adventures/classic/test/one-heartbeat
 ```
 
@@ -32,11 +32,12 @@ You can share a copy of a built folder with another author. It runs with the sam
 
 | Folder | Purpose | Where it can run |
 | --- | --- | --- |
-| [classic/test/](classic/test/) | Complete games built to exercise the engine, including [The Last Tram](classic/test/the-last-tram/adventure.json), [The Toll Bridge](classic/test/toll-bridge/adventure.json), [The Customs Shed](classic/test/the-customs-shed/adventure.json), [One Night at the Cat Cinema](classic/test/cat-cinema/adventure.json), [Telling the Bees](classic/test/telling-the-bees/adventure.json), [A Whale in Blue](classic/test/last-proof/adventure.json), [The Mouse Matinee](classic/test/mouse-matinee/NOTES.md) and [The Dragon's Small Lair](classic/test/one-heartbeat/adventure.json) | Local play, automated tests and authorized private development |
-| [thinking/test/](thinking/test/) | Private Markdown modules with an opening and Game Master directions | Explicit selections in the [Thinking rehearsal](../scripts/thinking/) only |
+| [classic/test/](classic/test/) | Complete games built to exercise the engine, including [The Last Tram](classic/test/the-last-tram/adventure.json), [The Toll Bridge](classic/test/toll-bridge/adventure.json), [The Customs Shed](classic/test/the-customs-shed/adventure.json), [One Night at the Cat Cinema](classic/test/cat-cinema/adventure.json), [Telling the Bees](classic/test/telling-the-bees/adventure.json), [A Whale in Blue](classic/test/last-proof/adventure.json), [The Mouse Matinee](classic/test/mouse-matinee/NOTES.md) and [The Dragon's Small Lair](classic/test/one-heartbeat/adventure.json) | Local play and automated tests |
+| [thinking/test/](thinking/test/) | [The Bell in the Fog](thinking/test/bell-in-the-fog/) and [The Night Post](thinking/test/the-night-post/) | Local play and [Thinking rehearsals](../scripts/thinking/) |
+| [thinking/catalog/](thinking/catalog/) | [The Dragon’s Small Lair](thinking/catalog/the-dragons-small-lair/), [Telling the Bees](thinking/catalog/telling-the-bees/) and [The Hollow That Answers](thinking/catalog/the-hollow-that-answers/) | Local play and public listings |
 | [classic/catalog/](classic/catalog/) | Full games intended for players, starting with [The Hollow That Answers](classic/catalog/the-hollow-that-answers/adventure.json) | Development while in progress. Public play only after explicit selection and release review |
 
-A directory listing never decides what players can open. The backend selects the allowed definitions for each environment. Keep test games out of public listings, direct starts and public release packages. The [Classic development build](../backend/classic/private-stories.ts) has five stories. The [Classic local picker](../scripts/classic/local-stories.mjs) adds five drafts for live play and limits the recorded offline rehearsal to Tram. The Thinking comparison reads its own Markdown versions.
+The [public build](../scripts/shared/package-catalog.mjs) reads only the catalog. It sends browsers the titles, descriptions, covers and other card details. It packages only the selected Classic rules on the server. The public menu can display the whole collection while online play is disabled. Thinking modules, test games, rehearsal material and saves stay out of the deployment. Changing the local filter only changes which cards you see.
 
 Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 

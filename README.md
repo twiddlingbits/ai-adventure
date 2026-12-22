@@ -24,7 +24,7 @@ Pick the area, then the mode. A `shared/` directory contains work used by both m
 | Area | Classic | Thinking |
 | --- | --- | --- |
 | Author guides | [Create JSON rules](authoring/classic/README.md) | [Write a prose module](authoring/thinking/README.md) |
-| Adventures | [Test games](adventures/classic/test/) and [catalog](adventures/classic/catalog/) | [Test games](adventures/thinking/test/) |
+| Adventures | [Test games](adventures/classic/test/) and [catalog](adventures/classic/catalog/) | [Test games](adventures/thinking/test/) and [catalog](adventures/thinking/catalog/) |
 | Engine | [Rules, actions and state](engine/classic/) | [Session and notebook edits](engine/thinking/) |
 | Backend | [Game API and tools](backend/classic/) | [Local service](backend/thinking/) and [system prompt](backend/thinking/game-master.md) |
 | Browser | [Classic](web/classic/) | [Thinking](web/thinking/) |
@@ -47,7 +47,9 @@ Start with [shared requirements](docs/requirements/), the [architecture guide](d
 
 Turn Zero Cloud hosts the [live site](https://ai-adventure-t9qt7u.ai.host/) and its backend. The [health endpoint](https://ai-adventure-t9qt7u.ai.host/api/health) returns JSON from the [TypeScript handler](backend/functions/api/health.ts).
 
-The tracked manifest still describes the public starter. The game route stays disabled outside a configured development environment. Before [hosting](https://turnzero.ai/cloud/getting-started/deploy-an-application/), follow the [private test plan](docs/build-plans/01-the-last-tram/PLAN.md#5-hosted-testing-and-timeout-protection). A separate development setup needs PostgreSQL, the numbered [migrations](backend/classic/migrations/) in order, a secret `TRAM_INVITE` of at least 24 random characters and a positive `TRAM_CALL_LIMIT` of at most 120. The database counter persists across runs. The handler also requires `TRAM_CALLABLE_ENABLED=true`. Leave it disabled until storage, access checks and gateway support for custom functions are verified. Never publish credentials or local settings.
+The [release catalog](adventures/catalog.json) supplies the public cards. The [local menu](adventures/local-menu.json) adds private games in the preview. **Test + catalog** is the default local view. Switch to **Catalog** to review the public selection.
+
+The tracked manifest describes the public starter. The game route stays disabled outside a configured development environment. Before [hosting](https://turnzero.ai/cloud/getting-started/deploy-an-application/), follow the [private test plan](docs/build-plans/01-the-last-tram/PLAN.md#5-hosted-testing-and-timeout-protection). A separate development setup needs PostgreSQL, the numbered [migrations](backend/classic/migrations/) in order, a secret `TRAM_INVITE` of at least 24 random characters and a positive `TRAM_CALL_LIMIT` of at most 120. The database counter persists across runs. The handler also requires `TRAM_CALLABLE_ENABLED=true`. Leave it disabled until storage, access checks and gateway support for custom functions are verified. Never publish credentials or local settings.
 
 The hosted development handler defaults to OpenAI Terra. Select `GAME_MASTER_PROVIDER=turnzero` to use the Turn Zero Gemini gateway instead. For OpenAI provide the same backend-only `OPENAI_API_KEY` through the hosting secret store. Reuse this single credential when production is authorized. No environment-specific key names, client keys or automatic provider switching. The current build keeps production play disabled. Confirm provider egress and billing before enabling hosted play.
 

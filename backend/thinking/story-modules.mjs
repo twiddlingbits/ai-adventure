@@ -51,7 +51,7 @@ function folderFor(id) {
   const fixtures = {bell:"bell-in-the-fog",post:"the-night-post",bees:"telling-the-bees",
     hollow:"the-hollow-that-answers",dragon:"the-dragons-small-lair"};
   if (!Object.hasOwn(fixtures,id)) throw Error("Unknown story");
-  return join(projectRoot,"adventures/thinking/test",fixtures[id]);
+  return join(projectRoot,"adventures/thinking",id==="bell" || id==="post" ? "test" : "catalog",fixtures[id]);
 }
 
 function readModule(directory) {

@@ -252,7 +252,7 @@ Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, us
 Run the free check with both paths. This example checks the illustrated version of *Telling the Bees*.
 
 ```sh
-node scripts/thinking/check-module.mjs adventures/thinking/test/telling-the-bees/module.md adventures/thinking/test/telling-the-bees/images
+node scripts/thinking/check-module.mjs adventures/thinking/catalog/telling-the-bees/module.md adventures/thinking/catalog/telling-the-bees/images
 ```
 
 The browser finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and opening references. Open each picture to see what it actually shows.

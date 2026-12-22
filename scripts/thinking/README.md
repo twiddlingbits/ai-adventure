@@ -4,7 +4,7 @@
 
 ## Play in the browser
 
-From the project root, run `npm run dev:thinking` and open [the Thinking picker](http://127.0.0.1:5188/). Choose *The Dragon’s Small Lair*, *Telling the Bees* or *The Hollow That Answers*. To try both engines, run `npm run dev:adventures` and open [all local adventures](http://127.0.0.1:5203/). This rebuilds the [selected folders](../../adventures/local-menu.json) on startup.
+From the project root, run `npm run dev:thinking` and open [the Thinking picker](http://127.0.0.1:5188/). Choose an illustrated adventure from the [catalog](../../adventures/catalog.json) or try the text-only stories *The Bell in the Fog* and *The Night Post*. To try both engines, run `npm run dev:adventures` and open [all local adventures](http://127.0.0.1:5203/). This rebuilds the catalog and [additional local games](../../adventures/local-menu.json) on startup.
 
 During Thinking play, use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget. Classic keeps its own provider settings and spending limit.
 
@@ -19,11 +19,11 @@ A new browser starts with Astra. To change the initial choice, run `npm run dev:
 
 ### Pictures in The Dragon’s Small Lair
 
-The [module](../../adventures/thinking/test/the-dragons-small-lair/module.md) and [picture list](../../adventures/thinking/test/the-dragons-small-lair/images/images.json) contain spoilers. Try the game first. To check the timed choices with a model, run `node scripts/thinking/rehearse-guide.mjs terra dragon` or replace `terra` with `astra`. Both use paid standard service and synthetic commands. Keep the output private.
+The [module](../../adventures/thinking/catalog/the-dragons-small-lair/module.md) and [picture list](../../adventures/thinking/catalog/the-dragons-small-lair/images/images.json) contain spoilers. Try the game first. To check the timed choices with a model, run `node scripts/thinking/rehearse-guide.mjs terra dragon` or replace `terra` with `astra`. Both use paid standard service and synthetic commands. Keep the output private.
 
 ### Pictures in Telling the Bees
 
-The [picture folder](../../adventures/thinking/test/telling-the-bees/images/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
+The [picture folder](../../adventures/thinking/catalog/telling-the-bees/images/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
 
 To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/thinking/README.md#illustrate-your-adventure). Terminal games and paired text trials use the six-field starting scene alone. The browser keeps the story, controls and scene in the same places for text-only adventures and gives the space above the transcript back to the story.
 
@@ -38,7 +38,7 @@ node --env-file=backend/.env scripts/thinking/play.mjs astra
 node --env-file=backend/.env scripts/thinking/play.mjs terra post
 ```
 
-The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Either model can play either game. Use `:scene` to check the current place, exits, inventory and objectives for free. Use `:undo`, `:restart` or `:quit`. A terminal story lives in memory and leaves no disk transcript. All four adventures use [the same Game Master prompt](../../backend/thinking/game-master.md) and ordered edits. The old full-rewrite and separate editor implementations are preserved in Git at `321c1b9`.
+The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Either model can play either game. Use `:scene` to check the current place, exits, inventory and objectives for free. Use `:undo`, `:restart` or `:quit`. A terminal story lives in memory and leaves no disk transcript. All five adventures use [the same Game Master prompt](../../backend/thinking/game-master.md) and ordered edits. The old full-rewrite and separate editor implementations are preserved in Git at `321c1b9`.
 
 ## What runs where
 

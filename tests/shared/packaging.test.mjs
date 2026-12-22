@@ -17,7 +17,9 @@ test("the built website loads its entry script from the public client folder", a
   assert.match(html,/Take a Lantern/);
   assert.doesNotMatch(html,/HOW TO PLAY|↗/i);
   assert.match(html,/href="\/history.html"/);
-  for (const file of ["history.html","history.css","adventure.webp"])
+  assert.match(html,/href="\/about.html"/);
+  assert.match(html,/Adventure Evolved/);
+  for (const file of ["history.html","about.html","pages.css","germany-1942.jpg","space-hunt.jpg","adventure.webp"])
     assert.ok((await readFile(new URL(file,client))).length > 0);
 });
 
@@ -31,10 +33,10 @@ test("only intended API handlers are packaged as Turn Zero functions", async () 
   assert.deepEqual(routes, ["api/game.js", "api/health.js"]);
 });
 
-test("Thinking files, prompt and notebook stay outside the Classic release", async () => {
+test("Thinking modules, prompts and saves stay out of the hosted package", async () => {
   for (const directory of ["client/", "lib/"]) {
     const files = await readdir(new URL(directory, deploy), {recursive:true});
-    assert.ok(!files.some(f => /thinking|game-master\.md|\.jsonl$|\.sqlite$/i.test(f)));
+    assert.ok(!files.some(f => /(?:^|[\\/])(?:thinking|test)(?:$|[\\/])|\.md$|\.jsonl$|\.sqlite$/i.test(f)));
   }
 });
 
@@ -56,25 +58,51 @@ test("the compiled game handler is dormant outside configured development", asyn
   assert.equal(response.status, 503);
 });
 
-test("the private build selects only the five server-side definitions and excludes walkthroughs and hidden rules from the client", async () => {
+test("configured development loads the shipped rules before checking the request method", async () => {
+  const { default: game } = await import(new URL("functions/api/game.js", deploy));
+  const previous = process.env;
+  try {
+    process.env = {
+      APP_ENVIRONMENT: "development",
+      APP_PUBLIC_HOST: "example.test",
+      APP_DATABASE_URL: "postgres://example.invalid/unused",
+      TRAM_CALLABLE_ENABLED: "true",
+      TRAM_INVITE: "placeholder-for-this-test-only",
+      TRAM_CALL_LIMIT: "1",
+      OPENAI_API_KEY: "unused",
+    };
+    // GET initializes the handler without opening a database connection or making a model call.
+    const response = await game.fetch(new Request("https://example.test/api/game"));
+    assert.equal(response.status, 405);
+  } finally {
+    process.env = previous;
+  }
+});
+
+test("the hosted build contains only approved listings, covers and server-side Classic rules", async () => {
   const definitions = new URL("lib/adventures/", deploy);
   const files = await readdir(definitions, { recursive: true, withFileTypes: true });
   const paths = files
     .filter((f) => f.isFile())
     .map((f) => relative(fileURLToPath(definitions), resolve(f.parentPath, f.name)).split(sep).join("/"));
-  assert.deepEqual(paths.sort(), [
-    "classic/catalog/the-hollow-that-answers/adventure.json",
-    "classic/test/night-ferry/adventure.json",
-    "classic/test/the-customs-shed/adventure.json",
-    "classic/test/the-last-tram/adventure.json",
-    "classic/test/toll-bridge/adventure.json",
-  ]);
+  assert.deepEqual(paths, ["classic.json"]);
+  const rules = JSON.parse(await readFile(new URL("classic.json",definitions),"utf8"));
+  assert.deepEqual(rules.map(a=>a.id),["the-hollow-that-answers"]);
   const client = new URL("client/", deploy);
+  const catalog = JSON.parse(await readFile(new URL("catalog.json",client),"utf8"));
+  assert.deepEqual(catalog.classic.map(a=>a.id),rules.map(a=>a.id));
+  assert.deepEqual(catalog.thinking.map(a=>a.id),["dragon","bees","hollow"]);
+  const cards = [...catalog.thinking,...catalog.classic];
+  for (const card of cards) {
+    assert.deepEqual(Object.keys(card).sort(),["cover","description","difficulty","duration","id","illustrated","title"]);
+    assert.ok(card.title && card.description);
+  }
+  assert.deepEqual((await readdir(new URL("covers/",client))).sort(),cards.map(a=>a.cover).sort());
   for (const f of await readdir(client, { recursive: true, withFileTypes: true })) {
     if (f.isFile())
       assert.doesNotMatch(
         await readFile(resolve(f.parentPath, f.name), "utf8"),
-        /api\/thinking|Private directions|thinking\.mjs|One fare\. Two rings\.|the-last-tram|customs-shed|the red jewel is cut|night-ferry|toll-bridge|one dose\. lift a ton|the-hollow-that-answers|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN|OPENAI_API_KEY|api\.openai\.com/i,
+        /api\/thinking|Private directions|thinking\.mjs|One fare\. Two rings\.|the-last-tram|customs-shed|the red jewel is cut|night-ferry|toll-bridge|one dose\. lift a ton|bell-in-the-fog|the-night-post|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN|OPENAI_API_KEY|api\.openai\.com/i,
       );
   }
 });

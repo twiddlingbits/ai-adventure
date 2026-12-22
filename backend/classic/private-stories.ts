@@ -5,5 +5,5 @@ import hollow from "../../adventures/classic/catalog/the-hollow-that-answers/adv
 import bridge from "../../adventures/classic/test/toll-bridge/adventure.json" with { type: "json" };
 import { testAdventure } from "./tram.ts";
 
-// Only the private catalog includes development games. Never scan the source folders.
+// Private regression fixtures. The hosted build reads its own catalog.
 export const privateStories: Adventure[] = [hollow as Adventure, testAdventure, bridge as Adventure, shed as Adventure, ferry as Adventure];

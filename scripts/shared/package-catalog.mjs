@@ -1,0 +1,29 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
+import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
+import { catalogFolders, projectRoot } from "../../backend/shared/adventure-folder.mjs";
+
+// The public client gets only the fields printed on a card and its cover.
+// Never copy the local build directory, even for a development deployment.
+const client = join(projectRoot,"deploy/client");
+const server = join(projectRoot,"deploy/lib/adventures");
+const cards = {thinking:[],classic:[]};
+const rules = [];
+mkdirSync(join(client,"covers"),{recursive:true});
+for (const engine of Object.keys(cards)) {
+  const seen = new Set();
+  for (const directory of catalogFolders(engine)) {
+    const entry = engine === "classic" ? readClassicFolder(directory) : readThinkingFolder(directory);
+    const {id,title,description,premise,difficulty,duration} = entry.adventure ?? entry;
+    if (seen.has(id.toLowerCase())) throw Error("Duplicate catalog entry: "+id);
+    seen.add(id.toLowerCase());
+    if (entry.adventure) rules.push(entry.adventure);
+    cards[engine].push({id,title,description:entry.adventure ? premise : description,
+      difficulty,duration,illustrated:!!entry.art,cover:entry.cover});
+    if (entry.cover) writeFileSync(join(client,"covers",entry.cover),entry.coverBytes);
+  }
+}
+mkdirSync(server,{recursive:true});
+writeFileSync(join(server,"classic.json"),JSON.stringify(rules));
+writeFileSync(join(client,"catalog.json"),JSON.stringify(cards));

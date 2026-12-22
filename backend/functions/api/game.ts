@@ -1,4 +1,4 @@
-import { privateStories } from "../../classic/private-stories.ts";
+import { readFileSync } from "node:fs";
 import { gameHandler, type Session } from "../../classic/game-api.ts";
 import { defaultModel, openAIModels, openAITransport } from "../../shared/openai.ts";
 import { callable } from "../../classic/ai/callable.ts";
@@ -44,7 +44,7 @@ export default {
       return Response.json({ error: "Private testing is paused." }, { status: 503 });
     }
     handle ??= gameHandler({
-      adventures: privateStories,
+      adventures: JSON.parse(readFileSync(new URL("../../../adventures/classic.json", import.meta.url), "utf8")),
       store: postgresStore<Session>(APP_DATABASE_URL),
       mode: "live",
       provider: openai ? "openai" : "turnzero",

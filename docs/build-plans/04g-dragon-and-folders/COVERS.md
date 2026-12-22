@@ -1,6 +1,6 @@
 # Menu cover prompts
 
-The [dragon](../../../adventures/thinking/test/the-dragons-small-lair/ART-PROMPTS.md) and [bee yard](../../../adventures/thinking/test/telling-the-bees/images/yard.webp) reuse opening or early scene art. The other eight stories use the image generation prompts below. Each menu entry keeps its own copy as a wide WebP cover.
+The [dragon](../../../adventures/thinking/catalog/the-dragons-small-lair/ART-PROMPTS.md) and [bee yard](../../../adventures/thinking/catalog/telling-the-bees/images/yard.webp) reuse opening or early scene art. The other eight stories use the image generation prompts below. Each menu entry keeps its own copy as a wide WebP cover.
 
 ## Hollow
 

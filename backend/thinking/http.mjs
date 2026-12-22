@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { localGames } from "./session-store.mjs";
 import { browserStories } from "./story-modules.mjs";
+import { catalogFolders, sourceFile } from "../shared/adventure-folder.mjs";
 
 // Never serve a directory. In particular, modules and saved notebooks are private.
 const assets = new Map([
@@ -10,8 +11,12 @@ const assets = new Map([
   ["/style.css", ["../../web/thinking/style.css","text/css"]],
   ["/adventure.webp", ["../../web/shared/public/adventure.webp","image/webp"]],
   ["/history.html", ["../../web/shared/public/history.html","text/html"]],
-  ["/history.css", ["../../web/shared/public/history.css","text/css"]],
+  ["/about.html", ["../../web/shared/public/about.html","text/html"]],
+  ["/pages.css", ["../../web/shared/public/pages.css","text/css"]],
+  ["/germany-1942.jpg", ["../../web/shared/public/germany-1942.jpg","image/jpeg"]],
+  ["/space-hunt.jpg", ["../../web/shared/public/space-hunt.jpg","image/jpeg"]],
   ["/shared/style.css", ["../../web/shared/style.css","text/css"]],
+  ["/shared/story-card.js", ["../../web/shared/story-card.js","text/javascript"]],
   ["/bees.svg", ["../../web/thinking/bees.svg","image/svg+xml"]],
   ["/shared/lantern.svg", ["../../web/shared/lantern.svg","image/svg+xml"]],
 ]);
@@ -27,6 +32,19 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
 export function thinkingApp(directory,provider,stories = browserStories(),classic) {
   const games = localGames(directory,stories,provider);
   const classicCovers = classic && Object.fromEntries(classic.map(({adventure,cover})=>[adventure.id,cover]));
+  // Classify by engine and identity. Local drafts can have the same title.
+  const selected = (engine,file,ids) => {
+    const catalog = new Set(catalogFolders(engine).map(dir=>JSON.parse(sourceFile(dir,file)).id));
+    return ids.filter(id=>catalog.has(id));
+  };
+  const thinkingIds = stories.map(story=>story.id);
+  const classicIds = (classic ?? []).map(({adventure})=>adventure.id);
+  const published = {
+    thinking: selected("thinking","listing.json",thinkingIds),
+    classic: selected("classic","adventure.json",classicIds),
+  };
+  const hasTests = published.thinking.length < thinkingIds.length || published.classic.length < classicIds.length;
+  const catalogIds = hasTests ? published : undefined;
   const covers = new Map();
   for (const {cover,coverBytes} of [...stories,...(classic ?? [])]) {
     if (cover && coverBytes) covers.set("/covers/"+cover,coverBytes);
@@ -66,7 +84,7 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
         const visit = games.open(token);
         if (token !== visit.token)
           res.setHeader("Set-Cookie",name+"="+visit.token+"; Path=/api/thinking; HttpOnly; SameSite=Strict; Max-Age=2592000");
-        return send(200,{...visit.data,classicCovers});
+        return send(200,{...visit.data,classicCovers,catalogIds});
       }
       if (req.method !== "POST" || req.headers.origin !== "http://"+host ||
           req.headers["content-type"]?.split(";")[0] !== "application/json")

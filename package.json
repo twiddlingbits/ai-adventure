@@ -17,7 +17,7 @@
     "dev:tools": "node scripts/classic/serve.mjs --tools",
     "eval:tools": "node --env-file=backend/.env scripts/classic/compare-tools.mjs",
     "check": "tsc --noEmit && tsc -p tsconfig.functions.json --noEmit",
-    "build": "tsc --noEmit && node scripts/classic/package.mjs && vite build",
+    "build": "tsc --noEmit && node scripts/classic/package.mjs && vite build && node scripts/shared/package-catalog.mjs",
     "build:adventure": "node scripts/shared/build-adventure.mjs",
     "preview": "vite preview",
     "test": "npm run build && node --test \"tests/**/*.test.mjs\" \"tests/**/*.test.ts\"",

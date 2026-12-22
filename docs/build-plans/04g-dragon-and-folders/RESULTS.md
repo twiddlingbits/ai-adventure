@@ -6,7 +6,7 @@ Implementation `60cc03e` is ready for human playtesting. The [local picker](http
 
 The combined preview builds the folders in [the local menu](../../../adventures/local-menu.json) and runs the copies. Each has its own cover. Sharing requires only copying the playable folder. The author can compress it separately. It still contains private story directions. The separate engine previews and the hosted Classic release keep their existing workflows.
 
-The Dragon has nine scene paintings and five object images. See the [art prompts](../../../adventures/thinking/test/the-dragons-small-lair/ART-PROMPTS.md), [menu cover prompts](COVERS.md) and [port notes](../../../adventures/thinking/test/the-dragons-small-lair/NOTES.md). Those files contain spoilers. The guide now asks authors to choose the intended source of difficulty, plan picture changes and make the order of timed consequences explicit.
+The Dragon has nine scene paintings and five object images. See the [art prompts](../../../adventures/thinking/catalog/the-dragons-small-lair/ART-PROMPTS.md), [menu cover prompts](COVERS.md) and [port notes](../../../adventures/thinking/catalog/the-dragons-small-lair/NOTES.md). Those files contain spoilers. The guide now asks authors to choose the intended source of difficulty, plan picture changes and make the order of timed consequences explicit.
 
 ## Evidence
 

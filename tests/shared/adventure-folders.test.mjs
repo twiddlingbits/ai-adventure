@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { buildAdventure, buildMenu } from "../../scripts/shared/build-adventure.mjs";
-import { localFolders } from "../../backend/shared/adventure-folder.mjs";
+import { catalogFolders, localFolders } from "../../backend/shared/adventure-folder.mjs";
 import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
 import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
 
@@ -13,6 +13,17 @@ function workspace(t) {
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   return root;
 }
+
+test("the release list only accepts folder names under the corresponding catalog",()=>{
+  for (const engine of ["thinking","classic"]) {
+    for (const name of ["../test", "..\\test", "test/draft", "draft/module.md", ".", "", null]) {
+      assert.throws(()=>catalogFolders(engine,{[engine]:[name]}),/Invalid catalog folder name/);
+    }
+    const catalog = catalogFolders(engine);
+    assert.ok(catalog.length > 0);
+    assert.deepEqual(localFolders(engine).slice(0,catalog.length),catalog);
+  }
+});
 
 test("every private menu entry runs from its own build with identical rules, pictures and save identity",t=>{
   const root = workspace(t);
@@ -25,9 +36,9 @@ test("every private menu entry runs from its own build with identical rules, pic
       const source = load(originals[index]);
       const built = load(path);
       assert.deepEqual(built,source);
-      assert.ok(built.coverBytes.length);
-      const expected = engine === "classic" ? ["adventure.json","cover.webp"] :
-        ["cover.webp","listing.json","module.md",...(source.art ? ["images"] : [])];
+      const expected = engine === "classic" ? ["adventure.json"] :
+        ["listing.json","module.md",...(source.art ? ["images"] : [])];
+      if (source.coverBytes) expected.push("cover.webp");
       assert.deepEqual(readdirSync(path).sort(),expected.sort());
       if (source.art) assert.deepEqual(readdirSync(join(path,"images")).sort(),["images.json",...source.art.assets.keys()].sort());
     }
@@ -62,7 +73,7 @@ test("a folder can travel without the menu, unused art, test cases or author not
   const root = workspace(t);
   const draft = join(root,"scratch");
   const out = join(root,"out");
-  cpSync("adventures/thinking/test/the-dragons-small-lair",draft,{recursive:true});
+  cpSync("adventures/thinking/catalog/the-dragons-small-lair",draft,{recursive:true});
   for (const file of ["walkthrough.md","win.case.json","images/secret.webp",".env"])
     writeFileSync(join(draft,file),"private planning");
   writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"sample",description:"The cave",notes:"spoiler"}));
@@ -92,6 +103,6 @@ test("a stray draft at a build destination survives a rebuild",t=>{
   mkdirSync(destination,{recursive:true});
   const file = join(destination,"module.md");
   writeFileSync(file,"unfinished story");
-  assert.throws(()=>buildAdventure("adventures/thinking/test/the-dragons-small-lair",out),/listing.json/);
+  assert.throws(()=>buildAdventure("adventures/thinking/catalog/the-dragons-small-lair",out),/listing.json/);
   assert.equal(readFileSync(file,"utf8"),"unfinished story");
 });

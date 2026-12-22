@@ -15,7 +15,7 @@
 
 ## What the kitchen tests
 
-Keep the stove, window and doorway in the painting. Show the almanac, door key and smoker as separate objects. When the key moves into inventory, the painting stays true. The smoker gets a second illustration when lit. The almanac page appears in the story when read. Its wording comes from [the module](../../../adventures/thinking/test/telling-the-bees/module.md). Until then the player sees only a small illustration of the book.
+Keep the stove, window and doorway in the painting. Show the almanac, door key and smoker as separate objects. When the key moves into inventory, the painting stays true. The smoker gets a second illustration when lit. The almanac page appears in the story when read. Its wording comes from [the module](../../../adventures/thinking/catalog/telling-the-bees/module.md). Until then the player sees only a small illustration of the book.
 
 There are two reasonable approaches to fixed paintings. Omit movable objects by default. If the author wants a rich opening tableau containing them, try placing it once in the transcript, where it describes a moment in the past. A player who studies the persistent scene for clues should be able to trust it. Test that assumption with players before choosing a rule.
 
