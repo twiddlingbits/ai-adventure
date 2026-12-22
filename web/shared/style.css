@@ -65,6 +65,15 @@ a:focus-visible {
   display: flex;
   align-items: center;
 }
+.history-link {
+  color: inherit;
+  font: 17px/1.4 Georgia, serif;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.history-link:hover { text-decoration-thickness: 2px; }
+.page:has(#catalog[hidden]) .history-link,
+.page:has(#catalog:not([hidden])) .history-link + .mode { display: none; }
 .mode,
 .text-button,
 .eyebrow,
@@ -208,10 +217,6 @@ footer {
     monospace;
   letter-spacing: 0.12em;
   padding: 0 25px;
-}
-.input-wrap button span {
-  font-size: 16px;
-  margin-left: 14px;
 }
 .input-wrap button:disabled {
   opacity: 0.5;
@@ -698,6 +703,66 @@ dialog p {
     width: 100%;
   }
 }
+
+/* Only the picker gets the panorama. Keep both in-game headers compact. */
+.page:has(#catalog:not([hidden])) .masthead {
+  position: relative;
+  display: grid;
+  max-width: 1120px;
+  height: auto;
+  margin: 0 auto clamp(14px, 2vw, 26px);
+  border: 0;
+  justify-content: stretch;
+}
+.page:has(#catalog:not([hidden])) .masthead .brand {
+  grid-area: 1/1;
+  aspect-ratio: 3;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  text-align: center;
+  padding: 0 0 3.4%;
+  color: #fff7db;
+  font: normal clamp(30px, 6vw, 76px)/1 "Palatino Linotype", Georgia, serif;
+  text-shadow: 0 1px 9px #060d0a, 0 2px 4px #060d0a;
+  letter-spacing: -.035em;
+  background: linear-gradient(transparent 45%, #061c1a4a 61%, #061c1add),
+    url("/adventure.webp") center / cover no-repeat;
+}
+.page:has(#catalog:not([hidden])) .brand-mark { display: none }
+.page:has(#catalog:not([hidden])) .brand-word { display: block }
+.page:has(#catalog:not([hidden])) .brand small {
+  display: block;
+  margin-top: clamp(5px, 1vw, 13px);
+  color: inherit;
+  font: 600 clamp(9px, 1.2vw, 14px)/1 "Segoe UI", Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .24em;
+}
+.page:has(#catalog:not([hidden])) .masthead > :is(.history-link, .header-right) {
+  grid-area: 1/1;
+  place-self: start end;
+  margin: 12px;
+}
+.history-link {
+  color: #fff7db;
+  background: #142c29e8;
+  padding: 7px 15px 10px;
+  border-radius: 5px;
+}
+.history-link:focus-visible { outline: 3px solid #fff7db }
+@media (max-width: 660px) {
+  .page:has(#catalog:not([hidden])) .masthead > :is(.history-link, .header-right) {
+    grid-area: 2/1;
+    place-self: center;
+    margin: 4px 0 0;
+  }
+  .page:has(#catalog:not([hidden])) .history-link {
+    color: inherit;
+    background: transparent;
+    font-size: 15px;
+  }
+}
 #restart-name {
   display: block;
   width: 100%;
@@ -782,29 +847,6 @@ body {
 .mode i {
   background: #acd79d;
   box-shadow: 0 0 8px #abd596;
-}
-#help {
-  border: 1px solid #d6ba81;
-  border-radius: 4px;
-  color: #f8e9c8;
-  padding: 11px 15px;
-  background: #3b4532;
-  font-weight: 700;
-}
-#help:hover {
-  background: #e4c389;
-  color: #1c271e;
-}
-#help span {
-  display: inline-grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  margin: 0 6px 0 0;
-  color: inherit;
-  font-size: 11px;
 }
 .catalog {
   max-width: 1100px;
@@ -1044,14 +1086,6 @@ footer {
     padding: 7px 9px;
     white-space: nowrap;
   }
-  #help {
-    padding: 8px 10px;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-  #help span {
-    display: inline-grid;
-  }
   .side-panel {
     background: #e4d4b1;
   }
@@ -1111,17 +1145,6 @@ footer {
     font-size: 10px;
     padding: 6px;
     letter-spacing: 0;
-  }
-  #help {
-    padding: 7px 6px;
-    font-size: 10px;
-    letter-spacing: 0.02em;
-  }
-  #help span {
-    width: 14px;
-    height: 14px;
-    margin-right: 3px;
-    font-size: 9px;
   }
 }
 .book::after {

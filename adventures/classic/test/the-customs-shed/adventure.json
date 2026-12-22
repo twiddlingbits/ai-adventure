@@ -3,6 +3,8 @@
   "id": "customs-shed",
   "contentVersion": 1,
   "title": "The Customs Shed",
+  "difficulty": "Moderate",
+  "duration": "3–5 min",
   "mode": "Classic",
   "premise": "A missing jewel was last seen in the customs shed. Bring it back to the quay.",
   "gameMasterName": "Kit",

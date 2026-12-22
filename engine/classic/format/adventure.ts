@@ -1,6 +1,7 @@
 import { isId, isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
 import { comparisons, propertyPath, writes, type Value, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, depositsInto } from './containers.ts';
+import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
 
@@ -242,6 +243,7 @@ export interface Adventure {
   contentVersion: number;
   title: string;
   theme?: 'lantern' | 'railway';
+  difficulty?: Difficulty;
   duration?: string;
   premise: string;
   gmVoice: string;
@@ -494,7 +496,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme duration premise gmVoice gameMasterName mode startingLocation player locations objects interactions endings objectives encounter',
+    'formatVersion id contentVersion title theme difficulty duration premise gmVoice gameMasterName mode startingLocation player locations objects interactions endings objectives encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -506,7 +508,7 @@ export function validateAdventure(a: Adventure): void {
   for (const key of ['title', 'gmVoice', 'premise'] as const) text(a[key], key);
   if (a.theme !== undefined)
     check(a.theme === 'lantern' || a.theme === 'railway', 'theme', 'expected lantern or railway');
-  if (a.duration !== undefined) text(a.duration, 'duration', 40);
+  checkEstimates(a.difficulty, a.duration);
   if (a.gameMasterName !== undefined) {
     text(a.gameMasterName, 'gameMasterName', 64);
     check(a.gameMasterName === a.gameMasterName.trim() && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(a.gameMasterName),

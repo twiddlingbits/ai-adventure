@@ -36,7 +36,8 @@ export function localGames(directory, stories, provider) {
     CREATE UNIQUE INDEX IF NOT EXISTS accepted_once ON attempts(owner,request) WHERE accepted=1;
   `);
   const lookup = db.prepare("SELECT * FROM sessions WHERE owner=?");
-  const catalog = stories.map(({id,title,description,cover}) => ({id,title,description,cover}));
+  const catalog = stories.map(({id,title,description,cover,difficulty,duration,art}) =>
+    ({id,title,description,cover,difficulty,duration,illustrated:!!art}));
   function view(row) {
     const saved = JSON.parse(row.game);
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);

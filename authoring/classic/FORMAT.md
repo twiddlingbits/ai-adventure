@@ -23,7 +23,8 @@ Use format 26 for adventure files. The runner rejects older drafts. Revise the f
 | `title`, `premise` | Required text | The catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `gmVoice` | Required text | The Game Master uses it throughout play. | `"gmVoice":"Warm and brisk. Let the wind do most of the talking."` |
 | `gameMasterName` | Optional text, no personal name by default | The Game Master can answer to this public name. Use a single line up to 64 characters with no surrounding spaces. | `"gameMasterName":"Kit"` |
-| `duration`, `theme` | Optional text. The catalog uses `"3–5 min"` and the default art when omitted. | The player sees the estimated length and the cover. Themes `"lantern"` and `"railway"` also style the play screen. | `"duration":"5–10 min", "theme":"railway"` |
+| `difficulty`, `duration` | Both optional. Use `Easy`, `Moderate`, `Hard` or `Expert`. Give the time in one nonempty line of up to 40 characters. | The menu shows only the estimates you provide. Neither setting changes play. | `"difficulty":"Moderate", "duration":"10–20 min"` |
+| `theme` | Optional text. | Themes `"lantern"` and `"railway"` style the play screen. A menu cover alone still counts as text-only play. | `"theme":"railway"` |
 | [`player`](#a-player-and-their-properties) | Optional record | Describe the player and define personal properties and status. | `"player":{"properties":{"strength":1}}` |
 | `startingLocation` | Required location ID | Rules put the player here at the beginning. | `"startingLocation":"dunes"` |
 | `locations`, `objects`, `interactions` | Required lists of records | Rules use these declarations to place things and resolve actions. See each section below. | `"interactions":[]` |

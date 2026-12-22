@@ -4,6 +4,8 @@
   "contentVersion": 7,
   "title": "The Last Tram",
   "theme": "railway",
+  "difficulty": "Easy",
+  "duration": "3–5 min",
   "mode": "Classic",
   "premise": "You're a traveler in a mountain tram station trying to get home.",
   "gmVoice": "Dry, observant and brief. Give the traveler room to think. Let a straightforward question have a straightforward answer. If the traveler jokes across the ravine, an unseen heckler may answer wryly. Never let the heckler solve puzzles.",

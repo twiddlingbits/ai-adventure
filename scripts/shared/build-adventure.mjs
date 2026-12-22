@@ -21,7 +21,8 @@ function prepare(directory,expected) {
   if (story.coverBytes) files.set("cover.webp",story.coverBytes);
   if (thinking) {
     files.set("module.md",sourceFile(directory,"module.md"));
-    files.set("listing.json",JSON.stringify({id,description:story.description},null,2)+"\n");
+    const {description,difficulty,duration} = story;
+    files.set("listing.json",JSON.stringify({id,description,difficulty,duration},null,2)+"\n");
     if (story.art) {
       files.set("images/images.json",sourceFile(join(directory,"images"),"images.json"));
       for (const [file,{bytes}] of story.art.assets) files.set("images/"+file,bytes);

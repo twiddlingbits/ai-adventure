@@ -23,13 +23,20 @@ function folder(t,close) {
   return dir;
 }
 
-test("explicit web opt-in leaves text comparisons and the unrelated story alone",()=>{
+test("illustrated web adventures leave the paired text comparisons unchanged",()=>{
   assert.equal(text.art,undefined);
   assert.equal(text.scene.image,undefined);
   assert.equal(bees.module,text.module);
   assert.notEqual(bees.hash,text.hash);
   assert.equal(bees.scene.image,"kitchen.webp");
-  assert.deepEqual(stories.find(s=>s.id==="hollow"),pairedStories().find(s=>s.id==="hollow"));
+  const cave = stories.find(s=>s.id==="hollow");
+  const plainCave = pairedStories().find(s=>s.id==="hollow");
+  assert.equal(plainCave.art,undefined);
+  assert.equal(cave.module,plainCave.module);
+  assert.notEqual(cave.hash,plainCave.hash);
+  assert.equal(cave.scene.image,"hut.webp");
+  assert.deepEqual(pictureExitMarkers(cave,cave.scene).map(m=>m.exit),plainCave.scene.exits);
+  assert.equal(pictureObjectTargets(cave,cave.scene).length,3);
   assert.ok(bees.module.includes(bees.art.assets.get(page).alt.match(/“.*”/u)[0]));
   for (const file of ["orchard.webp","orchard-swarm.webp"]) {
     assert.ok(bees.art.images.some(i=>i.file===file && i.kind==="location"));
@@ -160,6 +167,23 @@ test("the cached artist brief and one private correction cover the whole illustr
 });
 
 const mock = (respond)=>({name:"astra",models:[{id:"astra",label:"Astra"}],respond});
+test("Hollow keeps the page private until discovered and removes the discovery on undo",async t=>{
+  const cave = stories.find(s=>s.id==="hollow");
+  const clue = "backlit-page.webp";
+  const provider = mock(()=>async()=>({reply:"Marks appear.",memory:"Read through the paper.",outcome:"playing",handout:clue,scene:null}));
+  const games = localGames(folder(t,()=>games.close()),[cave],provider);
+  const {token,data} = games.open();
+  const start = await games.act(token,request(data,"start",{story:"hollow"}));
+  assert.ok(games.picture(token,"hollow","hut.webp"));
+  for (const file of [clue,"hut-open.webp","homecoming.webp"])
+    assert.equal(games.picture(token,"hollow",file),undefined);
+  const reading = await games.act(token,request(start,"move",{text:"Hold the page to the light."}));
+  assert.ok(games.picture(token,"hollow",clue));
+  const undone = await games.act(token,request(reading,"undo"));
+  assert.deepEqual(undone.game,start.game);
+  assert.equal(games.picture(token,"hollow",clue),undefined);
+});
+
 test("the dragon's first climb changes the visible artwork and undo restores the sleeping view",async t=>{
   const dragon = stories.find(s=>s.id==="dragon");
   const path = {...dragon.scene,location:"Rocky path",image:"path.webp",

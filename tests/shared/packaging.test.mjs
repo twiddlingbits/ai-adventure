@@ -14,6 +14,11 @@ test("the built website loads its entry script from the public client folder", a
   const script = new URL(entry, client);
   assert.ok(script.href.startsWith(client.href));
   assert.ok((await readFile(script)).length > 0);
+  assert.match(html,/Take a Lantern/);
+  assert.doesNotMatch(html,/HOW TO PLAY|↗/i);
+  assert.match(html,/href="\/history.html"/);
+  for (const file of ["history.html","history.css","adventure.webp"])
+    assert.ok((await readFile(new URL(file,client))).length > 0);
 });
 
 test("only intended API handlers are packaged as Turn Zero functions", async () => {

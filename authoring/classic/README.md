@@ -10,6 +10,8 @@ AI Adventure lets you create a playable text adventure by describing it to an AI
 
 Give your assistant this guide, the starter file and your idea. Together you decide what players can do and what should happen when they try. The assistant turns those decisions into an **adventure file**. You play a draft, tell the assistant what you’d like to change and try it again.
 
+Agree on the challenge before writing the puzzles. What does the player need to notice, understand and do? Rate the main route for someone playing for the first time. Use the [same scale as Thinking](../thinking/README.md#how-hard-should-the-game-be). Put the optional `difficulty` and `duration` in `adventure.json`. Revisit both estimates after watching someone play without help.
+
 When someone plays, the adventure file serves as the Game Master’s book. The AI Game Master interprets the player’s words and tells the story. The game engine applies your rules and remembers what changed.
 
 ## How to use this guide

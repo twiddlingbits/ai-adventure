@@ -19,8 +19,7 @@ const transcript = $("#transcript"),
   journeyControls = $<HTMLElement>("#journey-controls");
 const inviteDialog = $<HTMLDialogElement>("#invite-dialog"),
   inviteCode = $<HTMLInputElement>("#invite-code");
-const help = $<HTMLDialogElement>("#help-dialog"),
-  restart = $<HTMLDialogElement>("#restart-dialog"),
+const restart = $<HTMLDialogElement>("#restart-dialog"),
   restoreDialog = $<HTMLDialogElement>("#restore-dialog"),
   saveDialog = $<HTMLDialogElement>("#save-dialog"),
   savesDialog = $<HTMLDialogElement>("#saves-dialog"),
@@ -124,7 +123,7 @@ function render() {
   input.readOnly = game.mode === "local";
   if (input.readOnly) input.value = game.rehearsalNext ?? "";
   if (transcript.getAttribute("data-run") !== game.runId) {
-    document.title = game.title + " · AI Adventure";
+    document.title = game.title + " · Take a Lantern";
     const title = game.title.split(" ");
     const last = document.createElement("em");
     last.textContent = title.pop()!;
@@ -456,7 +455,7 @@ form.addEventListener("submit", (event) => {
   if (!text || !game || busy || pending) return;
   if (/^help$/i.test(text)) {
     input.value = "";
-    help.showModal();
+    notice.textContent = "Try LOOK, INVENTORY or a direction. Type HINT for a clue, UNDO to go back or SAVE to bookmark your place.";
     return;
   }
   if (/^(i|inv|inventory)$/i.test(text)) {
@@ -496,7 +495,6 @@ $("#invite-form").addEventListener("submit", (event) => {
   inviteDialog.close();
   void dispatch({ action: "catalog", invite });
 });
-$("#help").addEventListener("click", () => help.showModal());
 backToGame.addEventListener("click", () => {
   journeyControls.hidden = !journeyControls.hidden;
   backToGame.setAttribute("aria-expanded", String(!journeyControls.hidden));
@@ -552,6 +550,7 @@ document
 function renderCatalog() {
   if (!catalog) return;
   catalogView.hidden = false;
+  document.title = "Take a Lantern · Adventures Reimagined";
   storyView.hidden = true;
   document.body.dataset.theme = "";
   $("#catalog-status").textContent = "";
@@ -578,13 +577,13 @@ function renderCatalog() {
     const premise = paragraph("book-premise", story.premise);
     const meta = paragraph(
       "book-meta",
-      `${story.mode.toUpperCase()} · ${story.duration}`,
+      [story.difficulty, story.duration, "Text only"].filter(Boolean).join(" · "),
     );
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = story.saved
-      ? `RESUME · ${story.saved.location} ↗`
-      : "BEGIN THE STORY ↗";
+      ? `RESUME · ${story.saved.location}`
+      : "BEGIN THE STORY";
     button.setAttribute(
       "aria-label",
       `${story.saved ? "Resume" : "Begin"} ${story.title}`,
@@ -605,7 +604,7 @@ function renderCatalog() {
           : {}),
       });
     });
-    card.append(art, heading, premise, meta);
+    card.append(art, paragraph("book-number","A CLASSIC ADVENTURE"), heading, meta, premise);
     if (story.updated) {
       card.append(
         paragraph(
@@ -620,7 +619,7 @@ function renderCatalog() {
       const fresh = document.createElement("button");
       fresh.type = "button";
       fresh.className = "new-game";
-      fresh.textContent = "NEW GAME ↗";
+      fresh.textContent = "NEW GAME";
       fresh.setAttribute("aria-label", `Start a new game of ${story.title}`);
       fresh.addEventListener("click", () => {
         if (busy || pending) return;
@@ -663,7 +662,7 @@ function openSave(name = "") {
   field.value = name;
   field.setCustomValidity("");
   $("#save-message").textContent = "Up to five named saves.";
-  $("#save-confirm").textContent = "SAVE ↗";
+  $("#save-confirm").textContent = "SAVE";
   saveDialog.showModal();
   field.focus();
 }
@@ -672,7 +671,7 @@ $("#save-name").addEventListener("input", () => {
   overwriteName = undefined;
   $<HTMLInputElement>("#save-name").setCustomValidity("");
   $("#save-message").textContent = "Up to five named saves.";
-  $("#save-confirm").textContent = "SAVE ↗";
+  $("#save-confirm").textContent = "SAVE";
 });
 $("#save-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -686,7 +685,7 @@ $("#save-form").addEventListener("submit", (event) => {
   if (existing && overwriteName !== existing.name) {
     overwriteName = existing.name;
     $("#save-message").textContent = `Replace “${existing.name}”? Select Replace save to confirm.`;
-    $("#save-confirm").textContent = "REPLACE SAVE ↗";
+    $("#save-confirm").textContent = "REPLACE SAVE";
     return;
   }
   if (!existing && (game.saves ?? []).length >= 5) {

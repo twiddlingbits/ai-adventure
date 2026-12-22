@@ -11,6 +11,8 @@
 | `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
 
+For both engines, supply optional `difficulty` and `duration` in the file with the menu information. Use `Easy`, `Moderate`, `Hard` or `Expert` and a short estimate such as `10–20 min`. The menu detects whether the game uses illustrations. The cover does not affect that label.
+
 ## Build and play
 
 Run `npm run dev:adventures` to rebuild the menu and run the results at [the local picker](http://127.0.0.1:5203/). Restart after editing a story. The separate development commands still read source directly. For setup and paid play see the [project README](../README.md).

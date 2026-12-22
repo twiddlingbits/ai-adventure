@@ -14,7 +14,7 @@ One versioned definition can start any number of independent runs. Stable IDs ke
 
 | Part | Author supplies |
 | --- | --- |
-| Identity and world | Title, ID, author, pitch, format and content versions, duration, content notes, setting, era, physical and social rules, vocabulary, premise and opening. |
+| Identity and world | Title, ID, author, pitch, format and content versions, estimated difficulty and play time, content notes, setting, era, physical and social rules, vocabulary, premise and opening. |
 | Player experience | In the creator’s words, what the player should feel, what decisions should matter, how hard the game should be, how much guidance to give and which surprises to protect. |
 | Game Master | Mode, viewpoint, tone, humor, brevity, sample lines, subjects to avoid and limits on improvisation. A sarcastic narrator still gives honest clues. |
 | Player | Role and description, name default, initial knowledge, relationships, location, clothing and starting possessions. The player chooses their display name. |

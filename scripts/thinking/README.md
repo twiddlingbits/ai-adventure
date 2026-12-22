@@ -25,7 +25,11 @@ The [module](../../adventures/thinking/test/the-dragons-small-lair/module.md) an
 
 The [picture folder](../../adventures/thinking/test/telling-the-bees/images/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
 
-To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/thinking/README.md#illustrate-your-adventure). The Hollow, terminal games and paired text trials use the six-field starting scene alone.
+To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/thinking/README.md#illustrate-your-adventure). Terminal games and paired text trials use the six-field starting scene alone. The browser keeps the story, controls and scene in the same places for text-only adventures and gives the space above the transcript back to the story.
+
+### Pictures in The Hollow That Answers
+
+For a paid rehearsal using synthetic commands, run `node scripts/thinking/rehearse-guide.mjs terra hollow` or substitute `astra`. Keep the output private. Check that examining the notebook leaves the hidden marks unreadable. Watch the lamp and the light in the room separately. When the last unit burns on the ledge, both the lamp and the ledge go dark. Daylight keeps the hut visible, and the freed sunstone can light the vault. The return route and the end of the expedition have separate pictures.
 
 ## Play in a terminal
 

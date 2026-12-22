@@ -40,6 +40,24 @@ test("every private menu entry runs from its own build with identical rules, pic
   assert.equal(readThinkingFolder(first).id,"other");
 });
 
+test("a change of difficulty or play time updates the listing without changing a Thinking save",t=>{
+  const root = workspace(t);
+  const draft = join(root,"sample");
+  cpSync("adventures/thinking/test/bell-in-the-fog",draft,{recursive:true});
+  const previous = readThinkingFolder(draft);
+  const listing = {id:previous.id,description:previous.description};
+  const write = extra=>writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,...extra}));
+  write({difficulty:"Expert",duration:"1 hour"});
+  const copy = readThinkingFolder(buildAdventure(draft,join(root,"out")));
+  assert.equal(copy.hash,previous.hash);
+  assert.equal(copy.difficulty,"Expert");
+  assert.equal(copy.duration,"1 hour");
+  write({difficulty:"Unknown"});
+  assert.throws(()=>readThinkingFolder(draft),/difficulty/);
+  write({duration:"1 hour\nextra"});
+  assert.throws(()=>readThinkingFolder(draft),/duration/);
+});
+
 test("a folder can travel without the menu, unused art, test cases or author notes",t=>{
   const root = workspace(t);
   const draft = join(root,"scratch");

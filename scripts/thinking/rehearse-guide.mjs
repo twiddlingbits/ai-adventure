@@ -7,8 +7,8 @@ import { fresh, submit } from "../../engine/thinking/session.mjs";
 import { favor } from "../../tests/thinking/cases/the-night-post.mjs";
 
 const [name, only, ...extra] = process.argv.slice(2);
-if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use","pickup","dragon"].includes(only))
-  throw Error("Choose astra or terra, optionally followed by smoker, discovery, use, pickup or dragon");
+if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use","pickup","dragon","hollow"].includes(only))
+  throw Error("Choose astra or terra, optionally followed by smoker, discovery, use, pickup, dragon or hollow");
 const heel = "I take off my boot and strike the bell sharply with the hard heel.";
 const runs = [
   ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon.", "Ring the bell.", "Strike the bell with the spoon handle.", "Board the ferry."]],
@@ -29,9 +29,51 @@ try {
   else if (only === "use") await rehearseUse();
   else if (only === "pickup") await rehearsePickup();
   else if (only === "dragon") await rehearseDragon();
+  else if (only === "hollow") await rehearseHollow();
   else await rehearseExamples();
 } finally {
   provider.meter.close();
+}
+
+async function rehearseHollow() {
+  const story = fixtureStory("hollow");
+  const images = story.art.images;
+  const misses = [];
+  async function move(before,text,image,handout=null) {
+    const audit = {receipts:[],batches:[],proposals:[]};
+    const state = await submit(before,{id:String(before.history.length),text},provider.respond(story,audit),images);
+    const turn = state.history.at(-1);
+    console.log(JSON.stringify({text,reply:turn.reply,scene:state.scene,outcome:state.outcome,
+      handout:turn.handout,micros:audit.receipts.reduce((sum,r)=>sum+r.micros,0)}));
+    if (state.scene.image !== image+".webp" || turn.handout !== handout)
+      misses.push({text,image:state.scene.image,expected:image,handout:turn.handout});
+    return state;
+  }
+  const equipment = await move(fresh(story.scene,images),"Pick up the brass lamp and the field notebook.","hut");
+  await move(equipment,"Examine the notebook.","hut");
+  const lit = await move(equipment,"Light the lamp.","hut");
+  const page = await move(lit,"Hold the notebook page up to the lit lamp.","hut","backlit-page.webp");
+  const ledge = await move(page,"Go east.","ledge");
+  const dark = await move(ledge,"Extinguish the lamp.","dark");
+  await move(dark,"Relight my lamp.","ledge");
+  const roost = await move(ledge,"Go east.","roost-flock");
+  await move(roost,"Wait quietly for the booming drip and slip south as it sounds.","pool");
+  const vault = await move(roost,"Wait quietly for the booming drip and slip east as it sounds.","vault");
+  const free = await move(vault,"Tap two short beats followed by one long beat on the slab.","vault-freed");
+  const stone = await move(free,"Take the sunstone.","vault-empty");
+  const ladder = await move(stone,"Pull the shaft release lever.","vault-empty-open");
+  const home = await move(ladder,"Climb up the ladder.","hut-open");
+  const end = await move(home,"Sign the expedition register.","homecoming");
+  // Isolate the last unit without paying for sixteen identical waits.
+  const lastUnit = fresh(ledge.scene,images);
+  lastUnit.memory = "At Drip ledge, arrived from hut. Carry field notebook and lit brass lamp with exactly 1/20 fuel. Oil flask untouched. No other source of light here.";
+  lastUnit.scene.inventory.find(o=>o.image==="lamp-lit.webp").name="Brass lamp (lit, 1/20)";
+  const empty = await move(lastUnit,"Wait.","dark");
+  assert.ok(empty.scene.inventory.some(o=>o.image==="lamp.webp"));
+  await move(lit,"Extinguish the lamp.","hut");
+  await move(stone,"Extinguish the lamp.","vault-empty");
+  assert.equal(end.outcome,"won");
+  assert.deepEqual(misses,[]);
 }
 
 async function rehearseDragon() {

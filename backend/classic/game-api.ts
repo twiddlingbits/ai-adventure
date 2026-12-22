@@ -350,7 +350,8 @@ export function gameHandler(settings: Settings) {
                 theme: a.theme,
                 mode: a.mode,
                 premise: a.premise,
-                duration: a.duration ?? "3–5 min",
+                difficulty: a.difficulty,
+                duration: a.duration,
                 updated: previous && !run,
                 saved,
               };

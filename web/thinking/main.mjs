@@ -1,7 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const catalog = $('#catalog'), story = $('#story'), status = $('#status');
 const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
-const confirmDialog = $('#confirm-dialog'), helpDialog = $('#help-dialog');
+const confirmDialog = $('#confirm-dialog');
 const storageKey = 'thinking-pending-request';
 const modelKey = 'thinking-game-master';
 const draftKey = 'thinking-gesture-draft';
@@ -66,12 +66,14 @@ function storyCard(item,mode,resume,open) {
   image.loading = 'lazy';
   image.src = item.cover ? '/covers/' + encodeURIComponent(item.cover) : '/shared/lantern.svg';
   const copy = el('div','card-copy');
-  const start = el('button','primary',resume ? 'RESUME JOURNEY ↗' : 'BEGIN THE STORY ↗');
+  const start = el('button','primary',resume ? 'Resume journey' : 'Begin the story');
   start.type = 'button';
   start.setAttribute('aria-label',(resume ? 'Resume ' : 'Begin ') + item.title + ' · ' + mode);
   start.addEventListener('click',open);
-  copy.append(el('p','card-kicker','A ' + mode + ' adventure' + (item.duration ? ' · ' + item.duration : '')),
-    el('h3','',item.title),el('p','card-description',item.description));
+  copy.append(el('p','card-kicker','A ' + mode + ' adventure'),el('h3','',item.title));
+  const details = [item.difficulty,item.duration,item.illustrated ? 'Illustrated' : 'Text only'];
+  copy.append(el('p','card-estimates',details.filter(Boolean).join(' · ')),
+    el('p','card-description',item.description));
   if (item.saved) copy.append(el('p','card-note','Saved at ' + item.saved.location));
   if (item.updated) copy.append(el('p','card-note','This adventure changed. Starting it replaces your previous journey.'));
   copy.append(start);
@@ -125,13 +127,11 @@ async function loadClassic(covers) {
     list.replaceChildren(retry);
   }
 }
-const mobileScene = $('#mobile-scene');
-new ResizeObserver(([entry]) => {
-  document.documentElement.style.setProperty('--bar-height', entry.target.offsetHeight + 'px');
-}).observe($('.master-bar'));
-document.addEventListener('focusin', event => {
-  if (mobileScene.open && !mobileScene.contains(event.target)) mobileScene.open = false;
-});
+const masterBar = $('.master-bar');
+function measureMasterBar() {
+  document.documentElement.style.setProperty('--bar-height', masterBar.offsetHeight + 'px');
+}
+new ResizeObserver(measureMasterBar).observe(masterBar);
 
 // Hide only the cut-off part of a prose line at a desktop transcript edge.
 // This does not change the scroll position or cover pictures and controls.
@@ -142,7 +142,7 @@ function keepTranscriptLinesWhole() {
     frame = 0;
     for (const node of clipped) node.style.clipPath = '';
     clipped = [];
-    if (!document.body.classList.contains('illustrated') || getComputedStyle(stream).overflowY !== 'auto') return;
+    if (getComputedStyle(stream).overflowY !== 'auto') return;
     const bounds = stream.getBoundingClientRect();
     const top = bounds.top + stream.clientTop, bottom = top + stream.clientHeight;
     for (const node of stream.querySelectorAll('#illustrated-title, #transcript p, #transcript .turn-number, #ending-label, #ending-title')) {
@@ -275,11 +275,10 @@ function exitControl(label, marker) {
     labelMarker(button, label, marker.x, marker.y);
     button.style.left = 'clamp(22px,' + marker.x + '%,100% - 22px)';
     button.style.top = 'clamp(22px,' + marker.y + '%,100% - 22px)';
-  } else if (state.game.theme) button.prepend(doorIcon());
+  } else button.prepend(doorIcon());
   const revision = state.revision;
   button.addEventListener('click', () => {
     if (!canMakeMove() || state.revision !== revision) return;
-    mobileScene.open = false;
     // A route label can include an obstacle. Quote it as a single destination.
     void sendNew('move', {text:'Go via ' + JSON.stringify(label), model:selectedModel}, {gesture:true});
   });
@@ -530,7 +529,7 @@ puzzlesOpen.addEventListener('click', () => {
   puzzleDialog.showModal();
   history.scrollTop = 0;
 });
-function renderIllustrated(scene) {
+function renderScene(scene, illustrated) {
   const panel = $('#illustrated-scene'); panel.hidden = !scene;
   if (!scene) return;
   if ($('#illustrated-location').textContent !== scene.location) {
@@ -547,42 +546,21 @@ function renderIllustrated(scene) {
   $('#puzzle-progress').hidden = !solved.length;
   puzzleList.replaceChildren(...solved.map(label => el('li', '', label)));
   puzzlesOpen.textContent = 'View all ' + solved.length;
-  renderPainting(scene);
-  illustratedItems($('#illustrated-room'), scene.visibleObjects, 'room');
-  illustratedItems($('#illustrated-inventory'), scene.inventory, 'inventory');
-}
-function renderScene(scene) {
-  const desktop = $('#scene-panel'), mobile = $('#mobile-scene');
-  desktop.hidden = mobile.hidden = !scene;
-  if (!scene) return;
-  $('#scene-panel').scrollTop = 0;
-  $('#scene-location').textContent = scene.location;
-  $('#mobile-location').textContent = scene.location;
-  $('#scene-description').textContent = scene.description;
-  const populate = (target, includeDescription) => {
-    target.replaceChildren();
-    if (includeDescription) target.append(el('h2', '', scene.location), el('p', 'scene-description', scene.description));
-    const sections = [
-      ['EXITS', scene.exits], ['CARRYING', scene.inventory],
-      ['OBJECTIVE', scene.objective ? [scene.objective] : []], ['OPTIONAL GOALS', scene.optionalObjectives]
-    ];
-    for (const [label, values] of sections) {
-      if (label === 'OPTIONAL GOALS' && !values.length) continue;
-      const section = el('section', 'scene-section');
-      section.append(el('h3', '', label));
-      if (values.length) {
-        const list = el('ul', 'scene-list');
-        for (const value of values) {
-          const entry = el('li');
-          entry.append(values === scene.exits ? exitControl(value) : value);
-          list.append(entry);
-        }
-        section.append(list);
-      } else section.append(el('p', 'scene-empty', label === 'CARRYING' ? 'Nothing' : 'None'));
-      target.append(section);
-    }
-  };
-  populate($('#scene-details'), false); populate($('#mobile-scene-details'), true);
+  const painting = $('#location-picture'), room = $('#illustrated-room'), inventory = $('#illustrated-inventory');
+  painting.hidden = room.parentElement.hidden = !illustrated;
+  inventory.classList.toggle('illustrated-items', illustrated);
+  if (illustrated) {
+    renderPainting(scene);
+    illustratedItems(room, scene.visibleObjects, 'room');
+    illustratedItems(inventory, scene.inventory, 'inventory');
+  } else {
+    // Text scenes have inventory names and prose, without a separate list of nearby objects.
+    painting.replaceChildren();
+    room.replaceChildren();
+    const list = el('ul', 'carried-items');
+    for (const name of scene.inventory) list.append(el('li', '', name));
+    inventory.replaceChildren(scene.inventory.length ? list : el('p', 'illustrated-empty', 'Nothing yet'));
+  }
 }
 function turnRow(index, text, reply) {
   const row = el('article', 'turn');
@@ -612,15 +590,10 @@ function renderStory() {
   const illustrated = game.theme === 'journal' || game.theme === 'storybook';
   document.body.dataset.illustrationTheme = illustrated ? game.theme : '';
   document.body.dataset.story = illustrated ? game.story : '';
-  $('#story-art').hidden = illustrated;
-  if (illustrated) { $('#scene-panel').hidden = true; mobileScene.hidden = true; renderIllustrated(game.scene); }
-  else { $('#illustrated-scene').hidden = true; renderScene(game.scene); }
-  const item = state.stories.find((x) => x.id === game.story);
-  $('#story-title').textContent = item?.title || 'Your adventure';
-  $('#illustrated-title').textContent = item?.title || 'Your adventure';
-  $('#mobile-art-title').textContent = item?.title || 'Your adventure';
-  $('#illustrated-title').hidden = !illustrated;
-  $('#story-art').dataset.theme = game.story;
+  renderScene(game.scene, illustrated);
+  const title = state.stories.find(item => item.id === game.story)?.title || 'Your adventure';
+  $('#illustrated-title').textContent = title;
+  $('#mobile-art-title').textContent = title;
   $('#view-latest').textContent = game.history.length ? 'Go to the latest move ↓' : 'Go to the story ↓';
   const transcript = $('#transcript'); transcript.replaceChildren();
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
@@ -655,9 +628,11 @@ function render() {
   syncModel();
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
-  $('.master-bar').hidden = story.hidden;
+  document.title = story.hidden ? 'Take a Lantern · Adventures Reimagined' : $('#illustrated-title').textContent + ' · Take a Lantern';
+  masterBar.hidden = story.hidden;
   if (!catalog.hidden) renderCatalog();
   if (story.hidden) document.body.dataset.illustrationTheme = '';
+  document.body.classList.toggle('playing', !story.hidden);
   document.body.classList.toggle('illustrated', !!document.body.dataset.illustrationTheme);
   if (!unchangedWhileWaiting) fitPuzzleList();
   retryArea.hidden = !pending || busy;
@@ -669,7 +644,7 @@ function render() {
   $('#scene-progress').hidden = !waiting || gestureDraft?.id !== pending?.id;
   form.setAttribute('aria-busy', String(waiting));
   $('#progress').textContent = '';
-  $('#send').textContent = waiting ? '•••' : 'SEND ↗';
+  $('#send').textContent = waiting ? '•••' : 'SEND';
   const locked = busy || !!pending;
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
   for (const exit of document.querySelectorAll('.exit-action')) exit.disabled = !canMakeMove();
@@ -677,7 +652,6 @@ function render() {
   $('#image-zoom').disabled = false;
   $('#retry').disabled = busy || !pending;
   master.disabled = locked || !selectedModel;
-  $('#help-open').disabled = busy;
   document.querySelectorAll('.close-dialog').forEach((node) => { node.disabled = false; });
   if (!locked && state.game) { $('#undo').disabled = !state.game.canUndo; $('#ending-undo').disabled = !state.game.canUndo; }
   if (state.game?.paused) {
@@ -689,22 +663,33 @@ function render() {
 }
 function showNewReply(action) {
   const stream = $('#story-stream');
-  if (!state.game.theme || getComputedStyle(stream).overflowY !== 'auto') return;
+  if (getComputedStyle(stream).overflowY !== 'auto') return;
   if (action === 'start') {
     stream.scrollTop = 0;
     $('#scene-contents').scrollTop = 0;
     return;
   }
   const last = $('#transcript').lastElementChild;
-  // If an illustrated reply is taller than the pane, start at the player's
-  // command so they can read the answer before scrolling down to the picture.
+  // Start long replies at the player's command so they can read the answer in order.
   stream.scrollTop += last.getBoundingClientRect().top - stream.getBoundingClientRect().top;
   if (state.game.outcome !== 'playing') {
     last.tabIndex = -1;
     last.focus({preventScroll:true});
   }
 }
-function showStory() { if (!state?.game || pending || busy) return; sessionStorage.removeItem('thinking-home'); inStory = true; more = false; status.textContent = ''; render(); if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (state.game.theme) { $('#illustrated-title').focus({preventScroll:true}); story.scrollIntoView({block:'start'}); } else command.focus(); }
+function focusStory() {
+  // The bar was hidden in the catalog. Its first resize notification arrives after this scroll.
+  measureMasterBar();
+  $('#illustrated-title').focus({preventScroll:true});
+  story.scrollIntoView({block:'start'});
+}
+function showStory() {
+  if (!state?.game || pending || busy) return;
+  sessionStorage.removeItem('thinking-home');
+  inStory = true; more = false; status.textContent = ''; render();
+  if (state.game.outcome !== 'playing') $('#ending-title').focus();
+  else focusStory();
+}
 function showHome() { if (pending || busy) return; inStory = false; more = false; render(); $('#catalog-title').setAttribute('tabindex', '-1'); $('#catalog-title').focus(); }
 function requestStart(id) {
   if (pending || busy) return;
@@ -776,7 +761,7 @@ async function sendPending() {
     if (action === 'start') command.value = '';
     completed = true; completedAction = action;
   } catch { status.textContent = 'Connection interrupted. Retry the same request to check its result.'; }
-  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (completedAction === 'start' && state.game.theme) { $('#illustrated-title').focus({preventScroll:true}); story.scrollIntoView({block:'start'}); } else command.focus(); }
+  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (completedAction === 'start') focusStory(); else command.focus(); }
     if (pending) retryArea.scrollIntoView({block:'nearest'});
     else if (status.textContent && !completed) status.scrollIntoView({block:'nearest'});
     if (completed && state.game && inStory) {
@@ -803,6 +788,5 @@ for (const id of ['#restart','#ending-restart']) $(id).addEventListener('click',
 for (const id of ['#home','#ending-home']) $(id).addEventListener('click', () => { sessionStorage.setItem('thinking-home','1'); showHome(); });
 $('#ending-more').addEventListener('click', () => { more = !more; render(); });
 $('#confirm-start').addEventListener('click', () => { const id = selectedStory; confirmDialog.close(); void sendNew('start', {story:id}); });
-$('#help-open').addEventListener('click', () => helpDialog.showModal());
 document.querySelectorAll('.close-dialog').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
 void load();

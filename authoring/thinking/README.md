@@ -33,6 +33,17 @@ Decide where you want the challenge to be. A spoon lying beside the bell is easy
 
 Watch a new player try the scene. Ask what gave them the idea. If trying every pair of objects worked without reading a clue, was that the experience you wanted?
 
+Rate the main route for a first-time player. Use the clues the player actually gets, including what they can see in pictures. Leave optional challenges out of the rating unless they’re central to the experience.
+
+| Difficulty | What a player can expect |
+| --- | --- |
+| Easy | A clear goal and a few steps with clues close at hand. |
+| Moderate | Several steps that call for connecting observations or trying combinations. |
+| Hard | Clues spread across places, or choices that depend on timing and scarce resources. |
+| Expert | Several demanding puzzles whose solutions depend on each other. Expect to revisit assumptions. |
+
+Estimate time separately. A short game can be difficult. Playtest the version players will see and adjust the menu estimates. They have no effect on the Game Master or the rules.
+
 ## What the player sees
 
 Keep the module within 12,000 characters. Begin with a title such as `# Closing Time`. Use the following headings once each, in this order.
@@ -114,6 +125,8 @@ In *Telling the Bees*, the player stoops at the straw hive and looks back across
 > Paint two hives under the cottage eaves, facing across open grass toward a hawthorn hedge. On the far side of the yard, the brick wall gives way to hawthorn that grows down to the ground. Tall grass hides the base of the hedge from this standing view.
 
 Check the finished picture twice. First, look at it as a new player. Can you spot the solution too soon? Then try the discovery in the game. Can you explain how the player sees it from there? A close-up of the hive can show its shape and texture. The view back across the yard belongs to the discovery.
+
+In a dark scene, decide which light sources still work. In *The Hollow That Answers*, putting out the lamp on a ledge calls for a dark view. The same action in a sunlit hut only changes the lamp picture. Test the last unit of fuel as well as deliberate actions. If two things can change independently, list the combinations before painting. The vault has three states for the stone and two for the bars, so it needs six views.
 
 ### Prepare the files
 
@@ -266,7 +279,9 @@ node scripts/thinking/check-module.mjs adventures/thinking/test/my-story/module.
 
 The free local check verifies the title, length, headings and starting panel. Only a playtest can tell you whether the adventure makes sense or gives away a secret.
 
-For the menu, add `listing.json` next to `module.md`. For example, use `{"id":"misty-quay","description":"The last ferry has sailed. A bell rings out in the fog."}` Choose a unique ID made of lowercase letters, digits and hyphens. Start with a letter or digit and keep the ID stable so players can resume. The title comes from the first heading in your module.
+For the menu, add `listing.json` next to `module.md`. For example, use `{"id":"misty-quay","description":"The last ferry has sailed. A bell rings out in the fog.","difficulty":"Moderate","duration":"10–20 min"}`. Choose a unique ID made of lowercase letters, digits and hyphens. Start with a letter or digit and keep the ID stable so players can resume. The title comes from the first heading in your module.
+
+Both estimates are optional. Use a [difficulty from the table](#how-hard-should-the-game-be) and a nonempty, single-line duration of up to 40 characters. The menu detects **Illustrated** or **Text only** from the pictures used during play. A cover alone counts as text only.
 
 Choose a cover that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. If you omit the cover, the menu shows a lantern.
 

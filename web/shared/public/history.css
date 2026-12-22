@@ -1,0 +1,74 @@
+:root {
+  --paper: #f7efdc;
+  --leaf: #fffaf0;
+  --ink: #312d25;
+  --green: #244637;
+  --rust: #873e25;
+  --line: #b9a27c;
+  --display: "Palatino Linotype", Palatino, Georgia, serif;
+}
+* { box-sizing: border-box }
+html { scroll-padding-top: 24px }
+body { background: var(--paper); color: var(--ink); margin: 0 auto; width: min(1140px,92%); font: 18px/1.6 Georgia, serif }
+a { color: var(--rust); text-underline-offset: .21em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid var(--rust); outline-offset: 4px }
+header, footer { display: flex; justify-content: space-between; padding: 20px 0; border-bottom: 1px solid var(--line); font-size: 16px }
+footer { border-block: 1px solid var(--line) 0; margin: 10px 0 48px; justify-content: center }
+.intro, h2 { text-align: center }
+h1, h2, h3 { text-wrap: balance; font: normal clamp(40px,6vw,76px)/1.08 var(--display); margin: 40px 0 12px; letter-spacing: -.035em }
+h2 { font-size: clamp(36px,5vw,52px); margin: 52px 0 0 }
+h3 { font-size: clamp(26px,3vw,34px); margin: 0; letter-spacing: -.018em }
+em { color: var(--rust) }
+.intro p { max-width: 740px; margin: 0 auto 30px; text-wrap: pretty; color: #574e40 }
+figure { margin: 0 auto; padding: 26px 20px 14px; text-align: center; border-block: 1px solid var(--line); background: #fffaf073 }
+figcaption, figure span, article > :first-child {
+  display: block; color: var(--rust); text-transform: uppercase;
+  font: bold 12px/1.35 "Segoe UI",Arial,sans-serif; letter-spacing: .12em;
+}
+figcaption { margin: 0 auto 19px; letter-spacing: .19em }
+figure a { display:block; position:relative; color:var(--green); text-decoration:none; border:1px solid var(--line); background:var(--leaf); padding:13px 10px; font:21px/1.28 var(--display) }
+figure a:hover, figure a:focus-visible { border-color: var(--rust); box-shadow: 0 3px 8px #3921101a }
+figure a:hover b, figure a:hover:not(.paths a) { text-decoration: underline; text-decoration-thickness: 1px }
+figure span { font-size: 10px; margin-bottom: 4px }
+.origin a, .today { width: min(355px,100%); margin: auto; border-radius: 5px }
+.origin a:first-child { margin-bottom: 16px }
+.origin a:first-child::after, .paths a::before, .paths a::after, .origin a:last-child::after, .today::before {
+  content: ""; position: absolute; height: 18px; width: 1px; background: var(--line); left: 50%; top: 100%;
+}
+.paths { display:grid; grid-template-columns:repeat(4,1fr); position:relative; margin:16px 0; padding:17px 0 }
+.paths::before { content:""; position:absolute; inset:0 12.5%; border-block:1px solid var(--line) }
+.paths a { margin:0 6px; font:14px/1.4 Georgia,serif; color:#574e40; border-radius: 5px }
+.paths b { display:block; font: normal 22px/1.25 var(--display); margin-bottom:3px; color:var(--green) }
+.paths a::before,.today::before { top:auto; bottom:100% }
+.today,.play { background:var(--green); border-color:var(--green); color:var(--leaf) }
+.today span { color:#f4d598 }
+figure p { font:italic 15px/1.5 Georgia,serif; margin:16px 0 4px; color:#574e40 }
+#timeline { max-width:850px; margin:auto }
+article { display:grid; grid-template-columns:128px minmax(0,1fr); padding-block:32px; border-bottom:1px solid #ceb990; position:relative }
+article:last-child { border:0 }
+article > :first-child { padding-top:8px; letter-spacing:.06em; font-size:15px; position:relative }
+article > :first-child::after { content:""; position:absolute; top:10px; right:24px; width:9px; height:9px; border:2px solid var(--rust); border-radius:50%; background:var(--paper) }
+article:target > :first-child::after { background:var(--rust) }
+article:target h3 { color:var(--rust) }
+article p { margin:12px 0; text-wrap:pretty }
+article a { font:15px/1.6 "Segoe UI",Arial,sans-serif }
+.play { display:inline-block; text-decoration:none; padding:12px 24px; font-weight:600; border-radius:7px; margin-top:10px }
+.play:hover { background:#163428 }
+@media(max-width:880px) {
+  figure { padding:20px 5px }
+  .paths { grid-template-columns:repeat(2,1fr); row-gap:16px }
+  .paths::before { inset-inline:25% }
+  .paths a { padding:12px 6px; margin:0 3px }
+  .paths b { font-size:19px }
+}
+@media(max-width:600px) {
+  body { font-size:17px }
+  header { font-size:15px }
+  h1 { margin-top:26px }
+  article { display:block; padding:24px 6px }
+  article > :first-child { margin-bottom:10px; padding-top:0 }
+  article > :first-child::after { display:none }
+  figure span { font-size:9px; letter-spacing:.07em }
+  .paths a { font-size:13px }
+}

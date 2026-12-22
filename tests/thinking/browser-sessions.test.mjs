@@ -212,7 +212,7 @@ test("an uncertain charge pauses that game, including after reopening and undo",
 
 test("web manifest, cookie and same-origin boundary protect the notebook",async t=>{
   const dir=mkdtempSync(join(tmpdir(),"thinking-http-"));
-  const server=thinkingServer(dir,fake(()=>({memory:"SUPERSECRET",reply:"By the stove.",outcome:"playing",scene:null})));
+  const server=thinkingServer(dir,fake(()=>({memory:"SUPERSECRET",reply:"By the stove.",outcome:"playing",scene:null,handout:null})));
   server.listen(0,"127.0.0.1");
   await once(server,"listening");
   t.after(async()=>{await new Promise(resolve=>server.close(resolve)); rmSync(dir,{recursive:true,force:true});});
@@ -222,6 +222,9 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.match(cookie,/HttpOnly; SameSite=Strict/);
   const data=await initial.json();
   assert.deepEqual(data.stories.map(s=>s.id),["dragon","bees","hollow"]);
+  assert.deepEqual(data.stories.map(s=>[s.difficulty,s.duration,s.illustrated]),[
+    ["Easy","5–10 min",true],["Moderate","10–20 min",true],["Hard","20–35 min",true],
+  ]);
   assert.equal(data.game,null);
   const post=(p,site=origin)=>fetch(path,{method:"POST",body:JSON.stringify(p),
     headers:{cookie:cookie.split(";")[0],origin:site,"content-type":"application/json"}}).then(r=>r.json());
@@ -236,8 +239,15 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.equal(after.game.history[0].reply,"By the stove.");
   assert.doesNotMatch(JSON.stringify(after),/SUPERSECRET|edits|Private directions/);
   assert.equal((await (await fetch(path)).json()).game,null);
-  for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/shared/lantern.svg","/bees.svg"])
+  for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/shared/lantern.svg","/bees.svg","/adventure.webp","/history.css"])
     assert.equal((await fetch(origin+file)).status,200);
+  const menu=await (await fetch(origin+"/")).text();
+  assert.match(menu,/href="\/history.html"/);
+  assert.doesNotMatch(menu,/HOW TO PLAY|↗/i);
+  const history=await (await fetch(origin+"/history.html")).text();
+  assert.match(history,/Dungeons &amp; Dragons/);
+  assert.match(history,/Pirate Adventure/);
+  for(const [,id] of history.matchAll(/href="#([\w-]+)"/g)) assert.ok(history.includes('id="'+id+'"'));
   for(const file of ["/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/adventures/thinking/test/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });

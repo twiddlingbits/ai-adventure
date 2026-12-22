@@ -3,6 +3,7 @@ import { illustrate } from "./illustrations.mjs";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { validScene } from "../../engine/thinking/session.mjs";
+import { checkEstimates } from "../../engine/shared/listing.ts";
 import { coverFor, localFolders, projectRoot, sourceFile } from "../shared/adventure-folder.mjs";
 
 // Only a single clearly delimited opening can be displayed before play.
@@ -38,10 +39,11 @@ export function startingScene(module) {
 }
 
 function listing(directory) {
-  const {id,description} = JSON.parse(sourceFile(directory,"listing.json"));
+  const {id,description,difficulty,duration} = JSON.parse(sourceFile(directory,"listing.json"));
   if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(id) ||
       typeof description !== "string" || !description.trim()) throw Error("Expected id and description in "+directory);
-  return {id,description};
+  checkEstimates(difficulty,duration);
+  return {id,description,difficulty,duration};
 }
 
 // Reproducible terminal and evaluation fixtures are independent of the browser menu.
@@ -61,9 +63,9 @@ export function loadModule(id) {
 }
 
 export function readThinkingFolder(directory,withPictures = true) {
-  const {id,description} = listing(directory);
+  const entry = listing(directory);
   const module = readModule(directory);
-  const story = {id, description, ...coverFor(directory,"thinking",id),
+  const story = {...entry, ...coverFor(directory,"thinking",entry.id),
     title:module.split("\n")[0].slice(2), opening:openingForPlayer(module), scene:startingScene(module), module,
     hash:createHash("sha256").update(module).digest("hex")};
   const pictures = join(directory,"images");

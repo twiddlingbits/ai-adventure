@@ -23,7 +23,8 @@ export interface CatalogView {
     title: string;
     theme?: AdventureTheme;
     premise: string;
-    duration: string;
+    difficulty?: string;
+    duration?: string;
     mode: "Classic";
     updated?: boolean;
     saved?: { location: string; playerName: string; runId: string; revision: number; won: boolean; lost?: boolean };

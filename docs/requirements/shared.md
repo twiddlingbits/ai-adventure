@@ -16,7 +16,9 @@ Our goal is a website where you can **play a built-in text adventure or bring yo
 
 ## One website, many adventures
 
-The local picker shows the selected Thinking and Classic stories together. Give each a representative public cover, a short description and a discreet engine label. Keep each engine’s settings and saves separate. Opening one game must preserve a compatible journey in the other engine.
+The local picker shows the selected Thinking and Classic stories together. Give each a representative public cover, a short description and a discreet engine label. Display the author's difficulty and estimated play time when supplied. Label an adventure **Illustrated** only if it uses pictures during play. A cover alone counts as **Text only**. Keep each engine’s settings and saves separate. Opening one game must preserve a compatible journey in the other engine.
+
+Use **Take a Lantern** and **Adventures Reimagined** on the public-facing menu. Link the header to **History of Adventure**. Reading the history must work without starting a game or sending a move. Thinking uses the same basic arrangement for stories, moves, exits, inventory and tasks with or without pictures. Give the text space to fill the screen when there is no art.
 
 Authors maintain one source folder per adventure. Build a playable copy with only the runtime files. A build must work without the source or author notes. Listing a folder in the local picker never publishes it. See [adventure folders](../decisions/047-adventure-folders.md).
 
@@ -48,7 +50,7 @@ An adventure can choose a built-in visual theme. Let the game feel like opening 
 
 Use a short optional theme name in adventure data. Supply art, typography and colors in the client. Never accept custom code, CSS, fonts or remote assets from a story. Provide a readable default when a theme is absent or unavailable. Keep help, input, keyboard navigation, focus, contrast and small-screen readability consistent. A theme change alone must preserve progress and have no effect on the Game Master's knowledge, game rules or narration.
 
-Make the screen feel like the start of an expedition. Keep the player’s words and the story easy to read. Use original decorative details without showing a location or giving a clue away. Distinguish the current mode from actions like **How to play** through labeling, shape and interaction cues that work without color. Keep the opening short enough to invite the first command.
+Make the screen feel like the start of an expedition. Keep the player’s words and the story easy to read. Use original decorative details without giving a clue away. Make links and buttons recognizable by their shape and labels, even without color. Keep the opening short enough to invite the first command.
 
 **Illustrated adventures.** In both Classic and Thinking, the author chooses whether an adventure uses [2D graphics](roadmap.md#step-9-illustrated-play). This choice applies to the whole adventure. Players cannot switch the graphics off. Keep illustrations separate from the visual theme.
 

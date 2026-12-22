@@ -8,6 +8,9 @@ const assets = new Map([
   ["/", ["../../web/thinking/index.html","text/html"]],
   ["/main.mjs", ["../../web/thinking/main.mjs","text/javascript"]],
   ["/style.css", ["../../web/thinking/style.css","text/css"]],
+  ["/adventure.webp", ["../../web/shared/public/adventure.webp","image/webp"]],
+  ["/history.html", ["../../web/shared/public/history.html","text/html"]],
+  ["/history.css", ["../../web/shared/public/history.css","text/css"]],
   ["/shared/style.css", ["../../web/shared/style.css","text/css"]],
   ["/bees.svg", ["../../web/thinking/bees.svg","image/svg+xml"]],
   ["/shared/lantern.svg", ["../../web/shared/lantern.svg","image/svg+xml"]],
@@ -45,7 +48,7 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
       if (req.method === "GET" && assets.has(path)) {
         const [file,type] = assets.get(path);
         const content = readFileSync(new URL(file,import.meta.url));
-        res.setHeader("Content-Type",type+"; charset=utf-8");
+        res.setHeader("Content-Type",type.startsWith("text/") ? type+"; charset=utf-8" : type);
         return res.end(content);
       }
       const name = "thinking_"+req.socket.localPort;
