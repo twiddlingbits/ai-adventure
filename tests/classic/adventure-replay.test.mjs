@@ -361,16 +361,24 @@ test("no skipped or malformed reply can be masked by a recovered first action", 
   await assert.rejects(replay(shed, file({ ...good, expect: { outcome: "blocked" } })), /expected "blocked"/);
 });
 
-test("recovery controls use the real undo point, autosave, saved slot and fresh start", async () => {
-  for (const recovery of ["undo", "restore"]) {
-    const { run } = await replay(kite, file(...win.turns, control(recovery)));
-    assert.equal(run.state.won, false);
-    assert.equal(run.state.location, "dunes");
-    assert.equal(run.state.positions.kite.kind, "held");
+test("replay recovers a win with undo, a named save or an explicit return to the start", async () => {
+  const won = (await replay(kite, win)).run;
+  assert.equal(Object.hasOwn(won, "checkpoint"), false);
+  assert.equal(Object.hasOwn(view(kite, won), "safePoint"), false);
+  await assert.rejects(replay(kite, file(...win.turns, control("restore"))), /slot/i);
+  const undone = (await replay(kite, file(...win.turns, control("undo")))).run;
+  assert.equal(undone.state.won, false);
+  assert.equal(undone.state.location, "dunes");
+  assert.equal(undone.state.positions.kite.kind, "held");
+  for (const reset of ["restart", "restoreStart"]) {
+    const turns = [win.turns[0], control("save", "first"), ...win.turns.slice(1), control(reset)];
+    const { run } = await replay(kite, file(...turns));
+    assert.equal(run.state.positions.kite.kind, "initial");
+    assert.equal(run.history.length, 0);
+    const restored = await replay(kite, file(...turns, control("restore", "first")));
+    assert.equal(restored.run.state.positions.kite.kind, "held");
+    assert.equal(restored.run.history.length, 1);
   }
-  const { run } = await replay(kite, file(win.turns[0], control("save","first"), control("restart"), control("restore","first")));
-  assert.equal(run.state.positions.kite.kind, "held");
-  assert.equal((await replay(kite, file(...win.turns, control("restart")))).run.state.positions.kite.kind, "initial");
 });
 
 test("two hive knocks outlast conversation history without giving away the threshold", async () => {

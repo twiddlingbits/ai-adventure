@@ -226,12 +226,12 @@ export async function replay(story, file, { before, after, onRequests, rehearse 
       const { text, control, slot, replies = [], expect = {} } = turn;
       if (mechanics && ["replies", "control", "slot"].some(key => Object.hasOwn(turn, key)))
         throw Error("Supply steps on their own turn without replies or recovery controls");
-      if (control !== undefined && !["undo", "restart", "save", "restore"].includes(control))
+      if (control !== undefined && !["undo", "restart", "save", "restore", "restoreStart"].includes(control))
         throw Error("Unknown control");
       if (!(mechanics && text === undefined) &&
           (control ? text !== undefined : typeof text !== "string" || !text.trim() || text.length > 1000))
         throw Error("Supply player text or one recovery control");
-      if ((control === "save" || slot !== undefined) &&
+      if ((control === "save" || control === "restore" || slot !== undefined) &&
           (!["save", "restore"].includes(control) || typeof slot !== "string" || !slot.trim()))
         throw Error("Use a named slot for save or restore");
       const command = { action: control ?? "submit", text: mechanics ? text ?? "" : text, saveName: slot, revision: run.revision,

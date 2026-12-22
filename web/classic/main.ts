@@ -22,12 +22,12 @@ const transcript = $("#transcript"),
 const inviteDialog = $<HTMLDialogElement>("#invite-dialog"),
   inviteCode = $<HTMLInputElement>("#invite-code");
 const restart = $<HTMLDialogElement>("#restart-dialog"),
-  restoreDialog = $<HTMLDialogElement>("#restore-dialog"),
   saveDialog = $<HTMLDialogElement>("#save-dialog"),
   savesDialog = $<HTMLDialogElement>("#saves-dialog"),
   restoreChoiceDialog = $<HTMLDialogElement>("#restore-choice-dialog");
 let overwriteName: string | undefined;
-let restoreTarget: { action: "restore" | "restoreStart"; saveName?: string } | undefined;
+type RestoreTarget = { action: "restore"; saveName: string } | { action: "restoreStart" };
+let restoreTarget: RestoreTarget | undefined;
 let game: Game | undefined,
   pending: Request | undefined,
   busy = false;
@@ -180,8 +180,6 @@ function render() {
     transcript.append(row);
   });
   $<HTMLButtonElement>("#undo").disabled = !game.canUndo || busy || !!pending;
-  $<HTMLButtonElement>("#restore").disabled =
-    !game.canRestore || busy || !!pending;
   $<HTMLButtonElement>("#save").hidden = ended;
   const outcome = $<HTMLElement>("#outcome");
   outcome.hidden = !ended;
@@ -189,7 +187,6 @@ function render() {
   journeyControls.hidden = ended;
   backToGame.setAttribute("aria-expanded", "false");
   $("#restart-button").textContent = ended ? "PLAY AGAIN" : "START AGAIN";
-  $("#restore").textContent = ended ? "↺ RESTORE AUTOSAVE" : "↺ RETURN TO LAST SAFE AUTOSAVE";
   if (ended) {
     $("#outcome-label").textContent = scene.won ? "Victory" : scene.quit ? "You quit" : "Defeat";
     $("#outcome-title").textContent = scene.won ? scene.objective : "Journey ended";
@@ -220,12 +217,11 @@ function setBusy(value: boolean) {
     });
   $<HTMLButtonElement>(".edit-player-name").disabled = value || !!pending;
   $<HTMLButtonElement>("#catalog-retry").disabled = value;
-  for (const id of ["#save", "#restore-list", "#undo", "#restore", "#restart-button", "#back-catalog", "#ending-catalog"])
+  for (const id of ["#save", "#restore-list", "#undo", "#restart-button", "#back-catalog", "#ending-catalog"])
     $<HTMLButtonElement>(id).disabled =
       value ||
       !!pending ||
-      (id === "#undo" && !game?.canUndo) ||
-      (id === "#restore" && !game?.canRestore);
+      (id === "#undo" && !game?.canUndo);
 }
 async function dispatch(request: Request) {
   if (busy) return;
@@ -341,7 +337,7 @@ async function dispatch(request: Request) {
         : request.action === "save"
           ? "Saved."
         : request.action === "restore" || request.action === "restoreStart"
-          ? "Checkpoint restored."
+          ? "Journey restored."
           : request.action === "start" && data.transcript.length && !hasEnded(data.scene)
             ? "Journey resumed."
             : request.action === "restart"
@@ -471,7 +467,7 @@ form.addEventListener("submit", (event) => {
   if (!text || !game || busy || pending) return;
   if (/^help$/i.test(text)) {
     input.value = "";
-    notice.textContent = "Try LOOK, INVENTORY or a direction. Type HINT for a clue, UNDO to go back or SAVE to bookmark your place." +
+    notice.textContent = "Try LOOK, INVENTORY or a direction. Type HINT for a clue or SAVE to bookmark your place. UNDO takes you back one move at a time, up to 40 moves." +
       (game.scene.score === undefined ? "" : " SCORE shows your current score.") +
       (game.scene.canQuit ? " QUIT is an action in this adventure. Use All adventures to return home." : "");
     return;
@@ -714,9 +710,13 @@ $("#save-form").addEventListener("submit", (event) => {
 });
 function openSaves() {
   if (!game || busy || pending) return;
+  if (!game.canRestore && !game.saves?.length) {
+    notice.textContent = "There’s no earlier progress to restore yet.";
+    return;
+  }
   const list = $("#save-list");
   list.replaceChildren();
-  const add = (label: string, target: { action: "restore" | "restoreStart"; saveName?: string }) => {
+  const add = (label: string, target: RestoreTarget) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
@@ -727,7 +727,6 @@ function openSaves() {
     });
     list.append(button);
   };
-  if (game.canRestore) add(`Last safe autosave · ${game.safePoint.location} · turn ${game.safePoint.turn}`, { action: "restore" });
   if (game.canRestore) add("Starting point", { action: "restoreStart" });
   for (const save of game.saves ?? []) add(`${save.name} · ${save.location} · turn ${save.turn}`, { action: "restore", saveName: save.name });
   savesDialog.showModal();
@@ -738,10 +737,7 @@ $("#restore-choice-confirm").addEventListener("click", () => {
   const target = restoreTarget;
   restoreChoiceDialog.close();
   savesDialog.close();
-  void dispatch({ ...request(target.action), ...(target.saveName ? { saveName: target.saveName } : {}) });
-});
-$("#restore").addEventListener("click", () => {
-  if (game?.canRestore && !busy && !pending) restoreDialog.showModal();
+  void dispatch({ ...request(target.action), ...target });
 });
 $("#restart-button").addEventListener("click", () => {
   replacement = undefined;
@@ -753,10 +749,6 @@ function openRestart() {
     `Your saved journey in ${title} and its transcript will be replaced with a fresh start.`;
   restart.showModal();
 }
-$("#confirm-restore").addEventListener("click", () => {
-  restoreDialog.close();
-  if (game?.canRestore && !busy && !pending) void dispatch(request("restore"));
-});
 restart.addEventListener("close", () => {
   replacement = undefined;
 });

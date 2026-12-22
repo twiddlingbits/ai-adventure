@@ -7,6 +7,7 @@
 - **Steps 1–3E.22 · Classic.** The Last Tram, the cave and later test adventures established natural-language play with checked actions and recovery. See [Classic](classic.md), [acceptance results](../build-plans/03e22-classic-acceptance/RESULTS.md) and the [milestone history](../build-plans/). Independent human review remains open.
 - **3E.23 · Classic.** [Shared rules and the Cave comparison](../build-plans/03e23-classic-rules/RESULTS.md) cover independent scoring, actions without targets, world events, movement priority and repeatable chance.
 - **3E.24 · Classic.** [The two Cave games](../build-plans/03e24-roaming/RESULTS.md) exercise automatic transfers, patrols, pursuit, blocked retreats and contact after travel.
+- **3E.25 · Classic.** [Fresh items](../build-plans/03e25-offstage/PLAN.md) replace loss and consumption as separate item states. Undo covers forty meaningful commands.
 - **04A · Thinking.** The [private rescue experiment](../build-plans/04a-thinking-experiment/RESULTS.md) is complete. A short notebook worked on both models. A separate editing tool helped with a deliberately long record. This experiment does not authorize a release or the larger rescue.
 - **04B · Thinking.** [Incremental notebook edits](../build-plans/04b-incremental-notebook/RESULTS.md) worked across a second, longer story. Both local Thinking clients use them. Human Classic acceptance remains separate.
 - **04C · Thinking.** [The two-game comparison](../build-plans/04c-thinking-web/RESULTS.md) matched nine scripted outcomes. Both modes now have local browser play.

@@ -22,6 +22,8 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
+**Format 27.** [Decision 050](../decisions/050-classic-offstage.md) gives portable objects one state for absence. Interaction, step and contact transfers commit whole groups. Each new copy starts at its declared defaults. Undo recovers up to 40 meaningful commands, including an ending, with no special safe point attached to item loss.
+
 **Shared rules in format 26.** [Decision 048](../decisions/048-classic-world.md) adds an optional world owner to the existing phases. One snapshot determines eligibility. World property rules can run together. The first eligible world move takes precedence over a location move. A selected automatic move with `overrideRequestedMove` can replace requested travel. Only the chosen destination gets an arrival. See the [approved order](execution-lifecycle.md).
 
 A declared integer can supply a running score and rank independently of a win, loss or voluntary quit. SCORE reads it without a step. An authored quit is a regular action. Use a single verb without a target for a spell or call for help. Keep that form distinct from refusal guidance for an absent object.

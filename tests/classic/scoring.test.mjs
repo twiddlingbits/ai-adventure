@@ -198,7 +198,7 @@ test("a neutral ending closes scripted cases until recovery", async () => {
   assert.deepEqual(run.state, initialState(a));
 });
 
-test("saved scores, retries, undo and autosave recover the correct rank across a quit", async () => {
+test("saved scores, retries and undo recover the correct rank across a quit", async () => {
   const a = story();
   a.endings = [{ after: "open", outcome: "quit", text: "You go home." }];
   const origin = "https://test.example";
@@ -237,12 +237,15 @@ test("saved scores, retries, undo and autosave recover the correct rank across a
   assert.equal(end.scene.lost, undefined);
   assert.equal(end.scene.score, 2);
   assert.equal(end.scene.rank, "Pilot");
-  assert.equal(end.safePoint.turn, inquiry.transcript.length);
+  assert.equal(Object.hasOwn(end, "safePoint"), false);
+  assert.equal(end.undoCount, inquiry.undoCount + 1);
+  assert.deepEqual(end.saves, saved.saves);
   assert.doesNotMatch(JSON.stringify(end), /player\.score|Ace/);
   assert.deepEqual(await send(request), end);
   assert.deepEqual(await send(command(end, "submit", { text: "Wait" })), end);
   const again = await send(command(end, "undo"));
   assert.deepEqual(again.scene, pilot.scene);
+  assert.deepEqual(again.transcript, inquiry.transcript);
   const prior = await send(command(again, "undo"));
   assert.deepEqual(prior.scene, raised.scene);
   const restarted = await send(command(prior, "restart"));

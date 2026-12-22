@@ -212,10 +212,10 @@
             <button id="edit-move" type="button" hidden>EDIT MOVE</button>
           </div>
           <div class="journey-controls" id="journey-controls">
-            <button id="save" type="button">SAVE</button><button id="restore-list" type="button">RESTORE</button><button id="undo" type="button">↶ UNDO</button
-            ><button id="restore" type="button">
-              ↺ RETURN TO LAST SAFE AUTOSAVE</button
-            ><button id="restart-button" type="button">START AGAIN</button>
+            <button id="save" type="button">SAVE</button>
+            <button id="restore-list" type="button">RESTORE</button>
+            <button id="undo" type="button">↶ UNDO</button>
+            <button id="restart-button" type="button">START AGAIN</button>
           </div>
         </section>
         <aside class="side-panel" aria-label="Current journey">
@@ -294,30 +294,6 @@
     <dialog id="restore-choice-dialog" aria-labelledby="restore-choice-title" aria-describedby="restore-choice-description restore-choice-warning">
       <h2 id="restore-choice-title">Restore this save?</h2><p id="restore-choice-description"></p><p id="restore-choice-warning">Later moves and their replies will be discarded.</p>
       <div class="dialog-actions"><button class="close secondary" type="button">CANCEL</button><button id="restore-choice-confirm" class="dialog-action" type="button">RESTORE</button></div>
-    </dialog>
-    <dialog
-      id="restore-dialog"
-      aria-labelledby="restore-title"
-      aria-describedby="restore-description"
-    >
-      <div class="dialog-head">
-        <span>SAFE AUTOSAVE</span
-        ><button class="close" type="button" aria-label="Cancel restore">
-          ×
-        </button>
-      </div>
-      <h2 id="restore-title">Return to your last safe autosave?</h2>
-      <p id="restore-description">
-        This returns your journey to its last safe autosave. You’ll lose later
-        moves and their replies. Restart begins a completely new journey
-        instead.
-      </p>
-      <div class="dialog-actions">
-        <button class="close secondary" type="button">KEEP PLAYING</button
-        ><button id="confirm-restore" class="dialog-action" type="button">
-          RETURN TO AUTOSAVE
-        </button>
-      </div>
     </dialog>
     <dialog id="restart-dialog">
       <div class="dialog-head">

@@ -211,7 +211,7 @@ function hall(seed) {
 
 test("March staggers the patrol, blocks a retreat and lets the player attack bare-handed", () => {
   const start = hall(15);
-  assert.equal(start.positions.axe.kind, "initial");
+  assert.equal(start.positions.axe.kind, "offstage");
   assert.doesNotMatch(JSON.stringify(briefing(march, start)), /dwarf1|dwarves|itinerary/i);
   const axe = act(march, looks(march, start, 2), "look");
   assert.match(axe.reply, /THREW A LITTLE AXE/);
@@ -315,7 +315,7 @@ test("the pyramid is exempt in the Plover Room even when other loot is stolen", 
     ["light", "lamp"], spoken("invoke", "PLUGH"), ["move", "south"], ["take", "silver"],
     ["move", "north"], spoken("say", "PLOVER"), ["move", "northeast"], ["take", "pyramid"], ["move", "south"]);
   const before = looks(woods, plover, 29);
-  assert.equal(before.positions.chest.kind, "initial");
+  assert.equal(before.positions.chest.kind, "offstage");
   const theft = act(woods, before, "look");
   assert.match(theft.reply, /SNATCHES YOUR TREASURE/);
   assert.equal(theft.state.positions.pyramid.kind, "held");
@@ -430,4 +430,22 @@ test("all fifteen treasures, the magazine, both closing clocks and the repositor
     assert.equal(escaped.won, true);
     checkScore(escaped, 338, "Master Adventurer Class A");
   });
+});
+
+test("forty undos reach back past the troll payment after twenty more commands", async () => {
+  const trip = structuredClone(grandmaster);
+  trip.turns.length = 69;
+  trip.turns[64].steps[0].targetId = "gold";
+  trip.turns[68].steps.pop();
+  const before = (await replay(woods, trip)).run;
+  assert.equal(before.state.positions.gold.kind, "held");
+  const wait = { steps: [{ verb: "wait" }] };
+  const undo = { control: "undo" };
+  trip.turns.push({ steps: [{ verb: "pay", targetId: "troll117", parameters: { item: "gold" } }],
+    expect: { state: { positions: { gold: { kind: "offstage" } } } } });
+  for (let i = 0; i < 20; i++) trip.turns.push(wait);
+  for (let i = 0; i < 21; i++) trip.turns.push(undo);
+  const after = (await replay(woods, trip)).run;
+  assert.deepEqual(after.state, before.state);
+  assert.deepEqual(after.history, before.history);
 });

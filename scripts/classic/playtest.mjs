@@ -157,7 +157,7 @@ for (const text of routes[route]) {
     const n = history.length;
     if (
       (state.location === "bench-seat") !== (n <= 3) ||
-      state.positions.token.kind !== (n < 3 ? "initial" : n < 6 ? "held" : "consumed") ||
+      state.positions.token.kind !== (n < 3 ? "initial" : n < 6 ? "held" : "offstage") ||
       state.properties["bell.ringCount"] !== (n < 7 ? 0 : n < 9 ? 1 : 2) ||
       state.clues.includes("box")
     )

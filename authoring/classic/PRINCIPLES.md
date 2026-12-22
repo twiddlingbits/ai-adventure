@@ -52,6 +52,8 @@ With the pear in hand, try “Hello, Ferryman,” then a follow-up such as “Wo
 
 **Let a small action be small.** Taking a familiar object can take a sentence. Save an elaborate reaction for a discovery, a changed situation or a moment the player lingers over. Try taking, dropping and retaking an ordinary item. Check that each reply confirms the outcome without repeating the same description or implying an unrequested next move.
 
+**Put the consequence where it lasts.** In Toll Bridge the troll remembers defeat. Sending the boulder offstage alone says nothing about the troll. Try issuing another boulder and verify the bridge stays clear. Offstage replacements start with fresh properties. Store a particular item in a room or container to preserve its wear.
+
 **Separate a spent item from a stored one.** A tram fare can consume a token and set a paid property in one checked action. The ferry fare also consumes the chosen snack. A different story can place a gift inside a recipient container when it should remain there. Test the wrong item and empty hands, then undo a successful payment and check both the item and the lasting fact.
 
 **Give lasting changes the right owner.** A potion can leave a strong traveler and an empty bottle. Put strength on the player and the spent fact on the bottle. Test drinking, dropping the bottle, lifting, a refused second dose and undo. The strength should follow the traveler.
@@ -157,7 +159,7 @@ A ravine in the view can be scenery. Throwing the fare over the railing needn't 
 - **Reachable landing.** If a ledge can receive the token, place it there once. Make retrieval possible. A landing the player can't see should stay a mystery.
 - **Permanent loss.** An adventure can let the token disappear. What other fare, route or ending is available? If the last chance to win really is gone, specify the exact failure condition, tell the player promptly and let them undo or recover a safe save.
 
-Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The Classic tram treats the ravine as scenery. An author can mark a thrown item as lost and specify when that loss ends the game. The engine does not infer that an item is essential. A named landing location must exist on the map.
+Compare a local drop, a throw over the railing and a throw toward an invented place. Check the bag, both locations when applicable and the next available move. Try losing an optional prize and an indispensable item separately. Test the alternate way to win before treating a loss as final. The Classic tram treats the ravine as scenery. An author can send the item offstage and specify when its absence ends the game. The engine does not infer that an item is essential. A named landing location must exist on the map.
 
 ## Designing a satisfying discovery
 

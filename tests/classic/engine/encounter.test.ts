@@ -310,7 +310,7 @@ test('darkness permits dropping a noisy load. Previously explored routes still i
   assert.equal(failed.state.lost, true);
 });
 
-test('an advisory arrival can continue, and the next alarm still protects the player and the safe point', async () => {
+test('an advisory arrival can continue, and the next alarm stops the remaining actions', async () => {
   const a = museum();
   a.encounter!.arrival = { text: guards.arrival, interrupt: false };
   const start = await run(a, fixtureTurn('take torch', op("take", "torch")));

@@ -40,7 +40,6 @@ export interface GameView {
   canRestore: boolean;
   undoCount: number;
   saves: { name: string; location: string; turn: number }[];
-  safePoint: { location: string; turn: number };
   opening: string;
   runId: string;
   revision: number;

@@ -1,4 +1,4 @@
-import { finished, initialState, scene, type Adventure, type GameState, type play } from "../../engine/classic/index.ts";
+import { initialState, scene, type Adventure, type GameState, type play } from "../../engine/classic/index.ts";
 import type { GameRequest, GameView } from "../../contracts/classic/game.ts";
 
 type Move = Extract<GameRequest, { runId: string }>;
@@ -16,7 +16,7 @@ type Entry = Turn & {
 // Each bookmark owns its bounded slice of history. Long stretches of questions
 // can age out of the current window without corrupting the previous undo point.
 type Frame = { state: GameState; history: Entry[]; offset: number };
-type Recovery = Frame & { checkpoint?: Frame; clarification?: Frame; awaiting?: string };
+type Recovery = Frame & { clarification?: Frame; awaiting?: string };
 // A random opening belongs to its original playthrough, even if a named
 // bookmark is loaded after a restart with a different sequence.
 type Origin = { state: GameState; opening: string };
@@ -29,7 +29,6 @@ type Receipt = {
   canRestore: boolean;
   undoCount: number;
   saves: GameView["saves"];
-  safePoint: GameView["safePoint"];
 };
 
 export interface Run extends Frame {
@@ -42,7 +41,6 @@ export interface Run extends Frame {
   origin?: Origin;
   earlier?: Recovery[];
   bookmarks?: Bookmark[];
-  checkpoint?: Frame;
   clarification?: Frame;
   awaiting?: string;
   receipts: Receipt[];
@@ -89,7 +87,6 @@ function capture(run: Run): Recovery {
     state: run.state,
     history,
     offset: numberOfTurns(run) - history.length,
-    checkpoint: run.checkpoint,
     clarification: run.clarification,
     awaiting: run.awaiting,
   };
@@ -107,15 +104,12 @@ function status(adventure: Adventure, run: Run) {
     canUndo: !!run.undo,
     undoCount: run.undo ? 1 + (run.earlier?.length ?? 0) : 0,
     saves: (run.bookmarks ?? []).map(({ name, point }) => ({ name, ...label(point) })),
-    safePoint: run.checkpoint ? label(run.checkpoint) : {
-      location: scene(adventure, run.origin?.state ?? initialState(adventure)).location, turn: 0,
-    },
     canRestore: !!run.history.length,
   };
 }
 
 export function view(adventure: Adventure, run: Run, receipt?: Receipt): Omit<GameView, "mode"> {
-  const { revision, scene: current, canUndo, canRestore, undoCount, saves, safePoint } =
+  const { revision, scene: current, canUndo, canRestore, undoCount, saves } =
     receipt?.saves ? receipt : { ...status(adventure, run), ...receipt };
   const active = run.history.filter((t) => t.revision <= revision);
   return {
@@ -129,7 +123,6 @@ export function view(adventure: Adventure, run: Run, receipt?: Receipt): Omit<Ga
     canRestore,
     undoCount,
     saves,
-    safePoint,
     // Players can enter without reading the catalog. Keep the premise in
     // the opening transcript, outside the repeatable location description.
     opening: run.origin?.opening ?? openingText(adventure),
@@ -154,6 +147,7 @@ export function same(a: Command, b: Command) {
   );
 }
 
+const undoLimit = 40;
 const windowSize = 80;
 // The oldest retryable response may still need the preceding window.
 const retained = 2 * windowSize - 1;
@@ -186,7 +180,7 @@ export function rewind(adventure: Adventure, run: Run, command: Command) {
   const start = { state: run.origin?.state ?? initialState(adventure), history: [], offset: 0 };
   const point: Recovery | undefined = undo ? run.undo
     : command.saveName ? saved?.point
-    : command.action === "restoreStart" ? start : run.checkpoint ?? start;
+    : command.action === "restoreStart" ? start : undefined;
   if (!point || (!saved && !run.history.length)) return;
   // An old bookmark can have a higher revision than a fresh run. Ensure all
   // restored entries precede the next receipt and none of the discarded ones survive.
@@ -201,7 +195,6 @@ export function rewind(adventure: Adventure, run: Run, command: Command) {
     revision: Math.max(run.revision, point.history.at(-1)?.revision ?? 0) + 1,
     undo: saved?.partial ?? earlier.pop(),
     earlier,
-    checkpoint: command.action === "restore" && !saved ? run.checkpoint : point.checkpoint,
     clarification: point.clarification,
     awaiting: point.awaiting,
     receipts: [],
@@ -218,14 +211,11 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
   const current = capture(run);
   const before = (answering && run.clarification) || current;
   const { state: prior, history: entries, offset: priorOffset } = before;
-  // A checkpoint never includes other bookmarks, receipts or more checkpoints.
+  // An answer to a clarification shares the original command’s undo boundary.
   const frame = { state: prior, history: entries, offset: priorOffset };
-  const previous = before === current ? current : { ...frame, checkpoint: run.checkpoint };
+  const previous = before === current ? current : frame;
   const push = result.event?.meaningful && (!run.undo || numberOfTurns(run.undo) !== numberOfTurns(before));
   const revision = run.revision + 1;
-  const lostItem = Object.entries(result.state.positions).some(
-    ([id, position]) => position.kind === "lost" && state.positions[id].kind !== "lost",
-  );
   const entry: Entry = {
     revision,
     input: command.text,
@@ -248,12 +238,7 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
       history: [...history, entry].slice(-retained),
       offset: offset + (history.length >= retained ? 1 : 0),
       undo: push ? previous : run.undo,
-      earlier: push && run.undo ? [...(run.earlier ?? []), run.undo].slice(-19) : run.earlier,
-      checkpoint:
-        (finished(result.state) || lostItem || result.event?.enteredDanger) &&
-        (!before.state.encounter || before.state.encounter.stage === "quiet")
-          ? frame
-          : run.checkpoint,
+      earlier: push && run.undo ? [...(run.earlier ?? []), run.undo].slice(1 - undoLimit) : run.earlier,
       clarification: pending || awaiting ? frame : undefined,
       awaiting,
     },

@@ -118,7 +118,7 @@ Try deleting both inventory branches and using the existing transfer check. Pres
     {"if":{"parameters.item":{"notIn":["pear","bun"]}},"text":"The ferryman considers it, then shakes his head."}
   ],
   "effects":[
-    {"type":"moveObject","objectId":"parameters.item","to":"consumed"},
+    {"type":"moveObject","objectId":"parameters.item","to":{"system":"offstage"}},
     {"type":"set","property":"paid","value":true}
   ]
 }

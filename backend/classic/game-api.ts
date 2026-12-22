@@ -84,7 +84,7 @@ function parseCommand(value: Record<string, unknown>): Command {
   }
   const saveName = typeof value.saveName === "string" ? value.saveName.trim() : "";
   if (
-    ((action === "save" || "saveName" in value) &&
+    ((action === "save" || action === "restore" || "saveName" in value) &&
       ((action !== "save" && action !== "restore") || !saveName || saveName.length > 32 ||
         /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(saveName))) ||
     ("overwrite" in value && (action !== "save" || typeof value.overwrite !== "boolean"))

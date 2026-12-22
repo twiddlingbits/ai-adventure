@@ -4,7 +4,7 @@
 
 A general rule can admit an idea the author never anticipated. If a heavy blow can open a chest, a sword pommel might do it. If the chest requires a key, the narrator cannot let a convincing argument open it. Either way, the lid can suffer lasting damage only if the adventure provides for it. Explain a failed attempt in the story’s voice. Acknowledge limits honestly. Never invent an obstacle to defend a puzzle.
 
-Classic is playable locally with **format 26**. See the [product overview](../../GAME_REQUIREMENTS.md), [author guide](../../authoring/classic/README.md), [file reference](../../authoring/classic/FORMAT.md) and [acceptance results](../build-plans/03e22-classic-acceptance/RESULTS.md). The examples below reveal solutions.
+Classic is playable locally with **format 27**. See the [product overview](../../GAME_REQUIREMENTS.md), [author guide](../../authoring/classic/README.md), [file reference](../../authoring/classic/FORMAT.md) and [acceptance results](../build-plans/03e22-classic-acceptance/RESULTS.md). The examples below reveal solutions.
 
 ## Commands and time
 
@@ -57,7 +57,7 @@ Keep the adventure definition separate from each run’s changing facts. Give ea
 
 Track each object in one place. Derive contents from placement. A carried container keeps its contents through movement, drops and recovery. Show visible contents under their container. They remain distinct from items held directly. Keep containment one level deep. Portability, lid, capacity, acceptable items and retrieval are separate decisions. A deposit can be one-way. A required carrier can accept an item directly.
 
-Honor the destination in “Throw the token into the ravine.” In the tram game the ravine is scenery, so the traveler keeps the token. Never turn the throw into a local drop. Another adventure may allow a landing on a reachable ledge or permanent loss while another route remains. Distinguish loss from consumption. Neither permits reuse. If losing the only fare really ends the journey, define the defeat, explain it and offer undo or a safe restore. Never leave an indispensable item quietly beyond recovery.
+Honor the destination in “Throw the token into the ravine.” In the tram game the ravine is scenery, so the traveler keeps the token. Never turn the throw into a local drop. Another adventure may allow a landing on a reachable ledge or permanent loss while another route remains. Both loss and consumption send a portable item offstage. Track a lasting consequence separately. An explicitly issued replacement starts with fresh properties. If losing the only fare really ends the journey, define the defeat, explain it and offer undo or a named restore. Never leave an indispensable item quietly beyond recovery.
 
 ## Puzzles and hints
 
@@ -91,7 +91,7 @@ The [Classic expedition](../../adventures/classic/catalog/the-hollow-that-answer
 
 1. Start at the survey hut with a lamp available, its built-in striker visible and 20 units of oil. Show the fuel gauge. Warn at four and one without interrupting. Allow repeated refills at the hut and a single flask worth up to six units on Drip ledge. In darkness allow recovery by touch or a return along a traveled path. Never reveal an unseen exit.
 2. Reach the roost from the ledge. A rustle interrupts the order. Waiting quietly gives cover for the next non-wait step. A look spends it. A whistle, shout or pebble aimed down the south tunnel can draw the stonewings to the fossil pool. Let players hear the stronger echo there before a hint. A shout from the ledge dies at the bend. Follow the flock’s actual position.
-3. An exposed crossing alerts the flock. A second while alert can be fatal. Show the way back and let **RETREAT** try it under ordinary travel rules. A rattling cricket can prevent cover and retreat. Let the player muffle it with the notebook cover or put it down. Keep the autosave from before the first warning, even through escalation and capture.
+3. An exposed crossing alerts the flock. A second while alert can be fatal. Show the way back and let **RETREAT** try it under ordinary travel rules. A rattling cricket can prevent cover and retreat. Let the player muffle it with the notebook cover or put it down. Allow successive undos through capture, escalation and the first warning.
 4. At the vault, accept two short beats followed by one long beat in a single performance, tapped, sung or shouted. The backlit notebook and ledge echo independently reveal it. A wrong rhythm leaves the puzzle solvable. Persuasion cannot open the vault. Success frees the glowing sunstone and returns the flock to the roost.
 5. Return through the roost or release the shaft to open both ends between vault and hut. The sunstone can light the way. Visiting the pool reveals the optional cricket goal. Carrying it home completes that goal and dropping it reopens it. Resupply or set out again until ready. Signing the register with the sunstone ends play for 10 points, or 15 with both treasures.
 
@@ -113,7 +113,7 @@ Keep [four kinds of evidence](../decisions/038-classic-acceptance.md) separate.
 
 1. **Rules and recovery.** Replay every built-in game offline after engine changes. Exercise wins, failed and interrupted orders, equivalent action forms, hidden information, malformed provider replies, retries, undo and restore. Compare the ruling, briefing, displayed facts and saved state. Test browser recovery on desktop and phone.
 2. **Live understanding and writing.** Use approved synthetic cases with the intended model. Compare paraphrases, typos, questions, false claims and unexpected methods from matching states. Review actual replies for continuity, voice, spoilers and false progress. Report failures even after recovery, alongside speed, calls and cost. Compare changes to instructions on matched cases. A scripted replay cannot establish how a model understood a sentence.
-3. **Independent creation.** A fresh creator using the guide and local tools must be able to build, test and revise a supported game without engine changes. Keep format 26 stable during acceptance. Check the guides against implementation in both directions.
+3. **Independent creation.** A fresh creator using the guide and local tools must be able to build, test and revise a supported game without engine changes. Keep the accepted format stable during a review. Check the guides against implementation in both directions.
 4. **Human play.** Observe newcomers trying [Paper Moon](../../adventures/classic/test/paper-moon/adventure.json), the cave, Bees and the ferry without a walkthrough. Ask where a change was unclear, whether clues and risks felt fair, how recovery worked and whether they would play again.
 
 Investigate and resolve broken winning paths, unauthorized changes, leaked facts and unrecoverable saves before acceptance. The [recorded results](../build-plans/03e22-classic-acceptance/RESULTS.md) leave human acceptance and the decision to begin the larger Step 4 rescue to the project owner.

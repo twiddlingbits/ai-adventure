@@ -14,11 +14,11 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 ## The adventure file
 
-Use format 26 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use format 27 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":26, "mode":"Classic"` |
+| `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":27, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
 | `title`, `premise` | Required text | By default the catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `menuDescription` | Optional text, up to 280 characters | Use a shorter introduction on the menu. The story still opens with the full `premise`. Compare the card with the first screen of play. | `"menuDescription":"Can you bring the kite home before the tide turns?"` |
@@ -282,7 +282,7 @@ Use a player interaction when the player chooses to throw an axe. If a dwarf thr
 {
   "if": {"world.ambush": true},
   "effects": [
-    {"type": "moveObject", "objectId": "axe", "from": "offstage", "to": "here"},
+    {"type": "moveObject", "objectId": "axe", "from": {"system":"offstage"}, "to": {"system":"here"}},
     {"type": "set", "property": "ambush", "value": false}
   ],
   "text": "An axe whistles past your ear and sticks in the ground.",
@@ -292,19 +292,20 @@ Use a player interaction when the player chooses to throw an axe. If a dwarf thr
 
 **What makes the transfer automatic?** The hook runs it. An interaction runs when the player asks to do something. A world step-end rule runs after a resolved action. A contact rule runs when an advancing character meets the player. They all use the same object placements.
 
-**How do I tell a keyword from a room name?** For `moveObject`, a bare string in `from` or `to` has a built-in meaning. Wrap an authored room ID in `{"location":"…"}`. This convention applies to object transfers. Other fields, such as `movePlayer.to`, take a room ID directly.
+**How do I tell a keyword from a room name?** Put the engine's keywords under `system` in object transfers. Use `location` for a room ID and `inside` for a container ID. `movePlayer.to` still takes a room ID directly.
 
 | Example | Meaning |
 | --- | --- |
-| `"to":"here"` | Place the item at the player's position when the rule runs. |
-| `"to":{"location":"here"}` | Place it in the room whose ID is literally `here`. |
-| `"from":"offstage"` | Introduce a portable item for the first time. Omit its initial placement. |
-| `"to":"consumed"` | Use it up, like a ticket paid into a fare box. |
-| `"to":"lost"` | Remove it and let a rule test for loss, as in `{"lost":"axe"}`. |
+| `"to":{"system":"here"}` | Put the item at the player's position when the rule runs. |
+| `"to":{"location":"here"}` | Put it in the room whose ID is literally `here`. |
+| `"to":{"inside":"bag"}` | Put the item in the bag. |
+| `"from":{"system":"inventory"}` | Require direct possession. |
+| `"from":{"system":"offstage"}` | Create a fresh copy if none exists. |
+| `"to":{"system":"offstage"}` | Remove the item from play. |
 
-An object cannot move **to** `"offstage"`. Neither a lost nor a consumed object can return through a transfer. To hide a treasure for later recovery, move it to an actual room or container. A roaming character’s `"depart":"offstage"` is a separate instruction that ends the character's patrol permanently.
+**Offstage means absent.** A portable object may start without a placement if an explicit transfer can issue it. A placed object can leave play and return the same way. Give a dispenser a fixed item ID. The source check stops it making a second live copy even when the first is hidden. Each replacement starts with its initial properties. Resetting them triggers no reactions. Subsequent timers run normally. Store a specific object in a room or container to keep its state.
 
-Use `effect` for one change or `effects` for several that must succeed together. An automatic move needs a specific source. Use `"inventory"`, `"here"`, `{"location":"dock"}`, `{"inside":"bag"}` or `"offstage"` for an item that has never entered play. A destination can be any of the first four, `"lost"` or `"consumed"`. Only a separate single-effect rule can move the player.
+An automatic move requires an explicit source. Use any of the five placements above as source or destination. A player interaction can omit the source for direct inventory. Use `effect` for one change or `effects` for several that must succeed together.
 
 **Move a selection.** A thief might steal every loose treasure once the player carries at least one. The trigger decides whether to steal. The list decides what the thief can take. For a thief who follows the player, put this rule in the thief’s `onContact` list.
 
@@ -313,7 +314,7 @@ Use `effect` for one change or `effects` for several that must succeed together.
   "if": {"anyOf": [{"carrying":"coin"}, {"carrying":"ruby"}]},
   "effect": {
     "type":"moveObjects", "objectIds":["coin","ruby"],
-    "from":["inventory","here"], "to":{"location":"hideout"}
+    "from":[{"system":"inventory"},{"system":"here"}], "to":{"location":"hideout"}
   },
   "text":"A hand darts out of the shadows and snatches the treasure.",
   "depart":{"location":"hideout"},
@@ -454,9 +455,9 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | Positive and negative tests | Meaning | Examples |
 | --- | --- | --- |
 | Property `true` / `false` | The declared Boolean has that value. | `{"gate.open":true}`, `{"gate.open":false}` |
-| `carrying` / `notCarrying` | The portable item is directly in inventory / is elsewhere, including inside a carried container, or is lost. | `{"carrying":"kite"}`, `{"notCarrying":"kite"}` |
+| `carrying` / `notCarrying` | The portable item is directly in inventory / is elsewhere, including inside a carried container, or is offstage. | `{"carrying":"kite"}`, `{"notCarrying":"kite"}` |
 | `unmoved` / `moved` | The item has never left its original placement / has moved at least once. These tests require a portable object with `startingLocation`. | `{"unmoved":"token"}`, `{"moved":"token"}` |
-| `lost` / `notLost` | The portable item has been lost from play / has not. | `{"lost":"token"}`, `{"notLost":"token"}` |
+| `offstage` / `notOffstage` | No copy of this portable item is in play / one exists somewhere in the world. | `{"offstage":"token"}`, `{"notOffstage":"token"}` |
 | `at` / `notAt` | The player is at / is not at the named location. A parent check includes its positions, while a position check is exact. | `{"at":"garden"}`, `{"notAt":"garden"}` |
 | `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a container need light and access: an open lid for an openable container, or an accessible lidless container. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
@@ -474,7 +475,7 @@ A list requires **all** its entries. Inside `anyOf`, **one** match is enough. Th
 
 Use `anyOf` when either condition should give exactly the same result. In *Telling the Bees*, `{"anyOf":[{"item":"swarm","inside":"straw-hive"},{"item":"swarm","inside":"painted-hive"}]}` can show the same objective for either occupied hive. Each alternative is a single test and nested groups are not allowed. Context restrictions still apply to every alternative. For example, light conditions cannot hide a reach check inside `anyOf`. Every `onPropertyChange` rule still needs a transition on every possible matching path.
 
-`notCarrying` does not mean `lost`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{">":0}},{"bell.ringCount":{"<":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
+`notCarrying` does not mean `offstage`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{">":0}},{"bell.ringCount":{"<":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
 
 For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notCarrying":"badge"}`. Then follow the [format 7 migration](#endings).
 
@@ -482,7 +483,7 @@ An omitted or empty route `visibleIf` imposes no restriction. [Objective tests](
 
 Validation and reference reports point to the shape you wrote. A missing verb is reported at `interactions[0].verb`. A reference report can point to `interactions[0].targetId`, while a target validation error can appear at `interactions.ring.targetId`. A single condition appears at its field path without an added list index.
 
-Examining an object does not move it. Taking and dropping it, even in its original location, makes `moved` true. Undo restores the earlier placement and its description. Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and lost. For a count, check zero, an intermediate value and the threshold. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
+Examining an object does not move it. Taking and dropping it, even in its original location, makes `moved` true. Undo restores the earlier placement and its description. Test both sides of each condition. For a gate, check closed, open, undo and restored states. For an item, check carried, dropped, stored and offstage. For a count, check zero, an intermediate value and the threshold. Run the existing winning and blocked cases after migration. A successful load alone does not establish that the puzzle is playable.
 
 A **detail** has required `text` for the player and optional `if`, one condition or a list of conditions the rules check. All must hold. An omitted or empty list always matches. Use `{"if":{"carrying":"kite"},"text":"A ribbon trails behind you."}` in `details`. For status and inventory, put more specific entries first. The first match supplies the text.
 
@@ -574,13 +575,13 @@ Each effect needs a `type` string. Use `onSuccess` beside `effect` or `effects` 
 | --- | --- | --- |
 | `set` | Required `property` names a property declared on the target or an explicitly qualified player or location property. Supply either a fixed `value` of the matching type or `valueFrom` to copy a compatible parameter. Setting an unchanged property by itself gives no success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
 | `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `gmNarrationGuidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","gmNarrationGuidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
-| `moveObject` | Required `objectId` is a fixed object ID or an object parameter such as `parameters.item`. Required `to` is an author-chosen destination. Optional `from` controls the source. | `{"type":"moveObject","objectId":"token","to":"consumed"}` |
+| `moveObject` | Required `objectId` is a fixed object ID or an object parameter such as `parameters.item`. Required `to` is an author-chosen destination. Optional `from` controls the source. | `{"type":"moveObject","objectId":"token","to":{"system":"offstage"}}` |
 
 ### Move a fixture or the player
 
-`moveObject` moves a portable object or a fixed fixture. Its author-chosen `to` is `{"location":"dock"}`, `{"inside":"chest"}`, `"inventory"`, `"lost"` or `"consumed"`. Use `"to":"here"` for a portable object that lands where the player acted, such as an axe thrown at a moving target. Fixture movement uses a location, for example `{"type":"moveObject","objectId":"guards","to":{"location":"dock"}}`. Fixed scenery can move remotely when the authored interaction allows it. A no-op fixture relocation can be harmless in a group with another change.
+`moveObject` moves a portable object or a fixed fixture. Its author-chosen `to` is `{"location":"dock"}`, `{"inside":"chest"}`, `{"system":"inventory"}` or `{"system":"offstage"}`. Use `"to":{"system":"here"}` for a portable object that lands where the player acted, such as an axe thrown at a moving target. Fixture movement uses a location, for example `{"type":"moveObject","objectId":"guards","to":{"location":"dock"}}`. Fixed scenery can move remotely when the authored interaction allows it. A no-op fixture relocation can be harmless in a group with another change.
 
-An authored portable-object move normally comes from direct inventory, not a carried container. Use `"from":"reachable"` with an object parameter for direct handling of a loose object. The Game Master supplies the target and the loose object’s ID. Ordinary pickup checks still apply. Some pickup consequences require a separate take first. For explicit recovery, `"from":{"inside":"painted-hive"}` requires the actual placement and appropriate access. A location source can similarly be written `"from":{"location":"dock"}`. The engine checks sight, reach, pickup restrictions, access, capacity and acceptance. It cannot move an object out of lost or consumed.
+An authored portable-object move normally comes from direct inventory, not a carried container. Use `"from":{"system":"reachable"}` with an object parameter for direct handling of a loose object. The Game Master supplies the target and the loose object’s ID. Ordinary pickup checks still apply. Some pickup consequences require a separate take first. For explicit recovery, `"from":{"inside":"painted-hive"}` requires the actual placement and appropriate access. A location source can similarly be written `"from":{"location":"dock"}`. The engine checks sight, reach, pickup restrictions, access, capacity and acceptance. To issue a replacement, use a fixed object ID with `"from":{"system":"offstage"}`.
 
 A chute or portal can send the player to a top-level location with `{"type":"movePlayer","to":"cellar"}`. This is different from moving an object and from the built-in `move` verb for a route. Arrival, step rules, light, objectives, danger and endings follow the travel rules. Only a traversed route records the path and its identifiable reverse. Test wrong targets, arrival, a repeat, blocked actions, undo and retry.
 
@@ -616,10 +617,10 @@ Use `effects` instead of `effect` when one action makes several changes together
 A group accepts `set`, `movePlayer`, `moveObject` and fixed `increment` or `decrement`. Keep `discover`, increments driven by the requested count and `firstUse` out of lists. A list with one entry behaves like the same effect written alone. For example, moving to your current position refuses the action and stops the order. In a group with several entries, an unchanged position can stay in place while another change takes effect.
 
 ```json
-{"verb":"insert-fare","targetId":"box","gmActionMeaning":"Offer an item to the slot.","parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"Name the item offered."}},"blockers":[{"if":{"box.paid":true},"text":"You already paid."},{"if":{"parameters.item":{"!=":"token"}},"text":"The slot only takes a token."}],"effects":[{"type":"moveObject","objectId":"parameters.item","to":"consumed"},{"type":"set","property":"paid","value":true}],"onSuccess":"The token drops out of reach and the bell clicks free."}
+{"verb":"insert-fare","targetId":"box","gmActionMeaning":"Offer an item to the slot.","parameters":{"item":{"type":"object","required":true,"gmInputGuidance":"Name the item offered."}},"blockers":[{"if":{"box.paid":true},"text":"You already paid."},{"if":{"parameters.item":{"!=":"token"}},"text":"The slot only takes a token."}],"effects":[{"type":"moveObject","objectId":"parameters.item","to":{"system":"offstage"}},{"type":"set","property":"paid","value":true}],"onSuccess":"The token drops out of reach and the bell clicks free."}
 ```
 
-Declare `"paid":false` on the box. A consumed item has position `{"kind":"consumed"}` and does not satisfy `{"lost":"token"}`. Use `"lost"` for an identifiable item that has left play and can be tested for loss. Neither normally returns, but undo restores the earlier state. Check correct and wrong offers, empty hands, repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
+Declare `"paid":false` on the box. The box remembers the fare even if the player later gets a fresh token. Keep the reason for removal on the mechanism or the world. Check correct and wrong offers, empty hands, repeated payment and undo. The [Tram walkthrough](TRAM.md) shows the bell checking `box.paid`.
 
 ### Offering an item
 
@@ -675,7 +676,7 @@ A portable basket needs no lid. A swarm that requires the basket names it in `ta
 
 The player must carry an accessible basket that accepts the swarm and has room. Taking the swarm, or putting it into its designated basket, applies the same pickup blockers once and puts it inside. It never becomes a loose inventory item. Taking an ordinary jewel from an open box still puts the jewel directly in hand. A generated `put` can move a visible, reachable item directly from a held accessible container into another container. Other inventory effects and inference still require direct possession. The player cannot bypass pickup blockers with a direct put. A custom deposit rule conflicting with `take.into` is invalid. An authored recovery from the matching deposit-only hive can return the swarm to its designated basket without suppressing the basket’s normal put.
 
-Try taking the swarm before and after calming it, with and without the basket. Drop and recover the loaded basket on each side of a passage, examine it, and transfer the swarm to each hive. In a case, check `{"positions":{"swarm":{"kind":"inside","container":"basket"}}}` and use both `{"carrying":"basket"}` and `{"item":"swarm","inside":"basket"}` to test a carried, loaded basket. Check that `{"carrying":"swarm"}` is false. Undo the transfer and test save and restore. If the basket is lost or consumed, the swarm remains inside it but is out of reach. Nested containers and self-placement are never allowed.
+Try taking the swarm before and after calming it, with and without the basket. Drop and recover the loaded basket on each side of a passage, examine it, and transfer the swarm to each hive. In a case, check `{"positions":{"swarm":{"kind":"inside","container":"basket"}}}` and use both `{"carrying":"basket"}` and `{"item":"swarm","inside":"basket"}` to test a carried, loaded basket. Check that `{"carrying":"swarm"}` is false. Undo the transfer and test save and restore. Sending the basket offstage also removes its remaining contents. Move the swarm elsewhere in the same group to save it. A replacement basket starts empty. Nested containers and self-placement are never allowed.
 
 For a portable jewelry box, add `"portable":true` to an ordinary openable chest and use a jewel inside it. Compare a closed opaque box with one that has `"reveal":"always"`: a visible jewel behind glass is not necessarily reachable. Take the box, open it, take the jewel, replace it, close it, drop it and undo. Check inventory, examination and the current scene at each stage. Hidden contents must not appear in public choices or focused inspection. Contents remain stored for timing even when visible.
 
@@ -688,7 +689,7 @@ With the chest and ruby above and `"interactions":[]`, open the chest, take the 
 For this example, define a portable token and a fixed railing at the same location.
 
 ```json
-{"verb":"throw-token","targetId":"railing","gmActionMeaning":"Throw the carried token over the railing.","effect":{"type":"moveObject","objectId":"token","to":"lost"},"onSuccess":"The token vanishes into the gorge."}
+{"verb":"throw-token","targetId":"railing","gmActionMeaning":"Throw the carried token over the railing.","effect":{"type":"moveObject","objectId":"token","to":{"system":"offstage"}},"onSuccess":"The token vanishes into the gorge."}
 ```
 
 The Game Master requests the throw with this tool call.
@@ -697,7 +698,7 @@ The Game Master requests the throw with this tool call.
 {"name":"attempt_action","arguments":{"verb":"throw-token","targetId":"railing"}}
 ```
 
-The engine checks the target and possession before applying the move. If the token is on the ground, it remains there. After success, `{"lost":"token"}` can trigger a separate defeat. To make the token retrievable instead, use `"to":{"location":"ledge"}` and provide a route to it. Test before and after pickup, the ending and undo.
+The engine checks the target and possession before applying the move. If the token is on the ground, it remains there. After success, `{"offstage":"token"}` can trigger a separate defeat. To make the token retrievable instead, use `"to":{"location":"ledge"}` and provide a route to it. Test before and after pickup, the ending and undo.
 
 ### Endings
 
@@ -729,7 +730,7 @@ In *The Last Tram*, the player must still be at the platform with the tram ready
 A loss can follow a lost item. It belongs in the same list, separate from the throw interaction.
 
 ```json
-{"endings":[{"if":{"lost":"token"},"outcome":"lose","text":"That was your only fare. The last tram leaves without you."}]}
+{"endings":[{"if":{"offstage":"token"},"outcome":"lose","text":"That was your only fare. The last tram leaves without you."}]}
 ```
 
 Only wins can have `points`. Give the total as a positive integer. List the special case first. In the cave, the player must sign the register to finish. Signing with the cricket earns 15 points in all. Signing without it earns 10.
@@ -978,7 +979,7 @@ The drum fills the lamp. The flask adds up to six units and records its use in t
 
 Every valid player action that succeeds, observes or is blocked advances one step. This includes looking, examining, waiting, taking and movement. A question, clarification, system control, internal model lookup, invalid proposal, retry or narration does not. A group and a counted input each resolve as one action. For “look around, take the rock and go west,” a lit lamp uses three units if it remains lit. Reactions and the current scene are resolved before the next action.
 
-`onTurnStart`, `onTurnStepEnd` and `onTurnEnd` on a player or object are nonempty lists of local fixed increments or decrements. All eligible rules in a phase see the same snapshot. Step-end uses post-action state at the origin, before player travel. Competing writes to one property in a phase are rejected, even when their guards differ. Alternatives within one location’s first-match list are allowed. Use an ordinary `at` condition to restrict by the player’s location, or `reachable` if the device must be within reach. Without such a condition, a placed or carried object can tick remotely. Stored, consumed and lost objects do not run their own timers. Another rule can still explicitly change a stored object’s property.
+`onTurnStart`, `onTurnStepEnd` and `onTurnEnd` on a player or object are nonempty lists of local fixed increments or decrements. All eligible rules in a phase see the same snapshot. Step-end uses post-action state at the origin, before player travel. Competing writes to one property in a phase are rejected, even when their guards differ. Alternatives within one location’s first-match list are allowed. Use an ordinary `at` condition to restrict by the player’s location, or `reachable` if the device must be within reach. Without such a condition, a placed or carried object can tick remotely. Stored and offstage objects do not run their own timers. Another rule can still explicitly change a stored object’s property.
 
 For example, a tree planted in the garden can grow while the player is away. This excerpt belongs to the tree object.
 
@@ -1137,6 +1138,8 @@ The engine passes these author fields into the Game Master’s existing briefing
 
 **Moving from format 24.** Set `formatVersion` to 25 and start a fresh run. Remove interaction `aliases`, the primary objective’s `when`, object `possibility` and top-level `banter`. Keep object and route aliases. Write a stable main goal and put necessary progress facts in ordinary scene observations. Give the narrator one `gmVoice`. Let the engine check ordinary missing possession during transfers, retaining story-specific blockers. Test wording variations, hypothetical questions, arrival and resume, transfer refusals and undo.
 
+**Moving from format 26.** Set `formatVersion` to 27 and start a fresh run. Wrap all transfer keywords in `{"system":"…"}`, including each source in a batch. Replace item destinations `lost` and `consumed` with `{"system":"offstage"}`. Replace `lost` and `notLost` guards with `offstage` and `notOffstage` only when checking absence. Record lasting consequences separately. Check the initial placement, replacement, inventory, replay and undo.
+
 **Moving from format 25.** Set `formatVersion` to 26 and start a fresh run. Mark a container `portable:true` when it should travel. Use `access:"always"` for an open, lidless basket, and set `take.into` on anything that must be gathered into a specific carried container. Replace checks for loose possession with the intended combination of carrying the parent and the child’s placement. Retest pickup, blocked and direct put, both hive transfers and recovery from the painted hive, privacy, dropping, undo and restore.
 
 ## Review a change by ID
@@ -1205,7 +1208,7 @@ This complete case opens the gate and goes south in one turn. Run it against [th
 | Ordinary request | One `call` per tool request, followed by a `text` reply if the model narrates. A direct conversational reply needs only `text`. |
 | Bare direction handled locally | In the [visit case](templates/visit.case.json), `{"text":"south"}` needs no replies. The engine moves the player and describes the garden. |
 | Shortcut that wins | In the [winning case](templates/win.case.json), the player carries the kite. The same direction wins and requests one `{"narration":{"outcome":"succeeded","line":"You bring the kite safely into the garden."}}` reply. There are no tool calls. A numbered choice can also request narration. |
-| Recovery or save | Instead of `text`, use `control` with `undo`, `restart`, `save` or `restore`. Use `slot` to name a save or restore it. Without a slot, restore returns to the safe point. Use up to five distinct names. The runner cannot overwrite an existing slot. |
+| Recovery or save | Instead of `text`, use `control` with `undo`, `restart`, `restoreStart`, `save` or `restore`. Both save and restore require a named `slot`. Use `restoreStart` to return to the opening. Use up to five distinct names. The runner cannot overwrite an existing slot. |
 
 If the runner asks for a reply where you expected a shortcut, check the route aliases first. Use [one request at a time](README.md#let-your-assistant-try-the-game-master-s-role) to see which reply comes next.
 

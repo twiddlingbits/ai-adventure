@@ -1,4 +1,4 @@
-import { planTransfers, depositObstacle, contentsCount, placementFor } from './transfers.ts';
+import { type StepComparison, commitPlacements, planTransfers, depositObstacle, contentsCount, placementFor } from './transfers.ts';
 import { advanceRoaming, blockedRetreat, depart, initializeRoaming, type RoamingState } from './roaming.ts';
 import type { AutoEffect } from '../format/roaming.ts';
 import { at, exits, place, room, routeOwner, surroundings } from './locations.ts';
@@ -36,7 +36,7 @@ import { isParameterTest, parametersFor } from '../format/parameters.ts';
 import { assignment, matchesInput, publicParameters, resolveInputs, type ActionInputs } from './inputs.ts';
 
 type Position =
-  { kind: 'initial' | 'held' | 'lost' | 'consumed' } | { kind: 'floor' | 'placed'; location: string } | { kind: 'inside'; container: string };
+  { kind: 'initial' | 'held' | 'offstage' } | { kind: 'floor' | 'placed'; location: string } | { kind: 'inside'; container: string };
 
 export interface GameState {
   location: string;
@@ -152,13 +152,14 @@ export function prepareTurn(a: Adventure, before: GameState, completed = false) 
   for (const phase of boundaries) {
     const previous = state;
     const next = { ...previous };
-    const events = runTiming(a, next, phase);
-    if (completed && next.properties === previous.properties && next.random === previous.random) continue;
+    const comparison = { ...previous };
+    const events = runTiming(a, next, phase, comparison);
+    if (completed && next.positions === previous.positions && next.properties === previous.properties && next.random === previous.random) continue;
     state = next;
-    const reactions = reactToProperties(a, previous, state);
+    const reactions = reactToProperties(a, comparison, state);
     // Setup already displays the whole scene, including current gauges.
     observations.push(...events.text);
-    if (completed) observations.push(...changedReadings(a, previous, state));
+    if (completed) observations.push(...changedReadings(a, comparison, state));
     observations.push(...reactions.map(wording));
     for (const warning of reactions)
       if (typeof warning !== 'string' && warning.interrupt) warnings.push(warning.text);
@@ -183,7 +184,8 @@ export function initialState(a: Adventure, opening?: string[], seed = 0): GameSt
     visits: { [a.startingLocation]: 1 },
     positions: Object.fromEntries(a.objects.map((o) => [
       o.id,
-      o.inside ? { kind: 'inside' as const, container: o.inside } : { kind: 'initial' as const },
+      o.inside ? { kind: 'inside' as const, container: o.inside } :
+        o.portable && !o.startingLocation ? { kind: 'offstage' as const } : { kind: 'initial' as const },
     ])),
     properties: Object.fromEntries(allOwners(a).flatMap((o) =>
       Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, initial(value)] as const))),
@@ -213,8 +215,7 @@ function objectLocation(a: Adventure, s: GameState, id: string) {
     case 'held':
       return s.location;
     case 'inside':
-    case 'consumed':
-    case 'lost':
+    case 'offstage':
       return undefined;
   }
 }
@@ -293,6 +294,7 @@ function usesHiddenContents(a: Adventure, s: GameState, action: Interaction) {
   if (movements(action).some(move => !move.objectId.startsWith('parameters.') &&
       !(typeof move.from === 'object' && 'inside' in move.from && move.from.inside === target &&
         a.objects.find(o => o.id === target)?.container?.access === 'depositOnly') &&
+      !(move.from && 'system' in move.from && move.from.system === 'offstage') &&
       hiddenContents(a, s, move.objectId))) return true;
   return (action.effects ?? (effect ? [effect] : [])).some(change =>
     (change.type === 'increment' || change.type === 'decrement') && change.property.includes('.') &&
@@ -398,7 +400,7 @@ function holdsOne(a: Adventure, s: GameState, c: Condition, previous?: GameState
       return (p.kind === 'inside' && p.container === id) === expected;
     }
     case 'carrying': return (s.positions[id].kind === 'held') === expected;
-    case 'lost': return (s.positions[id].kind === 'lost') === expected;
+    case 'offstage': return (s.positions[id].kind === 'offstage') === expected;
     case 'reachable': return reachable(a, s, id) === expected;
     case 'known': return s.clues.includes(id) === expected;
   }
@@ -519,7 +521,7 @@ function assignGroup(a: Adventure, state: GameState, writes: GameState['properti
 }
 
 // All guards see the same snapshot. Each phase commits its writes together.
-function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling = false) {
+function runTiming(a: Adventure, state: GameState, phase: TimingPhase, comparison: StepComparison, traveling = false) {
   const writes: GameState['properties'] = {};
   const text: string[] = [];
   const guidance: string[] = [];
@@ -564,12 +566,12 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
       if (value !== next) writes[key] = next;
     }
   }
-  if (positions) state.positions = positions;
   if (Object.keys(writes).length) state.properties = { ...state.properties, ...writes };
+  if (positions) commitPlacements(a, state, positions, comparison);
   return { text, guidance, interrupt, warnings: warningStart === undefined ? [] : text.slice(warningStart), destination };
 }
 
-function resolveContact(a: Adventure, state: GameState, verb: string) {
+function resolveContact(a: Adventure, state: GameState, verb: string, comparison: StepComparison) {
   const events: Warning[] = [];
   if (!state.roaming) return events;
   // Preserve the original state for undo, retries and property comparisons.
@@ -579,7 +581,6 @@ function resolveContact(a: Adventure, state: GameState, verb: string) {
   const groups = contacts.map(c => autoEffects(c.rule));
   const { positions, selections } = planTransfers(a, state, groups, c => holds(a, state, c));
   const writes: GameState['properties'] = {};
-  if (positions) state.positions = positions;
   for (const [i, contact] of contacts.entries()) {
     if (!selections[i]) continue;
     const { rule, stationary } = contact;
@@ -588,10 +589,12 @@ function resolveContact(a: Adventure, state: GameState, verb: string) {
       for (const id of stationary)
         writes[propertyPath(id, rule.eachStationary.property)] = assignment(state, rule.eachStationary);
     }
-    if (rule.depart) depart(a, state, contact);
     if (rule.text) events.push({ text: rule.text, interrupt: rule.interrupt });
   }
   if (Object.keys(writes).length) state.properties = { ...state.properties, ...writes };
+  if (positions) commitPlacements(a, state, positions, comparison);
+  for (const [i, contact] of contacts.entries())
+    if (selections[i] && contact.rule.depart) depart(a, state, contact);
   return events;
 }
 
@@ -829,20 +832,21 @@ type Placement = { positions?: GameState['positions']; reason?: string; blocker?
 // needs to fit, so exchanging two objects never depends on declaration order.
 function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs?: ActionInputs): Placement {
   const moved = new Set<string>();
-  const deposits = new Map<string, number>();
+  const deposits = new Map<string, { capacity?: number; requireHeld?: boolean }>();
   const previewDelta = new Map<string, number>();
   let unboundPickups = 0;
   let positions: GameState['positions'] | undefined;
   const effect = singleEffect(action);
   for (const move of movements(action)) {
-    const { from, to, objectId } = move;
+    const { to, objectId } = move;
+    const from = move.from && 'system' in move.from ? move.from.system : move.from;
     const role = objectId.startsWith('parameters.') ? objectId.slice('parameters.'.length) : undefined;
     const id = role ? inputs?.values[role] : objectId;
-    const box = typeof to === 'object' && 'inside' in to ? a.objects.find(o => o.id === to.inside) : undefined;
+    const box = 'inside' in to ? a.objects.find(o => o.id === to.inside) : undefined;
     if (box) {
       if (!reachable(a, s, box.id) || (box.container?.access !== 'depositOnly' && !canReachContents(a, s, box)))
         return { reason: 'You cannot reach inside from here.' };
-      if (box.container?.capacity) deposits.set(box.id, box.container.capacity);
+      if (!deposits.has(box.id)) deposits.set(box.id, { capacity: box.container?.capacity });
     }
     if (typeof id !== 'string') {
       // Only a preview can lack these IDs. Count the declared places needed,
@@ -862,7 +866,7 @@ function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs
     const object = a.objects.find(o => o.id === id)!;
     const pos = s.positions[id];
     if (!object.portable) {
-      if (role || typeof to !== 'object' || !('location' in to)) return { reason: 'That cannot be moved.' };
+      if (role || !('location' in to)) return { reason: 'That cannot be moved.' };
       if (objectLocation(a, s, id) === to.location) {
         if (effect) return { reason: 'It is already there.' };
         continue;
@@ -870,15 +874,17 @@ function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs
       (positions ??= { ...s.positions })[id] = { kind: 'placed', location: to.location };
       continue;
     }
-    if (pos.kind === 'consumed' || pos.kind === 'lost') return { reason: 'That is no longer available.' };
+    if ((pos.kind === 'offstage') !== (from === 'offstage')) return { reason: 'That is unavailable.' };
     if (box && pos.kind === 'inside' && pos.container === box.id) return { reason: 'It is already inside.' };
     if (box) {
       const reason = depositObstacle(box, object);
       if (reason) return { reason };
-      if (box.id === object.take?.into && s.positions[box.id].kind !== 'held')
-        return { reason: 'You need to be holding the container first.' };
+      if (box.id === object.take?.into) {
+        if (s.positions[box.id].kind !== 'held') return { reason: 'You need to be holding the container first.' };
+        deposits.get(box.id)!.requireHeld = true;
+      }
     }
-    if (object.take?.into && to === 'inventory')
+    if (object.take?.into && 'system' in to && to.system === 'inventory')
       return { reason: 'That needs to stay in a container.' };
     // Only a generated put can treat visible contents of a held container
     // as the source of an otherwise inventory-only transfer.
@@ -899,12 +905,12 @@ function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs
         return { reason: 'That is not there.' };
       if (pos.kind !== 'held') {
         if (!reachable(a, s, id)) return { reason: 'That is out of reach.' };
-        if (to !== 'inventory' && needsSeparateTake(a, s, id))
+        if ((!('system' in to) || to.system !== 'inventory') && needsSeparateTake(a, s, id))
           return { reason: 'Pick it up separately first.' };
         const reason = pickupObstacle(a, s, object);
         if (reason) return { reason };
       }
-    } else if (pos.kind !== 'held') {
+    } else if (source !== 'offstage' && pos.kind !== 'held') {
       const visible = addressable(a, s, id);
       if (visible && object.take?.into && action.automaticPut) {
         if (pos.kind === 'inside' && pos.container === object.take.into) {
@@ -931,7 +937,14 @@ function planObjects(a: Adventure, s: GameState, action: PlayInteraction, inputs
     }
     (positions ??= { ...s.positions })[id] = next;
   }
-  for (const [id, capacity] of deposits) {
+  for (const [id, { capacity, requireHeld }] of deposits) {
+    // An accessible box may itself leave play in this group. Reject the
+    // deposit before rolling or discarding either item, regardless of order.
+    const destination = (positions ?? s.positions)[id].kind;
+    if (destination === 'offstage') return { reason: 'The container would no longer be available.' };
+    if (requireHeld && destination !== 'held')
+      return { reason: 'You need to keep holding the container.' };
+    if (capacity === undefined) continue;
     const count = contentsCount(positions ?? s.positions, id);
     const overflow = count + (previewDelta.get(id) ?? 0) - capacity;
     if (overflow <= 0) continue;
@@ -1020,7 +1033,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         verb,
         available: !blocked(a, s, action),
         ...(running !== undefined && { observedCount: running }),
-        ...(local && movements(action).some(m => m.from === 'reachable') &&
+        ...(local && movements(action).some(m => m.from && 'system' in m.from && m.from.system === 'reachable') &&
           objects.some(o => o.portable && !o.outOfReach && !needsSeparateTake(a, s, o.id)) &&
           { source: 'reachable' as const }),
         meaning: local ? gmActionMeaning : 'No target here.',
@@ -1156,7 +1169,9 @@ export function resolve(
       destination?: string;
     } = {},
   ): Resolution {
-    const state = { ...s, ...changes };
+    const comparison: StepComparison = { ...previous };
+    const state = { ...s, ...changes, positions: s.positions };
+    if (changes?.positions) commitPlacements(a, state, changes.positions, comparison);
     const { fallback, invalidInput, route, destination, captured, consequence: penalty, warnings: encounter = [], ...metadata } = extra;
     if (penalty) Object.assign(state, consequence(a, state, penalty));
     const warnings: string[] = [];
@@ -1176,7 +1191,7 @@ export function resolve(
     const verb = proposal.kind === 'action' ? proposal.verb : undefined;
     const step = proposal.kind === 'action' && !invalidInput &&
       (outcome === 'succeeded' || outcome === 'observed' || outcome === 'blocked');
-    const local = step ? runTiming(a, state, 'onTurnStepEnd', !!route || !!destination) : undefined;
+    const local = step ? runTiming(a, state, 'onTurnStepEnd', comparison, !!route || !!destination) : undefined;
     if (local) warnings.push(...local.warnings);
     const forced = local?.destination;
     const takenRoute = forced ? undefined : route;
@@ -1185,22 +1200,23 @@ export function resolve(
     if (takenRoute) state.paths = rememberTravel(a, previous.location, takenRoute, state);
     const arrived = previous.location !== state.location;
     if (arrived) collect(enter(a, previous, state), false);
-    if (step) collect(resolveContact(a, state, verb!), false);
-    const reactions = reactToProperties(a, previous, state);
+    if (step) collect(resolveContact(a, state, verb!, comparison), false);
+    const reactions = reactToProperties(a, comparison, state);
     collect(reactions, false);
     collect(encounter, true);
     collect(afterStep(a, previous, state, step, outcome === 'succeeded' && !forced ? verb : undefined), true);
     const wasLit = lit(a, previous);
     const light = lit(a, state);
-    const observations = typeof facts === 'function' ? facts(forced ? previous : state) : typeof facts === 'string' ? [facts] : facts;
+    const examinedCopyGone = verb === 'examine' && target && comparison.removed?.has(target.id);
+    const observations = typeof facts === 'function' ? facts(forced || examinedCopyGone ? previous : state) : typeof facts === 'string' ? [facts] : facts;
     // Select once for this action, after costs and before any ending is appended.
     if (outcome === 'succeeded' && action?.onSuccess) {
       const result = action.onSuccess;
       observations.push(typeof result === 'string' ? result : result.find(
-        entry => !entry.if || matches(a, state, entry.if, previous, inputs),
+        entry => !entry.if || matches(a, state, entry.if, comparison, inputs),
       )!.text);
     }
-    if (penalty) observations.push(...changedReadings(a, previous, state));
+    if (penalty) observations.push(...changedReadings(a, comparison, state));
     const baseCount = observations.length;
     if (local) observations.push(...local.text);
     // A discovery is a completed interaction even though its ruling is observational.

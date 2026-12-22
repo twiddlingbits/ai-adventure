@@ -75,7 +75,7 @@ test("unrestricted containers accept both objects, private restrictions stay out
 });
 
 test("choices show distinct objects, preserve role order and hide stale items", () => {
-  const a = draft([move("parameters.item", { system: "offstage" }), move("parameters.tool", inside)]);
+  const a = draft([move("parameters.item", { system: "offstage" }), move("parameters.tool", { system: "offstage" })]);
   const s = held(a);
   const options = [call("coin", "kite"), action("trade", "gate", { parameters: { tool: "coin", item: "kite" } })];
   const choice = resolve(a, s, { kind: "clarify", options });
@@ -88,7 +88,7 @@ test("choices show distinct objects, preserve role order and hide stale items", 
   assert.deepEqual(briefing(a, { ...closed, pending: stores }).pending, []);
   const moved = resolve(a, s, options[0]);
   assert.equal(moved.state.positions.coin.kind, "offstage");
-  assert.deepEqual(moved.state.positions.kite, { kind: "inside", container: "box" });
+  assert.equal(moved.state.positions.kite.kind, "offstage");
   assert.deepEqual(resolve(a, moved.state, options[0]).state, moved.state);
 });
 

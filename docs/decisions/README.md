@@ -53,5 +53,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [047 · Adventure folders](047-adventure-folders.md) | One editable source folder and one runnable build per adventure, with a shared local picker. |
 | [048 · Shared Classic rules](048-classic-world.md) | Scores, commands without objects, world events, travel priority and repeatable draws. |
 | [049 · Classic patrols and transfers](049-classic-roaming.md) | Checked object transfers, optional routes and contact after travel. |
+| [050 · Fresh portable items](050-classic-offstage.md) | Use explicit system endpoints and keep consequences in the story. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

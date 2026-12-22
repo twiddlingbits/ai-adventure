@@ -176,7 +176,7 @@ test("a format 5 save cannot replay a cached move against the updated definition
   });
   const result = await game.send(take, 410);
   assert.match(result.error, /fresh run/);
-  const obsolete = await game.send(game.command("", "restore"), 410);
+  const obsolete = await game.send({ ...game.command("", "restore"), saveName: "Original" }, 410);
   assert.match(obsolete.error, /fresh run/);
   const fresh = await game.send(start);
   assert.deepEqual(fresh.scene.inventory, []);

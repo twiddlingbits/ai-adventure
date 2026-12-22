@@ -59,7 +59,7 @@ In Thinking the author can write the same intent as referee notes. Distinguish w
 | The tram has no such transfer or loss rule (2A.1). | Explain the limit and confirm the player still has the token. Never drop it locally, invent a room or narrate a change of heart. A clearly requested drop at the player's feet works. Clarify a genuinely ambiguous destination. |
 | An authored throw reaches a lower ledge (later example). | Move the same token there if the route permits it. Keep it recoverable. Reveal the landing only if observable. |
 | An authored throw can lose an item beyond reach (Step 3 fixture). | Record the item as lost, without creating a room. Continue if a replacement or another route remains. |
-| Losing the only usable fare before payment satisfies an explicit failure condition (Step 3 fixture). | Resolve loss and defeat together, explain why the journey is over and offer undo or return to the last safe autosave. Restore the token, objective, knowledge and history together. |
+| Losing the only usable fare before payment satisfies an explicit failure condition (Step 3 fixture). | Resolve loss and defeat together, explain why the journey is over and offer undo or restore a named save. Restore the token, objective, knowledge and history together. |
 
 The engine can recognize an unwinnable state when the author defines what proves it. Test the condition against the resulting state, including any alternate route. Never declare defeat from the model's guess or from a missing item alone. Require a recovery path or explicit recoverable ending for indispensable losses. A general solver for arbitrary stories is unnecessary.
 

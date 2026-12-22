@@ -117,7 +117,10 @@ function client({ master, observe, ...options } = {}) {
       assert.match(header, /HttpOnly; SameSite=Strict; Path=\/; Max-Age=2592000; Secure/);
       cookie = header.split(";")[0];
     }
-    if (data.runId) game = data;
+    if (data.runId) {
+      assert.equal(Object.hasOwn(data, "safePoint"), false);
+      game = data;
+    }
     return data;
   }
   return {
@@ -134,6 +137,15 @@ function client({ master, observe, ...options } = {}) {
       cookie = value;
     },
   };
+}
+
+async function undoTo(a, ...previous) {
+  for (const expected of previous) {
+    const back = await a.control("undo");
+    assert.deepEqual(back.scene, expected.scene);
+    assert.deepEqual(back.transcript, expected.transcript);
+    assert.equal(back.undoCount, expected.undoCount);
+  }
 }
 
 test("a callable draft commits once across a lost reply, and expires as a unit", async () => {
@@ -321,7 +333,7 @@ test("undo restores the token hiding place only when it reverses the original pi
   assert.deepEqual((await a.control("undo")).scene, start.scene);
 });
 
-test("a loss with no lost item restores the last safe state and preserves the exact ending", async () => {
+test("a defeat preserves the exact ending and adds one undo without a save", async () => {
   const story = structuredClone(starter);
   const text = "Boom! The wind carries the gate away.";
   story.endings = [{ outcome: "lose", after: "open", text }];
@@ -334,12 +346,14 @@ test("a loss with no lost item restores the last safe state and preserves the ex
   assert.equal(loss.scene.description, text);
   assert.ok(loss.transcript.at(-1).reply.endsWith(text));
   assert.equal(loss.transcript.at(-1).reply.split("Boom!").length, 2);
-  const restored = await a.control("restore");
-  assert.deepEqual(restored.scene, before.scene);
-  assert.deepEqual(restored.transcript, before.transcript);
+  assert.equal(loss.undoCount, before.undoCount + 1);
+  assert.deepEqual(loss.saves, []);
+  await a.send(a.request("", "restore"), 400);
+  assert.deepEqual(await a.start(story.id), loss);
+  await undoTo(a, before);
 });
 
-test("a compound discovery victory survives retry, undo and restore as one order", async () => {
+test("a compound discovery victory survives retry, undo and a return to the start", async () => {
   const story = structuredClone(starter);
   story.objects[1].discovery = [{ text: "An old crest." }];
   story.endings = [{ if: { known: "gate" }, outcome: "win", text: "Case closed.", points: 7 }];
@@ -351,9 +365,14 @@ test("a compound discovery victory survives retry, undo and restore as one order
   assert.equal(end.scene.score, 7);
   assert.deepEqual(end.scene.inventory, []);
   assert.deepEqual(await a.send(request), end);
-  assert.deepEqual((await a.control("undo")).scene, before.scene);
+  assert.equal(end.undoCount, 1);
+  assert.deepEqual(end.saves, []);
+  await undoTo(a, before);
   await a.move("Inspect the gate", action("examine", "gate"));
-  assert.deepEqual((await a.control("restore")).scene, before.scene);
+  const reset = await a.control("restoreStart");
+  assert.deepEqual(reset.scene, before.scene);
+  assert.deepEqual(reset.transcript, before.transcript);
+  assert.equal(reset.canUndo, false);
 });
 
 test("only authored transfers can lose a fare, defeat the player or leave a viable alternative", async () => {
@@ -368,6 +387,8 @@ test("only authored transfers can lose a fare, defeat the player or leave a viab
     const after = await a.send(request);
     assert.deepEqual(after.scene.inventory, [], after.transcript.at(-1).reply);
     assert.equal(!!after.scene.lost, variant === "fatal");
+    assert.equal(after.undoCount, before.undoCount + 1);
+    assert.deepEqual(after.saves, []);
     assert.deepEqual(await a.send(request), after);
     if (variant === "ledge") {
       assert.match((await a.move("down")).scene.description, /brass token/i);
@@ -383,11 +404,10 @@ test("only authored transfers can lose a fare, defeat the player or leave a viab
       continue;
     }
     assert.match(after.scene.description, /only fare/);
-    assert.deepEqual((await a.control("undo")).scene, before.scene);
+    await undoTo(a, before);
     await a.move("throw the token into the ravine", toss);
-    const restored = await a.control("restore");
-    assert.deepEqual(restored.transcript, before.transcript);
-    assert.deepEqual(restored.scene, before.scene);
+    await a.send(a.request("", "restore"), 400);
+    await undoTo(a, before);
   }
 });
 
@@ -650,7 +670,9 @@ test("bookmarks preserve a branch across restart, isolate guests and never spend
   assert.deepEqual(await a.send(save), saved);
   await a.send({ ...save, saveName: "Other" }, 409);
   await a.send({ ...a.request("", "save"), saveName: "FARE" }, 400);
+  await a.send(a.request("", "restore"), 400);
   await a.send({ ...a.request("", "restore"), saveName: "" }, 400);
+  assert.deepEqual(await a.start(tram), saved);
   for (const saveName of ["\u200b", "\ud800", "X".repeat(33)])
     await a.send({ ...a.request("", "save"), saveName }, 400);
   await b.start(tram);
@@ -683,7 +705,7 @@ test("bookmarks preserve a branch across restart, isolate guests and never spend
   assert.equal(calls, 2);
 });
 
-test("an old save after restart keeps its transcript window and the last 20 undo boundaries", async () => {
+test("after restoring a named save, the latest 40 meaningful commands can be undone across resume", async () => {
   const a = client();
   await a.start(tram);
   for (let i = 0; i < 82; i++) await a.move("inv");
@@ -693,18 +715,30 @@ test("an old save after restart keeps its transcript window and the last 20 undo
   const restored = await a.send({ ...a.request("", "restore"), saveName: "Long" });
   assert.equal(restored.offset, long.offset);
   assert.deepEqual(restored.transcript, long.transcript);
-  for (let i = 0; i < 22; i++) await a.move(i % 2 ? "west" : "east");
+  assert.equal(restored.undoCount, 0);
+  const moves = [];
+  for (let i = 0; i < 42; i++) {
+    const move = await a.move(i % 2 ? "west" : "east");
+    assert.equal(move.undoCount, Math.min(i + 1, 40));
+    moves.push(move);
+  }
   const last = await a.move("journal");
-  assert.equal(last.undoCount, 20);
-  for (let i = 19; i >= 0; i--) {
+  assert.equal(last.undoCount, 40);
+  assert.deepEqual(await a.start(tram), last);
+  for (let i = 39; i >= 0; i--) {
     const current = await a.control("undo");
     assert.equal(current.undoCount, i);
-    assert.equal(current.transcript.length + current.offset, 85 + i);
+    assert.equal(current.canUndo, i > 0);
+    const expected = moves[i + 1];
+    assert.deepEqual(current.scene, expected.scene);
+    assert.deepEqual(current.transcript, expected.transcript);
+    assert.equal(current.offset, expected.offset);
   }
   await a.send(a.request("", "undo"), 400);
+  assert.deepEqual((await a.start(tram)).transcript, moves[1].transcript);
 });
 
-test("a named checkpoint mid-order restores the clarification and its original undo boundary", async () => {
+test("a named save mid-order restores the clarification and its original undo boundary", async () => {
   const a = client();
   await a.start(tram);
   await a.move("take token", take);
@@ -840,7 +874,7 @@ test("a lost reply cannot advance advice twice or count the same unsuccessful at
   assert.match(won.transcript.at(-1).reply, /iron claws fold/i);
 });
 
-test("one order has one receipt, one rollback and a checkpoint before the entire victory", async () => {
+test("one order has one receipt and one undo, including a compound victory", async () => {
   const a = client();
   await a.start(tram);
   await a.move("take token", take);
@@ -863,9 +897,9 @@ test("one order has one receipt, one rollback and a checkpoint before the entire
   assert.equal(won.scene.won, true);
   await a.start(cave);
   assert.deepEqual(await a.start(tram), won);
-  const saved = await a.control("restore");
-  assert.deepEqual(saved.scene, holding.scene);
-  assert.deepEqual(saved.transcript, holding.transcript);
+  assert.equal(won.undoCount, holding.undoCount + 1);
+  assert.deepEqual(won.saves, []);
+  await undoTo(a, holding);
 });
 
 test("a last-step failure preserves progress, but a first-step failure preserves the earlier undo", async () => {
@@ -1039,7 +1073,7 @@ test("a discovery and advisory survive travel, a danger warning and undo", async
   assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /two short notes/);
 });
 
-test("darkness, a single flask and a hut refill survive replay and restore", async () => {
+test("darkness, a single flask and a hut refill survive replay and successive undos", async () => {
   const a = expedition(4);
   await a.start(cave);
   await a.move("take lamp and light it", takeLamp, light);
@@ -1057,17 +1091,17 @@ test("darkness, a single flask and a hut refill survive replay and restore", asy
   assert.match(fueled.scene.inventory[1], /empty/);
   assert.deepEqual(await a.send(pourRequest), fueled);
   assert.deepEqual((await a.control("undo")).scene, darkness.scene);
-  await a.move("refill the lamp and relight it", pour, light);
+  const relit = await a.move("refill the lamp and relight it", pour, light);
   const home = await a.move("west then west", west, west);
   assert.equal(home.scene.location, "Survey hut");
   assert.match(home.scene.inventory[0], /lit, 3\/20/);
   const full = await a.move("refill the lamp", action("refill", "reservoir"));
   assert.match(full.scene.inventory[0], /lit, 19\/20/);
   assert.match(full.scene.inventory[1], /empty/);
-  assert.deepEqual((await a.control("restore")).scene, safe.scene);
+  await undoTo(a, home, relit, darkness, safe);
 });
 
-test("a loss freezes play until undo or the safe point before the first warning", async () => {
+test("capture freezes play and individual undos step back through both warnings", async () => {
   const a = client();
   await a.start(cave);
   await a.move("take lamp and light it", takeLamp, light);
@@ -1082,7 +1116,8 @@ test("a loss freezes play until undo or the safe point before the first warning"
   assert.ok(!alarm.scene.lost);
   const fatal = a.order("east then west", east, west);
   const dead = await a.send(fatal);
-  assert.ok(dead.scene.lost && dead.canRestore && dead.canUndo);
+  assert.ok(dead.scene.lost && dead.canUndo);
+  for (const step of [rustle, alarm, dead]) assert.deepEqual(step.saves, []);
   assert.deepEqual(dead.scene.exits, []);
   assert.equal(dead.scene.score, undefined);
   assert.deepEqual(await a.send(fatal), dead);
@@ -1093,29 +1128,29 @@ test("a loss freezes play until undo or the safe point before the first warning"
   assert.deepEqual(back.transcript, alarm.transcript);
   await a.send(fatal, 409);
   assert.equal((await a.move("east")).scene.lost, true);
-  const restored = await a.control("restore");
-  assert.deepEqual(restored.scene, safe.scene);
-  assert.deepEqual(restored.transcript, safe.transcript);
-  assert.doesNotMatch((await a.move("journal")).transcript.at(-1).reply, /two short/);
-  assert.deepEqual((await a.control("restore")).transcript, safe.transcript);
+  await a.send(a.request("", "restore"), 400);
+  await undoTo(a, alarm, rustle, safe);
+  const journal = await a.move("journal");
+  assert.doesNotMatch(journal.transcript.at(-1).reply, /two short/);
+  assert.equal(journal.undoCount, safe.undoCount);
   assert.match((await a.move("east")).transcript.at(-1).reply, /rustle/i);
   assert.equal((await a.move("wait then east", wait, east)).scene.location, "Sunstone vault");
 });
 
-test("crossing between two dangers in one order keeps the last genuinely safe snapshot", async () => {
+test("crossing between two dangers in one order leaves one undo for the whole crossing", async () => {
   const a = client();
   await a.start(cave);
   await a.move("take lamp and light it", takeLamp, light);
   const safe = await a.move("east");
-  await a.move("east");
+  const warned = await a.move("east");
   const pool = await a.move("whistle south and south", action("whistle", "pool-mouth"), action("move", "south"));
   assert.equal(pool.scene.location, "Fossil pool");
   assert.match(pool.transcript.at(-1).reply, /rustle/i);
-  assert.match((await a.move("take cricket", takeCricket)).transcript.at(-1).reply, /screech/i);
+  assert.equal(pool.undoCount, warned.undoCount + 1);
+  const alarm = await a.move("take cricket", takeCricket);
+  assert.match(alarm.transcript.at(-1).reply, /screech/i);
   assert.equal((await a.move("north")).scene.location, "Fossil pool");
-  const recovered = await a.control("restore");
-  assert.deepEqual(recovered.scene, safe.scene);
-  assert.deepEqual(recovered.transcript, safe.transcript);
+  await undoTo(a, alarm, pool, warned, safe);
   assert.match((await a.move("east")).transcript.at(-1).reply, /rustle/i);
 });
 
@@ -1145,7 +1180,7 @@ test("a discovered goal survives departure and reopening without displacing the 
   }
 });
 
-test("score counts delivered treasures once, including after undo, retries and ending restore", async () => {
+test("score counts delivered treasures once across retries, undo and a named save before victory", async () => {
   for (const route of ["echo", "notebook", "treasures"]) {
     const a = client();
     await a.start(cave);
@@ -1158,7 +1193,7 @@ test("score counts delivered treasures once, including after undo, retries and e
         await a.move("take cricket", takeCricket);
       }
     }
-    const before = await a.start(cave);
+    const before = await a.send({ ...a.request("", "save"), saveName: "Before signing" });
     const last = a.order(...path.at(-1));
     const won = await a.send(last);
     assert.equal(won.scene.won, true, route);
@@ -1166,7 +1201,10 @@ test("score counts delivered treasures once, including after undo, retries and e
     assert.equal(won.scene.optionalObjectives?.[0].completed, route === "treasures" ? true : undefined);
     assert.match(won.transcript.at(-1).reply, route === "treasures" ? /chirp/i : /surveyor/i);
     assert.deepEqual(await a.send(last), won);
-    assert.deepEqual((await a.control("restore")).scene, before.scene);
+    assert.deepEqual(won.saves, before.saves);
+    const restored = await a.send({ ...a.request("", "restore"), saveName: "Before signing" });
+    assert.deepEqual(restored.scene, before.scene);
+    assert.deepEqual(restored.transcript, before.transcript);
     assert.deepEqual((await a.move(...path.at(-1))).scene, won.scene);
     assert.deepEqual((await a.control("undo")).scene, before.scene);
   }

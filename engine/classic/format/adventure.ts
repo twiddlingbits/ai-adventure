@@ -685,6 +685,7 @@ export function validateAdventure(a: Adventure) {
       a.interactions.some(i => depositsInto(i, container, item));
   }
   const clueChecks: { clue: string; path: string }[] = [];
+  const initialChecks: { item: AdventureObject; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
   type ConditionScope = { writer?: Interaction | string; action?: Interaction; light?: boolean };
   function condition(c: Condition, path: string, { writer, action, light }: ConditionScope) {
@@ -754,7 +755,7 @@ export function validateAdventure(a: Adventure) {
       case 'offstage':
       case 'carrying': portableItem(id, here); break;
       case 'unmoved':
-        check(portableItem(id, here).startingLocation, here, 'expected a portable object with a startingLocation');
+        initialChecks.push({ item: portableItem(id, here), path: here });
         break;
       case 'at': check(locations.has(id), here, 'unknown location' + reference(id)); break;
       case 'reachable':
@@ -1004,10 +1005,13 @@ export function validateAdventure(a: Adventure) {
     }
   }
 
-  // Collect checked move subjects and offstage sources before validating
-  // character membership, initial placements and fixed location details.
-  const parameterTypes = new Map<string, Parameter['type']>();
-  for (const [ref, action] of actions) checkInteraction(ref, action);
+  // Actor and scenery checks need move subjects before full interaction validation.
+  for (const action of actions.values()) {
+    for (const move of Array.isArray(action.effects) ? action.effects : [action.effect]) {
+      if (move?.type !== 'moveObject') continue;
+      movedObjects.add(move.objectId);
+    }
+  }
   if (a.world) {
     checkTiming({ ...a.world, id: 'world' }, 'world');
     checkPropertyChanges(a.world, 'world', 'world');
@@ -1026,16 +1030,6 @@ export function validateAdventure(a: Adventure) {
       });
       usesRandom ||= checked.usesRandom;
     }
-  }
-  for (const obj of objects.values()) {
-    const placed = obj.startingLocation !== undefined;
-    const stored = obj.inside !== undefined;
-    check(
-      placed || stored ? placed !== stored : (obj.portable ? offstageItems : roamingCharacters).has(obj.id),
-      'objects.' + obj.id,
-      'expected one initial placement using startingLocation or inside' +
-        (obj.portable ? ', or a moveObject from {"system":"offstage"}' : ''),
-    );
   }
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
@@ -1402,7 +1396,6 @@ export function validateAdventure(a: Adventure) {
     const field = path + '.objectId';
     check(typeof objectId === 'string', field, 'expected an object ID or object parameter');
     const parameter = objectId.startsWith('parameters.');
-    if (!parameter) movedObjects.add(objectId);
     if (parameter) {
       check(parameterAt(action, objectId, field).type === 'object', field, 'expected an object parameter');
     } else if (!objectAt(objectId, field).portable) {
@@ -1468,6 +1461,8 @@ export function validateAdventure(a: Adventure) {
     });
   }
 
+  const parameterTypes = new Map<string, Parameter['type']>();
+  for (const [ref, action] of actions) checkInteraction(ref, action);
   function checkInteraction(ref: string, action: Interaction) {
     const path = 'interactions.' + ref;
     const common = 'verb targetId gmActionMeaning blockers gmNarrationGuidance onSuccess parameters';
@@ -1524,6 +1519,16 @@ export function validateAdventure(a: Adventure) {
     }
     checkResult(action, path + '.onSuccess');
   }
+  for (const obj of objects.values()) {
+    const placed = obj.startingLocation !== undefined;
+    const stored = obj.inside !== undefined;
+    check(
+      placed || stored ? placed !== stored : (obj.portable ? offstageItems : roamingCharacters).has(obj.id),
+      'objects.' + obj.id,
+      'expected one initial placement using startingLocation or inside' +
+        (obj.portable ? ', or a moveObject from {"system":"offstage"}' : ''),
+    );
+  }
   // Include generated container actions. A verb without an object must never
   // shadow an omitted recipient or change meaning as objects come into reach.
   const playable = playInteractions(a);
@@ -1549,6 +1554,8 @@ export function validateAdventure(a: Adventure) {
   }
   if (parameterTypes.has('item') && a.objects.some(target => acceptsDeposits(a, target)))
     check(parameterTypes.get('item') === 'object', 'interactions.parameters.item', 'generated put requires an object parameter');
+  for (const { item, path } of initialChecks)
+    check(item.startingLocation, path, 'expected a portable object with a startingLocation');
   for (const { item, container, path } of placements)
     check(
       canContain(item, container),
