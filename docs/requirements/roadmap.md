@@ -10,6 +10,7 @@
 - **04C · Thinking.** [The two-game comparison](../build-plans/04c-thinking-web/RESULTS.md) matched nine scripted outcomes. Both modes now have local browser play.
 - **04D · Thinking.** [Reusing the fixed story](../build-plans/04d-thinking-cache/RESULTS.md) reduced estimated cost by about 70% on both models in short, repeated play.
 - **04E and 04F · Thinking.** [Player-visible state and Game Master personality](../build-plans/04ef-thinking-scene-and-voice/RESULTS.md) are available locally. Authors choose the style of play. The player can check the current scene without spending an action.
+- **04G · Thinking.** [Compare three illustrated layouts](../build-plans/04g-thinking-illustrations/PLAN.md) using Tam’s kitchen. This is a local design study for [illustrated play](#step-9-illustrated-play). Classic remains unchanged.
 
 ## Later milestones
 
@@ -86,7 +87,9 @@ These are design targets. Decide which guarantees need code using evidence from 
 
 ### Step 9. Illustrated play
 
-**Play** an existing adventure with optional images. Decide image generation, timing and cost separately. Show only what the player is entitled to see. **Prove** the same clues, prompts and endings work with images disabled or unavailable. Ask whether the descriptions still hold the player’s interest.
+**Play** an illustrated adventure in both Classic and Thinking. The author chooses whether the adventure uses graphics. Start with a location illustration, a row of items in the room and a separate inventory. Keep the conversation and command input available alongside them.
+
+**Prove** that a player can discover, revisit and use a clue shown only in an illustration. Check that the clue stays hidden until discovery. Undo the discovery and verify that the game hides the clue again. Test recovery from a missing image and verify that text-only adventures still work in both engines.
 
 ## Later evaluation · Evaluating an open-weight Game Master
 

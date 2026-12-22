@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Telling the Bees · Thinking illustration study</title>
+  <link rel="stylesheet" href="study.css">
+  <script src="study.js" defer></script>
+</head>
+<body data-view="journal">
+  <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="bee" viewBox="0 0 64 50" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round">
+      <path d="M31 18C23 5 6 1 4 11c-2 10 19 12 25 11C18 22 5 30 12 36c5 5 15-5 17-8M33 18C41 5 58 1 60 11c2 10-19 12-25 11 11 0 24 8 17 14-5 5-15-5-17-8"/>
+      <path d="M29 12q-1-6-6-8m12 8q1-6 6-8m-9 42c-12-9-12-23 0-28 12 5 12 19 0 28Z"/>
+      <path stroke-width="4" d="M26 27h12m-12 7h12m-9 6h6"/><circle cx="32" cy="15" r="5" fill="currentColor"/>
+    </symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10c4 0 6 2 6 7"/></symbol>
+    <symbol id="restart" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="south" viewBox="0 0 24 24"><path d="M12 3v18m-6-6 6 6 6-6"/></symbol>
+    <symbol id="journal" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM12 4v16M5 13h4m-4 3h4"/></symbol>
+    <symbol id="cinema" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM2 14h20"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M2 4q6-1 10 2 4-3 10-2v15q-6-1-10 2-4-3-10-2zM12 6v15"/></symbol>
+  </svg>
+  <header class="switcher">
+    <div class="stamp"><span class="live-dot"></span>Thinking <span>· Visual study</span></div>
+    <nav aria-label="Compare layouts">
+      <button data-layout="journal" aria-pressed="true"><svg><use href="#journal"/></svg>Journal</button>
+      <button data-layout="cinema" aria-pressed="false"><svg><use href="#cinema"/></svg>Cinema</button>
+      <button data-layout="book" aria-pressed="false"><svg><use href="#book"/></svg>Storybook</button>
+    </nav>
+    <div class="controls">
+      <button id="undo" disabled><svg><use href="#back"/></svg>Undo</button>
+      <button id="reset"><svg><use href="#restart"/></svg>Reset</button>
+    </div>
+  </header>
+  <main>
+    <div class="spread">
+      <div class="place">
+        <section class="illustration" aria-label="Tam’s kitchen">
+          <button id="painting" aria-label="Enlarge the kitchen illustration" aria-haspopup="dialog">
+            <img src="kitchen.png" alt="An iron stove glows under hanging herbs. Sunlight from the green door falls across a scrubbed kitchen table.">
+            <span class="zoom"><svg><use href="#expand"/></svg></span>
+          </button>
+          <div class="caption">
+            <h2>Tam’s kitchen</h2>
+            <span class="way"><svg><use href="#south"/></svg>South to the bee yard</span>
+          </div>
+        </section>
+        <section class="possessions" aria-label="Objects and inventory">
+          <div class="collection"><h3>In the room</h3><div class="items" id="room"></div></div>
+          <div class="collection"><h3>Inventory</h3><div class="items" id="carried"></div></div>
+        </section>
+        <section class="aim"><h3>Your task</h3><p>Bring Tam’s bees home and tell them he has died.</p></section>
+      </div>
+      <article class="story" aria-label="Adventure transcript">
+        <header>
+          <div class="flourish"><svg viewBox="0 0 64 50" aria-hidden="true"><use href="#bee"/></svg></div>
+          <h1>Telling the Bees</h1>
+          <div class="byline">As told by Mrs. Pell, Tam’s next-door neighbour</div>
+        </header>
+        <div class="reading" tabindex="0" aria-label="Story so far">
+          <p class="first">Old Tam Wray died in the night. Around here, when a beekeeper dies, someone must tell the bees or they’ll leave. Nobody told Tam’s. By morning his hive stood empty. Bring them home and break the news.</p>
+          <p>Tam’s kitchen, tidy as he left it. The stove ticks as it cools, a few embers still alive behind the grate. The door to the bee yard stands open to the south. Tam’s almanac lies open on the table. An iron door key hangs on a nail by the door. A bee smoker sits on the hob. The smoker’s tin spout is cold.</p>
+          <div id="log"></div>
+        </div>
+      </article>
+      <section class="commands" aria-label="Rehearsal controls">
+        <div class="play-label"><h3>Sample moves</h3><small>Preview only</small></div>
+        <div class="actions">
+          <button data-action="key">Take the key</button>
+          <button data-action="smoker">Light and take the smoker</button>
+          <button data-action="book">Read the almanac</button>
+        </div>
+        <form id="move">
+          <span aria-hidden="true">›</span>
+          <input id="command" aria-label="Type a sample move" placeholder="What do you do?" aria-describedby="status" autocomplete="off" maxlength="160">
+          <button aria-label="Send sample move"><svg><use href="#send"/></svg></button>
+        </form>
+        <div id="status" role="status"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <header><span id="viewer-title"></span><button id="close">Close <span aria-hidden="true">×</span></button></header>
+    <div class="visual"><img id="large" alt=""></div>
+    <div class="viewer-tools"><button id="zoom-button" aria-pressed="false">Zoom in</button>
+      <details id="transcription"><summary>Read in plain text</summary><p></p></details>
+    </div>
+  </dialog>
+</body>
+</html>

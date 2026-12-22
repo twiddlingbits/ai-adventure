@@ -45,6 +45,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 04C | Thinking web comparison | Complete locally | [Plan](04c-thinking-web/PLAN.md) · [Results](04c-thinking-web/RESULTS.md) · `4b40d35` |
 | 04D | Thinking prompt cache | Complete locally | [Plan](04d-thinking-cache/PLAN.md) · [Results](04d-thinking-cache/RESULTS.md) · [Classic follow-up](04d-thinking-cache/CLASSIC.md) · `e5d4566` |
 | 04E–F | Thinking scene and voice | Local rehearsal complete | [Plan](04ef-thinking-scene-and-voice/PLAN.md) · [Results](04ef-thinking-scene-and-voice/RESULTS.md) |
+| 04G | Thinking illustration study · Telling the Bees | Local comparison ready | [Plan](04g-thinking-illustrations/PLAN.md) · [Design notes](04g-thinking-illustrations/NOTES.md) · [Prototype](04g-thinking-illustrations/preview/index.html) · [Results](04g-thinking-illustrations/RESULTS.md) |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |

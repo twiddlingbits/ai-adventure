@@ -40,11 +40,15 @@ Explain the selected mode in How to Play. In Classic the author defines which ac
 
 **Conversational continuity.** Use the last relevant exchange to understand a short follow-up. After mentioning a nearby quay, answer “Which way?” with a direction. Keep the player in place. “Then go there” authorizes a new attempt. When two meanings remain plausible, ask. Test the connection between replies as well as the resulting state. The current live briefing uses up to three exchanges, subject to space.
 
-An adventure can choose a built-in visual theme. Let the game feel like opening a particular book. A cave story might have a brass lantern and blue mineral light. A mountain railway might have a vintage travel poster and a ticket. Carry that identity from the shelf into play, leaving most of the screen for the conversation. These decorations are separate from future illustrations of the current scene.
+An adventure can choose a built-in visual theme. Let the game feel like opening a particular book. A cave story might have a brass lantern and blue mineral light. A mountain railway might have a vintage travel poster and a ticket. Carry that identity from the shelf into play, leaving most of the screen for the conversation.
 
 Use a short optional theme name in adventure data. Supply art, typography and colors in the client. Never accept custom code, CSS, fonts or remote assets from a story. Provide a readable default when a theme is absent or unavailable. Keep help, input, keyboard navigation, focus, contrast and small-screen readability consistent. A theme change alone must preserve progress and have no effect on the Game Master's knowledge, game rules or narration.
 
 Make the screen feel like the start of an expedition. Keep the player’s words and the story easy to read. Use original decorative details without showing a location or giving a clue away. Distinguish the current mode from actions like **How to play** through labeling, shape and interaction cues that work without color. Keep the opening short enough to invite the first command.
+
+**Illustrated adventures.** In both Classic and Thinking, the author chooses whether an adventure uses [2D graphics](roadmap.md#step-9-illustrated-play). This choice applies to the whole adventure. Players cannot switch the graphics off. Keep illustrations separate from the visual theme.
+
+An illustration can be the only place a player sees a clue. For example, a sketch in a notebook might show a pattern the player needs to recognize. Let the player inspect that sketch again without repeating the discovery. Keep undiscovered details private. If a required image fails to load, let the player retry without spending a move or losing progress.
 
 **Connect the opening to the ending.** Players may never read the catalog. Include the public premise once at the top of the play transcript, separate from the location facts used on return visits. By the final decision the player should know what they are trying to do. The final reply should name the decisive act and show its consequence. The victory heading should make sense even when the last move was a pronoun. Test from a direct start, after an interruption and on reopening the finished game.
 
