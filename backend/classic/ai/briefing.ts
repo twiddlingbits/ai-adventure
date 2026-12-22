@@ -16,7 +16,7 @@ export class PromptBudgetError extends Error {
 // Project the observable scene separately from interpretation's action vocabulary.
 // No author-only rules, undiscovered clues or state snapshot go on the wire.
 function present(b: Briefing) {
-  const { location, inventory, description, exits, objective } = b.scene;
+  const { location, inventory, description, exits, objective, score, maxScore, rank, quit } = b.scene;
   return {
     mode: b.mode,
     ...(b.dark && { dark: true }),
@@ -29,6 +29,8 @@ function present(b: Briefing) {
     carrying: inventory.join(", ") || "nothing",
     exits,
     objective,
+    ...(score !== undefined && { score, maxScore, rank }),
+    ...(quit && { quit }),
     ...(b.scene.optionalObjectives && { optionalObjectives: b.scene.optionalObjectives }),
     knownClues: b.knownClues,
   };

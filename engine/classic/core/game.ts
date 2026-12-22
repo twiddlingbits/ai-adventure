@@ -44,6 +44,8 @@ export interface GameState {
   won: boolean;
   lost?: boolean;
   lossText?: string;
+  quit?: boolean;
+  quitText?: string;
   revealedObjectives?: string[];
   score?: number;
   encounter?: { stage: 'quiet' | 'listening' | 'alert'; from?: string; covered?: boolean };
@@ -89,7 +91,32 @@ function allOwners(a: Adventure) {
   return [...worldOwners(a), ...propertyOwners(a), ...a.locations];
 }
 
+export function finished(s: GameState) {
+  return s.won || !!s.lost || !!s.quit;
+}
+
+export function canQuit(a: Adventure) {
+  return a.interactions.some(action => action.verb === 'quit' && !action.targetId);
+}
+
+// Publish the current title only. Higher ranks and their thresholds stay private.
+export function scoreView(a: Adventure, s: GameState): Pick<Scene, 'score' | 'maxScore' | 'rank'> {
+  if (s.score === undefined) return {};
+  const score = s.score;
+  if (!a.scoring) return { score };
+  const source = declaration(a, a.scoring.property);
+  const maxScore = typeof source === 'object' ? source.max : undefined;
+  let rank: string | undefined;
+  for (const entry of a.scoring.ranks ?? []) {
+    if (entry.min > score) break;
+    rank = entry.title;
+  }
+  return { score, ...(maxScore !== undefined && { maxScore }), ...(rank && { rank }) };
+}
+
 function checkEnding(a: Adventure, state: GameState, verb?: string, captured = false) {
+  // Refresh the public total at every settled boundary, including setup and nonterminal steps.
+  if (a.scoring) state.score = state.properties[a.scoring.property] as number;
   const ending = a.endings?.find(rule => {
     if (captured) return rule.after === caught;
     if (rule.after && rule.after !== verb) return false;
@@ -98,6 +125,9 @@ function checkEnding(a: Adventure, state: GameState, verb?: string, captured = f
   if (ending?.outcome === 'lose') {
     state.lost = true;
     state.lossText = ending.text;
+  } else if (ending?.outcome === 'quit') {
+    state.quit = true;
+    state.quitText = ending.text;
   } else if (ending) {
     state.won = true;
     if (ending.points !== undefined) state.score = ending.points;
@@ -107,7 +137,7 @@ function checkEnding(a: Adventure, state: GameState, verb?: string, captured = f
 
 // Setup runs only start. A completed order settles end before preparing a new prompt.
 export function prepareTurn(a: Adventure, before: GameState, completed = false) {
-  if (before.won || before.lost) return;
+  if (finished(before)) return;
   let state = before;
   const observations: string[] = [];
   const guidance: string[] = [];
@@ -541,7 +571,7 @@ function noisy(a: Adventure, s: GameState) {
 function signals(a: Adventure, s: GameState) {
   const e = a.encounter,
     active = s.encounter;
-  if (!e || !active || !inDanger(a, s) || s.lost) return [];
+  if (!e || !active || !inDanger(a, s) || s.lost || s.quit) return [];
   const signal = active.covered ? e.wait : active.stage === 'alert' ? e.alert : e.arrival;
   return noisy(a, s) ? [signal, e.noise] : [signal];
 }
@@ -549,7 +579,7 @@ function signals(a: Adventure, s: GameState) {
 function afterStep(a: Adventure, previous: GameState, s: GameState, step: boolean, success?: string) {
   const e = a.encounter,
     active = s.encounter;
-  if (!e || !active || s.lost || s.won) return [];
+  if (!e || !active || finished(s)) return [];
   if (!inDanger(a, s)) {
     if (active.stage !== 'quiet') s.encounter = { stage: 'quiet' };
     return [];
@@ -629,8 +659,8 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   if (includeSignals) observations.push(...signals(a, s).map(wording));
   const scene: Scene = {
     location: layers.map(location => location.name).join(' · '),
-    description: s.lost ? s.lossText! : observations.join(' '),
-    exits: s.lost
+    description: s.lossText ?? s.quitText ?? observations.join(' '),
+    exits: s.lost || s.quit
       ? []
       : routes(a, s).map((route) =>
           light && routeObstacle(a, s, route)
@@ -645,7 +675,9 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     ...objectives(a, s),
     won: s.won,
     ...(s.lost && { lost: true }),
-    ...(s.score !== undefined && { score: s.score }),
+    ...(s.quit && { quit: true }),
+    ...(!finished(s) && canQuit(a) && { canQuit: true }),
+    ...scoreView(a, s),
   };
   return { scene, observations };
 }
@@ -702,6 +734,7 @@ type Refusal = { clarification: string; consequence?: never } | {
 function blocked(a: Adventure, s: GameState, action: PlayInteraction, inputs?: ActionInputs | string, placement = planObjects(a, s, action, typeof inputs === 'object' ? inputs : undefined)): Refusal | undefined {
   if (s.won) return { reason: 'Your journey is complete.' };
   if (s.lost) return { reason: s.lossText! };
+  if (s.quit) return { reason: s.quitText! };
   if (!inScope(a, s, action)) return { reason: remoteRefusal(action) ?? "You can't do that from here." };
   for (const rule of action.blockers ?? []) {
     const match = matches(a, s, rule.if, undefined, typeof inputs === 'object' ? inputs : undefined);
@@ -930,8 +963,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
         !s.attempts &&
         !s.hintOffer &&
         !s.pending.length &&
-        !s.won &&
-        !s.lost
+        !finished(s)
       )
         freeRefusals[verb] = refusal;
       return {
@@ -979,7 +1011,8 @@ export function briefing(a: Adventure, s: GameState): Briefing {
 export function narrationFacts(before: Briefing, after: Briefing): NarrationInput['facts'] {
   const changed: string[] = [],
     unchanged: string[] = [];
-  for (const key of ['location', 'inventory', 'objective', 'won'] as const) {
+  for (const key of ['location', 'inventory', 'objective', 'won', 'quit', 'score', 'rank'] as const) {
+    if (before.scene[key] === undefined && after.scene[key] === undefined) continue;
     const from = JSON.stringify(before.scene[key]),
       to = JSON.stringify(after.scene[key]);
     if (from === to) unchanged.push(`${key}: ${to}`);
@@ -1039,7 +1072,7 @@ function candidates(a: Adventure, state: GameState, request: Action) {
 export function resolve(
   a: Adventure,
   previous: GameState,
-  proposal: Exclude<Proposal, { kind: 'hint' }>,
+  proposal: Exclude<Proposal, { kind: 'hint' | 'score' }>,
   playerText = '',
 ): Resolution {
   const s: GameState = { ...previous, pending: [] };
@@ -1140,7 +1173,7 @@ export function resolve(
     const information = notices.filter((notice) => !observations.includes(notice));
     const subject = action ? a.objects.find((o) => o.id === action.targetId) : seen;
     const traveled = !!takenRoute;
-    if (!state.won && !state.lost && (traveled || (arrived && !(forced && local?.interrupt)) || (verb !== 'look' && wasLit !== light))) {
+    if (!finished(state) && (traveled || (arrived && !(forced && local?.interrupt)) || (verb !== 'look' && wasLit !== light))) {
       observations.push(...project(a, state, false).observations);
     } else if (
       subject?.container && outcome === 'succeeded' && previous.properties[`${subject.id}.open`] !== state.properties[`${subject.id}.open`]
@@ -1228,6 +1261,7 @@ export function resolve(
 
   if (s.won) return answer('blocked', 'Your journey is complete.');
   if (s.lost) return answer('blocked', s.lossText!);
+  if (s.quit) return answer('blocked', s.quitText!);
   switch (proposal.kind) {
     case 'clarify': {
       const options = proposal.options;

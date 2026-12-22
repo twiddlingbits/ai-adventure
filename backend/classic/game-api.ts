@@ -1,5 +1,5 @@
 import type { Diagnose } from "./ai/diagnostic.ts";
-import { play, scene, type Adventure, type GameMaster, type GameState } from "../../engine/classic/index.ts";
+import { finished, play, scene, type Adventure, type GameMaster, type GameState } from "../../engine/classic/index.ts";
 import { TurnError } from "../shared/failure.ts";
 import { SESSION_TTL_MS, type Store } from "./storage/index.ts";
 import {
@@ -165,7 +165,7 @@ async function submit(settings: Settings, key: string, command: Command) {
       return send(next);
     }
     if (run.pending && run.pending.expires > now()) throw busy();
-    if (run.state.won || run.state.lost) return send(run);
+    if (finished(run.state)) return send(run);
     run.pending = { lease, expires: now() + 35_000 };
     const history = run.history.slice(-3).map(({ input, reply, event }) => ({
       input, reply, ...(event?.drops && { drops: event.drops }),
@@ -343,6 +343,7 @@ export function gameHandler(settings: Settings) {
                 location: scene(a, run.state).location,
                 won: run.state.won,
                 ...(run.state.lost && { lost: true }),
+                ...(run.state.quit && { quit: true }),
               };
               return {
                 id: a.id,

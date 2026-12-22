@@ -230,7 +230,7 @@ export interface Interaction {
 export const caught = 'encounter:caught';
 
 export interface Ending {
-  outcome: 'win' | 'lose';
+  outcome: 'win' | 'lose' | 'quit';
   after?: string;
   if?: Conditions;
   text: string;
@@ -260,6 +260,7 @@ export interface Adventure {
   locations: Location[];
   objects: AdventureObject[];
   interactions: Interaction[];
+  scoring?: { property: string; ranks?: { min: number; title: string }[] };
   endings?: Ending[];
   encounter?: {
     objectId: string;
@@ -502,7 +503,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme difficulty duration premise gmVoice gameMasterName mode startingLocation player world locations objects interactions endings objectives encounter',
+    'formatVersion id contentVersion title theme difficulty duration premise gmVoice gameMasterName mode startingLocation player world locations objects interactions scoring endings objectives encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -844,17 +845,37 @@ export function validateAdventure(a: Adventure): void {
     for (const key of ['arrival', 'noise'] as const) validateWarning(e[key], 'encounter.' + key);
     for (const key of ['alert', 'wait'] as const) text(e[key], 'encounter.' + key);
   }
+  if (a.scoring !== undefined) {
+    fields(a.scoring, 'scoring', 'property ranks');
+    const { property, ranks } = a.scoring;
+    text(property, 'scoring.property');
+    const source = propertyAt(property, 'scoring.property');
+    check(typeof source !== 'boolean', 'scoring.property', 'expected an integer property');
+    check(!a.interactions.some(action => action.verb === 'score'), 'scoring', 'SCORE is a game control in a scored adventure');
+    if (ranks !== undefined) {
+      check(list(ranks, 'scoring.ranks').length, 'scoring.ranks', 'expected at least one rank');
+      ranks.forEach((rank, i) => {
+        const path = 'scoring.ranks[' + i + ']';
+        fields(rank, path, 'min title');
+        bounded(rank.min, path + '.min', source);
+        check(!i || rank.min > ranks[i - 1].min, path + '.min', 'expected strictly increasing minimum scores');
+        text(rank.title, path + '.title', 80);
+      });
+    }
+  }
   // Only a guaranteed ending can take the place of an interaction's effect.
   const finalActions = new Set<string>();
   if (a.endings !== undefined) {
     list(a.endings, 'endings').forEach((ending, i) => {
       const path = 'endings[' + i + ']';
       fields(ending, path, 'outcome if after text points');
-      check(ending.outcome === 'win' || ending.outcome === 'lose', path + '.outcome', 'expected win or lose');
+      check(['win', 'lose', 'quit'].includes(ending.outcome), path + '.outcome', 'expected win, lose or quit');
       text(ending.text, path + '.text');
-      if (ending.points !== undefined)
+      if (ending.points !== undefined) {
+        check(!a.scoring, path + '.points', 'use either scoring or fixed ending points');
         check(ending.outcome === 'win' && Number.isSafeInteger(ending.points) && ending.points > 0,
           path + '.points', 'expected positive points on a win');
+      }
       check(ending.if !== undefined || ending.after !== undefined, path, 'expected if or after');
       if (ending.if !== undefined)
         check(conditions(ending.if, path + '.if').length, path + '.if', 'expected at least one condition');

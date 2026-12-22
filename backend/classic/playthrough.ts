@@ -1,4 +1,4 @@
-import { initialState, scene, type Adventure, type GameState, type play } from "../../engine/classic/index.ts";
+import { finished, initialState, scene, type Adventure, type GameState, type play } from "../../engine/classic/index.ts";
 import type { GameRequest, GameView } from "../../contracts/classic/game.ts";
 
 type Move = Extract<GameRequest, { runId: string }>;
@@ -243,7 +243,7 @@ export function advance(adventure: Adventure, run: Run, command: Command, result
       undo: push ? previous : run.undo,
       earlier: push && run.undo ? [...(run.earlier ?? []), run.undo].slice(-19) : run.earlier,
       checkpoint:
-        (result.state.won || result.state.lost || lostItem || result.event?.enteredDanger) &&
+        (finished(result.state) || lostItem || result.event?.enteredDanger) &&
         (!before.state.encounter || before.state.encounter.stage === "quiet")
           ? frame
           : run.checkpoint,

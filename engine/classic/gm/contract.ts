@@ -12,7 +12,11 @@ export interface Scene {
   objective: string;
   won: boolean;
   lost?: boolean;
+  quit?: boolean;
+  canQuit?: boolean;
   score?: number;
+  maxScore?: number;
+  rank?: string;
   optionalObjectives?: { text: string; completed: boolean }[];
 }
 
@@ -29,6 +33,7 @@ export interface Action {
 export type Proposal =
   | Action
   | { kind: 'hint' }
+  | { kind: 'score' }
   | { kind: 'quote' }
   | {
       kind: 'question';
@@ -253,6 +258,9 @@ export function validateProposal(a: Adventure, value: unknown, rules = playInter
         ) {
           return { kind: 'clarify', options: value.options };
         }
+        break;
+      case 'score':
+        if (a.scoring && hasKeys(value, ['kind'])) return { kind: 'score' };
         break;
       case 'hint':
       case 'quote':

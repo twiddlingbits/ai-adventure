@@ -1,7 +1,7 @@
 import { alternatives, conditionList, interactionKey, interactionRef, type Adventure } from '../format/adventure.ts';
 import { isParameterTest } from '../format/parameters.ts';
 import type { GameMaster, Advice } from '../gm/contract.ts';
-import { discoveries, holds, scene, visibleGoals, type GameState, type Resolution } from './game.ts';
+import { canQuit, discoveries, finished, holds, scene, scoreView, visibleGoals, type GameState, type Resolution } from './game.ts';
 
 function eligible(a: Adventure, s: GameState) {
   return visibleGoals(a, s).filter(goal => goal.gmSolution && (!goal.optional || !holds(a, s, goal.completedIf)));
@@ -48,6 +48,13 @@ function journal(a: Adventure, s: GameState) {
     .join('\n\n');
 }
 
+export function scoreInquiry(a: Adventure, state: GameState) {
+  const { score, maxScore, rank } = scoreView(a, state);
+  if (score === undefined) return { state, reply: 'This adventure has no running score.' };
+  const total = maxScore === undefined ? String(score) : `${score} out of ${maxScore}`;
+  return { state, reply: `Your score is ${total}.` + (rank ? ` Your rank is ${rank}.` : '') };
+}
+
 export function control(a: Adventure, state: GameState, command: string) {
   const raw = command.toLowerCase();
   if (raw === 'hint cancel') return { state: dismiss(state), reply: 'All right. No more hints for now.' };
@@ -55,10 +62,17 @@ export function control(a: Adventure, state: GameState, command: string) {
   if (words === 'hint solution' || words === 'hint cancel')
     return { state, reply: 'Use the exact command HINT SOLUTION to accept an offer, or HINT CANCEL to decline.' };
   switch (words) {
+    case 'score':
+      // Older unscored adventures can have their own object action called score.
+      if (!a.scoring && a.interactions.some(action => action.verb === 'score')) return;
+      return scoreInquiry(a, state);
     case 'help':
       return {
         state,
-        reply: `${a.title} · Want a puzzle nudge? Type HINT. For controls, try LOOK or give several actions in order. Longer requests may stop partway. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS lists your main and optional objectives. HINT offers help in stages. JOURNAL recalls discoveries, hints and optional objectives. SAVE names a checkpoint. RESTORE lists saved turns. UNDO steps back one command at a time. RESTART offers a new run. QUIT returns home.`,
+        reply: `${a.title} · Want a puzzle nudge? Type HINT. For controls, try LOOK or give several actions in order. Longer requests may stop partway. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS lists your main and optional objectives. HINT offers help in stages. JOURNAL recalls discoveries, hints and optional objectives. ` +
+          (a.scoring ? 'SCORE shows your current score. ' : '') +
+          'SAVE names a checkpoint. RESTORE lists saved turns. UNDO steps back one command at a time. RESTART offers a new run. ' +
+          (canQuit(a) ? 'QUIT is an action in this adventure. Use All adventures to return home.' : 'QUIT returns home.'),
       };
     case 'journal':
     case 'goals': {
@@ -94,7 +108,7 @@ export function afterMove(a: Adventure, before: GameState, turn: Resolution) {
   delete state.hintOffer;
   if (outcome === 'succeeded' || state.clues.length > before.clues.length || state.cues.length > before.cues.length)
     delete state.attempts;
-  if (state.lost || state.won || request.kind !== 'action' || outcome !== 'blocked') return '';
+  if (finished(state) || request.kind !== 'action' || outcome !== 'blocked') return '';
   const action = a.interactions.find(i => interactionKey(i) === turn.interaction);
   if (!action || !turn.blocker) return '';
   const id = interactionRef(a, action);

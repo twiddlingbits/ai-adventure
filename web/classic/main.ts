@@ -82,10 +82,19 @@ let draft = "";
 function visualTheme(value: unknown): "lantern" | "railway" | "" {
   return value === "lantern" || value === "railway" ? value : "";
 }
+function hasEnded(scene: GameView["scene"]) {
+  return scene.won || !!scene.lost || !!scene.quit;
+}
 function render() {
   if (!game) return;
   document.body.dataset.theme = visualTheme(game.theme);
   const scene = game.scene;
+  const ended = hasEnded(scene);
+  const scoreText = scene.score === undefined ? "" :
+    String(scene.score) + (scene.maxScore === undefined ? "" : ` of ${scene.maxScore}`) +
+    (scene.rank ? ` · ${scene.rank}` : "");
+  $<HTMLElement>("#score-panel").hidden = ended || !scoreText;
+  $("#score").textContent = scoreText;
   $("#location").textContent = scene.location;
   $("#traveler-name").textContent = `PLAYING AS / ${game.playerName}`;
   $("#exits").textContent = scene.exits.join(" · ") || "None";
@@ -109,7 +118,7 @@ function render() {
     return item;
   }));
   const rehearsal = $<HTMLElement>("#rehearsal-next");
-  rehearsal.hidden = game.mode !== "local" || !!scene.won || !!scene.lost;
+  rehearsal.hidden = game.mode !== "local" || ended;
   if (!rehearsal.hidden) {
     rehearsal.textContent = game.rehearsalNext
       ? "Recorded walkthrough. Press Enter or Send to play the next line."
@@ -170,7 +179,6 @@ function render() {
   $<HTMLButtonElement>("#undo").disabled = !game.canUndo || busy || !!pending;
   $<HTMLButtonElement>("#restore").disabled =
     !game.canRestore || busy || !!pending;
-  const ended = scene.won || !!scene.lost;
   $<HTMLButtonElement>("#save").hidden = ended;
   const outcome = $<HTMLElement>("#outcome");
   outcome.hidden = !ended;
@@ -180,12 +188,11 @@ function render() {
   $("#restart-button").textContent = ended ? "PLAY AGAIN" : "START AGAIN";
   $("#restore").textContent = ended ? "↺ RESTORE AUTOSAVE" : "↺ RETURN TO LAST SAFE AUTOSAVE";
   if (ended) {
-    $("#outcome-label").textContent = scene.won ? "Victory" : "Defeat";
+    $("#outcome-label").textContent = scene.won ? "Victory" : scene.quit ? "You quit" : "Defeat";
     $("#outcome-title").textContent = scene.won ? scene.objective : "Journey ended";
     const score = $<HTMLElement>("#outcome-score");
-    score.hidden = !scene.won || scene.score === undefined;
-    score.textContent =
-      scene.won && scene.score !== undefined ? `SCORE / ${scene.score}` : "";
+    score.hidden = !scoreText;
+    score.textContent = scoreText ? `SCORE / ${scoreText}` : "";
   }
   if (!game.revision) window.scrollTo(0, 0);
   else
@@ -330,7 +337,7 @@ async function dispatch(request: Request) {
           ? "Saved."
         : request.action === "restore" || request.action === "restoreStart"
           ? "Checkpoint restored."
-          : request.action === "start" && data.transcript.length && !data.scene.won && !data.scene.lost
+          : request.action === "start" && data.transcript.length && !hasEnded(data.scene)
             ? "Journey resumed."
             : request.action === "restart"
               ? "A new journey begins."
@@ -366,7 +373,7 @@ async function dispatch(request: Request) {
       retryArea.scrollIntoView({ block: "nearest" });
     }
     if (!pending && game && !storyView.hidden)
-      (game.scene.won || game.scene.lost
+      (hasEnded(game.scene)
         ? $<HTMLElement>("#outcome-title")
         : input
       ).focus({ preventScroll: true });
@@ -462,7 +469,9 @@ form.addEventListener("submit", (event) => {
   if (!text || !game || busy || pending) return;
   if (/^help$/i.test(text)) {
     input.value = "";
-    notice.textContent = "Try LOOK, INVENTORY or a direction. Type HINT for a clue, UNDO to go back or SAVE to bookmark your place.";
+    notice.textContent = "Try LOOK, INVENTORY or a direction. Type HINT for a clue, UNDO to go back or SAVE to bookmark your place." +
+      (game.scene.score === undefined ? "" : " SCORE shows your current score.") +
+      (game.scene.canQuit ? " QUIT is an action in this adventure. Use All adventures to return home." : "");
     return;
   }
   if (/^(i|inv|inventory)$/i.test(text)) {
@@ -479,7 +488,7 @@ form.addEventListener("submit", (event) => {
   if (/^restore$/i.test(text)) { input.value = ""; openSaves(); return; }
   const saveCommand = /^save(?:\s+(.+))?$/i.exec(text);
   if (saveCommand) { input.value = ""; openSave(saveCommand[1] ?? ""); return; }
-  if (/^quit$/i.test(text)) { input.value = ""; showCatalog(); return; }
+  if (!game.scene.canQuit && /^quit$/i.test(text)) { input.value = ""; showCatalog(); return; }
   if (/^restart$/i.test(text)) {
     input.value = "";
     openRestart();
