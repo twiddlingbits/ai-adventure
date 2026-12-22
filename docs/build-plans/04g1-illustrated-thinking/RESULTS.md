@@ -80,3 +80,20 @@ The built-in image generation tool produced these four paintings. The WebP files
 > Edit this wide 16:9 hand-painted orchard image in place. Change ONLY the black iron gate. The bolt has been drawn back, and the gate leaf has swung away so that the way into the cottage yard is now fully open. The tall iron gate is still hinged to the RIGHT red brick pillar; see it steeply foreshortened at an angle next to that pillar. There must be a wide and clearly open pedestrian passage between the two identical brick pillars. Preserve everything else, especially the little tunnel under the hedge in the lower left, the tiled roof, the two small hives, the pear tree canopy, summer lighting and all the lovely gold and green foliage. Same exact image and composition, no lettering or interface.
 
 </details>
+
+## Using objects, compact exits, puzzle history and Fast mode
+
+Implementation `901fd11` adds a generic “Use X on Y” move to illustrated Thinking. The player can drag one tile onto another or choose **Use on…** in the viewer. The same target appears for a useful pair and a poor one. Empty space or the other heading still transfers an object. Every known route has a compact text control even if it is behind the player. **Puzzles solved so far** numbers the Game Master’s public labels from accepted turns.
+
+The first Standard Astra rehearsal reached the second knock before the 04D meter refused the next reservation. The illustrated guide trials now share a separate $3 allowance. The first Fast Terra run asked how to use the key on three successive attempts. We clarified in the module that an unspecified use on a hive is one knock. We also shortened the model’s object and accomplishment labels after reading the first successful runs.
+
+The final [synthetic use rehearsal](../../../scripts/thinking/rehearse-guide.mjs) took the key and cold smoker to the orchard, tried the wrong tool on the bolt, tested cold and lit smoke, brought the swarm back and performed the ritual. Both models won with one verified Fast request per move. Times measure API calls, including the response body.
+
+| Model at low effort | Moves | Median | Longest | Total cost | Labels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Astra | 14 | 3.21 s | 4.79 s | $0.674 | 9 |
+| Terra | 14 | 2.17 s | 3.36 s | $0.065 | 7 |
+
+The two Game Masters grouped related successes differently. Both recorded the ritual only after the third knock. These runs establish that the requested tier worked. A matched Standard comparison would be needed to measure a speedup.
+
+Independent review and local Chrome checks covered both themes, narrow and wide displays, real dragging, keyboard and touch, draft preservation, cancellation, retry, reload, undo and ending controls. A refused correction reservation now reports the budget, and a failed gesture no longer tells the player to resubmit an unrelated draft. Type checks, 711 offline tests and all nine pages of the guide passed. The first full run revealed a test teardown ordering error on Windows. Closing the disposable session before cleaning its folder fixed it.
