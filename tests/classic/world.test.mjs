@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { briefing, initialState, play, resolveProposal, scene } from "../../engine/classic/index.ts";
-import { advance, fresh, rewind } from "../../backend/classic/playthrough.ts";
+import { advance, fresh, rewind, view } from "../../backend/classic/playthrough.ts";
 import { references } from "../../scripts/classic/references.mjs";
 import { action, operations } from "./engine/operations.ts";
 
@@ -101,6 +101,28 @@ test("only the selected world move can override travel, with no route or entry l
       } else assert.doesNotMatch(turn.reply, /Swept away/);
     }
   }
+});
+
+test("a world deadline respects a safe room, a loop, an undo and a saved response", async () => {
+  const a = coast();
+  a.locations[0].routes.push({ id: "circle", to: "dunes", label: "Circle the dunes", aliases: ["circle"] });
+  a.world.onTurnStepEnd = [{ ...move("tower", "Swept away."), if: { at: "dunes" } }];
+  const start = fresh(a, "Sam");
+  const loop = resolveProposal(a, start.state, action("move", "circle"));
+  assert.equal(loop.state.location, "dunes");
+  assert.equal(loop.state.paths.dunes.circle, "traveled");
+  const escape = await run(a, start.state, south, wait);
+  assert.equal(escape.state.location, "garden");
+  assert.doesNotMatch(escape.reply, /Swept away/);
+  a.world.onTurnStepEnd[0].effect.overrideRequestedMove = true;
+  const crossing = await run(a, start.state, action("move", "circle"));
+  assert.equal(crossing.state.location, "tower");
+  assert.notEqual(crossing.state.paths?.dunes?.circle, "traveled");
+  const recorded = advance(a, start, { text: "circle" }, crossing);
+  assert.deepEqual(view(a, recorded, recorded.receipts[0]), view(a, recorded));
+  const undone = rewind(a, recorded, { action: "undo" });
+  assert.deepEqual(undone.state, start.state);
+  assert.deepEqual(await run(a, undone.state, action("move", "circle")), crossing);
 });
 
 test("a blocked departure permits an automatic move and its interruption stops later actions", async () => {
