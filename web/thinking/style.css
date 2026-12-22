@@ -171,6 +171,9 @@ body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
 /* List pictures and painted objects share the free viewer and drop gestures. */
 .illustrated-items { min-height:52px; border:1px solid transparent; border-radius:4px; padding:3px; transition:border-color .15s,background .15s; }
 .dragging-item .illustrated-items { border-color:var(--art-rule); }
+.drag-anchor { position:fixed; top:0; left:0; width:1px; height:1px; pointer-events:none; }
+.drag-icon { position:fixed; z-index:1000; pointer-events:none; display:grid; place-items:center; width:34px; height:34px; background:#fff5dd; color:#263b29; border:1px solid #c7aa70; border-radius:50%; box-shadow:0 2px 5px #101a1659; }
+.drag-icon img { width:25px; height:25px; object-fit:contain; }
 .collections > section.drop-active { outline:1px solid var(--art-accent); outline-offset:-1px; background:#c9aa5030; }
 .painted-object { position:absolute; border:0; padding:0; background:transparent; cursor:zoom-in; }
 body:not(.dragging-item) .painted-object:is(:hover:enabled,:focus-visible) {
@@ -182,7 +185,7 @@ body:not(.dragging-item) .painted-object:is(:hover:enabled,:focus-visible) {
 .dragging-item .painted-object.use-target { background:#ffe9a81a; box-shadow:0 0 0 4px #1d2b22b3; }
 .dragging-item .use-target { outline:2px solid #bd984d; outline-offset:2px; border-radius:3px; }
 .dragging-item .use-target::after { content:"◎"; position:absolute; top:2px; right:2px; color:#f7e9c4; background:#344238; border:1px solid #e1c27f; border-radius:50%; width:20px; height:20px; display:grid; place-items:center; font:16px/1 Arial,sans-serif; pointer-events:none; }
-#drag-caption { position:fixed; z-index:1000; pointer-events:none; max-width:min(300px,calc(100vw - 24px)); padding:7px 10px; color:#fff5dd; background:#263b29f5; border:1px solid #c7aa70; border-radius:4px; box-shadow:0 3px 10px #101a1659; font:13px/1.35 Arial,sans-serif; overflow-wrap:anywhere; }
+#drag-caption { position:fixed; z-index:1000; pointer-events:none; width:max-content; max-width:min(300px,calc(100vw - 24px)); padding:7px 10px; color:#fff5dd; background:#263b29; border:1px solid #c7aa70; border-radius:4px; box-shadow:0 3px 10px #101a1659; font:13px/1.35 Arial,sans-serif; overflow-wrap:anywhere; }
 #use-dialog { width:min(560px,calc(100% - 24px)); max-width:560px; max-height:90dvh; overflow:auto; }
 #use-dialog .dialog-head { align-items:start; gap:16px; }
 #use-title { margin:0 0 18px; font-size:clamp(23px,5vw,30px); overflow-wrap:anywhere; }

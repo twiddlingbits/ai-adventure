@@ -308,6 +308,20 @@ function chooseTarget(source) {
 
 const caption = $('#drag-caption');
 let highlighted = null;
+// Keep the browser from dragging a second copy of the entire inventory tile.
+const dragAnchor = el('span', 'drag-anchor');
+const dragIcon = el('span', 'drag-icon');
+dragIcon.hidden = true;
+dragIcon.setAttribute('aria-hidden', 'true');
+document.body.append(dragAnchor, dragIcon);
+document.addEventListener('dragover', event => {
+  dragIcon.hidden = !draggedItem || !!highlighted;
+  if (dragIcon.hidden) return;
+  const size = dragIcon.offsetWidth, gap = 14;
+  const offset = (pos, limit) => pos + gap + size < limit ? pos + gap : pos - gap - size;
+  dragIcon.style.left = offset(event.clientX, innerWidth) + 'px';
+  dragIcon.style.top = offset(event.clientY, innerHeight) + 'px';
+});
 function clearTarget() {
   highlighted?.classList.remove('use-target','drop-active');
   highlighted = null;
@@ -315,6 +329,8 @@ function clearTarget() {
 }
 function endDrag() {
   draggedItem = null;
+  dragIcon.hidden = true;
+  dragIcon.replaceChildren();
   document.body.classList.remove('dragging-item');
   clearTarget();
 }
@@ -326,11 +342,20 @@ function previewDrop(event, node, text, using) {
     caption.textContent = text;
     caption.hidden = false;
   }
+  // Anchor the command to the target, leaving its picture and reticle clear.
+  const box = node.getBoundingClientRect();
   const width = caption.offsetWidth, height = caption.offsetHeight;
-  const x = Math.max(8, Math.min(event.clientX - width/2, innerWidth - width - 8));
-  const y = event.clientY > height + 30 ? event.clientY - height - 24 : event.clientY + 24;
-  caption.style.left = x + 'px';
-  caption.style.top = Math.max(8,Math.min(y,innerHeight - height - 8)) + 'px';
+  const gap = 12, margin = 8;
+  let x = box.left + (box.width - width)/2, y = box.top - height - gap;
+  if (y < margin) {
+    if (box.bottom + gap + height <= innerHeight - margin) y = box.bottom + gap;
+    else {
+      x = box.left >= innerWidth - box.right ? box.left - width - gap : box.right + gap;
+      y = event.clientY > innerHeight/2 ? event.clientY - height - 24 : event.clientY + 24;
+    }
+  }
+  caption.style.left = Math.max(margin, Math.min(x,innerWidth - width - margin)) + 'px';
+  caption.style.top = Math.max(margin, Math.min(y,innerHeight - height - margin)) + 'px';
 }
 
 // A tile or a painted object uses the same public name. Only the empty
@@ -378,6 +403,8 @@ function illustratedItems(target, entries, section) {
       draggedItem = source;
       event.dataTransfer.effectAllowed = 'linkMove';
       event.dataTransfer.setData('text/plain', '');
+      event.dataTransfer.setDragImage(dragAnchor, 0, 0);
+      dragIcon.replaceChildren(img?.naturalWidth ? img.cloneNode() : '✳');
       document.body.classList.add('dragging-item');
     });
     figure.addEventListener('dragend', endDrag);
