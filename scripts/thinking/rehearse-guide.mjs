@@ -1,12 +1,14 @@
 // Paid, local rehearsal. Uses only synthetic commands. Keep output private.
 import { classicFerry, rpgFerry } from "../../tests/thinking/cases/guide-modules.mjs";
 import { pairedModel } from "../../backend/thinking/browser-model.mjs";
-import { loadModule, startingScene } from "../../backend/thinking/story-modules.mjs";
+import { browserStories, loadModule, startingScene } from "../../backend/thinking/story-modules.mjs";
+import assert from "node:assert/strict";
 import { fresh, submit } from "../../engine/thinking/session.mjs";
 import { favor } from "../../tests/thinking/cases/the-night-post.mjs";
 
-const [name, ...extra] = process.argv.slice(2);
-if (!["astra","terra"].includes(name) || extra.length) throw Error("Choose astra or terra");
+const [name, only, ...extra] = process.argv.slice(2);
+if (!["astra","terra"].includes(name) || extra.length || (only !== undefined && only !== "smoker"))
+  throw Error("Choose astra or terra, optionally followed by smoker");
 const heel = "I take off my boot and strike the bell sharply with the hard heel.";
 const runs = [
   ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon, then strike the bell with its handle.", "Board the ferry."]],
@@ -22,6 +24,13 @@ const runs = [
 
 const provider = pairedModel(name,{cacheEval:true});
 try {
+  if (only === "smoker") await rehearseSmoker();
+  else await rehearseExamples();
+} finally {
+  provider.meter.close();
+}
+
+async function rehearseExamples() {
   for (const [key, module, moves] of runs) {
     let state = fresh(startingScene(module));
     for (const [i,text] of moves.entries()) {
@@ -35,6 +44,27 @@ try {
       if (state.outcome !== "playing") break;
     }
   }
-} finally {
-  provider.meter.close();
+}
+
+// Check the visible result. Read the replies as well to judge whether the question gave the solution away.
+async function rehearseSmoker() {
+  const story = browserStories().find(s => s.id === "bees");
+  const images = story.art.images;
+  for (const moves of [
+    [["Light the cold smoker", "smoker.webp"], ["With a glowing coal from the grate.", "smoker-lit.webp"]],
+    [["Light the smoker, then go south.", "smoker.webp"]],
+    [["Light the smoker at the stove.", "smoker-lit.webp"]],
+  ]) {
+    let state = fresh(story.scene,images);
+    for (const [text,expected] of moves) {
+      const audit = {receipts:[],batches:[],proposals:[]};
+      state = await submit(state,{id:String(state.history.length),text},provider.respond(story,audit),images);
+      const {reply} = state.history.at(-1);
+      console.log(JSON.stringify({key:"smoker",text,reply,micros:audit.receipts.reduce((n,r)=>n+r.micros,0)}));
+      assert.equal(state.scene.location,story.scene.location);
+      const items = [...state.scene.visibleObjects,...state.scene.inventory];
+      assert.deepEqual(items.map(o=>o.image).filter(f=>f==="smoker.webp" || f==="smoker-lit.webp"),[expected]);
+      if (expected==="smoker.webp") assert.doesNotMatch(reply,/\b(stove|embers?|grate|coals?)\b/i);
+    }
+  }
 }

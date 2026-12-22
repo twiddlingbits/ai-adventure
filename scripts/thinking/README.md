@@ -51,11 +51,14 @@ node scripts/shared/compare-modes.mjs terra classic decoy wind silence
 node scripts/shared/compare-modes.mjs terra thinking decoy wind silence
 node scripts/shared/compare-modes.mjs astra thinking --cache-eval custody
 node scripts/thinking/rehearse-guide.mjs astra
+node scripts/thinking/rehearse-guide.mjs astra smoker
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra post
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra pattern
 ```
 
 Omit the case names in paired trials for all routes. Classic uses its real callable tools. Thinking uses ordered edits and the public scene. The guide rehearsal tests the same improvised solution under two different sets of author instructions, then checks names, a favor and a sealed parcel. It uses the 04D allowance. Other terminal groups are `normal`, `followup`, `stress` and `favor`. [04B](../../docs/build-plans/04b-incremental-notebook/RESULTS.md) explains the dense notebook and [04C](../../docs/build-plans/04c-thinking-web/PLAN.md) explains the paired tests.
+
+The optional `smoker` case runs only the illustrated Bees puzzle with Astra or Terra. Check the replies as well as the pictures. A request to light the smoker should prompt a question without naming the solution or continuing to the yard. A follow-up about a coal or a direct request to use the stove should work.
 
 Use `--cache-eval` immediately after `thinking` to charge the separate $10 [04D evaluation](../../docs/build-plans/04d-thinking-cache/PLAN.md) allowance. This flag only selects a budget. The checked-out adapter determines the request layout. Every current Thinking client uses the same explicit cache boundary.
 
