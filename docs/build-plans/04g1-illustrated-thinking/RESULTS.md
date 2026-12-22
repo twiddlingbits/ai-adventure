@@ -47,3 +47,36 @@ Through `a73e548`, both themes gained a larger painting above the story on wide 
 The [smoker and discovery rehearsals](../../../scripts/thinking/rehearse-guide.mjs) passed on Astra Low and Terra Low, nine live moves apiece. Both asked how to light the smoker, stopped the compound order to wait for an answer and accepted a source the player supplied. In a separate four-move Astra browser check, examining the almanac showed its page, the door arrow led to the yard, the painted hive kept the gap hidden and the straw hive revealed the new view and exit. These are observations of individual runs. The model still decides when a valid picture appears.
 
 Controlled browser checks covered both themes, phones and six desktop viewport sizes, including a 921 × 540 window. Checks included the waiting state, dragging, keyboard use, undo, the final reply and a text-only adventure. `npm run check`, all 697 tests and the nine-page author guide build passed.
+
+## Named doors and an orchard reverse view
+
+In `fab20df`, the Game Master pairs a visible exit with a named marker in the same response that describes the scene. This lets it vary the wording of an exit without losing its place in the picture. If the match is missing or ambiguous, the player can still use the Exits list. The model decides when the player discovers a way through.
+
+The orchard is the one place in *Telling the Bees* where the player can **Turn around**. A view of the pear tree gives the player no way to see the gate behind them. The second painting shows that gate and the gap. The yard fits the hives, kitchen door and gate in one view. Looking back costs no move and keeps any unfinished command.
+
+Live browser rehearsals covered Storybook on a desktop with Astra Low and Journal at phone width with Terra Low. Each used five moves and two undos. The gap stayed hidden until discovered. Its close-up led to the orchard and lost its active door after the move. Turning around sent no request. Opening the gate changed the painting and the player could return through the open gate. These checks establish what the models did on those runs, without guaranteeing the timing of future discoveries.
+
+Controlled browser checks included partial lines at the scroll boundary, keyboard controls, pending and blocked moves, the footer at 360 pixels, returning from **All adventures**, and a text-only game. Both previews served the updated footer. Type checking, all 703 tests and the nine-page author guide build passed.
+
+<details>
+<summary>Paintings and generation prompts</summary>
+
+The built-in image generation tool produced these four paintings. The WebP files are part of the adventure’s 22-picture collection.
+
+**[yard.webp](../../../adventures/thinking/test/telling-the-bees/yard.webp)**
+
+> Edit the first image, the cottage bee yard, in exactly its existing landscape 16:9 format. The second image is a design reference for one small wrought-iron gate between old red brick pillars with stone caps. Insert that CLOSED pedestrian gate at the far end of the garden path in the flowering hedge, near 72 percent across the frame from the left and about 46 percent down, at a natural scale about one third of the frame high. The path should meet the gate, and we see a sunlit pear orchard beyond its vertical bars. To the right of the gate keep an unbroken wide stretch of flowering hawthorn hedge with thick long grass against its base, no holes or visible gaps underneath. Match the original hand-painted brushwork and warm dappled light meticulously. Leave the whole left side intact, the open green door, timber posts, two hives on their wooden shelf (one straw, the other white wood), and the beautiful gold and green foliage. Preserve high clarity, rustic storybook atmosphere, composition and proportions, no characters, no letters, no UI symbols, no other changes.
+
+**[yard-open.webp](../../../adventures/thinking/test/telling-the-bees/yard-open.webp)**
+
+> Edit the first original cottage garden picture exactly as it is, preserving the wide 16:9 composition and every detail of the cottage, hives, flowering hedge and summery golden light. Change ONLY the wrought iron garden gate, on the right. The two red brick pillars must stay identical. Swing the iron gate leaf fully open, on a hinge at the RIGHT brick pillar, so it is at an angle in perspective as in the second reference image. There must be an unambiguously clear opening from this garden into the grass of the sunny pear orchard beyond. No gate barring the path. No people or text.
+
+**[orchard-return.webp](../../../adventures/thinking/test/telling-the-bees/orchard-return.webp)**
+
+> Make a NEW reverse angle landscape illustration for this storybook, matching the two existing paintings. 16:9 format, warm summer sunlight, incredibly beautiful dappled shadows on golden grass, loose painterly naturalism. We are in the orchard of the second image looking BACK TOWARD THE COTTAGE through the little closed iron gate of the first image. This is NOT the same view from in the yard. Our eye level is about waist high. Fill the horizontal middle of the painting side-to-side with one continuous leafy, flower-studded, thick hawthorn hedge, glowing with little flecks of ivory blossom. Slightly to the right of center (65 percent of picture width) a legible CLOSED black iron gate, curved top with spear-shaped finials, between TWO red brick gateposts with pyramid stone caps. Gate is quite close and almost half of the picture height and has a rusty horizontal slide bolt on our side on the LEFT edge. Warm cottage tiled roof and a chimney above hedge in the distance through foliage, a glimpse of the yard and of hives at the far side of the yard through iron bars. Lower left (25 percent across) a very low small badger-sized arched opening at ground level under the hawthorn, with a narrow track of trampled grass running under the boughs into the light of the yard. Low enough that a person could just crawl through on hands and knees. Long grasses and meadow flowers in the foreground. A few pear boughs with golden green pears reaching in from above. No swarm, no visible bees, no text, no signage, no UI elements or symbols, no people. Make this an inviting, coherent, paintable space, a simple glance back to where we've come from.
+
+**[orchard-return-open.webp](../../../adventures/thinking/test/telling-the-bees/orchard-return-open.webp)**
+
+> Edit this wide 16:9 hand-painted orchard image in place. Change ONLY the black iron gate. The bolt has been drawn back, and the gate leaf has swung away so that the way into the cottage yard is now fully open. The tall iron gate is still hinged to the RIGHT red brick pillar; see it steeply foreshortened at an angle next to that pillar. There must be a wide and clearly open pedestrian passage between the two identical brick pillars. Preserve everything else, especially the little tunnel under the hedge in the lower left, the tiled roof, the two small hives, the pear tree canopy, summer lighting and all the lovely gold and green foliage. Same exact image and composition, no lettering or interface.
+
+</details>
