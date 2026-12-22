@@ -8,7 +8,7 @@ import { action, operations } from "./engine/operations.ts";
 
 function echoes() {
   return {
-    id: "echoes", title: "Echoes", contentVersion: 1, formatVersion: 26, mode: "Classic",
+    id: "echoes", title: "Echoes", contentVersion: 1, formatVersion: 27, mode: "Classic",
     premise: "Find your way out.", gmVoice: "Keep it brief.", startingLocation: "well",
     locations: [
       { id: "well", name: "Well", description: "A deep shaft.", dark: "The shaft is dark.", routes: [] },
@@ -147,7 +147,7 @@ test("a targetless transfer still checks the supplied object against the current
   story.interactions.push({
     verb: "sacrifice", gmActionMeaning: "Offer an item.",
     parameters: { item: { type: "object", required: true } },
-    effect: { type: "moveObject", objectId: "parameters.item", to: "consumed" }, onSuccess: "The offering vanishes.",
+    effect: { type: "moveObject", objectId: "parameters.item", to: { system: "offstage" } }, onSuccess: "The offering vanishes.",
   });
   const offer = { verb: "sacrifice", parameters: { item: "bell" } };
   await assert.rejects(replay(story, file({ steps: [offer] })), /Mechanics step 1/);
@@ -160,7 +160,7 @@ test("a targetless transfer still checks the supplied object against the current
   await replay(story, file(
     { steps: [offer], expect: { stop: "blocked", state: { positions: { bell: { kind: "initial" } } } } },
     { steps: [{ verb: "take", targetId: "bell" }, offer],
-      expect: { state: { positions: { bell: { kind: "consumed" } }, properties: { "player.steps": 3 } } } },
+      expect: { state: { positions: { bell: { kind: "offstage" } }, properties: { "player.steps": 3 } } } },
   ));
 });
 

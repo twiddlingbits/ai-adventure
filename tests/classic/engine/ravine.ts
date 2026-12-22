@@ -21,7 +21,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
   if (variant === 'alternate') {
     a.objectives[0].text = 'Get home from the tram station';
     a.locations.find(({ id }) => id === 'platform')!.details!.push({
-      if: { lost: 'token' }, text: 'Walk home along the footpath from the platform.',
+      if: [{ offstage: 'token' }, { 'box.paid': false }], text: 'Walk home along the footpath from the platform.',
     });
     a.interactions.push({
       verb: 'walk', targetId: 'ravine', gmActionMeaning: 'Walk home.',
@@ -29,7 +29,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     (a.endings ??= []).push({ outcome: 'win', after: 'walk', text: 'You take the footpath home.' });
   }
   if (variant === 'fatal') (a.endings ??= []).push({
-    outcome: 'lose', after: 'toss', if: { lost: 'token' }, text: 'That was your only fare. The last tram leaves without you.',
+    outcome: 'lose', after: 'toss', if: { offstage: 'token' }, text: 'That was your only fare. The last tram leaves without you.',
   });
   a.interactions.push({
     verb: 'toss', targetId: 'ravine',
@@ -42,7 +42,7 @@ export function ravine(variant: 'ledge' | 'alternate' | 'fatal'): Adventure {
     onSuccess: ledge ? 'Your token lands on a ledge below.' : 'Your token disappears into the gorge.',
     effect: {
       type: 'moveObject', objectId: 'parameters.item',
-      to: ledge ? { location: 'ledge' } : 'lost',
+      to: ledge ? { location: 'ledge' } : { system: 'offstage' },
     },
   });
   return a;

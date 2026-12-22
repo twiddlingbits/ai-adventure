@@ -56,7 +56,7 @@ export function updateConditions(entry) {
     delete entry.container;
   }
   if ("not" in entry) {
-    const key = ["carrying", "known", "reachable", "inside", "complete", "partial", "lost"].find(k => k in entry);
+    const key = ["carrying", "known", "reachable", "inside", "complete", "partial", "offstage"].find(k => k in entry);
     if (entry.not && key) {
       entry["not" + key[0].toUpperCase() + key.slice(1)] = entry[key];
       delete entry[key];

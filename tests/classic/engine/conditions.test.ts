@@ -9,7 +9,7 @@ const pairs = {
   property: [{ 'gate.open': true }, { 'gate.open': false }],
   carrying: [{ carrying: 'kite' }, { notCarrying: 'kite' }],
   inside: [{ item: 'kite', inside: 'box' }, { item: 'kite', notInside: 'box' }],
-  lost: [{ lost: 'kite' }, { notLost: 'kite' }],
+  offstage: [{ offstage: 'kite' }, { notOffstage: 'kite' }],
   reachable: [{ reachable: 'gate' }, { notReachable: 'gate' }],
   known: [{ known: 'kite' }, { notKnown: 'kite' }],
   complete: [{ 'gate.ringCount': { '>=': 'threshold' } }, { 'gate.ringCount': { '<': 'threshold' } }],
@@ -34,11 +34,11 @@ function draft(): Adventure {
     onSuccess: 'Stowed.', effect: { type: 'moveObject', objectId: 'kite', to: { inside: 'box' } },
   }, {
     verb: 'retrieve', targetId: 'box', gmActionMeaning: 'Remove the kite.',
-    onSuccess: 'Retrieved.', effect: { type: 'moveObject', objectId: 'kite', from: { inside: 'box' }, to: 'inventory' },
+    onSuccess: 'Retrieved.', effect: { type: 'moveObject', objectId: 'kite', from: { inside: 'box' }, to: { system: 'inventory' } },
   }, {
     verb: 'discard', targetId: 'gate', gmActionMeaning: 'Throw the kite over the gate.',
     onSuccess: 'The kite blows away.',
-    effect: { type: 'moveObject', objectId: 'kite', to: 'lost' },
+    effect: { type: 'moveObject', objectId: 'kite', to: { system: 'offstage' } },
   });
   return story;
 }
@@ -80,15 +80,15 @@ test('every named condition and its opposite follow the same recorded world fact
   check('reachable', 'known', 'carrying', 'complete');
   perform('discard', 'gate');
   perform('open', 'gate');
-  check('reachable', 'property', 'known', 'lost', 'complete');
+  check('reachable', 'property', 'known', 'offstage', 'complete');
   perform('move', 'south');
-  check('property', 'known', 'lost', 'complete');
+  check('property', 'known', 'offstage', 'complete');
 });
 
 test('named negatives validate their own reference paths', () => {
   const inherited = Object.assign(Object.create({ inside: 'box' }), { notInside: 'missing', item: 'kite' });
   for (const condition of [
-    { notCarrying: 'missing' }, { notLost: 'missing' },
+    { notCarrying: 'missing' }, { notOffstage: 'missing' },
     { notReachable: 'missing' }, { notKnown: 'missing' }, { 'missing.complete': false }, { 'missing.partial': false },
     { notInside: 'missing', item: 'kite' },
     inherited,

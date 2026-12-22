@@ -414,24 +414,26 @@ test("a story can change covers without changing the game or accepting external 
   }
 });
 
-test("format 22 retries and bookmarks cannot resume a format 23 adventure", async () => {
-  const story = structuredClone(starter);
-  const store = memoryStore();
-  let key;
-  const a = client({ adventures: [story], store: { ...store, update: (id, fn) => store.update(key = id, fn) } });
-  await a.start(story.id);
-  const retry = a.order("look around", look);
-  await a.send(retry);
-  await a.send({ ...a.request("", "save"), saveName: "Original" });
-  const restore = { ...a.request("", "restore"), saveName: "Original" };
-  await store.update(key, guest => {
-    guest.runs[0].definition = JSON.stringify([story.id, 22, story.contentVersion]);
-    return { value: guest };
+for (const version of [22, starter.formatVersion - 1]) {
+  test(`format ${version} retries and bookmarks cannot resume a format ${starter.formatVersion} adventure`, async () => {
+    const story = structuredClone(starter);
+    const store = memoryStore();
+    let key;
+    const a = client({ adventures: [story], store: { ...store, update: (id, fn) => store.update(key = id, fn) } });
+    await a.start(story.id);
+    const retry = a.order("look around", look);
+    await a.send(retry);
+    await a.send({ ...a.request("", "save"), saveName: "Original" });
+    const restore = { ...a.request("", "restore"), saveName: "Original" };
+    await store.update(key, guest => {
+      guest.runs[0].definition = JSON.stringify([story.id, version, story.contentVersion]);
+      return { value: guest };
+    });
+    await a.send(retry, 410);
+    await a.send(restore, 410);
+    assert.equal((await a.start(story.id)).revision, 0);
   });
-  await a.send(retry, 410);
-  await a.send(restore, 410);
-  assert.equal((await a.start(story.id)).revision, 0);
-});
+}
 
 test("guest isolation, per-story versions, rolling expiry and no hidden catalog content", async () => {
   let time = 1;

@@ -3,7 +3,7 @@ import type { AdventureObject, Interaction } from '../../../engine/classic/forma
 
 // Test definitions only. Both locations rely on ordinary checked operations.
 const location: Adventure = {
-  formatVersion: 26,
+  formatVersion: 27,
   id: 'workshop',
   contentVersion: 1,
   title: 'The workshop',
@@ -81,7 +81,7 @@ export const flashlight: Adventure = {
       parameters: { item: { type: 'object', required: true } },
     },
     action('remove', 'flashlight', 'remove battery', {
-      type: 'moveObject', objectId: 'battery', from: { inside: 'flashlight' }, to: 'inventory',
+      type: 'moveObject', objectId: 'battery', from: { inside: 'flashlight' }, to: { system: 'inventory' },
     }, 'You remove the battery.'),
     action('on', 'flashlight', 'turn on', { type: 'set', property: 'on', value: true }, 'A narrow beam shines out.', [
       { if: [{ item: 'battery', notInside: 'flashlight' }], text: 'The switch springs back. The room stays dark.' },

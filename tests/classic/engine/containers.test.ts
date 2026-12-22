@@ -39,7 +39,7 @@ const close: Interaction = {
 
 function shed(): Adventure {
   return structuredClone({
-    formatVersion: 26,
+    formatVersion: 27,
     id: 'private-shed',
     contentVersion: 1,
     title: 'Customs Shed',
@@ -236,7 +236,7 @@ test('putting a reachable item back in its own container cannot claim another su
     verb: 'return', targetId: chest.id, gmActionMeaning: 'Replace the jewel.',
     parameters: { item: { type: 'object', required: true } },
     blockers: [{ if: { 'parameters.item': { '!=': gem.id } }, text: 'Wrong jewel.' }],
-    effect: { type: 'moveObject', objectId: 'parameters.item', from: 'reachable', to: { inside: chest.id } },
+    effect: { type: 'moveObject', objectId: 'parameters.item', from: { system: 'reachable' }, to: { inside: chest.id } },
     onSuccess: [
       { if: { item: gem.id, inside: chest.id }, text: 'The jewel settles into its recess.' },
       { text: 'The jewel slides away.' },
@@ -265,14 +265,14 @@ test('visible glass contents can be examined while take and direct transfer both
     gmActionMeaning: 'Place the ruby on the plinth.',
     parameters: { item: { type: 'object', required: true } },
     onSuccess: 'The jewel is displayed.',
-    effect: { type: 'moveObject', objectId: 'parameters.item', from: 'reachable', to: { inside: 'plinth' } },
+    effect: { type: 'moveObject', objectId: 'parameters.item', from: { system: 'reachable' }, to: { inside: 'plinth' } },
   };
   a.interactions.push(offer);
   const start = initialState(a);
   const take = action('take', gem.id);
   const display = op(offer.verb, offer.targetId, { parameters: { item: gem.id } });
   assert.match(briefing(a, start).objects.find((o) => o.id === gem.id)!.status!, /out of reach/);
-  assert.doesNotMatch(JSON.stringify(briefing(a, start).actions), /"from":"reachable"/);
+  assert.doesNotMatch(JSON.stringify(briefing(a, start).actions), /"from":|"system":"reachable"/);
   const examined = resolveProposal(a, start, action('examine', gem.id));
   assert.match(examined.reply, /chipped edge/);
   for (const blocked of [take, display]) {
@@ -432,7 +432,7 @@ test('an explicit removal from an opted-in container still checks the item’s o
     verb: 'lift', targetId: chest.id,
     gmActionMeaning: 'Remove the stone.',
     blockers: [{ if: { notCarrying: 'mitt' }, text: 'Put on the protective mitt first.' }],
-    onSuccess: 'You lift it.', effect: { type: 'moveObject', objectId: gem.id, from: { inside: chest.id }, to: 'inventory' },
+    onSuccess: 'You lift it.', effect: { type: 'moveObject', objectId: gem.id, from: { inside: chest.id }, to: { system: 'inventory' } },
   });
   const opened = resolveProposal(a, initialState(a), action('open'));
   for (const attempted of [action('take', gem.id), action('lift')]) {
@@ -526,7 +526,7 @@ test('an ordinary inventory transfer names only a visible item and does not coun
   a.interactions.push({
     verb: 'offer', targetId: chest.id, gmActionMeaning: 'Offer an item to customs.',
     parameters: { item: { type: 'object', required: true } },
-    effect: { type: 'moveObject', objectId: 'parameters.item', to: 'consumed' },
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: { system: 'offstage' } },
     onSuccess: 'The item is accepted.',
   });
   const offer = op('offer', chest.id, { parameters: { item: gem.id } });
@@ -613,7 +613,7 @@ test('automatic deposits count for placement, retrieval and concealed alternativ
   a.interactions.push({
     verb: 'recover', targetId: chest.id, gmActionMeaning: 'Retrieve the coin.',
     blockers: [{ if: { item: 'coin', notInside: chest.id }, text: 'No coin inside.' }],
-    onSuccess: 'Coin recovered.', effect: { type: 'moveObject', objectId: 'coin', from: { inside: chest.id }, to: 'inventory' },
+    onSuccess: 'Coin recovered.', effect: { type: 'moveObject', objectId: 'coin', from: { inside: chest.id }, to: { system: 'inventory' } },
   });
   let s = initialState(a);
   for (const request of [op('take', 'coin'), op('open', chest.id), op('put', chest.id, { parameters: { item: 'coin' } })])
@@ -623,11 +623,11 @@ test('automatic deposits count for placement, retrieval and concealed alternativ
   a.interactions.push({
     verb: 'spend', targetId: chest.id, gmActionMeaning: 'Spend an item.',
     parameters: { item: { type: 'object', required: true, inferFromInventory: ['coin', gem.id] } },
-    effect: { type: 'moveObject', objectId: 'parameters.item', to: 'consumed' }, onSuccess: 'Spent.',
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: { system: 'offstage' } }, onSuccess: 'Spent.',
   });
   assert.doesNotMatch(JSON.stringify(briefing(a, closed)), /concealed-ruby|inferFromInventory/);
   const spent = resolveProposal(a, closed, op('spend', chest.id)).state;
-  assert.equal(spent.positions.coin.kind, 'consumed');
+  assert.equal(spent.positions.coin.kind, 'offstage');
   assert.deepEqual(spent.positions[gem.id], { kind: 'inside', container: chest.id });
 });
 

@@ -304,7 +304,7 @@ test("tool responses preserve a partial success with no future requirements", as
   assert.deepEqual(requests.slice(1).map((request) => evidence(request).outcome), ["succeeded", "blocked"]);
   assert.equal(evidence(requests[2]).briefing.carrying, "nothing");
   assert.equal(requests[2].tools, undefined);
-  assert.equal(turn.state.positions.token.kind, "consumed");
+  assert.equal(turn.state.positions.token.kind, "offstage");
   assert.equal(turn.state.won, false);
   for (const wire of requests.map((request) => JSON.stringify(request))) {
     assert.ok(!wire.includes(inscription));

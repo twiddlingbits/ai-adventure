@@ -526,7 +526,7 @@ test('the loader identifies invalid light dependencies, route conditions, parame
     [(a) => Object.assign(a.objectives[1], { completedIf: { carrying: 'absent' } }), /objectives.*completedIf/],
     [(a) => Object.assign(a.objectives[1], { points: -1 }), /objectives.*points:/],
     [(a) => Object.assign(a.endings!.find(rule => rule.outcome === 'win')!, { points: 1.5 }), /endings\[\d+\]\.points:/],
-    [(a) => { delete a.interactions[4].effects; a.interactions[4].effect = { type: 'moveObject', objectId: 'notebook', from: { inside: 'chalk' }, to: 'inventory' }; }, /perform\.effect\.from/],
+    [(a) => { delete a.interactions[4].effects; a.interactions[4].effect = { type: 'moveObject', objectId: 'notebook', from: { inside: 'chalk' }, to: { system: 'inventory' } }; }, /perform\.effect\.from/],
     [(a) => Object.assign(a.locations[0], { finish: { if: { at: 'hut' }, ending: 'Done.' } }), /hut\.finish:/],
     [(a) => a.endings!.push({ outcome: 'win', if: { carrying: 'ghost' }, text: 'Done.' }),
       /endings\[\d+\]\.if\.carrying:/],

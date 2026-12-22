@@ -49,7 +49,7 @@ function guardedChest(multiple = false) {
     ],
     effects: [
       { type: "set", property: "open", valueFrom: "parameters.unlock" },
-      { type: "moveObject", objectId: "parameters.item", to: "consumed" },
+      { type: "moveObject", objectId: "parameters.item", to: { system: "offstage" } },
     ],
     onSuccess: "The ticket vanishes.",
   }];
@@ -123,7 +123,7 @@ for (const provider of ["gemini", "openai"]) {
     assert.match(correction.reason, /parameters\.item/);
     assert.doesNotMatch(correction.reason, /gold|silver|marigold|ruby/);
     assert.deepEqual(report.actions, ["admit"]);
-    assert.equal(won.state.positions.gold.kind, "consumed");
+    assert.equal(won.state.positions.gold.kind, "offstage");
     assert.equal(won.state.properties["chest.open"], true);
   });
 }

@@ -27,8 +27,8 @@ function held(story) {
 
 test("capacity uses final positions in either order, sources use the original positions", () => {
   const deposit = move("parameters.item", inside);
-  for (const source of [inside, "reachable"]) {
-    const withdraw = move("parameters.tool", "inventory", source);
+  for (const source of [inside, { system: "reachable" }]) {
+    const withdraw = move("parameters.tool", { system: "inventory" }, source);
     for (const effects of [[deposit, withdraw], [withdraw, deposit]]) {
       const a = draft(effects);
       const s = held(a);
@@ -75,7 +75,7 @@ test("unrestricted containers accept both objects, private restrictions stay out
 });
 
 test("choices show distinct objects, preserve role order and hide stale items", () => {
-  const a = draft([move("parameters.item", "lost"), move("parameters.tool", "consumed")]);
+  const a = draft([move("parameters.item", { system: "offstage" }), move("parameters.tool", inside)]);
   const s = held(a);
   const options = [call("coin", "kite"), action("trade", "gate", { parameters: { tool: "coin", item: "kite" } })];
   const choice = resolve(a, s, { kind: "clarify", options });
@@ -87,13 +87,13 @@ test("choices show distinct objects, preserve role order and hide stale items", 
   const closed = resolve(a, resolve(a, s, stores[0]).state, action("close", "box")).state;
   assert.deepEqual(briefing(a, { ...closed, pending: stores }).pending, []);
   const moved = resolve(a, s, options[0]);
-  assert.equal(moved.state.positions.coin.kind, "lost");
-  assert.equal(moved.state.positions.kite.kind, "consumed");
+  assert.equal(moved.state.positions.coin.kind, "offstage");
+  assert.deepEqual(moved.state.positions.kite, { kind: "inside", container: "box" });
   assert.deepEqual(resolve(a, moved.state, options[0]).state, moved.state);
 });
 
 test("only declared object arguments can move loose objects and destinations are authored", () => {
-  for (const effect of [move("coin", "consumed", "reachable"), move("parameters.item", "parameters.tool")]) {
+  for (const effect of [move("coin", { system: "offstage" }, { system: "reachable" }), move("parameters.item", "parameters.tool")]) {
     const story = draft([effect]);
     assert.throws(() => initialState(story), /object parameter|\.to/);
   }
@@ -103,7 +103,7 @@ test("only declared object arguments can move loose objects and destinations are
 });
 
 test("a fixed withdrawal cannot hide two simultaneous deposits from the capacity check", () => {
-  const a = draft([move("stamp", "inventory", inside), move("coin", inside), move("kite", inside)]);
+  const a = draft([move("stamp", { system: "inventory" }, inside), move("coin", inside), move("kite", inside)]);
   delete a.interactions.at(-1).parameters;
   a.objects.push({ id: "stamp", name: "Stamp", portable: true, aliases: [], inside: "box", examination: "Rare." });
   const s = held(a);

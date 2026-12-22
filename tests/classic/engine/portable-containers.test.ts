@@ -5,7 +5,7 @@ import { action, operations } from './operations.ts';
 
 function gallery(): Adventure {
   return {
-    formatVersion: 26,
+    formatVersion: 27,
     id: 'gallery', contentVersion: 1, title: 'The Gallery', mode: 'Classic',
     premise: 'Set up the display.', gmVoice: 'Be precise.',
     startingLocation: 'hall',
@@ -114,7 +114,7 @@ test('glass reveals the contents without granting access or direct possession', 
   a.interactions.push({
     verb: 'sell', targetId: 'slot', gmActionMeaning: 'Sell a stone.',
     parameters: { item: { type: 'object', required: true, inferFromInventory: ['opal'] } },
-    effect: { type: 'moveObject', objectId: 'parameters.item', to: 'consumed' }, onSuccess: 'Sold.',
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: { system: 'offstage' } }, onSuccess: 'Sold.',
   });
   const glass = succeed(a, initialState(a), take('box'));
   const child = briefing(a, glass).objects.find(o => o.id === 'opal')!;
@@ -135,7 +135,7 @@ test('glass reveals the contents without granting access or direct possession', 
   const held = succeed(a, open, take('opal'));
   assert.equal(held.positions.opal.kind, 'held');
   assert.match(scene(a, held).description, /palm/);
-  assert.equal(succeed(a, held, sell).positions.opal.kind, 'consumed');
+  assert.equal(succeed(a, held, sell).positions.opal.kind, 'offstage');
   assert.deepEqual(succeed(a, held, put('box')).positions, open.positions);
 });
 
@@ -188,20 +188,31 @@ test('a stored light stays inactive and invisible in the dark even in a carried 
   refused(a, dark, take('opal'));
 });
 
-test('lost and consumed parents leave their contents stored and inaccessible', () => {
-  for (const to of ['lost', 'consumed'] as const) {
-    const a = gallery();
-    a.interactions.push({
-      verb: 'discard', targetId: 'slot', gmActionMeaning: 'Discard the box.',
-      effect: { type: 'moveObject', objectId: 'box', to }, onSuccess: 'Gone.',
-    });
-    const open = succeed(a, initialState(a), take('box'), action('open', 'box'));
-    const gone = succeed(a, open, action('discard', 'slot'));
-    assert.deepEqual(gone.positions.box, { kind: to });
-    assert.deepEqual(gone.positions.opal, inside('box'));
-    assert.doesNotMatch(JSON.stringify(briefing(a, gone)), secret);
-    for (const step of [take('box'), take('opal'), put('tray')]) refused(a, gone, step);
-  }
+test('discarding a box removes the contents and a fresh box is closed and empty', () => {
+  const a = gallery();
+  a.interactions.push({
+    verb: 'discard', targetId: 'slot', gmActionMeaning: 'Discard the box.',
+    effect: { type: 'moveObject', objectId: 'box', to: { system: 'offstage' } }, onSuccess: 'Gone.',
+  }, {
+    verb: 'replace', targetId: 'slot', gmActionMeaning: 'Request a new box.',
+    effect: { type: 'moveObject', objectId: 'box', from: { system: 'offstage' }, to: { system: 'inventory' } },
+    onSuccess: 'A new box arrives.',
+  });
+  const open = succeed(a, initialState(a), take('box'), action('open', 'box'));
+  const gone = succeed(a, open, action('discard', 'slot'));
+  assert.deepEqual(gone.positions.box, { kind: 'offstage' });
+  assert.deepEqual(gone.positions.opal, { kind: 'offstage' });
+  assert.doesNotMatch(JSON.stringify(briefing(a, gone)), secret);
+  for (const step of [take('box'), take('opal'), put('tray')]) refused(a, gone, step);
+  const replacement = succeed(a, gone, action('replace', 'slot'));
+  assert.deepEqual(replacement.positions.box, { kind: 'held' });
+  assert.equal(replacement.properties['box.open'], false);
+  const reopened = succeed(a, replacement, action('open', 'box'));
+  assert.deepEqual(reopened.positions.opal, { kind: 'offstage' });
+  assert.doesNotMatch(JSON.stringify(briefing(a, reopened)), secret);
+  refused(a, reopened, take('opal'));
+  assert.deepEqual(open.positions.opal, inside('box'));
+  assert.equal(open.properties['box.open'], true);
 });
 
 test('self-placement and nesting fail for generated and parameterized moves without partial effects', () => {
@@ -287,12 +298,12 @@ test('a loose item cannot bypass its carrier and a direct transfer still honors 
   a.interactions.push({
     verb: 'sweep', targetId: 'box', gmActionMeaning: 'Sweep one object into the box.',
     parameters: { item: { type: 'object', required: true } },
-    effect: { type: 'moveObject', objectId: 'parameters.item', from: 'reachable', to: { inside: 'box' } },
+    effect: { type: 'moveObject', objectId: 'parameters.item', from: { system: 'reachable' }, to: { inside: 'box' } },
     onSuccess: 'Swept inside.',
   }, {
     verb: 'lift', targetId: 'box', gmActionMeaning: 'Lift an object by hand.',
     parameters: { item: { type: 'object', required: true } },
-    effect: { type: 'moveObject', objectId: 'parameters.item', from: 'reachable', to: 'inventory' },
+    effect: { type: 'moveObject', objectId: 'parameters.item', from: { system: 'reachable' }, to: { system: 'inventory' } },
     onSuccess: 'Lifted.',
   });
   const ready = succeed(a, initialState(a), action('open', 'box'), take('tray'));

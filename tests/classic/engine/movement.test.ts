@@ -11,7 +11,7 @@ const climb = action('move', 'up');
 
 function yard(): Adventure {
   return {
-    formatVersion: 26, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
+    formatVersion: 27, contentVersion: 1, id: 'yard', title: 'Night Shift', mode: 'Classic',
     premise: 'Start the crane.', gmVoice: 'Brisk.', startingLocation: 'yard',
     objectives: [{ id: 'start', text: 'Start the crane.' }],
     player: {
@@ -46,7 +46,7 @@ function yard(): Adventure {
           { if: { notCarrying: 'pass' }, text: 'No pass.' },
         ],
         effects: [{ type: 'movePlayer', to: 'bay' }, { type: 'moveObject', objectId: 'crane', to: { location: 'bay' } },
-          { type: 'moveObject', objectId: 'parameters.item', to: 'consumed' }],
+          { type: 'moveObject', objectId: 'parameters.item', to: { system: 'offstage' } }],
         onSuccess: [{ if: { 'player.power': 5 }, text: 'Ride complete.' }, { text: 'Other reading.' }] },
     ],
   };
@@ -72,7 +72,7 @@ test('the crane moves once and a paid ride commits all placements together witho
     assert.equal(trip.state.visits.bay, 1);
     assert.equal(trip.state.focus, null);
     assert.deepEqual(trip.state.paths, start.paths);
-    assert.equal(trip.state.positions.pass.kind, 'consumed');
+    assert.equal(trip.state.positions.pass.kind, 'offstage');
     assert.equal(trip.state.properties['player.power'], 5);
     assert.match(trip.reply, /Ride complete/);
     assert.match(trip.reply, /Rails gleam/);
@@ -160,10 +160,10 @@ test('an implicit transfer cannot pay a pickup penalty and a held pass cannot in
   a.interactions.push({ verb: 'toss', targetId: 'panel', gmActionMeaning: 'Toss a pass.',
     parameters: { item: { type: 'object', required: true } },
     blockers: [{ if: { 'parameters.item': { '!=': 'pass' } }, text: 'Wrong item.' }],
-    effect: { type: 'moveObject', objectId: 'parameters.item', from: 'reachable', to: 'lost' }, onSuccess: 'Gone.' });
+    effect: { type: 'moveObject', objectId: 'parameters.item', from: { system: 'reachable' }, to: { system: 'offstage' } }, onSuccess: 'Gone.' });
   a.objects[2].take = { blockers: [strike] };
   const start = initialState(a);
-  assert.doesNotMatch(JSON.stringify(briefing(a, start).actions), /inferFromInventory|"from":"reachable"/);
+  assert.doesNotMatch(JSON.stringify(briefing(a, start).actions), /inferFromInventory|"from":|"system":"reachable"/);
   const transfer = resolveProposal(a, start, action('toss', 'panel', { parameters: { item: 'pass' } }));
   assert.equal(transfer.outcome, 'blocked');
   assert.deepEqual(transfer.state, start);
@@ -202,7 +202,7 @@ test('a mixed alternative counts only necessary guesses and respects the rest of
 
 test('movement, consequences and alternatives reject unsafe drafts at load time', () => {
   const invalid: [(a: Adventure) => void, RegExp][] = [
-    [a => Object.assign(a.interactions[0].effect!, { objectId: 'pass', from: 'reachable' }), /explicit object parameter/],
+    [a => Object.assign(a.interactions[0].effect!, { objectId: 'pass', from: { system: 'reachable' } }), /explicit object parameter/],
     [a => Object.assign(a.interactions[0].effect!, { objectId: 'player' }), /effect/],
     [a => Object.assign(a.interactions[0].effect!, { to: 'cab' }), /effect/],
     [a => a.interactions[0].effect = { type: 'movePlayer', to: 'missing' }, /effect/],

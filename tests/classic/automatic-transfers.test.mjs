@@ -9,7 +9,8 @@ import { replay } from "../../scripts/classic/replay.mjs";
 
 const set = (property, value) => ({ type: "set", property, value });
 const move = (objectId, from, to) => ({ type: "moveObject", objectId, from, to });
-const sweep = (objectIds, to) => ({ type: "moveObjects", objectIds, from: ["inventory", "here"], to });
+const inventory = { system: "inventory" }, here = { system: "here" }, offstage = { system: "offstage" };
+const sweep = (objectIds, to) => ({ type: "moveObjects", objectIds, from: [inventory, here], to });
 const held = { kind: "held" }, inside = { inside: "bag" }, cache = { location: "cellar" };
 const wait = action("wait"), south = action("move", "south");
 const run = (a, s, ...steps) => play(a, s, "try", operations(...steps));
@@ -34,12 +35,12 @@ function patrol(a, actor, rules, itinerary = ["garden"]) {
 }
 
 test("a required move with the wrong source, a full container or an empty list cancels its whole group, including draws", () => {
-  for (const bad of [move("coin","inventory",cache), move("coin","here",inside), sweep(["coin"],cache)]) {
-    const a = draft({ effects: [set("roll", { rnd: [1, 6] }), move("kite","here",cache), bad],
+  for (const bad of [move("coin",inventory,cache), move("coin",here,inside), sweep(["coin"],cache)]) {
+    const a = draft({ effects: [set("roll", { rnd: [1, 6] }), move("kite",here,cache), bad],
       text: "Looted.", interrupt: true }, { effect: set("seen",true) });
     const s = initialState(a, [], 31);
     s.positions.ring = { kind:"inside", container:"bag" };
-    if (bad.type === "moveObjects") s.positions.coin = { kind:"lost" };
+    if (bad.type === "moveObjects") s.positions.coin = { kind:"offstage" };
     const t = resolve(a,s,wait);
     assert.deepEqual(t.state.positions,s.positions);
     assert.equal(t.state.random,"31");
@@ -70,8 +71,8 @@ test("batch selects only direct sources, excludes guarded candidates and leaves 
 
 test("simultaneous withdrawals free space, but a cancelled withdrawal invalidates a dependent deposit", () => {
   for (const cancel of [false,true]) {
-    const a = draft({ effect:move("coin","here",inside), text:"Inserted." },
-      { effects:[move("ring",inside,"here"), move("kite",cancel ? "inventory":"here",cache)] });
+    const a = draft({ effect:move("coin",here,inside), text:"Inserted." },
+      { effects:[move("ring",inside,here), move("kite",cancel ? inventory : here,cache)] });
     const s = initialState(a);
     s.positions.ring = {kind:"inside",container:"bag"};
     const t = resolve(a,s,wait);
@@ -84,9 +85,9 @@ test("simultaneous withdrawals free space, but a cancelled withdrawal invalidate
   }
 });
 
-test("a disappearing object and an empty confiscation do not cancel independent automatic travel", () => {
-  const a = draft({effect:move("ring","offstage","here")},
-    {effect:{...sweep(["ring"],"lost"),from:["inventory"]},text:"Lost.", interrupt:true},
+test("a fresh object and an empty confiscation do not cancel independent automatic travel", () => {
+  const a = draft({effect:move("ring",offstage,here)},
+    {effect:{...sweep(["ring"],offstage),from:[inventory]},text:"Lost.", interrupt:true},
     {effect:{type:"movePlayer",to:"cellar",overrideRequestedMove:true},text:"Below."});
   delete a.objects.at(-1).startingLocation;
   const s = initialState(a);
@@ -125,7 +126,7 @@ test("check contact after entry, interrupt the command, then undo and retry the 
 
 test("unsuccessful contact cannot withdraw a guard, interrupt or roll a die", () => {
   const a = draft();
-  patrol(a,"guard",[{effect:move("ring","inventory",cache),eachStationary:{property:"die",value:{rnd:[1,20]}},
+  patrol(a,"guard",[{effect:move("ring",inventory,cache),eachStationary:{property:"die",value:{rnd:[1,20]}},
     depart:"offstage",text:"Gone.",interrupt:true}],["dunes","dunes"]);
   const t = resolve(a,resolve(a,initialState(a),wait).state,wait);
   assert.equal(t.state.random,"0");
@@ -147,7 +148,7 @@ test("a patrol advancing out of sight makes a look undoable without exposing its
 test("a thrown object lands here and gives the next step an unambiguous source", () => {
   const a = draft();
   a.interactions.push({verb:"throw",targetId:"coin",gmActionMeaning:"Throw the coin.",
-    effect:move("coin","inventory","here"),onSuccess:"Clink!"});
+    effect:move("coin",inventory,here),onSuccess:"Clink!"});
   const s = initialState(a);
   s.positions.coin = held;
   const t = resolve(a,s,action("throw","coin"));
@@ -221,7 +222,7 @@ test("a remote refusal cannot skip a patrol and a loose item cannot skip a conse
   const a = draft();
   patrol(a,"guard",[{text:"Hands off!",interrupt:true}],["dunes"]).advanceOn = ["take"];
   a.interactions.push({verb:"sell",targetId:"gate",gmActionMeaning:"Sell a loose item.",
-    parameters:{item:{type:"object",required:true}}, effect:move("parameters.item","reachable","consumed"),onSuccess:"Sold."});
+    parameters:{item:{type:"object",required:true}}, effect:move("parameters.item",{system:"reachable"},offstage),onSuccess:"Sold."});
   const sell = action("sell","gate",{parameters:{item:"kite"}});
   const state = initialState(a);
   const refused = resolve(a,state,sell);
@@ -230,7 +231,7 @@ test("a remote refusal cannot skip a patrol and a loose item cannot skip a conse
   const taken = resolve(a,state,action("take","kite"));
   assert.equal(taken.interrupted,true);
   assert.match(taken.reply,/Hands off/);
-  assert.equal(resolve(a,taken.state,sell).state.positions.kite.kind,"consumed");
+  assert.equal(resolve(a,taken.state,sell).state.positions.kite.kind,"offstage");
 });
 
 test("generated container verbs can advance the same patrol as declared actions", () => {
@@ -241,8 +242,8 @@ test("generated container verbs can advance the same patrol as declared actions"
 });
 
 test("transfer keywords and author-defined rooms have separate syntax, even when the room is called here or offstage", () => {
-  const a = draft({effect:move("ring","offstage","here")},
-    {effect:move("coin","here",{location:"offstage"})}, {effect:move("kite","here",{location:"here"})});
+  const a = draft({effect:move("ring",offstage,here)},
+    {effect:move("coin",here,{location:"offstage"})}, {effect:move("kite",here,{location:"here"})});
   delete a.objects.at(-1).startingLocation;
   for (const id of ["here","offstage"]) a.locations.push({id,name:id,description:"A real room.",routes:[]});
   const t = resolve(a,initialState(a),wait);
@@ -253,15 +254,30 @@ test("transfer keywords and author-defined rooms have separate syntax, even when
   assert.throws(() => initialState(a),/\.to/);
 });
 
-test("offstage cannot bring back a lost or consumed item, and only lost triggers a loss condition", () => {
-  for (const to of ["consumed", "lost"]) {
-    const a = draft({effect:move("ring","offstage","here")}, {effect:move("ring","here",to)},
-      {if:{lost:"ring"},effect:set("seen",true)});
-    delete a.objects.at(-1).startingLocation;
-    const introduced = resolve(a,initialState(a),wait).state;
-    const gone = resolve(a,introduced,wait).state;
-    const after = resolve(a,gone,wait).state;
-    assert.equal(after.positions.ring.kind,to);
-    assert.equal(after.properties["world.seen"],to==="lost");
-  }
+test("automatic transfers alternate between fresh copies and removal using one step snapshot", () => {
+  const a = draft({effect:move("ring",offstage,here)}, {effect:move("ring",here,offstage)},
+    {if:{offstage:"ring"},effect:set("seen",true)},
+    {if:{notOffstage:"ring"},effect:set("entered",true)});
+  const ring = a.objects.at(-1);
+  delete ring.startingLocation;
+  ring.properties = { charge: 3 };
+  ring.onTurnStepEnd = [{ effect: { type: "decrement", property: "charge", amount: 1 } }];
+  const start = initialState(a);
+  assert.deepEqual(start.positions.ring, {kind:"offstage"});
+  const introduced = resolve(a,start,wait).state;
+  assert.deepEqual(introduced.positions.ring, {kind:"floor",location:"dunes"});
+  assert.equal(introduced.properties["ring.charge"],3);
+  assert.equal(introduced.properties["world.seen"],true);
+  assert.equal(introduced.properties["world.entered"],false);
+  const heldRing = resolve(a,introduced,action("take","ring")).state;
+  assert.equal(heldRing.positions.ring.kind,"held");
+  assert.equal(heldRing.properties["ring.charge"],2);
+  assert.equal(heldRing.properties["world.entered"],true);
+  const gone = resolve(a,heldRing,action("drop","ring",{method:"drop",destination:"here"})).state;
+  assert.deepEqual(gone.positions.ring, {kind:"offstage"});
+  assert.ok(!gone.lost);
+  const freshRing = resolve(a,gone,wait).state;
+  assert.deepEqual(freshRing.positions.ring, introduced.positions.ring);
+  assert.equal(freshRing.properties["ring.charge"],3);
+  assert.ok(!freshRing.lost);
 });

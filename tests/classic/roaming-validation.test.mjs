@@ -6,8 +6,9 @@ import { references } from "../../scripts/classic/references.mjs";
 
 const set = (property, value) => ({ type: "set", property, value });
 const move = (objectId, from, to) => ({ type: "moveObject", objectId, from, to });
+const inventory = { system: "inventory" }, here = { system: "here" }, offstage = { system: "offstage" };
 const sweep = () => ({
-  type: "moveObjects", objectIds: ["kite", "coin"], from: ["inventory", "here"], to: { location: "garden" },
+  type: "moveObjects", objectIds: ["kite", "coin"], from: [inventory, here], to: { location: "garden" },
   except: [{ objectId: "coin", if: { at: "dunes" } }],
 });
 
@@ -21,7 +22,7 @@ function draft() {
   a.world = {
     properties: { alert: false },
     onTurnStepEnd: [
-      { if: { "player.carriedCount": { ">=": 1 } }, effects: [move("coin", "offstage", "here"), set("alert", true)] },
+      { if: { "player.carriedCount": { ">=": 1 } }, effects: [move("coin", offstage, here), set("alert", true)] },
       { effect: sweep() },
     ],
     roaming: [
@@ -31,7 +32,7 @@ function draft() {
         onContact: [
           { minPresent: 2, minStationary: 1, eachStationary: { property: "roll", value: { rnd: [1, 6] } },
             effects: [sweep(), set("alert", false)], depart: { location: "garden" }, text: "A whistle!", interrupt: true },
-          { if: { carrying: "kite" }, effect: move("kite", "inventory", "lost"), depart: "offstage" },
+          { if: { carrying: "kite" }, effect: move("kite", inventory, offstage), depart: "offstage" },
           { text: "A guard nods." },
         ] },
       { id: "search", members: [{ objectId: "scout" }], advanceOn: ["look"],
@@ -119,41 +120,46 @@ test("contacts validate counts and each stationary assignment for every member",
 
 test("competing placements and property writers fail within a rule and across simultaneous rules", () => {
   rejects([
-    ["duplicate step move", a => a.world.onTurnStepEnd.push({ effect: move("kite", { location: "dunes" }, "lost") })],
-    ["duplicate step move", a => a.world.onTurnStepEnd.push({ effect: move("coin", "inventory", "lost") })],
+    ["duplicate step move", a => a.world.onTurnStepEnd.push({ effect: move("kite", { location: "dunes" }, offstage) })],
+    ["duplicate step move", a => a.world.onTurnStepEnd.push({ effect: move("coin", inventory, offstage) })],
     ["duplicate step writer", a => a.locations[0].onTurnStepEnd = [{ effect: set("world.alert", true) }]],
-    ["duplicate write", a => a.world.onTurnStepEnd[0].effects.push(move("coin", "here", "lost"))],
+    ["duplicate write", a => a.world.onTurnStepEnd[0].effects.push(move("coin", here, offstage))],
     ["duplicate write", (_, g, s, c) => c.effects.push(set("guard.roll", 0))],
     ["duplicate write", (_, g, s, c) => c.effects.push(set("world.alert", true))],
-    ["duplicate write", (_, g, s, c) => c.effects.push(move("kite", "inventory", "lost"))],
+    ["duplicate write", (_, g, s, c) => c.effects.push(move("kite", inventory, offstage))],
     ["duplicate contact writer", (_, g, s) => s.onContact = [{ effect: sweep() }]],
     ["duplicate contact writer", (_, g, s) => s.onContact = [{ effect: set("guard.roll", 0) }]],
   ]);
+});
+
+test("a placed item can have an offstage source for a later replacement", () => {
+  const a = draft();
+  a.objects.find(o => o.id === "coin").startingLocation = "dunes";
+  assert.doesNotThrow(() => validateAdventure(a));
 });
 
 test("automatic transfers require fixed portable subjects, checked sources, destinations and exclusions", () => {
   const change = effect => a => a.world.onTurnStepEnd.push({ effect });
   rejects([
     ["objects.coin", a => a.world.onTurnStepEnd.shift()],
-    ["offstage", a => a.objects[5].startingLocation = "dunes"],
-    ["objectId", change(move("parameters.item", "here", "consumed"))],
-    ["portable", change(move("gate", "inventory", "lost"))],
-    [".from", change(move("bag", undefined, "here"))],
-    [".from", change(move("bag", "reachable", "here"))],
-    [".from", change(move("bag", { inside: "bag", location: "garden" }, "here"))],
-    [".to", change(move("bag", "inventory", "offstage"))],
-    [".to.location", change(move("bag", "inventory", { location: "missing" }))],
-    [".to.inside", change(move("bag", "here", { inside: "bag" }))],
+    ["objectId", change(move("parameters.item", here, offstage))],
+    ["portable", change(move("gate", inventory, offstage))],
+    [".from", change(move("bag", undefined, here))],
+    [".from", change(move("bag", { system: "reachable" }, here))],
+    [".from", change(move("bag", { inside: "bag", location: "garden" }, here))],
+    [".to", change(move("bag", inventory, "offstage"))],
+    [".to.location", change(move("bag", inventory, { location: "missing" }))],
+    [".to.inside", change(move("bag", here, { inside: "bag" }))],
     ["objectIds", (_, g, s, c, b) => b.objectIds = []],
     ["objectIds", (_, g, s, c, b) => b.objectIds.push("kite")],
-    [".from", (_, g, s, c, b) => b.from = ["here", "here"]],
-    [".from", (_, g, s, c, b) => b.from = ["offstage"]],
+    [".from", (_, g, s, c, b) => b.from = [here, { system: "here" }]],
+    [".from", (_, g, s, c, b) => b.from = [offstage]],
     [".except", (_, g, s, c, b) => b.except.push(b.except[0])],
     [".except[0].objectId", (_, g, s, c, b) => b.except[0].objectId = "bag"],
     [".except[0].if", (_, g, s, c, b) => b.except[0].if = []],
     [".except[0].if", (_, g, s, c, b) => b.except[0].if = { carrying: "missing" }],
     ["item not accepted", (_, g, s, c, b) => b.to = { inside: "bag" }],
-    ["required carrier", (a, g, s, c, b) => { a.objects[5].take = { into: "bag" }; b.to = "inventory"; }],
+    ["required carrier", (a, g, s, c, b) => { a.objects[5].take = { into: "bag" }; b.to = inventory; }],
   ]);
 });
 
@@ -178,10 +184,10 @@ test("author reports walk group rooms, verbs, members, automatic writes, deposit
   const a = draft();
   a.locations.push({ id: "if", name: "Gallery", description: "A gallery.", routes: [] });
   a.world.roaming[1].neighbors.if = ["dunes"];
-  a.world.onTurnStepEnd[1].effect.to = "lost";
+  a.world.onTurnStepEnd[1].effect.to = offstage;
   a.world.onTurnStepEnd[0].effects[0].to = { inside: "bag" };
-  a.world.onTurnStepEnd.push({ effect: move("coin", { inside: "bag" }, "here") });
-  a.interactions.push({ verb: "toss", gmActionMeaning: "Toss a coin.", effect: move("coin", "inventory", "here"), onSuccess: "Clink!" });
+  a.world.onTurnStepEnd.push({ effect: move("coin", { inside: "bag" }, here) });
+  a.interactions.push({ verb: "toss", gmActionMeaning: "Toss a coin.", effect: move("coin", inventory, here), onSuccess: "Clink!" });
   const has = (id, path) => assert.ok(references(a, id).matches[0].references.includes(path), id + " at " + path);
   has("player.carriedCount", 'world.onTurnStepEnd[0].if["player.carriedCount"]');
   has("bag", "world.onTurnStepEnd[0].effects[0].to.inside");

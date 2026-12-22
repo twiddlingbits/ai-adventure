@@ -71,14 +71,14 @@ test("the guide's hive admits the swarm and keeps it inside until an authored re
   assert.deepEqual(recovered.state.positions.swarm, { kind: "inside", container: "hive" });
 });
 
-test("the guide's throw checks possession before applying loss and optional defeat", () => {
+test("the guide's throw checks possession before removing the item and optionally ending the game", () => {
   const story = JSON.parse(readFileSync(starter, "utf8"));
   const clips = snippets("authoring/classic/FORMAT.md");
   const rule = clips.find(clip => clip.verb === "throw-token");
   const call = clips.find(clip => clip.arguments?.verb === rule.verb);
   assert.equal(call.name, "attempt_action");
   story.interactions.push(rule);
-  const defeat = clips.flatMap(clip => clip.endings ?? []).find(e => e.if?.lost === "token");
+  const defeat = clips.flatMap(clip => clip.endings ?? []).find(e => e.if?.offstage === "token");
   story.endings.push(defeat);
   for (const id of ["token", "railing"]) story.objects.push({
     id, name: id, portable: id === "token", aliases: [], startingLocation: "dunes", examination: id,
@@ -90,12 +90,12 @@ test("the guide's throw checks possession before applying loss and optional defe
   assert.match(rejected.reply, /in hand/);
   const held = resolve(story, start, { kind: "action", verb: "take", target: "token" }).state;
   const end = resolve(story, held, toss).state;
-  assert.equal(end.positions.token.kind, "lost");
+  assert.equal(end.positions.token.kind, "offstage");
   assert.equal(end.lossText, defeat.text);
   assert.ok(end.lost);
   story.endings.pop();
   const recoverable = resolve(story, held, toss).state;
-  assert.equal(recoverable.positions.token.kind, "lost");
+  assert.equal(recoverable.positions.token.kind, "offstage");
   assert.ok(!recoverable.lost);
 });
 

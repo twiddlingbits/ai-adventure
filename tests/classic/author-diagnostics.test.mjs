@@ -13,7 +13,7 @@ const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/
 
 function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
-  story.formatVersion = 26;
+  story.formatVersion = 27;
   delete story.hints;
   story.gmVoice = story.voice;
   delete story.voice;
@@ -63,7 +63,7 @@ function translated(name) {
       delete effect.success;
     }
     if (effect?.type === "remove") {
-      effect = { type: "moveObject", objectId: effect.item, from: { inside: targetId }, to: "inventory" };
+      effect = { type: "moveObject", objectId: effect.item, from: { inside: targetId }, to: { system: "inventory" } };
     }
     return { verb, targetId, ...rest, gmActionMeaning: meaning, effect };
   });

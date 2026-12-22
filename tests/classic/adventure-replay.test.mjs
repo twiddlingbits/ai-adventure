@@ -56,7 +56,7 @@ test("a public placement remains visible independently of another item at the sa
   };
   draft.interactions.push({
     verb: "untie", targetId: "straw-hive", gmActionMeaning: "Remove the cloth.",
-    effect: { type: "moveObject", objectId: "crepe", from: { inside: "straw-hive" }, to: "inventory" },
+    effect: { type: "moveObject", objectId: "crepe", from: { inside: "straw-hive" }, to: { system: "inventory" } },
     onSuccess: "The cloth comes free.",
   });
   draft.locations.find(l => l.id === "yard").details.push({
@@ -94,7 +94,7 @@ test("closed containers disclose the same public facts whether empty or occupied
     text: "A red glint shows under the lid." }];
   const { run } = await replay(draft, file());
   const empty = structuredClone(run.state);
-  empty.positions.ruby = { kind: "lost" };
+  empty.positions.ruby = { kind: "offstage" };
   assert.deepEqual(scene(draft, empty), scene(draft, run.state));
   assert.deepEqual(briefing(draft, empty), briefing(draft, run.state));
   const inspect = async state => (await evaluationSetup(draft, [["Inspect", { kind: "action", verb: "examine", target: "chest" }]], state)).history[0].reply;
@@ -236,7 +236,7 @@ test("a second fare can be accepted without changing the ring or boarding rules"
     duplicate.expect = { outcome: "blocked", state: { positions: { [second]: { kind: "held" } } } };
     const { run } = await replay(tram, file(check("take", first), check("take", second), { text: "east" },
       check("insert-fare", "box", first), duplicate, check("ring", "bell"), check("ring", "bell"), check("board", "tram")));
-    assert.equal(run.state.positions[first].kind, "consumed");
+    assert.equal(run.state.positions[first].kind, "offstage");
     assert.ok(run.state.won);
   }
 });

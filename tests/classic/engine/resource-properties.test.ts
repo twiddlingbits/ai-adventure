@@ -26,7 +26,7 @@ const reachScanner = { if: { notReachable: 'scanner' }, text: "You can't reach t
 const fullScanner = { if: { 'scanner.charge': { '==': 'max' as const } }, text: 'The UV scanner is already full.' };
 const depot: Adventure = {
   id: 'depot',
-  formatVersion: 26,
+  formatVersion: 27,
   contentVersion: 1,
   mode: 'Classic',
   title: 'Parcel depot',

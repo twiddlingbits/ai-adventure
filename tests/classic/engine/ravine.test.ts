@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initialState, play, resolveProposal } from '../../../engine/classic/index.ts';
+import { initialState, play, resolveProposal, scene } from '../../../engine/classic/index.ts';
 import { conditionList } from '../../../engine/classic/format/adventure.ts';
 import { action as op, operations } from './operations.ts';
 import { ravine } from './ravine.ts';
@@ -41,6 +41,19 @@ test('a single defeat condition has the same result as a one-entry list', async 
   assert.equal(single.state.lost, true);
   defeat.if = conditionList(defeat.if!);
   assert.deepEqual(resolveProposal(story, state, transfer), single);
+});
+
+test('a paid fare never suggests the footpath or triggers the defeat for a thrown token', () => {
+  for (const variant of ['alternate', 'fatal'] as const) {
+    const story = ravine(variant);
+    const carrying = resolveProposal(story, initialState(story), op('take', 'token')).state;
+    const platform = resolveProposal(story, carrying, op('move', 'east')).state;
+    const paid = resolveProposal(story, platform, op('insert-fare', 'box')).state;
+    assert.equal(paid.positions.token.kind, 'offstage');
+    assert.equal(paid.properties['box.paid'], true);
+    assert.ok(!paid.lost);
+    assert.doesNotMatch(scene(story, paid).description, /footpath/);
+  }
 });
 
 test('a portable transfer needs a fixed destination and a separate defeat rule', () => {

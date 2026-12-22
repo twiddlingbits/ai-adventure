@@ -126,6 +126,6 @@ test("a private rule and an unsupported pairing give the same public refusal", a
     effect: { type: "discover", text: "Posted." } });
   const absent = await attempt();
   a.interactions.push({ verb: "post", targetId: "gate", gmActionMeaning: "Post the gem.",
-    effect: { type: "moveObject", objectId: "gem", to: "consumed" }, onSuccess: "Done." });
+    effect: { type: "moveObject", objectId: "gem", to: { system: "offstage" } }, onSuccess: "Done." });
   assert.deepEqual(await attempt(), absent);
 });

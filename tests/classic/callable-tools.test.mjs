@@ -204,7 +204,7 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   const implicit = await fixture(action("feed", "dog")).run(a, asked.state, "feed the dog");
   assert.equal(implicit.state.pending.length, 2);
   const stale = structuredClone(asked.state);
-  stale.positions.meat = { kind: "consumed" };
+  stale.positions.meat = { kind: "offstage" };
   const rejected = await play(a, stale, "1", {});
   assert.deepEqual(rejected.state.pending, []);
   assert.deepEqual(rejected.state.positions, stale.positions);
@@ -212,11 +212,11 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   const no = fixture(action("drink", "meat"), "The ration is still in your hand.");
   const declined = advance(a, asked, { text: "chew" }, await no.run(a, asked.state, "chew"));
   const second = advance(a, declined, { text: "2" }, await play(a, declined.state, "2", {}));
-  assert.equal(second.state.positions.ration.kind, "consumed");
+  assert.equal(second.state.positions.ration.kind, "offstage");
   assert.deepEqual(rewind(a, second, { action: "undo" }).state, start.state);
   for (const choice of ["ration", "2"]) {
     const chosen = advance(a, asked, { text: choice }, await play(a, asked.state, choice, {}));
-    assert.equal(chosen.state.positions.ration.kind, "consumed");
+    assert.equal(chosen.state.positions.ration.kind, "offstage");
     assert.equal(chosen.state.properties["dog.fed"], true);
     assert.deepEqual(rewind(a, chosen, { action: "undo" }).state, start.state);
   }
@@ -860,7 +860,7 @@ test("a choice of two fares spends only the item selected and undo restores both
   assert.equal(question.state.properties["box.paid"], false);
   const asked = advance(a, start, { text: "pay" }, question);
   const selected = await play(a, asked.state, "2", {});
-  assert.equal(selected.state.positions.pass.kind, "consumed");
+  assert.equal(selected.state.positions.pass.kind, "offstage");
   assert.equal(selected.state.positions.token.kind, "held");
   assert.equal(selected.state.properties["box.paid"], true);
   const paid = advance(a, asked, { text: "2" }, selected);

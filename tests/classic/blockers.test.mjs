@@ -66,8 +66,8 @@ test("the tram tests payment and refuses a second fare", () => {
   const paid = attempt(tram, platform, "insert-fare", "box", { parameters: { item: "token" } }).state;
   for (const [state, expected] of [[platform, false], [paid, true]]) {
     assert.equal(holds(tram, state, { "box.paid": true }), expected);
-    assert.equal(state.positions.token.kind, expected ? "consumed" : "held");
-    assert.equal(holds(tram, state, { lost: "token" }), false);
+    assert.equal(state.positions.token.kind, expected ? "offstage" : "held");
+    assert.equal(holds(tram, state, { offstage: "token" }), expected);
     assert.equal(holds(tram, state, { "box.paid": false }), !expected);
   }
   assert.match(attempt(tram, paid, "insert-fare", "box").reply, /already holds/);

@@ -107,7 +107,7 @@ test('a hypothetical payment can use the visible comparison without spending the
     assert.deepEqual(turn.state, ready);
   }
   const paid = await play(adventure, ready, 'Pay now', operations(op('insert-fare', 'box')));
-  assert.equal(paid.state.positions.token.kind, 'consumed');
+  assert.equal(paid.state.positions.token.kind, 'offstage');
   assert.doesNotMatch(scene(adventure, paid.state).description, comparison);
   assert.deepEqual(paid.state.clues, []);
 });
@@ -130,8 +130,8 @@ test('a different payment method or ambiguous use cannot silently spend the carr
   const clarify = await play(adventure, ready, 'Use it', operations({ kind: "clarify", options: [op("insert-fare", "box"), op("ring", "bell")] }));
   assert.deepEqual(clarify.state.positions.token, ready.positions.token);
   assert.equal(clarify.state.pending.length, 2);
-  assert.equal((await play(adventure, clarify.state, 'pay', operations(op("insert-fare", "box")))).state.positions.token.kind, 'consumed');
-  assert.equal((await play(adventure, ready, 'Pay with my coin', operations(op("insert-fare", "box", { parameters: { item: 'token' } })))).state.positions.token.kind, 'consumed');
+  assert.equal((await play(adventure, clarify.state, 'pay', operations(op("insert-fare", "box")))).state.positions.token.kind, 'offstage');
+  assert.equal((await play(adventure, ready, 'Pay with my coin', operations(op("insert-fare", "box", { parameters: { item: 'token' } })))).state.positions.token.kind, 'offstage');
 });
 
 test('payment changes possession and the paid property together, then applies cost and endings once', async () => {
@@ -148,7 +148,7 @@ test('payment changes possession and the paid property together, then applies co
     portable: true,
   });
   story.endings!.unshift(
-    { outcome: 'lose', if: { lost: 'token' }, text: 'The fare was lost.' },
+    { outcome: 'lose', if: [{ offstage: 'token' }, { 'box.paid': false }], text: 'The fare was lost.' },
     { outcome: 'win', after: 'insert-fare', if: [{ 'box.paid': true }, { notCarrying: 'token' }], text: 'Fare complete.' },
   );
   const ready = await progress([fixtureTurn('take token', op('take', 'token')), 'east'], story);
@@ -160,7 +160,7 @@ test('payment changes possession and the paid property together, then applies co
     assert.deepEqual(rejected.state, { ...ready, ...(offer.parameters && { attempts: { id: 'insert-fare', count: 1 } }), properties: { ...ready.properties, 'box.ticks': 2 } });
   }
   const paid = resolveProposal(story, ready, op('insert-fare', 'box'));
-  assert.deepEqual(paid.state.positions.token, { kind: 'consumed' });
+  assert.deepEqual(paid.state.positions.token, { kind: 'offstage' });
   assert.equal(paid.state.properties['box.paid'], true);
   assert.equal(paid.state.properties['box.ticks'], 2);
   assert.deepEqual(paid.notices, ['The payment meter ticks.']);
@@ -176,7 +176,7 @@ test('effect groups reject mixed forms, unsupported entries and duplicate change
     { effects: [] },
     { effect: { type: 'set', property: 'paid', value: true } },
     { effects: [{ type: 'increment', property: 'bell.ringCount' }] },
-    { effects: [{ type: 'moveObject', objectId: 'token', to: 'consumed' }, { type: 'moveObject', objectId: 'token', to: 'consumed' }] },
+    { effects: [{ type: 'moveObject', objectId: 'token', to: { system: 'offstage' } }, { type: 'moveObject', objectId: 'token', to: { system: 'offstage' } }] },
     { effects: [{ type: 'set', property: 'paid', value: true }, { type: 'set', property: 'paid', value: false }] },
   ]) {
     const story = structuredClone(adventure);
@@ -270,7 +270,7 @@ test('the explicit tram route wins and each call sees only current or earned evi
   assert.equal(scene(adventure, state).objective, 'Journey complete');
   assert.equal(state.won, true);
   assert.equal(state.properties['bell.ringCount'], 2);
-  assert.deepEqual(state.positions.token, { kind: 'consumed' });
+  assert.deepEqual(state.positions.token, { kind: 'offstage' });
   assert.deepEqual((await play(adventure, state, 'Go west', {})).state, state);
   assert.equal(index, route.length);
   assert.deepEqual(initialState(adventure), initial);
@@ -293,7 +293,7 @@ test('the alternate route keeps the item in one place and remembers a paid ring 
   assert.doesNotMatch(scene(adventure, state).description, /token|glint/);
   state = await progress(['east', fixtureTurn('pick up the coin', op("take", "token")), fixtureTurn('pay', op("insert-fare", "box")), fixtureTurn('ring once', op("ring", "bell", { parameters: { count: 1 } })), 'west', 'east'], adventure, state);
   assert.equal(state.properties['bell.ringCount'], 1);
-  assert.deepEqual(state.positions.token, { kind: 'consumed' });
+  assert.deepEqual(state.positions.token, { kind: 'offstage' });
   assert.equal(state.won, false);
   state = await progress([fixtureTurn('ring once', op("ring", "bell", { parameters: { count: 1 } })), fixtureTurn('board', op("board", "tram"))], adventure, state);
   assert.equal(state.won, true);
@@ -315,14 +315,14 @@ test('prose and explicit clarification preserve player choice', async () => {
   }
   const compound = await play(adventure, ready, 'Pay and board', operations(op("insert-fare", "box"), op("board", "tram")));
   assert.match(compound.reply, /slides into the slot.*still across the ravine/);
-  assert.deepEqual(compound.state.positions.token, { kind: 'consumed' });
+  assert.deepEqual(compound.state.positions.token, { kind: 'offstage' });
   assert.equal(compound.state.won, false);
   const choice = await play(adventure, ready, 'Pay or board', operations({ kind: "clarify", options: [op("insert-fare", "box"), op("board", "tram")] }));
   assert.match(choice.reply, /1\. .*signal box.*2\. .*last tram/i);
   const byName = await play(adventure, choice.state, 'Signal box', {});
-  assert.equal(byName.state.positions.token.kind, 'consumed');
+  assert.equal(byName.state.positions.token.kind, 'offstage');
   const paid = await play(adventure, choice.state, 'first', operations());
-  assert.deepEqual(paid.state.positions.token, { kind: 'consumed' });
+  assert.deepEqual(paid.state.positions.token, { kind: 'offstage' });
   assert.equal(paid.state.properties['bell.ringCount'], 0);
   const ambiguous = await play(adventure, ready, 'Use it', operations({ kind: "clarify", options: [op("insert-fare", "box"), op("ring", "bell")] }));
   assert.equal(ambiguous.state.pending.length, 2);
@@ -336,7 +336,7 @@ test('prose and explicit clarification preserve player choice', async () => {
   assert.deepEqual(counted.state.pending[0], twice);
   const selected = await play(adventure, structuredClone(counted.state), 'first', operations());
   assert.equal(selected.state.properties['bell.ringCount'], 2);
-  assert.deepEqual((await play(adventure, ready, 'Pay now', operations(op("insert-fare", "box")))).state.positions.token, { kind: 'consumed' });
+  assert.deepEqual((await play(adventure, ready, 'Pay now', operations(op("insert-fare", "box")))).state.positions.token, { kind: 'offstage' });
   const read = await play(adventure, ready, 'What does the box say?', operations(op('examine', 'box')));
   assert.match(read.reply, /One fare\. Two rings\./);
   assert.deepEqual(read.state.positions.token, { kind: 'held' });
@@ -358,7 +358,7 @@ test('invalid, remote, repeated and post-arrival actions cannot alter protected 
   const paid = await progress(route.slice(0, 4));
   assert.match((await play(adventure, paid, 'Pay now', operations(op("insert-fare", "box")))).reply, /already/);
   await assert.rejects(play(adventure, paid, 'Recover the token', operations(op('take', 'token'))));
-  assert.equal(paid.positions.token.kind, 'consumed');
+  assert.equal(paid.positions.token.kind, 'offstage');
   const arrived = await progress([fixtureTurn('ring 500', op("ring", "bell", { parameters: { count: 500 } })), fixtureTurn('ring twice', op("ring", "bell", { parameters: { count: 2 } }))], adventure, paid);
   assert.equal(arrived.properties['bell.ringCount'], 502);
   const extra = await play(adventure, arrived, 'ring bell', operations(op("ring", "bell")));
@@ -412,7 +412,7 @@ test('missing narration and a missing literal use the factual result', async () 
     onFallback: () => fallback++,
   });
   assert.match(paid.reply, /slides into the slot/);
-  assert.deepEqual(paid.state.positions.token, { kind: 'consumed' });
+  assert.deepEqual(paid.state.positions.token, { kind: 'offstage' });
   assert.equal(fallback, 1);
   const read = await play(adventure, paid.state, 'read box', {
     async converse(_input, perform) { perform(op('examine', 'box')); return 'Old letters.'; },
@@ -816,14 +816,14 @@ test('payment and pickup have effects only when the Game Master submits operatio
   ];
   for (const text of [...spend, ...keep]) {
     const { state } = await play(adventure, ready, text, operations(...(spend.includes(text) ? [op('insert-fare', 'box')] : [])));
-    assert.equal(state.positions.token.kind, spend.includes(text) ? 'consumed' : 'held', text);
+    assert.equal(state.positions.token.kind, spend.includes(text) ? 'offstage' : 'held', text);
     assert.deepEqual(state.clues, []);
     assert.equal(state.properties['bell.ringCount'], 0);
   }
   const floor = await progress([fixtureTurn('drop token here', op("drop", "token", {"method":"drop","destination":"here"}))], adventure, ready);
   const compound = await play(adventure, floor, 'Pick up the coin and then pay', operations(op("take", "token"), op("insert-fare", "box")));
   assert.match(compound.reply, /take the brass token.*slides into the slot/);
-  assert.deepEqual(compound.state.positions.token, { kind: 'consumed' });
+  assert.deepEqual(compound.state.positions.token, { kind: 'offstage' });
 });
 
 test('method, destination and unmatched context cannot authorize an unrequested transfer', async () => {
@@ -858,7 +858,7 @@ test('method, destination and unmatched context cannot authorize an unrequested 
     const turn = await play(adventure, ready, text, operations(op('drop', 'token', { method: 'throw', destination: 'unknown' })));
     assert.match(turn.reply, /still have the brass token/);
     assert.deepEqual(turn.state, ready);
-    assert.equal((await progress([fixtureTurn('pay', op("insert-fare", "box"))], adventure, turn.state)).positions.token.kind, 'consumed');
+    assert.equal((await progress([fixtureTurn('pay', op("insert-fare", "box"))], adventure, turn.state)).positions.token.kind, 'offstage');
   }
   const uncertain = await play(adventure, ready, 'drop the coin there', operations(op("drop", "token", {"method":"drop","destination":"unknown"})));
   assert.match(uncertain.reply, /Where.*\?/);

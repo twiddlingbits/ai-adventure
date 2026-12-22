@@ -348,7 +348,7 @@ test("all fifteen treasures, the magazine, both closing clocks and the repositor
   assert.equal(closing.properties["world.clock"], 30);
   for (const actor of Object.keys(closing.roaming)) assert.equal(closing.positions[actor].kind, "initial");
   assert.deepEqual(scene(woods, repository).inventory, []);
-  assert.equal(repository.positions.lamp.kind, "lost");
+  assert.equal(repository.positions.lamp.kind, "offstage");
   assert.equal(repository.properties["world.final"], 50);
   checkScore(closing, 301, "Master Adventurer Class B");
   checkScore(repository, 311, "Master Adventurer Class B");
@@ -424,7 +424,7 @@ test("all fifteen treasures, the magazine, both closing clocks and the repositor
     const remaining = 30 - deep.properties["world.clock"] + 50;
     const closed = follow(woods, deep, ...Array(remaining).fill(["wait"]));
     assert.equal(closed.location, "r115");
-    assert.equal(closed.positions.chest.kind, "lost");
+    assert.equal(closed.positions.chest.kind, "offstage");
     const escaped = follow(woods, closed, ["move", "southwest"], ["take", "marked"],
       ["move", "northeast"], ["drop", "marked"], ["move", "southwest"], ["blast"]);
     assert.equal(escaped.won, true);

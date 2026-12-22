@@ -77,7 +77,7 @@ test('pickup survives a blocked or invalid second call without spending the fare
   const floor = await run(tram, [...ready, turn('set it down', action('drop', 'token', { method: 'drop', destination: 'here' }))]);
   const text = 'Grab the coin and put it in the slot.';
   const success = await play(tram, floor, text, operations(take, pay));
-  assert.deepEqual(success.state.positions.token, { kind: 'consumed' });
+  assert.deepEqual(success.state.positions.token, { kind: 'offstage' });
   assert.deepEqual(floor.positions.token, { kind: 'floor', location: 'platform' });
   assert.equal(success.event?.meaningful, true);
   const blocked = structuredClone(tram);
@@ -107,7 +107,7 @@ test('clarification and cancellation preserve the pickup and do not queue the or
   assert.equal(cancelled.state.positions.token.kind, 'held');
   assert.deepEqual(cancelled.state.pending, []);
   const selected = await play(tram, choice.state, 'first', {});
-  assert.equal(selected.state.positions.token.kind, 'consumed');
+  assert.equal(selected.state.positions.token.kind, 'offstage');
   assert.equal(selected.state.won, false);
 });
 

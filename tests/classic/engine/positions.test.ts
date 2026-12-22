@@ -10,7 +10,7 @@ const travel = (a: Adventure, s: GameState, id: string) => resolveProposal(a, s,
 
 function lair(): Adventure {
   return {
-    formatVersion: 26, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
+    formatVersion: 27, id: 'lair', contentVersion: 1, title: 'Frost', mode: 'Classic',
     premise: 'Find the dragon.', gmVoice: 'Quiet.', startingLocation: 'cavern',
     objectives: [{ id: 'find', text: 'Find the dragon.' }],
     locations: [
@@ -181,7 +181,7 @@ test('a shared item cannot skip a pickup cost that applies at the destination po
     examination: 'A silver lamp.', properties: { fuel: 1 },
     onTurnStepEnd: [{ if: [{ at: 'tail' }, { carrying: 'lamp' }], effect: { type: 'decrement', property: 'fuel' } }],
     onPropertyChange: [{ if: { 'lamp.fuel': { becomes: 0 } }, text: 'The lamp goes out.', interrupt: true }] });
-  const effect = { type: 'moveObject' as const, objectId: 'parameters.item', from: 'reachable' as const, to: 'lost' as const };
+  const effect = { type: 'moveObject', objectId: 'parameters.item', from: { system: 'reachable' }, to: { system: 'offstage' } } as const;
   a.interactions.push({ verb: 'throw', targetId: 'ice',
     gmActionMeaning: 'Throw the lamp.', parameters: { item: { type: 'object', required: true } },
     blockers: [{ if: { 'parameters.item': { '!=': 'lamp' } }, text: 'Wrong item.' }],
@@ -195,7 +195,7 @@ test('a shared item cannot skip a pickup cost that applies at the destination po
     const attempt = resolveProposal(a, south, action('throw', 'ice', { parameters: { item: 'lamp' } }));
     assert.equal(attempt.outcome, 'blocked');
     assert.deepEqual(attempt.state.positions.lamp, dropped.positions.lamp);
-    assert.doesNotMatch(JSON.stringify(briefing(a, south).actions), /inferFromInventory|"from":"reachable"/);
+    assert.doesNotMatch(JSON.stringify(briefing(a, south).actions), /inferFromInventory|"from":|"system":"reachable"/);
     const take = resolveProposal(a, south, action('take', 'lamp'));
     assert.equal(take.state.properties['lamp.fuel'], 0);
     assert.equal(take.interrupted, true);

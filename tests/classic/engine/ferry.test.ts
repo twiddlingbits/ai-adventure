@@ -60,7 +60,7 @@ test('either fare wins and a detour never ends the crossing prematurely', async 
     assert.equal((await play(ferry, deck, 'ring bell', operations(op("depart", "bell")))).state.won, true);
   }
   const paid = await walk(paths.ambiguous);
-  assert.deepEqual(paid.positions.pear, { kind: 'consumed' });
+  assert.deepEqual(paid.positions.pear, { kind: 'offstage' });
   assert.equal(paid.positions.bun.kind, 'held');
   assert.equal(paid.properties['ferryman.paid'], true);
   assert.deepEqual((await walk(paths.repeat_payment)).positions, paid.positions);

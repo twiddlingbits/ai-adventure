@@ -45,9 +45,10 @@ test('both bridge routes charge one toll, spend one dose, clear the bridge and r
     assert.deepEqual(end.clues, ['potion']);
     assert.equal(end.properties['potion.drunk'], true);
     assert.equal(end.properties['player.strength'], 2);
-    assert.deepEqual(end.positions.meat, { kind: 'consumed' });
+    assert.deepEqual(end.positions.meat, { kind: 'offstage' });
     assert.equal(end.properties['dog.fed'], true);
-    assert.deepEqual(end.positions.boulder, { kind: 'lost' });
+    assert.deepEqual(end.positions.boulder, { kind: 'offstage' });
+    assert.equal(end.properties['troll.defeated'], true);
     assert.deepEqual(scene(a, end).inventory, ['Red bottle (empty)']);
   }
   const fed = await run(a, arrive.slice(0, 2));
@@ -90,7 +91,14 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
   assert.equal(thrown.outcome, 'succeeded');
   assert.equal(thrown.state.location, 'bridge');
   assert.deepEqual((await play(a, strong, roll, operations(toss))).state, thrown.state);
-  assert.deepEqual(thrown.state.positions.boulder, { kind: 'lost' });
+  assert.deepEqual(thrown.state.positions.boulder, { kind: 'offstage' });
+  assert.equal(strong.properties['troll.defeated'], false);
+  assert.equal(thrown.state.properties['troll.defeated'], true);
+  const missing = { ...strong, positions: thrown.state.positions };
+  assert.match(scene(a, missing).description, /troll blocks/i);
+  assert.equal(resolveProposal(a, missing, op('move', 'north')).state.location, 'bridge');
+  const replaced = { ...thrown.state, positions: strong.positions };
+  assert.equal(resolveProposal(a, replaced, op('move', 'north')).state.location, 'bank');
   assert.deepEqual(strong.positions.boulder, { kind: 'initial' });
   assert.deepEqual(resolveProposal(a, thrown.state, toss).state, thrown.state);
   for (const change of [
@@ -116,8 +124,8 @@ test('a direct transfer shares the pickup guard and leaves no intermediate owner
 test('a risky or costly pickup requires a separate instruction and a failed throw preserves possession', async () => {
   const a = bridge();
   const action = a.interactions.find((i) => i.verb === 'throw')!;
-  if (action.effect?.type !== 'moveObject') throw new Error('Expected a transfer');
-  delete action.effect.from;
+  const transfer = action.effects!.find(effect => effect.type === 'moveObject')!;
+  delete transfer.from;
   (action.blockers ??= []).unshift({ if: { notCarrying: 'boulder' }, text: 'Lift it first. The gravel beneath it looks loose.' });
   const strong = await run(a, ready);
   const cautious = resolveProposal(a, strong, toss);
@@ -136,7 +144,7 @@ test('a risky or costly pickup requires a separate instruction and a failed thro
   assert.match(stopped.reply, /separately/);
   const completed = await play(timed, ticking, 'take boulder and throw it at the troll', operations(op("take", "boulder"), op("throw", "troll", { parameters: { item: 'boulder' } })));
   assert.equal(completed.state.properties['clock.ticks'], Number(ticking.properties['clock.ticks']) - 2);
-  assert.equal(completed.state.positions.boulder.kind, 'lost');
+  assert.equal(completed.state.positions.boulder.kind, 'offstage');
 });
 
 test('a timed story requires rulings for both a remote refusal and a risky shelf attempt', async () => {
@@ -182,7 +190,7 @@ test('two possible tolls need a choice, never a substitution', async () => {
   assert.deepEqual(cancel.state.pending, []);
   assert.deepEqual(cancel.state.positions, both.positions);
   const paid = (await play(a, choice.state, '2', operations())).state;
-  assert.equal(paid.positions.ration.kind, 'consumed');
+  assert.equal(paid.positions.ration.kind, 'offstage');
   assert.equal(paid.properties['dog.fed'], true);
   assert.equal(paid.positions.meat.kind, 'held');
   assert.deepEqual((await play(a, paid, 'feed dog', operations(op("feed", "dog")))).state, paid);
@@ -190,10 +198,10 @@ test('two possible tolls need a choice, never a substitution', async () => {
 });
 
 test('transfer policy rejects invalid sources and unsafe inference lists at load time', () => {
-  for (const from of [true, 'anywhere', { location: 'missing' }]) {
+  for (const from of [true, 'anywhere', 'reachable', { location: 'missing' }]) {
     const a = bridge();
-    Object.assign(a.interactions.find(({ verb }) => verb === 'throw')!.effect!, { from });
-    assert.throws(() => initialState(a), /throw\.effect\.from/);
+    Object.assign(a.interactions.find(({ verb }) => verb === 'throw')!.effects![0], { from });
+    assert.throws(() => initialState(a), /throw\.effects\[0\]\.from/);
   }
   for (const inferFromInventory of [[], ['meat', 'meat'], ['meat', 'dog']]) {
     const a = twoFoods();
@@ -216,6 +224,6 @@ test('renamed objects, interactions and conditions retain the rules', async () =
   assert.equal(resolveProposal(a, start, action).outcome, 'blocked');
   const strong = await run(a, [...arrive, fixtureTurn('take tonic', op("take", "tonic")), fixtureTurn('use tonic', op("use", "tonic"))]);
   assert.deepEqual(resolveProposal(a, strong, action).state.positions.crate, {
-    kind: 'lost',
+    kind: 'offstage',
   });
 });

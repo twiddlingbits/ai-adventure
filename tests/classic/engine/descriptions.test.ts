@@ -89,7 +89,7 @@ test('darkness hides descriptions and examination discoveries until light return
   assert.deepEqual(examined.state.clues, ['kite']);
 });
 
-test('an enclosed item uses the container listing and disappears from public facts when lost', () => {
+test('an enclosed item uses the container listing and disappears from public facts when offstage', () => {
   const { story, kite, gate } = draft();
   delete kite.startingLocation;
   kite.inside = 'gate';
@@ -102,7 +102,7 @@ test('an enclosed item uses the container listing and disappears from public fac
       { if: { 'parameters.item': { '!=': 'kite' } }, text: 'That cannot be discarded.' },
       { if: { notCarrying: 'kite' }, text: 'You need the kite first.' },
     ],
-    effect: { type: 'moveObject', objectId: 'parameters.item', to: 'lost' },
+    effect: { type: 'moveObject', objectId: 'parameters.item', to: { system: 'offstage' } },
   });
   const start = initialState(story);
   assert.ok(!checkView(story, start).objects.some(({ id }) => id === 'kite'));
@@ -110,9 +110,9 @@ test('an enclosed item uses the container listing and disappears from public fac
   assert.match(checkView(story, opened).scene.description, /Inside the gate.*Kite/);
   assert.match(resolveProposal(story, opened, action('examine', 'kite')).reply, /repaired with blue thread/);
   const taken = resolveProposal(story, opened, action('take', 'kite')).state;
-  const lost = resolveProposal(story, taken, action('discard', 'gate', { parameters: { item: 'kite' } })).state;
-  assert.deepEqual(lost.positions.kite, { kind: 'lost' });
-  assert.ok(!checkView(story, lost).objects.some(({ id }) => id === 'kite'));
+  const discarded = resolveProposal(story, taken, action('discard', 'gate', { parameters: { item: 'kite' } })).state;
+  assert.deepEqual(discarded.positions.kite, { kind: 'offstage' });
+  assert.ok(!checkView(story, discarded).objects.some(({ id }) => id === 'kite'));
 });
 
 test('an unmatched description retains portable scenery without announcing a fixed fixture status', () => {
