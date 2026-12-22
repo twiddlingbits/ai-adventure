@@ -42,7 +42,7 @@ export function interpretationBriefing(b: Briefing) {
       ...action,
       // The common target enum also includes inventory. Show the exact remote
       // call so an offered item doesn't stand in for its absent recipient.
-      ...(!action.targetId && !b.freeRefusals?.[action.verb] && {
+      ...(!action.targetId && !action.targetless && !b.freeRefusals?.[action.verb] && {
         meaning: `No target here. For an attempt call ${JSON.stringify({ verb: action.verb })} only.`,
       }),
       ...(parameters && { parameterNames: Object.keys(parameters) }),

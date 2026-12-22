@@ -119,7 +119,8 @@ function mismatch(value: unknown, schema: Schema, scene: Briefing, field = "args
     const failure = mismatch(args[key], schema.properties[key]!, scene, field + "." + key);
     if (failure) return failure;
   }
-  if (args.targetId && ["look", "wait"].includes(String(args.verb)))
+  if (args.targetId && (["look", "wait"].includes(String(args.verb)) ||
+      scene.actions.some(a => a.verb === args.verb && a.targetless)))
     return { reason: "unexpected_target", field: field + ".targetId", expected: "absent", received: "string" };
   if (args.verb && args.verb !== "move" && args.targetId && !scene.objects.some((o) => o.id === args.targetId))
     return { reason: "wrong_target_kind", field: field + ".targetId", expected: "object",

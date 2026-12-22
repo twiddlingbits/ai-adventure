@@ -61,6 +61,7 @@ export interface Briefing {
     verb: string;
     meaning: string;
     targetId?: string;
+    targetless?: true;
     parameters?: Parameters;
     available: boolean;
     observedCount?: number;
@@ -187,6 +188,7 @@ export function offeredInteraction(scene: Briefing, verb: unknown, targetId: unk
 function isAction(a: Adventure, value: unknown, choice = false, rules = playInteractions(a)): value is Action {
   if (!record(value) || value.kind !== 'action') return false;
   const matches = rules.filter(action => action.verb === value.verb);
+  if (value.target !== undefined && matches.some(action => action.targetId === undefined)) return false;
   const exact = matches.find(action => action.targetId === value.target);
   const candidates = exact ? [exact] : matches;
   if (choice && matches.length > 1 && !exact) return false;
