@@ -1,0 +1,148 @@
+---
+title: Open-ended RPG
+order: 6
+description: Give the Game Master enough of the world to improvise fair consequences, memorable characters and an ending shaped by the player.
+---
+
+# Write an open-ended RPG in Thinking
+
+Choose this style when you want the Game Master to surprise you, too. You give it a situation, people with reasons to act and a few facts it must respect. It can invent dialogue, judge unfamiliar plans and let the player’s choices change what happens next.
+
+Suppose the last ferry is pulling away and the pier bell has lost its clapper. You pictured the player ringing it with a spoon. They take off a boot and hit it with the heel. **What would the captain hear?** That question gives the Game Master a way to decide.
+
+The [classic text adventure](CLASSIC.md) puts a steel guard around the bell. Here the rim is exposed. A hard heel can reach it. If you kept the guard, it would still get in the way. The freedom to improvise comes with a duty to respect the world the player has seen.
+
+## Give the Game Master a situation to run
+
+Start with the choice the player faces. Then ask what the other people would do if the player stood still.
+
+**Give someone a reason to act.** The captain is hungry and late for supper, but she has never left a passenger who rang the bell. Now she can grumble and turn back at the same time. Decide what she can see or hear. If fog hides the pier, she can recognize the note without knowing what struck it.
+
+**Put something else at stake.** A gust nearly tears the mail from a young postman’s arms. The player can catch the ferry without saving a single letter. For the postman, every one is a promise to someone. Decide what changes if the player helps, walks away or invents a way to do both.
+
+**Give important facts more than one way to come out.** A sign explains the signal. A local knows the captain’s habits. The player might watch her glance back when metal strikes metal. If the player misses the sign, the story can still move. Let a character share only what they could know.
+
+**Show the effect of a mistake.** A scarf against brass makes a soft pat that disappears under the engine noise. That tells the player what went wrong. Leave them the pleasure of finding the next idea. If the next mistake could cost them something for good, make the danger clear first.
+
+## Ask your writing assistant
+
+> Ask me what the player wants and who else has something at stake. Ask what each person would do if the player did nothing. Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. Keep the playtest separate.
+
+## A complete module
+
+Copy this example into a Markdown file. Notice how much of the private section describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
+
+````markdown
+# Closing Time
+
+## Opening for the player
+
+The last ferry pulls away. Your boots are still on dry land.
+Above a brass bell, a sign reads RING FOR SERVICE. An empty hook
+swings inside the bell. An open picnic hamper sits on the bench.
+
+A gust plucks a letter from a young postman’s arms. He pins it to
+the pier with his shoe. The other envelopes flutter under his chin.
+
+## Private directions
+
+Run this as a natural RPG simulation. Play the people in the scene
+and judge unexpected plans by what they could actually accomplish.
+Keep the narration brisk and wry. Give the player room to decide
+how much trouble to take for a stranger.
+
+### Starting scene
+
+```json
+{
+  "location": "Pier",
+  "description": "The last ferry is pulling away. A postman struggles with loose letters beside the pier bell.",
+  "exits": [],
+  "inventory": [],
+  "objective": "Catch the last ferry",
+  "optionalObjectives": []
+}
+```
+
+### What carries across the water
+
+The captain is late for supper. She listens for the familiar bell.
+The ferry stays within earshot while the player experiments.
+Engine noise drowns voices. From the water she can see a broad
+wave but cannot make out small objects.
+
+The bell has no clapper. Pulling its rope swings it silently.
+The brass rim is exposed. A hard strike gives a clear note.
+A soft blow is lost in the engine noise. Inside the hamper are
+a wooden spoon and a wool scarf. The spoon would work. Judge
+other ideas by the sound they produce.
+
+The captain always turns back for one clear note. She also turns
+back if she sees a convincing sign of distress. A casual wave
+looks like a farewell. Let her respond to what she believes she
+saw. If she suspects a trick, give her a chance to ask about it.
+
+### The postman
+
+Kit has never missed a delivery. He knows the captain’s signal
+and can explain it if asked. His hands and one foot are busy.
+He needs to get the letters aboard and won’t abandon them.
+He’ll gladly help once someone secures them. He knows what’s
+in the hamper and how to use it. Let him suggest a fair exchange
+if the player asks for a favor. He checks addresses
+under his breath whenever he is nervous.
+
+### When the ferry comes alongside
+
+The captain lowers the gangplank and waits. Show it as an exit.
+Her wake rocks the pier. If Kit’s letters are still loose, one
+slides toward a gap in the planks. Show that it’s about to fall
+into the water. Skip the rest of the command, including boarding.
+Wait for a new command.
+
+If the next action leaves the letter exposed, it slips into the
+water and the ink runs, even if the player is boarding.
+A question about known facts costs no time. Accept any credible
+rescue. Remember what happened, who helped and what each person
+witnessed.
+
+### Ending
+
+Boarding wins, even if a letter was lost. Leave boarding to the
+player. Give the final moment to the person most affected by
+the player’s choices. Let their words or behavior show why.
+````
+
+## Try three different players
+
+[Check the file](README.md#check-the-file-and-play-it) and start fresh for each attempt. Judge what changed and why. The Game Master can find its own words.
+
+| Player | Try this | What to watch for |
+| --- | --- | --- |
+| The improviser | “I take off a boot and hit the bell with the hard heel, then board.” | The ferry returns. The letter is in danger. The order stops on the pier. Boarding takes a new command. |
+| The negotiator | “If I hold the mail, will you call the ferry?” | Kit can agree to a deal. Asking the question alone leaves the letters in his hands. Follow through and see whether he keeps his word. |
+| The bluffer | “I wave goodbye.” Then try signaling an emergency. | The captain has a reason to respond differently. Once alongside she can ask what’s wrong. She can’t know the player’s private intentions. |
+
+Try walking past the letter, then replay the scene and save it. Both players can win. If you get the same farewell twice, give the person who cares about the letter a stronger reason to react.
+
+## Make a larger adventure easy to run
+
+### Turn a map into directions
+
+A map helps you check the layout. The Game Master receives the text of your module, so put the important geography into words. Describe each route from both ends. Mention what someone can see, hear or reach across a boundary.
+
+> A path runs east from the hut and enters a tunnel at the first bend. From inside the tunnel, daylight to the west marks the way out. A grate in the floor lets you see the boat below. Its crew can hear you, but the bars are too close together to climb through.
+
+Those three sentences let the Game Master judge a shout, a return trip and an attempt to squeeze through the bars. You don’t need to list those actions.
+
+### Keep track of what changes
+
+Write down where important objects begin and what moves with them. If a player leaves a loaded basket on the pier, the contents stay there. If they tell Kit something in confidence, the captain needs a way to learn it. Return after a few unrelated moves and check that the right people remember.
+
+If the world changes with time, name the event that starts the clock, what the player can notice and what happens when time runs out. Use the [game’s step rules](README.md#how-time-passes). A rising tide might cover the lower landing while the upper path stays open. Give the player enough warning to make a choice.
+
+Decide who tells the story. A neighbor telling it years later might answer a greeting. Only someone on the pier can catch the letter.
+
+## Further reading
+
+For help preparing a situation that can unfold in several ways, read Justin Alexander’s [Don’t Prep Plots](https://thealexandrian.net/wordpress/4147/roleplaying-games/dont-prep-plots). For mysteries, his [Three Clue Rule](https://thealexandrian.net/wordpress/1118/roleplaying-games/three-clue-rule) shows how to keep a missed clue from stopping play. Michael E. Shea’s [Secrets and Clues](https://slyflourish.com/sharing_secrets.html) offers a practical way to prepare facts the player can discover through different choices.

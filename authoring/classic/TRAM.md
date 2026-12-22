@@ -1,6 +1,6 @@
 ---
 title: Walkthrough · The Last Tram
-order: 5
+order: 7
 description: Trace a seven-move playtest through the story file, tool requests, engine responses and the words the player saw.
 ---
 

@@ -1,5 +1,12 @@
 # AI Adventure project instructions
 
+AI Adventure lets authors work with an AI assistant to create text adventures that players can explore in their own words. This repository contains two game engines. The key difference is who decides what happens when a player tries something.
+
+- **Classic** runs adventures written as JSON rules. The AI Game Master interprets the player's request, calls engine tools and narrates the result. The engine enforces the rules and updates the world.
+- **Thinking** runs adventures written as Markdown modules. The AI Game Master judges each move using the author's directions and keeps a private notebook of what changes. Authors can choose a **classic-style text adventure** with specific solutions or an **open-ended RPG** where the Game Master can improvise and accept unexpected solutions.
+
+When working on a classic-style adventure, check which engine it uses. The style alone doesn't tell you which file format or authoring guide applies.
+
 Before planning or building, read the [requirements](docs/requirements/README.md), [architecture](docs/architecture/README.md), relevant [decisions](docs/decisions/README.md) and [build plan](docs/build-plans/README.md). Stay within the requested step. A request for a plan stops at the plan.
 
 ## Non-negotiable boundaries
@@ -16,5 +23,7 @@ Follow the [development workflow](docs/development.md). Use the relevant section
 - **Plan, resume a milestone, close out or release.** Follow [board and tzTrack triage](docs/development.md#board-or-tztrack). Track unresolved issues. Keep coordination files private.
 - **When deferring an idea**, including “wait until a game needs it,” immediately file a tzTrack `idea` in AI Adventure or update its existing match. Include a concrete example and when to revisit it.
 - **Build and verify.** Follow [architecture and history practices](docs/development.md#keep-the-architecture-and-history-intact). Run `npm run check` and `npm test` after source or build changes. Replay every built-in game after engine changes. Preserve plans and results in Git.
-- **Design or review adventures.** Read and update the relevant [Classic principles](authoring/classic/PRINCIPLES.md) or [Thinking guide](authoring/thinking/README.md) with tested lessons at closeout.
+- **Classic adventures.** Before designing or reviewing an adventure for the Classic engine, read the [Classic authoring guide](authoring/classic/README.md) and [authoring principles](authoring/classic/PRINCIPLES.md).
+- **Thinking adventures.** Before designing or reviewing a Thinking adventure, read the [Thinking overview](authoring/thinking/README.md) and the guide for its style of play. Use [Write a classic text adventure](authoring/thinking/CLASSIC.md) for puzzles with author-defined solutions or [Write an open-ended RPG](authoring/thinking/RPG.md) when the Game Master can judge new solutions.
+- **At adventure closeout.** Update the relevant authoring guides with tested lessons.
 - **Use Turn Zero.** Record meaningful use in the private `turnzero-<role>.md` logs. Follow the [feedback procedure](docs/development.md#turn-zero-usage-and-feedback) to submit new sanitized findings and maintain `feedback.md`. Never include private or identifying material.

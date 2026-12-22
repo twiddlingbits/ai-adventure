@@ -2,16 +2,22 @@ import { cases } from "./cases/bell-in-the-fog.mjs";
 import { validScene } from "../../engine/thinking/session.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { classicFerry, rpgFerry } from "./cases/guide-modules.mjs";
 import { loadModule, openingForPlayer, startingScene } from "../../backend/thinking/story-modules.mjs";
 
-const guide = readFileSync("authoring/thinking/README.md","utf8").replaceAll("\r\n","\n");
-const example = guide.match(/````markdown\n([\s\S]*?)\n````/)[1];
+for (const [style, module] of [["classic", classicFerry], ["RPG", rpgFerry]]) {
+  test("the " + style + " guide starts on the pier without leaking private directions", () => {
+    const scene = startingScene(module);
+    const opening = openingForPlayer(module);
+    assert.equal(scene.location, "Pier");
+    assert.match(opening, /RING FOR SERVICE/);
+    assert.doesNotMatch(opening + JSON.stringify(scene), /supper|spoon|Starting scene|Private directions/i);
+    assert.equal(opening.includes("guard"), style === "classic");
+    assert.equal(opening.includes("postman"), style === "RPG");
+  });
+}
 
-test("the guide's complete example and every local story start with a public scene", () => {
-  assert.equal(startingScene(example).location, "Pier");
-  assert.doesNotMatch(openingForPlayer(example), /supper|spoon|scene/i);
-  assert.match(openingForPlayer(example),/RING FOR SERVICE/);
+test("every local story starts with a public scene", () => {
   for (const story of ["bell", "post", "bees", "hollow"]) {
     const source = loadModule(story);
     assert.equal(startingScene(source.replaceAll("\n","\r\n")).inventory.length, 0);
@@ -20,6 +26,7 @@ test("the guide's complete example and every local story start with a public sce
 });
 
 test("refuse unclear boundaries, duplicate scenes and unrecognized public properties", () => {
+  const example = rpgFerry;
   for (const broken of [
     example.replace("## Private directions", "## Notes"),
     example.replace("# Closing Time","Title"),

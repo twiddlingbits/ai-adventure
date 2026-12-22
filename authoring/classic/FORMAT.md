@@ -1,6 +1,6 @@
 ---
 title: Format reference
-order: 7
+order: 9
 description: Look up the fields, rules and optional mechanics for a Classic adventure.
 ---
 

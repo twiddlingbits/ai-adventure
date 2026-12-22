@@ -1,6 +1,6 @@
 ---
 title: How a move works
-order: 6
+order: 8
 description: Follow the gate puzzle through a rule check, a newly visible exit, and a single saved turn.
 ---
 
