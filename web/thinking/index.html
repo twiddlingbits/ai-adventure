@@ -86,7 +86,21 @@
   </div>
   <ol id="puzzle-history" tabindex="0" aria-label="All solved puzzles"></ol>
 </dialog>
-<dialog id="image-dialog" aria-labelledby="image-title"><div class="dialog-head"><span id="image-title">Illustration</span><button id="image-close" type="button" aria-label="Close illustration">×</button></div><div id="image-view" class="image-view"></div><p id="image-description"></p><div class="image-tools"><button id="image-zoom" type="button" aria-pressed="false">Zoom in</button><button id="image-examine" type="button" hidden>EXAMINE</button><button id="image-action" type="button" hidden></button><button id="image-use" type="button" hidden>Use on…</button></div></dialog>
+<dialog id="image-dialog" aria-labelledby="image-title">
+  <div class="dialog-head">
+    <span id="image-title">Illustration</span>
+    <button id="image-close" class="close-image" type="button" aria-label="Close illustration">×</button>
+  </div>
+  <div id="image-view" class="image-view"></div>
+  <p id="image-description"></p>
+  <div class="image-tools">
+    <button class="close-image" type="button">Close</button>
+    <button id="image-zoom" type="button" aria-pressed="false">Zoom in</button>
+    <button id="image-examine" type="button" hidden>EXAMINE</button>
+    <button id="image-action" type="button" hidden></button>
+    <button id="image-use" type="button" hidden>Use on…</button>
+  </div>
+</dialog>
 <dialog id="use-dialog" aria-labelledby="use-title"><div class="dialog-head"><h2 id="use-title"></h2><button id="use-cancel" type="button">Cancel</button></div><div id="use-targets"></div></dialog>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><div class="dialog-head"><span>YOUR JOURNEY</span><button class="close-dialog" type="button" aria-label="Cancel">×</button></div><h2 id="confirm-title">Start a new journey?</h2><p id="confirm-message">Your active story will start over. The local playtest log stays on this computer.</p><div class="dialog-actions"><button class="close-dialog secondary" type="button">KEEP PLAYING</button><button id="confirm-start" class="dialog-action" type="button">START AGAIN</button></div></dialog>
 </body></html>

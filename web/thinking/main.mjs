@@ -228,7 +228,7 @@ function openImage(file, title, source = null) {
   retry.addEventListener('click', load); img.addEventListener('error', () => { img.hidden = true; error.hidden = false; });
   error.append(retry); if (file) { view.append(img, error); load(); } imageDialog.showModal(); $('#image-close').focus();
 }
-$('#image-close').addEventListener('click', () => imageDialog.close());
+for (const close of imageDialog.querySelectorAll('.close-image')) close.addEventListener('click', () => imageDialog.close());
 $('#image-zoom').addEventListener('click', () => { const zoomed = $('#image-view').classList.toggle('zoomed'); $('#image-zoom').setAttribute('aria-pressed', String(zoomed)); $('#image-zoom').textContent = zoomed ? 'Fit to window' : 'Zoom in'; });
 imageDialog.addEventListener('close', () => { $('#image-view').replaceChildren(); $('#image-description').textContent = ''; });
 function canMakeMove() {
@@ -637,8 +637,7 @@ function render() {
   const locked = busy || !!pending;
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
   for (const exit of document.querySelectorAll('.exit-action')) exit.disabled = !canMakeMove();
-  $('#image-close').disabled = false;
-  $('#image-zoom').disabled = false;
+  for (const control of imageDialog.querySelectorAll('.close-image, #image-zoom')) control.disabled = false;
   $('#retry').disabled = busy || !pending;
   master.disabled = locked || !selectedModel;
   document.querySelectorAll('.close-dialog').forEach((node) => { node.disabled = false; });
