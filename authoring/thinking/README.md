@@ -15,9 +15,23 @@ Imagine the last ferry pulling away. The player needs to ring the pier bell, but
 - **[Write a classic text adventure](CLASSIC.md)** if the fun is working out a puzzle you designed. You decide which solutions work and give the player the clues to find them. The Game Master recognizes different ways of describing the same action.
 - **[Write an open-ended RPG](RPG.md)** if the fun is seeing what the player invents. You decide what the captain can hear, why she might return and what happens if the player delays. The Game Master judges the boot by the sound it could make.
 
-Each guide has a complete version of *Closing Time* to copy, a prompt for your writing assistant and a short playtest. Choose one and start there. Come back here to check the file.
+Each guide has a complete version of *Closing Time* to copy, a prompt for your writing assistant and a short playtest.
 
 Both styles use Thinking. Tell the Game Master which style you want in the private directions. There’s no switch to set. You can make an exception, such as a lock in an RPG that opens only to an exact phrase. For puzzles that need rules enforced by code, see the [Classic engine](../classic/README.md).
+
+## How hard should the game be?
+
+Before you write the opening or plan the pictures, agree with your AI writing assistant on who will play and how hard you want the game to be. Pick a puzzle and ask three questions from the player’s point of view.
+
+1. **Discovery** — What objects are worth investigating?
+2. **Understanding** — What purpose might they serve?
+3. **Problem solving** — How do I use them together?
+
+An illustrated game makes discovery much easier. The object list names things worth a closer look, and the painting lets the player select them. Understanding their purpose and working out how to use them together still take thought.
+
+Decide where you want the challenge to be. A spoon lying beside the bell is easy to find. A spoon inside a closed hamper takes some looking for. Either way, the player still has to think of using it as a clapper. If you hide the spoon, check that the painting, object list and labels all keep it hidden until the player opens the hamper.
+
+Watch a new player try the scene. Ask what gave them the idea. If trying every pair of objects worked without reading a clue, was that the experience you wanted?
 
 ## What the player sees
 
@@ -74,6 +88,10 @@ The Thinking browser can show a painting of the current place, pictures of nearb
 
 ### Decide what belongs in the painting
 
+Give players the pleasure of seeing their actions change the world. A richer set of pictures can make an adventure more entertaining, especially when players return to a familiar place and notice a difference. In *Telling the Bees*, the orchard gate stands open on the way home and the branch that held the swarm is bare.
+
+Plan variations for **objects** as well as **places**. Imagine the pictures side by side. What tells you at a glance that the smoker is lit or the basket is full? Follow the object from the scene to the player’s hands and back. Check the painting, close-up, label and carrying list after the change, after dropping the object and after Undo.
+
 Imagine the player leaves with everything they can carry. What should still be in the picture? In *Telling the Bees*, the two hives stay under the eaves. The basket can travel. Paint the hives into the yard and give the basket its own picture. A permanent fixture can also have a close-up in the object list.
 
 | When the player… | What should change |
@@ -99,7 +117,7 @@ Check the finished picture twice. First, look at it as a new player. Can you spo
 
 ### Prepare the files
 
-Keep the starting scene in the module as written above. Put `images.json` and the WebP pictures together in a private folder beside the module. The filename is the only name you need to reference each picture. Here is a small example for the quay.
+Keep the starting scene in `module.md`. Create an `images` folder beside it. Put `images.json` and the WebP pictures inside that folder. Use just the filename to reference each picture. Here is a small example for the quay.
 
 ```json
 {
@@ -221,10 +239,10 @@ Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, us
 Run the free check with both paths. This example checks the illustrated version of *Telling the Bees*.
 
 ```sh
-node scripts/thinking/check-module.mjs adventures/thinking/test/telling-the-bees.md adventures/thinking/test/telling-the-bees
+node scripts/thinking/check-module.mjs adventures/thinking/test/telling-the-bees/module.md adventures/thinking/test/telling-the-bees/images
 ```
 
-Ask your assistant to register the picture folder with your story for browser play. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and opening references. Open each picture to see what it actually shows.
+The browser finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and opening references. Open each picture to see what it actually shows.
 
 Try a question about reading the book, a failed move followed by “then read it,” and finally a successful reading. Only the last move should reveal the page. The Game Master decides when evidence is due, so test this even when the files pass every check. Then undo the discovery and try another approach.
 
@@ -234,16 +252,26 @@ Acting, looking around, waiting and making a failed attempt each cost one step. 
 
 A single command can take several steps. Suppose you’ve put down the bag and blown out the lantern. You type “pick up the bag, cross the gangplank and light the lantern.” If the crossing is blocked, you’re still on the quay holding the bag. The lantern stays unlit. The Game Master skips the rest of the command and waits for your next move.
 
+For a timed puzzle, write down **when the clock starts, what costs time, what the player notices and what happens when time runs out**. In *The Dragon’s Small Lair*, arriving on the ledge leaves two actions. Looking around spends one. The warning appears in the words and in the painting. Asking what you’re carrying costs nothing.
+
+Say what happens to the rest of a command when a scene interrupts it. Try “jump and strike” as well as “jump” followed by “strike.” If the leap requires a fresh decision, explain the pause to the player and discard the earlier attack. Test a failed action too. Describe the attempt, the landing and its consequence in that order.
+
 ## Check the file and play it
 
-Save your draft under `adventures/thinking/test/`. From the project folder, run the following command with your filename in place of `my-story.md`.
+Create a folder such as `adventures/thinking/test/my-story/`. Save your story as `module.md` inside it. From the project folder, check your draft for free.
 
 ```sh
-node scripts/thinking/check-module.mjs adventures/thinking/test/my-story.md
+node scripts/thinking/check-module.mjs adventures/thinking/test/my-story/module.md
 ```
 
 The free local check verifies the title, length, headings and starting panel. Only a playtest can tell you whether the adventure makes sense or gives away a secret.
 
-Ask your assistant to register the module for private play. The browser lists only selected adventures. Run `npm run dev:thinking` for the local browser. Live moves cost money and create a private local transcript. Use fictional details. After editing the module, start a fresh game on the revised server.
+For the menu, add `listing.json` next to `module.md`. For example, use `{"id":"misty-quay","description":"The last ferry has sailed. A bell rings out in the fog."}` Choose a unique ID made of lowercase letters, digits and hyphens. Start with a letter or digit and keep the ID stable so players can resume. The title comes from the first heading in your module.
+
+Choose a cover that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. If you omit the cover, the menu shows a lantern.
+
+Run `npm run build:adventure -- adventures/thinking/test/my-story` with your folder name. The build checks the story and creates a playable folder with the listing, module, cover and pictures named in the image list. Author notes and test cases stay in your source folder. The playable copy still contains private directions, so keep it on the server.
+
+Add your source folder to the `thinking` list in `adventures/local-menu.json`. Run `npm run dev:adventures` to build and play the selected adventures locally. Live moves cost money and create a private local transcript. Use fictional details. After editing the module, restart the server and start a fresh game.
 
 Keep test commands and expected results outside the module. Give a fresh reader the opening without your walkthrough. The first time they see a choice you didn’t expect, ask what gave them the idea.

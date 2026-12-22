@@ -4,7 +4,9 @@
 
 ## Play in the browser
 
-From the project root, run `npm run dev:thinking` and open [the local game](http://127.0.0.1:5188/). Choose *The Hollow That Answers* or *Telling the Bees*. The badge says **Mode: Thinking**. Use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget.
+From the project root, run `npm run dev:thinking` and open [the Thinking picker](http://127.0.0.1:5188/). Choose *The Dragon’s Small Lair*, *Telling the Bees* or *The Hollow That Answers*. To try both engines, run `npm run dev:adventures` and open [all local adventures](http://127.0.0.1:5203/). This rebuilds the [selected folders](../../adventures/local-menu.json) on startup.
+
+During Thinking play, use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget. Classic keeps its own provider settings and spending limit.
 
 A new browser starts with Astra. To change the initial choice, run `npm run dev:thinking -- terra-high` or `npm run dev:thinking -- terra-low`. A saved browser preference takes precedence. **Fast mode** starts on and can be switched off independently. It costs twice the Standard rate per token on these models. The server records the tier OpenAI actually served.
 
@@ -15,9 +17,13 @@ A new browser starts with Astra. To change the initial choice, run `npm run dev:
 - **Paid and recorded.** The full adventure, current scene, notebook, last two exchanges and current move go to OpenAI. Use fictional details only. The local server records accepted commands, replies, changes to the notebook, attempted corrections, errors and request usage. Other browsers get their own games.
 - A confirmed failure leaves the move editable. If the connection drops, retry the same request to find out whether it already succeeded. An unverified cost pauses that game. Starting over never clears the spending meter.
 
+### Pictures in The Dragon’s Small Lair
+
+The [module](../../adventures/thinking/test/the-dragons-small-lair/module.md) and [picture list](../../adventures/thinking/test/the-dragons-small-lair/images/images.json) contain spoilers. Try the game first. To check the timed choices with a model, run `node scripts/thinking/rehearse-guide.mjs terra dragon` or replace `terra` with `astra`. Both use paid standard service and synthetic commands. Keep the output private.
+
 ### Pictures in Telling the Bees
 
-The [picture folder](../../adventures/thinking/test/telling-the-bees/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
+The [picture folder](../../adventures/thinking/test/telling-the-bees/images/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
 
 To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/thinking/README.md#illustrate-your-adventure). The Hollow, terminal games and paired text trials use the six-field starting scene alone.
 

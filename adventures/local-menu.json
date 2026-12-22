@@ -1,0 +1,19 @@
+{
+  "thinking": [
+    "adventures/thinking/test/the-dragons-small-lair",
+    "adventures/thinking/test/telling-the-bees",
+    "adventures/thinking/test/the-hollow-that-answers"
+  ],
+  "classic": [
+    "adventures/classic/catalog/the-hollow-that-answers",
+    "adventures/classic/test/the-last-tram",
+    "adventures/classic/test/toll-bridge",
+    "adventures/classic/test/the-customs-shed",
+    "adventures/classic/test/night-ferry",
+    "authoring/classic/templates",
+    "adventures/classic/test/telling-the-bees",
+    "adventures/classic/test/last-proof",
+    "adventures/classic/test/one-heartbeat",
+    "adventures/classic/test/paper-moon"
+  ]
+}

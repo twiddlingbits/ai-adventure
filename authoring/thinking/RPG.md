@@ -12,6 +12,8 @@ Suppose the last ferry is pulling away and the pier bell has lost its clapper. Y
 
 The [classic text adventure](CLASSIC.md) puts a steel guard around the bell. Here the rim is exposed. A hard heel can reach it. If you kept the guard, it would still get in the way. The freedom to improvise comes with a duty to respect the world the player has seen.
 
+[Decide how hard the game should be](README.md#how-hard-should-the-game-be) with your writing assistant. Should the challenge be spotting a way to signal the captain, or finding time to help someone else before the ferry slips away?
+
 ## Give the Game Master a situation to run
 
 Start with the choice the player faces. Then ask what the other people would do if the player stood still.
@@ -28,7 +30,7 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 ## Ask your writing assistant
 
-> Ask me what the player wants and who else has something at stake. Ask what each person would do if the player did nothing. Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the private notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Keep the playtest separate.
+> First ask who will play and how hard I want the game to be. Help me choose where the challenge lies. Ask what the player wants and who else has something at stake. What would each person do if the player did nothing? Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the private notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Keep the playtest separate.
 
 ## A complete module
 

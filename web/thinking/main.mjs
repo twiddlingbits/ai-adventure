@@ -58,21 +58,71 @@ master.addEventListener('change', () => {
   if (busy || pending || !state?.models?.some((model) => model.id === master.value)) { syncModel(); return; }
   selectedModel = master.value; rememberModel(selectedModel);
 });
+function storyCard(item,mode,resume,open) {
+  const card = el('article','story-card');
+  card.dataset.theme = item.id;
+  const image = el('img','card-art');
+  image.alt = '';
+  image.loading = 'lazy';
+  image.src = item.cover ? '/covers/' + encodeURIComponent(item.cover) : '/shared/lantern.svg';
+  const copy = el('div','card-copy');
+  const start = el('button','primary',resume ? 'RESUME JOURNEY ↗' : 'BEGIN THE STORY ↗');
+  start.type = 'button';
+  start.setAttribute('aria-label',(resume ? 'Resume ' : 'Begin ') + item.title + ' · ' + mode);
+  start.addEventListener('click',open);
+  copy.append(el('p','card-kicker','A ' + mode + ' adventure' + (item.duration ? ' · ' + item.duration : '')),
+    el('h3','',item.title),el('p','card-description',item.description));
+  if (item.saved) copy.append(el('p','card-note','Saved at ' + item.saved.location));
+  if (item.updated) copy.append(el('p','card-note','This adventure changed. Starting it replaces your previous journey.'));
+  copy.append(start);
+  card.append(image,copy);
+  return card;
+}
 function renderCatalog() {
   const list = $('#catalog-list'); list.replaceChildren();
   for (const item of state.stories) {
-    const card = el('article', 'story-card'); card.dataset.theme = item.id;
-    const image = el('div', 'card-art'); image.setAttribute('aria-hidden', 'true');
-    const copy = el('div', 'card-copy');
-    copy.append(el('p', 'card-kicker', '✳  THINKING ADVENTURE'), el('h2', '', item.title), el('p', 'card-description', item.description));
-    const isCurrent = state.game?.story === item.id;
-    if (isCurrent) {
-      const resume = el('button', 'primary', 'RESUME JOURNEY ↗'); resume.type = 'button'; resume.addEventListener('click', () => showStory()); copy.append(resume);
-      const fresh = el('button', 'card-secondary', 'START A NEW JOURNEY'); fresh.type = 'button'; fresh.addEventListener('click', () => requestStart(item.id)); copy.append(fresh);
-    } else {
-      const start = el('button', 'primary', 'BEGIN THE STORY ↗'); start.type = 'button'; start.addEventListener('click', () => requestStart(item.id)); copy.append(start);
+    const resume = state.game?.story === item.id;
+    const card = storyCard(item,'Thinking',resume,resume ? showStory : () => requestStart(item.id));
+    if (resume) {
+      const fresh = el('button','card-secondary','START A NEW JOURNEY');
+      fresh.type = 'button';
+      fresh.addEventListener('click', () => requestStart(item.id));
+      card.querySelector('.card-copy').append(fresh);
     }
-    card.append(image, copy); list.append(card);
+    list.append(card);
+  }
+}
+
+// The Classic server supplies its own saved journeys. Selecting one opens its
+// client without touching the active Thinking session or its model preference.
+const playerName = $('#classic-name');
+playerName.addEventListener('input',()=>playerName.setCustomValidity(''));
+async function loadClassic(covers) {
+  const shelf = $('#classic-shelf'), list = $('#classic-list');
+  shelf.hidden = false;
+  try {
+    const response = await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'catalog'})});
+    if (!response.ok) throw Error('Classic unavailable');
+    const {stories} = await response.json();
+    list.replaceChildren(...stories.map(item => storyCard({
+      ...item,cover:covers[item.id],description:item.premise,
+    },'Classic',!!item.saved,()=>{
+      if (busy || pending) return;
+      if (!item.saved && /[\x00-\x1f\x7f]/.test(playerName.value)) {
+        playerName.setCustomValidity('Please use a name without control characters.');
+        playerName.reportValidity();
+        return;
+      }
+      const name = playerName.value.trim();
+      if (!item.saved && name) sessionStorage.setItem('classic-player-name',name);
+      sessionStorage.setItem('thinking-home','1');
+      location.assign('/classic?story='+encodeURIComponent(item.id));
+    })));
+  } catch {
+    const retry = el('button','primary','Retry loading Classic');
+    retry.addEventListener('click',()=>loadClassic(covers));
+    list.replaceChildren(retry);
   }
 }
 const mobileScene = $('#mobile-scene');
@@ -602,9 +652,11 @@ function render() {
   // Keep the last accepted pictures in place while a move is in flight.
   const unchangedWhileWaiting = busy && renderedRevision === state.revision;
   renderedRevision = state.revision;
-  syncModel(); renderCatalog();
+  syncModel();
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
+  $('.master-bar').hidden = story.hidden;
+  if (!catalog.hidden) renderCatalog();
   if (story.hidden) document.body.dataset.illustrationTheme = '';
   document.body.classList.toggle('illustrated', !!document.body.dataset.illustrationTheme);
   if (!unchangedWhileWaiting) fitPuzzleList();
@@ -665,6 +717,15 @@ async function load({message = ''} = {}) {
     const response = await fetch('/api/thinking', {cache:'no-store'});
     if (!response.ok) throw new Error('load');
     state = await response.json();
+    if (state.classicCovers) void loadClassic(state.classicCovers);
+    if (location.hash === '#adventures') {
+      sessionStorage.setItem('thinking-home','1');
+      history.replaceState(null,'','/');
+    }
+    if (sessionStorage.getItem('classic-start-error')) {
+      sessionStorage.removeItem('classic-start-error');
+      message = 'That Classic adventure couldn’t open. Choose a story to try again.';
+    }
     if (!state.game) inStory = false;
     else if (!sessionStorage.getItem('thinking-home')) inStory = true;
     status.textContent = state.incompatible ? 'The adventure has changed. The previous playtest is on file. Start a new journey to continue.' : message;

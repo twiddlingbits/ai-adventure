@@ -1,6 +1,7 @@
 import { createServer } from "vite";
 import { Readable } from "node:stream";
 import { localLiveStories, rehearsalStories } from "./local-stories.mjs";
+import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
 import { gameHandler } from "../../backend/classic/game-api.ts";
 import { localDatabase } from "./local-database.mjs";
 import { rehearsalMaster, rehearsalNext } from "./rehearsal.mjs";
@@ -12,8 +13,18 @@ import health from "../../backend/functions/api/health.ts";
 // The default is always offline, even in a shell with a gateway credential.
 const gemini = process.argv.includes("--gemini");
 const openai = ["--openai", "--tools", "--live"].some(flag => process.argv.includes(flag));
+const combined = process.argv.includes("--both");
+if (combined && !openai) throw Error("The shared menu requires live local play.");
 if (gemini && openai) throw Error("Select one live provider.");
 const direct = openai || gemini;
+async function prepareMenu() {
+  const {buildMenu} = await import("../shared/build-adventure.mjs");
+  const {readThinkingFolder} = await import("../../backend/thinking/story-modules.mjs");
+  const folders = buildMenu();
+  return {thinking:folders.thinking.map(dir=>readThinkingFolder(dir)), classic:folders.classic.map(readClassicFolder)};
+}
+const menu = combined ? await prepareMenu() : null;
+const adventures = menu ? menu.classic.map(item=>item.adventure) : direct ? localLiveStories() : rehearsalStories;
 const { recordedMaster } = direct ? {} : await import("./replay.mjs");
 // Read a server-only file explicitly. Never put the key in Vite's environment.
 const env = direct ? parseEnv(readFileSync(new URL("../../backend/.env", import.meta.url), "utf8")) : {};
@@ -24,7 +35,7 @@ const meter = direct ? (await import("../../backend/shared/local-model.mjs")).lo
 if (!direct) console.log("Offline developer rehearsal. Recorded case only. Wording not checked.");
 if (meter)
   console.log("Private " + meter.name + " play. Local $" + meter.limit + " ledger, USD used:", meter.total());
-const port = Number(process.env.ADVENTURE_PORT ?? (openai ? 5176 : direct ? 5175 : 5173));
+const port = Number(process.env.ADVENTURE_PORT ?? (combined ? 5203 : openai ? 5176 : direct ? 5175 : 5173));
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid local port.");
 const { store, close } = await localDatabase(
   openai ? ".local-saves/openai" : direct ? ".local-saves/tools" : ".local-saves/rehearsal",
@@ -36,6 +47,7 @@ const server = await createServer({
     strictPort: true,
   },
   plugins: [
+    ...(menu ? [(await import("../shared/adventure-menu.mjs")).adventureMenu(menu)] : []),
     {
       name: "local-game",
       configureServer(vite) {
@@ -53,7 +65,7 @@ const server = await createServer({
               ...(["GET", "HEAD"].includes(req.method) ? {} : { body: Readable.toWeb(req), duplex: "half" }),
             });
             const handler = gameHandler({
-              adventures: meter ? localLiveStories : rehearsalStories,
+              adventures,
               origin,
               store,
               mode: meter ? "live" : "local",

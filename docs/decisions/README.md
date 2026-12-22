@@ -50,5 +50,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [044 · Thinking scene and voice](044-thinking-scene-and-voice.md) | Keep a public scene alongside private notes and let the author direct the narration style. |
 | [045 · Illustrated Thinking](045-illustrated-thinking.md) | Author-selected themes, prepared pictures by filename and session-scoped discoveries. |
 | [046 · Thinking browser moves](046-thinking-browser-moves.md) | Keep gestures, progress and service tier within the ordinary turn. |
+| [047 · Adventure folders](047-adventure-folders.md) | One editable source folder and one runnable build per adventure, with a shared local picker. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

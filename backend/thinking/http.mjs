@@ -14,8 +14,21 @@ const assets = new Map([
 ]);
 
 export function thinkingServer(directory,provider,stories = browserStories()) {
+  const app = thinkingApp(directory,provider,stories);
+  const server = createServer(app.handle);
+  server.once("close",app.close);
+  return server;
+}
+
+// The combined local preview mounts these same routes alongside the Classic client.
+export function thinkingApp(directory,provider,stories = browserStories(),classic) {
   const games = localGames(directory,stories,provider);
-  const server = createServer(async (req,res) => {
+  const classicCovers = classic && Object.fromEntries(classic.map(({adventure,cover})=>[adventure.id,cover]));
+  const covers = new Map();
+  for (const {cover,coverBytes} of [...stories,...(classic ?? [])]) {
+    if (cover && coverBytes) covers.set("/covers/"+cover,coverBytes);
+  }
+  async function handle(req,res) {
     const host = "127.0.0.1:" + req.socket.localPort;
     res.setHeader("Cache-Control","no-store");
     res.setHeader("X-Content-Type-Options","nosniff");
@@ -24,9 +37,14 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
     const send = (status,data) => res.writeHead(status).end(JSON.stringify(data));
     try {
       if (req.headers.host !== host) return send(403,{error:"invalid"});
-      if (req.method === "GET" && assets.has(req.url)) {
-        const [path,type] = assets.get(req.url);
-        const content = readFileSync(new URL(path,import.meta.url));
+      const path = req.url.split("?")[0];
+      if (req.method === "GET" && covers.has(path)) {
+        res.setHeader("Content-Type","image/webp");
+        return res.end(covers.get(path));
+      }
+      if (req.method === "GET" && assets.has(path)) {
+        const [file,type] = assets.get(path);
+        const content = readFileSync(new URL(file,import.meta.url));
         res.setHeader("Content-Type",type+"; charset=utf-8");
         return res.end(content);
       }
@@ -45,7 +63,7 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
         const visit = games.open(token);
         if (token !== visit.token)
           res.setHeader("Set-Cookie",name+"="+visit.token+"; Path=/api/thinking; HttpOnly; SameSite=Strict; Max-Age=2592000");
-        return send(200,visit.data);
+        return send(200,{...visit.data,classicCovers});
       }
       if (req.method !== "POST" || req.headers.origin !== "http://"+host ||
           req.headers["content-type"]?.split(";")[0] !== "application/json")
@@ -65,7 +83,8 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
     } catch {
       if (!res.headersSent) send(500,{error:"unknown"});
     }
-  });
-  server.once("close",()=>games.close());
-  return server;
+  }
+  const matches = path => assets.has(path.split("?")[0]) || path.startsWith("/api/thinking") || path.startsWith("/covers/") ||
+    path.startsWith("/adventures/") || path.startsWith("/dist/adventures/");
+  return {handle,matches,close:()=>games.close()};
 }

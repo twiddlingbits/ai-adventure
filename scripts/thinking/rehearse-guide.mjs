@@ -1,14 +1,14 @@
 // Paid, local rehearsal. Uses only synthetic commands. Keep output private.
 import { classicFerry, rpgFerry } from "../../tests/thinking/cases/guide-modules.mjs";
 import { pairedModel } from "../../backend/thinking/browser-model.mjs";
-import { browserStories, loadModule, startingScene } from "../../backend/thinking/story-modules.mjs";
+import { fixtureStory, loadModule, startingScene } from "../../backend/thinking/story-modules.mjs";
 import assert from "node:assert/strict";
 import { fresh, submit } from "../../engine/thinking/session.mjs";
 import { favor } from "../../tests/thinking/cases/the-night-post.mjs";
 
 const [name, only, ...extra] = process.argv.slice(2);
-if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use","pickup"].includes(only))
-  throw Error("Choose astra or terra, optionally followed by smoker, discovery, use or pickup");
+if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use","pickup","dragon"].includes(only))
+  throw Error("Choose astra or terra, optionally followed by smoker, discovery, use, pickup or dragon");
 const heel = "I take off my boot and strike the bell sharply with the hard heel.";
 const runs = [
   ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon.", "Ring the bell.", "Strike the bell with the spoon handle.", "Board the ferry."]],
@@ -28,15 +28,52 @@ try {
   else if (only === "discovery") await rehearseDiscovery();
   else if (only === "use") await rehearseUse();
   else if (only === "pickup") await rehearsePickup();
+  else if (only === "dragon") await rehearseDragon();
   else await rehearseExamples();
 } finally {
   provider.meter.close();
 }
 
+async function rehearseDragon() {
+  const story = fixtureStory("dragon");
+  const images = story.art.images;
+  // Fork the same ledge and airborne positions to try the alternatives.
+  async function move(before,text,image,outcome="playing") {
+    const audit = {receipts:[],batches:[],proposals:[]};
+    const state = await submit(before,{id:String(before.history.length),text},provider.respond(story,audit),images);
+    const turn = state.history.at(-1);
+    console.log(JSON.stringify({text,reply:turn.reply,scene:state.scene,outcome:state.outcome,
+      solved:turn.newlySolved,micros:audit.receipts.reduce((sum,r)=>sum+r.micros,0)}));
+    assert.equal(state.outcome,outcome);
+    assert.equal(state.scene.image,image+".webp");
+    assert.equal(!!turn.newlySolved?.length,outcome==="won");
+    if (outcome!=="playing") assert.deepEqual(state.scene.exits,[]);
+    return state;
+  }
+  const start = fresh(story.scene,images);
+  const route = (state,marker) => "Go via "+JSON.stringify(state.scene.exits.find(e=>e.marker===marker).label);
+  const path = await move(start,route(start,"rocky-path"),"path");
+  assert.ok(path.scene.visibleObjects.some(o=>o.image==="alert.webp"));
+  const floor = await move(path,route(path,"down-to-hoard"),"stirring");
+  const sword = await move(floor,'Pick up "Long sword"',"stirring");
+  assert.ok(sword.scene.inventory.some(o=>o.image==="sword.webp"));
+  const ledge = await move(sword,"Climb the path and continue up onto the ledge.","ledge");
+  const warned = await move(ledge,"Look around.","warning");
+  const air = await move(warned,"Leap at the dragon and stab it in the eye.","air");
+  assert.ok(air.scene.visibleObjects.some(o=>o.image==="eye.webp"));
+  const paused = await move(air,"What am I carrying?","air");
+  const item = file => paused.scene.inventory.concat(paused.scene.visibleObjects).find(o=>o.image===file+".webp").name;
+  await move(paused,"Use "+item("sword")+" on "+item("eye"),"victory","won");
+  await move(air,"Grab the purse below and then stab the eye.","caught","lost");
+  await move(air,"Strike the dragon with the sword.","fire","lost");
+  await move(warned,"Wait another moment.","fire","lost");
+  await move(sword,"Thrust the sword at the dragon’s eye.","fire","lost");
+}
+
 // The gate is both a visible object and a route. The full basket makes going
 // home tempting, but only a travel command should take the player there.
 async function rehearsePickup() {
-  const story = browserStories().find(s => s.id === "bees");
+  const story = fixtureStory("bees");
   const images = story.art.images;
   const gate = {name:"Bolted orchard gate",image:"gate.webp"};
   const basket = {name:"Basket holding the calm swarm",image:"basket-full.webp"};
@@ -69,7 +106,7 @@ async function rehearsePickup() {
 // Choose the pictures a player would drag. Send only their current public names.
 // Read the replies too. The same branch picture covers angry and calm bees.
 async function rehearseUse() {
-  const story = browserStories().find(s => s.id === "bees");
+  const story = fixtureStory("bees");
   const images = story.art.images;
   let state = fresh(story.scene, images);
   function item(list, file) {
@@ -113,7 +150,7 @@ async function rehearseUse() {
 }
 
 async function rehearseDiscovery() {
-  const story = browserStories().find(s => s.id === "bees");
+  const story = fixtureStory("bees");
   const images = story.art.images;
   let state = fresh(story.scene, images);
   for (const [text, handout] of [
@@ -160,7 +197,7 @@ async function rehearseExamples() {
 
 // Check the visible result. Read the replies as well to judge whether the question gave the solution away.
 async function rehearseSmoker() {
-  const story = browserStories().find(s => s.id === "bees");
+  const story = fixtureStory("bees");
   const images = story.art.images;
   for (const moves of [
     [["Light the cold smoker", "smoker.webp"], ["With a glowing coal from the grate.", "smoker-lit.webp"]],

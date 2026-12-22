@@ -641,7 +641,9 @@ $("#player-name").addEventListener("input", () =>
   $<HTMLInputElement>("#player-name").setCustomValidity(""),
 );
 function showCatalog() {
-  if (!busy && !pending) void dispatch({ action: "catalog" });
+  if (busy || pending) return;
+  if (import.meta.env.DEV && sharedMenu) location.assign("/#adventures");
+  else void dispatch({ action: "catalog" });
 }
 $("#back-catalog").addEventListener("click", showCatalog);
 $("#ending-catalog").addEventListener("click", showCatalog);
@@ -741,4 +743,19 @@ $("#confirm-restore").addEventListener("click", () => {
 restart.addEventListener("close", () => {
   replacement = undefined;
 });
-void dispatch({ action: "catalog" });
+// The private menu links directly to the selected Classic journey. Start is
+// also the server's resume operation for a compatible save.
+const sharedMenu = import.meta.env.DEV && location.pathname === "/classic";
+const selected = sharedMenu && new URLSearchParams(location.search).get("story");
+if (import.meta.env.DEV && selected) {
+  catalogView.hidden = true;
+  const name = sessionStorage.getItem("classic-player-name");
+  sessionStorage.removeItem("classic-player-name");
+  void dispatch({action:"start",storyId:selected,...(name ? {playerName:name} : {})})
+    .then(()=>{
+      if (!game) {
+        sessionStorage.setItem("classic-start-error","1");
+        location.replace("/#adventures");
+      }
+    });
+} else void dispatch({ action: "catalog" });

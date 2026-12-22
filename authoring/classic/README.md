@@ -63,7 +63,11 @@ Ask “Who are you?” and “Can you hand me the treasure?” A named narrator 
 
 > Use the starter as a model. Write my adventure as one complete Classic JSON file in a new draft. Keep the starter intact. Check the format, run the winning path and try a blocked move, a repeat and a recovery. Show me the commands you ran, the replies and the final state. Identify anything you could only review on paper.
 
-A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like. Saving a draft does not list it on the website. For a local live playtest, ask your developer to add the draft explicitly to `localLiveStories` in `scripts/classic/local-stories.mjs` and restart the local live server. Live play requires a configured model and incurs usage costs.
+A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like.
+
+Keep your `adventure.json`, test cases and notes in one folder. For the menu, you can add a wide `cover.webp` showing the setting without giving away a solution. Run `npm run build:adventure -- adventures/classic/test/my-story` with your folder name to check the draft and create a playable copy. The copy includes the rules and cover. It leaves test cases and notes behind.
+
+For a local live playtest, add the folder path to the `classic` list in `adventures/local-menu.json` and restart `npm run dev:adventures`. This lists the game locally. Live play requires a configured model and incurs usage costs.
 
 ## Test the draft locally
 

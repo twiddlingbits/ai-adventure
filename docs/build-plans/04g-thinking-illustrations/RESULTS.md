@@ -15,7 +15,7 @@ The main question is which layout you would enjoy after twenty minutes of play. 
 - Movable objects can change hands without repainting the kitchen. The lit smoker has a different illustration and label. The almanac stays on the table when read.
 - The first desktop layouts left a gap above the command box and pushed it off screen. Grouping the picture, possessions and task in one column brought the controls back into view.
 - An independent review identified a clipped almanac in the transcript and a mismatch between the button and typed command. On desktop a small page now sits beside Mrs. Pell’s reply. On phones it follows her reply. Players can type “View the page” after reading it.
-- The three PNGs are original artwork generated for this study. The almanac uses Tam’s exact entry from the [Thinking module](../../../adventures/thinking/test/telling-the-bees.md). Its illustration first loads on reading. All files are local, so anyone with the files could inspect the solution.
+- The three PNGs are original artwork generated for this study. The almanac uses Tam’s exact entry from the [Thinking module](../../../adventures/thinking/test/telling-the-bees/module.md). Its illustration first loads on reading. All files are local, so anyone with the files could inspect the solution.
 
 ## Verification and limits
 

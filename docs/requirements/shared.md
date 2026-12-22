@@ -16,6 +16,10 @@ Our goal is a website where you can **play a built-in text adventure or bring yo
 
 ## One website, many adventures
 
+The local picker shows the selected Thinking and Classic stories together. Give each a representative public cover, a short description and a discreet engine label. Keep each engine’s settings and saves separate. Opening one game must preserve a compatible journey in the other engine.
+
+Authors maintain one source folder per adventure. Build a playable copy with only the runtime files. A build must work without the source or author notes. Listing a folder in the local picker never publishes it. See [adventure folders](../decisions/047-adventure-folders.md).
+
 The website hosts the conversation and shows what the player knows. The author supplies an adventure. The Game Master interprets, plays the cast and tells the story. The application remembers each playthrough and handles recovery. Keep these boundaries whichever mode is running. A fresh game starts from the original world.
 
 **Web first, with room for a mobile app.** The website must work well on phones from Step 1. A future native mobile app would live alongside the website in this repository and use the same backend, adventures, engine, rules and saves. Keep the turn API independent of browser controls. Clients send intent and display the same player-visible facts. Once account saves are available, a signed-in player should be able to start on the web and later resume in the app at the same turn, with the same inventory and discoveries. Guest saves stay private to their session unless the player links them. Native app development, mobile authentication and cross-client testing belong to a later, separately planned milestone.

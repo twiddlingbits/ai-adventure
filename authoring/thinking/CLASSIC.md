@@ -10,6 +10,8 @@ Choose this style when you want the player to work out a particular solution. Yo
 
 This guide uses the Thinking engine. For rules enforced by code, use [Classic](../classic/README.md). For a Game Master who can accept solutions you haven’t planned, try the [RPG guide](RPG.md).
 
+[Decide how hard the game should be](README.md#how-hard-should-the-game-be) with your writing assistant. Which clue should a beginner spot right away? Which connection should take some thought?
+
 ## Work backward from the solution
 
 In *Closing Time*, the player must ring a bell to call back the last ferry. The trick is to use a wooden spoon as the missing clapper. Before you write the opening, decide what the player can learn from a reasonable mistake.
@@ -28,7 +30,7 @@ Decide which details must be exact. An inscription, a password or the first soun
 
 ## Ask your writing assistant
 
-> Ask me what the player must accomplish and which solutions count. Try to solve my puzzle a different way. If that would fail, ask what the player could see or hear that explains why. Then write a short Thinking module. In the private notes for each room, name the decisions the player must make. Describe a puzzle that spans rooms once. Keep your test commands in a separate note.
+> First ask who will play and how hard I want the game to be. Help me decide what should be easy to find and what players must work out. Ask what the player must accomplish and which solutions count. Try to solve my puzzle a different way. If that would fail, ask what the player could see or hear that explains why. Then write a short Thinking module. In the private notes for each room, name the decisions the player must make. Describe a puzzle that spans rooms once. Keep your test commands in a separate note.
 
 ## A complete module
 

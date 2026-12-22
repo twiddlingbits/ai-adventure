@@ -11,6 +11,8 @@ The two modes share a player experience and a standard for how time passes. They
 
 ## Where code belongs
 
+The [combined local preview](../../scripts/shared/adventure-menu.mjs) opens [built adventure folders](../../adventures/README.md). Each engine reads its own files. The picker receives public listings and covers. The server keeps gameplay files private and sends discovered pictures through the Thinking session. See [the folder decision](../decisions/047-adventure-folders.md).
+
 Use the same mode name inside each area. Keep engines independent of providers, web clients and individual stories. Keep private stories, model access, state and receipts behind the backend. Browser code receives only player-visible information. Shared provider and cost code belongs in [backend/shared](../../backend/shared/) and presentation assets in [web/shared](../../web/shared/).
 
 The [mode comparison](../../scripts/shared/compare-modes.mjs) is a test client of both systems. Neither mode needs the other to run. Classic has a hosted build. Thinking is local only. The [packaging tests](../../tests/shared/packaging.test.mjs) check this boundary. See the [layout decision](../decisions/042-repository-layout.md) and [development workflow](../development.md).

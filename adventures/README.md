@@ -1,6 +1,32 @@
 # Adventures
 
-Choose the mode first, then the intended audience. Keep each Classic definition with its cases. A Thinking story is a single Markdown file.
+**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The [local menu](local-menu.json) lists the source folders in display order, relative to the repository root. Add a path to the appropriate list when you want to play a draft locally.
+
+## What goes in the folder
+
+| File | Purpose |
+| --- | --- |
+| `adventure.json` | Classic rules and menu information. See [Classic Dragon](classic/test/one-heartbeat/). |
+| `module.md` and `listing.json` | Thinking story and public menu information. The title comes from the first heading. See [Thinking Dragon](thinking/test/the-dragons-small-lair/). |
+| `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
+| `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
+
+## Build and play
+
+Run `npm run dev:adventures` to rebuild the menu and run the results at [the local picker](http://127.0.0.1:5203/). Restart after editing a story. The separate development commands still read source directly. For setup and paid play see the [project README](../README.md).
+
+For a free file check, run `npm run build:adventure` to build the whole menu or pass one source folder, even if it is absent from the menu.
+
+```sh
+npm run build:adventure -- adventures/thinking/test/the-dragons-small-lair
+npm run build:adventure -- adventures/classic/test/one-heartbeat
+```
+
+The results are `dist/adventures/thinking/dragon/` and `dist/adventures/classic/one-heartbeat/`. Each folder contains only the files the game uses. Edit the source and rebuild to replace the generated copy. The build checks structure and image references. Play through the result to check the story itself.
+
+You can share a copy of a built folder with another author. It runs with the same engine and contains **private solutions and Game Master directions**. Keep it off public file servers. No archive, upload or deployment is involved. Menu selection and release approval remain separate.
+
+## Where adventures run
 
 | Folder | Purpose | Where it can run |
 | --- | --- | --- |
@@ -10,7 +36,7 @@ Choose the mode first, then the intended audience. Keep each Classic definition 
 
 A directory listing never decides what players can open. The backend selects the allowed definitions for each environment. Keep test games out of public listings, direct starts and public release packages. The [Classic development build](../backend/classic/private-stories.ts) has five stories. The [Classic local picker](../scripts/classic/local-stories.mjs) adds five drafts for live play and limits the recorded offline rehearsal to Tram. The Thinking comparison reads its own Markdown versions.
 
-Keep the story's definition, walkthrough and example inputs together. Only the selected definition belongs in a runtime package. Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
+Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 
 See [what an adventure describes](../GAME_REQUIREMENTS.md#what-an-adventure-describes).
 

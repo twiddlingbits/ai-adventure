@@ -72,7 +72,7 @@ test('recorded route with zero model budget survives typo, retry, stale tabs, un
 test('local playtest drafts start independently and stay out of offline and hosted selections', async () => {
   assert.deepEqual(rehearsalStories.map(s => s.id), ['the-last-tram']);
   const handler = gameHandler({origin, mode:'local', maxCalls:0, store:memoryStore(),
-    adventures:localLiveStories, master:() => { throw Error('no model expected'); }});
+    adventures:localLiveStories(), master:() => { throw Error('no model expected'); }});
   for (const storyId of ['telling-the-bees','last-proof','one-heartbeat','paper-moon']) {
     assert.equal(privateStories.some(s => s.id === storyId), false);
     const game = await client(handler).send({action:'start',storyId});

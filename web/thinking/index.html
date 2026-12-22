@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#15201b"><title>Thinking · AI Adventure</title>
+  <meta name="theme-color" content="#15201b"><title>AI Adventure</title>
+  <link rel="icon" href="/shared/lantern.svg">
   <link rel="stylesheet" href="/shared/style.css"><link rel="stylesheet" href="/style.css">
   <script type="module" src="/main.mjs"></script>
 </head>
@@ -11,16 +12,22 @@
     <a class="brand" href="/" aria-label="AI Adventure home"><span class="brand-mark">✧</span><span>AI ADVENTURE<small>AN INTERACTIVE STORY</small></span></a>
     <div class="header-right">
       <button class="text-button" id="help-open" type="button" aria-haspopup="dialog" aria-controls="help-dialog">HOW TO PLAY</button>
-      <span class="mode">✳ MODE: THINKING</span>
     </div>
   </header>
-  <div class="master-bar"><div class="master-group"><label for="master-select">GAME MASTER</label><select id="master-select" disabled></select></div><label class="fast-mode" for="fast-mode"><input id="fast-mode" type="checkbox" checked><span>Fast mode <small>2× cost</small></span></label></div>
+  <div class="master-bar" hidden><div class="master-group"><label for="master-select">GAME MASTER</label><select id="master-select" disabled></select></div><label class="fast-mode" for="fast-mode"><input id="fast-mode" type="checkbox" checked><span>Fast mode <small>2× cost</small></span></label></div>
   <main>
     <div id="status" class="notice" role="status" aria-live="polite"></div><div id="retry-area" class="retry-area" hidden><p>We couldn’t confirm that request. Retry it to check the result.</p><button id="retry" type="button">RETRY LAST REQUEST ↗</button></div>
     <section id="catalog" class="catalog" aria-labelledby="catalog-title">
-      <div class="catalog-intro"><div class="compass" aria-hidden="true">✳</div><p class="eyebrow">THINKING MODE <span> / </span> YOUR STORY, YOUR WORDS</p><h1 id="catalog-title">Choose your <em>adventure</em></h1><p>Two familiar worlds. A little more room to wonder.</p></div>
-      <p class="privacy">Your moves, recent replies and story notes go to OpenAI for paid play. This computer keeps a private transcript and notebook. Please leave out personal details.</p>
-      <div id="catalog-list" class="story-grid"></div>
+      <div class="catalog-intro"><h1 id="catalog-title">Choose your <em>adventure</em></h1><p>I’ll be your Game Master. You tell me what you do, and I’ll tell you what happens.</p></div>
+      <section aria-labelledby="thinking-heading">
+        <h2 class="shelf-heading" id="thinking-heading">Thinking</h2>
+        <div id="catalog-list" class="story-grid"></div>
+      </section>
+      <section id="classic-shelf" aria-labelledby="classic-heading" hidden>
+        <h2 class="shelf-heading" id="classic-heading">Classic</h2>
+        <div class="classic-player"><label for="classic-name">Your name in Classic (optional)</label><input id="classic-name" maxlength="32" placeholder="Traveler" autocomplete="off"></div>
+        <div id="classic-list" class="story-grid"></div>
+      </section>
     </section>
     <section id="story" class="story-view" hidden aria-label="Adventure">
       <details id="mobile-scene" class="mobile-scene" hidden><summary><span class="mobile-scene-label">CURRENT LOCATION</span><strong id="mobile-location"></strong></summary><div id="mobile-scene-details" class="mobile-scene-details" tabindex="0"></div></details>
@@ -58,7 +65,7 @@
         </aside>
       </div>
     </section>
-  </main><footer><span>AI ADVENTURE ✳ THINKING</span><span>TAKE YOUR TIME. LOOK AROUND.</span></footer>
+  </main><footer><span>AI ADVENTURE</span><span>TAKE YOUR TIME. LOOK AROUND.</span></footer>
 </div>
 <div id="drag-caption" hidden aria-hidden="true"></div>
 <dialog id="puzzles-dialog" aria-labelledby="puzzles-title">

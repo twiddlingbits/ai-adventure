@@ -1,6 +1,6 @@
 # 04G · Illustrated Thinking
 
-**Decide how it should feel to read and play an illustrated adventure.** Compare three ways to present one scene from [Telling the Bees](../../../adventures/thinking/test/telling-the-bees.md). This first study uses the Thinking story and sample moves. It has no model calls, saved games or connection to Classic.
+**Decide how it should feel to read and play an illustrated adventure.** Compare three ways to present one scene from [Telling the Bees](../../../adventures/thinking/test/telling-the-bees/module.md). This first study uses the Thinking story and sample moves. It has no model calls, saved games or connection to Classic.
 
 [Results](RESULTS.md) · [Design notes](NOTES.md) · [Prototype](preview/index.html) · [Illustrated play goal](../../requirements/roadmap.md#step-9-illustrated-play)
 

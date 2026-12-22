@@ -56,7 +56,7 @@ test("the picture guide pairs the quay's two inventory names with its opening pi
 
 test("the manifest identifies each picture once and invalid references fail before play",t=>{
   const dir = folder(t);
-  const catalog = JSON.parse(readFileSync("adventures/thinking/test/telling-the-bees/images.json","utf8"));
+  const catalog = JSON.parse(readFileSync("adventures/thinking/test/telling-the-bees/images/images.json","utf8"));
   function read(change) {
     const copy = structuredClone(catalog);
     change(copy);
@@ -160,6 +160,27 @@ test("the cached artist brief and one private correction cover the whole illustr
 });
 
 const mock = (respond)=>({name:"astra",models:[{id:"astra",label:"Astra"}],respond});
+test("the dragon's first climb changes the visible artwork and undo restores the sleeping view",async t=>{
+  const dragon = stories.find(s=>s.id==="dragon");
+  const path = {...dragon.scene,location:"Rocky path",image:"path.webp",
+    visibleObjects:[{name:"Stirring dragon",image:"alert.webp"}],
+    exits:[{label:"Up to the ledge",marker:"up-to-ledge"},{label:"Down to the coins",marker:"down-to-hoard"}]};
+  const provider = mock(()=>async()=>({reply:"The dragon stirs.",memory:"On the rocky path.",outcome:"playing",handout:null,scene:path}));
+  const games = localGames(folder(t,()=>games.close()),[dragon],provider);
+  const {token,data} = games.open();
+  const start = await games.act(token,request(data,"start",{story:"dragon"}));
+  assert.equal(start.game.scene.image,"lair.webp");
+  assert.equal(start.game.exitMarkers.length,1);
+  assert.ok(games.picture(token,"dragon","sleeping.webp"));
+  assert.equal(games.picture(token,"dragon","victory.webp"),undefined);
+  const next = await games.act(token,request(start,"move",{text:"Climb the path"}));
+  assert.equal(next.game.scene.image,"path.webp");
+  assert.equal(next.game.exitMarkers.length,2);
+  assert.ok(games.picture(token,"dragon","alert.webp"));
+  const undone = await games.act(token,request(next,"undo"));
+  assert.deepEqual(undone.game,start.game);
+  assert.equal(games.picture(token,"dragon","alert.webp"),undefined);
+});
 const response = {reply:"The letters are harder to read here.",memory:null,outcome:"playing",scene:null,handout:null};
 
 // Supply our own catalog so the real adventure's marker placement can evolve independently.
@@ -410,7 +431,12 @@ for(const theme of ["journal","storybook"]) {
       }else assert.deepEqual(await res.json(),{error:"invalid"});
     }
     const home=await first.json();
-    assert.doesNotMatch(JSON.stringify(home),/webp/);
+    assert.equal(home.stories[0].cover,"thinking-bees.webp");
+    assert.deepEqual(JSON.stringify(home).match(/[a-z-]+\.webp/g),["thinking-bees.webp"]);
+    const cover = await get(origin()+"/covers/"+home.stories[0].cover);
+    assert.equal(cover.status,200);
+    assert.ok(Buffer.from(await cover.arrayBuffer()).equals(bees.coverBytes));
+    assert.equal((await get(origin()+"/covers/last-entry.webp")).status,404);
     await picture("kitchen.webp",404);
     const start=await post(request(home,"start",{story:"bees"}));
     assert.equal(start.game.theme,theme);

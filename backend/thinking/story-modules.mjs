@@ -1,13 +1,9 @@
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { illustrate } from "./illustrations.mjs";
-import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { validScene } from "../../engine/thinking/session.mjs";
-
-const files = {
-  bell: "bell-in-the-fog", post: "the-night-post",
-  hollow: "the-hollow-that-answers", bees: "telling-the-bees",
-};
+import { coverFor, localFolders, projectRoot, sourceFile } from "../shared/adventure-folder.mjs";
 
 // Only a single clearly delimited opening can be displayed before play.
 export function openingForPlayer(module) {
@@ -41,27 +37,50 @@ export function startingScene(module) {
   return data;
 }
 
-export function loadModule(story) {
-  if (!Object.hasOwn(files, story)) throw Error("Unknown story");
-  return readFileSync(new URL("../../adventures/thinking/test/" + files[story] + ".md", import.meta.url), "utf8")
-    .replaceAll("\r\n", "\n").trim();
+function listing(directory) {
+  const {id,description} = JSON.parse(sourceFile(directory,"listing.json"));
+  if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(id) ||
+      typeof description !== "string" || !description.trim()) throw Error("Expected id and description in "+directory);
+  return {id,description};
 }
 
-// Browser art is opt-in. Paired text comparisons and terminal play keep the Markdown alone.
+// Reproducible terminal and evaluation fixtures are independent of the browser menu.
+function folderFor(id) {
+  const fixtures = {bell:"bell-in-the-fog",post:"the-night-post",bees:"telling-the-bees",
+    hollow:"the-hollow-that-answers",dragon:"the-dragons-small-lair"};
+  if (!Object.hasOwn(fixtures,id)) throw Error("Unknown story");
+  return join(projectRoot,"adventures/thinking/test",fixtures[id]);
+}
+
+function readModule(directory) {
+  return sourceFile(directory,"module.md").toString("utf8").replaceAll("\r\n","\n").trim();
+}
+
+export function loadModule(id) {
+  return readModule(folderFor(id));
+}
+
+export function readThinkingFolder(directory,withPictures = true) {
+  const {id,description} = listing(directory);
+  const module = readModule(directory);
+  const story = {id, description, ...coverFor(directory,"thinking",id),
+    title:module.split("\n")[0].slice(2), opening:openingForPlayer(module), scene:startingScene(module), module,
+    hash:createHash("sha256").update(module).digest("hex")};
+  const pictures = join(directory,"images");
+  return withPictures && existsSync(pictures) ? illustrate(story,pictures) : story;
+}
+
 export function browserStories() {
-  const directories = {bees:"telling-the-bees"};
-  return pairedStories().map(story => Object.hasOwn(directories,story.id)
-    ? illustrate(story,fileURLToPath(new URL("../../adventures/thinking/test/"+directories[story.id]+"/",import.meta.url)))
-    : story);
+  const stories = localFolders("thinking").map(dir=>readThinkingFolder(dir));
+  if (new Set(stories.map(s=>s.id)).size !== stories.length) throw Error("Repeated Thinking story id");
+  return stories;
 }
 
+export function fixtureStory(id,withPictures = true) {
+  return readThinkingFolder(folderFor(id),withPictures);
+}
+
+// Comparisons with Classic intentionally use just the text.
 export function pairedStories() {
-  return [
-    ["hollow","Twenty units of oil. One very dark mountain. Bring the sunstone back to the survey hut."],
-    ["bees","Tam’s bees have left their hives. Bring them home and tell them the news."],
-  ].map(([id,description]) => {
-    const module = loadModule(id);
-    return {id, description, title:module.split("\n")[0].slice(2), opening:openingForPlayer(module), scene:startingScene(module), module,
-      hash:createHash("sha256").update(module).digest("hex")};
-  });
+  return ["hollow","bees"].map(id => fixtureStory(id,false));
 }

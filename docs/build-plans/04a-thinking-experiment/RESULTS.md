@@ -2,7 +2,7 @@
 
 **Yes, in this small experiment.** Both models found a way through that the writer had left out. Both refused coercion, kept one rope in one place, and honored the novice’s role in the rescue. Start another small Thinking game with the complete adventure and one replaceable notebook. Keep exact editing available for a growing record. There is no evidence here that domain tools for possessions, movement or people are necessary yet.
 
-[Plan and rubric](PLAN.md) · [Source study](STUDY.md) · [Original adventure](../../../adventures/thinking/test/bell-in-the-fog.md) · [How to play or repeat](../../../scripts/thinking/README.md) · [Architecture](../../architecture/thinking.md)
+[Plan and rubric](PLAN.md) · [Source study](STUDY.md) · [Original adventure](../../../adventures/thinking/test/bell-in-the-fog/module.md) · [How to play or repeat](../../../scripts/thinking/README.md) · [Architecture](../../architecture/thinking.md)
 
 ## A–C · Scope and implementation
 

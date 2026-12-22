@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { buildAdventure, buildMenu } from "../../scripts/shared/build-adventure.mjs";
+import { localFolders } from "../../backend/shared/adventure-folder.mjs";
+import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
+import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
+
+function workspace(t) {
+  const root = mkdtempSync(join(tmpdir(),"adventure-build-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  return root;
+}
+
+test("every private menu entry runs from its own build with identical rules, pictures and save identity",t=>{
+  const root = workspace(t);
+  const builds = buildMenu(root);
+  for (const engine of ["classic","thinking"]) {
+    const load = engine === "classic" ? readClassicFolder : readThinkingFolder;
+    const originals = localFolders(engine);
+    assert.equal(builds[engine].length,originals.length);
+    for (const [index,path] of builds[engine].entries()) {
+      const source = load(originals[index]);
+      const built = load(path);
+      assert.deepEqual(built,source);
+      assert.ok(built.coverBytes.length);
+      const expected = engine === "classic" ? ["adventure.json","cover.webp"] :
+        ["cover.webp","listing.json","module.md",...(source.art ? ["images"] : [])];
+      assert.deepEqual(readdirSync(path).sort(),expected.sort());
+      if (source.art) assert.deepEqual(readdirSync(join(path,"images")).sort(),["images.json",...source.art.assets.keys()].sort());
+    }
+  }
+  assert.deepEqual(buildMenu(root),builds);
+  assert.throws(()=>buildAdventure(builds.thinking[0],root),/overlaps source/);
+  const first = builds.thinking[0];
+  writeFileSync(join(first,"listing.json"),JSON.stringify({id:"other",description:"Another story"}));
+  assert.throws(()=>buildMenu(root,mode=>mode==="thinking" ? [localFolders(mode)[0],first] : []),/overlaps source/);
+  assert.equal(readThinkingFolder(first).id,"other");
+});
+
+test("a folder can travel without the menu, unused art, test cases or author notes",t=>{
+  const root = workspace(t);
+  const draft = join(root,"scratch");
+  const out = join(root,"out");
+  cpSync("adventures/thinking/test/the-dragons-small-lair",draft,{recursive:true});
+  for (const file of ["walkthrough.md","win.case.json","images/secret.webp",".env"])
+    writeFileSync(join(draft,file),"private planning");
+  writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"sample",description:"The cave",notes:"spoiler"}));
+  const game = buildAdventure(draft,out);
+  assert.throws(()=>buildMenu(out,engine=>engine==="thinking" ? [draft,draft] : []),/Repeated/);
+  assert.throws(()=>buildMenu(out,engine=>engine==="classic" ? [draft] : []),/Expected one/);
+  rmSync(draft,{recursive:true});
+  assert.equal(readThinkingFolder(game).art.assets.size,14);
+  assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),{id:"sample",description:"The cave"});
+  assert.deepEqual(readdirSync(game).sort(),["cover.webp","images","listing.json","module.md"]);
+  assert.ok(!readdirSync(join(game,"images")).includes("secret.webp"));
+  cpSync(game,draft,{recursive:true});
+  rmSync(join(draft,"images"),{recursive:true});
+  rmSync(join(draft,"cover.webp"));
+  buildAdventure(draft,out);
+  assert.deepEqual(readdirSync(game).sort(),["listing.json","module.md"]);
+  writeFileSync(join(game,"notes.md"),"keep");
+  assert.throws(()=>buildAdventure(draft,out),/Unexpected file/);
+  assert.equal(readFileSync(join(game,"notes.md"),"utf8"),"keep");
+  writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"../other",description:"Test"}));
+  assert.throws(()=>buildAdventure(draft,out),/Expected id/);
+});
+
+test("a stray draft at a build destination survives a rebuild",t=>{
+  const out = workspace(t);
+  const destination = join(out,"thinking","dragon");
+  mkdirSync(destination,{recursive:true});
+  const file = join(destination,"module.md");
+  writeFileSync(file,"unfinished story");
+  assert.throws(()=>buildAdventure("adventures/thinking/test/the-dragons-small-lair",out),/listing.json/);
+  assert.equal(readFileSync(file,"utf8"),"unfinished story");
+});

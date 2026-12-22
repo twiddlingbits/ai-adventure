@@ -221,7 +221,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   const cookie=initial.headers.get("set-cookie");
   assert.match(cookie,/HttpOnly; SameSite=Strict/);
   const data=await initial.json();
-  assert.deepEqual(data.stories.map(s=>s.id),["hollow","bees"]);
+  assert.deepEqual(data.stories.map(s=>s.id),["dragon","bees","hollow"]);
   assert.equal(data.game,null);
   const post=(p,site=origin)=>fetch(path,{method:"POST",body:JSON.stringify(p),
     headers:{cookie:cookie.split(";")[0],origin:site,"content-type":"application/json"}}).then(r=>r.json());
@@ -238,7 +238,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.equal((await (await fetch(path)).json()).game,null);
   for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/shared/lantern.svg","/bees.svg"])
     assert.equal((await fetch(origin+file)).status,200);
-  for(const file of ["/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/adventures/thinking/test/telling-the-bees.md"])
+  for(const file of ["/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/adventures/thinking/test/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 

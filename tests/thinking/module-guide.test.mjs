@@ -18,7 +18,7 @@ for (const [style, module] of [["classic", classicFerry], ["RPG", rpgFerry]]) {
 }
 
 test("every local story starts with a public scene", () => {
-  for (const story of ["bell", "post", "bees", "hollow"]) {
+  for (const story of ["bell", "post", "bees", "hollow", "dragon"]) {
     const source = loadModule(story);
     assert.equal(startingScene(source.replaceAll("\n","\r\n")).inventory.length, 0);
     assert.doesNotMatch(openingForPlayer(source), /Private directions|Starting scene/);
