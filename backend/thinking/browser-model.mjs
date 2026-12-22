@@ -16,10 +16,10 @@ function openMeter(model, trial) {
   return thinkingModel(env, model, trial);
 }
 
-function responder(meter, story, audit, effort) {
+function responder(meter, story, audit, effort, fast) {
   const send = verifiedTransport(meter, entry => audit.receipts.push(entry));
   return gameMaster(story.module, meter.model, send, {
-    effort, images:story.art?.images,
+    effort, fast, images:story.art?.images,
     observeBatch: action => audit.batches.push(action),
     proposal: value => audit.proposals.push(value),
   });
@@ -39,9 +39,9 @@ export function browserModels(defaultId = "astra", open = openMeter) {
   return {
     name, meter: get(initial.model),
     models: choices.map(({id,label}) => ({id,label})),
-    respond(story, audit, id) {
+    respond(story, audit, id, fast = true) {
       const {model,effort} = choices.find(c => c.id === id);
-      return responder(get(model), story, audit, effort);
+      return responder(get(model), story, audit, effort, fast);
     },
     close() {
       for (const meter of meters.values()) meter.close();
@@ -49,7 +49,7 @@ export function browserModels(defaultId = "astra", open = openMeter) {
   };
 }
 
-export function pairedModel(name, {cacheEval=false} = {}) {
-  const meter = openMeter({terra,astra}[name], cacheEval ? "04D" : "04C");
-  return {name, meter, respond:(story,audit) => responder(meter, story, audit, "low")};
+export function pairedModel(name, {cacheEval=false, illustratedEval=false, fast=false} = {}) {
+  const meter = openMeter({terra,astra}[name], illustratedEval ? "04G" : cacheEval ? "04D" : "04C");
+  return {name, meter, respond:(story,audit) => responder(meter, story, audit, "low", fast)};
 }

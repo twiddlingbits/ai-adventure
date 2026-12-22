@@ -122,7 +122,7 @@ test("the cached artist brief and one private correction cover the whole illustr
   const valid={...packet,scene:{...bees.scene,visibleObjects:images.filter(i=>i.kind==="object")
     .slice(0,16).map(i=>({name:i.description.slice(0,145),image:i.file}))}};
   for(const bad of [{...packet,handout:"kitchen.webp"}, {...packet,handout:"../page.webp"},
-    {...packet,handout:undefined}, {...packet,scene:{...bees.scene,image:"key.webp"}}]) {
+    {...packet,handout:undefined}, {...packet,newlySolved:[" "]}, {...packet,scene:{...bees.scene,image:"key.webp"}}]) {
     const calls=[];
     const run=gameMaster(bees.module,"fake",async raw=>{
       assert.ok(Buffer.byteLength(raw)<80000);
@@ -134,7 +134,7 @@ test("the cached artist brief and one private correction cover the whole illustr
       return Response.json({status:"completed",output:[{type:"message",role:"assistant",
         content:[{type:"output_text",text:JSON.stringify(answer)}]}]});
     },{images});
-    const corrected=await run(initial);
+    const corrected=await run({...initial,puzzlesSolved:["Unlatched the door"]});
     assert.equal(corrected.handout,page);
     assert.deepEqual(corrected.scene,valid.scene);
     assert.equal(calls.length,2);
@@ -147,6 +147,7 @@ test("the cached artist brief and one private correction cover the whole illustr
     assert.deepEqual(JSON.parse(story.content[0].text),{module:bees.module,images});
     assert.equal(story.content[0].prompt_cache_breakpoint.mode,"explicit");
     assert.equal(JSON.parse(frame.content).notebook,initial.memory);
+    assert.deepEqual(JSON.parse(frame.content).puzzlesSolved,["Unlatched the door"]);
     assert.ok(!Object.hasOwn(images[0],"alt"));
   }
 });

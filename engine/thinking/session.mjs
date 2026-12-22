@@ -105,6 +105,11 @@ function sameScene(left, right) {
 export function validEnvelope(value, field, images = undefined) {
   const keys = ['reply', field, 'outcome', 'scene'];
   if (images !== undefined) keys.push('handout');
+  if (images !== undefined && Object.hasOwn(value ?? {}, 'newlySolved')) {
+    const entries = dataValue(value, 'newlySolved');
+    if (!validSceneList(entries, item => sceneText(item, 80)) || entries.length > 4) return false;
+    keys.push('newlySolved');
+  }
   return exact(value, keys) && keys.every(key => dataValue(value, key) !== undefined) &&
     bounded(value.reply, limits.reply) &&
     outcomes.includes(value.outcome) && (value.scene === null || validScene(value.scene, images)) &&
@@ -131,10 +136,21 @@ export async function submit(session, request, respond, images = undefined) {
 
   const recent = session.history.slice(-2).map(({ text, reply }) => ({ text, reply }));
   const previousScene = session.scene ?? null;
-  const response = await respond({ memory: session.memory, recent, text, scene: structuredClone(previousScene) });
+  const solved = images === undefined ? [] : session.history.flatMap(turn => turn.newlySolved ?? []);
+  // Keep long campaigns bounded in the model request. History retains every label.
+  const progress = images === undefined ? {} : { puzzlesSolved: solved.slice(-32) };
+  const response = await respond({ memory: session.memory, recent, text, scene: structuredClone(previousScene), ...progress });
   if (!validEnvelope(response, 'memory', images)) throw new Error('Invalid Thinking reply.');
   const { reply, memory, outcome, scene } = response;
   const handout = images === undefined ? null : response.handout;
+  const seen = new Set(solved.map(label => label.toLowerCase()));
+  const newlySolved = [];
+  for (const label of response.newlySolved ?? []) {
+    const key = label.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    newlySolved.push(label.trim());
+  }
   if (memory !== null && !bounded(memory, limits.memory))
     throw new Error('Invalid Thinking reply.');
 
@@ -142,13 +158,13 @@ export async function submit(session, request, respond, images = undefined) {
   next.memory = memory?.trim() ?? session.memory;
   next.outcome = outcome;
   next.scene = structuredClone(scene ?? previousScene);
-  if (next.memory !== session.memory || outcome !== session.outcome || handout !== null ||
+  if (next.memory !== session.memory || outcome !== session.outcome || handout !== null || newlySolved.length ||
       !sameScene(next.scene, previousScene)) {
     next.checkpoints.push({
       memory: session.memory, outcome: session.outcome, scene: structuredClone(previousScene), length: session.history.length,
     });
   }
-  next.history.push({ text, reply, ...(images !== undefined && { handout }) });
+  next.history.push({ text, reply, ...(images !== undefined && { handout }), ...(newlySolved.length && { newlySolved }) });
   next.ids.push(id);
   return next;
 }

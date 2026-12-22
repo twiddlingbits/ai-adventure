@@ -28,6 +28,8 @@ Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web
 
 Let players choose Astra (low effort by default), Terra High or Terra Low before starting or between moves. Remember the selection in this browser. Changing it must preserve the story, notebook, undo history and any unsent command. Corrections and retries stay with the original selection.
 
+Group the Game Master label and model in one control. Offer Fast mode beside it, on by default in the browser, with the additional cost visible. Remember the setting separately from the model. Keep both choices through corrections and retries. Reserve enough for the requested tier and charge the tier actually served.
+
 Record moves, replies, proposed edits, accepted state and usage privately for diagnosis. Keep refresh, retry and undo reliable. Do not share transcripts or let experimental stories leak into Classic builds. See [04C](../build-plans/04c-thinking-web/PLAN.md).
 
 ## Step 04D · Reuse the stable part of each request
@@ -47,9 +49,13 @@ Ask authors to choose a classic text adventure or a natural RPG simulation at th
 
 **Let a player follow what changed and discover evidence in the pictures.** An author supplies prepared art, chooses Journal or Storybook and gives the Game Master a private description of each picture. The two themes share one set of controls. Text-only adventures keep working.
 
-Opening or zooming a picture is free and reveals only what the illustration contains. **Examine** asks the Game Master to investigate the object, just as a typed request would. Dragging a thing between “This location” and “You’re carrying” requests an ordinary take or drop. Offer the same explicit action by button. The Game Master may refuse. Wait for acceptance before moving anything.
+Opening or zooming a picture is free and reveals only what the illustration contains. **Examine** asks the Game Master to investigate the object. Dragging to the other section’s heading or empty space requests a take or drop. Offer the same explicit action by button. Wait for acceptance before moving anything.
 
-Show known exits as buttons. In an illustrated game the Game Master can associate a named doorway with each route in the same reply. The wording can change freely. The server checks the name and places a small door symbol on the painting or a discovered picture. Clicking it submits exactly the same travel request as the exit button. Preserve an unsent draft and show the submitted move and thinking indicator until the Game Master responds.
+Dragging one object onto another previews and submits “Use X on Y”. The player can also open a picture and choose **Use on…**. Apply the same highlight to every other object, including other carried items. Only the Game Master judges whether an idea works. Preserve a draft, send one ordinary move on selection and send nothing on cancellation.
+
+In illustrated games show **Puzzles solved so far** below the task after the first success. Number the Game Master’s short descriptions in play order. Omit routine actions, hints, partial solutions and the total puzzle count. Undo removes any entries earned by the undone move.
+
+Keep all known exits available as compact text controls, including those outside the current view. In an illustrated game the Game Master can associate a named doorway with each route in the same reply. The wording can change freely. The server checks the name and places a small door symbol on the painting or a discovered picture. Clicking it submits exactly the same travel request as the exit button. Preserve an unsent draft and show the submitted move and thinking indicator until the Game Master responds.
 
 An optional **Turn around** control shows the other side of a location without submitting a move. Offer it only when a single current picture fits and every route marked on it is known. A discovery in the transcript stays readable after leaving, but its doorway works only from the matching location.
 

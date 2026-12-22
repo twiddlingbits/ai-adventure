@@ -3,15 +3,17 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { TurnError } from "./failure.ts";
 
-export function metered({ directory, file, limit, rates, send, receipt, maxTokens, trial }) {
-  if (trial !== undefined && !["04A","04B","04C","04C-play","04D"].includes(trial)) throw Error("Unknown trial");
+const trials = {"04A":1, "04B":2, "04C":3, "04C-play":4, "04D":5, "04G":6};
+
+export function metered({ directory, file, limit, rates, send, receipt, maxTokens, trial, reserveMultiplier = () => 1 }) {
+  if (trial !== undefined && (typeof trial !== "string" || !Object.hasOwn(trials,trial))) throw Error("Unknown trial");
   const path = join(directory, file);
   if (trial && !existsSync(path)) throw Error("Missing shared trial ledger");
   if (!trial) mkdirSync(directory, { recursive: true });
   // One persistent microdollar ledger shared across local processes. A crash,
   // timeout or missing receipt leaves the full reservation charged.
   const db = new DatabaseSync(path);
-  const id = trial ? {"04A":1, "04B":2, "04C":3, "04C-play":4, "04D":5}[trial] : 1;
+  const id = trial === undefined ? 1 : trials[trial];
   try {
     db.exec("PRAGMA busy_timeout=2000");
     if (trial) {
@@ -37,7 +39,7 @@ export function metered({ directory, file, limit, rates, send, receipt, maxToken
       if (bytes > 80000 || !Number.isInteger(max) || max < 1 || max > 1024)
         throw new TurnError("invalid_reply");
       // Conservative text-only ceiling, including allowance for wire framing.
-      const hold = Math.ceil((bytes + 2048) * rates.input + max * rates.output);
+      const hold = Math.ceil(((bytes + 2048) * rates.input + max * rates.output) * reserveMultiplier(request));
       if (!charge.run(hold, id, hold, Math.floor(limit * 1e6)).changes) throw new TurnError("gateway");
       const entry = { micros: hold, bytes, reserved: true };
       const start = performance.now();

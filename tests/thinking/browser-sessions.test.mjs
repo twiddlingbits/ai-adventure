@@ -27,7 +27,7 @@ const events = dir => readdirSync(dir).filter(n=>n.endsWith(".jsonl"))
 test("a player can switch models without changing games, retries or the shared budget", async t => {
   let games;
   t.after(()=>games?.close());
-  const dir = folder(t), opened = [], closed = [], calls = [];
+  const dir = folder(t), opened = [], closed = [], calls = [], tiers = [];
   function open(model, trial) {
     opened.push([model,trial]);
     return {
@@ -35,6 +35,7 @@ test("a player can switch models without changing games, retries or the shared b
       transport:record=>async json=>{
         const body = JSON.parse(json);
         const turn = JSON.parse(body.input[2].content);
+        tiers.push(body.service_tier);
         calls.push([body.model,body.reasoning.effort,turn.notebook,turn.recent.length]);
         record({reserved:false,model,micros:100});
         // Force one repair on the first Terra High turn.
@@ -59,15 +60,19 @@ test("a player can switch models without changing games, retries or the shared b
     assert.deepEqual(await games.act(token,request(start,"move",{text:"a",model})),{error:"invalid"});
   }
   assert.deepEqual(await games.act(token,request(start,"move",{text:"a",effort:"high"})),{error:"invalid"});
+  for (const fast of ["true",0,[],null]) {
+    assert.deepEqual(await games.act(token,request(start,"move",{text:"a",fast})),{error:"invalid"});
+  }
   assert.equal(calls.length,0);
   const first = await games.act(token,request(start,"move",{text:"a"}));
-  const high = request(first,"move",{text:"b",model:"terra-high"});
+  const high = request(first,"move",{text:"b",model:"terra-high",fast:false});
   const second = await games.act(token,high);
   assert.equal(second.game.history.length,2);
   assert.equal(second.game.scene.location,"b");
   assert.deepEqual(await games.act(token,high),second);
   assert.deepEqual(await games.act(token,{...high,model:"terra-low"}),{error:"invalid"});
-  const third = await games.act(token,request(second,"move",{text:"c",model:"terra-low"}));
+  assert.deepEqual(await games.act(token,{...high,fast:true}),{error:"invalid"});
+  const third = await games.act(token,request(second,"move",{text:"c",model:"terra-low",fast:true}));
   const back = await games.act(token,request(third,"undo"));
   assert.deepEqual(back.game,second.game);
   await games.act(token,request(back,"move",{text:"d",model:"astra"}));
@@ -79,11 +84,28 @@ test("a player can switch models without changing games, retries or the shared b
     ["gpt-6.3-astra","low","b",2],
   ]);
   assert.equal(games.open().data.model,"astra");
+  assert.deepEqual(tiers,["fast","default","default","fast","fast"]);
+  assert.deepEqual(events(dir).filter(e=>e.action==="move").map(e=>e.fast),[true,false,true,true]);
   assert.deepEqual(events(dir).filter(e=>e.action==="move").map(e=>e.model),
     ["astra","terra-high","terra-low","astra"]);
   provider.close();
   assert.deepEqual(opened,[["gpt-6.3-astra","04C-play"],["gpt-6.1-terra","04C-play"]]);
   assert.deepEqual(closed,opened.map(([id])=>id));
+});
+
+test("a declined correction reservation after one settled call reports the budget and leaves the turn intact",async t=>{
+  let games;
+  t.after(()=>games?.close());
+  const dir=folder(t);
+  games=localGames(dir,stories,fake((frame,audit)=>{
+    audit.receipts.push({reserved:false, tier:"fast", micros:3000});
+    throw Object.assign(new Error("Reservation declined"), {category:"gateway"});
+  }));
+  const {token,data}=games.open();
+  const start=await games.act(token,request(data,"start",{story:"bees"}));
+  const move=request(start,"move",{text:"Try the gate",fast:true});
+  assert.deepEqual(await games.act(token,move),{error:"budget"});
+  assert.deepEqual(games.open(token).data,start);
 });
 
 test("browser sessions commit one paid move, recover across restart and do not resurrect undone actions",async t=>{

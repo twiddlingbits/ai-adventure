@@ -7,8 +7,8 @@ import { fresh, submit } from "../../engine/thinking/session.mjs";
 import { favor } from "../../tests/thinking/cases/the-night-post.mjs";
 
 const [name, only, ...extra] = process.argv.slice(2);
-if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery"].includes(only))
-  throw Error("Choose astra or terra, optionally followed by smoker or discovery");
+if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use"].includes(only))
+  throw Error("Choose astra or terra, optionally followed by smoker, discovery or use");
 const heel = "I take off my boot and strike the bell sharply with the hard heel.";
 const runs = [
   ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon.", "Ring the bell.", "Strike the bell with the spoon handle.", "Board the ferry."]],
@@ -22,13 +22,60 @@ const runs = [
   ["privacy", loadModule("post"), ["Take the sealed parcel.", "What am I carrying?", "Go east."]],
 ];
 
-const provider = pairedModel(name,{cacheEval:true});
+const provider = pairedModel(name,{cacheEval:true, illustratedEval:!!only, fast:only==="use"});
 try {
   if (only === "smoker") await rehearseSmoker();
   else if (only === "discovery") await rehearseDiscovery();
+  else if (only === "use") await rehearseUse();
   else await rehearseExamples();
 } finally {
   provider.meter.close();
+}
+
+// Choose the pictures a player would drag. Send only their current public names.
+// Read the replies too. The same branch picture covers angry and calm bees.
+async function rehearseUse() {
+  const story = browserStories().find(s => s.id === "bees");
+  const images = story.art.images;
+  let state = fresh(story.scene, images);
+  function item(list, file) {
+    const entry = list.find(o => o.image === file + ".webp");
+    assert.ok(entry, "Missing " + file);
+    return entry.name;
+  }
+  async function move(text) {
+    const audit = {receipts:[],batches:[],proposals:[]};
+    state = await submit(state,{id:String(state.history.length),text},provider.respond(story,audit),images);
+    const {reply} = state.history.at(-1);
+    console.log(JSON.stringify({key:"use",text,reply,outcome:state.outcome,requests:audit.receipts.length,
+      solved:state.history.at(-1).newlySolved, exits:state.scene.exits.map(e=>e.label),
+      tiers:audit.receipts.map(r=>r.tier),ms:audit.receipts.reduce((n,r)=>n+r.elapsedMs,0),
+      micros:audit.receipts.reduce((n,r)=>n+r.micros,0)}));
+    return reply;
+  }
+  const use = (source, target) => move(`Use ${item(state.scene.inventory,source)} on ${item(state.scene.visibleObjects,target)}`);
+  await move("Read the almanac. Pick up the key and the cold smoker, then walk south.");
+  await move("Take the catching basket, then inspect the old straw hive.");
+  await move("Crawl through the gap to the orchard.");
+  await use("key","gate");
+  item(state.scene.visibleObjects,"gate");
+  await use("smoker","swarm");
+  item(state.scene.inventory,"smoker");
+  assert.equal(state.scene.image,"orchard-swarm.webp");
+  await move("Open the bolt, go west through the gate, go north and light the smoker at the stove.");
+  await move("Go south and walk east through the open gate.");
+  await use("smoker-lit","swarm");
+  assert.equal(state.scene.image,"orchard-swarm.webp");
+  await move("Catch the bees in the basket and carry them through the gate to the yard.");
+  await use("basket-full","straw-hive");
+  item(state.scene.inventory,"basket");
+  for (let knock=1; knock<=3; knock++) {
+    const reply = await use("key","straw-hive");
+    assert.equal(reply.includes("The hum from the straw hive has stopped."), knock===3);
+    assert.equal(state.outcome,"playing");
+  }
+  await move("Tell the bees Tam is dead.");
+  assert.equal(state.outcome,"won");
 }
 
 async function rehearseDiscovery() {

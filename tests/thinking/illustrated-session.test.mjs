@@ -30,6 +30,43 @@ const move = (session, id, result = proposal()) =>
   submit(session, { id, text: 'Look around.' }, () => result, images);
 const reload = session => JSON.parse(JSON.stringify(session));
 
+test('solved puzzles belong to accepted turns, survive reload and rewind on undo',async () => {
+  const start = fresh(illustrated, images);
+  const first = await move(start,'1',{...proposal(), newlySolved:['Rang the bell', 'Found the stairs']});
+  const retry = await move(first,'1');
+  assert.equal(retry, first);
+  const second = await submit(reload(first), {id:'2',text:'Try the door'}, frame => {
+    assert.deepEqual(frame.puzzlesSolved,['Rang the bell','Found the stairs']);
+    frame.puzzlesSolved.push('Uncommitted');
+    return {...proposal(),newlySolved:[' rang the bell ', 'Opened the door', 'Opened the door']};
+  },images);
+  assert.deepEqual(second.history[1].newlySolved,['Opened the door']);
+  const repeat = await move(second,'3',{...proposal(),newlySolved:['OPENED THE DOOR']});
+  assert.equal(repeat.history[2].newlySolved,undefined);
+  assert.deepEqual(undo(reload(repeat)),first);
+  assert.deepEqual(undo(first),start);
+});
+
+test('puzzle labels are short public text, checked before committing the turn',async () => {
+  const start = fresh(illustrated, images);
+  for (const newlySolved of [null, false, 'Lantern', [' '], ['a\nb'], ['a'.repeat(81)], Array(5).fill('a'), [{}]]) {
+    await assert.rejects(move(start,'1',{...proposal(),newlySolved}),/Invalid Thinking reply/);
+  }
+  assert.deepEqual(start, fresh(illustrated,images));
+  assert.equal(validEnvelope({scene:null,memory:null,reply:'Hi',outcome:'playing',newlySolved:[]},'memory'),false);
+});
+
+test('a long puzzle list stays in history while only recent labels travel to the model',async () => {
+  let state = fresh(illustrated, images);
+  for (let i=1; i<=34; i++) state = await move(state,String(i),{...proposal(), newlySolved:['Solved '+i]});
+  const last = await submit(state,{id:'35',text:'Look'},frame=>{
+    assert.equal(frame.puzzlesSolved.length,32);
+    assert.equal(frame.puzzlesSolved[0],'Solved 3');
+    return {...proposal(),newlySolved:['Solved 1']};
+  },images);
+  assert.equal(last.history.flatMap(turn=>turn.newlySolved ?? []).length,34);
+});
+
 test('illustrated scenes check exact item shapes, roles and nullable images', () => {
   assert.equal(validScene(textScene), true);
   assert.equal(validScene(textScene, images), false);

@@ -13,7 +13,9 @@ function valid(p, models) {
   return (p.action === "undo" && n === 3)
     || (p.action === "start" && n === 4 && typeof p.story === "string")
     || (p.action === "move" &&
-      (p.model === undefined ? n === 4 : n === 5 && models.some(m => m.id === p.model)) &&
+      n === 4 + Number(p.model !== undefined) + Number(p.fast !== undefined) &&
+      (p.model === undefined || models.some(m => m.id === p.model)) &&
+      (p.fast === undefined || typeof p.fast === "boolean") &&
       typeof p.text === "string" &&
       p.text.length <= 1000 && p.text.trim().length > 0 && p.text.isWellFormed());
 }
@@ -73,9 +75,11 @@ export function localGames(directory, stories, provider) {
     const row = owner && lookup.get(owner);
     if (!row) return {error:"expired"};
     const model = p.action === "move" ? p.model ?? provider.name : undefined;
+    const fast = p.action === "move" ? p.fast ?? true : undefined;
     // A retry must identify the original selection, even after a refresh.
     const fields = [p.revision,p.action,p.story,p.text];
     if (p.model !== undefined) fields.push(p.model);
+    if (p.fast !== undefined) fields.push(p.fast);
     const fingerprint = digest(JSON.stringify(fields));
     const prior = db.prepare("SELECT fingerprint FROM attempts WHERE owner=? AND request=? AND accepted=1").get(owner,p.id);
     if (prior) return prior.fingerprint === fingerprint ? view(row) : {error:"invalid"};
@@ -101,13 +105,13 @@ export function localGames(directory, stories, provider) {
     if (!locked.changes) return {error:"busy"};
     const run = starting ? randomUUID() : saved.run;
     const audit = {run, at:new Date(now).toISOString(), action:p.action, story:story.id, moduleHash:story.hash,
-      model, before:state.history.length, text:p.text,
+      model, fast, before:state.history.length, text:p.text,
       receipts:[], proposals:[], batches:[]};
     let next = state;
     try {
       if (p.action === "undo") next = undo(state);
       if (p.action === "move")
-        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit,model),story.art?.images);
+        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit,model,fast),story.art?.images);
     } catch (error) {
       audit.error = error.category ?? "failed";
     }
@@ -145,7 +149,8 @@ export function localGames(directory, stories, provider) {
       console.warn("Local review copy unavailable. The private audit is in the game database.");
     }
     if (unverified) return {error:"unverified"};
-    if (!ok) return {error: audit.error === "gateway" && !audit.receipts.length ? "budget" : "failed"};
+    // A correction can run out of budget after the first call has already settled.
+    if (!ok) return {error: audit.error === "gateway" && audit.receipts.every(r=>r.reserved===false) ? "budget" : "failed"};
     return view({game,revision});
   }
   return {open,act,picture,close:()=>db.close()};

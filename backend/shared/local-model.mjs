@@ -23,24 +23,27 @@ export function localModel(env, name, directory = ".local-saves", openAILimit = 
 export function thinkingModel(env, model, trial = "04A") {
   if (!["gpt-6.1-terra", "gpt-6.3-astra"].includes(model)) throw Error("Unknown Thinking model");
   // A different working directory or blank checkout must not reset this trial's allowance.
-  if (!["04A", "04B", "04C", "04C-play", "04D"].includes(trial)) throw Error("Unknown trial");
+  if (!["04A", "04B", "04C", "04C-play", "04D", "04G"].includes(trial)) throw Error("Unknown trial");
   const root = fileURLToPath(new URL("../../", import.meta.url));
   const directory = trial !== "04A"
     ? join(dirname(execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"],
         { cwd: root, encoding: "utf8" }).trim()), ".local-saves")
     : join(root, ".local-saves");
-  return openAIMeter(env, model, directory, { "04A":9.874114, "04B":2.50, "04C":5, "04C-play":5, "04D":10 }[trial], trial);
+  return openAIMeter(env, model, directory, { "04A":9.874114, "04B":2.50, "04C":5, "04C-play":5, "04D":10, "04G":3 }[trial], trial);
 }
 
 function openAIMeter(env, model, directory, openAILimit, trial) {
   if (!Number.isFinite(openAILimit) || openAILimit <= 0 || openAILimit > 10) throw Error("Invalid local meter limit");
   const price = prices[model];
+  const allowFast = trial === "04C-play" || trial === "04G";
   const meter = metered({
     directory, file: "openai.sqlite", limit: openAILimit, trial,
     rates: { ...price, input: price.input * 2.5 },
     send: openAITransport(env.OPENAI_API_KEY),
-    maxTokens: b => b.model === model && b.service_tier === "default" && b.store === false
+    maxTokens: b => b.model === model && b.store === false &&
+      (b.service_tier === "default" || (allowFast && b.service_tier === "fast"))
       ? b.max_output_tokens : undefined,
+    reserveMultiplier: request => request.service_tier === "fast" ? 2 : 1,
     receipt({ usage, model: served, service_tier: tier }, request) {
       const input = usage?.input_tokens, output = usage?.output_tokens;
       const details = usage?.input_tokens_details;
@@ -54,11 +57,14 @@ function openAIMeter(env, model, directory, openAILimit, trial) {
       }
       const cached = details?.cached_tokens ?? 0, writes = details?.cache_write_tokens ?? 0;
       const long = details?.cache_write_tokens_details?.ttl_12h_tokens ?? 0;
-      if (tier !== "default" || !(served === model || served?.startsWith(model + "-")) ||
+      const fast = allowFast && request.service_tier === "fast" && tier === "fast";
+      if ((tier !== "default" && !fast) || typeof served !== "string" ||
+          !(served === model || served.startsWith(model + "-")) ||
           ![input, output, cached, writes, long].every(n => Number.isSafeInteger(n) && n >= 0) ||
           !input || cached + writes > input || long > writes) return;
-      const micros = Math.ceil((input - cached + 0.25 * writes + 1.25 * long) * price.input +
-        cached * price.cached + output * price.output);
+      const standard = (input - cached + 0.25 * writes + 1.25 * long) * price.input +
+        cached * price.cached + output * price.output;
+      const micros = Math.ceil(standard * (fast ? 2 : 1));
       return { micros, input, output, cached, writes, tier, model: served };
     },
   });

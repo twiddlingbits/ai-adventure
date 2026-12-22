@@ -6,7 +6,7 @@
 
 From the project root, run `npm run dev:thinking` and open [the local game](http://127.0.0.1:5188/). Choose *The Hollow That Answers* or *Telling the Bees*. The badge says **Mode: Thinking**. Use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget.
 
-A new browser starts with Astra. To change the initial choice, run `npm run dev:thinking -- terra-high` or `npm run dev:thinking -- terra-low`. A saved browser preference takes precedence.
+A new browser starts with Astra. To change the initial choice, run `npm run dev:thinking -- terra-high` or `npm run dev:thinking -- terra-low`. A saved browser preference takes precedence. **Fast mode** starts on and can be switched off independently. It costs twice the Standard rate per token on these models. The server records the tier OpenAI actually served.
 
 - Check the scene for the current location, exits, inventory and goals. In text-only stories on a narrow screen, open the location above the story. Reading the panel is free.
 - Select an **Exits** button to try that route as a normal paid move. A blocked exit can still stop you. Any text you were composing stays in the input.
@@ -17,7 +17,7 @@ A new browser starts with Astra. To change the initial choice, run `npm run dev:
 
 ### Pictures in Telling the Bees
 
-The [picture folder](../../adventures/thinking/test/telling-the-bees/) supplies the opening view, both states of the orchard, objects and two discoveries. Select a picture for a free close-up. **Examine**, **Take** and **Drop** each send a paid move. You can also drag an item between the two lists or select the arrow on an open door to try the corresponding exit.
+The [picture folder](../../adventures/thinking/test/telling-the-bees/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Take** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
 
 To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/thinking/README.md#illustrate-your-adventure). The Hollow, terminal games and paired text trials use the six-field starting scene alone.
 
@@ -54,11 +54,14 @@ node scripts/shared/compare-modes.mjs astra thinking --cache-eval custody
 node scripts/thinking/rehearse-guide.mjs astra
 node scripts/thinking/rehearse-guide.mjs astra smoker
 node scripts/thinking/rehearse-guide.mjs terra discovery
+node scripts/thinking/rehearse-guide.mjs astra use
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra post
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra pattern
 ```
 
 Omit the case names in paired trials for all routes. Classic uses its real callable tools. Thinking uses ordered edits and the public scene. The guide rehearsal tests the same improvised solution under two different sets of author instructions, then checks names, a favor and a sealed parcel. It uses the 04D allowance. Other terminal groups are `normal`, `followup`, `stress` and `favor`. [04B](../../docs/build-plans/04b-incremental-notebook/RESULTS.md) explains the dense notebook and [04C](../../docs/build-plans/04c-thinking-web/PLAN.md) explains the paired tests.
+
+The illustrated `smoker`, `discovery` and `use` runs share a separate $3 evaluation allowance (04G). The `use` run requests Fast mode and reuses the object names from the model's scene. Check the cold and lit smoker, the key on the gate, the full basket and three individual knocks. Inspect the numbered successes and the served tier. Browser play uses its own allowance.
 
 The optional `smoker` case runs only the illustrated Bees puzzle with Astra or Terra. Check the replies as well as the pictures. A request to light the smoker should prompt a question without naming the solution or continuing to the yard. A follow-up about a coal or a direct request to use the stove should work.
 

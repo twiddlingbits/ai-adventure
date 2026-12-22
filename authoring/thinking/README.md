@@ -145,7 +145,17 @@ Use a wide landscape for a place and a clear silhouette for an object. Check you
 
 Opening a close-up and zooming are free. **Examine** sends a move to the Game Master, just like typing “examine the almanac.” A player can study the drawing of the book as often as they like. Reading or examining the book reveals the page in the story.
 
-Dragging between **This location** and **You’re carrying**, or choosing **Take** or **Drop**, asks the Game Master to attempt a move. A stove can stay put even if someone tries to take it.
+Players can choose **Take** or **Drop**, or drag a picture onto the other section’s heading or empty space. The Game Master decides whether the object moves. A stove can stay put even if someone tries to take it.
+
+### Let players try two objects together
+
+Dragging an object onto another sends “Use X on Y” with the names shown on the screen. Opening the first picture and choosing **Use on…** does the same thing. The target appears over any other object, so players can experiment without the interface giving away a solution.
+
+Keep object names short and distinct. “Lit smoker” and “Old straw hive” work well in a sentence. If a simple use has a particular meaning, explain it in the private puzzle note. For example, using the key on a hive means one knock unless the player asks for more. Try the gesture and type the same request. Both should give the same result. Then try the key on the gate and check that the Game Master respects the bolt.
+
+### Check the puzzle list
+
+After the first solution, **Puzzles solved so far** appears below the task. The Game Master supplies a short entry such as “Lit the smoker” when the player overcomes an obstacle. There’s no checklist to write. Where a puzzle takes several steps, say what finishes it. Test that the first two knocks earn no entry and the third does. Undo the third knock and check that the entry disappears.
 
 ### Mark a way through
 
