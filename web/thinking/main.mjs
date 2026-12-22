@@ -7,6 +7,8 @@ const modelKey = 'thinking-game-master';
 const master = $('#master-select');
 let selectedModel = null;
 let state = null, pending = null, busy = false, inStory = false, selectedStory = null, more = false;
+let renderedRevision = null;
+const imageDialog = $('#image-dialog');
 try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch { sessionStorage.removeItem(storageKey); }
 
 function keepPending(value) {
@@ -79,6 +81,61 @@ function narration(text) {
   return line;
 }
 
+function imageURL(file) {
+  return '/api/thinking/images/' + encodeURIComponent(state.game.story) + '/' + encodeURIComponent(file);
+}
+function imageNode(file, name, className = '') {
+  const wrapper = el('div', 'picture ' + className);
+  if (!file) { wrapper.append(el('span', 'picture-placeholder', '✳')); return wrapper; }
+  const button = el('button', 'picture-button'); button.type = 'button';
+  button.setAttribute('aria-label', 'Enlarge ' + name);
+  const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
+  const fallback = el('div', 'picture-error'); fallback.hidden = true;
+  fallback.append(el('span', '', 'Image unavailable. '));
+  const retry = el('button', 'picture-retry', 'Try again'); retry.type = 'button';
+  const load = () => { fallback.hidden = true; button.hidden = false; img.src = imageURL(file); };
+  retry.addEventListener('click', load);
+  img.addEventListener('error', () => { button.hidden = true; fallback.hidden = false; });
+  fallback.append(retry); button.append(img); wrapper.append(button, fallback);
+  button.addEventListener('click', () => openImage(file, name));
+  load(); return wrapper;
+}
+function openImage(file, title) {
+  if (!state?.game || !file) return;
+  $('#image-title').textContent = title;
+  $('#image-description').textContent = state.game.imageText?.[file] || '';
+  const view = $('#image-view'); view.replaceChildren();
+  const img = document.createElement('img'); img.alt = ''; const error = el('div', 'viewer-error'); error.hidden = true;
+  error.append(el('span', '', 'Image unavailable. '));
+  const retry = el('button', 'picture-retry', 'Try again'); retry.type = 'button';
+  const load = () => { error.hidden = true; img.hidden = false; img.src = imageURL(file); };
+  retry.addEventListener('click', load); img.addEventListener('error', () => { img.hidden = true; error.hidden = false; });
+  error.append(retry); view.append(img, error); load(); imageDialog.showModal(); $('#image-close').focus();
+}
+$('#image-close').addEventListener('click', () => imageDialog.close());
+imageDialog.addEventListener('close', () => { $('#image-view').replaceChildren(); $('#image-description').textContent = ''; });
+function illustratedItems(target, entries) {
+  target.replaceChildren();
+  if (!entries.length) { target.append(el('p', 'illustrated-empty', 'Nothing yet')); return; }
+  for (const item of entries) {
+    const figure = el('div', 'illustrated-item');
+    figure.append(imageNode(item.image, item.name, 'item-picture'), el('p', 'item-name', item.name));
+    target.append(figure);
+  }
+}
+function renderIllustrated(scene) {
+  const panel = $('#illustrated-scene'); panel.hidden = !scene;
+  if (!scene) return;
+  $('#illustrated-location').textContent = scene.location;
+  $('#illustrated-description').textContent = scene.description;
+  $('#illustrated-exits').textContent = scene.exits.length ? scene.exits.join(' · ') : 'No known exits';
+  $('#illustrated-objective').textContent = scene.objective;
+  const goals = $('#illustrated-optional'); goals.replaceChildren();
+  for (const goal of scene.optionalObjectives) goals.append(el('li', '', goal));
+  $('#location-picture').replaceChildren(scene.image ? imageNode(scene.image, scene.location, 'location-picture') : el('div', 'location-placeholder', scene.location));
+  illustratedItems($('#illustrated-room'), scene.visibleObjects);
+  illustratedItems($('#illustrated-inventory'), scene.inventory);
+}
 function renderScene(scene) {
   const desktop = $('#scene-panel'), mobile = $('#mobile-scene');
   desktop.hidden = mobile.hidden = !scene;
@@ -111,15 +168,23 @@ function renderScene(scene) {
 function renderStory() {
   if (!state.game) return;
   const game = state.game, ended = game.outcome !== 'playing';
-  renderScene(game.scene);
+  const illustrated = game.theme === 'journal' || game.theme === 'storybook';
+  document.body.dataset.illustrationTheme = illustrated ? game.theme : '';
+  $('#story-art').hidden = illustrated;
+  if (illustrated) { $('#scene-panel').hidden = true; mobileScene.hidden = true; renderIllustrated(game.scene); }
+  else { $('#illustrated-scene').hidden = true; renderScene(game.scene); }
   const item = state.stories.find((x) => x.id === game.story);
   $('#story-title').textContent = item?.title || 'Your adventure';
+  $('#illustrated-title').textContent = item?.title || 'Your adventure';
+  $('#illustrated-title').hidden = !illustrated;
   $('#story-art').dataset.theme = game.story;
   const transcript = $('#transcript'); transcript.replaceChildren();
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
   game.history.forEach((turn, index) => {
     const row = el('article', 'turn'); const num = el('span', 'turn-number', String(index + 1).padStart(2, '0')); const content = el('div', 'turn-content');
-    content.append(el('p', 'player-line', '›  ' + turn.text), narration(turn.reply)); row.append(num, content); transcript.append(row);
+    content.append(el('p', 'player-line', '›  ' + turn.text), narration(turn.reply));
+    if (illustrated && turn.handout) content.append(imageNode(turn.handout, 'discovered page', 'handout-picture'));
+    row.append(num, content); transcript.append(row);
   });
   $('#ending').hidden = !ended;
   $('#ending-label').textContent = game.outcome === 'won' ? 'VICTORY' : 'DEFEAT';
@@ -129,14 +194,18 @@ function renderStory() {
 }
 function render() {
   if (!state) return;
+  if (renderedRevision !== null && state.revision !== renderedRevision && imageDialog.open) imageDialog.close();
+  renderedRevision = state.revision;
   syncModel(); renderCatalog(); renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
+  if (story.hidden) document.body.dataset.illustrationTheme = '';
   retryArea.hidden = !pending || busy;
   const waiting = busy && pending?.action === 'move';
   $('#progress').textContent = waiting ? '✦  The Game Master is considering your move…' : 'ENTER TO SEND · UP TO 1,000 CHARACTERS';
   $('#send').textContent = waiting ? '•••' : 'SEND ↗';
   const locked = busy || !!pending;
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
+  $('#image-close').disabled = false;
   $('#retry').disabled = busy || !pending;
   master.disabled = locked || !selectedModel;
   $('#help-open').disabled = busy;

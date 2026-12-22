@@ -72,3 +72,70 @@ html { scroll-padding-top:calc(var(--bar-height,60px) + 16px); }
  .mobile-scene .scene-section { padding:8px 0 0; margin-top:8px; }
 }
 @media(max-height:360px) { .thinking-page .scene-panel, .mobile-scene[open] { position:static; } }
+/* Illustrated games share one layout; the story supplies its theme. */
+body[data-illustration-theme="journal"],body[data-illustration-theme="storybook"] { --art-ink:#f7edda; --art-accent:#edc578; --art-rule:#aa925c80; --art-paper:#102621; --art-field:#0a1c19; }
+body[data-illustration-theme="journal"] { background:#102621; color:#f7edda; }
+body[data-illustration-theme="storybook"] { --art-ink:#38291d; --art-accent:#82441f; --art-rule:#aa85577a; --art-paper:#fbefd4; --art-field:#fff8e9; background:#304238; color:#38291d; }
+body[data-illustration-theme="journal"] .story-layout,body[data-illustration-theme="storybook"] .story-layout { grid-template-columns:minmax(0,1fr) minmax(350px,1fr); gap:clamp(30px,5vw,75px); padding-top:8px; }
+body[data-illustration-theme="storybook"] .story-layout { background:repeating-linear-gradient(0deg,#fbefd4,#fbefd4 3px,#f7eacb 4px); border:1px solid #bd9e69; border-radius:8px; box-shadow:0 8px 28px #081c1870; padding:clamp(20px,4vw,52px); }
+body[data-illustration-theme="storybook"] .opening-text,body[data-illustration-theme="storybook"] .reply { color:#38291d; }
+body[data-illustration-theme="storybook"] .player-line,body[data-illustration-theme="storybook"] .turn-number,body[data-illustration-theme="storybook"] .scene-label,body[data-illustration-theme="storybook"] .command-form label { color:#82441f; }
+body[data-illustration-theme="storybook"] .command-form label span,body[data-illustration-theme="storybook"] .prompt-hint { color:#716149; }
+body[data-illustration-theme="storybook"] .command-box { background:#fff8e9; border-color:#ad8856; }
+body[data-illustration-theme="storybook"] .command-box input { color:#38291d; }
+body[data-illustration-theme="storybook"] .command-box button { background:#82441f; color:#fff4da; }
+body[data-illustration-theme="storybook"] .story-controls button,body[data-illustration-theme="storybook"] #ending-options button,body[data-illustration-theme="storybook"] .ending-actions button:last-child,body[data-illustration-theme="storybook"] .home-link { color:#653b23; border-color:#ad8856; }
+body[data-illustration-theme="storybook"] .ending h2 { color:#38291d; }
+body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
+.illustrated-scene { min-width:0; align-self:start; position:sticky; top:calc(var(--bar-height,60px) + 16px); color:var(--art-ink); overflow-wrap:anywhere; }
+.picture { min-width:0; }
+.picture-button { display:block; max-width:100%; padding:0; border:0; background:transparent; cursor:zoom-in; color:inherit; }
+.picture-button:focus-visible,.picture-retry:focus-visible,#image-close:focus-visible { outline:3px solid #d6ae64; outline-offset:3px; }
+.picture-button img { display:block; max-width:100%; }
+.location-picture .picture-button { width:100%; background:#273a30; }
+.location-picture img { width:100%; aspect-ratio:16/9; object-fit:cover; }
+.location-placeholder { min-height:110px; display:grid; place-items:center; border:1px solid var(--art-rule); color:var(--art-ink); font:italic 22px Georgia,serif; }
+.illustrated-heading { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:15px 0 8px; }
+.illustrated-heading h2 { margin:0; font:italic 30px/1.15 Georgia,serif; }
+.illustrated-heading p { margin:0; color:var(--art-accent); text-align:right; font:12px/1.4 Arial,sans-serif; }
+.illustrated-description { font:15px/1.5 Georgia,serif; margin:0 0 15px; }
+.collections { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:15px 0; border-top:1px solid var(--art-rule); border-bottom:1px solid var(--art-rule); }
+.collections section { min-width:0; }
+.collections section+section { border-left:1px solid var(--art-rule); padding-left:16px; }
+.collections h3,.illustrated-objective h3 { margin:0 0 12px; color:var(--art-accent); text-transform:uppercase; letter-spacing:.12em; font:700 11px Arial,sans-serif; }
+.illustrated-items { display:flex; flex-wrap:wrap; align-items:start; gap:12px; }
+.illustrated-item { width:75px; max-width:100%; text-align:center; }
+.item-picture { height:66px; display:grid; place-items:center; }
+.item-picture .picture-button { max-height:66px; }
+.item-picture img { height:64px; max-width:72px; object-fit:contain; }
+.item-name { margin:5px 0 0; font:12px/1.3 Arial,sans-serif; }
+.picture-placeholder { color:var(--art-accent); font:30px Georgia,serif; }
+.illustrated-empty { margin:15px 0; font:italic 15px Georgia,serif; }
+.illustrated-objective { padding-top:16px; }
+.illustrated-objective p,.illustrated-objective li { font:italic 16px/1.5 Georgia,serif; margin:0; }
+.illustrated-objective ul { padding-left:20px; }
+.handout-picture { margin:16px 0; max-width:240px; }
+.handout-picture img { max-height:160px; object-fit:contain; }
+.picture-error,.viewer-error { font:13px/1.4 Arial,sans-serif; }
+.picture-retry { background:transparent; color:inherit; text-decoration:underline; border:0; padding:5px; }
+#image-dialog { width:min(900px,calc(100% - 24px)); max-width:900px; max-height:90dvh; overflow:auto; }
+#image-close { background:none; color:#263b29; border:0; font-size:25px; }
+.image-view img { width:100%; max-height:65dvh; object-fit:contain; display:block; }
+#image-description { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:920px) {
+ body[data-illustration-theme="journal"] .story-layout,body[data-illustration-theme="storybook"] .story-layout { display:flex; flex-direction:column; gap:24px; }
+ .illustrated-scene { position:static; order:-1; width:100%; }
+ .illustrated-heading h2 { font-size:25px; }
+}
+@media(max-width:520px) {
+ body[data-illustration-theme="storybook"] .story-layout { padding:18px; }
+ .illustrated-heading { flex-wrap:wrap; }
+ .illustrated-heading p { text-align:left; }
+ .collections { gap:9px; }
+ .collections section+section { padding-left:9px; }
+ .illustrated-items { gap:6px; }
+ .illustrated-item { width:62px; }
+ .item-picture img { max-width:60px; }
+}
+
+.illustrated-title { color:var(--art-ink); font:italic clamp(34px,4vw,50px)/1.1 Georgia,serif; margin:18px 0 0; }
