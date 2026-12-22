@@ -69,11 +69,9 @@ function renderCatalog() {
   }
 }
 const mobileScene = $('#mobile-scene');
-for (const [selector, variable] of [['.master-bar', '--bar-height'], ['footer', '--footer-height']]) {
-  new ResizeObserver(([entry]) => {
-    document.documentElement.style.setProperty(variable, entry.target.offsetHeight + 'px');
-  }).observe($(selector));
-}
+new ResizeObserver(([entry]) => {
+  document.documentElement.style.setProperty('--bar-height', entry.target.offsetHeight + 'px');
+}).observe($('.master-bar'));
 document.addEventListener('focusin', event => {
   if (mobileScene.open && !mobileScene.contains(event.target)) mobileScene.open = false;
 });
@@ -93,7 +91,7 @@ function imageNode(file, name, className = '', section = null) {
   const wrapper = el('div', 'picture ' + className);
   if (!file) {
     const button = el('button', 'picture-button picture-placeholder', '✳'); button.type = 'button';
-    button.setAttribute('aria-label', 'Inspect ' + name);
+    button.setAttribute('aria-label', 'View details for ' + name);
     button.addEventListener('click', () => openImage(null, name, section)); wrapper.append(button); return wrapper;
   }
   const button = el('button', 'picture-button'); button.type = 'button';
@@ -106,7 +104,7 @@ function imageNode(file, name, className = '', section = null) {
   retry.addEventListener('click', load);
   img.addEventListener('error', () => { button.hidden = true; fallback.hidden = false; });
   fallback.append(retry);
-  const inspect = el('button', 'picture-retry', 'Inspect ' + name); inspect.type = 'button';
+  const inspect = el('button', 'picture-retry', 'View description of ' + name); inspect.type = 'button';
   inspect.addEventListener('click', () => openImage(file, name, section));
   fallback.append(inspect);
   button.append(img); wrapper.append(button, fallback);
@@ -116,6 +114,13 @@ function imageNode(file, name, className = '', section = null) {
 function openImage(file, title, section = null) {
   if (!state?.game || imageDialog.open) return;
   const canMove = section && canTransfer(section, title);
+  const examine = $('#image-examine');
+  examine.hidden = !canMove;
+  examine.textContent = 'EXAMINE ' + title;
+  examine.onclick = canMove ? () => {
+    imageDialog.close();
+    if (canTransfer(section, title)) void sendNew('move', {text:'Examine ' + title, model:selectedModel}, {gesture:true});
+  } : null;
   const action = $('#image-action'); action.hidden = !canMove;
   action.textContent = section === 'room' ? 'TAKE ' + title : 'DROP ' + title;
   action.onclick = canMove ? () => { imageDialog.close(); transferItem(section, title); } : null;
@@ -137,9 +142,16 @@ imageDialog.addEventListener('close', () => { $('#image-view').replaceChildren()
 function canMakeMove() {
   return inStory && !busy && !pending && state?.game?.outcome === 'playing' && !state.game.paused;
 }
-function exitControl(label) {
-  const button = el('button', 'exit-action', label);
+function exitControl(label, marker) {
+  const button = el('button', 'exit-action', marker ? '' : label);
   button.type = 'button';
+  if (marker) {
+    button.classList.add('exit-marker');
+    button.title = label;
+    button.setAttribute('aria-label', 'Go through this exit. ' + label);
+    button.style.left = 'clamp(22px,' + marker.x + '%,100% - 22px)';
+    button.style.top = 'clamp(22px,' + marker.y + '%,100% - 22px)';
+  }
   const revision = state.revision;
   button.addEventListener('click', () => {
     if (!canMakeMove() || state.revision !== revision) return;
@@ -197,11 +209,13 @@ function renderIllustrated(scene) {
   if ($('#illustrated-location').textContent !== scene.location) $('#scene-contents').scrollTop = 0;
   $('#illustrated-location').textContent = scene.location;
   $('#illustrated-description').textContent = scene.description;
-  $('#illustrated-exits').replaceChildren(...(scene.exits.length ? scene.exits.map(exitControl) : ['No known exits']));
+  $('#illustrated-exits').replaceChildren(...(scene.exits.length ? scene.exits.map(label => exitControl(label)) : ['No known exits']));
   $('#illustrated-objective').textContent = scene.objective;
   const goals = $('#illustrated-optional'); goals.replaceChildren();
   for (const goal of scene.optionalObjectives) goals.append(el('li', '', goal));
-  $('#location-picture').replaceChildren(scene.image ? imageNode(scene.image, scene.location, 'location-picture') : el('div', 'location-placeholder', scene.location));
+  const picture = scene.image ? imageNode(scene.image, scene.location, 'location-picture') : el('div', 'location-placeholder', scene.location);
+  for (const marker of state.game.exitMarkers ?? []) picture.append(exitControl(marker.exit, marker));
+  $('#location-picture').replaceChildren(picture);
   illustratedItems($('#illustrated-room'), scene.visibleObjects, 'room');
   illustratedItems($('#illustrated-inventory'), scene.inventory, 'inventory');
 }
@@ -280,7 +294,7 @@ function renderStory() {
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
   game.history.forEach((turn, index) => {
     const row = turnRow(index, turn.text, narration(turn.reply));
-    if (illustrated && turn.handout) row.lastElementChild.append(imageNode(turn.handout, 'Discovered page', 'handout-picture'));
+    if (illustrated && turn.handout) row.lastElementChild.append(imageNode(turn.handout, 'Discovery', 'handout-picture'));
     transcript.append(row);
   });
   $('#ending').hidden = !ended;
@@ -299,11 +313,12 @@ function render() {
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
   if (story.hidden) document.body.dataset.illustrationTheme = '';
+  document.body.classList.toggle('illustrated', !!document.body.dataset.illustrationTheme);
   retryArea.hidden = !pending || busy;
   const waiting = busy && pending?.action === 'move';
   $('#scene-progress').hidden = !waiting || gestureDraft?.id !== pending?.id;
   form.setAttribute('aria-busy', String(waiting));
-  $('#progress').textContent = waiting ? '' : 'ENTER TO SEND · UP TO 1,000 CHARACTERS';
+  $('#progress').textContent = '';
   $('#send').textContent = waiting ? '•••' : 'SEND ↗';
   const locked = busy || !!pending;
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
@@ -321,6 +336,23 @@ function render() {
     $('#progress').textContent = 'A charge could not be verified. This story is paused. Start again to play a new game.';
   }
   document.body.setAttribute('aria-busy', String(busy));
+}
+function showNewReply(action) {
+  const stream = $('#story-stream');
+  if (!state.game.theme || getComputedStyle(stream).overflowY !== 'auto') return;
+  if (action === 'start') {
+    stream.scrollTop = 0;
+    $('#scene-contents').scrollTop = 0;
+    return;
+  }
+  const last = $('#transcript').lastElementChild;
+  // If an illustrated reply is taller than the pane, start at the player's
+  // command so they can read the answer before scrolling down to the picture.
+  stream.scrollTop += last.getBoundingClientRect().top - stream.getBoundingClientRect().top;
+  if (state.game.outcome !== 'playing') {
+    last.tabIndex = -1;
+    last.focus({preventScroll:true});
+  }
 }
 function showStory() { if (!state?.game || pending || busy) return; sessionStorage.removeItem('thinking-home'); inStory = true; more = false; status.textContent = ''; render(); if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (state.game.theme) { $('#illustrated-title').focus({preventScroll:true}); story.scrollIntoView({block:'start'}); } else command.focus(); }
 function showHome() { if (pending || busy) return; inStory = false; more = false; render(); $('#catalog-title').setAttribute('tabindex', '-1'); $('#catalog-title').focus(); }
@@ -340,7 +372,7 @@ async function load({message = ''} = {}) {
     status.textContent = state.incompatible ? 'The adventure has changed. The previous playtest is on file. Start a new journey to continue.' : message;
     if (pending && pending.revision !== state.revision) { keepPending(null); clearGestureDraft(); }
   } catch { status.textContent = 'Could not connect to the local story service. Refresh to try again.'; $('#catalog-list').replaceChildren(el('p', 'load-error', status.textContent)); }
-  finally { busy = false; render(); if (pending) $('#retry').focus(); }
+  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (inStory && state?.game?.history.length) showNewReply('resume'); }
 }
 async function sendNew(action, extra = {}, options = {}) {
   if (busy || pending || !state) return;
@@ -378,7 +410,10 @@ async function sendPending() {
   } catch { status.textContent = 'Connection interrupted. Retry the same request to check its result.'; }
   finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (completedAction === 'start' && state.game.theme) { $('#illustrated-title').focus({preventScroll:true}); story.scrollIntoView({block:'start'}); } else command.focus(); }
     if (pending || status.textContent && !completed) status.scrollIntoView({block:'nearest'});
-    if (completed && completedAction !== 'start' && state.game && inStory && !form.hidden) form.scrollIntoView({block:'nearest'});
+    if (completed && state.game && inStory) {
+      if (completedAction !== 'start' && !form.hidden) form.scrollIntoView({block:'nearest'});
+      showNewReply(completedAction);
+    }
   }
 }
 $('#view-scene').addEventListener('click', () => {

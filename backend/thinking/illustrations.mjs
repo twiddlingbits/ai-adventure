@@ -72,7 +72,7 @@ export function pictureExitMarkers(story,scene) {
     const prefix = exit.toLowerCase();
     const matches = scene.exits.filter(label=>{
       const lower = label.toLowerCase();
-      return lower.startsWith(prefix) && !/^[\p{L}\p{M}\p{N}_]/u.test(lower.slice(prefix.length));
+      return lower === prefix || (lower.startsWith(prefix) && /^[\s:—–]/u.test(lower.slice(prefix.length)));
     });
     return matches.length === 1 ? [{exit:matches[0],x,y}] : [];
   });

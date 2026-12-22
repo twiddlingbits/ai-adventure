@@ -14,7 +14,9 @@ Send the catalog descriptions with the stable part of the existing request. In t
 
 The same location can have several illustrations. A pear branch with bees and the same branch without them are both location images. The model selects the one that matches the final state. No extra property or event is required.
 
-Opening a picture is always free. Taking or dropping requires a separate explicit gesture or command. Dragging an object between the room and inventory submits the same request as typing. Both paths ask the Game Master to rule on it and wait for the resulting scene.
+Opening a picture is always free. Examining, taking or dropping requires a separate explicit gesture or command. Dragging an object between the location and inventory submits the same request as typing. Both paths ask the Game Master to rule on it and wait for the resulting scene.
+
+**Playtest amendment.** An author may mark a visible door with an arrow. The server uses the current scene to decide which markers correspond to a single known exit. Only those markers reach the browser. An arrow submits the same travel request as its exit button. The rest of the painting still opens a free close-up. Coordinates belong to the artwork and stay out of the model request.
 
 The server checks catalog membership and purpose, then commits everything together. Derive access from the saved scene and handouts still in that session’s transcript. Undo naturally removes a discovery when its turn disappears. Fetching or enlarging an image has no effect on play. An undo can withdraw access to a file but cannot make somebody forget a clue they saw.
 

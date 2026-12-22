@@ -26,14 +26,16 @@
     {
       "file": "kitchen.webp",
       "kind": "location",
+      "exitMarkers": [{"exit": "South", "x": 82, "y": 48}],
       "description": "Tam’s kitchen. A cooling stove and the open door to the bee yard.",
       "alt": "Light from the open green door falls across a wooden table. Embers glow in an iron stove."
     },
     {
       "file": "yard.webp",
       "kind": "location",
+      "exitMarkers": [{"exit": "North", "x": 10, "y": 48}],
       "description": "Bee yard. Both hives stay under the eaves whether occupied or empty.",
-      "alt": "Under the tiled eaves a domed straw hive and a white wooden hive stand side by side."
+      "alt": "The open kitchen door leads out to two hives under tiled eaves, one straw and one white wood. Across the grass a hawthorn hedge reaches the ground."
     },
     {
       "file": "orchard-swarm.webp",
@@ -124,6 +126,12 @@
       "kind": "object",
       "description": "The swarm only while on its branch. Once gathered it belongs to the basket or hive.",
       "alt": "A dense cluster of honeybees suspended from a pear branch."
+    },
+    {
+      "file": "low-view.webp",
+      "kind": "handout",
+      "description": "The view from the straw hive. Show when examining it reveals the badger gap. Never for entering the yard, looking around or examining the white hive. If the player reads the almanac on the same move, show the almanac page instead.",
+      "alt": "Looking back across the grass from the height of the straw hive’s doorway, you see a low gap beneath the hawthorn. A narrow track runs through to the orchard."
     },
     {
       "file": "last-entry.webp",

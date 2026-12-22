@@ -83,6 +83,7 @@ Imagine the player leaves with everything they can carry. What should still be i
 | Drops the full basket | Show the basket at the current location. Keep the bees inside it. |
 | Looks around the kitchen | Show the open almanac from a distance. Keep the writing private. |
 | Reads the almanac | Attach the page to this move. Include the exact writing in its text description. |
+| Examines the straw hive | Show the view across the yard from hive height as a handout. Add the newly discovered route to the exits. |
 
 When a change dominates the scene, make two views from the same angle. Give your artist the first painting as a reference and specify what changes in the second. For a dragon’s lair, keep the rocks and ledge in place and show the dragon alive in one version and slain in the other. Check that both pictures agree with the directions in your story.
 
@@ -112,6 +113,7 @@ Keep the starting scene in the module as written above. Put `images.json` and th
     {
       "file": "quay.webp",
       "kind": "location",
+      "exitMarkers": [{"exit": "Gangplank", "x": 67, "y": 56}],
       "description": "At the quay while the mail boat is moored.",
       "alt": "A small boat rides against the pilings beneath the post office window."
     },
@@ -136,7 +138,17 @@ Keep the starting scene in the module as written above. Put `images.json` and th
 - `description` tells the Game Master what the picture shows and when to use it. `alt` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
 - Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds and descriptions. It cannot see the pixels or read `alt`.
 
-Use a wide landscape for a place and a clear silhouette for an object. Check your handouts at phone size. A player can select any picture to enlarge it without making a move. Dragging between **This location** and **You’re carrying**, or choosing **Take** or **Drop**, asks the Game Master to attempt a move. A stove can stay put even if someone tries to take it.
+Use a wide landscape for a place and a clear silhouette for an object. Check your handouts at phone size.
+
+### Let the player use the pictures
+
+Opening a close-up and zooming are free. **Examine** sends a move to the Game Master, just like typing “examine the almanac.” A player can study the drawing of the book as often as they like. Reading or examining the book reveals the page in the story.
+
+Dragging between **This location** and **You’re carrying**, or choosing **Take** or **Drop**, asks the Game Master to attempt a move. A stove can stay put even if someone tries to take it.
+
+To make a doorway clickable, add `exitMarkers` to a location picture. In the quay example, the arrow sits 67% across from the left and 56% down from the top. Both coordinates accept numbers from 0 to 100. Choose a spot clear of other controls.
+
+Use the exit label or its first few words. “Gangplank” matches “Gangplank to the mail boat.” Capitalization can vary. The arrow appears only when exactly one known exit matches. If two exits go east, give each a distinct name. Ask the Game Master to keep the opening words of each label consistent. Selecting an arrow tries the same move as selecting the exit in the list. A locked gate still blocks travel.
 
 ### Check the pictures
 

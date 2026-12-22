@@ -7,8 +7,8 @@ import { fresh, submit } from "../../engine/thinking/session.mjs";
 import { favor } from "../../tests/thinking/cases/the-night-post.mjs";
 
 const [name, only, ...extra] = process.argv.slice(2);
-if (!["astra","terra"].includes(name) || extra.length || (only !== undefined && only !== "smoker"))
-  throw Error("Choose astra or terra, optionally followed by smoker");
+if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery"].includes(only))
+  throw Error("Choose astra or terra, optionally followed by smoker or discovery");
 const heel = "I take off my boot and strike the bell sharply with the hard heel.";
 const runs = [
   ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon.", "Ring the bell.", "Strike the bell with the spoon handle.", "Board the ferry."]],
@@ -25,9 +25,33 @@ const runs = [
 const provider = pairedModel(name,{cacheEval:true});
 try {
   if (only === "smoker") await rehearseSmoker();
+  else if (only === "discovery") await rehearseDiscovery();
   else await rehearseExamples();
 } finally {
   provider.meter.close();
+}
+
+async function rehearseDiscovery() {
+  const story = browserStories().find(s => s.id === "bees");
+  const images = story.art.images;
+  let state = fresh(story.scene, images);
+  for (const [text, handout] of [
+    ["Look around the kitchen.", null],
+    ["Examine Almanac", "last-entry.webp"],
+    ['Go via "South to the bee yard"', null],
+    ["Examine the painted hive", null],
+    ["Examine the straw hive", "low-view.webp"],
+  ]) {
+    const audit = {receipts:[],batches:[],proposals:[]};
+    state = await submit(state,{id:String(state.history.length),text},provider.respond(story,audit),images);
+    const turn = state.history.at(-1);
+    console.log(JSON.stringify({key:"discovery",text,reply:turn.reply,handout:turn.handout,
+      exits:state.scene.exits,micros:audit.receipts.reduce((n,r)=>n+r.micros,0)}));
+    assert.equal(turn.handout,handout);
+    const publicView = [turn.reply,state.scene.description,...state.scene.exits].join(" ");
+    if (handout !== "low-view.webp") assert.doesNotMatch(publicView,/badger|gap under|crawl through/i);
+    else assert.ok(state.scene.exits.some(exit=>/gap|badger|hedge|crawl|hawthorn/i.test(exit)));
+  }
 }
 
 async function rehearseExamples() {

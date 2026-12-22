@@ -52,7 +52,8 @@ For an illustrated story, [the loader](../../backend/thinking/illustrations.mjs)
 - The opening uses the authored scene plus the initial picture choices. A full replacement scene adds `image` and `visibleObjects`. Its inventory and visible objects use `{name,image}`. A null picture leaves a named item. An unchanged scene can still accompany a `handout` on the move.
 - The adapter checks both the kind and the exact name before accepting the entire response. An invalid selection can trigger the ordinary private repair. A valid but premature revelation is a playtest failure the validator cannot recognize.
 - Each request to `/api/thinking/images/{story}/{filename}` checks the browser session and saved version. Serve only pictures in the current scene or handouts in retained moves, with `no-store`. Undo withdraws access with the same snapshot. A handout by itself counts as a change.
-- Inspecting a picture is local to the interface. A drag or explicit Take or Drop sends a normal command with the existing revision and request ID rules. Wait for the accepted scene before moving the item.
+- Opening a picture is local to the interface. Examine, Take, Drop and dragging submit normal moves with the existing revision and request ID rules. Wait for the accepted scene before moving the item.
+- The server resolves optional `exitMarkers` for the current location picture against known exits. Send the matched label and coordinates only when there is exactly one match. The Game Master never needs the coordinates. Both the arrow and the list button submit one request to travel by that exit.
 
 See the [author example](../../authoring/thinking/README.md#illustrate-your-adventure) and [decision 045](../decisions/045-illustrated-thinking.md).
 

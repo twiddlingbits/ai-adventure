@@ -47,7 +47,11 @@ Ask authors to choose a classic text adventure or a natural RPG simulation at th
 
 **Let a player follow what changed and discover evidence in the pictures.** An author supplies prepared art, chooses Journal or Storybook and gives the Game Master a private description of each picture. The two themes share one set of controls. Text-only adventures keep working.
 
-Every picture opens a closer view without taking action or revealing more than the illustration contains. Dragging a thing between “This location” and “You’re carrying” requests an ordinary take or drop. Offer the same explicit action by button. The Game Master may refuse. Wait for acceptance before moving anything. A player can still type the command.
+Opening or zooming a picture is free and reveals only what the illustration contains. **Examine** asks the Game Master to investigate the object, just as a typed request would. Dragging a thing between “This location” and “You’re carrying” requests an ordinary take or drop. Offer the same explicit action by button. The Game Master may refuse. Wait for acceptance before moving anything.
+
+Show known exits as buttons. A location painting can also mark an unambiguous known exit with an arrow. Both controls submit the same travel request. Preserve an unsent draft and show the submitted move and thinking indicator until the Game Master responds.
+
+On wide screens, keep the whole painting and command box in view. Let the player scroll the story and the scene independently. Give the location and inventory a full row each and let discoveries fill the reply width. Use one page on phones with links between the scene and the story.
 
 Keep fixed features in a painting when they stay true. Where a prominent feature changes, supply a second version. For example, show the pear branch with a swarm until the player collects the bees, then show the empty branch.
 

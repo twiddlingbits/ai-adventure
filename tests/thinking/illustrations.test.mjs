@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { thinkingServer } from "../../backend/thinking/http.mjs";
 import { browserStories, pairedStories } from "../../backend/thinking/story-modules.mjs";
-import { illustrate } from "../../backend/thinking/illustrations.mjs";
+import { illustrate, pictureExitMarkers } from "../../backend/thinking/illustrations.mjs";
 import { gameMaster } from "../../backend/thinking/game-master.mjs";
 import { localGames } from "../../backend/thinking/session-store.mjs";
 
@@ -43,8 +43,11 @@ test("the picture guide pairs the quay's two inventory names with its opening pi
   writeFileSync(join(dir,"images.json"),JSON.stringify(catalog));
   // Stand in for the author's drawings. This test checks the references and scene layout.
   for(const image of catalog.images) writeFileSync(join(dir,image.file),bees.art.assets.get("key.webp").bytes);
-  const view=illustrate({scene,hash:"quay"},dir).scene;
+  const story=illustrate({scene,hash:"quay"},dir);
+  const view=story.scene;
   assert.equal(view.image,"quay.webp");
+  assert.deepEqual(pictureExitMarkers(story,view),
+    [{exit:"Gangplank to the mail boat",x:67,y:56}]);
   assert.equal(view.visibleObjects[0].image,"boat.webp");
   assert.equal(view.inventory.length,2);
   assert.deepEqual(view.inventory,scene.inventory.map(name=>({name,image:null})));
@@ -128,7 +131,7 @@ function markerManifest(t) {
     const updated = structuredClone(manifest);
     change(updated.images);
     writeFileSync(join(dir,"images.json"),JSON.stringify(updated).replaceAll('"huge-number"',"1e400"));
-    return illustrate({...text,scene:{...text.scene,exits:["sOuTh to the yard","Southbound","East","East to the lane"]}},dir);
+    return illustrate({...text,scene:{...text.scene,exits:["sOuTh to the yard","Southbound","South-east to town","East","East to the lane","North-west to the sea"]}},dir);
   };
 }
 
@@ -147,7 +150,7 @@ test("exit marker lists are optional and only accept labels with finite location
 
 test("exit markers resolve only for the current picture and never enter the model prompt",async t=>{
   const story = markerManifest(t)(images=>{
-    images[0].exitMarkers = [{exit:"SOUTH",x:82.5,y:48},{exit:"East",x:50,y:50},{exit:"SecretTunnel",x:45,y:45}];
+    images[0].exitMarkers = [{exit:"SOUTH",x:82.5,y:48},{exit:"East",x:50,y:50},{exit:"SecretTunnel",x:45,y:45},{exit:"North",x:9,y:50}];
     images[1].exitMarkers = [{exit:"north",x:30,y:70}];
   });
   const prompts = [];
@@ -214,8 +217,10 @@ for(const theme of ["journal","storybook"]) {
     let calls=0;
     const provider=mock(()=>async ({text,scene})=>{
       calls++;
-      if(text==="south")return {...response,scene:{...scene,location:"Bee yard",image:"yard.webp",
+      if(text==="south")return {...response,scene:{...scene,location:"Bee yard",image:"yard.webp",exits:["North to the kitchen"],
         visibleObjects:[{name:"Straw hive",image:"straw-hive.webp"}]}};
+      if(text==="Examine Straw hive")return {...response,handout:"low-view.webp",
+        scene:{...scene,exits:[...scene.exits,"Gap under the hedge"]}};
       if(text==="read")return {...response,handout:page};
       if(text==="win")return {...response,outcome:"won"};
       if(text==="fail")throw Error("provider failed");
@@ -254,7 +259,8 @@ for(const theme of ["journal","storybook"]) {
     await picture("kitchen.webp",404);
     const start=await post(request(home,"start",{story:"bees"}));
     assert.equal(start.game.theme,theme);
-    assert.doesNotMatch(JSON.stringify(start),/last-entry|orchard-swarm|knock three|catalog|never show/i);
+    assert.doesNotMatch(JSON.stringify(start),/last-entry|low-view|badger|orchard-swarm|knock three|catalog|never show/i);
+    assert.equal(start.game.exitMarkers[0].exit,"South to the bee yard");
     await picture("kitchen.webp",200);
     await picture("kitchen.webp",404,other);
     await picture("kitchen.webp",404,cookie,"hollow");
@@ -288,12 +294,21 @@ for(const theme of ["journal","storybook"]) {
     assert.deepEqual(await post(read),undone);
     await picture(page,404);
     const south=await post(request(undone,"move",{text:"south"}));
+    assert.equal(south.game.exitMarkers[0].exit,"North to the kitchen");
     await picture("yard.webp",200);
     await picture("straw-hive.webp",200);
     await picture("kitchen.webp",404);
     await picture("smoker.webp",404);
     await picture("key.webp",200);
-    const back=await post(request(south,"undo"));
+    await picture("low-view.webp",404);
+    const examine=await post(request(south,"move",{text:"Examine Straw hive"}));
+    await picture("low-view.webp",200);
+    await picture("low-view.webp",404,other);
+    assert.equal(examine.game.history.at(-1).handout,"low-view.webp");
+    const beforeDiscovery=await post(request(examine,"undo"));
+    await picture("low-view.webp",404);
+    assert.deepEqual(beforeDiscovery.game,south.game);
+    const back=await post(request(beforeDiscovery,"undo"));
     await picture("yard.webp",404);
     await picture("straw-hive.webp",404);
     await picture("smoker.webp",200);
@@ -304,6 +319,6 @@ for(const theme of ["journal","storybook"]) {
     await picture(page,200);
     await post(request(win,"start",{story:"bees"}));
     await picture(page,404);
-    assert.equal(calls,7);
+    assert.equal(calls,8);
   });
 }
