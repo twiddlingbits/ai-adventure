@@ -1,7 +1,8 @@
+import { check, record, fields, text, list, integer, id } from './validation.ts';
 import { isId, isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
 import { comparisons, propertyPath, writes, type Value, type SetValue, type BooleanAssignment, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, depositsInto, playInteractions } from './containers.ts';
-import type { AutoEffect, RoamingGroup } from './roaming.ts';
+import { checkBatch, checkRoaming, worldTransfers, type AutoEffect, type AutoMove, type Batch, type ContactRule, type RoamingGroup } from './roaming.ts';
 import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
@@ -198,7 +199,7 @@ export interface ObjectMove {
   type: 'moveObject';
   objectId: string;
   from?: 'inventory' | 'reachable' | Placement;
-  to: 'inventory' | 'lost' | 'consumed' | Placement;
+  to: 'inventory' | 'here' | 'lost' | 'consumed' | Placement;
 }
 
 export type Adjustment = { type: 'increment' | 'decrement'; property: string; amount?: number | 'max' };
@@ -301,25 +302,6 @@ export function discoveryKey(actionId: string) {
   return 'action:' + actionId;
 }
 
-function check(ok: unknown, path: string, reason: string): asserts ok {
-  if (!ok) throw new Error(`Invalid adventure at ${path}: ${reason}.`);
-}
-
-function record(value: unknown, path: string) {
-  check(value && typeof value === 'object' && !Array.isArray(value), path, 'expected an object');
-  return value;
-}
-
-function fields(value: unknown, path: string, names: string) {
-  for (const key of Object.keys(record(value, path)))
-    check(names.split(' ').includes(key), path + '.' + key, 'unknown field');
-}
-
-function text(value: unknown, path: string, limit = 500) {
-  check(typeof value === 'string' && value.trim(), path, 'expected non-empty text');
-  check(value.length <= limit, path, `expected at most ${limit} characters`);
-}
-
 function validateNarrationGuidance(entry: { gmNarrationGuidance?: string }, path: string) {
   if (entry.gmNarrationGuidance !== undefined) text(entry.gmNarrationGuidance, path + '.gmNarrationGuidance', 220);
 }
@@ -338,18 +320,9 @@ function validateWarning(value: Warning, path: string) {
     check(typeof value.interrupt === 'boolean', path + '.interrupt', 'expected boolean');
 }
 
-function list<T>(value: T[], path: string): T[] {
-  check(Array.isArray(value), path, 'expected a list written as a JSON array');
-  return value;
-}
-
 function propertyName(value: string, path: string) {
   check(typeof value === 'string' && /^[a-z][a-zA-Z0-9_-]{0,63}$/.test(value) && value !== 'constructor',
     path, 'invalid ID for a property');
-}
-
-function integer(value: unknown, path: string): asserts value is number {
-  check(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0, path, 'expected a nonnegative safe integer without quotes');
 }
 
 function bounded(value: unknown, path: string, property: Property) {
@@ -358,10 +331,6 @@ function bounded(value: unknown, path: string, property: Property) {
     check(value >= (property.min ?? 0), path, 'below the minimum');
     check(property.max === undefined || value <= property.max, path, 'above the maximum');
   }
-}
-
-function id(value: unknown, path: string) {
-  check(isId(value), path, 'invalid ID');
 }
 
 // Include misspelled IDs in local author errors without echoing arbitrary draft text.
@@ -607,6 +576,7 @@ export function validateAdventure(a: Adventure) {
     check(typeof declaredProperty(owner, ownerPath, key, path) === 'boolean', path, 'expected a boolean property');
   }
   function propertyAt(key: string, path: string) {
+    check(key !== 'player.carriedCount', path, 'player.carriedCount is a read-only condition');
     const parts = key.split('.');
     check(parts.length === 2 && isId(parts[0]), path, 'expected a property reference such as gate.open');
     propertyName(parts[1], path);
@@ -628,6 +598,7 @@ export function validateAdventure(a: Adventure) {
     check(prototype === Object.prototype || prototype === null, here, 'expected own property declarations');
     for (const key of Object.getOwnPropertyNames(properties)) {
       propertyName(key, here + '.' + key);
+      check(path !== 'player' || key !== 'carriedCount', here + '.' + key, 'reserved for the direct inventory count');
       const declaration = Object.getOwnPropertyDescriptor(properties, key);
       check(declaration?.enumerable, here + '.' + key, 'expected an enumerable property');
       const value = declaration.value;
@@ -653,7 +624,7 @@ export function validateAdventure(a: Adventure) {
     }
   }
   if (a.world !== undefined) {
-    fields(a.world, 'world', 'properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange');
+    fields(a.world, 'world', 'properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange roaming');
     checkPropertyDeclarations(a.world, 'world');
   }
   if (a.player !== undefined) {
@@ -699,12 +670,10 @@ export function validateAdventure(a: Adventure) {
     checkPropertyDeclarations(obj, path);
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
     if (obj.take !== undefined) portableItem(obj.id, path + '.take');
-    check(
-      (obj.startingLocation !== undefined) !== (obj.inside !== undefined),
-      path,
-      'expected one initial placement using startingLocation or inside',
-    );
   }
+  // Only an explicit offstage transfer or a scheduled character can lack a placement.
+  const offstage = new Set<string>();
+  const automaticDeposits = new Set<string>();
   const discoveries = new Set([
     ...a.objects.filter((o) => o.discovery).map((o) => o.id),
     ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(interactionRef(a, i))),
@@ -715,7 +684,8 @@ export function validateAdventure(a: Adventure) {
     if (!target?.container || (target.container.accepts && !target.container.accepts.includes(item))) return false;
     const object = objects.get(item);
     if (object?.container) return false;
-    return object?.inside === container || object?.take?.into === container || acceptsDeposits(a, target) ||
+    return object?.inside === container || object?.take?.into === container ||
+      automaticDeposits.has(item + ':' + container) || acceptsDeposits(a, target) ||
       a.interactions.some(i => depositsInto(i, container, item));
   }
   const clueChecks: { clue: string; path: string }[] = [];
@@ -750,11 +720,12 @@ export function validateAdventure(a: Adventure) {
     const { id } = test;
     switch (test.kind) {
       case 'property': {
-        const property = propertyAt(id, here);
+        const property = id === 'player.carriedCount' ? 0 : propertyAt(id, here);
         const value = test.expected;
         if (value && typeof value === 'object' && Object.hasOwn(value, 'becomes') && 'becomes' in value) {
           fields(value, here, 'becomes');
           const field = here + '.becomes';
+          check(id !== 'player.carriedCount', field, 'use a direct comparison for the current inventory count');
           if (typeof writer === 'string') check(id.startsWith(writer + '.'), field, 'watch a property on ' + writer);
           else check(writer && writes(writer, id), field, 'becomes requires a local onPropertyChange or a property written by this action in onSuccess');
           if (typeof property === 'boolean') check(typeof value.becomes === 'boolean', field, 'expected a boolean');
@@ -905,7 +876,7 @@ export function validateAdventure(a: Adventure) {
     });
   }
   if (a.encounter) check(finalActions.has(caught), 'endings', 'expected a loss after encounter:caught');
-  function objectiveTest(value: Conditions, path: string) {
+  function guard(value: Conditions, path: string) {
     check(conditions(value, path).length, path, 'expected at least one condition');
   }
   index(a.objectives, 'objectives', 'id');
@@ -923,9 +894,9 @@ export function validateAdventure(a: Adventure) {
       fields(goal, path, 'id text gmSolution optional visibleIf revealIf completedIf');
       text(goal.text, path + '.text', 200);
       check(goal.visibleIf === undefined || goal.revealIf === undefined, path, 'choose either visibleIf or revealIf');
-      if (goal.visibleIf !== undefined) objectiveTest(goal.visibleIf, path + '.visibleIf');
-      if (goal.revealIf !== undefined) objectiveTest(goal.revealIf, path + '.revealIf');
-      objectiveTest(goal.completedIf, path + '.completedIf');
+      if (goal.visibleIf !== undefined) guard(goal.visibleIf, path + '.visibleIf');
+      if (goal.revealIf !== undefined) guard(goal.revealIf, path + '.revealIf');
+      guard(goal.completedIf, path + '.completedIf');
     } else {
       main++;
       fields(goal, path, 'id text gmSolution won');
@@ -938,39 +909,112 @@ export function validateAdventure(a: Adventure) {
     onTurnStart: new Map<string, string>(),
     onTurnStepEnd: new Map<string, string>(),
     onTurnEnd: new Map<string, string>(),
+    onContact: new Map<string, string>(),
   };
-  function registerWriter(phase: TimingPhase, key: string, owner: string, path: string, firstMatch = false) {
+  function registerWriter(phase: keyof typeof phaseWriters, key: string, owner: string, path: string, firstMatch = false) {
     const writers = phaseWriters[phase];
     const prior = writers.get(key);
-    const timing = phase === 'onTurnStepEnd' ? 'step' : phase === 'onTurnStart' ? 'turn start' : 'turn end';
+    const timing = { onTurnStepEnd: 'step', onTurnStart: 'turn start', onTurnEnd: 'turn end', onContact: 'contact' }[phase];
     check(prior === undefined || (firstMatch && prior === owner), path,
       'duplicate ' + timing + ' writer for ' + key + ' in ' + prior);
     writers.set(key, owner);
   }
 
+  const registerTransfer = worldTransfers();
+  function checkTransfer(move: AutoMove | Batch, path: string, write: (key: string, path: string) => void) {
+    if (move.type === 'moveObjects') checkBatch(move, path, guard);
+    else fields(move, path, 'type objectId from to');
+    const ids = move.type === 'moveObjects' ? move.objectIds : [move.objectId];
+    ids.forEach((item, i) => {
+      const here = path + (move.type === 'moveObjects' ? '.objectIds[' + i + ']' : '.objectId');
+      const object = portableItem(item, here);
+      if (move.type === 'moveObject') {
+        const from = move.from;
+        if (from === 'offstage') {
+          check(object.startingLocation === undefined && object.inside === undefined, path + '.from',
+            'an offstage source requires an object without a starting placement');
+          offstage.add(item);
+        } else if (from !== 'here' && from !== 'inventory') checkPlacement(from, path + '.from', 'from', item);
+      }
+      const to = move.to;
+      if (to === 'inventory') check(!object.take?.into, path + '.to', 'move the item into its required carrier');
+      else if (to !== 'here' && to !== 'lost' && to !== 'consumed') {
+        checkPlacement(to, path + '.to', 'to', item);
+        if ('inside' in to) automaticDeposits.add(item + ':' + to.inside);
+      }
+      write(item, here);
+    });
+  }
+
+  function checkAutomatic(rule: WorldStepRule | ContactRule, path: string, group?: RoamingGroup) {
+    const written = new Set<string>();
+    function write(key: string, field: string, move?: AutoMove | Batch) {
+      check(!written.has(key), field, 'duplicate write in one rule for ' + key);
+      written.add(key);
+      if (group) registerWriter('onContact', key, group.id, field, true);
+      else if (move) registerTransfer(key, move.from, field);
+      else registerWriter('onTurnStepEnd', key, 'world', field);
+    }
+    const changes = rule.effects === undefined ? [] : list(rule.effects, path + '.effects');
+    if (rule.effects !== undefined) check(changes.length, path + '.effects', 'expected at least one effect');
+    if (rule.effect !== undefined) {
+      check(rule.effects === undefined, path, 'choose effect or effects');
+      check(rule.effect?.type !== 'movePlayer', path + '.effect.type', 'contact cannot move the player');
+      changes.push(rule.effect);
+    }
+    check(group || changes.length, path, 'expected effect or effects');
+    changes.forEach((change, i) => {
+      const here = path + (rule.effects === undefined ? '.effect' : '.effects[' + i + ']');
+      record(change, here);
+      if (change.type === 'moveObject' || change.type === 'moveObjects')
+        checkTransfer(change, here, (key, field) => write(key, field, change));
+      else {
+        checkRuleEffect(change, here, { ...a.world, id: 'world' });
+        write(propertyPath('world', change.property), here + '.property');
+      }
+    });
+    if (group && 'eachStationary' in rule && rule.eachStationary !== undefined) {
+      const here = path + '.eachStationary';
+      fields(rule.eachStationary, here, 'property value');
+      const { property, value } = rule.eachStationary;
+      propertyName(property, here + '.property');
+      for (const { objectId } of group.members) {
+        const key = propertyPath(objectId, property);
+        checkLiteralValue(value, propertyAt(key, here + '.property'), here + '.value');
+        write(key, here + '.property');
+      }
+    }
+  }
+
   function checkTiming(location: World & { id: string }, path: string) {
     for (const phase of timingPhases) {
-      const entries: Location['onTurnStepEnd'] = location[phase];
+      const entries: WorldStepRule[] | undefined = location[phase];
       if (entries === undefined) continue;
       const field = path + '.' + phase;
       const rules = list(entries, field);
       check(rules.length > 0, field, 'expected at least one rule');
       rules.forEach((rule, i) => {
         const here = field + '[' + i + ']';
-        fields(rule, here, phase === 'onTurnStepEnd' ? 'if effect text gmNarrationGuidance interrupt' : 'if effect text gmNarrationGuidance');
+        const worldStep = phase === 'onTurnStepEnd' && !('routes' in location);
+        fields(rule, here, 'if effect text gmNarrationGuidance' +
+          (phase === 'onTurnStepEnd' ? ' interrupt' : '') + (worldStep ? ' effects' : ''));
         validateNarrationGuidance(rule, here);
         if (rule.if !== undefined)
           check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
-        record(rule.effect, here + '.effect');
-        if (rule.effect.type === 'movePlayer') {
+        if (rule.effect?.type === 'movePlayer') {
+          check(rule.effects === undefined, here, 'use movePlayer as a single effect');
           check(phase === 'onTurnStepEnd', here + '.effect.type', 'movement requires onTurnStepEnd');
           checkPlayerMove(rule.effect, here + '.effect', true);
           check(!('routes' in location) || rule.effect.to !== location.id, here + '.effect.to', 'expected a different destination');
-        } else {
+        } else if (worldStep) checkAutomatic(rule, here);
+        else {
+          record(rule.effect, here + '.effect');
+          check(rule.effect && rule.effect.type !== 'moveObject' && rule.effect.type !== 'moveObjects', here + '.effect.type',
+            'automatic transfers require world.onTurnStepEnd or onContact');
           checkRuleEffect(rule.effect, here + '.effect', location);
           registerWriter(phase, propertyPath(location.id, rule.effect.property), path, here + '.effect.property', 'routes' in location);
         }
-        if (rule.effect.type === 'movePlayer' || rule.text !== undefined ||
+        if (rule.effect?.type === 'movePlayer' || rule.text !== undefined ||
             rule.interrupt !== undefined || rule.gmNarrationGuidance !== undefined)
           validateWarning({ text: rule.text!, interrupt: rule.interrupt }, here);
       });
@@ -980,6 +1024,29 @@ export function validateAdventure(a: Adventure) {
   if (a.world) {
     checkTiming({ ...a.world, id: 'world' }, 'world');
     checkPropertyChanges(a.world, 'world', 'world');
+    if (a.world.roaming !== undefined) {
+      const checked = checkRoaming(a.world.roaming, {
+        verbs: new Set([...standard, ...a.interactions.map(i => i.verb)]),
+        checkLocation, guard, contact: checkAutomatic,
+        member(id, path) {
+          const actor = objectAt(id, path);
+          check(!actor.portable && !actor.container && !actor.inside, path, 'expected a nonportable character without storage');
+          check(!movedObjects.has(id) && a.encounter?.objectId !== id, path, 'duplicate member or another movement rule for ' + id);
+          movedObjects.add(id);
+          offstage.add(id);
+          return actor;
+        },
+      });
+      usesRandom ||= checked.usesRandom;
+    }
+  }
+  for (const obj of objects.values()) {
+    check(
+      (obj.startingLocation !== undefined) !== (obj.inside !== undefined) ||
+        (obj.startingLocation === undefined && obj.inside === undefined && offstage.has(obj.id)),
+      'objects.' + obj.id,
+      'expected one initial placement using startingLocation or inside',
+    );
   }
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
@@ -1139,7 +1206,7 @@ export function validateAdventure(a: Adventure) {
     if (obj.inside !== undefined) {
       const parent = objects.get(obj.inside);
       check(
-        parent?.container && parent.startingLocation !== undefined && parent.inside === undefined,
+        parent?.container && (parent.startingLocation !== undefined || offstage.has(parent.id)) && parent.inside === undefined,
         path + '.inside',
         'expected a container at a location' + reference(obj.inside),
       );
@@ -1150,7 +1217,7 @@ export function validateAdventure(a: Adventure) {
       fields(obj.container, here, 'reveal access capacity accepts onSuccess');
       const { access, reveal, capacity, accepts, onSuccess } = obj.container;
       check(
-        obj.startingLocation !== undefined,
+        obj.startingLocation !== undefined || offstage.has(obj.id),
         here,
         'containers must start in a location and cannot be nested',
       );
@@ -1303,6 +1370,23 @@ export function validateAdventure(a: Adventure) {
     return 'player';
   }
 
+  function checkPlacement(place: Placement, here: string, side: 'from' | 'to', item?: string, action?: Interaction) {
+    fields(place, here, 'location inside');
+    check(Object.keys(place).length === 1, here, 'expected one location or container');
+    if ('location' in place) return checkLocation(place.location, here + '.location');
+    const key = here + '.inside';
+    const container = objectAt(place.inside, key).container;
+    check(container && (!action || container.access !== 'never'), key, 'expected an accessible container');
+    if (item) check(!objects.get(item)?.container, key, 'containers cannot be nested');
+    if (item && Array.isArray(container.accepts))
+      check(container.accepts.includes(item), key, 'item not accepted by ' + place.inside);
+    if (side === 'from') {
+      if (action && container.access === 'depositOnly')
+        check(item && action.targetId === place.inside, key, 'depositOnly recovery requires a fixed item and matching target');
+      if (item) placements.push({ item, container: place.inside, path: key });
+    }
+  }
+
   function checkMovement(effect: Movement, path: string, action: Interaction): string {
     if (effect.type === 'movePlayer') return checkPlayerMove(effect, path);
     fields(effect, path, 'type objectId from to');
@@ -1321,28 +1405,12 @@ export function validateAdventure(a: Adventure) {
       return objectId;
     }
 
-    function placement(place: Placement, side: 'from' | 'to') {
-      const here = path + '.' + side;
-      fields(place, here, 'location inside');
-      check(Object.keys(place).length === 1, here, 'expected one location or container');
-      if ('location' in place) return checkLocation(place.location, here + '.location');
-      const key = here + '.inside';
-      const container = objectAt(place.inside, key).container;
-      check(container && container.access !== 'never', key, 'expected an accessible container');
-      if (!parameter) check(!objects.get(objectId)?.container, key, 'containers cannot be nested');
-      if (!parameter && container.accepts)
-        check(container.accepts.includes(objectId), key, 'item not accepted by ' + place.inside);
-      if (side === 'from') {
-        if (container.access === 'depositOnly')
-          check(!parameter && action.targetId === place.inside, key, 'depositOnly recovery requires a fixed item and matching target');
-        if (!parameter) placements.push({ item: objectId, container: place.inside, path: key });
-      }
-    }
+    const item = parameter ? undefined : objectId;
     if (from === 'reachable') check(parameter, field, 'direct handling requires an explicit object parameter');
-    if (from !== undefined && from !== 'inventory' && from !== 'reachable') placement(from, 'from');
+    if (from !== undefined && from !== 'inventory' && from !== 'reachable') checkPlacement(from, path + '.from', 'from', item, action);
     if (to === 'inventory' && !parameter)
       check(!objects.get(objectId)?.take?.into, path + '.to', 'move the item into its required carrier');
-    if (to !== 'inventory' && to !== 'lost' && to !== 'consumed') placement(to, 'to');
+    if (to !== 'inventory' && to !== 'here' && to !== 'lost' && to !== 'consumed') checkPlacement(to, path + '.to', 'to', item, action);
     return objectId;
   }
 

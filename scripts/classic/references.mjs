@@ -4,7 +4,8 @@ import { caught, discoveryKey, interactionRef, readCondition, validateAdventure 
 
 const fields = {
   parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location",
-  objectId: "object", after: "interaction",
+  objectId: "object", objectIds: "object", after: "interaction",
+  itinerary: "location", pursueIn: "location",
   targetId: "object", inside: "object", into: "object", accepts: "object", about: "object",
 };
 const tests = {
@@ -38,12 +39,21 @@ function scan(value, path, link, condition = false, parameters = value.parameter
     return;
   }
   for (const [key, child] of Object.entries(value)) {
+    if (key === "neighbors") {
+      // Room IDs are data, even when a room is called "if" or "objectId".
+      for (const [room, destinations] of Object.entries(child)) {
+        const here = path + ".neighbors[" + JSON.stringify(room) + "]";
+        link("location", room, here);
+        destinations.forEach((id, i) => link("location", id, here + "[" + i + "]"));
+      }
+      continue;
+    }
     if (key === "parameters") {
       for (const [role, input] of Object.entries(child))
         input.inferFromInventory?.forEach((id, i) => link("object", id, path + ".parameters." + role + ".inferFromInventory[" + i + "]"));
     }
     if (key === "properties" || key === "parameters" || (key === "objectId" && child.startsWith("parameters.")) ||
-        (key === "to" && value.type === "moveObject" && typeof child === "string")) continue;
+        (key === "to" && ["moveObject", "moveObjects"].includes(value.type) && typeof child === "string")) continue;
     if (key === "property" && /\.(?:onEnter|blockers)\[\d+\]\.effect$/.test(path))
       link("property", child, path + ".property");
     const field = path ? path + "." + key : key;
@@ -68,10 +78,13 @@ function index(story) {
   add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
   for (const id of ["world", "player"]) {
     if (!story[id]) continue;
-    add(id, id, { ...story[id], id });
+    const { roaming, ...owner } = story[id];
+    add(id, id, { ...owner, id });
+    roaming?.forEach((group, i) => add("roaming", "world.roaming[" + i + "]", group));
     for (const name of Object.keys(story[id].properties ?? {}))
       add("property", id + ".properties." + name, { id: id + "." + name });
   }
+  add("property", "player.carriedCount", { id: "player.carriedCount" });
   if (story.scoring) add("scoring", "scoring", story.scoring);
   for (const kind of ["object", "interaction"]) {
     const list = kind + "s";
@@ -112,26 +125,35 @@ function index(story) {
       if (kind === "property") {
         const owner = id.split(".")[0];
         const type = target.path.startsWith("locations[") ? "location" : target.path.startsWith("objects[") ? "object" : owner;
-        link(type, owner, path);
+        if (id !== "player.carriedCount" || story.player) link(type, owner, path);
       }
     }
     scan(source.value, source.path, link);
     if (source.kind === "scoring") link("property", source.value.property, "scoring.property");
-    const owner = source.kind === "interaction" ? source.value.targetId : source.value.id;
+    const owner = source.kind === "interaction" ? source.value.targetId : source.kind === "roaming" ? "world" : source.value.id;
     function write(effect, path) {
       if (effect?.property) link("property", propertyPath(owner, effect.property), source.path + path + ".property");
     }
-    write(source.value.effect, ".effect");
-    source.value.effects?.forEach((change, index) => write(change, ".effects[" + index + "]"));
-    for (const field of ["onTurnStart", "onTurnStepEnd", "onTurnEnd", "onPropertyChange"])
-      source.value[field]?.forEach((rule, index) => write(rule.effect, "." + field + "[" + index + "].effect"));
+    function writes(rule, path) {
+      write(rule.effect, path + ".effect");
+      rule.effects?.forEach((change, index) => write(change, path + ".effects[" + index + "]"));
+      if (rule.eachStationary) for (const member of source.value.members)
+        link("property", propertyPath(member.objectId, rule.eachStationary.property), source.path + path + ".eachStationary.property");
+    }
+    writes(source.value, "");
+    for (const field of ["onTurnStart", "onTurnStepEnd", "onTurnEnd", "onPropertyChange", "onContact"])
+      source.value[field]?.forEach((rule, index) => writes(rule, "." + field + "[" + index + "]"));
+    source.value.advanceOn?.forEach((verb, i) => {
+      for (const action of story.interactions) if (action.verb === verb)
+        link("interaction", interactionRef(story, action), source.path + ".advanceOn[" + i + "]");
+    });
   }
   return records;
 }
 
 function nearby(record) {
   // Expand a second step through puzzle mechanics only. Never follow exits across the map.
-  const mechanics = ["world", "player", "object", "property", "interaction"];
+  const mechanics = ["world", "player", "object", "property", "interaction", "roaming"];
   const seen = new Set([record, ...record.neighbors]);
   if (!mechanics.includes(record.kind)) return seen;
   for (const source of record.neighbors) {
