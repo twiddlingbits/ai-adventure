@@ -195,6 +195,25 @@ imageDialog.addEventListener('close', () => { $('#image-view').replaceChildren()
 function canMakeMove() {
   return inStory && !busy && !pending && state?.game?.outcome === 'playing' && !state.game.paused;
 }
+function labelMarker(button, text, x, y) {
+  const caption = el('span', 'painting-label', text);
+  caption.setAttribute('aria-hidden', 'true');
+  button.append(caption);
+  if (x <= 35) button.classList.add('label-left');
+  if (x >= 65) button.classList.add('label-right');
+  if (y <= 30) button.classList.add('label-below');
+}
+function doorIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 32');
+  svg.setAttribute('aria-hidden', 'true');
+  const frame = document.createElementNS(svg.namespaceURI, 'path');
+  frame.setAttribute('d', 'M4 29V11a8 8 0 0 1 16 0v18 M4 29h16');
+  const door = document.createElementNS(svg.namespaceURI, 'path');
+  door.setAttribute('d', 'M7 28V11a5 5 0 0 1 8-4v19z M12.5 18h.1');
+  svg.append(frame, door);
+  return svg;
+}
 function exitControl(label, marker) {
   const button = el('button', 'exit-action', marker ? '' : label);
   button.type = 'button';
@@ -202,20 +221,11 @@ function exitControl(label, marker) {
   if (marker) {
     button.classList.add('exit-marker');
     button.setAttribute('aria-label', 'Go through this exit. ' + label);
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 32'); svg.setAttribute('aria-hidden', 'true');
-    const frame = document.createElementNS(svg.namespaceURI, 'path');
-    frame.setAttribute('d', 'M4 29V11a8 8 0 0 1 16 0v18 M4 29h16');
-    const door = document.createElementNS(svg.namespaceURI, 'path');
-    door.setAttribute('d', 'M7 28V11a5 5 0 0 1 8-4v19z M12.5 18h.1');
-    svg.append(frame, door); button.append(svg);
-    const caption = el('span', 'exit-marker-label', label); caption.setAttribute('aria-hidden', 'true'); button.append(caption);
-    if (marker.x <= 35) button.classList.add('label-left');
-    if (marker.x >= 65) button.classList.add('label-right');
-    if (marker.y <= 30) button.classList.add('label-below');
+    button.append(doorIcon());
+    labelMarker(button, label, marker.x, marker.y);
     button.style.left = 'clamp(22px,' + marker.x + '%,100% - 22px)';
     button.style.top = 'clamp(22px,' + marker.y + '%,100% - 22px)';
-  }
+  } else if (state.game.theme) button.prepend(doorIcon());
   const revision = state.revision;
   button.addEventListener('click', () => {
     if (!canMakeMove() || state.revision !== revision) return;
@@ -241,6 +251,21 @@ function useText(source, target) {
 }
 function submitItem(text) {
   void sendNew('move', {text, model:selectedModel}, {gesture:true});
+}
+function paintedObject(item, {index,x,y,width,height}) {
+  const area = el('button','painted-object');
+  area.type = 'button';
+  area.dataset.index = index;
+  Object.assign(area.style,{left:x+'%',top:y+'%',width:width+'%',height:height+'%'});
+  const source = {section:'room',item};
+  const text = 'View ' + item.name;
+  area.setAttribute('aria-label',text);
+  area.setAttribute('aria-haspopup','dialog');
+  labelMarker(area,text,x+width/2,y);
+  area.addEventListener('click', () => {
+    if (!draggedItem && itemsIn('room').includes(item)) openImage(item.image,item.name,source);
+  });
+  return area;
 }
 const useDialog = $('#use-dialog');
 $('#use-cancel').addEventListener('click', () => useDialog.close());
@@ -308,14 +333,14 @@ function previewDrop(event, node, text, using) {
   caption.style.top = Math.max(8,Math.min(y,innerHeight - height - 8)) + 'px';
 }
 
-// One handler resolves a drop once. A tile takes precedence over its row.
-for (const section of ['room','inventory']) {
-  const row = $('#illustrated-' + section).parentElement;
+// A tile or a painted object uses the same public name. Only the empty
+// space in a collection can request Take or Drop.
+function registerDrops(row, section, allowTransfer) {
   function handleDrop(event) {
     if (!currentItem(draggedItem)) return;
-    const tile = event.target.closest('.illustrated-item');
+    const tile = event.target.closest('.illustrated-item, .painted-object');
     const item = tile && itemsIn(section)[tile.dataset.index];
-    if (tile ? !item || item === draggedItem.item : section === draggedItem.section) {
+    if (tile ? !item || item === draggedItem.item : !allowTransfer || section === draggedItem.section) {
       clearTarget();
       return;
     }
@@ -335,6 +360,11 @@ for (const section of ['room','inventory']) {
     if (highlighted && row.contains(highlighted) && !row.contains(event.relatedTarget)) clearTarget();
   });
 }
+for (const section of ['room','inventory']) {
+  registerDrops($('#illustrated-' + section).parentElement, section, true);
+}
+registerDrops($('#location-picture'), 'room', false);
+
 function illustratedItems(target, entries, section) {
   target.replaceChildren();
   if (!entries.length) { target.append(el('p', 'illustrated-empty', 'Nothing yet')); return; }
@@ -354,7 +384,10 @@ function illustratedItems(target, entries, section) {
     const picture = imageNode(item.image, item.name, 'item-picture', source);
     const img = picture.querySelector('img');
     if (img) img.draggable = false;
-    figure.append(picture, el('p', 'item-name', item.name));
+    const button = picture.querySelector('.picture-button');
+    button.setAttribute('aria-haspopup','dialog');
+    button.append(el('span','item-name',item.name));
+    figure.append(picture);
     target.append(figure);
   });
 }
@@ -363,17 +396,21 @@ function illustratedItems(target, entries, section) {
 let facingBack = false;
 function renderPainting(scene) {
   const container = $('#location-picture');
-  const {reverse,exitMarkers} = state.game;
+  const {reverse} = state.game;
   if (!reverse) facingBack = false;
   const mount = el('div', 'painting');
   container.replaceChildren(mount);
   const turn = el('button','turn-around','Turn around');
   function paint() {
-    const {image,exitMarkers:markers} = facingBack ? reverse : {image:scene.image,exitMarkers};
+    const view = facingBack ? reverse : state.game;
+    const image = facingBack ? reverse.image : scene.image;
     turn.setAttribute('aria-pressed',String(facingBack));
     const picture = imageNode(image, scene.location + (facingBack ? ' (reverse view)' : ''), 'location-picture');
-    for (const marker of markers ?? []) {
+    for (const marker of view.exitMarkers ?? []) {
       if (!marker.handout) picture.append(exitControl(marker.exit,marker));
+    }
+    for (const target of view.objectTargets ?? []) {
+      picture.append(paintedObject(scene.visibleObjects[target.index],target));
     }
     mount.replaceChildren(picture);
   }
@@ -390,6 +427,31 @@ function renderPainting(scene) {
   }
   paint();
 }
+const puzzleList = $('#solved-puzzles'), puzzlesOpen = $('#puzzles-open');
+const puzzleDialog = $('#puzzles-dialog');
+function fitPuzzleList() {
+  const pane = $('#scene-contents');
+  if (!puzzleList.offsetWidth) return;
+  const count = puzzleList.childElementCount;
+  // In a single column, keep the story close. In the two-page view, show
+  // everything that fits without adding a scrollbar to the scene.
+  puzzleList.classList.remove('recent-only');
+  puzzleList.start = 1;
+  const compact = count > 3 && (getComputedStyle(pane).overflowY !== 'auto' || pane.scrollHeight > pane.clientHeight);
+  if (compact) {
+    puzzleList.start = count - 2;
+    puzzleList.classList.add('recent-only');
+  }
+  puzzlesOpen.hidden = !compact;
+}
+new ResizeObserver(fitPuzzleList).observe($('#scene-contents'));
+puzzleDialog.addEventListener('close', () => $('#puzzle-history').replaceChildren());
+puzzlesOpen.addEventListener('click', () => {
+  const history = $('#puzzle-history');
+  history.replaceChildren(...Array.from(puzzleList.children, item => item.cloneNode(true)));
+  puzzleDialog.showModal();
+  history.scrollTop = 0;
+});
 function renderIllustrated(scene) {
   const panel = $('#illustrated-scene'); panel.hidden = !scene;
   if (!scene) return;
@@ -405,7 +467,8 @@ function renderIllustrated(scene) {
   for (const goal of scene.optionalObjectives) goals.append(el('li', '', goal));
   const solved = state.game.history.flatMap(turn => turn.newlySolved ?? []);
   $('#puzzle-progress').hidden = !solved.length;
-  $('#solved-puzzles').replaceChildren(...solved.map(label => el('li', '', label)));
+  puzzleList.replaceChildren(...solved.map(label => el('li', '', label)));
+  puzzlesOpen.textContent = 'View all ' + solved.length;
   renderPainting(scene);
   illustratedItems($('#illustrated-room'), scene.visibleObjects, 'room');
   illustratedItems($('#illustrated-inventory'), scene.inventory, 'inventory');
@@ -505,6 +568,7 @@ function render() {
   if (renderedRevision !== null && state.revision !== renderedRevision) {
     imageDialog.close();
     useDialog.close();
+    puzzleDialog.close();
     endDrag();
   }
   // Keep the last accepted pictures in place while a move is in flight.
@@ -515,6 +579,7 @@ function render() {
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
   if (story.hidden) document.body.dataset.illustrationTheme = '';
   document.body.classList.toggle('illustrated', !!document.body.dataset.illustrationTheme);
+  if (!unchangedWhileWaiting) fitPuzzleList();
   retryArea.hidden = !pending || busy;
   if (!retryArea.hidden) {
     retryArea.querySelector('p').textContent = status.textContent || 'We couldn’t confirm that request. Retry it to check the result.';

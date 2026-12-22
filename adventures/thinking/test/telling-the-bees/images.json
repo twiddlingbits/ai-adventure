@@ -27,6 +27,9 @@
     {
       "file": "kitchen.webp",
       "kind": "location",
+      "objectTargets": [
+        {"image": "stove.webp", "x": 0, "y": 49, "width": 29, "height": 43}
+      ],
       "exitMarkers": [{"marker": "yard-door", "x": 82, "y": 48}],
       "description": "Tam’s kitchen. A cooling stove and the open door to the bee yard.",
       "alt": "Light from the open green door falls across a wooden table. Embers glow in an iron stove."
@@ -34,9 +37,14 @@
     {
       "file": "yard.webp",
       "kind": "location",
+      "objectTargets": [
+        {"image": "straw-hive.webp", "x": 32, "y": 36, "width": 12, "height": 25},
+        {"image": "white-hive.webp", "x": 44, "y": 35, "width": 13, "height": 25},
+        {"image": "gate.webp", "x": 64, "y": 33, "width": 18, "height": 33}
+      ],
       "exitMarkers": [
         {"marker": "kitchen-door", "x": 10, "y": 48},
-        {"marker": "orchard-gate", "x": 73, "y": 44},
+        {"marker": "orchard-gate", "x": 73, "y": 28},
         {"marker": "badger-gap", "x": 91, "y": 62}
       ],
       "description": "Bee yard with the orchard gate shut. Include gate.webp among the visible objects.",
@@ -45,9 +53,14 @@
     {
       "file": "yard-open.webp",
       "kind": "location",
+      "objectTargets": [
+        {"image": "straw-hive.webp", "x": 32, "y": 36, "width": 12, "height": 25},
+        {"image": "white-hive.webp", "x": 44, "y": 35, "width": 13, "height": 25},
+        {"image": "gate-open.webp", "x": 64, "y": 33, "width": 18, "height": 33}
+      ],
       "exitMarkers": [
         {"marker": "kitchen-door", "x": 10, "y": 48},
-        {"marker": "orchard-gate", "x": 71, "y": 46},
+        {"marker": "orchard-gate", "x": 71, "y": 28},
         {"marker": "badger-gap", "x": 91, "y": 62}
       ],
       "description": "Bee yard once the orchard gate is open. Include gate-open.webp among the visible objects.",
@@ -56,6 +69,9 @@
     {
       "file": "orchard-swarm.webp",
       "kind": "location",
+      "objectTargets": [
+        {"image": "swarm.webp", "x": 37, "y": 29, "width": 22, "height": 42}
+      ],
       "description": "Old orchard while the swarm hangs from the pear tree, including after it calms.",
       "alt": "A great dark cluster of bees hangs from a low pear branch above the grass."
     },
@@ -68,23 +84,29 @@
     {
       "file": "orchard-return.webp",
       "kind": "reverse",
+      "objectTargets": [
+        {"image": "gate.webp", "x": 58, "y": 23, "width": 32, "height": 50}
+      ],
       "from": ["orchard-swarm.webp", "orchard.webp"],
       "whenVisible": "gate.webp",
       "alt": "Looking back from the orchard, a low gap runs under the hawthorn on the left. A rusty bolt holds the gate shut on the right.",
       "exitMarkers": [
         {"marker": "badger-gap", "x": 19, "y": 65},
-        {"marker": "orchard-gate", "x": 73, "y": 45}
+        {"marker": "orchard-gate", "x": 73, "y": 20}
       ]
     },
     {
       "file": "orchard-return-open.webp",
       "kind": "reverse",
+      "objectTargets": [
+        {"image": "gate-open.webp", "x": 58, "y": 23, "width": 32, "height": 50}
+      ],
       "from": ["orchard-swarm.webp", "orchard.webp"],
       "whenVisible": "gate-open.webp",
       "alt": "Looking back from the orchard, the badger gap is on the left and the open gate on the right. Across the grass, two hives stand under the eaves.",
       "exitMarkers": [
         {"marker": "badger-gap", "x": 19, "y": 65},
-        {"marker": "orchard-gate", "x": 71, "y": 46}
+        {"marker": "orchard-gate", "x": 71, "y": 20}
       ]
     },
     {

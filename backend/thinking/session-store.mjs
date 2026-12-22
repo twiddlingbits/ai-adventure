@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { pictureExitMarkers, pictureText, reverseView } from "./illustrations.mjs";
+import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } from "./illustrations.mjs";
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
 
 const digest = text => createHash("sha256").update(text).digest("hex");
@@ -44,7 +44,8 @@ export function localGames(directory, stories, provider) {
     const reverse = story?.art ? reverseView(story,state.scene) : null;
     return {revision:row.revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
       ...(story.art ? {theme:story.art.theme,imageText:pictureText(story,state,reverse),reverse,
-        exitMarkers:pictureExitMarkers(story,state.scene,state.history)} : {}),
+        exitMarkers:pictureExitMarkers(story,state.scene,state.history),
+        objectTargets:pictureObjectTargets(story,state.scene)} : {}),
       story:story.id, opening:story.opening,
       scene:story.art ? {...state.scene,exits:state.scene.exits.map(exit=>exit.label)} : state.scene,
       history:state.history, outcome:state.outcome,

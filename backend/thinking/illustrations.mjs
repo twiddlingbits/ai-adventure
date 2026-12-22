@@ -15,6 +15,25 @@ function localFile(directory, name, limit) {
   return readFileSync(path);
 }
 
+function checkObjectTargets(image, objects, here) {
+  const targets = image.objectTargets;
+  if (!["location","reverse"].includes(image.kind) || !Array.isArray(targets))
+    throw Error(here+".objectTargets must be a list on a location or reverse picture");
+  for (const [i,target] of targets.entries()) {
+    const path = here+".objectTargets["+i+"]";
+    if (!fields(target,["image","x","y","width","height"]) || !objects.has(target.image))
+      throw Error(path+" needs an object image, x, y, width and height");
+    const {x,y,width,height} = target;
+    if (![x,y,width,height].every(Number.isFinite) || x < 0 || y < 0 ||
+        width <= 0 || height <= 0 || x+width > 100 || y+height > 100)
+      throw Error(path+" must cover a nonempty area within the picture, in percentages");
+    for (const other of targets.slice(0,i)) {
+      if (x < other.x+other.width && other.x < x+width && y < other.y+other.height && other.y < y+height)
+        throw Error(path+" overlaps another object target");
+    }
+  }
+}
+
 // Choose a folder explicitly. Public names never become filesystem paths at request time.
 export function illustrate(story, directory) {
   if (!lstatSync(directory).isDirectory()) throw Error("Expected a picture directory");
@@ -38,11 +57,13 @@ export function illustrate(story, directory) {
     const keys = ["file","kind","alt",reverse ? "from" : "description"];
     if (reverse && Object.hasOwn(image,"whenVisible")) keys.push("whenVisible");
     if (image && Object.hasOwn(image,"exitMarkers")) keys.push("exitMarkers");
+    if (image && Object.hasOwn(image,"objectTargets")) keys.push("objectTargets");
     if (!fields(image, keys)) throw Error(here+" needs "+keys.join(", "));
     const {file,kind,description,alt,exitMarkers=[]} = image;
     if (typeof file !== "string" || !/^[a-z0-9][a-z0-9-]{0,58}\.webp$/.test(file) || assets.has(file))
       throw Error(here+".file must be a unique lowercase WebP filename");
     if (!["location","object","handout","reverse"].includes(kind)) throw Error(here+".kind must be location, object, handout or reverse");
+    if (keys.includes("objectTargets")) checkObjectTargets(image,objects,here);
     if (!line(alt,1000)) throw Error(here+".alt needs one line of public text (up to 1000 characters)");
     if (reverse) {
       if (!Array.isArray(image.from) || !image.from.length || !image.from.every(name=>locations.has(name)))
@@ -76,7 +97,7 @@ export function illustrate(story, directory) {
         bytes.readUInt32LE(4) !== bytes.length-8 || bytes.toString("latin1",8,12) !== "WEBP")
       throw Error(here+".file is not a WebP file: "+file);
     hash.update(createHash("sha256").update(bytes).digest());
-    assets.set(file,{alt,bytes,exitMarkers});
+    assets.set(file,{alt,bytes,exitMarkers,objectTargets:image.objectTargets ?? []});
   });
   // Give the model the names it can attach to exits at each location. The
   // coordinates and which views carry those markers are presentation details.
@@ -124,6 +145,19 @@ export function pictureExitMarkers(story,scene,history=[]) {
     ...[...handouts].flatMap(file=>resolveMarkers(markers(file),scene,file))];
 }
 
+// A painted drop is another way to select a visible object. Send only its
+// current list position and bounds. Never guess between identical pictures.
+export function pictureObjectTargets(story,scene,file=scene.image) {
+  const targets = story.art.assets.get(file)?.objectTargets ?? [];
+  return targets.flatMap(({image,...bounds})=>{
+    const matches = scene.visibleObjects.filter(item=>item.image===image);
+    if (matches.length !== 1) return [];
+    const item = matches[0];
+    if ([...scene.visibleObjects,...scene.inventory].some(other=>other!==item && other.name===item.name)) return [];
+    return [{index:scene.visibleObjects.indexOf(item),...bounds}];
+  });
+}
+
 // A reverse painting can show a way through even without its marker.
 // Withhold the whole view until all its marked routes are known.
 export function reverseView(story,scene) {
@@ -132,7 +166,8 @@ export function reverseView(story,scene) {
   if (candidates.length !== 1) return null;
   const {file,exitMarkers=[]} = candidates[0];
   const markers = resolveMarkers(exitMarkers,scene);
-  return markers.length === exitMarkers.length ? {image:file,exitMarkers:markers} : null;
+  return markers.length === exitMarkers.length
+    ? {image:file,exitMarkers:markers,objectTargets:pictureObjectTargets(story,scene,file)} : null;
 }
 
 // Only current scene pictures and handouts in surviving history are accessible.

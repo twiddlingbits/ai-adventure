@@ -97,3 +97,11 @@ The final [synthetic use rehearsal](../../../scripts/thinking/rehearse-guide.mjs
 The two Game Masters grouped related successes differently. Both recorded the ritual only after the third knock. These runs establish that the requested tier worked. A matched Standard comparison would be needed to measure a speedup.
 
 Independent review and local Chrome checks covered both themes, narrow and wide displays, real dragging, keyboard and touch, draft preservation, cancellation, retry, reload, undo and ending controls. A refused correction reservation now reports the budget, and a failed gesture no longer tells the player to resubmit an unrelated draft. Type checks, 711 offline tests and all nine pages of the guide passed. The first full run revealed a test teardown ordering error on Windows. Closing the disposable session before cleaning its folder fixed it.
+
+### Painted objects and puzzle history
+
+An author can mark an object once in a location or reverse painting. The browser offers the same close-up as its thumbnail and name. Dropping another object on it submits the same Use command as the list. Only current unambiguous objects are eligible. The model's image briefing stays unchanged.
+
+An independent check found that a doorway could obscure the painted gate on phones. Moving the symbol above the gate left room to select either. The controls in the close-up have equal emphasis. How to Play precedes the mode label, and the exit links sit under their own heading.
+
+Chrome checks with a local substitute covered Storybook and Journal at 320, 390 and 1440 pixels. Selecting the swarm from the painting, thumbnail or name opened identical controls without a move. Keyboard selection, dragging, draft preservation, the reverse gate, the bare branch, undo and viewing after victory passed. Runs with 8 and 48 solved puzzles checked the three-entry preview, full history, resize, undo and reload. Type checks, 713 offline tests and the nine-page guide build passed.

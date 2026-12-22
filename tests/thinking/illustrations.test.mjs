@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { thinkingServer } from "../../backend/thinking/http.mjs";
 import { browserStories, pairedStories } from "../../backend/thinking/story-modules.mjs";
-import { illustrate, pictureExitMarkers, reverseView } from "../../backend/thinking/illustrations.mjs";
+import { illustrate, pictureExitMarkers, pictureObjectTargets, reverseView } from "../../backend/thinking/illustrations.mjs";
 import { gameMaster } from "../../backend/thinking/game-master.mjs";
 import { localGames } from "../../backend/thinking/session-store.mjs";
 
@@ -49,6 +49,7 @@ test("the picture guide pairs the quay's two inventory names with its opening pi
   assert.deepEqual(pictureExitMarkers(story,view),
     [{exit:"Gangplank to the mail boat",x:67,y:56}]);
   assert.equal(view.visibleObjects[0].image,"boat.webp");
+  assert.equal(pictureObjectTargets(story,view)[0].index,0);
   assert.equal(view.inventory.length,2);
   assert.deepEqual(view.inventory,scene.inventory.map(name=>({name,image:null})));
 });
@@ -87,7 +88,7 @@ test("the manifest identifies each picture once and invalid references fail befo
 
 test("the reverse view follows known routes and the visible gate, including through undo",async t=>{
   const shut = "orchard-return.webp", open = "orchard-return-open.webp";
-  assert.doesNotMatch(JSON.stringify(bees.art.images),/orchard-return|whenVisible|exitMarkers/);
+  assert.doesNotMatch(JSON.stringify(bees.art.images),/orchard-return|whenVisible|exitMarkers|objectTargets/);
   const exits = [{label:"Back on hands and knees",marker:"badger-gap"},
     {label:"Through the iron bars",marker:"orchard-gate"}];
   const orchard = {...bees.scene,location:"Old orchard",image:"orchard-swarm.webp",exits,
@@ -108,7 +109,13 @@ test("the reverse view follows known routes and the visible gate, including thro
       assert.equal(!!view.game.imageText[file],expected===file);
       assert.equal(games.picture(other.token,"bees",file),undefined);
     }
-    if(expected) assert.deepEqual(view.game.reverse.exitMarkers.map(m=>m.exit),exits.map(e=>e.label));
+    assert.deepEqual(view.game.objectTargets.map(t=>view.game.scene.visibleObjects[t.index].image),
+      view.game.scene.image==="kitchen.webp"?["stove.webp"]:[]);
+    if(expected) {
+      assert.deepEqual(view.game.reverse.exitMarkers.map(m=>m.exit),exits.map(e=>e.label));
+      assert.deepEqual(view.game.reverse.objectTargets.map(t=>view.game.scene.visibleObjects[t.index].image),
+        [expected===open?"gate-open.webp":"gate.webp"]);
+    }
   };
   let view=await games.act(token,request(data,"start",{story:"bees"}));
   check(view);
@@ -172,6 +179,40 @@ function markerManifest(t) {
     return illustrate({...text,scene:{...text.scene,exits:["sOuTh to the yard","Southbound","South-east to town","East","East to the lane","North-west to the sea"]}},dir);
   };
 }
+
+test("painted areas must identify an object and fit the picture without overlapping each other",t=>{
+  const load = markerManifest(t);
+  const area = {image:"key.webp",x:0,y:50,width:20,height:50};
+  assert.deepEqual(pictureObjectTargets(load(),bees.scene),[]);
+  for (const index of [2,3]) {
+    assert.throws(()=>load(images=>images[index].objectTargets=[area]),/objectTargets/);
+  }
+  for (const bad of [null,{},[null],[{...area,image:page}],[{...area,image:"absent.webp"}],
+    [{...area,extra:true}],[{...area,x:-1}],[{...area,width:0}],[{...area,height:-1}],
+    [{...area,y:50.1}],[{...area,width:"20"}],[{...area,x:"huge-number"}],
+    [area,{...area,x:19.9}]]) {
+    assert.throws(()=>load(images=>images[0].objectTargets=bad),/images\[0\]\.objectTargets/);
+  }
+  assert.doesNotThrow(()=>load(images=>images[0].objectTargets=[area,{...area,x:20}]));
+});
+
+test("painted objects follow the current view and list order without guessing from names or inventory",()=>{
+  const swarm = {name:"Calm bees on the branch",image:"swarm.webp"};
+  const other = {name:"Basket",image:"basket.webp"};
+  const targets = (visibleObjects,inventory=[],image="orchard-swarm.webp")=>
+    pictureObjectTargets(bees,{visibleObjects,inventory,image}).map(t=>t.index);
+  assert.deepEqual(targets([other,swarm]),[1]);
+  assert.deepEqual(targets([{...swarm,name:"Restless bees"},other]),[0]);
+  assert.deepEqual(targets([other],[swarm]),[]);
+  assert.deepEqual(targets([swarm,{...swarm,name:"Other bees"}]),[]);
+  assert.deepEqual(targets([swarm],[{...other,name:swarm.name}]),[]);
+  assert.deepEqual(targets([swarm],[],"orchard.webp"),[]);
+  assert.deepEqual(targets([{...swarm,image:null}]),[]);
+  for (const gate of ["gate","gate-open"]) {
+    const images = [gate,"white-hive","straw-hive"].map(name=>({name,image:name+".webp"}));
+    assert.deepEqual(targets(images,[],gate==="gate"?"yard.webp":"yard-open.webp"),[2,1,0]);
+  }
+});
 
 test("exit marker lists are optional and only accept names with finite location percentages",t=>{
   const load = markerManifest(t);

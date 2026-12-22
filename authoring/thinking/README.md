@@ -114,6 +114,7 @@ Keep the starting scene in the module as written above. Put `images.json` and th
     {
       "file": "quay.webp",
       "kind": "location",
+      "objectTargets": [{"image": "boat.webp", "x": 20, "y": 38, "width": 42, "height": 30}],
       "exitMarkers": [{"marker": "gangplank", "x": 67, "y": 56}],
       "description": "At the quay while the mail boat is moored.",
       "alt": "A small boat rides against the pilings beneath the post office window."
@@ -147,6 +148,14 @@ Opening a close-up and zooming are free. **Examine** sends a move to the Game Ma
 
 Players can choose **Take** or **Drop**, or drag a picture onto the other section’s heading or empty space. The Game Master decides whether the object moves. A stove can stay put even if someone tries to take it.
 
+### Make an object in the painting interactive
+
+If an object has a clear place in the painting, draw an invisible rectangle around it with `objectTargets`. In the quay example, the boat starts 20% from the left and 38% from the top. Its rectangle covers 42% of the picture’s width and 30% of its height. Use the filename of the boat’s object picture. Keep each rectangle inside the picture and separate from other object rectangles.
+
+The same rectangle supports two actions. Selecting the boat opens the same free close-up as choosing its picture or name in **This location**. From there the player can choose **Examine**. Dragging another object onto the painted boat sends the same request as dropping it on the boat in the list. The door symbol still means travel. Clicking the background enlarges the painting for free.
+
+Mark each location or reverse view separately. The target works only while one object in **This location** has that picture and its name identifies it clearly. For example, mark the swarm on the branch in one orchard painting. Leave the bare branch unmarked in the other. Test the same spot before and after catching the bees.
+
 ### Let players try two objects together
 
 Dragging an object onto another sends “Use X on Y” with the names shown on the screen. Opening the first picture and choosing **Use on…** does the same thing. The target appears over any other object, so players can experiment without the interface giving away a solution.
@@ -155,11 +164,13 @@ Keep object names short and distinct. “Lit smoker” and “Old straw hive” 
 
 ### Check the puzzle list
 
-After the first solution, **Puzzles solved so far** appears below the task. The Game Master supplies a short entry such as “Lit the smoker” when the player overcomes an obstacle. There’s no checklist to write. Where a puzzle takes several steps, say what finishes it. Test that the first two knocks earn no entry and the third does. Undo the third knock and check that the entry disappears.
+After the first solution, **Puzzles solved so far** appears below the task. The Game Master supplies a short entry such as “Lit the smoker” when the player overcomes an obstacle. When space is tight the list shows the latest three. Select **View all** to see the complete history without spending a move.
+
+There’s no checklist to write. Where a puzzle takes several steps, say what finishes it. Test that the first two knocks earn no entry and the third does. Undo the third knock and check that the entry disappears.
 
 ### Mark a way through
 
-Look for each visible exit in the painting. If you can point to it, add a small door symbol there with `exitMarkers`. In the quay example, the door sits 67% across from the left and 56% down from the top. Both coordinates range from 0 to 100. Leave enough space for a fingertip between doors. If the path is out of view, the player can still use the exit list.
+Look for each visible exit in the painting. If you can point to it, add a small door symbol there with `exitMarkers`. In the quay example, the door sits 67% across from the left and 56% down from the top. Both coordinates range from 0 to 100. Leave enough space for a fingertip between doors. If a gate is also an object, place the door symbol just above it so players can tap either one on a phone. If the path is out of view, the player can still use the exit list.
 
 Give each route a short, meaningful name such as `orchard-gate` or `badger-gap`. Use lowercase letters and digits, with single hyphens between words, up to 64 characters. Two routes can both lead east. Name the feature that tells them apart.
 

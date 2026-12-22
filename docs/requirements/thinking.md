@@ -53,7 +53,9 @@ Opening or zooming a picture is free and reveals only what the illustration cont
 
 Dragging one object onto another previews and submits “Use X on Y”. The player can also open a picture and choose **Use on…**. Apply the same highlight to every other object, including other carried items. Only the Game Master judges whether an idea works. Preserve a draft, send one ordinary move on selection and send nothing on cancellation.
 
-In illustrated games show **Puzzles solved so far** below the task after the first success. Number the Game Master’s short descriptions in play order. Omit routine actions, hints, partial solutions and the total puzzle count. Undo removes any entries earned by the undone move.
+Let players use an object directly in the location painting or its reverse view. Selecting an object by name, thumbnail or in the painting opens the same free close-up. The player chooses **Examine** there to spend a move. Dropping another object on a painted object makes the same attempt as dropping it on its entry under **This location**. Leave the painting free of permanent object markers and keep door clicks for travel.
+
+In illustrated games show **Puzzles solved so far** below the task after the first success. Number the Game Master’s short descriptions in play order. Omit routine actions, hints, partial solutions and the total puzzle count. Undo removes any entries earned by the undone move. Prioritize visible objects and inventory. In a single column or when the list would overflow the scene panel, show the latest three with their original numbers. Let the player open the complete history for free.
 
 Keep all known exits available as compact text controls, including those outside the current view. In an illustrated game the Game Master can associate a named doorway with each route in the same reply. The wording can change freely. The server checks the name and places a small door symbol on the painting or a discovered picture. Clicking it submits exactly the same travel request as the exit button. Preserve an unsent draft and show the submitted move and thinking indicator until the Game Master responds.
 
