@@ -1,14 +1,14 @@
 # Colossal Cave Adventure in Classic
 
-Commit `2fa3757` adapts the supplied [March 11 Crowther](../../../adventures/classic/test/colossal-cave-original/) and [350-point Crowther–Woods](../../../adventures/classic/test/colossal-cave-350/) sources as private text-only Classic games. Engine, lifecycle and menus are unchanged. Spoilers follow.
+Commit `2fa3757` adapts the supplied [March 11 Crowther](../../../adventures/classic/catalog/colossal-cave-original/) and [350-point Crowther–Woods](../../../adventures/classic/catalog/colossal-cave-350/) sources as private text-only Classic games. Engine, lifecycle and menus are unchanged. Spoilers follow.
 
 ## Playtest offline
 
 Run at the repository root with Node 24 and project dependencies. Each case supplies the Game Master’s actions.
 
 ```powershell
-$march = 'adventures/classic/test/colossal-cave-original'
-$woods = 'adventures/classic/test/colossal-cave-350'
+$march = 'adventures/classic/catalog/colossal-cave-original'
+$woods = 'adventures/classic/catalog/colossal-cave-350'
 node scripts/classic/try-adventure.mjs "$march/adventure.json" --case "$march/expedition.case.json" --check-live
 node scripts/classic/try-adventure.mjs "$woods/adventure.json" --case "$woods/expedition.case.json" --check-live
 node scripts/classic/try-adventure.mjs "$woods/adventure.json" --case "$woods/grandmaster.case.json" --check-live

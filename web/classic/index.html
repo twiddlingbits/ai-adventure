@@ -82,16 +82,7 @@
           <p>Pick a story. See where it leads.</p>
         </div>
         <div id="catalog-status" role="status"></div>
-        <div class="catalog-foot">
-          <label for="player-name">YOUR NAME / OPTIONAL</label
-          ><input
-            id="player-name"
-            maxlength="32"
-            placeholder="Traveler"
-            autocomplete="nickname"
-          />
-          <p id="disclosure"></p>
-        </div>
+        <p id="disclosure" class="catalog-foot"></p>
         <div id="catalog-list" class="catalog-list"></div>
         <button id="catalog-retry" class="dialog-action" type="button" hidden>
           TRY AGAIN
@@ -337,13 +328,6 @@
       </div>
       <h2>Start again?</h2>
       <p id="restart-description"></p>
-      <label for="restart-name">NAME / OPTIONAL</label
-      ><input
-        id="restart-name"
-        maxlength="32"
-        placeholder="Traveler"
-        autocomplete="nickname"
-      />
       <div class="dialog-actions">
         <button class="close secondary" type="button">KEEP PLAYING</button
         ><button id="confirm-restart" class="dialog-action" type="button">

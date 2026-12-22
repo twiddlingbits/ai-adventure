@@ -1,4 +1,5 @@
 import { el, storyCard } from "/shared/story-card.js";
+import { playerNames } from "/shared/player-name.js";
 const $ = (s) => document.querySelector(s);
 const catalog = $('#catalog'), story = $('#story'), status = $('#status');
 const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
@@ -83,8 +84,7 @@ function renderCatalog() {
 
 // The Classic server supplies its own saved journeys. Selecting one opens its
 // client without touching the active Thinking session or its model preference.
-const playerName = $('#classic-name');
-playerName.addEventListener('input',()=>playerName.setCustomValidity(''));
+const withPlayerName = playerNames($('.catalog-tools'), 'Your name and moves go to OpenAI during play.');
 async function loadClassic(covers) {
   const shelf = $('#classic-shelf'), list = $('#classic-list');
   shelf.hidden = false;
@@ -106,15 +106,14 @@ function renderClassic() {
   $('#classic-shelf').hidden = !stories.length;
   $('#classic-list').replaceChildren(...stories.map(item => storyCard(item,'Classic',!!item.saved,()=>{
       if (busy || pending) return;
-      if (!item.saved && /[\x00-\x1f\x7f]/.test(playerName.value)) {
-        playerName.setCustomValidity('Please use a name without control characters.');
-        playerName.reportValidity();
-        return;
-      }
-      const name = playerName.value.trim();
-      if (!item.saved && name) sessionStorage.setItem('classic-player-name',name);
-      sessionStorage.setItem('thinking-home','1');
-      location.assign('/classic?story='+encodeURIComponent(item.id));
+      const open = name => {
+        if (name) sessionStorage.setItem('classic-player-name',name);
+        else sessionStorage.removeItem('classic-player-name');
+        sessionStorage.setItem('thinking-home','1');
+        location.assign('/classic?story='+encodeURIComponent(item.id));
+      };
+      if (item.saved) open();
+      else withPlayerName(open);
   })));
 }
 const masterBar = $('.master-bar');
@@ -681,9 +680,12 @@ function showStory() {
   else focusStory();
 }
 function showHome() { if (pending || busy) return; inStory = false; more = false; render(); $('#catalog-title').setAttribute('tabindex', '-1'); $('#catalog-title').focus(); }
+function beginStory(id) {
+  withPlayerName(playerName => void sendNew('start', {story:id, playerName}));
+}
 function requestStart(id) {
   if (pending || busy) return;
-  if (!state.game) { void sendNew('start', {story:id}); return; }
+  if (!state.game) { beginStory(id); return; }
   selectedStory = id; $('#confirm-message').textContent = 'This will replace your active journey. Earlier playtest logs will remain on this computer.'; confirmDialog.showModal();
 }
 async function load({message = ''} = {}) {
@@ -781,6 +783,6 @@ for (const id of ['#undo','#ending-undo']) $(id).addEventListener('click', () =>
 for (const id of ['#restart','#ending-restart']) $(id).addEventListener('click', () => requestStart(state.game.story));
 for (const id of ['#home','#ending-home']) $(id).addEventListener('click', () => { sessionStorage.setItem('thinking-home','1'); showHome(); });
 $('#ending-more').addEventListener('click', () => { more = !more; render(); });
-$('#confirm-start').addEventListener('click', () => { const id = selectedStory; confirmDialog.close(); void sendNew('start', {story:id}); });
+$('#confirm-start').addEventListener('click', () => { const id = selectedStory; confirmDialog.close(); beginStory(id); });
 document.querySelectorAll('.close-dialog').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
 void load();

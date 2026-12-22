@@ -65,7 +65,7 @@ a:focus-visible {
   display: flex;
   align-items: center;
 }
-.page:has(#catalog[hidden]) :is(.catalog-tools, .site-links),
+.page:has(#catalog[hidden]) :is(.catalog-tools, .site-links, .edit-player-name),
 .page:has(#catalog:not([hidden])) .site-links + .mode { display: none; }
 .mode,
 .text-button,
@@ -622,8 +622,7 @@ dialog p {
   position: relative;
 }
 .book-number,
-.book-meta,
-.catalog-foot label {
+.book-meta {
   font:
     10px "DM Mono",
     monospace;
@@ -655,21 +654,6 @@ dialog p {
 .journey-controls button:hover {
   background: #d1bd83;
   color: #172019;
-}
-.catalog-foot label {
-  display: block;
-}
-.catalog-foot input {
-  margin-top: 10px;
-  border: 1px solid #6a7963;
-  color: #f4f1e4;
-  padding: 14px;
-  max-width: 100%;
-}
-.catalog-foot p {
-  font:
-    13px/1.6 "DM Sans",
-    sans-serif;
 }
 .journey-controls {
   display: flex;
@@ -760,22 +744,6 @@ dialog p {
   .page:has(#catalog:not([hidden])) .masthead > :is(.catalog-tools, .header-right) {
     justify-content: center;
   }
-}
-#restart-name {
-  display: block;
-  width: 100%;
-  margin-top: 10px;
-  padding: 14px;
-  background: #111916;
-  border: 1px solid #77866d;
-  color: #fff;
-}
-#restart-dialog label {
-  font:
-    10px "DM Mono",
-    monospace;
-  letter-spacing: 0.12em;
-  color: #c8b67e;
 }
 .book button:focus-visible,
 .journey-controls button:focus-visible {
@@ -881,35 +849,6 @@ body {
 .catalog-intro > p {
   color: #c7d3bc;
   font-size: 18px;
-}
-.catalog-foot {
-  max-width: none;
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 8px 24px;
-  align-items: center;
-  padding: 18px 20px;
-  background: #263529;
-  border-left: 3px solid #d3a766;
-}
-.catalog-foot label {
-  grid-column: 1;
-  color: #e8c98f;
-  font-size: 10px;
-}
-.catalog-foot input {
-  grid-column: 1;
-  margin: 0;
-  width: 100%;
-  border-color: #9da68b;
-  background: #15241b;
-}
-.catalog-foot p {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  color: #d3dbca;
-  margin: 0;
-  max-width: 580px;
 }
 .catalog-list {
   gap: 24px;
@@ -1115,17 +1054,6 @@ footer {
   .catalog-intro h1 {
     font-size: clamp(40px, 11vw, 65px);
   }
-  .catalog-foot {
-    display: block;
-    padding: 15px;
-  }
-  .catalog-foot input {
-    margin: 8px 0;
-    max-width: 300px;
-  }
-  .catalog-foot p {
-    font-size: 12px;
-  }
   .book {
     min-height: 255px;
     padding: 24px 25px 24px 34px;
@@ -1265,18 +1193,6 @@ body {
 .catalog-intro > p {
   margin: 0 0 18px;
   font-size: 16px;
-}
-.catalog-foot {
-  padding: 10px 16px;
-  background: #302d3d;
-  border-color: #e5b67f;
-}
-.catalog-foot input {
-  padding: 9px 12px;
-  background: #211f2b;
-}
-.catalog-foot p {
-  font-size: 12px;
 }
 .catalog-list {
   gap: 20px;
@@ -1711,6 +1627,25 @@ body:has(#catalog:not([hidden])) :focus-visible { outline-color:var(--accent) }
 .page .catalog-intro { text-align:center; margin:0 0 16px }
 .page .catalog-intro h1 { margin:10px 0; font:normal clamp(40px,5vw,66px)/1.05 var(--display); letter-spacing:-.035em; color:var(--ink) }
 .page .catalog h1 em { color:var(--accent); font-weight:normal }
+.catalog-foot { color:var(--copy); font:14px/1.6 "Segoe UI",Arial,sans-serif }
+.edit-player-name {
+  padding:10px 0; border:0; background:none; color:var(--accent); max-width:100%; overflow-wrap:anywhere;
+  text-decoration:underline; text-underline-offset:4px; font:14px/1.4 "Segoe UI",Arial,sans-serif;
+}
+.edit-player-name:hover { text-decoration-thickness:2px }
+dialog.player-prompt {
+  box-sizing:border-box; width:min(440px,calc(100% - 32px)); padding:clamp(20px,5vw,32px);
+  color:#312d25; background:#fffaf0; color-scheme:light; border:1px solid #ceb990; border-radius:10px;
+  font:16px Georgia,serif; text-align:left;
+}
+.player-prompt .cancel-name { float:right; background:none; border:0; color:#244637; font:24px/1 Arial,sans-serif; padding:8px; margin:-7px -8px 0 6px }
+.player-prompt h2 { margin:0 0 22px; font:normal 29px/1.15 "Palatino Linotype",Georgia,serif; color:#244637 }
+.player-prompt label, .player-prompt p { font:15px/1.5 "Segoe UI",Arial,sans-serif; color:#574e40; letter-spacing:normal }
+.player-prompt input { display:block; width:100%; margin:7px 0 10px; padding:12px; color:#312d25; background:white; border:1px solid #867862; border-radius:5px; font:18px Georgia,serif }
+.player-prompt p { margin:0 0 20px }
+.player-prompt .accept-name { padding:12px 22px; background:#244637; color:#fffaf0; border:0; border-radius:7px; font:600 16px "Segoe UI",Arial,sans-serif }
+.player-prompt .accept-name:hover { background:#163428 }
+.player-prompt :focus-visible { outline:2px solid #8e4125; outline-offset:2px }
 .page .catalog-intro>p:last-child { color:var(--copy); font:18px/1.6 Georgia,serif }
 
 /* Adventure shelves in the preview and public catalog. */
@@ -1724,7 +1659,7 @@ body:has(#catalog:not([hidden])) :focus-visible { outline-color:var(--accent) }
 .catalog .card-copy h3 { font:normal clamp(21px,1.9vw,26px)/1.14 var(--display); letter-spacing:-.02em; margin:8px 0; color:var(--ink); text-wrap:balance }
 .catalog .card-note { color:var(--accent); font:15px/1.4 Georgia,serif; margin:0 0 15px }
 .catalog .card-estimates { margin:1px 0 11px; color:var(--accent); font:14px/1.45 Arial,sans-serif; overflow-wrap:anywhere }
-.catalog .card-description { margin:2px 0 22px; font:16px/1.6 Georgia,serif; color:var(--copy) }
+.catalog .card-description { white-space:pre-line; margin:2px 0 22px; font:16px/1.6 Georgia,serif; color:var(--copy) }
 .card-copy .primary {
   margin-top:auto; padding:12px 24px; border-radius:7px;
   background:#244637; border-color:#244637; color:var(--paper);

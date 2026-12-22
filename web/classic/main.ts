@@ -1,4 +1,5 @@
 import "../shared/style.css";
+import { playerNames } from "../shared/player-name.js";
 import { storyCard } from "../shared/story-card.js";
 
 import type {
@@ -203,6 +204,8 @@ function render() {
       else form.scrollIntoView({ block: "end" });
     });
 }
+const sharedMenu = import.meta.env.DEV && location.pathname === "/classic";
+const withPlayerName = playerNames($(".header-right"), sharedMenu ? "Your name and moves go to OpenAI during play." : "");
 function setBusy(value: boolean) {
   busy = value;
   input.disabled = value || !!pending;
@@ -215,7 +218,7 @@ function setBusy(value: boolean) {
     .forEach((button) => {
       button.disabled = value || !!pending;
     });
-  $<HTMLInputElement>("#player-name").disabled = value || !!pending;
+  $<HTMLButtonElement>(".edit-player-name").disabled = value || !!pending;
   $<HTMLButtonElement>("#catalog-retry").disabled = value;
   for (const id of ["#save", "#restore-list", "#undo", "#restore", "#restart-button", "#back-catalog", "#ending-catalog"])
     $<HTMLButtonElement>(id).disabled =
@@ -426,9 +429,6 @@ function setGame(next: Game) {
   if (!game || game.runId !== next.runId || game.storyId !== next.storyId) {
     input.value = "";
     draft = "";
-    const name = $<HTMLInputElement>("#restart-name");
-    name.value = "";
-    name.setCustomValidity("");
   }
   game = next;
 }
@@ -521,12 +521,6 @@ backToGame.addEventListener("click", () => {
 $("#confirm-restart").addEventListener("click", () => {
   const target = replacement;
   if (game || target) {
-    const name = $<HTMLInputElement>("#restart-name");
-    if (/[\x00-\x1f\x7f]/.test(name.value)) {
-      name.setCustomValidity("Please use a name without control characters.");
-      name.reportValidity();
-      return;
-    }
     restart.close();
     replacement = undefined;
     const command: Request = target
@@ -537,15 +531,9 @@ $("#confirm-restart").addEventListener("click", () => {
           requestId: crypto.randomUUID(),
         }
       : request("restart");
-    void dispatch({
-      ...command,
-      ...(name.value.trim() ? { playerName: name.value.trim() } : {}),
-    });
+    withPlayerName((playerName: string) => void dispatch({ ...command, playerName }));
   }
 });
-$("#restart-name").addEventListener("input", () =>
-  $<HTMLInputElement>("#restart-name").setCustomValidity(""),
-);
 editMove.addEventListener("click", () => {
   if (busy || editMove.hidden || pending?.action !== "submit") return;
   pending = undefined;
@@ -576,13 +564,14 @@ async function showPublicCatalog() {
     if (!cards[key].length) continue;
     const heading = document.createElement("h2");
     heading.className = "shelf-heading";
-    heading.textContent = title;
+    heading.textContent = title + " Adventures";
     const list = document.createElement("div");
     list.className = "story-grid";
     for (const story of cards[key]) list.append(storyCard(story, title, false, null));
     shelves.append(heading, list);
   }
   $<HTMLElement>(".catalog-foot").hidden = true;
+  $<HTMLButtonElement>(".edit-player-name").hidden = true;
   $(".catalog-intro > p").textContent = "Explore the collection. Online play is coming soon.";
   $("#catalog-list").className = "";
   $("#catalog-list").replaceChildren(shelves);
@@ -632,19 +621,10 @@ function renderCatalog() {
     );
     button.addEventListener("click", () => {
       if (busy || pending) return;
-      const name = $<HTMLInputElement>("#player-name");
-      if (/[\x00-\x1f\x7f]/.test(name.value)) {
-        name.setCustomValidity("Please use a name without control characters.");
-        name.reportValidity();
-        return;
-      }
-      void dispatch({
-        action: "start",
-        storyId: story.id,
-        ...(name.value.trim() && !story.saved
-          ? { playerName: name.value.trim() }
-          : {}),
-      });
+      const start = (playerName?: string) =>
+        void dispatch({action:"start",storyId:story.id,...(playerName ? {playerName} : {})});
+      if (story.saved) start();
+      else withPlayerName(start);
     });
     card.append(art, paragraph("book-number","A CLASSIC ADVENTURE"), heading, meta, premise);
     if (story.updated) {
@@ -670,7 +650,6 @@ function renderCatalog() {
           revision: saved.revision,
           title: story.title,
         };
-        $<HTMLInputElement>("#restart-name").value = "";
         openRestart();
       });
       card.append(fresh);
@@ -678,9 +657,6 @@ function renderCatalog() {
     list.append(card);
   });
 }
-$("#player-name").addEventListener("input", () =>
-  $<HTMLInputElement>("#player-name").setCustomValidity(""),
-);
 function showCatalog() {
   if (busy || pending) return;
   if (import.meta.env.DEV && sharedMenu) location.assign("/#adventures");
@@ -786,17 +762,28 @@ restart.addEventListener("close", () => {
 });
 // The private menu links directly to the selected Classic journey. Start is
 // also the server's resume operation for a compatible save.
-const sharedMenu = import.meta.env.DEV && location.pathname === "/classic";
 const selected = sharedMenu && new URLSearchParams(location.search).get("story");
-if (import.meta.env.DEV && selected) {
+async function openSelected(storyId: string) {
   catalogView.hidden = true;
   const name = sessionStorage.getItem("classic-player-name");
   sessionStorage.removeItem("classic-player-name");
-  void dispatch({action:"start",storyId:selected,...(name ? {playerName:name} : {})})
-    .then(()=>{
-      if (!game) {
-        sessionStorage.setItem("classic-start-error","1");
-        location.replace("/#adventures");
-      }
-    });
-} else void dispatch({ action: "catalog" });
+  const home = () => location.replace("/#adventures");
+  const failed = () => {
+    sessionStorage.setItem("classic-start-error","1");
+    home();
+  };
+  const start = async (playerName?: string) => {
+    await dispatch({action:"start",storyId,...(playerName ? {playerName} : {})});
+    if (!game) failed();
+  };
+  if (name) return start(name);
+  // A bookmark or a reload may arrive without a handoff from the picker.
+  await dispatch({action:"catalog"});
+  catalogView.hidden = true;
+  const entry = catalog?.stories.find(item => item.id === storyId);
+  if (!entry) return failed();
+  if (entry.saved) return start();
+  withPlayerName(start, home);
+}
+if (import.meta.env.DEV && selected) void openSelected(selected);
+else void dispatch({ action: "catalog" });

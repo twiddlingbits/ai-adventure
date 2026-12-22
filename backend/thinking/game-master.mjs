@@ -23,7 +23,7 @@ function checkMarkers(scene,images) {
   }
 }
 
-export function gameMaster(module, model, send, {images, effort = "low", fast = false, observeBatch = () => {}, proposal: record} = {}) {
+export function gameMaster(module, model, send, {images, playerName, effort = "low", fast = false, observeBatch = () => {}, proposal: record} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   // Only the instructions and complete story are shared across plays.
   const prefix = [
@@ -35,7 +35,7 @@ export function gameMaster(module, model, send, {images, effort = "low", fast = 
   const cacheKey = "thinking-" + createHash("sha256").update(JSON.stringify(prefix)).digest("hex").slice(0, 32);
   return async ({ memory, scene = null, recent, text, puzzlesSolved = [] }) => {
     const progress = images ? {puzzlesSolved} : {};
-    const input = [...prefix, {role: "user", content: JSON.stringify({notebook: memory, scene, ...progress, recent, command: text})}];
+    const input = [...prefix, {role: "user", content: JSON.stringify({playerName, notebook: memory, scene, ...progress, recent, command: text})}];
     for (let round = 0; round < 2; round++) {
       const body = {
         model, store: false, service_tier: fast ? "fast" : "default",

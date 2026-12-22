@@ -20,6 +20,7 @@ const assets = new Map([
   ["/space-hunt.jpg", ["../../web/shared/public/space-hunt.jpg","image/jpeg"]],
   ["/shared/style.css", ["../../web/shared/style.css","text/css"]],
   ["/shared/story-card.js", ["../../web/shared/story-card.js","text/javascript"]],
+  ["/shared/player-name.js", ["../../web/shared/player-name.js","text/javascript"]],
   ["/bees.svg", ["../../web/thinking/bees.svg","image/svg+xml"]],
   ["/shared/lantern.svg", ["../../web/shared/lantern.svg","image/svg+xml"]],
 ]);

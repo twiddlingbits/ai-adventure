@@ -99,11 +99,23 @@ test("the hosted build contains only approved listings, covers and server-side C
     .map((f) => relative(fileURLToPath(definitions), resolve(f.parentPath, f.name)).split(sep).join("/"));
   assert.deepEqual(paths, ["classic.json"]);
   const rules = JSON.parse(await readFile(new URL("classic.json",definitions),"utf8"));
-  assert.deepEqual(rules.map(a=>a.id),["the-hollow-that-answers"]);
+  assert.deepEqual(rules.map(a=>a.id),["the-hollow-that-answers","colossal-cave-original","colossal-cave-350"]);
   const client = new URL("client/", deploy);
   const catalog = JSON.parse(await readFile(new URL("catalog.json",client),"utf8"));
   assert.deepEqual(catalog.classic.map(a=>a.id),rules.map(a=>a.id));
   assert.deepEqual(catalog.thinking.map(a=>a.id),["dragon","bees","hollow"]);
+  assert.ok(catalog.classic.every(card => !card.illustrated && card.cover));
+  const original = catalog.classic.find(card=>card.id==="colossal-cave-original");
+  const expanded = catalog.classic.find(card=>card.id==="colossal-cave-350");
+  assert.match(expanded.description,/^SOMEWHERE NEARBY IS COLOSSAL CAVE\.\n\nIn 1977, Don Woods/);
+  assert.match(original.description,/GOLD…\n\n.*1976.*Fortran.*AI Adventure JSON file/);
+  assert.match(rules.find(a=>a.id===original.id).premise,/MAGIC IS SAID TO WORK IN THE CAVE/);
+  for (const rule of rules) {
+    const card = catalog.classic.find(item=>item.id===rule.id);
+    assert.equal(card.description,rule.menuDescription ?? rule.premise);
+  }
+  assert.equal(catalog.thinking.find(card=>card.id==="bees").description,
+    "Tam’s bees have left their hives. Bring them home and tell them the sad news.");
   const cards = [...catalog.thinking,...catalog.classic];
   for (const card of cards) {
     assert.deepEqual(Object.keys(card).sort(),["cover","description","difficulty","duration","id","illustrated","title"]);

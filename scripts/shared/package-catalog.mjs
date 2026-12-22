@@ -19,7 +19,7 @@ for (const engine of Object.keys(cards)) {
     if (seen.has(id.toLowerCase())) throw Error("Duplicate catalog entry: "+id);
     seen.add(id.toLowerCase());
     if (entry.adventure) rules.push(entry.adventure);
-    cards[engine].push({id,title,description:entry.adventure ? premise : description,
+    cards[engine].push({id,title,description:entry.adventure ? entry.adventure.menuDescription ?? premise : description,
       difficulty,duration,illustrated:!!entry.art,cover:entry.cover});
     if (entry.cover) writeFileSync(join(client,"covers",entry.cover),entry.coverBytes);
   }

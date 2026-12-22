@@ -12,9 +12,6 @@
   .masthead .brand {font-size:0;gap:0}
 }
 
-.classic-player { display:flex; gap:12px; align-items:center; flex-wrap:wrap; color:var(--copy); margin:0 0 18px; font:14px Georgia,serif }
-.classic-player input { background:var(--paper); border:1px solid var(--rule); padding:9px 12px; color:var(--ink); max-width:100% }
-.classic-player input::placeholder { color:var(--copy) }
 .library-filter { display:flex; align-items:center; gap:8px; margin-right:auto; color:var(--copy); font:13px/1.4 "Segoe UI",Arial,sans-serif }
 .library-filter select { cursor:pointer; border:1px solid var(--rule); border-radius:5px; background:var(--paper); color:var(--ink); padding:4px 8px; font:inherit; min-height:32px }
 @media(max-width:500px) {

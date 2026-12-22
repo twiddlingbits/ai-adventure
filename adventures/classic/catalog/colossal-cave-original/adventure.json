@@ -5,6 +5,8 @@
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
+  "duration": "1–2 hours",
+  "menuDescription": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD…\n\nThis is the game that started it all in 1976. We rewrote Will Crowther’s original Fortran game as a single AI Adventure JSON file.",
   "premise": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN. MAGIC IS SAID TO WORK IN THE CAVE.",
   "gmVoice": "Speak as the original Adventure in terse uppercase. Keep the supplied wording, oddities and dry humor. Use room text on entry, brief acknowledgments for actions. Preserve inscriptions literally. Never volunteer routes, hidden words, hints or future events. Take terse one- or two-word orders and compass abbreviations seriously. A word alone may be a destination or spoken invocation. Describe only confirmed effects.",
   "startingLocation": "r1",

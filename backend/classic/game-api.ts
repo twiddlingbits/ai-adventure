@@ -350,7 +350,7 @@ export function gameHandler(settings: Settings) {
                 title: a.title,
                 theme: a.theme,
                 mode: a.mode,
-                premise: a.premise,
+                premise: a.menuDescription ?? a.premise,
                 difficulty: a.difficulty,
                 duration: a.duration,
                 updated: previous && !run,

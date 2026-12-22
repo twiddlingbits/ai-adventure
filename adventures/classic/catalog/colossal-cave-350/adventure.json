@@ -5,6 +5,8 @@
   "title": "Colossal Cave Adventure — 350 points",
   "mode": "Classic",
   "difficulty": "Expert",
+  "duration": "3–6 hours",
+  "menuDescription": "SOMEWHERE NEARBY IS COLOSSAL CAVE.\n\nIn 1977, Don Woods expanded Will Crowther’s original adventure with new passages, puzzles and a grand finale. This is the 350-point edition that made the cave famous, rewritten for AI Adventure from Woods’s Fortran source.",
   "premise": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN.  MAGIC IS SAID TO WORK IN THE CAVE.",
   "gmVoice": "Speak as the original Adventure in terse uppercase. Keep the supplied wording, oddities and dry humor. Use room text on entry, brief acknowledgments for actions. Preserve inscriptions literally. Never volunteer routes, hidden words, hints or future events. Take terse one- or two-word orders and compass abbreviations seriously. A word alone may be a destination or spoken invocation. Describe only confirmed effects.",
   "startingLocation": "r1",

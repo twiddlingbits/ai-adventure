@@ -11,7 +11,10 @@ function valid(p, models) {
   if (!p || !uuid(p.id) || !uuid(p.revision)) return false;
   const n = Object.keys(p).length;
   return (p.action === "undo" && n === 3)
-    || (p.action === "start" && n === 4 && typeof p.story === "string")
+    || (p.action === "start" && typeof p.story === "string" &&
+      n === 4 + Number(p.playerName !== undefined) &&
+      (p.playerName === undefined || (typeof p.playerName === "string" &&
+        p.playerName.length <= 32 && p.playerName.isWellFormed() && !/[\x00-\x1f\x7f]/.test(p.playerName))))
     || (p.action === "move" &&
       n === 4 + Number(p.model !== undefined) + Number(p.fast !== undefined) &&
       (p.model === undefined || models.some(m => m.id === p.model)) &&
@@ -80,6 +83,7 @@ export function localGames(directory, stories, provider) {
     const fast = p.action === "move" ? p.fast ?? true : undefined;
     // A retry must identify the original selection, even after a refresh.
     const fields = [p.revision,p.action,p.story,p.text];
+    if (p.playerName !== undefined) fields.push(p.playerName);
     if (p.model !== undefined) fields.push(p.model);
     if (p.fast !== undefined) fields.push(p.fast);
     const fingerprint = digest(JSON.stringify(fields));
@@ -88,6 +92,7 @@ export function localGames(directory, stories, provider) {
     if (p.revision !== row.revision) return {error:"stale"};
     const saved = JSON.parse(row.game);
     const starting = p.action === "start";
+    const playerName = starting ? p.playerName?.trim() || undefined : saved?.playerName;
     const story = stories.find(s => s.id === (starting ? p.story : saved?.id));
     if (!story) return {error:"invalid"};
     if (!starting && saved.hash !== story.hash) return {error:"expired"};
@@ -113,7 +118,7 @@ export function localGames(directory, stories, provider) {
     try {
       if (p.action === "undo") next = undo(state);
       if (p.action === "move")
-        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit,model,fast),story.art?.images);
+        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit,model,fast,playerName),story.art?.images);
     } catch (error) {
       audit.error = error.category ?? "failed";
     }
@@ -125,7 +130,7 @@ export function localGames(directory, stories, provider) {
     const ok = !audit.error;
     const revision = ok ? randomUUID() : row.revision;
     const game = ok || unverified ? JSON.stringify({
-      run,id:story.id,hash:story.hash,state:next, paused:unverified || (!starting && !!saved.paused),
+      run,id:story.id,hash:story.hash,playerName,state:next, paused:unverified || (!starting && !!saved.paused),
     }) : row.game;
     const event = JSON.stringify({...audit, elapsedMs:Date.now()-now, accepted:ok,
       turn:next.history.length, memory:next.memory, scene:next.scene, outcome:next.outcome,

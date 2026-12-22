@@ -30,7 +30,7 @@ On each move the [adapter](../../backend/thinking/game-master.mjs) sends a singl
 | --- | --- | --- | --- |
 | 1 | developer | [Game Master instructions](../../backend/thinking/game-master.md), including the JSON response contract | When the prompt changes |
 | 2 | user | `module`, the complete adventure including its private directions, plus `images` for illustrated play | When the adventure changes |
-| 3 | user | `notebook`, `scene`, `recent` and `command` | Every move |
+| 3 | user | Optional `playerName`, `notebook`, `scene`, `recent` and `command` | Every move |
 | 4, only on correction | user | `correction` and `rejected` | One repair attempt |
 
 The sole [cache breakpoint](https://developers.openai.com/api/docs/guides/prompt-caching/) is at the end of message 2. We request the 30-minute option and derive a routing key from the first two messages. Even on a hit, the client sends the full request. A new player can reuse the same story without inheriting anyone's notebook. Undo and recovery read the local session. The service does not depend on a previous response ID.
@@ -118,6 +118,8 @@ First ask whether the module makes intent clear and whether the model saw the ri
 [The Thinking interface](../../scripts/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, current scene, moves, replies, outcome and recovery controls. The inventory comes directly from the public scene. The [Markdown instructions](../../backend/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
 
 The local server offers [three Game Master choices](../../backend/thinking/browser-model.mjs). The browser remembers the model and a separate Fast mode preference. The server records both, includes them in the retry fingerprint and applies them to every request for that move. Switching requires no model call and leaves the saved game intact. All choices share one play allowance. The [meter](../../backend/shared/local-model.mjs) reserves the requested rate and settles the returned tier, including a downgrade to Standard. See [decision 046](../decisions/046-thinking-browser-moves.md).
+
+When the player starts a first game, the local menu asks for an optional nickname. It remembers the choice in this browser for both engines. A new game takes a copy. Changing the preference leaves existing saves alone. Thinking sends the optional `playerName` with the current command, outside the shared prompt cache.
 
 An opaque cookie identifies a browser. A random revision identifies the current snapshot. The service reserves the revision before asking the model and checks it when committing. A retry of an accepted request returns the current view without repeating the move, even after undo. Incompatible module versions require a fresh start. A failed model turn consumes no fictional time. If the provider charge is unknown, that game is paused.
 

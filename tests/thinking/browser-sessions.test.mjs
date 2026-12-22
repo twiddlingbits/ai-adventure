@@ -24,6 +24,52 @@ const fake = fn => ({name:"terra-low",models:[{id:"terra-low",label:"Terra Low"}
 const events = dir => readdirSync(dir).filter(n=>n.endsWith(".jsonl"))
   .flatMap(n=>readFileSync(join(dir,n),"utf8").trim().split("\n").map(l=>JSON.parse(l)));
 
+test("a chosen name belongs to one journey and stays outside the shared prompt", async t => {
+  let games;
+  const provider = browserModels("astra", model => ({
+    model, close() {},
+    transport: record => async json => {
+      const body = JSON.parse(json);
+      calls.push(body);
+      record({reserved:false, model, micros:100});
+      const text = JSON.stringify({edits:[{write:"Door opened"}], reply:"Open.", outcome:"playing", scene:null});
+      return Response.json({status:"completed",output:[
+        {type:"message",role:"assistant",content:[{type:"output_text",text}]},
+      ]});
+    },
+  }));
+  t.after(() => { games?.close(); provider.close(); });
+  const dir = folder(t), calls = [];
+  games = localGames(dir,stories,provider);
+  const {token,data} = games.open();
+  const start = request(data,"start",{story:"bees",playerName:"  Indigo Finch  "});
+  for (const playerName of [false,null,["Pat"],"x".repeat(33),"one\ntwo","\ud800"]) {
+    assert.deepEqual(await games.act(token,{...start,playerName}),{error:"invalid"});
+  }
+  const initial = await games.act(token,start);
+  assert.deepEqual(await games.act(token,start),initial);
+  assert.deepEqual(await games.act(token,{...start,playerName:"Other"}),{error:"invalid"});
+  const move = request(initial,"move",{text:"Open the door"});
+  assert.deepEqual(await games.act(token,{...move,playerName:"Other"}),{error:"invalid"});
+  const first = await games.act(token,move);
+  games.close();
+  games = localGames(dir,stories,provider);
+  const back = await games.act(token,request(first,"undo"));
+  const next = await games.act(token,request(back,"move",{text:"Open the door"}));
+  const other = games.open();
+  const anonymous = await games.act(other.token,request(other.data,"start",{story:"bees"}));
+  await games.act(other.token,request(anonymous,"move",{text:"Open the door"}));
+  const fresh = await games.act(token,request(next,"start",{story:"bees",playerName:"Ash"}));
+  await games.act(token,request(fresh,"move",{text:"Open the door"}));
+  assert.deepEqual(calls.map(c => JSON.parse(c.input[2].content).playerName),
+    ["Indigo Finch","Indigo Finch",undefined,"Ash"]);
+  for (const call of calls) {
+    assert.equal(call.prompt_cache_key,calls[0].prompt_cache_key);
+    assert.doesNotMatch(JSON.stringify(call.input.slice(0,2)),/Indigo Finch/);
+  }
+  assert.doesNotMatch(JSON.stringify(events(dir)),/Indigo Finch/);
+});
+
 test("a player can switch models without changing games, retries or the shared budget", async t => {
   let games;
   t.after(()=>games?.close());

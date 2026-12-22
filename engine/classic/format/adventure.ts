@@ -250,6 +250,7 @@ export interface Adventure {
   theme?: 'lantern' | 'railway';
   difficulty?: Difficulty;
   duration?: string;
+  menuDescription?: string;
   premise: string;
   gmVoice: string;
   gameMasterName?: string;
@@ -504,7 +505,7 @@ export function validateAdventure(a: Adventure) {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme difficulty duration premise gmVoice gameMasterName mode startingLocation player world locations objects interactions scoring endings objectives encounter',
+    'formatVersion id contentVersion title theme difficulty duration menuDescription premise gmVoice gameMasterName mode startingLocation player world locations objects interactions scoring endings objectives encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -517,6 +518,7 @@ export function validateAdventure(a: Adventure) {
   if (a.theme !== undefined)
     check(a.theme === 'lantern' || a.theme === 'railway', 'theme', 'expected lantern or railway');
   checkEstimates(a.difficulty, a.duration);
+  if (a.menuDescription !== undefined) text(a.menuDescription, 'menuDescription', 280);
   if (a.gameMasterName !== undefined) {
     text(a.gameMasterName, 'gameMasterName', 64);
     check(a.gameMasterName === a.gameMasterName.trim() && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(a.gameMasterName),
