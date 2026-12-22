@@ -22,11 +22,13 @@ In *Closing Time*, the player must ring a bell to call back the last ferry. The 
 
 Make the guard visible from the start. If the Game Master invents it only after the player tries the boot, a fair puzzle can feel like a trick.
 
+Add a [private puzzle note](README.md#what-should-the-player-figure-out) to the pier. The player must think of using the spoon as a clapper. Once they say so, the Game Master can describe how they angle the handle through the guard. Try “ring the bell” while carrying the spoon. Having the right tool shouldn’t solve the puzzle for them.
+
 Decide which details must be exact. An inscription, a password or the first sound of the bell may deserve fixed wording. Leave the rest to the Game Master. A second look should reflect what has changed, especially if the spoon is now in the player’s hand.
 
 ## Ask your writing assistant
 
-> Ask me what the player must accomplish and which solutions count. Try to solve my puzzle a different way. If that would fail, ask what the player could see or hear that explains why. Then write a short Thinking module. Keep your test commands in a separate note.
+> Ask me what the player must accomplish and which solutions count. Try to solve my puzzle a different way. If that would fail, ask what the player could see or hear that explains why. Then write a short Thinking module. In the private notes for each room, name the decisions the player must make. Describe a puzzle that spans rooms once. Keep your test commands in a separate note.
 
 ## A complete module
 
@@ -76,11 +78,13 @@ with it. A scarf pushed through the gap brushes the rim silently.
 
 ### The signal
 
-Only the spoon handle fits through the gap and can strike a clear
-note. Accept tapping the rim, using the spoon as a clapper or any
-equivalent action. The player can take the spoon and use it in one
-command. Describe what failed attempts reveal. Save advice for a
-request for help.
+The player must think of using the wooden spoon. Its handle fits
+through the gap and can strike a clear note. If the player just
+says to ring the bell, leave the spoon alone even if they hold it.
+Accept any clear attempt to strike the bell with the spoon. Fill
+in how the handle fits. The player can take the spoon and use it
+in one command. Describe what failed attempts reveal. Save advice
+for a request for help.
 
 The first time the bell rings, say exactly this line.
 One clear note. The wake begins to curve.

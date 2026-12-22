@@ -8,7 +8,8 @@ From the project root, run `npm run dev:thinking` and open [the local game](http
 
 A new browser starts with Astra. To change the initial choice, run `npm run dev:thinking -- terra-high` or `npm run dev:thinking -- terra-low`. A saved browser preference takes precedence.
 
-- Read Journey Notes for the current location, description, exits, inventory and goals. On a narrow screen, open the location above the story. Checking the panel spends no action.
+- Check the scene for the current location, exits, inventory and goals. In text-only stories on a narrow screen, open the location above the story. Reading the panel is free.
+- Select an **Exits** button to try that route as a normal paid move. A blocked exit can still stop you. Any text you were composing stays in the input.
 - Type a move and press Enter. You can ask a question, try something unexpected or describe several actions in order.
 - Refresh in the same browser to resume. Undo returns to before the last change. Starting a new journey replaces the active game. The local diagnostic history remains.
 - **Paid and recorded.** The full adventure, current scene, notebook, last two exchanges and current move go to OpenAI. Use fictional details only. The local server records accepted commands, replies, changes to the notebook, attempted corrections, errors and request usage. Other browsers get their own games.

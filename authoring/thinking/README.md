@@ -31,6 +31,18 @@ Keep the module within 12,000 characters. Begin with a title such as `# Closing 
 
 Use `###` for any other headings in the private directions. Keep secrets out of both the opening and the starting scene. For instance, the player can see a sealed letter without knowing who signed it.
 
+## What should the player figure out?
+
+In your private notes for each location, name any puzzle there. Say what the player must work out, what they can notice and which details the Game Master can supply once they have the idea. Skip this for locations without a puzzle.
+
+For example, here’s a note for *Telling the Bees*.
+
+> **Kitchen · Lighting the smoker.** The player must choose a source of heat. They can see embers glowing behind the stove grate. If they just ask to light the smoker, leave it cold and ask how. Once they choose the stove or its embers, describe how they work the bellows.
+
+If the puzzle spans locations, give it one shared note under a heading such as `### Returning the swarm`. Put the clues where players can find them. The yard might describe the scent of a herb and the orchard the restless bees. Explain what calms the swarm once in the shared note. That way, changing a solution won’t leave two locations with different rules.
+
+Test a request that names only the goal, then one that supplies the missing idea in the player’s own words. The first should leave the choice open. The second should work without a special phrase.
+
 ## Fill in the panel
 
 Here’s the starting scene for a delivery adventure. The empty list means the player has yet to discover an optional goal.
@@ -52,6 +64,8 @@ Here’s the starting scene for a delivery adventure. The empty list means the p
 
 Use a single line of plain text for each value. The location can have up to 100 characters, the description 420 and the objective 180. Each list can have up to 16 entries of 160 characters each. Use `[]` for an empty list. Include known exits even if blocked, and say what blocks them.
 
+In the browser, each known exit becomes a button. Use a short route description such as “North to the post office.” Selecting it asks the Game Master to try that route. A locked door can still block the way.
+
 The Game Master updates the panel as play continues. It also sees the last two exchanges and keeps a private notebook of lasting changes. Check that the panel and the story agree after a move. If the player leaves the bag on the boat, both letters should go with it.
 
 ## Illustrate your adventure
@@ -66,11 +80,21 @@ Imagine the player leaves with everything they can carry. What should still be i
 | --- | --- |
 | Lights the smoker | Replace the cold smoker with its smoking version wherever the player left it. |
 | Catches the swarm | Show the same orchard with a bare branch and one full basket. |
-| Drops the full basket | Move the full basket to the room. Keep the bees inside it. |
+| Drops the full basket | Show the basket at the current location. Keep the bees inside it. |
 | Looks around the kitchen | Show the open almanac from a distance. Keep the writing private. |
 | Reads the almanac | Attach the page to this move. Include the exact writing in its text description. |
 
 When a change dominates the scene, make two views from the same angle. Give your artist the first painting as a reference and specify what changes in the second. For a dragon’s lair, keep the rocks and ledge in place and show the dragon alive in one version and slain in the other. Check that both pictures agree with the directions in your story.
+
+### Check the view from the player’s position
+
+Before asking an AI to paint a location, read the nearby locations, object descriptions and private puzzle notes together. Trace the player’s path. Where do they stand? What can they see from there? What can they see only after they bend down, open something or move closer?
+
+In *Telling the Bees*, the player stoops at the straw hive and looks back across the yard. From that height they can see a way through the hedge. A continuous brick wall would make the discovery hard to believe. Give the artist a direction like this.
+
+> Paint two hives under the cottage eaves, facing across open grass toward a hawthorn hedge. On the far side of the yard, the brick wall gives way to hawthorn that grows down to the ground. Tall grass hides the base of the hedge from this standing view.
+
+Check the finished picture twice. First, look at it as a new player. Can you spot the solution too soon? Then try the discovery in the game. Can you explain how the player sees it from there? A close-up of the hive can show its shape and texture. The view back across the yard belongs to the discovery.
 
 ### Prepare the files
 
@@ -112,7 +136,7 @@ Keep the starting scene in the module as written above. Put `images.json` and th
 - `description` tells the Game Master what the picture shows and when to use it. `alt` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
 - Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds and descriptions. It cannot see the pixels or read `alt`.
 
-Use a wide landscape for a place and a clear silhouette for an object. Check your handouts at phone size. A player can select any picture to enlarge it without making a move. Dragging between **In the room** and **You’re carrying**, or choosing **Take** or **Drop**, asks the Game Master to attempt a move. A stove can stay put even if someone tries to take it.
+Use a wide landscape for a place and a clear silhouette for an object. Check your handouts at phone size. A player can select any picture to enlarge it without making a move. Dragging between **This location** and **You’re carrying**, or choosing **Take** or **Drop**, asks the Game Master to attempt a move. A stove can stay put even if someone tries to take it.
 
 ### Check the pictures
 

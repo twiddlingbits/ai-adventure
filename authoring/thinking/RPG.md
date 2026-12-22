@@ -24,11 +24,11 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 **Show the effect of a mistake.** A scarf against brass makes a soft pat that disappears under the engine noise. That tells the player what went wrong. Leave them the pleasure of finding the next idea. If the next mistake could cost them something for good, make the danger clear first.
 
-**Say which choice belongs to the player.** In *Telling the Bees*, “the smoker lights only at the stove” lets the Game Master pick the stove for the player. If finding a heat source is the puzzle, say so. Try “light the smoker” and check that it stays cold while the narrator asks how. Then answer “with a glowing coal from the grate.” Once the player has the idea, the narrator can supply the details of working the bellows.
+**Say which choice belongs to the player.** Give each room with a puzzle a [short private note](README.md#what-should-the-player-figure-out). In *Telling the Bees*, “the smoker lights only at the stove” lets the Game Master pick the stove for the player. If finding a heat source is the puzzle, say so. Try “light the smoker” and check that it stays cold while the narrator asks how. Then answer “with a glowing coal from the grate.” Once the player has the idea, the narrator can supply the details of working the bellows.
 
 ## Ask your writing assistant
 
-> Ask me what the player wants and who else has something at stake. Ask what each person would do if the player did nothing. Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. Keep the playtest separate.
+> Ask me what the player wants and who else has something at stake. Ask what each person would do if the player did nothing. Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the private notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Keep the playtest separate.
 
 ## A complete module
 
@@ -72,6 +72,10 @@ The captain is late for supper. She listens for the familiar bell.
 The ferry stays within earshot while the player experiments.
 Engine noise drowns voices. From the water she can see a broad
 wave but cannot make out small objects.
+
+Let the player decide how to get the captain's attention. If they
+only ask to signal her, ask what they do. Leave the choice of
+signal to them even when they have a suitable tool in hand.
 
 The bell has no clapper. Pulling its rope swings it silently.
 The brass rim is exposed. A hard strike gives a clear note.

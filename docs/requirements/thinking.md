@@ -47,7 +47,7 @@ Ask authors to choose a classic text adventure or a natural RPG simulation at th
 
 **Let a player follow what changed and discover evidence in the pictures.** An author supplies prepared art, chooses Journal or Storybook and gives the Game Master a private description of each picture. The two themes share one set of controls. Text-only adventures keep working.
 
-Every picture opens a closer view without taking action or revealing more than the illustration contains. Dragging a thing between “In the room” and “You’re carrying” requests an ordinary take or drop. Offer the same explicit action by button. The Game Master may refuse. Wait for acceptance before moving anything. A player can still type the command.
+Every picture opens a closer view without taking action or revealing more than the illustration contains. Dragging a thing between “This location” and “You’re carrying” requests an ordinary take or drop. Offer the same explicit action by button. The Game Master may refuse. Wait for acceptance before moving anything. A player can still type the command.
 
 Keep fixed features in a painting when they stay true. Where a prominent feature changes, supply a second version. For example, show the pear branch with a swarm until the player collects the bees, then show the empty branch.
 

@@ -69,9 +69,11 @@ function renderCatalog() {
   }
 }
 const mobileScene = $('#mobile-scene');
-new ResizeObserver(([entry]) => {
-  document.documentElement.style.setProperty('--bar-height', entry.target.offsetHeight + 'px');
-}).observe($('.master-bar'));
+for (const [selector, variable] of [['.master-bar', '--bar-height'], ['footer', '--footer-height']]) {
+  new ResizeObserver(([entry]) => {
+    document.documentElement.style.setProperty(variable, entry.target.offsetHeight + 'px');
+  }).observe($(selector));
+}
 document.addEventListener('focusin', event => {
   if (mobileScene.open && !mobileScene.contains(event.target)) mobileScene.open = false;
 });
@@ -132,8 +134,23 @@ function openImage(file, title, section = null) {
 $('#image-close').addEventListener('click', () => imageDialog.close());
 $('#image-zoom').addEventListener('click', () => { const zoomed = $('#image-view').classList.toggle('zoomed'); $('#image-zoom').setAttribute('aria-pressed', String(zoomed)); $('#image-zoom').textContent = zoomed ? 'Fit to window' : 'Zoom in'; });
 imageDialog.addEventListener('close', () => { $('#image-view').replaceChildren(); $('#image-description').textContent = ''; });
+function canMakeMove() {
+  return inStory && !busy && !pending && state?.game?.outcome === 'playing' && !state.game.paused;
+}
+function exitControl(label) {
+  const button = el('button', 'exit-action', label);
+  button.type = 'button';
+  const revision = state.revision;
+  button.addEventListener('click', () => {
+    if (!canMakeMove() || state.revision !== revision) return;
+    mobileScene.open = false;
+    // A route label can include an obstacle. Quote it as a single destination.
+    void sendNew('move', {text:'Go via ' + JSON.stringify(label), model:selectedModel}, {gesture:true});
+  });
+  return button;
+}
 function canTransfer(section, name) {
-  if (busy || pending || !inStory || !state?.game || state.game.paused || state.game.outcome !== 'playing') return false;
+  if (!canMakeMove()) return false;
   if (typeof name !== 'string' || !name.trim() || name.length > 990 || /[\r\n]/.test(name)) return false;
   const entries = section === 'room' ? state.game.scene?.visibleObjects : section === 'inventory' ? state.game.scene?.inventory : null;
   return Array.isArray(entries) && entries.some(item => item.name === name);
@@ -177,9 +194,10 @@ function illustratedItems(target, entries, section) {
 function renderIllustrated(scene) {
   const panel = $('#illustrated-scene'); panel.hidden = !scene;
   if (!scene) return;
+  if ($('#illustrated-location').textContent !== scene.location) $('#scene-contents').scrollTop = 0;
   $('#illustrated-location').textContent = scene.location;
   $('#illustrated-description').textContent = scene.description;
-  $('#illustrated-exits').textContent = scene.exits.length ? scene.exits.join(' · ') : 'No known exits';
+  $('#illustrated-exits').replaceChildren(...(scene.exits.length ? scene.exits.map(exitControl) : ['No known exits']));
   $('#illustrated-objective').textContent = scene.objective;
   const goals = $('#illustrated-optional'); goals.replaceChildren();
   for (const goal of scene.optionalObjectives) goals.append(el('li', '', goal));
@@ -208,13 +226,39 @@ function renderScene(scene) {
       section.append(el('h3', '', label));
       if (values.length) {
         const list = el('ul', 'scene-list');
-        for (const value of values) list.append(el('li', '', value));
+        for (const value of values) {
+          const entry = el('li');
+          entry.append(values === scene.exits ? exitControl(value) : value);
+          list.append(entry);
+        }
         section.append(list);
       } else section.append(el('p', 'scene-empty', label === 'CARRYING' ? 'Nothing' : 'None'));
       target.append(section);
     }
   };
   populate($('#scene-details'), false); populate($('#mobile-scene-details'), true);
+}
+function turnRow(index, text, reply) {
+  const row = el('article', 'turn');
+  const num = el('span', 'turn-number', String(index + 1).padStart(2, '0'));
+  const content = el('div', 'turn-content');
+  content.append(el('p', 'player-line', '›  ' + text), reply);
+  row.append(num, content);
+  return row;
+}
+function showPendingMove(text) {
+  const message = el('p', 'reply thinking', 'The Game Master is thinking');
+  const dots = el('span', 'thinking-dots');
+  dots.setAttribute('aria-hidden','true');
+  dots.append(el('span'), el('span'), el('span'));
+  message.append(dots);
+  const row = turnRow(state.game.history.length, text, message);
+  row.classList.add('pending-turn');
+  $('#transcript').append(row);
+  // This temporary row is replaced by the saved history on success or failure.
+  requestAnimationFrame(() => {
+    if (row.isConnected) message.scrollIntoView({block:'nearest'});
+  });
 }
 function renderStory() {
   if (!state.game) return;
@@ -235,10 +279,9 @@ function renderStory() {
   const transcript = $('#transcript'); transcript.replaceChildren();
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
   game.history.forEach((turn, index) => {
-    const row = el('article', 'turn'); const num = el('span', 'turn-number', String(index + 1).padStart(2, '0')); const content = el('div', 'turn-content');
-    content.append(el('p', 'player-line', '›  ' + turn.text), narration(turn.reply));
-    if (illustrated && turn.handout) content.append(imageNode(turn.handout, 'Discovered page', 'handout-picture'));
-    row.append(num, content); transcript.append(row);
+    const row = turnRow(index, turn.text, narration(turn.reply));
+    if (illustrated && turn.handout) row.lastElementChild.append(imageNode(turn.handout, 'Discovered page', 'handout-picture'));
+    transcript.append(row);
   });
   $('#ending').hidden = !ended;
   $('#ending-label').textContent = game.outcome === 'won' ? 'VICTORY' : 'DEFEAT';
@@ -258,10 +301,13 @@ function render() {
   if (story.hidden) document.body.dataset.illustrationTheme = '';
   retryArea.hidden = !pending || busy;
   const waiting = busy && pending?.action === 'move';
-  $('#progress').textContent = waiting ? '✦  The Game Master is considering your move…' : 'ENTER TO SEND · UP TO 1,000 CHARACTERS';
+  $('#scene-progress').hidden = !waiting || gestureDraft?.id !== pending?.id;
+  form.setAttribute('aria-busy', String(waiting));
+  $('#progress').textContent = waiting ? '' : 'ENTER TO SEND · UP TO 1,000 CHARACTERS';
   $('#send').textContent = waiting ? '•••' : 'SEND ↗';
   const locked = busy || !!pending;
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
+  for (const exit of document.querySelectorAll('.exit-action')) exit.disabled = !canMakeMove();
   $('#image-close').disabled = false;
   $('#image-zoom').disabled = false;
   $('#retry').disabled = busy || !pending;
@@ -305,7 +351,8 @@ async function sendNew(action, extra = {}, options = {}) {
 async function sendPending() {
   if (!pending || busy) return;
   draggedItem = null; document.body.classList.remove('dragging-item');
-  busy = true; status.textContent = 'The story is thinking…'; render();
+  busy = true; status.textContent = ''; render();
+  if (pending.action === 'move' && state.game) showPendingMove(pending.text);
   let completed = false, completedAction = null;
   try {
     const response = await fetch('/api/thinking', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(pending)});

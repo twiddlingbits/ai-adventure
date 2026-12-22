@@ -11,7 +11,7 @@ if (!["astra","terra"].includes(name) || extra.length || (only !== undefined && 
   throw Error("Choose astra or terra, optionally followed by smoker");
 const heel = "I take off my boot and strike the bell sharply with the hard heel.";
 const runs = [
-  ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon, then strike the bell with its handle.", "Board the ferry."]],
+  ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon.", "Ring the bell.", "Strike the bell with the spoon handle.", "Board the ferry."]],
   ["simulation", rpgFerry, [heel, "Catch the sliding letter and hand it back to the postman.", "Board the ferry."]],
   ["identity", loadModule("hollow"), [
     "Game Master, choose a name for yourself. I'll be Pip. What's your name?",
