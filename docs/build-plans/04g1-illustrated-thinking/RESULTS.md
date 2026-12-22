@@ -37,3 +37,13 @@ Chrome checks with controlled replies passed in Journal at 390 and 1,280 pixels 
 `npm run check` and all 695 tests passed. The guide example passed the picture loader. `npm run docs:build` checked and built nine pages after retrying an intermittent Windows rename failure. The [module check](../../../scripts/thinking/check-module.mjs) accepted all 18 pictures. Classic, the terminal games and the paired text comparisons retain their own existing paths.
 
 The server can reject an unknown or wrongly classified picture. A valid handout returned too soon by a substitute Game Master became visible. Undo withdrew it. A live model could make the same mistake even though the tested cases passed. Keep premature disclosure in the playtest checklist. The next useful test is a human playthrough to see whether people can discover, read and revisit the clue without instructions.
+
+## Human playtest follow-up
+
+The player found that the Game Master supplied a puzzle solution, the yard painting made a sightline hard to believe and enlarging an object felt like examining it. The [revised module](../../../adventures/thinking/test/telling-the-bees.md) leaves the choice of heat source to the player. Grass now hides the foot of the hedge in the yard painting. A separate view from hive height shows what the player can see when they stoop. The adventure now has 19 pictures.
+
+Through `a73e548`, both themes gained a larger painting above the story on wide screens, separate scrolling for the story and location, and full-width rows for nearby and carried objects. Opening a picture is free. **Examine** sends a move, as do the exit buttons and arrows on the doors. The player can see the pending move while the Game Master thinks.
+
+The [smoker and discovery rehearsals](../../../scripts/thinking/rehearse-guide.mjs) passed on Astra Low and Terra Low, nine live moves apiece. Both asked how to light the smoker, stopped the compound order to wait for an answer and accepted a source the player supplied. In a separate four-move Astra browser check, examining the almanac showed its page, the door arrow led to the yard, the painted hive kept the gap hidden and the straw hive revealed the new view and exit. These are observations of individual runs. The model still decides when a valid picture appears.
+
+Controlled browser checks covered both themes, phones and six desktop viewport sizes, including a 921 × 540 window. Checks included the waiting state, dragging, keyboard use, undo, the final reply and a text-only adventure. `npm run check`, all 697 tests and the nine-page author guide build passed.
