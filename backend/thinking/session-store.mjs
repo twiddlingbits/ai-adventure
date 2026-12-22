@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { pictureText } from "./illustrations.mjs";
+import { pictureExitMarkers, pictureText } from "./illustrations.mjs";
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
 
 const digest = text => createHash("sha256").update(text).digest("hex");
@@ -40,7 +40,8 @@ export function localGames(directory, stories, provider) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;
     return {revision:row.revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
-      ...(story.art ? {theme:story.art.theme,imageText:pictureText(story,state)} : {}),
+      ...(story.art ? {theme:story.art.theme,imageText:pictureText(story,state),
+        exitMarkers:pictureExitMarkers(story,state.scene)} : {}),
       story:story.id, opening:story.opening, scene:state.scene, history:state.history, outcome:state.outcome,
       canUndo:state.checkpoints.length > 0, paused:!!saved.paused,
     } : null};

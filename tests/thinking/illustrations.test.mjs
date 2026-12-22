@@ -113,6 +113,65 @@ test("the cached artist brief and one private correction cover the whole illustr
 
 const mock = (respond)=>({name:"astra",models:[{id:"astra",label:"Astra"}],respond});
 const response = {reply:"The letters are harder to read here.",memory:null,outcome:"playing",scene:null,handout:null};
+
+// Supply our own catalog so the real adventure's marker placement can evolve independently.
+function markerManifest(t) {
+  const dir = folder(t);
+  const files = [["kitchen.webp","location"],["yard.webp","location"],["key.webp","object"]];
+  const manifest = {
+    theme:"storybook",
+    opening:{image:"kitchen.webp",visibleObjects:[],inventory:[]},
+    images:files.map(([file,kind])=>({file,kind,description:file,alt:file})),
+  };
+  for (const [file] of files) writeFileSync(join(dir,file),bees.art.assets.get(file).bytes);
+  return (change=()=>{})=>{
+    const updated = structuredClone(manifest);
+    change(updated.images);
+    writeFileSync(join(dir,"images.json"),JSON.stringify(updated).replaceAll('"huge-number"',"1e400"));
+    return illustrate({...text,scene:{...text.scene,exits:["sOuTh to the yard","Southbound","East","East to the lane"]}},dir);
+  };
+}
+
+test("exit marker lists are optional and only accept labels with finite location percentages",t=>{
+  const load = markerManifest(t);
+  assert.deepEqual(load().art.assets.get("kitchen.webp").exitMarkers,[]);
+  const marker = {exit:"South",x:0,y:100};
+  assert.deepEqual(load(images=>images[0].exitMarkers=[marker]).art.assets.get("kitchen.webp").exitMarkers,[marker]);
+  assert.throws(()=>load(images=>images[2].exitMarkers=[]), /images\[2\]\.exitMarkers/);
+  for (const bad of [null,{},[null],[{...marker,exit:" "}],[{...marker,exit:"South\n"}],[{exit:"South",x:20}],
+    [{...marker,x:"20"}],[{...marker,x:"huge-number"}],[{...marker,x:-0.1}],[{...marker,y:100.1}],
+    [{...marker,object:"door"}]]) {
+    assert.throws(()=>load(images=>images[0].exitMarkers=bad), /images\[0\]\.exitMarkers/);
+  }
+});
+
+test("exit markers resolve only for the current picture and never enter the model prompt",async t=>{
+  const story = markerManifest(t)(images=>{
+    images[0].exitMarkers = [{exit:"SOUTH",x:82.5,y:48},{exit:"East",x:50,y:50},{exit:"SecretTunnel",x:45,y:45}];
+    images[1].exitMarkers = [{exit:"north",x:30,y:70}];
+  });
+  const prompts = [];
+  const provider = mock(selected=>gameMaster(selected.module,"fake",async raw=>{
+    prompts.push(raw);
+    const scene = {...story.scene,location:"Bee yard",image:"yard.webp",exits:["North"]};
+    const answer = {...packet,reply:"You go out to the yard.",handout:null,scene};
+    return Response.json({status:"completed",output:[{type:"message",role:"assistant",
+      content:[{type:"output_text",text:JSON.stringify(answer)}]}]});
+  },{images:selected.art.images}));
+  const games = localGames(folder(t,()=>games.close()),[story,{...text,id:"text-bees"}],provider);
+  const {token,data} = games.open();
+  const start = await games.act(token,request(data,"start",{story:"bees"}));
+  assert.deepEqual(start.game.exitMarkers,[{exit:"sOuTh to the yard",x:82.5,y:48}]);
+  const moved = await games.act(token,request(start,"move",{text:start.game.exitMarkers[0].exit}));
+  assert.deepEqual(moved.game.exitMarkers,[{exit:"North",x:30,y:70}]);
+  const undone = await games.act(token,request(moved,"undo"));
+  assert.deepEqual(undone.game.exitMarkers,start.game.exitMarkers);
+  const plain = await games.act(token,request(undone,"start",{story:"text-bees"}));
+  assert.equal(Object.hasOwn(plain.game,"exitMarkers"),false);
+  assert.equal(prompts.length,1);
+  assert.doesNotMatch(prompts[0],/exitMarkers|SecretTunnel|82\.5/);
+});
+
 test("rejected drafts and unverified receipts never make a page available",async t=>{
   for (const paused of [false,true]) {
     const provider=mock((story,audit)=>async()=>{
