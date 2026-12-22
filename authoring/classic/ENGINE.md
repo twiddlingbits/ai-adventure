@@ -59,14 +59,14 @@ Sitting and standing can be ordinary routes. For example, `{"verb":"move","targe
 
 Container actions also appear in `storyActions`. Open and close target a container with a lid. To put a ruby in a chest, the model names the destination and the item in one call, `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`.
 
-An authored action uses its `verb`, `targetId` and nested `parameters` for extra inputs, such as `count`, `item`, or distinct object roles. There is no top-level tool `item`. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows public object IDs and input guidance without disclosing hidden eligibility. The engine checks the selected action and its arguments. Omit an absent remote target. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
+An authored action uses its `verb`, an optional `targetId` and nested `parameters` for extra inputs, such as `count`, `item`, or distinct object roles. There is no top-level tool `item`. Its `storyActions` entry lists `parameterNames`. The shared tool schema shows public object IDs and input guidance without disclosing hidden eligibility. The engine checks the selected action and its arguments. A `targetless: true` entry needs no object, even in darkness. Omit `targetId` for that verb. A missing remote target can only support a refusal. An unmatched reference can use `description`, up to 80 characters of player wording. An available verb or target never guarantees success. See [the effect reference](FORMAT.md#what-changes-the-world).
 
 A generated put can transfer from a carried, accessible container without first taking its visible contents into hand. Other inventory effects still require direct possession. A pickup with `take.into` requires its designated carried container and applies pickup blockers, even when phrased as a put. The model sees `inside` on each visible child in its briefing. Hidden contents remain absent. Check the actual positions after each call.
 
 Two other tools handle information and choices.
 
 - `inspect` takes `subject` equal to `scene` or `inventory`. An optional `targetId` narrows the list to one public object in that scope. Full inventory inspection includes visible contents under their containers. A focused result cannot establish that the rest of the pack is empty. A lookup cannot discover an inscription. The Game Master can make up to two inspections per turn. Repeating the same subject and target at the same step is rejected.
-- `game_control` takes `kind` equal to `hint`, `cancel` or `clarify`. Use `hint` or `cancel` before any action. Cancellation needs a pending choice. For `clarify`, supply `options` with two or three distinct action argument objects using `targetId`, without puzzle answers. Pending choices use the same field. For example, give the choice between two recipients before transferring a gift. A numbered answer selects one pending option. It can need a single narration request.
+- `game_control` takes `kind` equal to `hint`, `score`, `cancel` or `clarify`. Use `hint`, `score` or `cancel` before any action. A [score inquiry](FORMAT.md#a-running-score) spends no time. An authored `quit` goes through `attempt_action` and spends a step. Cancellation needs a pending choice. For `clarify`, supply `options` with two or three distinct action argument objects using `targetId`, without puzzle answers. Pending choices use the same field. For example, give the choice between two recipients before transferring a gift. A numbered answer selects one pending option. It can need a single narration request.
 
 ## Inside a live turn
 
@@ -121,8 +121,8 @@ For “go east and take the key” the Game Master requests travel first. The en
 | --- | --- |
 | Step start | Remember the origin and initial facts. Check the action and any blockers. |
 | Action | Apply its effects or the blocking consequence. Reserve a successful move. |
-| `onTurnStepEnd` | Check eligible location, object and player rules against the same post-action facts at the origin. Apply changes together. A remote location can change silently. |
-| Travel and `onEnter` | Move once. Process newly entered places, parent first. |
+| `onTurnStepEnd` | Check eligible world, location, object and player rules against the same post-action facts at the origin. Apply changes together. A remote location can change silently. |
+| Travel and `onEnter` | Select a world move before a local one. Requested travel wins by default. [An explicit override](FORMAT.md#shared-rules-and-chance) replaces it. Move once and process newly entered places, parent first. |
 | `onPropertyChange` | Compare the starting values with the values after entry. Apply reactions once, resolve encounter signals and select the successful action’s result. Then check endings. |
 | Tool result | Report the outcome and the new scene. The Game Master can request the key only if the order can continue and the key is available here. |
 

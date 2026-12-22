@@ -22,6 +22,12 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
+**Shared rules in format 26.** [Decision 048](../decisions/048-classic-world.md) adds an optional world owner to the existing phases. One snapshot determines eligibility. World property rules can run together. The first eligible world move takes precedence over a location move. A selected automatic move with `overrideRequestedMove` can replace requested travel. Only the chosen destination gets an arrival. See the [approved order](execution-lifecycle.md).
+
+A declared integer can supply a running score and rank independently of a win, loss or voluntary quit. SCORE reads it without a step. An authored quit is a regular action. Use a single verb without a target for a spell or call for help. Keep that form distinct from refusal guidance for an absent object.
+
+A validated random assignment advances the private sequence even on a repeated value. The engine takes a seed for reproducible tests. The backend chooses a fresh seed for a new game and saves the original opening with the run and its bookmarks. Recover the same sequence and opening on restore. Only the resulting public facts go to the client and Game Master.
+
 **Format 20.** [Decision 032](../decisions/032-global-timing.md) advances properties across locations. Settle one turn end after an order with steps and before the next turn start. Keep remote effects private.
 
 **Format 19 (historical).** Follow the [execution lifecycle](execution-lifecycle.md) and [Decision 031](../decisions/031-execution-lifecycle.md). End-of-step conditions read the same post-action facts in the origin. Apply travel once, enter, react, settle endings and refresh the briefing. Preserve one recovery boundary per command. Earlier format notes below describe history where this supersedes them.
@@ -64,7 +70,7 @@ Separate [placement, visibility and reach](../decisions/010-visible-and-reachabl
 
 **Object transfers.** [Decision 034](../decisions/034-object-transfers.md) uses object parameters for additional roles, containers with optional constraints and an authored `moveObject` destination. Validate all placements together. Keep `movePlayer` on the approved travel schedule.
 
-**Tool references.** [Decision 033](../decisions/033-shared-verbs.md) requires a unique pair of `verb` and `targetId` in format 22. Share verbs across targets. Use that same pair for authored interactions, briefing entries and tool arguments. Keep `id` for the object itself. Use a route ID for movement and an object ID for other targeted actions. Translate at the model boundary so the adventure, engine state and public client protocol need no duplicate names.
+**Tool references.** [Decision 033](../decisions/033-shared-verbs.md) requires a unique pair of `verb` and `targetId` in format 22. For actions with targets, share verbs across different objects. Use that same pair for authored interactions, briefing entries and tool arguments. Keep `id` for the object itself. Use a route ID for movement and an object ID for other targeted actions. Translate at the model boundary so the adventure, engine state and public client protocol need no duplicate names.
 
 Use [callable tools](../decisions/009-live-tools.md) for all live free-form play. Bare direction shortcuts normally display the resolved scene without contacting Gemini. A callable loss may receive one final narration with no tools. Preserve the authored defeat in the resulting scene and use the complete engine account on failure. Verify newly visible targets, hidden information, player agency, stops, retry, receipt and undo with the [3C.1 checks](../build-plans/03c1-callable-tools/PLAN.md). Use [live examples](../../scripts/classic/check-orders.mjs) for judgment and recorded actions for deterministic checks.
 

@@ -20,9 +20,11 @@ Fixed and portable containers can use `"container":{}` and a declared open prope
 
 Define one stable main objective and up to eight conditional optional goals in [objectives](../../authoring/classic/FORMAT.md#objectives). Only lasting reveals need saved IDs. Derive optional completion from world facts. A private `gmSolution` outline is available to the hint writer for an eligible goal.
 
-Put wins, losses and total scores in the ordered `endings` list. Test the resulting world with `if` or a just-completed interaction with `after`, or combine them. A terminal interaction such as boarding the tram can omit its effect when an unconditional ending covers it.
+Put wins, losses and voluntary quits in the ordered `endings` list. Choose either fixed victory points or a `scoring` property with optional ranks. SCORE is a free read. Test the resulting world with `if` or a just-completed interaction with `after`, or combine them. A terminal interaction such as boarding the tram can omit its effect when an unconditional ending covers it.
 
-An interaction is identified by its `verb` and `targetId` pair. The Game Master sees that pair and its `gmActionMeaning` when the target is available. Object and route aliases help resolve references.
+A verb with no target stands alone. For actions on objects, identify the interaction by its `verb` and `targetId` pair. The Game Master sees that pair and its `gmActionMeaning` when the target is available. Object and route aliases help resolve references.
+
+Use [world rules](../../authoring/classic/FORMAT.md#shared-rules-and-chance) for shared clocks and automatic moves. A selected move can set `overrideRequestedMove` to replace successful travel. For repeatable chance use `rnd` or `brnd` in a set effect. The private sequence advances only when the effect applies. Offline play uses seed zero by default. Browser sessions start with a fresh seed.
 
 Each game supplies a premise and one `gmVoice`. Add short optional narration guidance to a location, object or interaction. Keep secrets out of public wording. To change position within a room, define a location with `parentLocation` and use ordinary movement. Share the room’s surroundings and keep the exact position in the save. The optional `player` record shares property rules with objects. See [decision 028](../../docs/decisions/028-player-and-position.md).
 

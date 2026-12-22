@@ -26,6 +26,8 @@ Use format 26 for adventure files. The runner rejects older drafts. Revise the f
 | `difficulty`, `duration` | Both optional. Use `Easy`, `Moderate`, `Hard` or `Expert`. Give the time in one nonempty line of up to 40 characters. | The menu shows only the estimates you provide. Neither setting changes play. | `"difficulty":"Moderate", "duration":"10–20 min"` |
 | `theme` | Optional text. | Themes `"lantern"` and `"railway"` style the play screen. A menu cover alone still counts as text-only play. | `"theme":"railway"` |
 | [`player`](#a-player-and-their-properties) | Optional record | Describe the player and define personal properties and status. | `"player":{"properties":{"strength":1}}` |
+| [`world`](#shared-rules-and-chance) | Optional record | Track facts and events that belong to the whole adventure. | `"world":{"properties":{"bells":0}}` |
+| [`scoring`](#a-running-score) | Optional record | Show a score and optional ranks during play and at any ending. | `"scoring":{"property":"player.score"}` |
 | `startingLocation` | Required location ID | Rules put the player here at the beginning. | `"startingLocation":"dunes"` |
 | `locations`, `objects`, `interactions` | Required lists of records | Rules use these declarations to place things and resolve actions. See each section below. | `"interactions":[]` |
 | `endings` | Optional ordered list of ending records | Rules select the first matching ending after a game step. An unfinished draft may omit it. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
@@ -148,7 +150,7 @@ A bench shares the room’s objects. A high ledge can put them out of reach. In 
 - `parentObjects: "visibleOnly"` lets the player see and examine objects outside their position in the shared scene. It prevents physical use, including taking items from a distant open container. A distant light can still shine. Touch cannot bridge the gap in darkness. Omit this field for shared reach.
 - `dropsTo` must name the parent. Omit it for a local drop. Either setting can be used alone.
 
-**Which move wins?** The engine checks step-end rules while the player is still at the origin. Only the exact position the player occupies can select an automatic move. A successful jump off the ledge can spend the last tick there and still escape. The destination gets an entry check and no extra step.
+**Which move wins?** The engine checks step-end rules while the player is still at the origin. For a local move, only the exact position the player occupies can select it. A [world rule](#shared-rules-and-chance) can select a move anywhere. A successful jump off the ledge can spend the last tick there and still escape. The destination gets an entry check and no extra step.
 
 | What the player tries in midair | What happens |
 | --- | --- |
@@ -169,13 +171,14 @@ A **turn** is a command that produces at least one resolved action. Each such ac
 | After each action | Run `onTurnStepEnd` at the origin, move once if appropriate, process entry, resolve reactions and check endings. Step start is internal. There is no writable `onTurnStepStart`. |
 | After the last step, including an interrupted order | Run `onTurnEnd` once, then its reactions and ending check. If play continues, run `onTurnStart` once, then its reactions and ending check. Ask for the next command only if the game is still active. |
 
-A win or loss skips all later phases. Questions answered without acting, controls, internal lookups, clarifications and invalid calls spend no steps. A clarification after an action still closes the turn already in progress. Loading, undo, replaying a saved result and waiting for input never run the clock again.
+Any ending skips all later phases. Questions answered without acting, controls, internal lookups, clarifications and invalid calls spend no steps. A clarification after an action still closes the turn already in progress. Loading, undo, replaying a saved result and waiting for input never run the clock again.
 
 **Which rules run together?** In each of the three timing phases, every eligible owner checks the same snapshot of the world. The engine applies the selected changes together.
 
 | Owner | Selection in one phase | Allowed change |
 | --- | --- | --- |
-| Each location | First eligible rule, even offstage. A write that leaves a value unchanged uses up the match silently. | A fixed `set`, `increment` or `decrement` on a local or qualified property. Give arithmetic an explicit numeric `amount`. Only `onTurnStepEnd` can also offer automatic travel. |
+| World | All matching property rules, plus the first eligible move. | A local or qualified `set`, `increment` or `decrement`. Automatic travel only at step end. |
+| Each location | First eligible rule, even offstage. A write that leaves a value unchanged uses up the match silently. | A `set`, `increment` or `decrement` on a local or qualified property. Give arithmetic an explicit numeric `amount`. Only `onTurnStepEnd` can also offer automatic travel. |
 | Player and each active object | All matching arithmetic rules. | A fixed increment or decrement of the owner’s own integer property. |
 
 Two rules cannot write the same property in one phase unless they are alternatives in a single location list. Different phases can change it. If a location’s first rule always subtracts one from an empty air supply, a second rule in that list never runs. A change from one unit to zero **does** count, even if the requested decrement was larger.
@@ -230,6 +233,45 @@ The ledge owns the countdown. Its entry rule sets `ledge.timeLeft` to two. This 
   ]
 }
 ```
+
+### Shared rules and chance
+
+Put a deadline in `world` so that it follows the player everywhere. The following example assumes a top-level location called `shelter`. The bell rings on the third step. Even a successful escape spell cannot outrun it.
+
+```json
+{
+  "world": {
+    "properties": {"stepsLeft":{"initial":3,"max":3,"label":"steps left"}},
+    "onTurnStepEnd": [
+      {"effect":{"type":"decrement","property":"stepsLeft","amount":1}},
+      {"if":{"world.stepsLeft":1},
+       "effect":{"type":"movePlayer","to":"shelter","overrideRequestedMove":true},
+       "text":"The bell rings. The watch sweeps you into the shelter.","interrupt":true}
+    ]
+  }
+}
+```
+
+Both rules see one step left. The countdown reaches zero as the player moves. A world message is audible everywhere unless you restrict it with a condition. Use `at` to limit a rule to a particular room. Use an unlabelled property for a hidden clock. Keep the name `world` free of object or room properties when you use this record.
+
+Within a phase the engine checks the world first, then locations, active objects and the player. For change reactions the order is world, objects, player and locations. Write a reaction under the owner of the property that changes. A world reaction can watch `{"world.stepsLeft":{"becomes":0}}` and set a local Boolean. There is no world entry hook.
+
+**Which destination wins?** Skip a world move that would leave the player where they are. Select the first eligible world move, otherwise the local move. Successful requested travel wins unless that selected move sets `overrideRequestedMove` to true. A blocked request cannot prevent automatic travel. There is no second choice if the selected move loses. Only the winning move records travel, prints its travel details and runs entry. Use `interrupt` separately to stop later actions.
+
+A spell still spends its charge if the bell wins. A successful spell can still trigger `after`. For any reward or line that depends on arriving, also check the actual destination with `at`. In `onSuccess`, follow the arrival line with a neutral fallback such as “The last charge fades.”
+
+**Draw once and remember the result.** Use these values wherever a literal `set` assignment of the same type is allowed.
+
+```json
+[
+  {"type":"set","property":"world.die","value":{"rnd":[1,6]}},
+  {"type":"set","property":"world.raining","value":{"brnd":20}}
+]
+```
+
+Declare `die` as an integer that admits 1 through 6 and `raining` as a Boolean. Both endpoints of `rnd` are possible. Give `brnd` a whole percentage from 0 to 100. Zero always gives false and 100 always gives true. A roll can repeat the current value. It still advances the sequence. Unselected rules, rejected groups, score inquiries and scene reads never roll. Undo and restore put the sequence back. Repeating the same actions after undo repeats the rolls.
+
+Conditions read stored results. To choose a route from a new roll, store it in the action and check it at step end. Two rules in the same timing phase still see the same old values. Player and object timers continue to use arithmetic only.
 
 ### A place that changes while you are away
 
@@ -407,9 +449,23 @@ An interaction gives the player a new action with a rule for what happens. Six v
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| `verb`, `targetId` | Required interaction verb and object ID | Rules identify the action by its verb and apply it to the target object. The Game Master sends the same fields in a tool call. | `"verb":"unbolt", "targetId":"gate"` |
+| `verb`, `targetId` | Required verb and optional object ID | Rules identify the action by its verb and apply it to the target object. The Game Master sends the same fields in a tool call. | `"verb":"unbolt", "targetId":"gate"` |
 | `gmActionMeaning` | Required text | The Game Master sees this as `meaning` when the target is in reach. Describe which player requests fit the action. Leave the solution out. | `"gmActionMeaning":"Play a sequence of short and long beats on the cue drum."` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
+
+**What if there is no object?** Omit `targetId` from both the definition and the tool call. Keep the verb unique across the adventure. For example, when the player says “I shout for help”, the Game Master calls `attempt_action` with `{"verb":"shout"}`. Declare `world.called` as false first.
+
+```json
+{
+  "verb":"shout",
+  "gmActionMeaning":"The player calls out for help.",
+  "blockers":[{"if":{"world.called":true},"text":"You hear footsteps getting closer."}],
+  "effect":{"type":"set","property":"world.called","value":true},
+  "onSuccess":"A distant voice answers."
+}
+```
+
+This action is available even in darkness. Qualify the property name and use blockers for any prerequisites. If the puzzle is learning a magic word, use a neutral verb like `chant`, require a [spoken input](#action-parameters-and-puzzle-answers) and check the literal word privately. Never print the answer in the verb or the meaning. An absent object on an ordinary targeted action does not turn it into a targetless action.
 
 **Who reads each line?** In *Telling the Bees*, the same `put` verb targets either `straw-hive` or `painted-hive`, with `swarm` as the item. A request for “the hive” can leave two public options. The engine distinguishes those options using their public targets and asks which the player means. The player can answer by name or number. If options cannot be distinguished safely, the engine asks for a more specific action. It does not use hidden facts or Game Master instructions as choice labels.
 
@@ -568,10 +624,10 @@ The engine checks the target and possession before applying the move. If the tok
 
 An ending answers two questions. What ends play, and what happens to the player? Put all the answers in one top-level `endings` list. You can omit the list while drafting.
 
-Each entry needs an `outcome` of `win` or `lose`, closing `text` and at least one trigger.
+Each entry needs an `outcome` of `win`, `lose` or `quit`, closing `text` and at least one trigger.
 
 - Use `if` for a fact about the world. For example, `"if":{"troll.dead":true}` can win anywhere if the troll has a declared `dead` property. To require a location, add `at` to the list of checks. All must pass.
-- Use `after` for an authored interaction the player successfully completed on this action. Give its verb, qualified with `@targetId` when shared. A blocked action does not satisfy it. A property-only group that changes nothing does not complete an action. Trying to board too early, or merely having the tram waiting, cannot satisfy `"after":"board"`. For an automatic container action, test its resulting property with `if` instead.
+- Use `after` for an authored interaction the player successfully completed on this action. Give its verb, qualified with `@targetId` when shared. A blocked action does not satisfy it. A property-only group that changes nothing and draws no random value does not complete an action. Trying to board too early, or merely having the tram waiting, cannot satisfy `"after":"board"`. For an automatic container action, test its resulting property with `if` instead.
 - Combine the two when the result of an action depends on what the player has done. The engine checks the resulting state after step rules and reactions. A state condition can end play after a blocked attempt, but `after` requires that interaction to succeed in this step. The first matching entry decides the outcome. The rest of the player's order stops immediately.
 
 In *The Last Tram*, the player must still be at the platform with the tram ready. Boarding has no separate effect because its unconditional `after` ending supplies the entire result. Omit both `effect` and `onSuccess` here. Try boarding before the second ring, then again after the tram arrives.
@@ -611,6 +667,26 @@ New evidence from an examination can end play immediately. A completed discovery
 **Moving from format 6.** Apply these changes and then [convert the refusal rules to format 8](#conditions-details-and-refusals). Replace each `initialDescription` with a `descriptions` list. For a loose item in a hiding place, use a line such as `{"if":{"unmoved":"token"},"text":"A brass token glints beneath the bench."}` so dropping it does not recreate its hiding place. Put any fallback last.
 
 Move each location’s `finish` into a win with `at` and its other conditions. This now works even if you pick up the prize after arriving. Replace each `finish` effect with a win using `after`. Change `ending` to `text`. Move any `landing.defeat` to a loss, keeping the transfer ID in `after` if only that throw counts. Move `quest.points` and `quest.ending` into a more specific win with the combined score. Move `encounter.loss` to the capture rule below. Test every route to victory or defeat, then check undo and restore.
+
+### A running score
+
+Use `scoring` when the player can earn or lose points throughout play. Use fixed victory `points` for a story that scores only its finish. Choose one system.
+
+```json
+{
+  "player":{"properties":{"score":{"initial":0,"max":20}}},
+  "scoring":{"property":"player.score","ranks":[
+    {"min":0,"title":"Visitor"},
+    {"min":15,"title":"Explorer"}
+  ]},
+  "interactions":[{"verb":"quit","gmActionMeaning":"The player chooses to end this expedition."}],
+  "endings":[{"after":"quit","outcome":"quit","text":"You sign out and return the lantern."}]
+}
+```
+
+Name a declared integer property. Its optional maximum supplies the total possible score. List ranks in increasing order. The highest minimum reached gives the current rank. Change points with ordinary property effects. Test earning points twice, losing a rank and winning below the maximum.
+
+`SCORE` asks for the current score for free, even in darkness. A scored adventure cannot also define a `score` interaction. In the example, `QUIT` is an authored action. It spends a step and ends the story without a win or loss. Without that interaction the browser shortcut returns to the menu. Check the score before and after a quit, a defeat and a victory.
 
 ### Integer properties and public progress
 

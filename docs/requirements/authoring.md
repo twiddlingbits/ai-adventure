@@ -6,6 +6,8 @@
 
 **Adding an adventure that uses existing mechanics must eventually require zero changes to the engine.** A fare box, a treasure chest and a flashlight can share rules for possession, reach and changing an object's state. The author decides what fits, what happens and how it should feel. Give the Game Master room to judge and describe the attempt. Write code for the parts that must work the same way every time. When a genuinely new mechanic needs its own algorithm, the long-term goal is to add it through an [extension](#adventure-extensions).
 
+**Write a shared rule once.** In Classic an author can give a spell no physical target, report a score independently of a win or loss, and set one deadline for the adventure. Put reusable values on the world and choose which assignments draw from a range or a percentage. An author must be able to repeat a run and check the results without a live model. See the [Classic file reference](../../authoring/classic/FORMAT.md#shared-rules-and-chance).
+
 ## What an adventure describes
 
 The **adventure definition** is what the author puts in the adventure file. The **game state** records what is true in one playthrough. The file says how many rings summon the tram and where the token starts. The state says how many times this player has rung the bell and where the token is now.
