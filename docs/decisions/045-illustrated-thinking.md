@@ -16,7 +16,9 @@ The same location can have several illustrations. A pear branch with bees and th
 
 Opening a picture is always free. Examining, taking or dropping requires a separate explicit gesture or command. Dragging an object between the location and inventory submits the same request as typing. Both paths ask the Game Master to rule on it and wait for the resulting scene.
 
-**Playtest amendment.** An author may mark a visible door with an arrow. The server uses the current scene to decide which markers correspond to a single known exit. Only those markers reach the browser. An arrow submits the same travel request as its exit button. The rest of the painting still opens a free close-up. Coordinates belong to the artwork and stay out of the model request.
+**Playtest amendment.** The gate and the badger gap both lead east. A direction alone is ambiguous, and the Game Master can describe the same route differently between visits. Give it the marker names available on each location picture. It pairs each known exit's label with a name or `null` in its existing scene response. The server validates the pairing without interpreting the prose. Only the label and the applicable doorway positions reach the player. Clicking the door sends the same travel request as its exit button. The rest of the painting still opens a free close-up.
+
+An inline discovery can carry a door while the player can still travel from there. An optional reverse painting can put the gate behind the player while the pear tree stays in front. Select that painting from the current location, visible object picture and known route markers. Keep the coordinates and reverse artwork out of the model request. Turning around only changes the view.
 
 The server checks catalog membership and purpose, then commits everything together. Derive access from the saved scene and handouts still in that session’s transcript. Undo naturally removes a discovery when its turn disappears. Fetching or enlarging an image has no effect on play. An undo can withdraw access to a file but cannot make somebody forget a clue they saw.
 

@@ -47,13 +47,15 @@ The [session](../../engine/thinking/session.mjs) accepts six fields for text pla
 
 ### Illustrated browser play
 
-For an illustrated story, [the loader](../../backend/thinking/illustrations.mjs) checks the author’s folder at startup and hashes the manifest and pictures with the module. The cached request adds only the filenames, kinds and private selection guidance. The model sees no image bytes. The browser receives only selected references and their public text alternatives. Journal and Storybook share one rendering path.
+For an illustrated story, [the loader](../../backend/thinking/illustrations.mjs) checks the author’s folder at startup and hashes the manifest and pictures with the module. The cached request includes filenames, picture types, private selection guidance and the names of the exit markers for each scene. The model sees no image bytes. The browser receives the selected pictures’ references, public text alternatives and applicable markers. Players can switch to an available reverse view locally. Journal and Storybook share one rendering path.
 
 - The opening uses the authored scene plus the initial picture choices. A full replacement scene adds `image` and `visibleObjects`. Its inventory and visible objects use `{name,image}`. A null picture leaves a named item. An unchanged scene can still accompany a `handout` on the move.
 - The adapter checks both the kind and the exact name before accepting the entire response. An invalid selection can trigger the ordinary private repair. A valid but premature revelation is a playtest failure the validator cannot recognize.
 - Each request to `/api/thinking/images/{story}/{filename}` checks the browser session and saved version. Serve only pictures in the current scene or handouts in retained moves, with `no-store`. Undo withdraws access with the same snapshot. A handout by itself counts as a change.
 - Opening a picture is local to the interface. Examine, Take, Drop and dragging submit normal moves with the existing revision and request ID rules. Wait for the accepted scene before moving the item.
-- The server resolves optional `exitMarkers` for the current location picture against known exits. Send the matched label and coordinates only when there is exactly one match. The Game Master never needs the coordinates. Both the arrow and the list button submit one request to travel by that exit.
+- Illustrated exits pair a public `label` with a `marker` name or `null`. The model receives the available names per location, including any on the reverse or a related handout. The adapter clears absent, unknown and repeated marker assignments. The session validates the pairs and saves them for undo. Text-only exits remain strings.
+- The server looks up markers by exact name. It sends the browser plain exit labels and the positions of active doors, withholding controls with duplicate labels. Use only the current scene and handouts in surviving history from the current location. Selecting the door or its list button sends the same request.
+- A reverse view is local to presentation. Require exactly one matching front picture and visible object combination, with every marked route known. Apply the same check to image retrieval. Only the selected reverse view becomes readable. Changing facing makes no game request.
 
 See the [author example](../../authoring/thinking/README.md#illustrate-your-adventure) and [decision 045](../decisions/045-illustrated-thinking.md).
 

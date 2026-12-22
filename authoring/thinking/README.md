@@ -106,6 +106,7 @@ Keep the starting scene in the module as written above. Put `images.json` and th
   "theme": "storybook",
   "opening": {
     "image": "quay.webp",
+    "exitMarkers": [null, "gangplank"],
     "visibleObjects": [{"name": "Mail boat", "image": "boat.webp"}],
     "inventory": [null, null]
   },
@@ -113,7 +114,7 @@ Keep the starting scene in the module as written above. Put `images.json` and th
     {
       "file": "quay.webp",
       "kind": "location",
-      "exitMarkers": [{"exit": "Gangplank", "x": 67, "y": 56}],
+      "exitMarkers": [{"marker": "gangplank", "x": 67, "y": 56}],
       "description": "At the quay while the mail boat is moored.",
       "alt": "A small boat rides against the pilings beneath the post office window."
     },
@@ -134,9 +135,9 @@ Keep the starting scene in the module as written above. Put `images.json` and th
 ```
 
 - Choose `storybook` for light paper or `journal` for a dark background. You make this choice for the adventure.
-- `opening` sets the first view. Use one inventory picture per starting item, in the same order. The two `null` entries leave the bag and lantern in the list by name. A location or an object can also use `null` when no picture fits.
+- `opening` sets the first view. Use one inventory picture per starting item, in the same order. The two `null` entries leave the bag and lantern in the list by name. A location or an object can also use `null` when no picture fits. The optional `opening.exitMarkers` list follows the order of the starting exits. Here the post office has no marker and the boat uses `gangplank`.
 - `description` tells the Game Master what the picture shows and when to use it. `alt` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
-- Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds and descriptions. It cannot see the pixels or read `alt`.
+- Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds, descriptions and available marker names. It cannot see the pixels, coordinates or `alt`.
 
 Use a wide landscape for a place and a clear silhouette for an object. Check your handouts at phone size.
 
@@ -146,9 +147,51 @@ Opening a close-up and zooming are free. **Examine** sends a move to the Game Ma
 
 Dragging between **This location** and **You’re carrying**, or choosing **Take** or **Drop**, asks the Game Master to attempt a move. A stove can stay put even if someone tries to take it.
 
-To make a doorway clickable, add `exitMarkers` to a location picture. In the quay example, the arrow sits 67% across from the left and 56% down from the top. Both coordinates accept numbers from 0 to 100. Choose a spot clear of other controls.
+### Mark a way through
 
-Use the exit label or its first few words. “Gangplank” matches “Gangplank to the mail boat.” Capitalization can vary. The arrow appears only when exactly one known exit matches. If two exits go east, give each a distinct name. Ask the Game Master to keep the opening words of each label consistent. Selecting an arrow tries the same move as selecting the exit in the list. A locked gate still blocks travel.
+Look for each visible exit in the painting. If you can point to it, add a small door symbol there with `exitMarkers`. In the quay example, the door sits 67% across from the left and 56% down from the top. Both coordinates range from 0 to 100. Leave enough space for a fingertip between doors. If the path is out of view, the player can still use the exit list.
+
+Give each route a short, meaningful name such as `orchard-gate` or `badger-gap`. Use lowercase letters and digits, with single hyphens between words, up to 64 characters. Two routes can both lead east. Name the feature that tells them apart.
+
+The Game Master chooses a marker as it describes an exit. “Back through the iron gate” and “West through the open gate” can both use `orchard-gate`. The wording is free to change. Only known, distinct exits get door symbols. Selecting one tries the same move as selecting the exit in the list. A locked gate still blocks travel.
+
+You can mark an exit on a handout too. For example, here is the picture that appears when the player discovers a passage.
+
+```json
+{
+  "file": "low-view.webp",
+  "kind": "handout",
+  "description": "Show only when examining the straw hive reveals the badger gap.",
+  "alt": "At ground level a narrow track leads under the hedge to the orchard.",
+  "exitMarkers": [
+    {"from": "yard.webp", "marker": "badger-gap", "x": 50, "y": 51}
+  ]
+}
+```
+
+Here `from` names the location picture where the journey begins. If the yard also has an open-gate painting, add a second entry with that filename. After the player leaves, the picture stays in the story and the door disappears. Check that looking around before the discovery gives away neither the passage nor its marker.
+
+### Give the player a second view
+
+Use a second view when something worth seeing lies behind the player. In the orchard the pear tree fills the frame. **Turn around** shows the two ways home. Looking back costs no move. To try this, add a picture like this one to `images`.
+
+```json
+{
+  "file": "orchard-return.webp",
+  "kind": "reverse",
+  "from": ["orchard-swarm.webp", "orchard.webp"],
+  "whenVisible": "gate.webp",
+  "alt": "A low passage runs under the hedge on the left. The iron gate on the right is shut.",
+  "exitMarkers": [
+    {"marker": "badger-gap", "x": 19, "y": 65},
+    {"marker": "orchard-gate", "x": 73, "y": 45}
+  ]
+}
+```
+
+List the location pictures this view goes with in `from`. Here the player can look back whether the bees are on the tree or gone. The optional `whenVisible` names an object picture in the current location. This view fits while the gate is shut. A second painting uses `gate-open.webp` for the open gate. Omit `whenVisible` for a view that stays the same.
+
+The browser offers **Turn around** when exactly one reverse picture fits and all its marked exits are known. The game selects the picture from the current scene, so leave out `description` on reverse pictures. Check both views after a change and after Undo.
 
 ### Check the pictures
 

@@ -76,6 +76,48 @@ document.addEventListener('focusin', event => {
   if (mobileScene.open && !mobileScene.contains(event.target)) mobileScene.open = false;
 });
 
+// Hide only the cut-off part of a prose line at a desktop transcript edge.
+// This does not change the scroll position or cover pictures and controls.
+function keepTranscriptLinesWhole() {
+  const stream = $('#story-stream');
+  let clipped = [], frame = 0;
+  const update = () => {
+    frame = 0;
+    for (const node of clipped) node.style.clipPath = '';
+    clipped = [];
+    if (!document.body.classList.contains('illustrated') || getComputedStyle(stream).overflowY !== 'auto') return;
+    const bounds = stream.getBoundingClientRect();
+    const top = bounds.top + stream.clientTop, bottom = top + stream.clientHeight;
+    for (const node of stream.querySelectorAll('#illustrated-title, #transcript p, #transcript .turn-number, #ending-label, #ending-title')) {
+      const box = node.getBoundingClientRect();
+      if (box.bottom <= top || box.top >= bottom || (box.top >= top && box.bottom <= bottom)) continue;
+      const range = document.createRange(); range.selectNodeContents(node);
+      const lines = [];
+      for (const rect of range.getClientRects()) {
+        if (!rect.width || !rect.height) continue;
+        const line = lines.find(item => rect.top < item.bottom && rect.bottom > item.top);
+        if (line) { line.top = Math.min(line.top, rect.top); line.bottom = Math.max(line.bottom, rect.bottom); }
+        else lines.push({top:rect.top, bottom:rect.bottom});
+      }
+      const first = lines.find(line => line.top < top && line.bottom > top);
+      const last = lines.find(line => line.top < bottom && line.bottom > bottom);
+      if (!first && !last) continue;
+      const insetTop = first ? Math.max(0, first.bottom - box.top + 1) : 0;
+      const insetBottom = last ? Math.max(0, box.bottom - last.top + 1) : 0;
+      node.style.clipPath = `inset(${insetTop}px 0 ${insetBottom}px 0)`;
+      clipped.push(node);
+    }
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+  stream.addEventListener('scroll', schedule, {passive:true});
+  stream.addEventListener('load', schedule, true);
+  window.addEventListener('resize', schedule);
+  new ResizeObserver(schedule).observe(stream);
+  new MutationObserver(schedule).observe(stream, {childList:true, subtree:true, characterData:true});
+  document.fonts?.ready.then(schedule);
+}
+keepTranscriptLinesWhole();
+
 function narration(text) {
   const line = el('p', 'reply');
   // Only paired bold markers in the narrator's prose. All text stays inert.
@@ -100,7 +142,8 @@ function imageNode(file, name, className = '', section = null) {
   const fallback = el('div', 'picture-error'); fallback.hidden = true;
   fallback.append(el('span', '', 'Image unavailable. '));
   const retry = el('button', 'picture-retry', 'Try again'); retry.type = 'button';
-  const load = () => { fallback.hidden = true; button.hidden = false; img.src = imageURL(file); };
+  const load = () => { wrapper.classList.remove('loaded'); fallback.hidden = true; button.hidden = false; img.src = imageURL(file); };
+  img.addEventListener('load', () => wrapper.classList.add('loaded'));
   retry.addEventListener('click', load);
   img.addEventListener('error', () => { button.hidden = true; fallback.hidden = false; });
   fallback.append(retry);
@@ -145,10 +188,21 @@ function canMakeMove() {
 function exitControl(label, marker) {
   const button = el('button', 'exit-action', marker ? '' : label);
   button.type = 'button';
+  button.disabled = !canMakeMove();
   if (marker) {
     button.classList.add('exit-marker');
-    button.title = label;
     button.setAttribute('aria-label', 'Go through this exit. ' + label);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 32'); svg.setAttribute('aria-hidden', 'true');
+    const frame = document.createElementNS(svg.namespaceURI, 'path');
+    frame.setAttribute('d', 'M4 29V11a8 8 0 0 1 16 0v18 M4 29h16');
+    const door = document.createElementNS(svg.namespaceURI, 'path');
+    door.setAttribute('d', 'M7 28V11a5 5 0 0 1 8-4v19z M12.5 18h.1');
+    svg.append(frame, door); button.append(svg);
+    const caption = el('span', 'exit-marker-label', label); caption.setAttribute('aria-hidden', 'true'); button.append(caption);
+    if (marker.x <= 35) button.classList.add('label-left');
+    if (marker.x >= 65) button.classList.add('label-right');
+    if (marker.y <= 30) button.classList.add('label-below');
     button.style.left = 'clamp(22px,' + marker.x + '%,100% - 22px)';
     button.style.top = 'clamp(22px,' + marker.y + '%,100% - 22px)';
   }
@@ -203,19 +257,52 @@ function illustratedItems(target, entries, section) {
     target.append(figure);
   }
 }
+// Turning around is a local reading preference. Repaint only the illustration
+// so the transcript, pending draft and keyboard focus stay in place.
+let facingBack = false;
+function renderPainting(scene) {
+  const container = $('#location-picture');
+  const {reverse,exitMarkers} = state.game;
+  if (!reverse) facingBack = false;
+  const mount = el('div', 'painting');
+  container.replaceChildren(mount);
+  const turn = el('button','turn-around','Turn around');
+  function paint() {
+    const {image,exitMarkers:markers} = facingBack ? reverse : {image:scene.image,exitMarkers};
+    turn.setAttribute('aria-pressed',String(facingBack));
+    const picture = imageNode(image, scene.location + (facingBack ? ' (reverse view)' : ''), 'location-picture');
+    for (const marker of markers ?? []) {
+      if (!marker.handout) picture.append(exitControl(marker.exit,marker));
+    }
+    mount.replaceChildren(picture);
+  }
+  if (!scene.image) {
+    mount.append(el('div', 'location-placeholder', scene.location));
+    return;
+  }
+  if (reverse) {
+    const divider = el('div','view-divider');
+    turn.type = 'button';
+    turn.addEventListener('click', () => { facingBack = !facingBack; paint(); });
+    divider.append(turn);
+    container.append(divider);
+  }
+  paint();
+}
 function renderIllustrated(scene) {
   const panel = $('#illustrated-scene'); panel.hidden = !scene;
   if (!scene) return;
-  if ($('#illustrated-location').textContent !== scene.location) $('#scene-contents').scrollTop = 0;
+  if ($('#illustrated-location').textContent !== scene.location) {
+    $('#scene-contents').scrollTop = 0;
+    facingBack = false;
+  }
   $('#illustrated-location').textContent = scene.location;
   $('#illustrated-description').textContent = scene.description;
   $('#illustrated-exits').replaceChildren(...(scene.exits.length ? scene.exits.map(label => exitControl(label)) : ['No known exits']));
   $('#illustrated-objective').textContent = scene.objective;
   const goals = $('#illustrated-optional'); goals.replaceChildren();
   for (const goal of scene.optionalObjectives) goals.append(el('li', '', goal));
-  const picture = scene.image ? imageNode(scene.image, scene.location, 'location-picture') : el('div', 'location-placeholder', scene.location);
-  for (const marker of state.game.exitMarkers ?? []) picture.append(exitControl(marker.exit, marker));
-  $('#location-picture').replaceChildren(picture);
+  renderPainting(scene);
   illustratedItems($('#illustrated-room'), scene.visibleObjects, 'room');
   illustratedItems($('#illustrated-inventory'), scene.inventory, 'inventory');
 }
@@ -294,7 +381,13 @@ function renderStory() {
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
   game.history.forEach((turn, index) => {
     const row = turnRow(index, turn.text, narration(turn.reply));
-    if (illustrated && turn.handout) row.lastElementChild.append(imageNode(turn.handout, 'Discovery', 'handout-picture'));
+    if (illustrated && turn.handout) {
+      const picture = imageNode(turn.handout, 'Discovery', 'handout-picture');
+      for (const marker of game.exitMarkers ?? []) {
+        if (marker.handout === turn.handout) picture.append(exitControl(marker.exit, marker));
+      }
+      row.lastElementChild.append(picture);
+    }
     transcript.append(row);
   });
   $('#ending').hidden = !ended;

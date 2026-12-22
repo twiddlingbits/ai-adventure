@@ -49,9 +49,11 @@ Ask authors to choose a classic text adventure or a natural RPG simulation at th
 
 Opening or zooming a picture is free and reveals only what the illustration contains. **Examine** asks the Game Master to investigate the object, just as a typed request would. Dragging a thing between “This location” and “You’re carrying” requests an ordinary take or drop. Offer the same explicit action by button. The Game Master may refuse. Wait for acceptance before moving anything.
 
-Show known exits as buttons. A location painting can also mark an unambiguous known exit with an arrow. Both controls submit the same travel request. Preserve an unsent draft and show the submitted move and thinking indicator until the Game Master responds.
+Show known exits as buttons. In an illustrated game the Game Master can associate a named doorway with each route in the same reply. The wording can change freely. The server checks the name and places a small door symbol on the painting or a discovered picture. Clicking it submits exactly the same travel request as the exit button. Preserve an unsent draft and show the submitted move and thinking indicator until the Game Master responds.
 
-On wide screens, keep the whole painting and command box in view. Let the player scroll the story and the scene independently. Give the location and inventory a full row each and let discoveries fill the reply width. Use one page on phones with links between the scene and the story.
+An optional **Turn around** control shows the other side of a location without submitting a move. Offer it only when a single current picture fits and every route marked on it is known. A discovery in the transcript stays readable after leaving, but its doorway works only from the matching location.
+
+On wide screens, keep the whole painting and command box in view. Separate the painting from the scrolling story and show complete lines of prose at the edges. Let the player scroll the story and the scene independently. Give the location and inventory a full row each and let discoveries fill the reply width. Use one page on phones with links between the scene and the story. Keep All adventures beside Start again.
 
 Keep fixed features in a painting when they stay true. Where a prominent feature changes, supply a second version. For example, show the pear branch with a swarm until the player collects the bees, then show the empty branch.
 

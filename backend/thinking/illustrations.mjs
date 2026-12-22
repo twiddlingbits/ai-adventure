@@ -25,26 +25,49 @@ export function illustrate(story, directory) {
   const {theme,opening,images} = manifest;
   if (!Array.isArray(images) || !images.length || images.length > 64)
     throw Error("Provide 1 to 64 pictures in images.json");
+  const filesOfKind = kind => new Set(images.filter(image=>image?.kind === kind).map(image=>image.file));
+  const locations = filesOfKind("location"), objects = filesOfKind("object");
+  const reverseViews = [];
   const hash = createHash("sha256").update(story.hash).update(source);
   const assets = new Map();
   let total = 0;
-  const catalog = images.map((image,i) => {
+  const catalog = [];
+  images.forEach((image,i) => {
     const here = "images["+i+"]";
-    const keys = ["file","kind","description","alt"];
+    const reverse = image?.kind === "reverse";
+    const keys = ["file","kind","alt",reverse ? "from" : "description"];
+    if (reverse && Object.hasOwn(image,"whenVisible")) keys.push("whenVisible");
     if (image && Object.hasOwn(image,"exitMarkers")) keys.push("exitMarkers");
-    if (!fields(image, keys)) throw Error(here+" needs file, kind, description and alt");
+    if (!fields(image, keys)) throw Error(here+" needs "+keys.join(", "));
     const {file,kind,description,alt,exitMarkers=[]} = image;
     if (typeof file !== "string" || !/^[a-z0-9][a-z0-9-]{0,58}\.webp$/.test(file) || assets.has(file))
       throw Error(here+".file must be a unique lowercase WebP filename");
-    if (!["location","object","handout"].includes(kind)) throw Error(here+".kind must be location, object or handout");
-    if (!line(description,320) || !line(alt,1000))
-      throw Error(here+" requires a single-line model description (320 characters) and public alt text (1000)");
-    if (keys.includes("exitMarkers") && (kind !== "location" || !Array.isArray(exitMarkers)))
-      throw Error(here+".exitMarkers must be a list on a location picture");
+    if (!["location","object","handout","reverse"].includes(kind)) throw Error(here+".kind must be location, object, handout or reverse");
+    if (!line(alt,1000)) throw Error(here+".alt needs one line of public text (up to 1000 characters)");
+    if (reverse) {
+      if (!Array.isArray(image.from) || !image.from.length || !image.from.every(name=>locations.has(name)))
+        throw Error(here+".from must list known location pictures");
+      if (Object.hasOwn(image,"whenVisible") && !objects.has(image.whenVisible))
+        throw Error(here+".whenVisible must name an object picture");
+      reverseViews.push(image);
+    } else {
+      if (!line(description,320)) throw Error(here+".description needs one line for the model (up to 320 characters)");
+      catalog.push({file,kind,description});
+    }
+    if (keys.includes("exitMarkers") && (kind === "object" || !Array.isArray(exitMarkers)))
+      throw Error(here+".exitMarkers must be a list on a location picture, reverse view or handout");
+    const names = new Set();
     for (const [j,marker] of exitMarkers.entries()) {
-      if (!fields(marker,["exit","x","y"]) || !line(marker.exit,160) ||
+      const path = here+".exitMarkers["+j+"]";
+      const markerKeys = kind === "handout" ? ["marker","x","y","from"] : ["marker","x","y"];
+      if (!fields(marker,markerKeys) || !line(marker.marker,64) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(marker.marker) ||
           ![marker.x,marker.y].every(n=>Number.isFinite(n) && n >= 0 && n <= 100))
-        throw Error(here+".exitMarkers["+j+"] needs an exit label and x/y percentages from 0 to 100");
+        throw Error(path+" needs a lowercase marker name and x/y percentages from 0 to 100"+(kind === "handout" ? " and a from picture" : ""));
+      if (kind === "handout" && !locations.has(marker.from))
+        throw Error(path+".from must name a known location picture");
+      const key = [marker.from,marker.marker].join("/");
+      if (names.has(key)) throw Error(path+" repeats a marker on the same picture");
+      names.add(key);
     }
     const bytes = localFile(directory,file,4*1024*1024);
     total += bytes.length;
@@ -54,35 +77,69 @@ export function illustrate(story, directory) {
       throw Error(here+".file is not a WebP file: "+file);
     hash.update(createHash("sha256").update(bytes).digest());
     assets.set(file,{alt,bytes,exitMarkers});
-    return {file,kind,description};
   });
+  // Give the model the names it can attach to exits at each location. The
+  // coordinates and which views carry those markers are presentation details.
+  for (const image of catalog) {
+    if (image.kind !== "location") continue;
+    const names = new Set();
+    for (const picture of images) {
+      for (const {marker,from} of picture.exitMarkers ?? []) {
+        if (image.file === picture.file || image.file === from ||
+            (picture.kind === "reverse" && picture.from.includes(image.file))) names.add(marker);
+      }
+    }
+    if (names.size) image.markers = [...names];
+  }
   if (Buffer.byteLength(JSON.stringify(catalog)) > 12000) throw Error("Image briefing exceeds 12,000 bytes");
-  if (!fields(opening, ["image","visibleObjects","inventory"]) || !Array.isArray(opening.inventory) ||
-      opening.inventory.length !== story.scene.inventory.length)
-    throw Error("opening needs image, visibleObjects and one inventory picture per starting item");
+  const openingKeys = ["image","visibleObjects","inventory"];
+  if (opening && Object.hasOwn(opening,"exitMarkers")) openingKeys.push("exitMarkers");
+  if (!fields(opening, openingKeys) || !Array.isArray(opening.inventory) ||
+      opening.inventory.length !== story.scene.inventory.length ||
+      (Object.hasOwn(opening,"exitMarkers") && (!Array.isArray(opening.exitMarkers) ||
+       opening.exitMarkers.length !== story.scene.exits.length)))
+    throw Error("opening needs image, visibleObjects, one inventory picture per starting item and, if supplied, one marker per exit");
   const scene = {...story.scene, image:opening.image, visibleObjects:opening.visibleObjects,
+    exits:story.scene.exits.map((label,i)=>({label,marker:opening.exitMarkers?.[i] ?? null})),
     inventory:story.scene.inventory.map((name,i)=>({name,image:opening.inventory[i]}))};
-  if (!validScene(scene,catalog)) throw Error("Check opening image, visibleObjects and inventory against the picture list");
-  return {...story,hash:hash.digest("hex"),scene,art:{theme,images:catalog,assets}};
+  if (!validScene(scene,catalog)) throw Error("Check opening image, exitMarkers, visibleObjects and inventory against the picture list");
+  return {...story,hash:hash.digest("hex"),scene,art:{theme,images:catalog,assets,reverseViews}};
 }
 
-export function pictureExitMarkers(story,scene) {
-  const markers = story.art.assets.get(scene.image)?.exitMarkers ?? [];
-  return markers.flatMap(({exit,x,y})=>{
-    const prefix = exit.toLowerCase();
-    const matches = scene.exits.filter(label=>{
-      const lower = label.toLowerCase();
-      return lower === prefix || (lower.startsWith(prefix) && /^[\s:—–]/u.test(lower.slice(prefix.length)));
-    });
-    return matches.length === 1 ? [{exit:matches[0],x,y}] : [];
+function resolveMarkers(markers,scene,handout) {
+  return markers.flatMap(({marker,x,y,from})=>{
+    if (handout && from !== scene.image) return [];
+    const route = scene.exits.find(exit=>exit.marker===marker);
+    // Buttons send the public label as a move. Never promise a precise path
+    // when that same move could describe a second exit.
+    if (!route || scene.exits.some(other=>other!==route && other.label===route.label)) return [];
+    return [{exit:route.label,x,y,...(handout ? {handout} : {})}];
   });
+}
+
+export function pictureExitMarkers(story,scene,history=[]) {
+  const markers = file => story.art.assets.get(file)?.exitMarkers ?? [];
+  const handouts = new Set(history.map(turn=>turn.handout).filter(Boolean));
+  return [...resolveMarkers(markers(scene.image),scene),
+    ...[...handouts].flatMap(file=>resolveMarkers(markers(file),scene,file))];
+}
+
+// A reverse painting can show a way through even without its marker.
+// Withhold the whole view until all its marked routes are known.
+export function reverseView(story,scene) {
+  const candidates = story.art.reverseViews.filter(view=>view.from.includes(scene.image) &&
+    (!view.whenVisible || scene.visibleObjects.some(item=>item.image===view.whenVisible)));
+  if (candidates.length !== 1) return null;
+  const {file,exitMarkers=[]} = candidates[0];
+  const markers = resolveMarkers(exitMarkers,scene);
+  return markers.length === exitMarkers.length ? {image:file,exitMarkers:markers} : null;
 }
 
 // Only current scene pictures and handouts in surviving history are accessible.
 // There is no separate discovery ledger to put back in sync on retry or undo.
-export function pictureText(story,state) {
+export function pictureText(story,state,reverse=reverseView(story,state.scene)) {
   const {image,visibleObjects,inventory} = state.scene;
-  const files = new Set([image,...visibleObjects.map(o=>o.image),...inventory.map(o=>o.image),
+  const files = new Set([image,reverse?.image,...visibleObjects.map(o=>o.image),...inventory.map(o=>o.image),
     ...state.history.map(turn=>turn.handout)]);
   return Object.fromEntries([...files].filter(Boolean).map(file=>[file,story.art.assets.get(file).alt]));
 }

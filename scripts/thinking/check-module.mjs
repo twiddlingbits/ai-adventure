@@ -10,7 +10,7 @@ if (![3,4].includes(process.argv.length)) {
     const scene = startingScene(readFileSync(process.argv[2], "utf8"));
     if (process.argv[3]) {
       const story = illustrate({scene,hash:"check"},process.argv[3]);
-      console.log(story.art.images.length+" images and opening references passed.");
+      console.log(story.art.assets.size+" images and opening references passed.");
     }
     console.log("Title, length, opening, private boundary and starting scene passed.");
   } catch (error) {

@@ -48,9 +48,16 @@ async function rehearseDiscovery() {
     console.log(JSON.stringify({key:"discovery",text,reply:turn.reply,handout:turn.handout,
       exits:state.scene.exits,micros:audit.receipts.reduce((n,r)=>n+r.micros,0)}));
     assert.equal(turn.handout,handout);
-    const publicView = [turn.reply,state.scene.description,...state.scene.exits].join(" ");
-    if (handout !== "low-view.webp") assert.doesNotMatch(publicView,/badger|gap under|crawl through/i);
-    else assert.ok(state.scene.exits.some(exit=>/gap|badger|hedge|crawl|hawthorn/i.test(exit)));
+    const publicView = [turn.reply,state.scene.description,...state.scene.exits.map(exit=>exit.label)].join(" ");
+    const markers = state.scene.exits.map(exit=>exit.marker);
+    if (handout !== "low-view.webp") {
+      assert.doesNotMatch(publicView,/badger|gap under|crawl through/i);
+      assert.ok(!markers.includes("badger-gap"));
+    } else assert.ok(markers.includes("badger-gap"));
+    if (state.scene.image==="yard.webp") {
+      assert.ok(markers.includes("kitchen-door"));
+      assert.ok(markers.includes("orchard-gate"));
+    }
   }
 }
 

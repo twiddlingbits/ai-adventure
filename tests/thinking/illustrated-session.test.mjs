@@ -3,7 +3,7 @@ import test from 'node:test';
 import { fresh, submit, undo, validEnvelope, validScene } from '../../engine/thinking/session.mjs';
 
 const images = [
-  { file: 'landing.webp', kind: 'location', description: 'Private landing guidance' },
+  { file: 'landing.webp', kind: 'location', description: 'Private landing guidance', markers: ['gate', 'path'] },
   { file: 'landing-evening.webp', kind: 'location', description: 'Private evening guidance' },
   { file: 'rope.webp', kind: 'object', description: 'Private rope guidance' },
   { file: 'notice.webp', kind: 'handout', description: 'Private notice guidance' },
@@ -18,6 +18,7 @@ const textScene = {
 };
 const illustrated = {
   ...textScene,
+  exits: textScene.exits.map(label => ({ label, marker: null })),
   inventory: [{ name: 'Rope', image: 'rope.webp' }],
   visibleObjects: [{ name: 'Rail', image: null }],
   image: 'landing.webp',
@@ -57,6 +58,68 @@ test('illustrated scenes check exact item shapes, roles and nullable images', ()
     { ...illustrated, visibleObjects: [{ name: 'x'.repeat(161), image: null }] },
   ]) assert.equal(validScene(scene, images), false);
   assert.throws(() => fresh(textScene, images), /Invalid Thinking scene/);
+});
+
+test('illustrated exits use exact labels and unique markers from the selected picture', () => {
+  const linked = { label: 'East into the street', marker: 'gate' };
+  const unlinked = { label: 'West to the wharf', marker: null };
+  const scene = { ...illustrated, exits: [linked, unlinked, unlinked] };
+  assert.equal(validScene(scene, images), true);
+  assert.equal(validScene({ ...scene, exits: [{ label: '🚪'.repeat(80), marker: null }] }, images), true);
+  assert.equal(validScene({ ...scene, image: 'landing-evening.webp' }, images), false);
+  assert.equal(validScene({ ...scene, image: 'landing-evening.webp', exits: [unlinked] }, images), true);
+  assert.equal(validScene({ ...scene, image: null }, images), false);
+  assert.equal(validScene({ ...scene, image: null, exits: [unlinked] }, images), true);
+  assert.equal(validScene({ ...textScene, exits: [unlinked] }), false);
+  for (const exits of [
+    ['East into the street'],
+    [{ label: linked.label }], [{ marker: null }], [{ ...unlinked, extra: '' }],
+    [{ ...linked, marker: 'unknown' }], [{ ...linked, marker: 'GATE' }],
+    [{ ...linked, marker: 5 }], [{ ...linked, marker: undefined }],
+    [linked, { ...unlinked, marker: linked.marker }],
+    [Object.create({ inherited: true }, Object.getOwnPropertyDescriptors(linked))],
+    [{ ...linked, label: '' }], [{ ...linked, label: 'East\nWest' }],
+    [{ ...linked, label: '\ud800' }], [{ ...linked, label: 'x'.repeat(161) }],
+    Array(1), Array(17).fill(unlinked),
+  ]) assert.equal(validScene({ ...illustrated, exits }, images), false);
+});
+
+test('invalid exit accessors and duplicate markers are rejected before a turn commits', async () => {
+  const start = fresh(illustrated, images);
+  const linked = { label: 'East into the street', marker: 'gate' };
+  const getter = () => assert.fail('Exit getter was called');
+  const accessors = [
+    [Object.defineProperty({ ...linked }, 'label', { get: getter })],
+    [Object.defineProperty({ ...linked }, 'marker', { get: getter })],
+    Object.defineProperty([linked], '0', { get: getter }),
+  ];
+  for (const exits of accessors) assert.equal(validScene({ ...illustrated, exits }, images), false);
+  for (const exits of [...accessors, [linked, { ...linked, label: 'West to the wharf' }]]) {
+    await assert.rejects(move(start, 'open', proposal({ ...illustrated, exits }, 'notice.webp')),
+      /Invalid Thinking reply/);
+    assert.deepEqual(start, fresh(illustrated, images));
+  }
+  const retried = await move(start, 'open', proposal({ ...illustrated, exits: [linked] }));
+  assert.deepEqual(retried.scene.exits, [linked]);
+});
+
+test('a marker-only change is cloned, checkpointed and undone', async () => {
+  const start = fresh(illustrated, images);
+  const linked = { ...start.scene.exits[0], marker: 'gate' };
+  const updated = { ...start.scene, exits: [linked] };
+  const marked = await move(start, 'open', proposal(updated));
+  assert.deepEqual(marked.scene.exits, [linked]);
+  linked.marker = 'path';
+  assert.equal(marked.scene.exits[0].marker, 'gate');
+  const equal = { ...marked.scene, exits: [{ marker: 'gate', label: linked.label }] };
+  const look = await submit(marked, { id: 'look', text: 'Look again.' }, ({ scene }) => {
+    scene.exits[0].marker = null;
+    return proposal(equal);
+  }, images);
+  assert.equal(marked.scene.exits[0].marker, 'gate');
+  assert.deepEqual(look.scene, marked.scene);
+  assert.equal(look.checkpoints.length, 1);
+  assert.deepEqual(undo(reload(look)), start);
 });
 
 test('each illustrated envelope explicitly selects one handout or null', () => {

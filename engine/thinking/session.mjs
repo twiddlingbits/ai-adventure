@@ -38,9 +38,12 @@ function plain(value, keys) {
   return prototype === Object.prototype || prototype === null;
 }
 
+function findImage(value, images, role) {
+  if (typeof value === 'string') return images.find(image => image.file === value && image.kind === role);
+}
+
 function validImage(value, images, role) {
-  return value === null || (typeof value === 'string' &&
-    images.some(image => image.file === value && image.kind === role));
+  return value === null || !!findImage(value, images, role);
 }
 
 function validSceneObject(value, images) {
@@ -48,17 +51,38 @@ function validSceneObject(value, images) {
     validImage(dataValue(value, 'image'), images, 'object');
 }
 
+function validIllustratedExits(list, markers) {
+  const used = new Set();
+  return validSceneList(list, exit => {
+    if (!plain(exit, ['label', 'marker']) || !sceneText(dataValue(exit, 'label'), 160)) return false;
+    const marker = dataValue(exit, 'marker');
+    if (marker === null) return true;
+    if (typeof marker !== 'string' || !Array.isArray(markers) || !markers.includes(marker) || used.has(marker))
+      return false;
+    used.add(marker);
+    return true;
+  });
+}
+
 export function validScene(scene, images = undefined) {
   const illustrated = images !== undefined;
   if (!plain(scene, illustrated ? illustratedKeys : sceneKeys)) return false;
-  if (illustrated && (!Array.isArray(images) || !validImage(dataValue(scene, 'image'), images, 'location')))
-    return false;
+  let location;
+  if (illustrated) {
+    if (!Array.isArray(images)) return false;
+    const file = dataValue(scene, 'image');
+    location = findImage(file, images, 'location');
+    if (file !== null && !location) return false;
+  }
   if (!Object.entries(sceneTextLimits).every(([key, limit]) => sceneText(dataValue(scene, key), limit))) return false;
 
   const lists = illustrated ? illustratedLists : sceneLists;
-  return lists.every(key => validSceneList(dataValue(scene, key), item =>
-    illustrated && (key === 'inventory' || key === 'visibleObjects')
-      ? validSceneObject(item, images) : sceneText(item, 160)));
+  return lists.every(key => {
+    const list = dataValue(scene, key);
+    if (!illustrated || key === 'optionalObjectives') return validSceneList(list, item => sceneText(item, 160));
+    if (key === 'exits') return validIllustratedExits(list, location && dataValue(location, 'markers'));
+    return validSceneList(list, item => validSceneObject(item, images));
+  });
 }
 
 function sameScene(left, right) {
@@ -67,9 +91,12 @@ function sameScene(left, right) {
   const lists = Object.hasOwn(left, 'image') ? illustratedLists : sceneLists;
   return lists.every(key => {
     const other = right[key];
-    return left[key].length === other?.length && left[key].every((item, index) =>
-      typeof item === 'string' ? item === other[index] :
-        item.name === other[index]?.name && item.image === other[index]?.image);
+    return left[key].length === other?.length && left[key].every((item, index) => {
+      const next = other[index];
+      if (typeof item === 'string') return item === next;
+      if (key === 'exits') return item.label === next?.label && item.marker === next?.marker;
+      return item.name === next?.name && item.image === next?.image;
+    });
   });
 }
 

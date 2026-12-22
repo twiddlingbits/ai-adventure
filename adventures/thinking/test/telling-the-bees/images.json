@@ -2,6 +2,7 @@
   "theme": "storybook",
   "opening": {
     "image": "kitchen.webp",
+    "exitMarkers": ["yard-door"],
     "visibleObjects": [
       {
         "name": "Almanac",
@@ -26,16 +27,31 @@
     {
       "file": "kitchen.webp",
       "kind": "location",
-      "exitMarkers": [{"exit": "South", "x": 82, "y": 48}],
+      "exitMarkers": [{"marker": "yard-door", "x": 82, "y": 48}],
       "description": "Tam’s kitchen. A cooling stove and the open door to the bee yard.",
       "alt": "Light from the open green door falls across a wooden table. Embers glow in an iron stove."
     },
     {
       "file": "yard.webp",
       "kind": "location",
-      "exitMarkers": [{"exit": "North", "x": 10, "y": 48}],
-      "description": "Bee yard. Both hives stay under the eaves whether occupied or empty.",
-      "alt": "The open kitchen door leads out to two hives under tiled eaves, one straw and one white wood. Across the grass a hawthorn hedge reaches the ground."
+      "exitMarkers": [
+        {"marker": "kitchen-door", "x": 10, "y": 48},
+        {"marker": "orchard-gate", "x": 73, "y": 44},
+        {"marker": "badger-gap", "x": 91, "y": 62}
+      ],
+      "description": "Bee yard with the orchard gate shut. Include gate.webp among the visible objects.",
+      "alt": "An open kitchen door, two hives under the eaves and a path to a closed iron gate. Tall grass grows against the flowering hedge."
+    },
+    {
+      "file": "yard-open.webp",
+      "kind": "location",
+      "exitMarkers": [
+        {"marker": "kitchen-door", "x": 10, "y": 48},
+        {"marker": "orchard-gate", "x": 71, "y": 46},
+        {"marker": "badger-gap", "x": 91, "y": 62}
+      ],
+      "description": "Bee yard once the orchard gate is open. Include gate-open.webp among the visible objects.",
+      "alt": "The kitchen door stands open beside two hives. The iron gate in the hedge stands open too, with sunlit trees beyond."
     },
     {
       "file": "orchard-swarm.webp",
@@ -48,6 +64,28 @@
       "kind": "location",
       "description": "Old orchard once the swarm has left the branch, even if the loaded basket is here.",
       "alt": "Sunlight falls on the bare lower limb of the old pear tree."
+    },
+    {
+      "file": "orchard-return.webp",
+      "kind": "reverse",
+      "from": ["orchard-swarm.webp", "orchard.webp"],
+      "whenVisible": "gate.webp",
+      "alt": "Looking back from the orchard, a low gap runs under the hawthorn on the left. A rusty bolt holds the gate shut on the right.",
+      "exitMarkers": [
+        {"marker": "badger-gap", "x": 19, "y": 65},
+        {"marker": "orchard-gate", "x": 73, "y": 45}
+      ]
+    },
+    {
+      "file": "orchard-return-open.webp",
+      "kind": "reverse",
+      "from": ["orchard-swarm.webp", "orchard.webp"],
+      "whenVisible": "gate-open.webp",
+      "alt": "Looking back from the orchard, the badger gap is on the left and the open gate on the right. Across the grass, two hives stand under the eaves.",
+      "exitMarkers": [
+        {"marker": "badger-gap", "x": 19, "y": 65},
+        {"marker": "orchard-gate", "x": 71, "y": 46}
+      ]
     },
     {
       "file": "almanac.webp",
@@ -112,13 +150,13 @@
     {
       "file": "gate.webp",
       "kind": "object",
-      "description": "Shut orchard gate, seen from either side.",
+      "description": "Always include this among visible objects in the bee yard AND the old orchard while the gate is shut.",
       "alt": "A closed iron gate between two brick pillars."
     },
     {
       "file": "gate-open.webp",
       "kind": "object",
-      "description": "Open orchard gate, seen from either side.",
+      "description": "Always include this among visible objects in the bee yard AND the old orchard while the gate is open.",
       "alt": "The gate stands open between the pillars."
     },
     {
@@ -130,6 +168,10 @@
     {
       "file": "low-view.webp",
       "kind": "handout",
+      "exitMarkers": [
+        {"from": "yard.webp", "marker": "badger-gap", "x": 50, "y": 51},
+        {"from": "yard-open.webp", "marker": "badger-gap", "x": 50, "y": 51}
+      ],
       "description": "The view from the straw hive. Show when examining it reveals the badger gap. Never for entering the yard, looking around or examining the white hive. If the player reads the almanac on the same move, show the almanac page instead.",
       "alt": "Looking back across the grass from the height of the straw hive’s doorway, you see a low gap beneath the hawthorn. A narrow track runs through to the orchard."
     },

@@ -8,7 +8,20 @@ import { applyBatch } from "../../engine/thinking/notebook-edits.mjs";
 const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trim();
 
 const illustratedFields = readFileSync(new URL("./illustrated-scene.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trimEnd();
-const illustratedInstructions = instructions.replace(/^  - "inventory".*$/m, illustratedFields);
+const illustratedInstructions = instructions.replace(/^  - "exits".*\n/m, "").replace(/^  - "inventory".*$/m, illustratedFields);
+
+// An unusable visual shortcut should not cost the player their move.
+// Preserve the label and clear both sides of a duplicate assignment.
+function checkMarkers(scene,images) {
+  if (!Array.isArray(scene?.exits)) return;
+  const allowed = images.find(i=>i.kind==="location" && i.file===scene.image)?.markers ?? [];
+  const names = scene.exits.map(e=>e?.marker);
+  for (const exit of scene.exits) {
+    if (!exit || typeof exit !== "object") continue;
+    const name = exit.marker;
+    if (!allowed.includes(name) || names.indexOf(name)!==names.lastIndexOf(name)) exit.marker=null;
+  }
+}
 
 export function gameMaster(module, model, send, {images, effort = "low", observeBatch = () => {}, proposal: record} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
@@ -43,11 +56,12 @@ export function gameMaster(module, model, send, {images, effort = "low", observe
       if (!validEnvelope({...proposal, scene:null, ...optional}, "edits", images)) throw new TurnError("invalid_reply");
       const { edits, reply, outcome, scene: replacement } = proposal;
       const handout = images ? {handout:proposal.handout} : {};
-      record?.({edits, reply, outcome, scene:replacement, ...handout});
+      record?.({edits, reply, outcome, scene:structuredClone(replacement), ...handout});
+      if (images) checkMarkers(replacement,images);
       let change;
       if (replacement !== null && !validScene(replacement,images)) {
         change = {error: images
-          ? "Return a complete eight-field scene or null. Use location filenames for scene.image, lists of {name,image} with object filenames for inventory and visibleObjects. Use null for missing pictures."
+          ? "Return a complete eight-field scene or null. Use a location filename for image, {label,marker} entries for exits and {name,image} entries with object filenames for inventory and visibleObjects. Use null for missing markers or pictures."
           : "Return scene as the complete six-field public display within the limits, or null if unchanged."};
       } else if (images && !validEnvelope(proposal,"edits",images)) {
         change = {error:"Include handout as null or an exact filename of kind handout for evidence just revealed."};
