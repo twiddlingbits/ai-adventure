@@ -11,6 +11,7 @@
 - **04D · Thinking.** [Reusing the fixed story](../build-plans/04d-thinking-cache/RESULTS.md) reduced estimated cost by about 70% on both models in short, repeated play.
 - **04E and 04F · Thinking.** [Player-visible state and Game Master personality](../build-plans/04ef-thinking-scene-and-voice/RESULTS.md) are available locally. Authors choose the style of play. The player can check the current scene without spending an action.
 - **04G · Thinking.** [Compare three illustrated layouts](../build-plans/04g-thinking-illustrations/PLAN.md) using Tam’s kitchen. This is a local design study for [illustrated play](#step-9-illustrated-play). Classic remains unchanged.
+- **04G.1 · Thinking.** [Play Bees with prepared illustrations](../build-plans/04g1-illustrated-thinking/PLAN.md) and compare two themes on a shared interface.
 
 ## Later milestones
 

@@ -43,6 +43,16 @@ Show the current place, a short description, known exits, inventory and active o
 Ask authors to choose a classic text adventure or a natural RPG simulation at the start of the private directions. Make explicit which solutions are fixed and which the Game Master can judge freely. Make exact wording deliberate, keep puzzle boundaries clear, and let the way the player solved a problem shape the ending. A personal detail established early can matter after it leaves the recent conversation. Test both styles for fairness, discretion and continuity. See the [working guide](../../authoring/thinking/README.md).
 
 
+## Step 04G.1 · Illustrated Thinking
+
+**Let a player follow what changed and discover evidence in the pictures.** An author supplies prepared art, chooses Journal or Storybook and gives the Game Master a private description of each picture. The two themes share one set of controls. Text-only adventures keep working.
+
+Use the filename as the only picture reference. Choose pictures in the ordinary turn response. Show the current place, visible objects and inventory together. If the player lights and carries a smoker, show the lit version in their possession. If they drop a full basket, its contents stay with it. Keep an improvised object visible by name when it has no artwork.
+
+The player can inspect a handout again from the turn that revealed it. Supply equivalent evidence to a reader who cannot see the image. Inspection, enlarging or retrying a failed image never spends a move. Serve only the pictures available to that session. Undo, reload and retry must preserve the right discoveries and remove withdrawn ones. Evaluate whether the model shows a real clue too early as well as whether the server refuses unknown files.
+
+Prove it in [Telling the Bees](../../adventures/thinking/test/telling-the-bees.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md) and the [build plan](../build-plans/04g1-illustrated-thinking/PLAN.md).
+
 ## Longer stories and harder tests
 
 The following are tests for later steps, not features of the rehearsal. Treat implementation examples as options. Test whether a notebook and judgment suffice before prescribing a tool. For a constraint a product must guarantee, enforce it outside the model.
