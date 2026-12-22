@@ -9,6 +9,7 @@ import { replay } from "../../scripts/classic/replay.mjs";
 
 const set = (property, value) => ({ type: "set", property, value });
 const move = (objectId, from, to) => ({ type: "moveObject", objectId, from, to });
+const place = (objectId, to) => ({ type: "moveObject", objectId, to });
 const inventory = { system: "inventory" }, here = { system: "here" }, offstage = { system: "offstage" };
 const sweep = (objectIds, to) => ({ type: "moveObjects", objectIds, from: [inventory, here], to });
 const held = { kind: "held" }, inside = { inside: "bag" }, cache = { location: "cellar" };
@@ -27,11 +28,16 @@ function draft(...rules) {
   return a;
 }
 
-function patrol(a, actor, rules, itinerary = ["garden"]) {
-  a.objects.push({ id: actor, name: actor, aliases: [], examination: actor, properties: { die: 0 } });
-  const group = { id: actor + "s", members: [{objectId: actor}], advanceOn: ["move","wait","look"], itinerary, onContact: rules };
-  (a.world.roaming ??= []).push(group);
-  return group;
+function patrol(a, id, stops, verbs = ["move", "wait", "look"]) {
+  a.objects.push({ id, name: id, aliases: [], examination: id,
+    properties: { step: { initial: 0, max: stops.length }, die: 0 } });
+  const sequence = id + "-route";
+  (a.world.lists ??= {})[sequence] = stops;
+  (a.world.onStepResolved ??= []).push({
+    forEach: [id], if: { "system.action": { in: verbs } },
+    rules: [{ effects: [place("self", { sequence, index: "self.step" }),
+      { type: "increment", property: "self.step", amount: 1 }] }],
+  });
 }
 
 test("a required move with the wrong source, a full container or an empty list cancels its whole group, including draws", () => {
@@ -98,14 +104,19 @@ test("a fresh object and an empty confiscation do not cancel independent automat
   assert.doesNotMatch(t.reply,/Lost/);
 });
 
-test("check contact after entry, interrupt the command, then undo and retry the same theft", async () => {
+test("resolve the theft after entry, finish later stages despite an interruption, then undo and retry", async () => {
   const a = draft();
   a.locations[1].onEnter = [{effect:set("world.entered",true), text:"Mint."}];
   a.objects[2].startingLocation = "garden";
-  patrol(a,"thief",[{if:[{"world.entered":true},{"player.carriedCount":1}],
-    effects:[sweep(["ring","coin"],cache), set("roll",{rnd:[1,20]})],
-    text:"You feel a tug.", interrupt:true, depart:cache}]);
-  patrol(a,"guard",[{if:{carrying:"ring"},effect:set("seen",true), text:"A whistle."}]);
+  patrol(a, "thief", ["garden"]);
+  patrol(a, "guard", ["garden"]);
+  a.world.onStepResolved.push(
+    { rules: [{ if: [{ "guard.location": here }, { carrying: "ring" }], effect: set("seen", true) }] },
+    { rules: [{ if: [{ "thief.location": here }, { "world.entered": true }, { "player.carriedCount": 1 }],
+      effects: [sweep(["ring", "coin"], cache), set("roll", { rnd: [1, 20] }), place("thief", cache)],
+      text: "You feel a tug.", interrupt: true }] },
+    { rules: [{ if: [{ "world.seen": true }, { "player.carriedCount": 0 }], text: "A whistle." }] },
+  );
   const original = fresh(a,"Sam",123);
   const s = advance(a,original,{text:"take"},await run(a,original.state, action("take","ring")));
   const copy = structuredClone(s);
@@ -114,34 +125,48 @@ test("check contact after entry, interrupt the command, then undo and retry the 
   assert.equal(turn.state.location,"garden");
   assert.equal(turn.state.properties["world.seen"],true);
   assert.equal(turn.state.positions.thief.location,"cellar");
+  assert.equal(turn.state.previousLocations?.thief, undefined);
+  assert.ok(turn.state.properties["world.roll"] > 0);
   assert.equal(turn.state.positions.coin.location,"cellar");
   assert.equal(turn.state.positions.ring.location,"cellar");
   assert.match(turn.reply,/Mint.*tug.*whistle/s);
-  assert.doesNotMatch(JSON.stringify(briefing(a,turn.state)) + turn.reply,/cellar|previous|retired|pursuing/);
+  assert.doesNotMatch(JSON.stringify(briefing(a,turn.state)) + turn.reply,/cellar|previousLocations|thief-route|guard-route/);
   const restored = rewind(a,advance(a,s,{text:"south"},turn),{action:"undo"});
   assert.deepEqual(restored.state,s.state);
   assert.deepEqual((await run(a,restored.state,south)).state,turn.state);
   assert.deepEqual(fresh(a,"Sam",123).state,original.state);
 });
 
-test("unsuccessful contact cannot withdraw a guard, interrupt or roll a die", () => {
+test("a failed transfer cannot withdraw a guard, interrupt, roll a die or try the fallback", () => {
   const a = draft();
-  patrol(a,"guard",[{effect:move("ring",inventory,cache),eachStationary:{property:"die",value:{rnd:[1,20]}},
-    depart:"offstage",text:"Gone.",interrupt:true}],["dunes","dunes"]);
+  patrol(a, "guard", ["dunes", "dunes"]);
+  a.world.onStepResolved.push({ if: { "guard.location": here }, rules: [
+    { if: { "guard.previousLocation": here },
+      effects: [place("guard", offstage), set("guard.die", { rnd: [1, 20] }), move("ring", inventory, cache)],
+      text: "Gone.", interrupt: true },
+    { text: "The guard waits." },
+  ] });
   const t = resolve(a,resolve(a,initialState(a),wait).state,wait);
   assert.equal(t.state.random,"0");
   assert.equal(t.interrupted,false);
-  assert.doesNotMatch(t.reply,/Gone/);
+  assert.doesNotMatch(t.reply,/Gone|guard waits/);
+  assert.equal(t.state.properties["guard.die"], 0);
+  assert.equal(t.state.previousLocations.guard, "dunes");
   assert.equal(t.state.positions.guard.location,"dunes");
 });
 
 test("a patrol advancing out of sight makes a look undoable without exposing its next position", async () => {
   const a = draft();
-  patrol(a,"guard",[{text:"Halt!"}],["cellar","dunes"]);
+  patrol(a, "guard", ["cellar", "dunes"]);
+  a.world.onStepResolved.push({ rules: [{ if: { "guard.location": here }, text: "Halt!" }] });
   const original = fresh(a,"Sam");
   const t = await run(a,original.state,action("look"));
   assert.doesNotMatch(t.reply + JSON.stringify(scene(a,t.state)),/cellar|guard|Halt/i);
   assert.equal(t.state.positions.guard.location,"cellar");
+  const arrived = resolve(a, t.state, action("look"));
+  assert.match(arrived.reply, /Halt!/);
+  assert.equal(arrived.state.previousLocations.guard, "cellar");
+  assert.doesNotMatch(JSON.stringify(briefing(a, arrived.state)), /cellar|previousLocations|guard-route/);
   assert.deepEqual(rewind(a,advance(a,original,{text:"look"},t),{action:"undo"}).state, original.state);
 });
 
@@ -165,30 +190,41 @@ test("offline cases accept a repeatable seed, default to zero and reject invalid
 });
 
 
-test("a pursuing guard can block a route or spell without spending a charge, while automatic travel still works", () => {
+test("a guard can block a route or spell without spending a charge, while automatic travel still works", () => {
   const a = draft();
-  const group = patrol(a, "guard", [{text:"Boots."}], ["garden","dunes","garden"]);
-  Object.assign(group, {pursueIn:["dunes","garden"], blockRetreat:true, blockText:"The guard bars your retreat."});
+  patrol(a, "guard", ["garden", "dunes", "garden"]);
+  a.world.travelBlockers = [
+    { if: [{ "guard.location": here }, { "guard.previousLocation": { system: "destination" } }],
+      text: "The guard bars your retreat." },
+    { if: { "guard.location": here }, text: "Another obstacle." },
+  ];
   a.interactions.push({verb:"chant",gmActionMeaning:"Say the spell.",
     effects:[set("world.roll",{rnd:[1,6]}),{type:"movePlayer",to:"garden"}],onSuccess:"Gone."});
   const start = initialState(a);
   const s = resolve(a,resolve(a,start,wait).state,wait).state;
-  assert.equal(s.roaming.guard.previous,"garden");
+  assert.equal(s.previousLocations.guard,"garden");
   for (const attempt of [south,action("chant")]) {
     const t = resolve(a,s,attempt);
     assert.equal(t.outcome,"blocked");
     assert.match(t.reply,/bars your retreat/);
+    assert.doesNotMatch(t.reply, /Another obstacle/);
     assert.equal(t.state.location,"dunes");
     assert.equal(t.state.random,start.random);
     assert.equal(t.state.properties["world.roll"],0);
     assert.equal(t.state.visits.garden,undefined);
+    assert.notEqual(t.state.paths?.dunes?.south, "traveled");
   }
   a.world.onTurnStepEnd = [{effect:{type:"movePlayer",to:"garden"},text:"A wave sweeps you away."}];
   const carried = resolve(a,s,south);
   assert.equal(carried.state.location,"garden");
   assert.match(carried.reply,/wave sweeps/);
   a.world.onTurnStepEnd = undefined;
-  a.locations[0].dark = true;
+  a.locations[0].routes[0].blockers = [{ if: { at: "dunes" }, text: "A bolt holds." }];
+  const bolt = resolve(a, s, south);
+  assert.match(bolt.reply, /bolt holds/);
+  assert.doesNotMatch(bolt.reply, /bars your retreat/);
+  delete a.locations[0].routes[0].blockers;
+  a.locations[0].dark = "Pitch dark.";
   const dark = resolve(a,{...s,paths:{dunes:{south:"traveled"}}},south);
   assert.equal(dark.outcome,"blocked");
   assert.doesNotMatch(dark.reply,/guard|retreat/);
@@ -196,8 +232,11 @@ test("a pursuing guard can block a route or spell without spending a charge, whi
 
 test("a thrown die belongs only to a surviving stationary member, and undo and replay preserve it", async () => {
   const a = draft();
-  patrol(a, "guard", [{ minStationary:1, eachStationary:{property:"die",value:{rnd:[1,200]}},
-    text:"A knife flashes." }, {text:"Footsteps."}], ["dunes","dunes"]);
+  patrol(a, "guard", ["dunes", "dunes"]);
+  a.world.onStepResolved.push({ forEach: ["guard"], if: { "self.location": here }, rules: [
+    { if: { "self.previousLocation": here }, effect: set("self.die", { rnd: [1, 200] }), text: "A knife flashes." },
+    { text: "Footsteps." },
+  ] });
   const original = fresh(a,"Sam",31);
   const first = await run(a,original.state,wait);
   assert.match(first.reply,/Footsteps/);
@@ -214,13 +253,15 @@ test("a thrown die belongs only to a surviving stationary member, and undo and r
 test("a remote refusal cannot skip a patrol and a loose item cannot skip a consequential pickup", () => {
   const station = structuredClone(tram);
   station.world = {};
-  patrol(station, "guard", [{ text:"Stop!" }], [station.startingLocation]).advanceOn = ["insert-fare"];
+  patrol(station, "guard", [station.startingLocation], ["insert-fare"]);
+  station.world.onStepResolved.push({ rules: [{ if: { "guard.location": here }, text: "Stop!" }] });
   const s = initialState(station);
   assert.equal(briefing(station,s).freeRefusals?.["insert-fare"],undefined);
   assert.match(resolve(station,s,action("insert-fare")).reply,/Stop!/);
 
   const a = draft();
-  patrol(a,"guard",[{text:"Hands off!",interrupt:true}],["dunes"]).advanceOn = ["take"];
+  patrol(a, "guard", ["dunes"], ["take"]);
+  a.world.onStepResolved.push({ rules: [{ if: { "guard.location": here }, text: "Hands off!", interrupt: true }] });
   a.interactions.push({verb:"sell",targetId:"gate",gmActionMeaning:"Sell a loose item.",
     parameters:{item:{type:"object",required:true}}, effect:move("parameters.item",{system:"reachable"},offstage),onSuccess:"Sold."});
   const sell = action("sell","gate",{parameters:{item:"kite"}});
@@ -236,7 +277,8 @@ test("a remote refusal cannot skip a patrol and a loose item cannot skip a conse
 
 test("generated container verbs can advance the same patrol as declared actions", () => {
   const a = draft();
-  patrol(a,"guard",[{text:"That latch is loud."}],["dunes"]).advanceOn = ["put","close"];
+  patrol(a, "guard", ["dunes"], ["put", "close"]);
+  a.world.onStepResolved.push({ rules: [{ if: { "guard.location": here }, text: "That latch is loud." }] });
   const t = resolve(a,initialState(a),action("close","bag"));
   assert.match(t.reply,/latch is loud/);
 });

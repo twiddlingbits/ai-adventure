@@ -99,10 +99,10 @@ function progressed(before: GameState, turn: Resolution) {
     turn.state.won !== before.won ||
     turn.state.lost !== before.lost ||
     turn.state.quit !== before.quit ||
-    turn.state.properties !== before.properties ||
+    (turn.state.properties !== before.properties && JSON.stringify(turn.state.properties) !== JSON.stringify(before.properties)) ||
     turn.state.random !== before.random ||
     (turn.state.positions !== before.positions && JSON.stringify(turn.state.positions) !== JSON.stringify(before.positions)) ||
-    (turn.state.roaming !== before.roaming && JSON.stringify(turn.state.roaming) !== JSON.stringify(before.roaming)) ||
+    (turn.state.previousLocations !== before.previousLocations && JSON.stringify(turn.state.previousLocations) !== JSON.stringify(before.previousLocations)) ||
     turn.state.clues.length > before.clues.length ||
     turn.state.cues.length > before.cues.length
   );

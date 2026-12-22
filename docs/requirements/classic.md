@@ -81,7 +81,7 @@ Endings decide victory, defeat or a voluntary quit. Select the first matching en
 
 **Give the author a natural home for shared rules.** A spoken spell can be an ordinary action without a target. Shared deadlines, flags and timers belong to the world. Authors can make a deadline take precedence over successful travel while preserving the standard escape rule everywhere else. Allow bounded integer and percentage draws in assignments. Keep them private, stable across reads and recoverable on undo. See [3E.23](../build-plans/03e23-classic-rules/PLAN.md).
 
-**Let the world act between moves.** An authored event can move an item or a whole selection, with a single consistent result for the player and the Game Master. A patrol can meet the player after travel, follow them, block a retreat or leave. Distinguish a warning on arrival from an attack by a character already there. Hide unseen movement. Preserve the same outcome through retries and undo. See [3E.24](../build-plans/03e24-roaming/PLAN.md).
+**Let the world act between moves.** An authored event can move an item or a whole selection, with a single consistent result for the player and the Game Master. Authors can use ordinary world rules to make a character meet the player, follow them, block a retreat or leave. Distinguish a warning on arrival from an attack by a character already there. Check the actual room after travel, waiting or a blocked attempt. Hide unseen movement. Preserve the same outcome through retries and undo. See [3E.26](../build-plans/03e26-resolved/PLAN.md).
 
 ## Adventures that test the rules
 

@@ -1,7 +1,7 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-original",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
@@ -15,7 +15,7 @@
     "onPropertyChange": [{"if": [{"player.snake": {"becomes": false}}], "text": "THE LITTLE BIRD ATTACKS THE GREEN SNAKE, AND IN AN ASTOUNDING FLURRY DRIVES THE SNAKE AWAY."}]
   },
   "world": {
-    "properties": {"opening": true, "passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}, "encounter": false, "hunting": false, "axeChance": false, "enteredHall": false},
+    "properties": {"opening": true, "passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}, "encounter": false, "hunting": false, "advancing": false, "axeChance": false, "enteredHall": false},
     "onTurnStepEnd": [
       {"effect": {"type": "set", "property": "world.opening", "value": false}},
       {"effect": {"type": "set", "property": "world.passage", "value": {"rnd": [0, 19]}}},
@@ -37,79 +37,111 @@
       }
     ],
     "onPropertyChange": [{"if": {"world.encounter": {"becomes": true}}, "effect": {"type": "set", "property": "hunting", "value": true}}],
-    "roaming": [
+    "lists": {
+      "march": ["r36", "r28", "r19", "r30", "r62", "r60", "r41", "r27", "r17", "r15", "r19", "r28", "r36"],
+      "pursuit": [
+        "r15", "r17", "r18", "r19", "r27", "r28", "r29", "r30", "r33", "r34", "r35", "r36",
+        "r37", "r38", "r39", "r41", "r42", "r43", "r44", "r45", "r46", "r47", "r48", "r49",
+        "r50", "r51", "r52", "r53", "r54", "r55", "r56", "r57", "r58", "r60", "r61", "r62",
+        "r63", "r64", "r65", "r66", "r67", "r68", "r69", "r70", "r71", "r72", "r73", "r74",
+        "r75", "r76", "r77", "r78"
+      ]
+    },
+    "travelBlockers": [
       {
-        "id": "dwarves",
-        "members": [
-          {"objectId": "dwarf1", "if": [{"dwarf1.struck": false}]},
-          {"objectId": "dwarf2", "delay": 2, "if": [{"dwarf2.struck": false}]},
-          {"objectId": "dwarf3", "delay": 4, "if": [{"dwarf3.struck": false}]}
-        ],
-        "advanceOn": ["move", "look", "say", "invoke", "attack"],
-        "if": [{"world.hunting": true}],
-        "itinerary": ["r36", "r28", "r19", "r30", "r62", "r60", "r41", "r27", "r17", "r15", "r19", "r28", "r36"],
-        "pursueIn": [
-          "r15",
-          "r17",
-          "r18",
-          "r19",
-          "r27",
-          "r28",
-          "r29",
-          "r30",
-          "r33",
-          "r34",
-          "r35",
-          "r36",
-          "r37",
-          "r38",
-          "r39",
-          "r41",
-          "r42",
-          "r43",
-          "r44",
-          "r45",
-          "r46",
-          "r47",
-          "r48",
-          "r49",
-          "r50",
-          "r51",
-          "r52",
-          "r53",
-          "r54",
-          "r55",
-          "r56",
-          "r57",
-          "r58",
-          "r60",
-          "r61",
-          "r62",
-          "r63",
-          "r64",
-          "r65",
-          "r66",
-          "r67",
-          "r68",
-          "r69",
-          "r70",
-          "r71",
-          "r72",
-          "r73",
-          "r74",
-          "r75",
-          "r76",
-          "r77",
-          "r78"
-        ],
-        "blockRetreat": true,
-        "blockText": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY.",
-        "onContact": [
-          {"minStationary": 2, "eachStationary": {"property": "throw", "value": {"rnd": [1, 200]}}, "text": "THE DWARVES THROW KNIVES AT YOU!", "interrupt": true},
-          {"minStationary": 1, "eachStationary": {"property": "throw", "value": {"rnd": [1, 200]}}, "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!", "interrupt": true},
-          {"minPresent": 3, "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
-          {"minPresent": 2, "text": "THERE ARE 2 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
-          {"text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"}
+        "forEach": ["dwarf1", "dwarf2", "dwarf3"],
+        "if": [{"self.following": true}, {"self.alreadyHere": false}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "destination"}}],
+        "text": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY."
+      }
+    ],
+    "onStepResolved": [
+      {
+        "rules": [
+          {
+            "if": [{"world.hunting": true}, {"system.action": {"in": ["move", "look", "say", "invoke", "attack"]}}],
+            "effect": {"type": "set", "property": "world.advancing", "value": true}
+          },
+          {"effect": {"type": "set", "property": "world.advancing", "value": false}}
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3"],
+        "rules": [
+          {
+            "if": {"self.struck": true},
+            "effects": [{"type": "set", "property": "self.following", "value": false}, {"type": "moveObject", "objectId": "self", "to": {"system": "offstage"}}]
+          },
+          {"if": {"system.here": {"notIn": "pursuit"}}, "effect": {"type": "set", "property": "self.following", "value": false}}
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3"],
+        "if": [{"world.advancing": true}, {"self.struck": false}, {"self.delay": 0}],
+        "rules": [
+          {"if": {"self.following": true}, "effect": {"type": "moveObject", "objectId": "self", "to": {"system": "here"}}},
+          {"effect": {"type": "moveObject", "objectId": "self", "to": {"sequence": "march", "index": "self.step"}}}
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3"],
+        "if": [{"world.advancing": true}, {"self.struck": false}, {"self.delay": 0}, {"self.step": {"<": "max"}}, {"system.here": {"in": "pursuit"}}],
+        "rules": [
+          {
+            "if": {"anyOf": [{"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}]},
+            "effects": [{"type": "moveObject", "objectId": "self", "to": {"system": "here"}}, {"type": "set", "property": "self.following", "value": true}]
+          }
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3"],
+        "if": [{"world.advancing": true}, {"self.struck": false}],
+        "rules": [
+          {"if": {"self.delay": {">": 0}}, "effect": {"type": "decrement", "property": "self.delay", "amount": 1}},
+          {"if": {"self.step": {"<": "max"}}, "effect": {"type": "increment", "property": "self.step", "amount": 1}}
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3"],
+        "rules": [
+          {"if": [{"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}], "effect": {"type": "set", "property": "self.alreadyHere", "value": true}},
+          {"effect": {"type": "set", "property": "self.alreadyHere", "value": false}}
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3"],
+        "if": {"world.advancing": true},
+        "rules": [
+          {
+            "if": {"self.alreadyHere": true},
+            "effect": {"type": "set", "property": "self.throw", "value": {"rnd": [1, 200]}}
+          }
+        ]
+      },
+      {
+        "if": {"world.advancing": true},
+        "rules": [
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "min": 2}},
+            "text": "THE DWARVES THROW KNIVES AT YOU!",
+            "interrupt": true
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "min": 1}},
+            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!",
+            "interrupt": true
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "min": 3}},
+            "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "min": 2}},
+            "text": "THERE ARE 2 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "min": 1}},
+            "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"
+          }
         ]
       }
     ],
@@ -1358,21 +1390,21 @@
       "name": "Little dwarf 1",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false}
+      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false, "following": false, "alreadyHere": false, "delay": {"initial": 0, "max": 4}, "step": {"initial": 0, "max": 13}}
     },
     {
       "id": "dwarf2",
       "name": "Little dwarf 2",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false}
+      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false, "following": false, "alreadyHere": false, "delay": {"initial": 2, "max": 4}, "step": {"initial": 0, "max": 13}}
     },
     {
       "id": "dwarf3",
       "name": "Little dwarf 3",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false}
+      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false, "following": false, "alreadyHere": false, "delay": {"initial": 4, "max": 4}, "step": {"initial": 0, "max": 13}}
     }
   ]
 }

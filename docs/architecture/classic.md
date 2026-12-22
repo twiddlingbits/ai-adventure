@@ -22,7 +22,7 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 
 **From Step 1**, include an offline engine playthrough in `npm test`. Start without a browser, server, credentials or network. Win with scripted responses, then change the clue and required ring count in a fixture and prove the new rule holds. Check the engine's imports during review. These checks protect [the decision to keep the engine portable](../decisions/001-engine-independence.md).
 
-**Format 27.** [Decision 050](../decisions/050-classic-offstage.md) gives portable objects one state for absence. Interaction, step and contact transfers commit whole groups. Each new copy starts at its declared defaults. Undo recovers up to 40 meaningful commands, including an ending, with no special safe point attached to item loss.
+**Format 27.** [Decision 050](../decisions/050-classic-offstage.md) gives portable objects one state for absence. Interactions and world rules commit transfers in whole groups. Each new copy starts at its declared defaults. Undo recovers up to 40 meaningful commands, including an ending, with no special safe point attached to item loss.
 
 **Shared rules in format 26.** [Decision 048](../decisions/048-classic-world.md) adds an optional world owner to the existing phases. One snapshot determines eligibility. World property rules can run together. The first eligible world move takes precedence over a location move. A selected automatic move with `overrideRequestedMove` can replace requested travel. Only the chosen destination gets an arrival. See the [approved order](execution-lifecycle.md).
 
@@ -98,7 +98,7 @@ Verify each ruling, the context provided before and after it, the displayed repl
 
 ## One engine and one record of the world
 
-[Automatic transfers and roaming characters](../decisions/049-classic-roaming.md) use the same object placements as player actions. The engine selects all moves before changing those placements. Only route progress and pursuit need private character state. Contact runs once after travel, before reactions. The backend saves the character state and random sequence with the rest of the turn.
+[World rules](../decisions/051-classic-step-resolution.md) use the same object placements as player actions. Travel blockers can test the requested destination. After movement and entry, `world.onStepResolved` runs ordered stages at the settled position. Each stage checks all its subjects against one snapshot before applying changes. Reactions and endings follow the last stage. The backend saves previous rooms, authored properties and the random sequence with the rest of the turn. The author describes pursuit and encounters with these rules.
 
 [Decision 012](../decisions/012-route-conditions.md) applies the same principle to exits and payments. A route’s visibility and its passage checks answer separate questions. Derive both from the current state. Use current possession for recoverable transfers. For a spent fare use an explicit paid property and consume the item in the same ruling.
 

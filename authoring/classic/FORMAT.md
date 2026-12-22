@@ -169,16 +169,16 @@ A **turn** is a command that produces at least one resolved action. Each such ac
 | When | What runs |
 | --- | --- |
 | Before the first command | Place the player without `onEnter`. Run `onTurnStart` once, apply reactions and check endings even if nothing changed. Show the opening facts. An ending here leaves no prompt. |
-| After each action | Run `onTurnStepEnd` at the origin, move once if appropriate, process entry, resolve reactions and check endings. Step start is internal. There is no writable `onTurnStepStart`. |
+| After each action | Run `onTurnStepEnd` at the origin, move once if appropriate, process entry, run `world.onStepResolved`, resolve reactions and check endings. Step start is internal. There is no writable `onTurnStepStart`. |
 | After the last step, including an interrupted order | Run `onTurnEnd` once, then its reactions and ending check. If play continues, run `onTurnStart` once, then its reactions and ending check. Ask for the next command only if the game is still active. |
 
 Any ending skips all later phases. Questions answered without acting, controls, internal lookups, clarifications and invalid calls spend no steps. A clarification after an action still closes the turn already in progress. Loading, undo, replaying a saved result and waiting for input never run the clock again.
 
-**Which rules run together?** In each of the three timing phases, every eligible owner checks the same snapshot of the world. The engine applies the selected changes together.
+**Which rules run together?** During `onTurnStart`, `onTurnStepEnd` and `onTurnEnd`, every eligible owner in that phase checks the same snapshot of the world. The engine applies the selected changes together. The separate [world rules after movement](#world-rules-after-movement) take a fresh snapshot for each stage.
 
 | Owner | Selection in one phase | Allowed change |
 | --- | --- | --- |
-| World | All matching property and transfer rules, plus the first eligible player move. | A local or qualified `set`, `increment` or `decrement`. Automatic travel and [object transfers](#automatic-transfers) only at step end. See [patrols and contact](#patrols-and-contact) for events after travel. |
+| World | All matching property and transfer rules, plus the first eligible player move. | A local or qualified `set`, `increment` or `decrement`. Use `onTurnStepEnd` for automatic travel and [object transfers](#automatic-transfers) at the origin. Use `onStepResolved` for transfers at the settled location. |
 | Each location | First eligible rule, even offstage. A write that leaves a value unchanged uses up the match silently. | A `set`, `increment` or `decrement` on a local or qualified property. Give arithmetic an explicit numeric `amount`. Only `onTurnStepEnd` can also offer automatic travel. |
 | Player and each active object | All matching arithmetic rules. | A fixed increment or decrement of the owner’s own integer property. |
 
@@ -290,7 +290,7 @@ Use a player interaction when the player chooses to throw an axe. If a dwarf thr
 }
 ```
 
-**What makes the transfer automatic?** The hook runs it. An interaction runs when the player asks to do something. A world step-end rule runs after a resolved action. A contact rule runs when an advancing character meets the player. They all use the same object placements.
+**What makes the transfer automatic?** The hook runs it. An interaction runs when the player asks to do something. A world step-end rule runs after a resolved action. A step-resolution rule runs after movement and entry. They all use the same object placements.
 
 **How do I tell a keyword from a room name?** Put the engine's keywords under `system` in object transfers. Use `location` for a room ID and `inside` for a container ID. `movePlayer.to` still takes a room ID directly.
 
@@ -305,9 +305,9 @@ Use a player interaction when the player chooses to throw an axe. If a dwarf thr
 
 **Offstage means absent.** A portable object may start without a placement if an explicit transfer can issue it. A placed object can leave play and return the same way. Give a dispenser a fixed item ID. The source check stops it making a second live copy even when the first is hidden. Each replacement starts with its initial properties. Resetting them triggers no reactions. Subsequent timers run normally. Store a specific object in a room or container to keep its state.
 
-An automatic move requires an explicit source. Use any of the five placements above as source or destination. A player interaction can omit the source for direct inventory. Use `effect` for one change or `effects` for several that must succeed together.
+An automatic move of a portable item requires an explicit source. Use any of the five placements above as source or destination. A player interaction can omit the source for direct inventory. Use `effect` for one change or `effects` for several that must succeed together.
 
-**Move a selection.** A thief might steal every loose treasure once the player carries at least one. The trigger decides whether to steal. The list decides what the thief can take. For a thief who follows the player, put this rule in the thief’s `onContact` list.
+**Move a selection.** A thief might steal every loose treasure once the player carries at least one. The trigger decides whether to steal. The list decides what the thief can take. For a moving thief, put this rule in a stage guarded by `{"thief.location":{"system":"here"}}` in [world rules after movement](#world-rules-after-movement).
 
 ```json
 {
@@ -317,41 +317,76 @@ An automatic move requires an explicit source. Use any of the five placements ab
     "from":[{"system":"inventory"},{"system":"here"}], "to":{"location":"hideout"}
   },
   "text":"A hand darts out of the shadows and snatches the treasure.",
-  "depart":{"location":"hideout"},
   "interrupt":true
 }
 ```
 
 Choose either or both sources in the `from` array. Only directly held items and loose objects at the current position qualify. A ring in a bag stays in the bag, even if the whole bag moves. Use `"except":[{"objectId":"ruby","if":{"at":"shrine"}}]` inside the effect to protect the ruby at the shrine. If that ruby alone should never trigger a theft there, also narrow the trigger.
 
-The engine checks all placements together, including container capacity. An empty selection, a missing required object or an impossible destination cancels that entire rule, including messages, rolls and departures. Independent rules still run. Avoid competing moves of the same object. Separate world rules can move an item from mutually exclusive sources, such as its first appearance from offstage and its later removal from inventory. Use `{"player.carriedCount":{">=":3}}` for a carrying limit. This read-only count tracks directly held objects.
+The engine checks all placements together, including container capacity. An empty selection, a missing required object or an impossible destination cancels that entire rule, including messages and rolls. Independent rules still run. Avoid competing moves of the same object. Separate world rules can move an item from mutually exclusive sources, such as its first appearance from offstage and its later removal from inventory. Use `{"player.carriedCount":{">=":3}}` for a carrying limit. This read-only count tracks directly held objects.
 
-### Patrols and contact
+### World rules after movement
 
-Declare a guard and deputy as ordinary nonportable objects without starting locations. Add this group to the `world.roaming` array. The deputy starts two eligible actions later. Either guard can follow you and block your way back. A first encounter gives you time to act.
+Use `world.onStepResolved` when you need to know **where the player ended up**. A rule can make a guard walk, sound a bell or let a thief steal. It runs once per resolved action, including a blocked move or waiting. “Look, then go south” gives two steps. Menus and clarifications give none.
+
+For a first example, add this guard to the starter game's `objects` and put the following `world` at the root. The guard goes from the dunes to the garden, stays a step, then leaves.
 
 ```json
 {
-  "id": "watch",
-  "members": [{"objectId":"guard"}, {"objectId":"deputy","delay":2}],
-  "advanceOn": ["move","look","wait"],
-  "itinerary": ["hall","stairs","vault","stairs","hall"],
-  "pursueIn": ["hall","stairs","vault"],
-  "blockRetreat": true,
-  "blockText": "A guard cuts off your retreat.",
-  "onContact": [
-    {"minStationary":1, "text":"A guard raises the alarm.", "interrupt":true},
-    {"minPresent":2, "text":"Two guards turn to face you."},
-    {"text":"A guard turns to face you."}
-  ]
+  "id":"guard", "name":"Guard", "aliases":[], "examination":"A watchman in a straw hat.",
+  "properties":{"stop":{"initial":0,"max":3}, "spotted":false}
 }
 ```
 
-- **Motion.** Each resolved action listed in `advanceOn` advances the patrol once, even if blocked. A group `if` can pause the patrol. A member `if` can take that character out of play. When the itinerary ends, the character leaves unless still in pursuit.
-- **Choice of routes.** For a wanderer, replace `itinerary` with `"neighbors":{"hall":["stairs","vault"],"stairs":["hall"],"vault":["hall"]}` and give each member a `startingLocation` in that map. Use top-level rooms. List each eligible destination once. A wanderer avoids the previous room if possible and stays still with no way out. The starting room remains private until the first advance.
-- **Travel.** At step end, `here` is the player's starting position. Contact happens after travel and entry, so `here` is then the destination. A character meets you when it starts or finishes its advance in your room. Leaving `pursueIn` breaks pursuit. A retreat block applies to requested travel to the pursuer’s previous room. Automatic travel still works.
-- **Contact.** Each advancing group in the room uses its first matching rule. `minPresent` counts everyone in the group who is there. `minStationary` counts only those already there before advancing. Groups see the same arrivals. Use a single group message to avoid announcing each member twice. A successful `depart` sends all present members away and clears pursuit. Use `"offstage"` to retire them.
-- **Separate rolls.** Give each guard an integer property called `throw` starting at zero. Add `"eachStationary":{"property":"throw","value":{"rnd":[1,200]}}` to the first rule to roll once for each guard already there. The adventure decides what each result means. Check it in a reaction or ending and clear old results before another attack.
+```json
+{
+  "world": {
+    "lists": { "rounds": ["dunes","garden","garden"] },
+    "onStepResolved": [
+      {
+        "if": {"system.action":{"in":["move","wait"]}},
+        "rules": [{
+          "effects": [
+            {"type":"moveObject","objectId":"guard","to":{"sequence":"rounds","index":"guard.stop"}},
+            {"type":"increment","property":"guard.stop","amount":1}
+          ]
+        }]
+      },
+      {
+        "if": [{"system.action":{"in":["move","wait"]}},{"guard.location":{"system":"here"}}],
+        "rules": [
+          {
+            "if":{"guard.previousLocation":{"system":"here"}},
+            "effect":{"type":"set","property":"guard.spotted","value":{"brnd":20}},
+            "text":"The guard peers at you."
+          },
+          {"text":"A guard walks in."}
+        ]
+      }
+    ],
+    "travelBlockers": [{
+      "if":[{"guard.location":{"system":"here"}},{"guard.previousLocation":{"system":"destination"}}],
+      "text":"The guard bars the way back."
+    }]
+  }
+}
+```
+
+Open the gate and wait. The guard arrives at the dunes. Go south and the guard follows you into the garden. Try to go north. The guard blocks the retreat and gets a chance to spot you. Undo and repeat the blocked step. The same roll comes back. Waiting another step takes the guard out of play.
+
+**How the rules run.** After travel and entry, run the stages in file order. Each stage has an optional `if` and a nonempty list of `rules`. Choose the first matching rule. A rule can give `text`, set `interrupt:true` with text, or apply one `effect` or several `effects` together. Ordinary property changes, random assignments and automatic item transfers work here. A failed transfer cancels its group. The next stage sees the result. No stage moves the player or starts a second step. Reactions and endings run once after the last stage.
+
+**Sharing a rule.** A stage can name `"forEach":["guard","deputy"]`. Run the first match separately for each listed fixture against the same starting facts. Use `self` for the object ID and `self.stop` for its property. Each subject can move itself and write its own properties. All changes in that stage take effect together. Put a theft or a shared message in a separate stage without `forEach`. To describe several arrivals once, test `{"count":{"objects":["guard","deputy"],"if":{"self.location":{"system":"here"}},"min":2}}` before the one-person alternative. A count can't contain another count.
+
+**What you can test.** The ordinary conditions still work. In step rules `system.action` is the resolved verb, such as `move` or `look`. Test `in` or `notIn` with an array of playable verbs. Use `{"system.here":{"in":"courtyard"}}` or `notIn` with a room list from `world.lists`. Fixture `location` and `previousLocation` can be compared with `{"system":"here"}` or `{"system":"offstage"}`. These comparisons use the top-level room. The previous room is the one before the first move this step. If the fixture skips a step, its last recorded room stays the same.
+
+**Movement.** A fixture's `moveObject` omits `from`. Use `{"location":"dunes"}`, `{"system":"here"}` or `{"system":"offstage"}`. Withdrawing a fixture keeps its progress. A portable replacement follows the fresh-item rule instead.
+
+- A `sequence` reads a room list using an integer property. Index zero is the first stop. An index outside the list hides the fixture. Increment the counter explicitly to advance on the next eligible action.
+- For wandering, use `"to":{"neighbor":"courtyard","avoid":"self.previousLocation"}` inside a shared rule. Put the permitted rooms in `world.lists.courtyard`. The engine takes distinct destinations from the room's outgoing routes, skipping the current room. Player-only obstacles don't restrict that list. An optional `"routes":{"dunes":["garden"]}` inside `to` replaces the candidates at the dunes before filtering. An empty row means stay put. Avoid is optional. If the avoided room is the only way out, take it. Roll only when a choice remains. Keep neighbor moves and portable transfers in separate stages.
+- An optional `initiallyHidden:true` on a fixture with a starting room keeps its starting position private until its first appearance. This lets a wanderer choose its first neighbor unseen.
+
+**Blocking an exit.** World travel blockers run in file order after ordinary blockers, before the player leaves. They can also use `forEach` and compare positions with `{"system":"destination"}`. A block refuses the requested trip and spends a step. Automatic travel still works. Use `system.action` in the later step rules only.
 
 ### A place that changes while you are away
 
@@ -429,7 +464,8 @@ Try drinking, dropping the bottle and lifting. The strength should remain while 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `id`, `name`, `aliases` | Required ID, text and list of text | Rules identify the object by ID. The player sees the name. The Game Master can use aliases for objects it knows about. | `"id":"kite", "name":"Red kite", "aliases":["kite","red sail"]` |
-| `startingLocation` or `inside` | Exactly one required ID | Rules place the object at a location or inside a fixed or portable container. | `"startingLocation":"dunes"` or `"inside":"chest"` |
+| `startingLocation` or `inside` | Usually one ID | Omit both for a portable object issued from offstage or a fixture first placed by a step rule. | `"startingLocation":"dunes"` or `"inside":"chest"` |
+| `initiallyHidden` | Optional Boolean for a fixture with a starting room | Keep a private starting point until a movement rule places the fixture. | `"initiallyHidden":true` |
 | `portable` | Optional Boolean, false by default | Rules allow pickup for portable objects. | `"portable":true` |
 | `properties` | Optional map of property names to Boolean or integer declarations, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
 | `take` | Optional record with `into` and/or a `blockers` list | Rules check extra pickup restrictions. `into` names a particular carried container needed for pickup. Put each refusal in `text`. | `"take":{"into":"basket","blockers":[{"if":{"swarm.calm":false},"text":"The bees are too lively to gather."}]}` |

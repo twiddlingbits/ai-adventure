@@ -124,19 +124,29 @@ test("automatic moves distinguish simultaneous sources by value, including batch
     rejects(a => a.world = { onTurnStepEnd: [{ effect: { ...sweep([system("inventory")]), to } }] }, /effect\.to/);
 });
 
-test("a contact can issue an item while a character still uses its own departure syntax", () => {
+test("a resolved rule can issue a fresh item and hide a fixture in one group", () => {
   const a = draft();
   a.interactions = [];
   a.objects.push({ id: "usher", name: "Usher", aliases: [], examination: "In uniform." });
-  const contact = { effect: move(system("offstage"), system("inventory")), depart: "offstage" };
-  a.world = { roaming: [{ id: "crew", members: [{ objectId: "usher" }], itinerary: ["hall"],
-    advanceOn: ["wait"], onContact: [contact] }] };
+  const hide = { type: "moveObject", objectId: "usher", to: system("offstage") };
+  const rule = { if: { "usher.location": system("here") },
+    effects: [move(system("offstage"), system("inventory")), hide] };
+  a.world = { onStepResolved: [
+    { if: { "system.action": { in: ["wait"] } }, rules: [{ effect: { ...hide, to: system("here") } }] },
+    { rules: [rule] },
+  ] };
   validateAdventure(a);
-  contact.depart = system("offstage");
-  assert.throws(() => validateAdventure(a), /depart\.system/);
-  contact.depart = "offstage";
-  contact.if = { offstage: "usher" };
+  assert.deepEqual(references(a, "here").matches[0].references, []);
+  assert.deepEqual(references(a, "offstage").matches[0].references, []);
+  hide.to = "offstage";
+  assert.throws(() => validateAdventure(a), /effects\[1\]\.to/);
+  hide.to = system("offstage");
+  rule.if = { offstage: "usher" };
   assert.throws(() => validateAdventure(a), /objects\.usher\.portable/);
+  rule.if = { "usher.location": system("offstage") };
+  validateAdventure(a);
+  rule.if = { "ticket.location": system("offstage") };
+  assert.throws(() => validateAdventure(a), /ticket\.location.*nonportable fixture/);
 });
 
 test("offstage guards report the authored path and system values never link to rooms of the same name", () => {

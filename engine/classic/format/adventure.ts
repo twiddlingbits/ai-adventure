@@ -2,7 +2,7 @@ import { check, record, fields, text, list, integer, id } from './validation.ts'
 import { isId, isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
 import { comparisons, propertyPath, writes, type Value, type SetValue, type BooleanAssignment, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, depositsInto, playInteractions } from './containers.ts';
-import { checkBatch, checkRoaming, worldTransfers, type AutoEffect, type AutoMove, type Batch, type ContactRule, type RoamingGroup } from './roaming.ts';
+import { checkBatch, checkSteps, worldTransfers, type AutoEffect, type AutoMove, type Batch, type Stage, type TravelBlocker } from './steps.ts';
 import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
@@ -104,7 +104,9 @@ interface PlaceTiming extends PropertyDeclarations {
 
 export interface World extends PlaceTiming {
   onTurnStepEnd?: WorldStepRule[];
-  roaming?: RoamingGroup[];
+  lists?: Record<string, string[]>;
+  onStepResolved?: Stage[];
+  travelBlockers?: TravelBlocker[];
 }
 
 export interface Location extends PlaceTiming {
@@ -158,6 +160,7 @@ export interface Player extends PropertyOwner {
 export interface AdventureObject extends Named, PropertyOwner {
   name: string;
   startingLocation?: string;
+  initiallyHidden?: true;
   inside?: string;
   container?: {
     reveal?: 'open' | 'always';
@@ -618,7 +621,7 @@ export function validateAdventure(a: Adventure) {
     }
   }
   if (a.world !== undefined) {
-    fields(a.world, 'world', 'properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange roaming');
+    fields(a.world, 'world', 'properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange lists onStepResolved travelBlockers');
     checkPropertyDeclarations(a.world, 'world');
   }
   if (a.player !== undefined) {
@@ -643,7 +646,7 @@ export function validateAdventure(a: Adventure) {
     fields(
       obj,
       path,
-      'id name aliases startingLocation inside container portable properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange givesLightIf touch inventoryDescription take descriptions examination status cue discovery gmNarrationGuidance',
+      'id name aliases startingLocation initiallyHidden inside container portable properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange givesLightIf touch inventoryDescription take descriptions examination status cue discovery gmNarrationGuidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -663,12 +666,17 @@ export function validateAdventure(a: Adventure) {
     check(!['here', 'unknown'].includes(obj.id), path + '.id', 'reserved destination');
     checkPropertyDeclarations(obj, path);
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
+    if (obj.initiallyHidden !== undefined) {
+      check(obj.initiallyHidden === true, path + '.initiallyHidden', 'use true or omit initiallyHidden');
+      freeStandingFixture(obj.id, path + '.initiallyHidden');
+    }
     if (obj.take !== undefined) portableItem(obj.id, path + '.take');
   }
   const movedObjects = new Set<string>();
-  // Only an explicit offstage source or a scheduled character can lack a placement.
+  const scenery: { id: string; path: string }[] = [];
+  // Only an explicit offstage source or a resolved fixture move can supply a missing placement.
   const offstageItems = new Set<string>();
-  const roamingCharacters = new Set<string>();
+  const resolvedFixtures = new Set<string>();
   const automaticDeposits = new Set<string>();
   const discoveries = new Set([
     ...a.objects.filter((o) => o.discovery).map((o) => o.id),
@@ -800,7 +808,7 @@ export function validateAdventure(a: Adventure) {
     if (entry.about !== undefined) {
       const object = objectAt(entry.about, path + '.about');
       const parent = location ? locations.get(location)?.parentLocation : undefined;
-      check(!movedObjects.has(object.id), path + '.about', 'a movable object cannot be tied to a location detail');
+      scenery.push({ id: object.id, path: path + '.about' });
       check(
         !object.portable && object.startingLocation !== undefined &&
           (object.startingLocation === location || object.startingLocation === parent),
@@ -908,12 +916,11 @@ export function validateAdventure(a: Adventure) {
     onTurnStart: new Map<string, string>(),
     onTurnStepEnd: new Map<string, string>(),
     onTurnEnd: new Map<string, string>(),
-    onContact: new Map<string, string>(),
   };
   function registerWriter(phase: keyof typeof phaseWriters, key: string, owner: string, path: string, firstMatch = false) {
     const writers = phaseWriters[phase];
     const prior = writers.get(key);
-    const timing = { onTurnStepEnd: 'step', onTurnStart: 'turn start', onTurnEnd: 'turn end', onContact: 'contact' }[phase];
+    const timing = { onTurnStepEnd: 'step', onTurnStart: 'turn start', onTurnEnd: 'turn end' }[phase];
     check(prior === undefined || (firstMatch && prior === owner), path,
       'duplicate ' + timing + ' writer for ' + key + ' in ' + prior);
     writers.set(key, owner);
@@ -933,21 +940,20 @@ export function validateAdventure(a: Adventure) {
     });
   }
 
-  function checkAutomatic(rule: WorldStepRule | ContactRule, path: string, group?: RoamingGroup) {
+  function checkAutomatic(rule: WorldStepRule, path: string) {
     const written = new Set<string>();
     function write(key: string, field: string, move?: AutoMove | Batch) {
       check(!written.has(key), field, 'duplicate write in one rule for ' + key);
       written.add(key);
-      if (group) registerWriter('onContact', key, group.id, field, true);
-      else if (move) registerTransfer(key, move.from, field);
+      if (move) registerTransfer(key, move.from, field);
       else registerWriter('onTurnStepEnd', key, 'world', field);
     }
     check(rule.effect === undefined || rule.effects === undefined, path, 'choose effect or effects');
-    check(rule.effect?.type !== 'movePlayer', path + '.effect.type', 'contact cannot move the player');
+    check(rule.effect?.type !== 'movePlayer', path + '.effect.type', 'use movePlayer as a single effect');
     const changes = rule.effects !== undefined ? list(rule.effects, path + '.effects')
       : rule.effect === undefined ? [] : [rule.effect];
     if (rule.effects !== undefined) check(changes.length, path + '.effects', 'expected at least one effect');
-    check(group || changes.length, path, 'expected effect or effects');
+    check(changes.length, path, 'expected effect or effects');
     changes.forEach((change, i) => {
       const here = path + (rule.effects === undefined ? '.effect' : '.effects[' + i + ']');
       record(change, here);
@@ -958,17 +964,6 @@ export function validateAdventure(a: Adventure) {
         write(propertyPath('world', change.property), here + '.property');
       }
     });
-    if (group && 'eachStationary' in rule && rule.eachStationary !== undefined) {
-      const here = path + '.eachStationary';
-      fields(rule.eachStationary, here, 'property value');
-      const { property, value } = rule.eachStationary;
-      propertyName(property, here + '.property');
-      for (const { objectId } of group.members) {
-        const key = propertyPath(objectId, property);
-        checkLiteralValue(value, propertyAt(key, here + '.property'), here + '.value');
-        write(key, here + '.property');
-      }
-    }
   }
 
   function checkTiming(location: World & { id: string }, path: string) {
@@ -994,7 +989,7 @@ export function validateAdventure(a: Adventure) {
         else {
           record(rule.effect, here + '.effect');
           check(rule.effect && rule.effect.type !== 'moveObject' && rule.effect.type !== 'moveObjects', here + '.effect.type',
-            'automatic transfers require world.onTurnStepEnd or onContact');
+            'automatic transfers require world.onTurnStepEnd or world.onStepResolved');
           checkRuleEffect(rule.effect, here + '.effect', location);
           registerWriter(phase, propertyPath(location.id, rule.effect.property), path, here + '.effect.property', 'routes' in location);
         }
@@ -1005,31 +1000,9 @@ export function validateAdventure(a: Adventure) {
     }
   }
 
-  // Actor and scenery checks need move subjects before full interaction validation.
-  for (const action of actions.values()) {
-    for (const move of Array.isArray(action.effects) ? action.effects : [action.effect]) {
-      if (move?.type !== 'moveObject') continue;
-      movedObjects.add(move.objectId);
-    }
-  }
   if (a.world) {
     checkTiming({ ...a.world, id: 'world' }, 'world');
     checkPropertyChanges(a.world, 'world', 'world');
-    if (a.world.roaming !== undefined) {
-      const checked = checkRoaming(a.world.roaming, {
-        checkLocation, guard, contact: checkAutomatic,
-        member(id, path) {
-          const actor = objectAt(id, path);
-          check(!actor.portable && actor.container === undefined && actor.inside === undefined, path,
-            'expected a nonportable character without storage');
-          check(!movedObjects.has(id) && a.encounter?.objectId !== id, path, 'duplicate member or another movement rule for ' + id);
-          movedObjects.add(id);
-          roamingCharacters.add(id);
-          return actor;
-        },
-      });
-      usesRandom ||= checked.usesRandom;
-    }
   }
   for (const location of locations.values()) {
     const path = 'locations.' + location.id;
@@ -1400,6 +1373,7 @@ export function validateAdventure(a: Adventure) {
       check(parameterAt(action, objectId, field).type === 'object', field, 'expected an object parameter');
     } else if (!objectAt(objectId, field).portable) {
       freeStandingFixture(objectId, field);
+      movedObjects.add(objectId);
       check(from === undefined, path + '.from', 'a fixed fixture moves from its current location');
       fields(to, path + '.to', 'location');
       check('location' in to, path + '.to', 'a fixture requires a location');
@@ -1519,24 +1493,45 @@ export function validateAdventure(a: Adventure) {
     }
     checkResult(action, path + '.onSuccess');
   }
+  // Include generated container actions when validating the resolved verb.
+  const playable = playInteractions(a);
+  if (a.world) {
+    const checked = checkSteps(a.world, a.locations, {
+      verbs: new Set([...standard, ...playable.map(i => i.verb)]),
+      checkLocation,
+      fixture(id, path, moving) {
+        const obj = objectAt(id, path);
+        check(!obj.portable && !obj.container && obj.inside === undefined, path, 'expected a nonportable fixture without storage');
+        if (obj.startingLocation !== undefined) checkLocation(obj.startingLocation, 'objects.' + id + '.startingLocation');
+        if (moving) {
+          check(a.encounter?.objectId !== id, path, 'cannot move the encounter object');
+          resolvedFixtures.add(id);
+        }
+      },
+      condition: (test, path) => condition(test, path, {}),
+      integerProperty(key, path) {
+        check(typeof propertyAt(key, path) !== 'boolean', path, 'expected an integer property');
+      },
+      effect: (effect, path) => checkRuleEffect(effect, path, { ...a.world, id: 'world' }),
+      transfer: checkTransfer,
+    });
+    usesRandom ||= checked.usesRandom;
+  }
+  for (const { id, path } of scenery)
+    check(!movedObjects.has(id) && !resolvedFixtures.has(id), path, 'a movable object cannot be tied to a location detail');
   for (const obj of objects.values()) {
+    if (obj.initiallyHidden)
+      check(resolvedFixtures.has(obj.id), 'objects.' + obj.id + '.initiallyHidden', 'expected a fixture moved by onStepResolved');
     const placed = obj.startingLocation !== undefined;
     const stored = obj.inside !== undefined;
     check(
-      placed || stored ? placed !== stored : (obj.portable ? offstageItems : roamingCharacters).has(obj.id),
+      placed || stored ? placed !== stored : (obj.portable ? offstageItems : resolvedFixtures).has(obj.id),
       'objects.' + obj.id,
       'expected one initial placement using startingLocation or inside' +
-        (obj.portable ? ', or a moveObject from {"system":"offstage"}' : ''),
+        (obj.portable ? ', or a moveObject from {"system":"offstage"}' : ', or a fixture move in world.onStepResolved'),
     );
   }
-  // Include generated container actions. A verb without an object must never
-  // shadow an omitted recipient or change meaning as objects come into reach.
-  const playable = playInteractions(a);
-  if (a.world?.roaming) {
-    const verbs = new Set([...standard, ...playable.map(i => i.verb)]);
-    a.world.roaming.forEach((group, i) => group.advanceOn.forEach((verb, j) =>
-      check(verbs.has(verb), 'world.roaming[' + i + '].advanceOn[' + j + ']', 'expected a playable verb')));
-  }
+  // A verb without an object must not shadow an omitted recipient.
   const targeted = new Set(playable.filter(i => i.targetId !== undefined).map(i => i.verb));
   for (const action of actions.values())
     check(action.targetId !== undefined || !targeted.has(action.verb), 'interactions.' + action.verb + '.verb',

@@ -1,11 +1,12 @@
 // Local author reports can contain puzzle answers. Never add these to a briefing.
 import { propertyPath } from "../../engine/classic/format/properties.ts";
+import { bindSelf, stepPosition } from "../../engine/classic/format/steps.ts";
 import { caught, discoveryKey, interactionRef, readCondition, validateAdventure } from "../../engine/classic/format/adventure.ts";
 
 const fields = {
   parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location",
   objectId: "object", objectIds: "object", after: "interaction",
-  itinerary: "location", pursueIn: "location",
+  forEach: "object", sequence: "list", neighbor: "list", index: "property",
   targetId: "object", inside: "object", into: "object", accepts: "object", about: "object",
 };
 const tests = {
@@ -13,14 +14,44 @@ const tests = {
   unmoved: "object", reachable: "object", property: "property", carrying: "object", offstage: "object", inside: "object",
 };
 
+// A single path containing "self" refers to each object selected by its enclosing rule.
+function withSubjects(link, ids) {
+  if (!ids) return link;
+  return (kind, key, path) => {
+    if (key === "self" || key.startsWith("self.")) {
+      for (const id of ids) link(kind, bindSelf(key, id), path);
+    } else link(kind, key, path);
+  };
+}
+
 // Only ID-bearing slots form edges. Never infer links from prose or solution outlines.
-function scan(value, path, link, condition = false, parameters = value.parameters) {
+function scan(value, path, link, condition = false, parameters = value.parameters, bound = link) {
   if (condition) {
     if (value.anyOf) {
-      value.anyOf.forEach((test, index) => scan(test, path + ".anyOf[" + index + "]", link, true, parameters));
+      value.anyOf.forEach((test, index) => scan(test, path + ".anyOf[" + index + "]", link, true, parameters, bound));
+      return;
+    }
+    if (value.count) {
+      const { objects } = value.count;
+      objects.forEach((id, i) => link("object", id, path + ".count.objects[" + i + "]"));
+      scan(value.count, path + ".count", link, false, parameters, withSubjects(link, objects));
       return;
     }
     const { kind, field, item, id } = readCondition(value);
+    const expected = value[field];
+    if (field === "system.action" || field === "system.here") {
+      const op = expected?.in ? "in" : expected?.notIn ? "notIn" : undefined;
+      if (op) {
+        const part = path + "[" + JSON.stringify(field) + "]." + op;
+        if (field === "system.here") link("list", expected[op], part);
+        else expected[op].forEach((verb, i) => link("verb", verb, part + "[" + i + "]"));
+        return;
+      }
+    }
+    if (stepPosition(field, expected)) {
+      bound("object", field.split(".")[0], path + "[" + JSON.stringify(field) + "]");
+      return;
+    }
     if (kind === "property" && id.startsWith("parameters.")) {
       if (parameters?.[id.slice("parameters.".length)]?.type === "object") {
         const part = path + "[" + JSON.stringify(field) + "]";
@@ -33,21 +64,22 @@ function scan(value, path, link, condition = false, parameters = value.parameter
       }
       return;
     }
-    if (item) link("object", item, path + ".item");
+    if (item) bound("object", item, path + ".item");
     const suffix = kind === "property" ? "[" + JSON.stringify(field) + "]" : "." + field;
-    link(tests[kind], id, path + suffix);
+    bound(tests[kind], id, path + suffix);
     return;
   }
   for (const [key, child] of Object.entries(value)) {
-    if (key === "neighbors") {
+    if (key === "routes") {
       // Room IDs are data, even when a room is called "if" or "objectId".
       for (const [room, destinations] of Object.entries(child)) {
-        const here = path + ".neighbors[" + JSON.stringify(room) + "]";
+        const here = path + ".routes[" + JSON.stringify(room) + "]";
         link("location", room, here);
         destinations.forEach((id, i) => link("location", id, here + "[" + i + "]"));
       }
       continue;
     }
+    if (key === "avoid") bound("object", child.split(".")[0], path + ".avoid");
     if (key === "parameters") {
       for (const [role, input] of Object.entries(child))
         input.inferFromInventory?.forEach((id, i) => link("object", id, path + ".parameters." + role + ".inferFromInventory[" + i + "]"));
@@ -59,9 +91,10 @@ function scan(value, path, link, condition = false, parameters = value.parameter
     const kind = fields[key];
     const each = (entry, here) => {
       if (kind && typeof entry === "string") {
-        if (key !== "after" || entry !== caught) link(kind, entry, here);
+        if (key === "objectId" || key === "index") bound(kind, entry, here);
+        else if (key !== "after" || entry !== caught) link(kind, entry, here);
       } else if (typeof entry === "object") {
-        scan(entry, here, link, ["if", "visibleIf", "revealIf", "completedIf", "givesLightIf", "noisy"].includes(key), parameters);
+        scan(entry, here, link, ["if", "visibleIf", "revealIf", "completedIf", "givesLightIf", "noisy"].includes(key), parameters, bound);
       }
     };
     if (Array.isArray(child)) child.forEach((entry, i) => each(entry, field + "[" + i + "]"));
@@ -77,9 +110,12 @@ function index(story) {
   add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
   for (const id of ["world", "player"]) {
     if (!story[id]) continue;
-    const { roaming, ...owner } = story[id];
+    const { lists, onStepResolved, travelBlockers, ...owner } = story[id];
     add(id, id, { ...owner, id });
-    roaming?.forEach((group, i) => add("roaming", "world.roaming[" + i + "]", group));
+    for (const [name, rooms] of Object.entries(lists ?? {}))
+      add("list", "world.lists." + name, { id: name, rooms });
+    onStepResolved?.forEach((stage, i) => add("stage", "world.onStepResolved[" + i + "]", stage));
+    travelBlockers?.forEach((rule, i) => add("travelBlocker", "world.travelBlockers[" + i + "]", rule));
     for (const name of Object.keys(story[id].properties ?? {}))
       add("property", id + ".properties." + name, { id: id + "." + name });
   }
@@ -116,6 +152,11 @@ function index(story) {
   }
   for (const source of records) {
     function link(kind, id, path) {
+      if (kind === "verb") {
+        for (const action of story.interactions) if (action.verb === id)
+          link("interaction", interactionRef(story, action), path);
+        return;
+      }
       const target = targets.get(kind + ":" + id);
       target.incoming.push(path);
       source.neighbors.add(target);
@@ -127,32 +168,31 @@ function index(story) {
         if (id !== "player.carriedCount" || story.player) link(type, owner, path);
       }
     }
-    scan(source.value, source.path, link);
+    if (source.kind === "list") {
+      source.value.rooms.forEach((room, i) => link("location", room, source.path + "[" + i + "]"));
+      continue;
+    }
+    const bound = withSubjects(link, source.value.forEach);
+    scan(source.value, source.path, link, false, source.value.parameters, bound);
     if (source.kind === "scoring") link("property", source.value.property, "scoring.property");
-    const owner = source.kind === "interaction" ? source.value.targetId : source.kind === "roaming" ? "world" : source.value.id;
+    const owner = source.kind === "interaction" ? source.value.targetId : source.kind === "stage" ? "world" : source.value.id;
     function write(effect, path) {
-      if (effect?.property) link("property", propertyPath(owner, effect.property), source.path + path + ".property");
+      if (effect?.property) bound("property", propertyPath(owner, effect.property), source.path + path + ".property");
     }
     function writes(rule, path) {
       write(rule.effect, path + ".effect");
       rule.effects?.forEach((change, index) => write(change, path + ".effects[" + index + "]"));
-      if (rule.eachStationary) for (const member of source.value.members)
-        link("property", propertyPath(member.objectId, rule.eachStationary.property), source.path + path + ".eachStationary.property");
     }
     writes(source.value, "");
-    for (const field of ["onTurnStart", "onTurnStepEnd", "onTurnEnd", "onPropertyChange", "onContact"])
+    for (const field of ["onTurnStart", "onTurnStepEnd", "onTurnEnd", "onPropertyChange", "rules"])
       source.value[field]?.forEach((rule, index) => writes(rule, "." + field + "[" + index + "]"));
-    source.value.advanceOn?.forEach((verb, i) => {
-      for (const action of story.interactions) if (action.verb === verb)
-        link("interaction", interactionRef(story, action), source.path + ".advanceOn[" + i + "]");
-    });
   }
   return records;
 }
 
 function nearby(record) {
   // Expand a second step through puzzle mechanics only. Never follow exits across the map.
-  const mechanics = ["world", "player", "object", "property", "interaction", "roaming"];
+  const mechanics = ["world", "player", "object", "property", "interaction", "list", "stage", "travelBlocker"];
   const seen = new Set([record, ...record.neighbors]);
   if (!mechanics.includes(record.kind)) return seen;
   for (const source of record.neighbors) {

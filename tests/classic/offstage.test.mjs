@@ -63,14 +63,18 @@ test("new copies reset only their own properties, with no fake change, duplicate
   }
 });
 
-test("keep the examined copy's reading when it leaves play, even if contact replaces it", () => {
+test("keep the examined copy's reading when it leaves play, even if a later stage replaces it", () => {
   for (const replace of [false, true]) {
     const a = draft();
     a.world.onTurnStepEnd = [{ effect: move("ticket", inventory, absent), text: "Ticket collected." }];
     if (replace) {
       a.objects.push({ id: "usher", name: "Usher", aliases: [], examination: "A railway cap." });
-      a.world.roaming = [{ id: "staff", members: [{ objectId: "usher" }], advanceOn: ["examine"],
-        itinerary: ["dunes"], onContact: [{ effects: [supply, set("ticket.marked", true)] }] }];
+      a.world.onStepResolved = [
+        { if: { "system.action": { in: ["examine"] } }, rules: [
+          { effect: { type: "moveObject", objectId: "usher", to: here } },
+        ] },
+        { rules: [{ if: { reachable: "usher" }, effects: [supply, set("ticket.marked", true)] }] },
+      ];
     }
     const s = initialState(a);
     s.positions.ticket = { kind: "held" };

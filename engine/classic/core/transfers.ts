@@ -1,5 +1,5 @@
 import type { Adventure, AdventureObject, Conditions } from '../format/adventure.ts';
-import type { AutoEffect, AutoMove } from '../format/roaming.ts';
+import type { AutoEffect, AutoMove } from '../format/steps.ts';
 import { initial } from '../format/properties.ts';
 import type { GameState } from './game.ts';
 

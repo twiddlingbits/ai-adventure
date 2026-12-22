@@ -1,5 +1,7 @@
 # 049 · Moving characters and automatic transfers
 
+[Decision 051](051-classic-step-resolution.md) supersedes the dedicated patrol and contact rules. Checked automatic transfers remain in use.
+
 The [3E.23 comparison](../build-plans/03e23-classic-rules/RESULTS.md) showed the limit of a fixed encounter. A dwarf should be able to follow a player who turns back. The pirate should take several treasures and leave the same objects where the player can recover them.
 
 ## Decision

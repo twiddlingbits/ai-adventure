@@ -1,7 +1,7 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-350",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "title": "Colossal Cave Adventure — 350 points",
   "mode": "Classic",
   "difficulty": "Expert",
@@ -113,6 +113,7 @@
       "verse": {"initial": 0, "max": 4},
       "encounter": false,
       "hunting": false,
+      "advancing": false,
       "axeChance": false,
       "retiredA": {"initial": 0, "max": 10},
       "retiredB": {"initial": 0, "max": 10},
@@ -330,515 +331,255 @@
       {"effect": {"type": "set", "property": "player.bridge", "value": false}, "if": {"world.closing": true}},
       {"effect": {"type": "set", "property": "player.toll", "value": 2}, "if": {"world.closing": true}}
     ],
-    "roaming": [
+    "lists": {
+      "dwarfRooms": [
+        "r15", "r17", "r18", "r19", "r23", "r24", "r25", "r27", "r28", "r29", "r30", "r33",
+        "r34", "r35", "r36", "r37", "r38", "r39", "r41", "r42", "r43", "r44", "r45", "r46",
+        "r47", "r48", "r49", "r50", "r51", "r52", "r53", "r54", "r55", "r56", "r57", "r58",
+        "r60", "r61", "r62", "r63", "r64", "r65", "r66", "r67", "r68", "r69", "r70", "r71",
+        "r72", "r73", "r74", "r75", "r76", "r77", "r78", "r80", "r81", "r82", "r83", "r84",
+        "r85", "r86", "r87", "r88", "r91", "r92", "r93", "r94", "r95", "r96", "r97", "r98",
+        "r99", "r100", "r101", "r102", "r103", "r104", "r105", "r106", "r107", "r108", "r109", "r110",
+        "r111", "r112", "r113", "r114", "r117", "r118", "r119", "r120", "r121", "r122", "r123", "r124",
+        "r125", "r126", "r127", "r128", "r129", "r130", "r131", "r132", "r133", "r134", "r135", "r136",
+        "r137", "r138", "r139", "r140"
+      ],
+      "pursuit": [
+        "r15", "r17", "r18", "r19", "r23", "r24", "r25", "r27", "r28", "r29", "r30", "r33",
+        "r34", "r35", "r36", "r37", "r38", "r39", "r41", "r42", "r43", "r44", "r45", "r49",
+        "r50", "r51", "r52", "r53", "r55", "r57", "r60", "r61", "r62", "r63", "r64", "r65",
+        "r66", "r67", "r68", "r69", "r70", "r71", "r72", "r73", "r74", "r75", "r76", "r77",
+        "r78", "r80", "r81", "r83", "r84", "r87", "r88", "r91", "r92", "r93", "r94", "r95",
+        "r96", "r97", "r98", "r99", "r100", "r101", "r102", "r103", "r104", "r105", "r106", "r107",
+        "r108", "r109", "r110", "r111", "r112", "r113", "r114", "r117", "r118", "r119", "r120", "r121",
+        "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r140"
+      ],
+      "refuge": [
+        "r20", "r21", "r46", "r47", "r48", "r54", "r56", "r58", "r82", "r85", "r86", "r115",
+        "r116", "r122", "r123", "r124", "r125", "r126", "r127", "r128", "r129", "r130"
+      ]
+    },
+    "travelBlockers": [
       {
-        "id": "dwarves",
-        "members": [
+        "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+        "if": [{"self.following": true}, {"self.alreadyHere": false}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "destination"}}],
+        "text": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY."
+      }
+    ],
+    "onStepResolved": [
+      {
+        "rules": [
           {
-            "objectId": "dwarf1",
             "if": [
-              {"world.clock": {"<": 30}},
-              {"anyOf": [{"world.retiredA": {"<": 1}}, {"world.retiredA": {">": 1}}]},
-              {"anyOf": [{"world.retiredB": {"<": 1}}, {"world.retiredB": {">": 1}}]},
-              {"dwarf1.axe": {"<": 2}}
-            ]
+              {"world.hunting": true},
+              {"system.action": {"in": ["move", "look", "say", "invoke", "intone", "throw-axe"]}},
+              {"system.here": {"notIn": "refuge"}},
+              {"world.clock": {"<": 30}}
+            ],
+            "effect": {"type": "set", "property": "world.advancing", "value": true}
           },
+          {"effect": {"type": "set", "property": "world.advancing", "value": false}}
+        ]
+      },
+      {
+        "rules": [
           {
-            "objectId": "dwarf2",
-            "if": [
-              {"world.clock": {"<": 30}},
-              {"anyOf": [{"world.retiredA": {"<": 2}}, {"world.retiredA": {">": 2}}]},
-              {"anyOf": [{"world.retiredB": {"<": 2}}, {"world.retiredB": {">": 2}}]},
-              {"dwarf2.axe": {"<": 2}}
-            ]
-          },
-          {
-            "objectId": "dwarf3",
-            "if": [
-              {"world.clock": {"<": 30}},
-              {"anyOf": [{"world.retiredA": {"<": 3}}, {"world.retiredA": {">": 3}}]},
-              {"anyOf": [{"world.retiredB": {"<": 3}}, {"world.retiredB": {">": 3}}]},
-              {"dwarf3.axe": {"<": 2}}
-            ]
-          },
-          {
-            "objectId": "dwarf4",
-            "if": [
-              {"world.clock": {"<": 30}},
-              {"anyOf": [{"world.retiredA": {"<": 4}}, {"world.retiredA": {">": 4}}]},
-              {"anyOf": [{"world.retiredB": {"<": 4}}, {"world.retiredB": {">": 4}}]},
-              {"dwarf4.axe": {"<": 2}}
-            ]
-          },
-          {
-            "objectId": "dwarf5",
-            "if": [
-              {"world.clock": {"<": 30}},
-              {"anyOf": [{"world.retiredA": {"<": 5}}, {"world.retiredA": {">": 5}}]},
-              {"anyOf": [{"world.retiredB": {"<": 5}}, {"world.retiredB": {">": 5}}]},
-              {"dwarf5.axe": {"<": 2}}
-            ]
+            "if": {"anyOf": [{"world.retiredA": 1}, {"world.retiredB": 1}, {"dwarf1.axe": {">=": 2}}]},
+            "effect": {"type": "set", "property": "dwarf1.retired", "value": true}
           }
-        ],
-        "advanceOn": ["move", "look", "say", "invoke", "intone", "throw-axe"],
-        "if": [
-          {"world.hunting": true},
-          {"notAt": "r20"},
-          {"notAt": "r21"},
-          {"notAt": "r46"},
-          {"notAt": "r47"},
-          {"notAt": "r48"},
-          {"notAt": "r54"},
-          {"notAt": "r56"},
-          {"notAt": "r58"},
-          {"notAt": "r82"},
-          {"notAt": "r85"},
-          {"notAt": "r86"},
-          {"notAt": "r115"},
-          {"notAt": "r116"},
-          {"notAt": "r122"},
-          {"notAt": "r123"},
-          {"notAt": "r124"},
-          {"notAt": "r125"},
-          {"notAt": "r126"},
-          {"notAt": "r127"},
-          {"notAt": "r128"},
-          {"notAt": "r129"},
-          {"notAt": "r130"}
-        ],
-        "neighbors": {
-          "r15": ["r18", "r17", "r19", "r34"],
-          "r17": ["r15", "r27"],
-          "r18": ["r15"],
-          "r19": ["r15", "r28", "r29", "r30", "r74"],
-          "r23": ["r67", "r68", "r25"],
-          "r24": ["r67"],
-          "r25": ["r23"],
-          "r27": ["r17", "r41"],
-          "r28": ["r19", "r33", "r36"],
-          "r29": ["r19"],
-          "r30": ["r19", "r62"],
-          "r33": ["r28", "r34", "r35", "r100"],
-          "r34": ["r33", "r15"],
-          "r35": ["r33"],
-          "r36": ["r37", "r28", "r39", "r65"],
-          "r37": ["r36", "r38"],
-          "r38": ["r37"],
-          "r39": ["r36", "r64", "r65"],
-          "r41": ["r42", "r27", "r60"],
-          "r42": ["r41", "r43", "r45", "r80"],
-          "r43": ["r42", "r44", "r45"],
-          "r44": ["r43", "r48", "r50", "r82"],
-          "r45": ["r42", "r43", "r46", "r47", "r87"],
-          "r46": ["r45"],
-          "r47": ["r45"],
-          "r48": ["r44"],
-          "r49": ["r50", "r51"],
-          "r50": ["r44", "r49", "r51", "r52"],
-          "r51": ["r49", "r50", "r52", "r53"],
-          "r52": ["r50", "r51", "r53", "r55", "r86"],
-          "r53": ["r51", "r52", "r54"],
-          "r54": ["r53"],
-          "r55": ["r52", "r56", "r57"],
-          "r56": ["r55"],
-          "r57": ["r55", "r58", "r83", "r84"],
-          "r58": ["r57"],
-          "r60": ["r41", "r61", "r62"],
-          "r61": ["r60", "r62"],
-          "r62": ["r60", "r63", "r30", "r61"],
-          "r63": ["r62"],
-          "r64": ["r39", "r65", "r103", "r106"],
-          "r65": ["r64", "r66", "r68", "r70", "r39", "r72", "r71", "r106"],
-          "r66": ["r65", "r67", "r77", "r96", "r97"],
-          "r67": ["r66", "r23", "r24"],
-          "r68": ["r23", "r69", "r65"],
-          "r69": ["r68", "r120", "r119", "r109", "r113"],
-          "r70": ["r71", "r65", "r111"],
-          "r71": ["r65", "r70", "r110"],
-          "r72": ["r65", "r118", "r73", "r97"],
-          "r73": ["r72"],
-          "r74": ["r19", "r120", "r121", "r75"],
-          "r75": ["r76", "r77"],
-          "r76": ["r75"],
-          "r77": ["r75", "r78", "r66"],
-          "r78": ["r77"],
-          "r80": ["r42", "r81"],
-          "r81": ["r80"],
-          "r82": ["r44"],
-          "r83": ["r57", "r84", "r85"],
-          "r84": ["r57", "r83", "r114"],
-          "r85": ["r83"],
-          "r86": ["r52"],
-          "r87": ["r45"],
-          "r88": ["r25", "r92"],
-          "r91": ["r95", "r72"],
-          "r92": ["r88", "r93", "r94"],
-          "r93": ["r92"],
-          "r94": ["r92", "r95"],
-          "r95": ["r94", "r92", "r91"],
-          "r96": ["r66"],
-          "r97": ["r66", "r72", "r98"],
-          "r98": ["r97", "r99"],
-          "r99": ["r98", "r100"],
-          "r100": ["r99", "r33", "r101"],
-          "r101": ["r100"],
-          "r102": ["r103"],
-          "r103": ["r102", "r104", "r64"],
-          "r104": ["r103", "r105"],
-          "r105": ["r104", "r103"],
-          "r106": ["r64", "r65", "r108"],
-          "r107": ["r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r61"],
-          "r108": ["r106"],
-          "r109": ["r69", "r113"],
-          "r110": ["r71"],
-          "r111": ["r70", "r50", "r53", "r45"],
-          "r112": ["r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r140"],
-          "r113": ["r109"],
-          "r114": ["r84"],
-          "r117": ["r118"],
-          "r118": ["r72", "r117"],
-          "r119": ["r69"],
-          "r120": ["r69", "r74"],
-          "r121": ["r74"],
-          "r122": ["r123", "r124", "r126", "r129"],
-          "r123": ["r122", "r124", "r126", "r129"],
-          "r124": ["r123", "r125", "r128", "r126", "r129"],
-          "r125": ["r124", "r126", "r127"],
-          "r126": ["r125", "r124"],
-          "r127": ["r125", "r124", "r126"],
-          "r128": ["r124", "r129", "r126"],
-          "r129": ["r128", "r124", "r130", "r126"],
-          "r130": ["r129", "r124", "r126"],
-          "r131": ["r107", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
-          "r132": ["r107", "r131", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
-          "r133": ["r107", "r131", "r132", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
-          "r134": ["r107", "r131", "r132", "r133", "r135", "r136", "r137", "r138", "r139", "r112"],
-          "r135": ["r107", "r131", "r132", "r133", "r134", "r136", "r137", "r138", "r139", "r112"],
-          "r136": ["r107", "r131", "r132", "r133", "r134", "r135", "r137", "r138", "r139", "r112"],
-          "r137": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r138", "r139", "r112"],
-          "r138": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r139", "r112"],
-          "r139": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r112"],
-          "r140": ["r112"]
-        },
-        "pursueIn": [
-          "r15",
-          "r17",
-          "r18",
-          "r19",
-          "r23",
-          "r24",
-          "r25",
-          "r27",
-          "r28",
-          "r29",
-          "r30",
-          "r33",
-          "r34",
-          "r35",
-          "r36",
-          "r37",
-          "r38",
-          "r39",
-          "r41",
-          "r42",
-          "r43",
-          "r44",
-          "r45",
-          "r49",
-          "r50",
-          "r51",
-          "r52",
-          "r53",
-          "r55",
-          "r57",
-          "r60",
-          "r61",
-          "r62",
-          "r63",
-          "r64",
-          "r65",
-          "r66",
-          "r67",
-          "r68",
-          "r69",
-          "r70",
-          "r71",
-          "r72",
-          "r73",
-          "r74",
-          "r75",
-          "r76",
-          "r77",
-          "r78",
-          "r80",
-          "r81",
-          "r83",
-          "r84",
-          "r87",
-          "r88",
-          "r91",
-          "r92",
-          "r93",
-          "r94",
-          "r95",
-          "r96",
-          "r97",
-          "r98",
-          "r99",
-          "r100",
-          "r101",
-          "r102",
-          "r103",
-          "r104",
-          "r105",
-          "r106",
-          "r107",
-          "r108",
-          "r109",
-          "r110",
-          "r111",
-          "r112",
-          "r113",
-          "r114",
-          "r117",
-          "r118",
-          "r119",
-          "r120",
-          "r121",
-          "r131",
-          "r132",
-          "r133",
-          "r134",
-          "r135",
-          "r136",
-          "r137",
-          "r138",
-          "r139",
-          "r140"
-        ],
-        "blockRetreat": true,
-        "blockText": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY.",
-        "onContact": [
+        ]
+      },
+      {
+        "rules": [
           {
-            "if": {"world.anger": 0},
+            "if": {"anyOf": [{"world.retiredA": 2}, {"world.retiredB": 2}, {"dwarf2.axe": {">=": 2}}]},
+            "effect": {"type": "set", "property": "dwarf2.retired", "value": true}
+          }
+        ]
+      },
+      {
+        "rules": [
+          {
+            "if": {"anyOf": [{"world.retiredA": 3}, {"world.retiredB": 3}, {"dwarf3.axe": {">=": 2}}]},
+            "effect": {"type": "set", "property": "dwarf3.retired", "value": true}
+          }
+        ]
+      },
+      {
+        "rules": [
+          {
+            "if": {"anyOf": [{"world.retiredA": 4}, {"world.retiredB": 4}, {"dwarf4.axe": {">=": 2}}]},
+            "effect": {"type": "set", "property": "dwarf4.retired", "value": true}
+          }
+        ]
+      },
+      {
+        "rules": [
+          {
+            "if": {"anyOf": [{"world.retiredA": 5}, {"world.retiredB": 5}, {"dwarf5.axe": {">=": 2}}]},
+            "effect": {"type": "set", "property": "dwarf5.retired", "value": true}
+          }
+        ]
+      },
+      {"rules": [{"if": {"anyOf": [{"player.seen_chest": true}, {"reachable": "chest"}]}, "effect": {"type": "set", "property": "shadow.retired", "value": true}}]},
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5", "shadow"],
+        "rules": [
+          {
+            "if": {"anyOf": [{"self.retired": true}, {"world.clock": 30}]},
+            "effects": [{"type": "set", "property": "self.following", "value": false}, {"type": "moveObject", "objectId": "self", "to": {"system": "offstage"}}]
+          },
+          {"if": {"system.here": {"notIn": "pursuit"}}, "effect": {"type": "set", "property": "self.following", "value": false}}
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+        "if": [{"world.advancing": true}, {"self.retired": false}],
+        "rules": [
+          {
+            "effect": {
+              "type": "moveObject",
+              "objectId": "self",
+              "to": {
+                "neighbor": "dwarfRooms",
+                "avoid": "self.previousLocation",
+                "routes": {
+                  "r25": ["r23"],
+                  "r33": ["r28", "r34", "r35", "r100"],
+                  "r61": ["r60", "r62"],
+                  "r100": ["r99", "r33", "r101"],
+                  "r117": ["r118"],
+                  "r122": ["r123", "r124", "r126", "r129"]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "forEach": ["shadow"],
+        "if": [{"world.advancing": true}, {"self.retired": false}],
+        "rules": [
+          {
+            "effect": {
+              "type": "moveObject",
+              "objectId": "self",
+              "to": {
+                "neighbor": "pursuit",
+                "avoid": "self.previousLocation",
+                "routes": {"r25": ["r23"], "r33": ["r28", "r34", "r35", "r100"], "r61": ["r60", "r62"], "r100": ["r99", "r33", "r101"]}
+              }
+            }
+          }
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5", "shadow"],
+        "if": [{"world.advancing": true}, {"self.retired": false}, {"system.here": {"in": "pursuit"}}],
+        "rules": [
+          {
+            "if": {"anyOf": [{"self.following": true}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}]},
+            "effects": [{"type": "moveObject", "objectId": "self", "to": {"system": "here"}}, {"type": "set", "property": "self.following", "value": true}]
+          }
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+        "rules": [
+          {"if": [{"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}], "effect": {"type": "set", "property": "self.alreadyHere", "value": true}},
+          {"effect": {"type": "set", "property": "self.alreadyHere", "value": false}}
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+        "if": [{"world.advancing": true}, {"world.anger": {">": 0}}],
+        "rules": [
+          {
+            "if": {"self.alreadyHere": true},
+            "effect": {"type": "set", "property": "self.throw", "value": {"rnd": [1, 200]}}
+          }
+        ]
+      },
+      {
+        "if": {"world.advancing": true},
+        "rules": [
+          {
+            "if": [
+              {"world.anger": 0},
+              {
+                "count": {
+                  "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+                  "if": {"self.alreadyHere": true},
+                  "min": 2
+                }
+              }
+            ],
             "effect": {"type": "set", "property": "world.anger", "value": 1},
-            "minStationary": 2,
             "text": "THE DWARVES THROW KNIVES AT YOU! NONE OF THEM HIT YOU!",
             "interrupt": true
           },
           {
-            "if": {"world.anger": 0},
+            "if": [
+              {"world.anger": 0},
+              {
+                "count": {
+                  "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+                  "if": {"self.alreadyHere": true},
+                  "min": 1
+                }
+              }
+            ],
             "effect": {"type": "set", "property": "world.anger", "value": 1},
-            "minStationary": 1,
             "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!",
             "interrupt": true
           },
-          {"minStationary": 2, "eachStationary": {"property": "throw", "value": {"rnd": [1, 200]}}, "text": "THE DWARVES THROW KNIVES AT YOU!", "interrupt": true},
-          {"minStationary": 1, "eachStationary": {"property": "throw", "value": {"rnd": [1, 200]}}, "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!", "interrupt": true},
-          {"minPresent": 5, "text": "THERE ARE 5 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
-          {"minPresent": 4, "text": "THERE ARE 4 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
-          {"minPresent": 3, "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
-          {"minPresent": 2, "text": "THERE ARE 2 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
-          {"text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"}
+          {
+            "if": {
+              "count": {
+                "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+                "if": {"self.alreadyHere": true},
+                "min": 2
+              }
+            },
+            "text": "THE DWARVES THROW KNIVES AT YOU!",
+            "interrupt": true
+          },
+          {
+            "if": {
+              "count": {
+                "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+                "if": {"self.alreadyHere": true},
+                "min": 1
+              }
+            },
+            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!",
+            "interrupt": true
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 5}},
+            "text": "THERE ARE 5 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 4}},
+            "text": "THERE ARE 4 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 3}},
+            "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 2}},
+            "text": "THERE ARE 2 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 1}},
+            "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"
+          }
         ]
       },
       {
-        "id": "pirate",
-        "members": [{"objectId": "shadow", "if": [{"player.seen_chest": false}, {"notReachable": "chest"}, {"world.clock": {"<": 30}}]}],
-        "advanceOn": ["move", "look", "say", "invoke", "intone", "throw-axe"],
-        "neighbors": {
-          "r15": ["r18", "r17", "r19", "r34"],
-          "r17": ["r15", "r27"],
-          "r18": ["r15"],
-          "r19": ["r15", "r28", "r29", "r30", "r74"],
-          "r23": ["r67", "r68", "r25"],
-          "r24": ["r67"],
-          "r25": ["r23"],
-          "r27": ["r17", "r41"],
-          "r28": ["r19", "r33", "r36"],
-          "r29": ["r19"],
-          "r30": ["r19", "r62"],
-          "r33": ["r28", "r34", "r35", "r100"],
-          "r34": ["r33", "r15"],
-          "r35": ["r33"],
-          "r36": ["r37", "r28", "r39", "r65"],
-          "r37": ["r36", "r38"],
-          "r38": ["r37"],
-          "r39": ["r36", "r64", "r65"],
-          "r41": ["r42", "r27", "r60"],
-          "r42": ["r41", "r43", "r45", "r80"],
-          "r43": ["r42", "r44", "r45"],
-          "r44": ["r43", "r50"],
-          "r45": ["r42", "r43", "r87"],
-          "r49": ["r50", "r51"],
-          "r50": ["r44", "r49", "r51", "r52"],
-          "r51": ["r49", "r50", "r52", "r53"],
-          "r52": ["r50", "r51", "r53", "r55"],
-          "r53": ["r51", "r52"],
-          "r55": ["r52", "r57"],
-          "r57": ["r55", "r83", "r84"],
-          "r60": ["r41", "r61", "r62"],
-          "r61": ["r60", "r62"],
-          "r62": ["r60", "r63", "r30", "r61"],
-          "r63": ["r62"],
-          "r64": ["r39", "r65", "r103", "r106"],
-          "r65": ["r64", "r66", "r68", "r70", "r39", "r72", "r71", "r106"],
-          "r66": ["r65", "r67", "r77", "r96", "r97"],
-          "r67": ["r66", "r23", "r24"],
-          "r68": ["r23", "r69", "r65"],
-          "r69": ["r68", "r120", "r119", "r109", "r113"],
-          "r70": ["r71", "r65", "r111"],
-          "r71": ["r65", "r70", "r110"],
-          "r72": ["r65", "r118", "r73", "r97"],
-          "r73": ["r72"],
-          "r74": ["r19", "r120", "r121", "r75"],
-          "r75": ["r76", "r77"],
-          "r76": ["r75"],
-          "r77": ["r75", "r78", "r66"],
-          "r78": ["r77"],
-          "r80": ["r42", "r81"],
-          "r81": ["r80"],
-          "r83": ["r57", "r84"],
-          "r84": ["r57", "r83", "r114"],
-          "r87": ["r45"],
-          "r88": ["r25", "r92"],
-          "r91": ["r95", "r72"],
-          "r92": ["r88", "r93", "r94"],
-          "r93": ["r92"],
-          "r94": ["r92", "r95"],
-          "r95": ["r94", "r92", "r91"],
-          "r96": ["r66"],
-          "r97": ["r66", "r72", "r98"],
-          "r98": ["r97", "r99"],
-          "r99": ["r98", "r100"],
-          "r100": ["r99", "r33", "r101"],
-          "r101": ["r100"],
-          "r102": ["r103"],
-          "r103": ["r102", "r104", "r64"],
-          "r104": ["r103", "r105"],
-          "r105": ["r104", "r103"],
-          "r106": ["r64", "r65", "r108"],
-          "r107": ["r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r61"],
-          "r108": ["r106"],
-          "r109": ["r69", "r113"],
-          "r110": ["r71"],
-          "r111": ["r70", "r50", "r53", "r45"],
-          "r112": ["r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r140"],
-          "r113": ["r109"],
-          "r114": ["r84"],
-          "r117": ["r118"],
-          "r118": ["r72", "r117"],
-          "r119": ["r69"],
-          "r120": ["r69", "r74"],
-          "r121": ["r74"],
-          "r131": ["r107", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
-          "r132": ["r107", "r131", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
-          "r133": ["r107", "r131", "r132", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
-          "r134": ["r107", "r131", "r132", "r133", "r135", "r136", "r137", "r138", "r139", "r112"],
-          "r135": ["r107", "r131", "r132", "r133", "r134", "r136", "r137", "r138", "r139", "r112"],
-          "r136": ["r107", "r131", "r132", "r133", "r134", "r135", "r137", "r138", "r139", "r112"],
-          "r137": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r138", "r139", "r112"],
-          "r138": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r139", "r112"],
-          "r139": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r112"],
-          "r140": ["r112"]
-        },
-        "pursueIn": [
-          "r15",
-          "r17",
-          "r18",
-          "r19",
-          "r23",
-          "r24",
-          "r25",
-          "r27",
-          "r28",
-          "r29",
-          "r30",
-          "r33",
-          "r34",
-          "r35",
-          "r36",
-          "r37",
-          "r38",
-          "r39",
-          "r41",
-          "r42",
-          "r43",
-          "r44",
-          "r45",
-          "r49",
-          "r50",
-          "r51",
-          "r52",
-          "r53",
-          "r55",
-          "r57",
-          "r60",
-          "r61",
-          "r62",
-          "r63",
-          "r64",
-          "r65",
-          "r66",
-          "r67",
-          "r68",
-          "r69",
-          "r70",
-          "r71",
-          "r72",
-          "r73",
-          "r74",
-          "r75",
-          "r76",
-          "r77",
-          "r78",
-          "r80",
-          "r81",
-          "r83",
-          "r84",
-          "r87",
-          "r88",
-          "r91",
-          "r92",
-          "r93",
-          "r94",
-          "r95",
-          "r96",
-          "r97",
-          "r98",
-          "r99",
-          "r100",
-          "r101",
-          "r102",
-          "r103",
-          "r104",
-          "r105",
-          "r106",
-          "r107",
-          "r108",
-          "r109",
-          "r110",
-          "r111",
-          "r112",
-          "r113",
-          "r114",
-          "r117",
-          "r118",
-          "r119",
-          "r120",
-          "r121",
-          "r131",
-          "r132",
-          "r133",
-          "r134",
-          "r135",
-          "r136",
-          "r137",
-          "r138",
-          "r139",
-          "r140"
-        ],
-        "onContact": [
+        "if": [{"world.advancing": true}, {"shadow.location": {"system": "here"}}],
+        "rules": [
           {
             "if": [
               {"notAt": "r114"},
@@ -913,11 +654,12 @@
               },
               {"type": "moveObject", "objectId": "chest", "from": {"system": "offstage"}, "to": {"location": "r114"}},
               {"type": "moveObject", "objectId": "scrawl", "from": {"system": "offstage"}, "to": {"location": "r140"}},
-              {"type": "set", "property": "world.cacheReady", "value": true}
+              {"type": "set", "property": "world.cacheReady", "value": true},
+              {"type": "moveObject", "objectId": "shadow", "to": {"location": "r114"}},
+              {"type": "set", "property": "shadow.following", "value": false}
             ],
             "text": "OUT FROM THE SHADOWS BEHIND YOU POUNCES A BEARDED PIRATE!  \"HAR, HAR,\" HE CHORTLES, \"I'LL JUST TAKE ALL THIS BOOTY AND HIDE IT AWAY WITH ME CHEST DEEP IN THE MAZE!\"  HE SNATCHES YOUR TREASURE AND VANISHES INTO THE GLOOM.",
-            "interrupt": true,
-            "depart": {"location": "r114"}
+            "interrupt": true
           },
           {
             "if": [
@@ -978,21 +720,24 @@
                 ]
               }
             ],
-            "effect": {
-              "type": "moveObjects",
-              "objectIds": ["gold", "diamonds", "silver", "jewelry", "coins", "eggs", "trident", "vase", "emerald", "pyramid", "pearl", "rug", "spices", "chain"],
-              "from": [{"system": "inventory"}, {"system": "here"}],
-              "to": {"location": "r114"},
-              "except": [
-                {"objectId": "pyramid", "if": {"anyOf": [{"at": "r100"}, {"at": "r101"}]}},
-                {"objectId": "chain", "if": {"player.chained": true}},
-                {"objectId": "vase", "if": {"player.broken": true}},
-                {"objectId": "rug", "if": {"player.dragon": true}}
-              ]
-            },
+            "effects": [
+              {
+                "type": "moveObjects",
+                "objectIds": ["gold", "diamonds", "silver", "jewelry", "coins", "eggs", "trident", "vase", "emerald", "pyramid", "pearl", "rug", "spices", "chain"],
+                "from": [{"system": "inventory"}, {"system": "here"}],
+                "to": {"location": "r114"},
+                "except": [
+                  {"objectId": "pyramid", "if": {"anyOf": [{"at": "r100"}, {"at": "r101"}]}},
+                  {"objectId": "chain", "if": {"player.chained": true}},
+                  {"objectId": "vase", "if": {"player.broken": true}},
+                  {"objectId": "rug", "if": {"player.dragon": true}}
+                ]
+              },
+              {"type": "moveObject", "objectId": "shadow", "to": {"location": "r114"}},
+              {"type": "set", "property": "shadow.following", "value": false}
+            ],
             "text": "OUT FROM THE SHADOWS BEHIND YOU POUNCES A BEARDED PIRATE!  \"HAR, HAR,\" HE CHORTLES, \"I'LL JUST TAKE ALL THIS BOOTY AND HIDE IT AWAY WITH ME CHEST DEEP IN THE MAZE!\"  HE SNATCHES YOUR TREASURE AND VANISHES INTO THE GLOOM.",
-            "interrupt": true,
-            "depart": {"location": "r114"}
+            "interrupt": true
           },
           {
             "if": [
@@ -1032,38 +777,14 @@
             "effects": [
               {"type": "moveObject", "objectId": "chest", "from": {"system": "offstage"}, "to": {"location": "r114"}},
               {"type": "moveObject", "objectId": "scrawl", "from": {"system": "offstage"}, "to": {"location": "r140"}},
-              {"type": "set", "property": "world.cacheReady", "value": true}
+              {"type": "set", "property": "world.cacheReady", "value": true},
+              {"type": "moveObject", "objectId": "shadow", "to": {"location": "r114"}},
+              {"type": "set", "property": "shadow.following", "value": false}
             ],
             "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU.  AS YOU TURN TOWARD THEM, THE BEAM OF YOUR LAMP FALLS ACROSS A BEARDED PIRATE. HE IS CARRYING A LARGE CHEST.  \"SHIVER ME TIMBERS!\" HE CRIES, \"I'VE BEEN SPOTTED!  I'D BEST HIE MESELF OFF TO THE MAZE TO HIDE ME CHEST!\" WITH THAT, HE VANISHES INTO THE GLOOM.",
-            "interrupt": true,
-            "depart": {"location": "r114"}
+            "interrupt": true
           },
           {"if": [{"notAt": "r114"}, {"world.rustling": true}], "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU."}
-        ],
-        "if": [
-          {"world.hunting": true},
-          {"notAt": "r20"},
-          {"notAt": "r21"},
-          {"notAt": "r46"},
-          {"notAt": "r47"},
-          {"notAt": "r48"},
-          {"notAt": "r54"},
-          {"notAt": "r56"},
-          {"notAt": "r58"},
-          {"notAt": "r82"},
-          {"notAt": "r85"},
-          {"notAt": "r86"},
-          {"notAt": "r115"},
-          {"notAt": "r116"},
-          {"notAt": "r122"},
-          {"notAt": "r123"},
-          {"notAt": "r124"},
-          {"notAt": "r125"},
-          {"notAt": "r126"},
-          {"notAt": "r127"},
-          {"notAt": "r128"},
-          {"notAt": "r129"},
-          {"notAt": "r130"}
         ]
       }
     ]
@@ -5079,41 +4800,54 @@
       "name": "Little dwarf 1",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
-      "startingLocation": "r19"
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "startingLocation": "r19",
+      "initiallyHidden": true
     },
     {
       "id": "dwarf2",
       "name": "Little dwarf 2",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
-      "startingLocation": "r27"
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "startingLocation": "r27",
+      "initiallyHidden": true
     },
     {
       "id": "dwarf3",
       "name": "Little dwarf 3",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
-      "startingLocation": "r33"
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "startingLocation": "r33",
+      "initiallyHidden": true
     },
     {
       "id": "dwarf4",
       "name": "Little dwarf 4",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
-      "startingLocation": "r44"
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "startingLocation": "r44",
+      "initiallyHidden": true
     },
     {
       "id": "dwarf5",
       "name": "Little dwarf 5",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
-      "startingLocation": "r64"
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "startingLocation": "r64",
+      "initiallyHidden": true
     },
-    {"id": "shadow", "name": "Shadows", "aliases": ["shadows"], "startingLocation": "r114", "examination": "THE SHADOWS SHIFT BEHIND YOU."}
+    {
+      "id": "shadow",
+      "name": "Shadows",
+      "aliases": ["shadows"],
+      "startingLocation": "r114",
+      "examination": "THE SHADOWS SHIFT BEHIND YOU.",
+      "properties": {"following": false, "retired": false},
+      "initiallyHidden": true
+    }
   ]
 }
