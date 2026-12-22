@@ -1,7 +1,7 @@
 {
-  "formatVersion": 26,
+  "formatVersion": 27,
   "id": "the-last-tram",
-  "contentVersion": 7,
+  "contentVersion": 8,
   "title": "The Last Tram",
   "theme": "railway",
   "difficulty": "Easy",
@@ -265,7 +265,7 @@
         }
       ],
       "effects": [
-        {"type": "moveObject", "objectId": "parameters.item", "to": "consumed"},
+        {"type": "moveObject", "objectId": "parameters.item", "to": {"system": "offstage"}},
         {"type": "set", "property": "paid", "value": true}
       ],
       "onSuccess": "The brass token slides into the slot and drops out of reach. The bell mechanism clicks free."

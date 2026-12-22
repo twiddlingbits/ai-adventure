@@ -1,7 +1,7 @@
 {
-  "formatVersion": 26,
+  "formatVersion": 27,
   "id": "colossal-cave-350",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "title": "Colossal Cave Adventure — 350 points",
   "mode": "Classic",
   "difficulty": "Expert",
@@ -261,7 +261,7 @@
           {"notAt": "r130"}
         ],
         "effects": [
-          {"type": "moveObject", "objectId": "axe", "from": "offstage", "to": "here"},
+          {"type": "moveObject", "objectId": "axe", "from": {"system": "offstage"}, "to": {"system": "here"}},
           {"type": "set", "property": "world.encounter", "value": true},
           {"type": "set", "property": "world.retiredA", "value": {"rnd": [1, 10]}},
           {"type": "set", "property": "world.retiredB", "value": {"rnd": [1, 10]}}
@@ -309,8 +309,8 @@
             "clam",
             "batteries"
           ],
-          "from": ["inventory"],
-          "to": "lost"
+          "from": [{"system": "inventory"}],
+          "to": {"system": "offstage"}
         }
       },
       {"if": [{"world.final": 49}, {"carrying": "lamp"}], "effect": {"type": "set", "property": "player.lamp", "value": false}}
@@ -902,7 +902,7 @@
               {
                 "type": "moveObjects",
                 "objectIds": ["gold", "diamonds", "silver", "jewelry", "coins", "eggs", "trident", "vase", "emerald", "pyramid", "pearl", "rug", "spices", "chain"],
-                "from": ["inventory", "here"],
+                "from": [{"system": "inventory"}, {"system": "here"}],
                 "to": {"location": "r114"},
                 "except": [
                   {"objectId": "pyramid", "if": {"anyOf": [{"at": "r100"}, {"at": "r101"}]}},
@@ -911,8 +911,8 @@
                   {"objectId": "rug", "if": {"player.dragon": true}}
                 ]
               },
-              {"type": "moveObject", "objectId": "chest", "from": "offstage", "to": {"location": "r114"}},
-              {"type": "moveObject", "objectId": "scrawl", "from": "offstage", "to": {"location": "r140"}},
+              {"type": "moveObject", "objectId": "chest", "from": {"system": "offstage"}, "to": {"location": "r114"}},
+              {"type": "moveObject", "objectId": "scrawl", "from": {"system": "offstage"}, "to": {"location": "r140"}},
               {"type": "set", "property": "world.cacheReady", "value": true}
             ],
             "text": "OUT FROM THE SHADOWS BEHIND YOU POUNCES A BEARDED PIRATE!  \"HAR, HAR,\" HE CHORTLES, \"I'LL JUST TAKE ALL THIS BOOTY AND HIDE IT AWAY WITH ME CHEST DEEP IN THE MAZE!\"  HE SNATCHES YOUR TREASURE AND VANISHES INTO THE GLOOM.",
@@ -981,7 +981,7 @@
             "effect": {
               "type": "moveObjects",
               "objectIds": ["gold", "diamonds", "silver", "jewelry", "coins", "eggs", "trident", "vase", "emerald", "pyramid", "pearl", "rug", "spices", "chain"],
-              "from": ["inventory", "here"],
+              "from": [{"system": "inventory"}, {"system": "here"}],
               "to": {"location": "r114"},
               "except": [
                 {"objectId": "pyramid", "if": {"anyOf": [{"at": "r100"}, {"at": "r101"}]}},
@@ -1030,8 +1030,8 @@
               {"notReachable": "chain"}
             ],
             "effects": [
-              {"type": "moveObject", "objectId": "chest", "from": "offstage", "to": {"location": "r114"}},
-              {"type": "moveObject", "objectId": "scrawl", "from": "offstage", "to": {"location": "r140"}},
+              {"type": "moveObject", "objectId": "chest", "from": {"system": "offstage"}, "to": {"location": "r114"}},
+              {"type": "moveObject", "objectId": "scrawl", "from": {"system": "offstage"}, "to": {"location": "r140"}},
               {"type": "set", "property": "world.cacheReady", "value": true}
             ],
             "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU.  AS YOU TURN TOWARD THEM, THE BEAM OF YOUR LAMP FALLS ACROSS A BEARDED PIRATE. HE IS CARRYING A LARGE CHEST.  \"SHIVER ME TIMBERS!\" HE CRIES, \"I'VE BEEN SPOTTED!  I'D BEST HIE MESELF OFF TO THE MAZE TO HIDE ME CHEST!\" WITH THAT, HE VANISHES INTO THE GLOOM.",
@@ -1205,7 +1205,7 @@
       "verb": "eat",
       "targetId": "food",
       "gmActionMeaning": "Eat the food.",
-      "effect": {"type": "moveObject", "objectId": "food", "to": "consumed"},
+      "effect": {"type": "moveObject", "objectId": "food", "to": {"system": "offstage"}},
       "onSuccess": "THANK YOU, IT WAS DELICIOUS!"
     },
     {
@@ -1394,7 +1394,7 @@
       "verb": "insert",
       "targetId": "machine",
       "gmActionMeaning": "Drop the coins here or put them into the vending machine.",
-      "effects": [{"type": "moveObject", "objectId": "coins", "to": "consumed"}, {"type": "set", "property": "player.batteries", "value": true}],
+      "effects": [{"type": "moveObject", "objectId": "coins", "to": {"system": "offstage"}}, {"type": "set", "property": "player.batteries", "value": true}],
       "onSuccess": "THERE ARE FRESH BATTERIES HERE."
     },
     {
@@ -1507,14 +1507,14 @@
       "verb": "break",
       "targetId": "vase",
       "gmActionMeaning": "Break or smash the vase.",
-      "effects": [{"type": "set", "property": "player.broken", "value": true}, {"type": "moveObject", "objectId": "vase", "to": "consumed"}],
+      "effects": [{"type": "set", "property": "player.broken", "value": true}, {"type": "moveObject", "objectId": "vase", "to": {"system": "offstage"}}],
       "onSuccess": "YOU HAVE TAKEN THE VASE AND HURLED IT DELICATELY TO THE GROUND."
     },
     {
       "verb": "feed",
       "targetId": "bear",
       "gmActionMeaning": "Feed the bear the food.",
-      "effects": [{"type": "moveObject", "objectId": "food", "to": "consumed"}, {"type": "set", "property": "player.tame", "value": true}],
+      "effects": [{"type": "moveObject", "objectId": "food", "to": {"system": "offstage"}}, {"type": "set", "property": "player.tame", "value": true}],
       "onSuccess": "THE BEAR EAGERLY WOLFS DOWN YOUR FOOD, AFTER WHICH HE SEEMS TO CALM DOWN CONSIDERABLY AND EVEN BECOMES RATHER FRIENDLY."
     },
     {
@@ -1545,7 +1545,7 @@
       "targetId": "troll117",
       "gmActionMeaning": "Throw a single treasure to the troll, except for a nest or its contents.",
       "effects": [
-        {"type": "moveObject", "objectId": "parameters.item", "to": "lost"},
+        {"type": "moveObject", "objectId": "parameters.item", "to": {"system": "offstage"}},
         {"type": "set", "property": "player.toll", "value": 1},
         {"type": "set", "property": "player.fromWest", "value": true}
       ],
@@ -1577,7 +1577,7 @@
       "targetId": "troll122",
       "gmActionMeaning": "Throw a single treasure to the troll, except for a nest or its contents.",
       "effects": [
-        {"type": "moveObject", "objectId": "parameters.item", "to": "lost"},
+        {"type": "moveObject", "objectId": "parameters.item", "to": {"system": "offstage"}},
         {"type": "set", "property": "player.toll", "value": 1},
         {"type": "set", "property": "player.fromWest", "value": false}
       ],
@@ -1739,7 +1739,7 @@
       "targetId": "dwarf1",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
       "onSuccess": [
         {
           "if": [{"dwarf1.axe": {">=": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1762,7 +1762,7 @@
       "targetId": "dwarf2",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
       "onSuccess": [
         {
           "if": [{"dwarf2.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1785,7 +1785,7 @@
       "targetId": "dwarf3",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
       "onSuccess": [
         {
           "if": [{"dwarf3.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1808,7 +1808,7 @@
       "targetId": "dwarf4",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
       "onSuccess": [
         {
           "if": [{"dwarf4.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1831,7 +1831,7 @@
       "targetId": "dwarf5",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
       "onSuccess": [
         {
           "if": [{"dwarf5.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}],

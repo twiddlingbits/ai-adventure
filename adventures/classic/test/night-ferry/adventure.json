@@ -1,6 +1,6 @@
 {
-  "formatVersion": 26,
-  "contentVersion": 1,
+  "formatVersion": 27,
+  "contentVersion": 2,
   "id": "night-ferry",
   "title": "The Night Ferry",
   "mode": "Classic",
@@ -183,7 +183,7 @@
         }
       ],
       "effects": [
-        {"type": "moveObject", "objectId": "parameters.item", "to": "consumed"},
+        {"type": "moveObject", "objectId": "parameters.item", "to": {"system": "offstage"}},
         {"type": "set", "property": "paid", "value": true}
       ],
       "onSuccess": "The ferryman accepts the snack with a solemn nod and unhooks the chain."

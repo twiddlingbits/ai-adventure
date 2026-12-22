@@ -1,7 +1,7 @@
 {
-  "formatVersion": 26,
+  "formatVersion": 27,
   "id": "colossal-cave-original",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
@@ -31,7 +31,7 @@
       },
       {
         "if": [{"world.encounter": false}, {"world.axeChance": true}, {"anyOf": [{"at": "r15"}, {"world.enteredHall": true}]}],
-        "effects": [{"type": "moveObject", "objectId": "axe", "from": "offstage", "to": "here"}, {"type": "set", "property": "world.encounter", "value": true}],
+        "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "offstage"}, "to": {"system": "here"}}, {"type": "set", "property": "world.encounter", "value": true}],
         "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER,SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY. THE AXE LANDS WHERE YOU STOOD.",
         "interrupt": true
       }
@@ -191,7 +191,7 @@
       "verb": "attack",
       "targetId": "bird",
       "gmActionMeaning": "Kill the bird.",
-      "effect": {"type": "moveObject", "objectId": "bird", "to": "consumed"},
+      "effect": {"type": "moveObject", "objectId": "bird", "to": {"system": "offstage"}},
       "onSuccess": "THE LITTLE BIRD IS NOW DEAD. ITS BODY DISAPPEARS."
     },
     {
@@ -201,7 +201,7 @@
       "effect": {"type": "set", "property": "player.bridge", "value": true},
       "onSuccess": "A CRYSTAL BRIDGE NOW SPANS THE FISSURE."
     },
-    {"verb": "eat", "targetId": "food", "gmActionMeaning": "Eat the food.", "effect": {"type": "moveObject", "objectId": "food", "to": "consumed"}, "onSuccess": "EATEN!"},
+    {"verb": "eat", "targetId": "food", "gmActionMeaning": "Eat the food.", "effect": {"type": "moveObject", "objectId": "food", "to": {"system": "offstage"}}, "onSuccess": "EATEN!"},
     {
       "verb": "drink",
       "targetId": "bottle",

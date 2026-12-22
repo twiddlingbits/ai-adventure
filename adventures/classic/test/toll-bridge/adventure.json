@@ -1,7 +1,7 @@
 {
-  "formatVersion": 26,
+  "formatVersion": 27,
   "id": "toll-bridge",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "title": "The Toll Bridge",
   "mode": "Classic",
   "difficulty": "Easy",
@@ -68,11 +68,11 @@
       "description": "The bridge shivers above the current. A toll booth leans over the water.",
       "details": [
         {
-          "if": {"notLost": "boulder"},
+          "if": {"troll.defeated": false},
           "text": "A troll blocks the north end, taunting you from the very lip of the bridge."
         },
         {
-          "if": {"lost": "boulder"},
+          "if": {"troll.defeated": true},
           "text": "Below, the troll floats on its back. The boulder has sunk. The north end is clear."
         }
       ],
@@ -97,7 +97,7 @@
             "fair"
           ],
           "label": "North to the fair",
-          "visibleIf": {"lost": "boulder"}
+          "visibleIf": {"troll.defeated": true}
         }
       ]
     },
@@ -137,6 +137,7 @@
     {
       "id": "troll",
       "name": "Troll",
+      "properties": {"defeated": false},
       "startingLocation": "bridge",
       "aliases": [
         "troll"
@@ -227,7 +228,7 @@
         }
       ],
       "effects": [
-        {"type": "moveObject", "objectId": "parameters.item", "to": "consumed"},
+        {"type": "moveObject", "objectId": "parameters.item", "to": {"system": "offstage"}},
         {"type": "set", "property": "fed", "value": true}
       ],
       "onSuccess": "The dog eats one serving, wags its tail and releases the north turnstile."
@@ -269,12 +270,10 @@
           "text": "That cannot reach its mark."
         }
       ],
-      "effect": {
-        "type": "moveObject",
-        "objectId": "parameters.item",
-        "from": "reachable",
-        "to": "lost"
-      },
+      "effects": [
+        {"type": "moveObject", "objectId": "parameters.item", "from": {"system": "reachable"}, "to": {"system": "offstage"}},
+        {"type": "set", "property": "defeated", "value": true}
+      ],
       "onSuccess": "The boulder strikes the troll. Both tumble into the river. The way north is clear."
     }
   ]
