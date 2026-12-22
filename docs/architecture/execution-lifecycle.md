@@ -8,7 +8,7 @@ An adventure author should be able to predict what happens from the adventure fi
 
 A **turn** covers a player command that results in at least one action. A **step** is one resolved action. An **effect** changes something in the world. “Look, take the rock, go west” is one turn with three steps. If taking the rock triggers two effects, the command still has three steps.
 
-A win or loss ends play. An interruption finishes the current step and skips the remaining actions in the command. The engine still ends the turn and prepares the next one unless play has ended.
+A win, loss or authored quit ends play. A score can change during play and can accompany any ending. Points never decide which ending applies unless the author tests them in a condition. An interruption finishes the current step and skips the remaining actions in the command. The engine still ends the turn and prepares the next one unless play has ended.
 
 ## A lamp with two units of oil
 
@@ -31,7 +31,9 @@ The order matters. The check in `onTurnStepEnd` sees the switch **after** the ac
 - A question answered without acting, an internal lookup, clarification, invalid tool call or game control spends none. Neither does replaying a saved result. A clarification after an action still ends the turn that already began.
 - A rule that changes a property or moves the player automatically adds no step. A single accepted action with a count is one step. Several separate action calls each count.
 
-## When rules run in format 20
+A score inquiry is a game control. It costs no step. An interaction without a target, such as speaking a spell or choosing an authored quit, is an ordinary action. It still checks inputs and blockers and can spend a step. Omitting a required object does not turn an object action into a command without a target.
+
+## When rules run
 
 ### Before the first command
 
@@ -42,8 +44,8 @@ Loading, undoing, retrying a saved result and waiting for input never repeat set
 ### For each step
 
 1. **Resolve the action at the starting position.** Check the target, reach, inputs and blockers. The first applicable blocker can impose its own consequence. A refused action applies none of its intended effects. Otherwise apply the validated effects together. Object placement and property changes take effect now. Hold any request to move the player until step 3 below.
-2. **Run `onTurnStepEnd`.** The player is still where this action began. Every location, the player and every active object check rules against the same facts after the action. Apply the selected changes together. Even a distant destination can update. Arriving there gives it no second check.
-3. **Move the player at most once.** Successful requested travel takes priority over an automatic move. A blocked escape still allows a fall. Run `onEnter` once for each newly entered location, first the parent, then the position within it. The second sees changes made by the first. Entry cannot request further travel.
+2. **Run `onTurnStepEnd`.** The player is still where this action began. The world, every location, the player and every active object check rules against the same facts after the action. Apply the selected changes together. Even a distant destination can update. Arriving there gives it no second check.
+3. **Move the player at most once.** A successful requested move wins unless the selected automatic move has `overrideRequestedMove: true`. A blocked escape still allows a fall. A world move takes precedence over a location move. Only the winning move produces travel text, records a path or runs entry rules. An override replaces travel only. Other action effects stand. Use `interrupt: true` to stop later actions in the command. Run `onEnter` once for each newly entered location, first the parent, then the position within it. The second sees changes made by the first. Entry cannot request further travel.
 4. **React to property changes.** Compare values before the action with values after entry. Run `onPropertyChange` once. Resolve encounter signals and choose the first matching `onSuccess` result for a successful interaction using the settled facts.
 5. **Check endings.** Use the first matching entry in `endings`. A state condition can end play even after a blocked attempt. An `after` condition requires the named interaction to have succeeded in this step. A completed discovery counts. Capture selects its dedicated ending. An ending takes priority over an interruption.
 6. **Decide whether to continue.** Make the updated public facts available to the Game Master. A refusal, clarification, interruption, loss of light, ending or execution limit stops the remaining actions. Otherwise the next action begins with the updated facts. Nothing left over runs in a later turn.
@@ -65,11 +67,15 @@ A hook is a list of rules the engine checks at a specific time. Read each row fr
 | Each step | Resolve the action → `onTurnStepEnd` → move the player at most once → `onEnter` for newly entered places → `onPropertyChange` → encounter signals → `onSuccess` for a successful interaction → check endings → decide whether the command continues |
 | Turn end, once per command with steps | `onTurnEnd` → `onPropertyChange` → check endings → start the next turn |
 
-**Who runs the rules?** For `onTurnStart`, `onTurnStepEnd` and `onTurnEnd`, the engine checks locations in file order, then active objects in file order, then the player. Each phase uses one snapshot. All selected property changes take effect together. If a location raises the water level from 2 to 3, an object checking the level in that same phase still sees 2.
+**Who runs the rules?** For `onTurnStart`, `onTurnStepEnd` and `onTurnEnd`, the engine checks the world, then locations in file order, then active objects in file order, then the player. Each phase uses one snapshot. All selected property changes take effect together. If a location raises the water level from 2 to 3, an object checking the level in that same phase still sees 2.
 
-For `onPropertyChange`, the engine checks objects in file order, then the player, then locations in file order. All reactions compare the same before and after values. In the example, a reaction can see the water reach 3. Reaction effects apply together and do not start another pass.
+For `onPropertyChange`, the engine checks the world, then objects in file order, then the player, then locations in file order. All reactions compare the same before and after values. In the example, a reaction can see the water reach 3. Reaction effects apply together and do not start another pass.
 
 **Entry is different.** Only newly entered places run `onEnter`. If you enter a new location and a position inside it together, the location runs first. The position sees the location’s changes.
+
+**World rules.** The optional `world` owns shared properties such as `world.stepsLeft`. It has no physical position or entry hook. Its timing rules run in the same phases as everyone else’s. Run all matching property rules and select only the first eligible world move in file order. As elsewhere, two rules cannot write the same property in the same phase. A world message is public wherever the player is. Use an `at` condition to limit it. Only `onTurnStepEnd` can move the player automatically. If a closing cave sends you to the repository on the step you go east, an override takes you straight to the repository. You never enter the room to the east.
+
+**Random assignments.** In a `set` effect, `{"rnd":[1,6]}` draws an integer from 1 through 6 inclusive. `{"brnd":20}` gives a Boolean a 20 percent chance of being true. Zero percent is always false and 100 percent is always true. Draw only for an applied assignment, in hook and file order. Store the result like any other value. A draw adds no step. Reading a condition, inspecting the scene, rejecting a group or replaying a saved result never draws. Save and undo restore the random sequence along with the game. Repeating the same actions after undo gives the same draws.
 
 ## How to read a rule
 
@@ -95,9 +101,9 @@ The dragon is waking up. Entering the ledge gives you two steps before the drago
 | Try to grab the gold in midair | The grab fails but spends your airborne step. You land. The landing interrupts the order. The dragon catches you before the next prompt. |
 | Strike the eye with the sword instead | You land. Victory ends play before the dragon can act. |
 
-Imagine the author adds a teleport spell. A successful teleport would replace the fall, including its text and interruption. A blocked spell would still let you fall. A request for an item left behind cannot use the old location's target list to pick it up.
+Imagine the author adds a teleport spell. By default, a successful teleport would replace the fall, including its text and interruption. A blocked spell would still let you fall. A request for an item left behind cannot use the old location's target list to pick it up.
 
-An automatic `movePlayer` is eligible only at its exact position. A distant move is skipped when selecting a rule. If explicit travel overrides the selected move, the engine does not select a second rule. Traversing a loop counts as travel without re-entering. An ineffective relocation to the current position does not displace automatic travel. Only a traversed route records the path and its identifiable reverse. Seeing an exit can mark it as seen.
+A location’s automatic `movePlayer` is eligible only at its exact position. A world move can apply anywhere. A distant move is skipped when selecting a rule. If explicit travel overrides the selected move, the engine does not select a second rule. Traversing a loop counts as travel without re-entering. An ineffective relocation to the current position does not displace automatic travel. Only a traversed route records the path and its identifiable reverse. Seeing an exit can mark it as seen.
 
 ## How the engine and Game Master share a turn
 

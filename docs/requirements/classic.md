@@ -75,7 +75,11 @@ Only the [isolated hint request](../decisions/035-contextual-hints.md) receives 
 
 Show one stable main purpose and up to eight optional goals. An optional goal may always appear, remain visible once discovered or appear only while relevant. Derive completion from current facts. Keep the panel, **GOALS**, **JOURNAL** and briefing consistent. Never infer a new quest from a passing remark.
 
-Only endings decide victory, defeat and score. Select the first matching ending after consequences settle. A state condition can hold even after a blocked attempt. An `after` condition requires the named interaction to have succeeded in this step. Capture has its own defeat. Put a special victory before the general one and award its total once. Stop play and show the decisive act, its consequence and any score even on narration failure.
+Endings decide victory, defeat or a voluntary quit. Select the first matching ending after consequences settle. A state condition can hold even after a blocked attempt. An `after` condition requires the named interaction to have succeeded in this step. Capture has its own defeat. Put a special victory before the general one. Stop play and show the decisive act, its consequence and any score even on narration failure.
+
+**Let the player ask how they are doing.** A story can report an integer property as a running score with optional ranks, or award fixed points at victory. A score inquiry costs no step and works in darkness without equipment. A low score does not imply defeat. Quitting need not imply victory.
+
+**Give the author a natural home for shared rules.** A spoken spell can be an ordinary action without a target. Shared deadlines, flags and timers belong to the world. Authors can make a deadline take precedence over successful travel while preserving the standard escape rule everywhere else. Allow bounded integer and percentage draws in assignments. Keep them private, stable across reads and recoverable on undo. See [3E.23](../build-plans/03e23-classic-rules/PLAN.md).
 
 ## Adventures that test the rules
 
