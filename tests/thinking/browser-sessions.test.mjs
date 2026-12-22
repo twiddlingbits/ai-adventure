@@ -246,7 +246,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   const menu=await (await fetch(origin+"/")).text();
   assert.match(menu,/href="\/history.html"/);
   assert.match(menu,/href="\/about.html"/);
-  assert.match(menu,/Adventure Evolved/);
+  assert.match(menu,/Adventure Next level/);
   const about=await (await fetch(origin+"/about.html")).text();
   assert.match(about,/Anthony Wood/);
   assert.match(about,/href="\/history.html"/);

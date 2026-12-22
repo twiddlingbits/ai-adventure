@@ -18,7 +18,7 @@ test("the built website loads its entry script from the public client folder", a
   assert.doesNotMatch(html,/HOW TO PLAY|↗/i);
   assert.match(html,/href="\/history.html"/);
   assert.match(html,/href="\/about.html"/);
-  assert.match(html,/Adventure Evolved/);
+  assert.match(html,/Adventure Next level/);
   for (const file of ["history.html","about.html","pages.css","germany-1942.jpg","space-hunt.jpg","adventure.webp"])
     assert.ok((await readFile(new URL(file,client))).length > 0);
 });

@@ -581,7 +581,7 @@ async function showPublicCatalog() {
 function renderCatalog() {
   if (!catalog) return;
   catalogView.hidden = false;
-  document.title = "Take a Lantern · Adventure Evolved";
+  document.title = "Take a Lantern · Adventure Next level";
   storyView.hidden = true;
   document.body.dataset.theme = "";
   $("#catalog-status").textContent = "";

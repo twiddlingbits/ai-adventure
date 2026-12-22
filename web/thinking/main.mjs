@@ -618,7 +618,7 @@ function render() {
   syncModel();
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
-  document.title = story.hidden ? 'Take a Lantern · Adventure Evolved' : $('#illustrated-title').textContent + ' · Take a Lantern';
+  document.title = story.hidden ? 'Take a Lantern · Adventure Next level' : $('#illustrated-title').textContent + ' · Take a Lantern';
   masterBar.hidden = story.hidden;
   if (!catalog.hidden) renderCatalog();
   if (story.hidden) document.body.dataset.illustrationTheme = '';
