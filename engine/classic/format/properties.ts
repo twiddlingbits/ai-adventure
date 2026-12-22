@@ -10,8 +10,8 @@ export function initial(property: Property): Value {
   return typeof property === 'object' ? property.initial : property;
 }
 
-export function propertyPath(target: string, property: string): string {
-  return property.includes('.') ? property : target + '.' + property;
+export function propertyPath(target: string | undefined, property: string): string {
+  return target === undefined || property.includes('.') ? property : target + '.' + property;
 }
 
 // A shared mechanism may be incremented locally and by a second, remote control.

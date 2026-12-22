@@ -224,6 +224,10 @@ function reachable(a: Adventure, s: GameState, id: string) {
   );
 }
 
+function inScope(a: Adventure, s: GameState, action: Interaction) {
+  return action.targetId === undefined || reachable(a, s, action.targetId);
+}
+
 function addressable(a: Adventure, s: GameState, id: string) {
   const container = containerOf(a, s, id);
   return container ? canSeeContents(a, s, container) : lit(a, s) ? present(a, s, id) : reachable(a, s, id);
@@ -303,7 +307,7 @@ function firstBlocker<T extends Blocker>(a: Adventure, s: GameState, rules?: T[]
 
 function remoteRefusal(action: Interaction) {
   const first = action.blockers?.[0];
-  return first && isRemoteBlocker(first, action.targetId) ? first.text : undefined;
+  return action.targetId && first && isRemoteBlocker(first, action.targetId) ? first.text : undefined;
 }
 
 function routeObstacle(a: Adventure, s: GameState, route: Route) {
@@ -679,7 +683,7 @@ type Refusal = { clarification: string; consequence?: never } | {
 function blocked(a: Adventure, s: GameState, action: PlayInteraction, inputs?: ActionInputs | string, placement = planObjects(a, s, action, typeof inputs === 'object' ? inputs : undefined)): Refusal | undefined {
   if (s.won) return { reason: 'Your journey is complete.' };
   if (s.lost) return { reason: s.lossText! };
-  if (!reachable(a, s, action.targetId)) return { reason: remoteRefusal(action) ?? "You can't do that from here." };
+  if (!inScope(a, s, action)) return { reason: remoteRefusal(action) ?? "You can't do that from here." };
   for (const rule of action.blockers ?? []) {
     const match = matches(a, s, rule.if, undefined, typeof inputs === 'object' ? inputs : undefined);
     if (match) {
@@ -854,7 +858,7 @@ export function discoveries(a: Adventure, s: GameState) {
 
 // A public running total is safe only when this local action accounts for every unit.
 function observedCount(a: Adventure, s: GameState, action: Interaction) {
-  if (action.effect?.type !== 'increment' || action.effect.amount !== undefined) return;
+  if (!action.targetId || action.effect?.type !== 'increment' || action.effect.amount !== undefined) return;
   const key = propertyPath(action.targetId, action.effect.property);
   const count = s.properties[key];
   if (typeof count !== 'number' || !count || count === Number.MAX_SAFE_INTEGER) return;
@@ -887,13 +891,13 @@ export function briefing(a: Adventure, s: GameState): Briefing {
   const freeRefusals: Record<string, string> = {};
   const rules = playInteractions(a);
   const actions: Briefing['actions'] = rules
-    .filter(action => (reachable(a, s, action.targetId) ||
+    .filter(action => (inScope(a, s, action) ||
       (remoteRefusal(action) && !rules.some(other => other !== action && other.verb === action.verb))) &&
       !usesHiddenContents(a, s, action))
     .map((action) => {
       const { verb, targetId, gmActionMeaning } = action;
       // Only the public verb vocabulary is needed to reject a remote attempt.
-      const local = reachable(a, s, targetId);
+      const local = inScope(a, s, action);
       const running = local ? observedCount(a, s, action) : undefined;
       const refusal = remoteRefusal(action);
       const parameters = local ? publicParameters(action) : undefined;
@@ -919,7 +923,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
           objects.some(o => o.portable && !o.outOfReach && !needsSeparateTake(a, s, o.id)) &&
           { source: 'reachable' as const }),
         meaning: local ? gmActionMeaning : 'No target here.',
-        targetId: local ? targetId : undefined,
+        ...(targetId === undefined ? { targetless: true as const } : { targetId: local ? targetId : undefined }),
         ...(parameters && { parameters }),
       };
     });
@@ -1010,7 +1014,7 @@ function candidates(a: Adventure, state: GameState, request: Action) {
   const rules = playInteractions(a).filter(i => i.verb === request.verb);
   if (rules.length < 2) return rules.filter(i => !request.target || i.targetId === request.target);
   return rules.filter(i => (!request.target || i.targetId === request.target) &&
-    reachable(a, state, i.targetId) && !usesHiddenContents(a, state, i));
+    inScope(a, state, i) && !usesHiddenContents(a, state, i));
 }
 
 export function resolve(
@@ -1129,7 +1133,7 @@ export function resolve(
     const guidance = !light
       ? []
       : [...layers.map(location => location.gmNarrationGuidance), relevant && subject.gmNarrationGuidance,
-          (relevant || (arrived && outcome === 'succeeded' && wasLit && nearby)) && action?.gmNarrationGuidance,
+          (relevant || !action?.targetId || (arrived && outcome === 'succeeded' && wasLit && nearby)) && action?.gmNarrationGuidance,
           ...(local?.guidance ?? []), route?.gmNarrationGuidance].filter(
           (note): note is string => Boolean(note),
         );
@@ -1215,7 +1219,7 @@ export function resolve(
           const custom = local[0];
           if (!compatibleTarget(a, option)) return true;
           if (custom && usesHiddenContents(a, s, custom)) return true;
-          if (custom && !remoteRefusal(custom) && !reachable(a, s, custom.targetId)) return true;
+          if (custom && !remoteRefusal(custom) && !inScope(a, s, custom)) return true;
           if (objectArguments(custom?.parameters, option.parameters).some(id => !reachable(a, s, id))) return true;
           if (
             option.destination &&
@@ -1292,10 +1296,10 @@ export function resolve(
     return answer('blocked', 'That action is unavailable here.', undefined, { invalidInput: true });
   if (action && usesHiddenContents(a, s, action))
     return answer('blocked', 'You cannot do that from here.');
-  if (action && !proposal.target && reachable(a, s, action.targetId) &&
+  if (action?.targetId && !proposal.target && reachable(a, s, action.targetId) &&
       (action.effects ?? [action.effect]).some(c => c?.type === 'moveObject' || c?.type === 'movePlayer'))
     return answer('clarify', 'Which target do you mean?');
-  if (proposal.description && !proposal.target && action && !reachable(a, s, action.targetId)) {
+  if (proposal.description && !proposal.target && action && !inScope(a, s, action)) {
     const refusal = remoteRefusal(action);
     if (refusal) return answer('blocked', refusal);
   }
@@ -1413,7 +1417,8 @@ export function resolve(
   }
 
   if (!action) throw new Error('Unknown action.');
-  const focus = action.targetId;
+  const { targetId } = action;
+  const focus = targetId ?? null;
   const effect = singleEffect(action);
   const definitions = parametersFor(action);
   const supplied = { ...proposal.parameters };
@@ -1428,7 +1433,7 @@ export function resolve(
       a.objects.some(o => o.id === supplied.item && o.take?.into === focus)) {
     return { ...resolve(a, previous, { kind: 'action', verb: 'take', target: supplied.item }, playerText), request: proposal };
   }
-  const local = reachable(a, s, focus);
+  const local = inScope(a, s, action);
   if (local && definitions) {
     for (const [key, field] of Object.entries(definitions)) {
       if (field.type !== 'object' || Object.hasOwn(supplied, key) || !field.inferFromInventory) continue;
@@ -1441,7 +1446,7 @@ export function resolve(
         if (Object.values(definitions).some(p => p.source === 'player'))
           return answer('clarify', 'Which item do you mean? Include it with your answer.');
         return resolve(a, previous, { kind: 'clarify', options: held.map(id =>
-          ({ ...proposal, target: focus, parameters: { ...supplied, [key]: id } })) }, playerText);
+          ({ ...proposal, target: targetId, parameters: { ...supplied, [key]: id } })) }, playerText);
       }
       supplied[key] = held[0];
     }
@@ -1451,7 +1456,7 @@ export function resolve(
   const placement = planObjects(a, s, action, inputs);
   let failed = blocked(a, s, action, resolved, placement);
   if (failed?.consequence) {
-    if (!proposal.target) return answer('clarify', 'Which target do you mean?');
+    if (targetId && !proposal.target) return answer('clarify', 'Which target do you mean?');
     const prerequisite = prerequisites(a, s, action, placement, inputs);
     if (prerequisite) failed = prerequisite;
   }
@@ -1483,7 +1488,7 @@ export function resolve(
       } else if (change.type === 'movePlayer') {
         if (change.to !== s.location) destination = change.to;
       } else {
-        const key = propertyPath(focus, change.property);
+        const key = propertyPath(targetId, change.property);
         const value = change.type === 'set' ? assignment(change, inputs) :
           adjusted(declaration(a, key), s.properties[key] as number, change)!;
         if (s.properties[key] !== value)
@@ -1503,7 +1508,7 @@ export function resolve(
     case 'moveObject': return applyGroup([effect]);
     case 'decrement':
     case 'increment': {
-      const key = propertyPath(focus, effect.property);
+      const key = propertyPath(targetId, effect.property);
       const count = typeof inputs?.values.count === 'number' ? inputs.values.count : 1;
       const value = adjusted(declaration(a, key), s.properties[key] as number, effect, count)!;
       return answer(
@@ -1526,12 +1531,12 @@ export function resolve(
       );
     }
     case 'set': {
-      const key = propertyPath(focus, effect.property);
+      const key = propertyPath(targetId, effect.property);
       const value = assignment(effect, inputs);
       if (s.properties[key] === value) {
-        const subject = a.objects.find((o) => o.id === focus)!;
+        const subject = a.objects.find((o) => o.id === focus);
         return answer('observed', after => {
-          const current = key.startsWith('player.') ? details(a, after, a.player?.status)[0] : status(a, after, subject);
+          const current = key.startsWith('player.') ? details(a, after, a.player?.status)[0] : subject && status(a, after, subject);
           return [current ?? 'It is already set that way.'];
         });
       }

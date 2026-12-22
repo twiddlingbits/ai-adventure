@@ -1,9 +1,11 @@
 import { isId, isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
 import { comparisons, propertyPath, writes, type Value, type Property, type Comparison } from './properties.ts';
-import { acceptsDeposits, depositsInto } from './containers.ts';
+import { acceptsDeposits, depositsInto, playInteractions } from './containers.ts';
 import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
+const controls = new Set(['hint', 'help', 'inventory', 'inv', 'i', 'goals', 'journal', 'exits',
+  'save', 'restore', 'restart', 'undo', 'cancel', 'clarify']);
 
 interface Named {
   id: string;
@@ -207,7 +209,7 @@ type Change =
 
 export interface Interaction {
   verb: string;
-  targetId: string;
+  targetId?: string;
   gmActionMeaning: string;
   gmNarrationGuidance?: string;
   parameters?: Parameters;
@@ -270,7 +272,7 @@ export interface Adventure {
 // Event and state references name authored rules only. A generated lid
 // operation on another object cannot change an existing rule's identity.
 export function interactionKey(action: Interaction) {
-  return action.verb + '@' + action.targetId;
+  return action.targetId === undefined ? action.verb : action.verb + '@' + action.targetId;
 }
 
 export function interactionRef(a: Adventure, action: Interaction) {
@@ -521,8 +523,7 @@ export function validateAdventure(a: Adventure): void {
   const actions = new Map<string, Interaction>();
   list(a.interactions, 'interactions').forEach((entry, i) => {
     id(entry?.verb, 'interactions[' + i + '].verb');
-    check(entry.targetId !== undefined, 'interactions.' + entry.verb + '.targetId', 'required object ID');
-    id(entry.targetId, 'interactions.' + entry.verb + '.targetId');
+    if (entry.targetId !== undefined) id(entry.targetId, 'interactions.' + entry.verb + '.targetId');
   });
   a.interactions.forEach((entry, i) => {
     const key = interactionRef(a, entry);
@@ -787,7 +788,7 @@ export function validateAdventure(a: Adventure): void {
     const target = action?.targetId;
     list(entries, path).forEach((rule, i) => {
       const here = `${path}[${i}]`;
-      fields(rule, here, target ? 'if text effect failureEvent' : 'if text effect');
+      fields(rule, here, action ? 'if text effect failureEvent' : 'if text effect');
       if (rule.failureEvent !== undefined) text(rule.failureEvent, here + '.failureEvent');
       check(conditions(rule.if, here + '.if', { action }).length > 0, here + '.if', 'expected at least one condition');
       text(rule.text, here + '.text');
@@ -1138,7 +1139,7 @@ export function validateAdventure(a: Adventure): void {
       if (obj[key] !== undefined) details(obj[key], path + '.' + key);
     if (obj.cue !== undefined) detail(obj.cue, path + '.cue');
   }
-  function checkWrite(action: Interaction, target: AdventureObject, change: Assignment, path: string) {
+  function checkWrite(action: Interaction, target: AdventureObject | undefined, change: Assignment, path: string) {
     const field = path + '.property';
     const name = change.property;
     const owner = typeof name === 'string' && name.includes('.') ? name.split('.')[0] : undefined;
@@ -1147,6 +1148,7 @@ export function validateAdventure(a: Adventure): void {
       property = propertyAt(name, field);
     else {
       propertyName(name, field);
+      check(target, 'interactions.' + action.verb + '.targetId', 'required object ID for a local property. Otherwise qualify the property, e.g. player.ready');
       property = declaredProperty(target, 'objects.' + target.id, name, field);
     }
     if (change.valueFrom !== undefined) {
@@ -1296,7 +1298,7 @@ export function validateAdventure(a: Adventure): void {
     });
   }
 
-  function checkGroup(action: Interaction, target: AdventureObject, path: string) {
+  function checkGroup(action: Interaction, target: AdventureObject | undefined, path: string) {
     const changes = list(action.effects!, path + '.effects');
     check(changes.length, path + '.effects', 'expected at least one effect');
     const writes = new Set<string>();
@@ -1313,8 +1315,8 @@ export function validateAdventure(a: Adventure): void {
         if (change.type === 'set') {
           fields(change, here, 'type property value valueFrom');
           checkWrite(action, target, change, here);
-        } else checkAdjustment(target.id, change, here, 'group');
-        const key = propertyPath(target.id, change.property);
+        } else checkAdjustment(action.targetId, change, here, 'group');
+        const key = propertyPath(action.targetId, change.property);
         check(!writes.has(key), here + '.property', 'duplicate property write');
         writes.add(key);
       }
@@ -1336,10 +1338,9 @@ export function validateAdventure(a: Adventure): void {
     } else if (action.effects === undefined) {
       check(finalActions.has(ref), here, 'required effect object or an unconditional ending after this interaction');
     }
-    id(action.targetId, path + '.targetId');
-    const target = objectAt(action.targetId, path + '.targetId');
+    const target = action.targetId === undefined ? undefined : objectAt(action.targetId, path + '.targetId');
     validateNarrationGuidance(action, path);
-    check(!standard.some((verb) => verb === action.verb), path, 'reserved verb');
+    check(!standard.some((verb) => verb === action.verb) && !controls.has(action.verb), path, 'reserved verb');
     text(action.gmActionMeaning, path + '.gmActionMeaning');
     checkParameters(action, path + '.parameters', parameterTypes, portableIds);
     if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action);
@@ -1355,7 +1356,7 @@ export function validateAdventure(a: Adventure): void {
         break;
       case 'increment':
       case 'decrement':
-        checkAdjustment(target.id, effect, here, 'single');
+        checkAdjustment(action.targetId, effect, here, 'single');
         break;
       case 'set': {
         fields(effect, here, 'type property value valueFrom firstUse');
@@ -1379,6 +1380,12 @@ export function validateAdventure(a: Adventure): void {
     }
     checkResult(action, path + '.onSuccess');
   }
+  // Include generated container actions. A verb without an object must never
+  // shadow an omitted recipient or change meaning as objects come into reach.
+  const targeted = new Set(playInteractions(a).filter(i => i.targetId !== undefined).map(i => i.verb));
+  for (const action of actions.values())
+    check(action.targetId !== undefined || !targeted.has(action.verb), 'interactions.' + action.verb + '.verb',
+      'cannot use the same verb with and without a target');
   // Report malformed effect declarations before checking rules that reference them.
   for (const { clue, path } of clueChecks) {
     if (discoveries.has(clue)) continue;
