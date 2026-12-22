@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+import { illustrate } from "./illustrations.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { validScene } from "../../engine/thinking/session.mjs";
@@ -43,6 +45,14 @@ export function loadModule(story) {
   if (!Object.hasOwn(files, story)) throw Error("Unknown story");
   return readFileSync(new URL("../../adventures/thinking/test/" + files[story] + ".md", import.meta.url), "utf8")
     .replaceAll("\r\n", "\n").trim();
+}
+
+// Browser art is opt-in. Paired text comparisons and terminal play keep the Markdown alone.
+export function browserStories() {
+  const directories = {bees:"telling-the-bees"};
+  return pairedStories().map(story => Object.hasOwn(directories,story.id)
+    ? illustrate(story,fileURLToPath(new URL("../../adventures/thinking/test/"+directories[story.id]+"/",import.meta.url)))
+    : story);
 }
 
 export function pairedStories() {

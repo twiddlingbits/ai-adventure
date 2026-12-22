@@ -19,7 +19,7 @@ function openMeter(model, trial) {
 function responder(meter, story, audit, effort) {
   const send = verifiedTransport(meter, entry => audit.receipts.push(entry));
   return gameMaster(story.module, meter.model, send, {
-    effort,
+    effort, images:story.art?.images,
     observeBatch: action => audit.batches.push(action),
     proposal: value => audit.proposals.push(value),
   });

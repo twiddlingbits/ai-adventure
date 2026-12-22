@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs";
+import { illustrate } from "../../backend/thinking/illustrations.mjs";
 import { startingScene } from "../../backend/thinking/story-modules.mjs";
 
-if (process.argv.length !== 3) {
-  console.error("Usage: node scripts/thinking/check-module.mjs path/to/module.md");
+if (![3,4].includes(process.argv.length)) {
+  console.error("Usage: node scripts/thinking/check-module.mjs path/to/module.md [path/to/pictures]");
   process.exitCode = 1;
 } else {
   try {
-    startingScene(readFileSync(process.argv[2], "utf8"));
+    const scene = startingScene(readFileSync(process.argv[2], "utf8"));
+    if (process.argv[3]) {
+      const story = illustrate({scene,hash:"check"},process.argv[3]);
+      console.log(story.art.images.length+" images and opening references passed.");
+    }
     console.log("Title, length, opening, private boundary and starting scene passed.");
   } catch (error) {
     console.error(error.message);

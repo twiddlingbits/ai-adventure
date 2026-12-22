@@ -29,7 +29,7 @@ On each move the [adapter](../../backend/thinking/game-master.mjs) sends a singl
 | Message | Role | Contents | Changes |
 | --- | --- | --- | --- |
 | 1 | developer | [Game Master instructions](../../backend/thinking/game-master.md), including the JSON response contract | When the prompt changes |
-| 2 | user | `module`, the complete adventure including its private directions | When the adventure changes |
+| 2 | user | `module`, the complete adventure including its private directions, plus `images` for illustrated play | When the adventure changes |
 | 3 | user | `notebook`, `scene`, `recent` and `command` | Every move |
 | 4, only on correction | user | `correction` and `rejected` | One repair attempt |
 
@@ -43,7 +43,18 @@ The [module loader](../../backend/thinking/story-modules.mjs) reads the public o
 
 After the opening, the model proposes either a complete public scene or `null` to retain the current one. It describes what the player knows after the last resolved step. This costs no extra tool call. The display is a summary. The model uses the notebook for private facts and corrections. No code infers the contents of a parcel or eligibility for a reward.
 
-The [session](../../engine/thinking/session.mjs) accepts only the six fields with bounded, single-line values. The adapter can detect a missing or malformed scene. It cannot detect a plausible spoiler or an incorrect exit within an allowed field. The browser reads the accepted scene from the same snapshot as the transcript. It never receives the notebook, rejected drafts or raw module. In the terminal, `:scene` reads the same summary without contacting the model.
+The [session](../../engine/thinking/session.mjs) accepts six fields for text play with bounded, single-line values. The adapter can detect a missing or malformed scene. It cannot detect a plausible spoiler or an incorrect exit within an allowed field. The browser reads the accepted scene from the same snapshot as the transcript. It never receives the notebook, rejected drafts or raw module. In the terminal, `:scene` reads the same summary without contacting the model.
+
+### Illustrated browser play
+
+For an illustrated story, [the loader](../../backend/thinking/illustrations.mjs) checks the author’s folder at startup and hashes the manifest and pictures with the module. The cached request adds only the filenames, kinds and private selection guidance. The model sees no image bytes. The browser receives only selected references and their public text alternatives. Journal and Storybook share one rendering path.
+
+- The opening uses the authored scene plus the initial picture choices. A full replacement scene adds `image` and `visibleObjects`. Its inventory and visible objects use `{name,image}`. A null picture leaves a named item. An unchanged scene can still accompany a `handout` on the move.
+- The adapter checks both the kind and the exact name before accepting the entire response. An invalid selection can trigger the ordinary private repair. A valid but premature revelation is a playtest failure the validator cannot recognize.
+- Each request to `/api/thinking/images/{story}/{filename}` checks the browser session and saved version. Serve only pictures in the current scene or handouts in retained moves, with `no-store`. Undo withdraws access with the same snapshot. A handout by itself counts as a change.
+- Inspecting a picture is local to the interface. A drag or explicit Take or Drop sends a normal command with the existing revision and request ID rules. Wait for the accepted scene before moving the item.
+
+See the [author example](../../authoring/thinking/README.md#illustrate-your-adventure) and [decision 045](../decisions/045-illustrated-thinking.md).
 
 ## How a single response updates several facts
 

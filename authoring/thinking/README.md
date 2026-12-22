@@ -54,22 +54,79 @@ Use a single line of plain text for each value. The location can have up to 100 
 
 The Game Master updates the panel as play continues. It also sees the last two exchanges and keeps a private notebook of lasting changes. Check that the panel and the story agree after a move. If the player leaves the bag on the boat, both letters should go with it.
 
-## Plan pictures for your adventure
+## Illustrate your adventure
 
-Illustrated play is being explored; the current module and browser do not yet accept an image catalog. When planning pictures with your assistant, decide what each image should show and when the player should see it. Keep that plan separate from the public opening and the starting scene.
+The Thinking browser can show a painting of the current place, pictures of nearby objects and what the player carries. A **handout** is a picture the player discovers during play, such as a page from a book. It stays with the move that revealed it. A player can reopen it for free. Undoing the discovery removes it unless an earlier copy remains.
 
-For example, in a beekeeper’s kitchen:
+### Decide what belongs in the painting
 
-| Picture | What it shows | When to show it |
-| --- | --- | --- |
-| Kitchen | The stove, window, table and open door to the yard. | While the player is in the kitchen. |
-| Almanac, key and smoker | Separate pictures of the movable objects. | While each object is visible or carried, as appropriate. |
-| Lit smoker | The same smoker with smoke coming from its spout. | After it is lit. |
-| Almanac page | The written clue on the page. | Only after the player reads or examines it. |
+Imagine the player leaves with everything they can carry. What should still be in the picture? In *Telling the Bees*, the two hives stay under the eaves. The basket can travel. Paint the hives into the yard and give the basket its own picture. A permanent fixture can also have a close-up in the object list.
 
-Keep a location picture true after an object is picked up. One way is to paint the permanent room without movable objects and show those separately. A scene drawn for a particular moment can instead appear once in the story. Check how it reads after the player leaves or changes something.
+| When the player… | What should change |
+| --- | --- |
+| Lights the smoker | Replace the cold smoker with its smoking version wherever the player left it. |
+| Catches the swarm | Show the same orchard with a bare branch and one full basket. |
+| Drops the full basket | Move the full basket to the room. Keep the bees inside it. |
+| Looks around the kitchen | Show the open almanac from a distance. Keep the writing private. |
+| Reads the almanac | Attach the page to this move. Include the exact writing in its text description. |
 
-Give your assistant a consistent visual style and a short description of each finished image. Check the result for accidental clues, misleading objects and text that is hard to read. Let the player enlarge a picture and revisit a discovered handout. If exact words matter, provide a readable text version as well. Test the opening, an object moving into inventory, a changed object, discovery and undo. Keep undiscovered images and their descriptions private until the player has earned them.
+When a change dominates the scene, make two views from the same angle. Give your artist the first painting as a reference and specify what changes in the second. For a dragon’s lair, keep the rocks and ledge in place and show the dragon alive in one version and slain in the other. Check that both pictures agree with the directions in your story.
+
+### Prepare the files
+
+Keep the starting scene in the module as written above. Put `images.json` and the WebP pictures together in a private folder beside the module. The filename is the only name you need to reference each picture. Here is a small example for the quay.
+
+```json
+{
+  "theme": "storybook",
+  "opening": {
+    "image": "quay.webp",
+    "visibleObjects": [{"name": "Mail boat", "image": "boat.webp"}],
+    "inventory": [null, null]
+  },
+  "images": [
+    {
+      "file": "quay.webp",
+      "kind": "location",
+      "description": "At the quay while the mail boat is moored.",
+      "alt": "A small boat rides against the pilings beneath the post office window."
+    },
+    {
+      "file": "boat.webp",
+      "kind": "object",
+      "description": "The mail boat, viewed from the quay.",
+      "alt": "A narrow gangplank leads onto the deck."
+    },
+    {
+      "file": "timetable.webp",
+      "kind": "handout",
+      "description": "Show only when the player reads the timetable on deck.",
+      "alt": "Last collection at the quay an hour before high tide."
+    }
+  ]
+}
+```
+
+- Choose `storybook` for light paper or `journal` for a dark background. You make this choice for the adventure.
+- `opening` sets the first view. Use one inventory picture per starting item, in the same order. The two `null` entries leave the bag and lantern in the list by name. A location or an object can also use `null` when no picture fits.
+- `description` tells the Game Master what the picture shows and when to use it. `alt` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
+- Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds and descriptions. It cannot see the pixels or read `alt`.
+
+Use a wide landscape for a place and a clear silhouette for an object. Check your handouts at phone size. A player can select any picture to enlarge it without making a move. Dragging between **In the room** and **You’re carrying**, or choosing **Take** or **Drop**, asks the Game Master to attempt a move. A stove can stay put even if someone tries to take it.
+
+### Check the pictures
+
+Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep `images.json` within 64 KiB, each WebP within 4 MiB and all pictures together within 24 MiB.
+
+Run the free check with both paths. This example checks the illustrated version of *Telling the Bees*.
+
+```sh
+node scripts/thinking/check-module.mjs adventures/thinking/test/telling-the-bees.md adventures/thinking/test/telling-the-bees
+```
+
+Ask your assistant to register the picture folder with your story for browser play. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and opening references. Open each picture to see what it actually shows.
+
+Try a question about reading the book, a failed move followed by “then read it,” and finally a successful reading. Only the last move should reveal the page. The Game Master decides when evidence is due, so test this even when the files pass every check. Then undo the discovery and try another approach.
 
 ## How time passes
 

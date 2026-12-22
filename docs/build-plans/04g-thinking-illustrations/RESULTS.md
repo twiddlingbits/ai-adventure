@@ -6,7 +6,7 @@
 
 ## Try it
 
-Open `preview/index.html` in a browser. No setup is required. Select the three sample moves or tap the objects. Take the key, light and take the smoker, then read the almanac. Inspect the handwriting or open the plain text. Close the page and switch layouts using the buttons at the top. The room, inventory and transcript stay together. Undo removes the latest move. Reset or reload starts over.
+Open `preview/index.html` in a browser. No setup is required. Select the sample moves to act. Tap a picture to enlarge it without acting. Take the key, light and take the smoker, then read the almanac. Inspect the handwriting or open the plain text. Close the page and switch layouts using the buttons at the top. The room, inventory and transcript stay together. Undo removes the latest move. Reset or reload starts over.
 
 The main question is which layout you would enjoy after twenty minutes of play. Check whether you still need the painting after the first few moves, and whether you can easily find the almanac entry again.
 

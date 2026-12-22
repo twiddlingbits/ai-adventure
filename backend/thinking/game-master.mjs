@@ -7,13 +7,16 @@ import { applyBatch } from "../../engine/thinking/notebook-edits.mjs";
 
 const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trim();
 
-export function gameMaster(module, model, send, {effort = "low", observeBatch = () => {}, proposal: record} = {}) {
+const illustratedFields = readFileSync(new URL("./illustrated-scene.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trimEnd();
+const illustratedInstructions = instructions.replace(/^  - "inventory".*$/m, illustratedFields);
+
+export function gameMaster(module, model, send, {images, effort = "low", observeBatch = () => {}, proposal: record} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   // Only the instructions and complete story are shared across plays.
   const prefix = [
-    {role: "developer", content: instructions},
+    {role: "developer", content: images ? illustratedInstructions : instructions},
     {role: "user", content: [
-      {type: "input_text", text: JSON.stringify({module}), prompt_cache_breakpoint: {mode: "explicit"}},
+      {type: "input_text", text: JSON.stringify({module,images}), prompt_cache_breakpoint: {mode: "explicit"}},
     ]},
   ];
   const cacheKey = "thinking-" + createHash("sha256").update(JSON.stringify(prefix)).digest("hex").slice(0, 32);
@@ -36,16 +39,23 @@ export function gameMaster(module, model, send, {effort = "low", observeBatch = 
       try { proposal = JSON.parse(parts[0].text); }
       catch { throw new TurnError("invalid_reply"); }
       // A bad or missing scene can be corrected just like a rejected notebook edit.
-      if (!validEnvelope({...proposal, scene:null}, "edits")) throw new TurnError("invalid_reply");
+      const optional = images ? {handout:null} : {};
+      if (!validEnvelope({...proposal, scene:null, ...optional}, "edits", images)) throw new TurnError("invalid_reply");
       const { edits, reply, outcome, scene: replacement } = proposal;
-      record?.({edits, reply, outcome, scene:replacement});
-      const change = replacement === null || validScene(replacement)
-        ? applyBatch(memory, edits)
-        : {error:"Return scene as the complete six-field public display within the limits, or null if unchanged."};
+      const handout = images ? {handout:proposal.handout} : {};
+      record?.({edits, reply, outcome, scene:replacement, ...handout});
+      let change;
+      if (replacement !== null && !validScene(replacement,images)) {
+        change = {error: images
+          ? "Return a complete eight-field scene or null. Use location filenames for scene.image, lists of {name,image} with object filenames for inventory and visibleObjects. Use null for missing pictures."
+          : "Return scene as the complete six-field public display within the limits, or null if unchanged."};
+      } else if (images && !validEnvelope(proposal,"edits",images)) {
+        change = {error:"Include handout as null or an exact filename of kind handout for evidence just revealed."};
+      } else change = applyBatch(memory, edits);
       if (!change.error) {
         observeBatch({operations: edits.map(e => Object.keys(e).find(k => k !== "replace")),
           patterns: edits.filter(e => e.pattern)});
-        return {reply, outcome, scene:replacement, memory: change.notebook === memory ? null : change.notebook};
+        return {reply, outcome, scene:replacement, ...handout, memory: change.notebook === memory ? null : change.notebook};
       }
       const correction = {index:change.index, reason:change.error};
       observeBatch({ correction });

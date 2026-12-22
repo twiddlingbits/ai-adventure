@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { localGames } from "./session-store.mjs";
-import { pairedStories } from "./story-modules.mjs";
+import { browserStories } from "./story-modules.mjs";
 
 // Never serve a directory. In particular, modules and saved notebooks are private.
 const assets = new Map([
@@ -13,7 +13,7 @@ const assets = new Map([
   ["/shared/lantern.svg", ["../../web/shared/lantern.svg","image/svg+xml"]],
 ]);
 
-export function thinkingServer(directory,provider,stories = pairedStories()) {
+export function thinkingServer(directory,provider,stories = browserStories()) {
   const games = localGames(directory,stories,provider);
   const server = createServer(async (req,res) => {
     const host = "127.0.0.1:" + req.socket.localPort;
@@ -30,9 +30,17 @@ export function thinkingServer(directory,provider,stories = pairedStories()) {
         res.setHeader("Content-Type",type+"; charset=utf-8");
         return res.end(content);
       }
-      if (req.url !== "/api/thinking") return send(404,{error:"invalid"});
       const name = "thinking_"+req.socket.localPort;
       const token = req.headers.cookie?.split(/;\s*/).find(c=>c.startsWith(name+"="))?.slice(name.length+1);
+      const match = req.method === "GET" && /^\/api\/thinking\/images\/([a-z0-9-]+)\/([a-z0-9-]+\.webp)$/.exec(req.url);
+      if (match) {
+        const bytes = games.picture(token,match[1],match[2]);
+        if (!bytes) return send(404,{error:"invalid"});
+        res.setHeader("Content-Type","image/webp");
+        res.setHeader("Cross-Origin-Resource-Policy","same-origin");
+        return res.end(bytes);
+      }
+      if (req.url !== "/api/thinking") return send(404,{error:"invalid"});
       if (req.method === "GET") {
         const visit = games.open(token);
         if (token !== visit.token)

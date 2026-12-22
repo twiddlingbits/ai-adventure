@@ -94,6 +94,8 @@ dialog header button span{font-size:26px}
 .visual{max-height:68dvh;overflow:auto}
 #large{display:block;width:100%;max-height:68dvh;object-fit:contain}
 .visual.zoomed #large{width:max(800px,160%);max-height:none}
+#object-detail{width:min(100%,55dvh);margin:auto}
+.zoomed #object-detail{width:max(100%,100dvh)}
 .viewer-tools{align-items:baseline}
 .viewer-tools button,summary{cursor:pointer;color:#f5d797;padding:6px 0}
 details[open]{flex-basis:100%}

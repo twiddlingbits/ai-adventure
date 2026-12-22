@@ -96,7 +96,7 @@ function imageNode(file, name, className = '', section = null) {
   }
   const button = el('button', 'picture-button'); button.type = 'button';
   button.setAttribute('aria-label', 'Enlarge ' + name);
-  const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
+  const img = document.createElement('img'); img.alt = '';
   const fallback = el('div', 'picture-error'); fallback.hidden = true;
   fallback.append(el('span', '', 'Image unavailable. '));
   const retry = el('button', 'picture-retry', 'Try again'); retry.type = 'button';
@@ -104,7 +104,9 @@ function imageNode(file, name, className = '', section = null) {
   retry.addEventListener('click', load);
   img.addEventListener('error', () => { button.hidden = true; fallback.hidden = false; });
   fallback.append(retry);
-  if (section) { const inspect = el('button', 'picture-retry', 'Inspect ' + name); inspect.type = 'button'; inspect.addEventListener('click', () => openImage(file, name, section)); fallback.append(inspect); }
+  const inspect = el('button', 'picture-retry', 'Inspect ' + name); inspect.type = 'button';
+  inspect.addEventListener('click', () => openImage(file, name, section));
+  fallback.append(inspect);
   button.append(img); wrapper.append(button, fallback);
   button.addEventListener('click', () => openImage(file, name, section));
   load(); return wrapper;
@@ -229,12 +231,13 @@ function renderStory() {
   $('#mobile-art-title').textContent = item?.title || 'Your adventure';
   $('#illustrated-title').hidden = !illustrated;
   $('#story-art').dataset.theme = game.story;
+  $('#view-latest').textContent = game.history.length ? 'Go to the latest move ↓' : 'Go to the story ↓';
   const transcript = $('#transcript'); transcript.replaceChildren();
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
   game.history.forEach((turn, index) => {
     const row = el('article', 'turn'); const num = el('span', 'turn-number', String(index + 1).padStart(2, '0')); const content = el('div', 'turn-content');
     content.append(el('p', 'player-line', '›  ' + turn.text), narration(turn.reply));
-    if (illustrated && turn.handout) content.append(imageNode(turn.handout, 'discovered page', 'handout-picture'));
+    if (illustrated && turn.handout) content.append(imageNode(turn.handout, 'Discovered page', 'handout-picture'));
     row.append(num, content); transcript.append(row);
   });
   $('#ending').hidden = !ended;
@@ -246,8 +249,11 @@ function renderStory() {
 function render() {
   if (!state) return;
   if (renderedRevision !== null && state.revision !== renderedRevision && imageDialog.open) imageDialog.close();
+  // Keep the last accepted pictures in place while a move is in flight.
+  const unchangedWhileWaiting = busy && renderedRevision === state.revision;
   renderedRevision = state.revision;
-  syncModel(); renderCatalog(); renderStory();
+  syncModel(); renderCatalog();
+  if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
   if (story.hidden) document.body.dataset.illustrationTheme = '';
   retryArea.hidden = !pending || busy;
@@ -328,6 +334,17 @@ async function sendPending() {
     if (completed && completedAction !== 'start' && state.game && inStory && !form.hidden) form.scrollIntoView({block:'nearest'});
   }
 }
+$('#view-scene').addEventListener('click', () => {
+  const panel = $('#illustrated-scene');
+  panel.focus({preventScroll:true});
+  panel.scrollIntoView({block:'start'});
+});
+$('#view-latest').addEventListener('click', () => {
+  const latest = $('#transcript').lastElementChild;
+  latest.tabIndex = -1;
+  latest.focus({preventScroll:true});
+  latest.scrollIntoView({block:'start'});
+});
 form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text, model:selectedModel}); });
 $('#retry').addEventListener('click', () => void sendPending());
 for (const id of ['#undo','#ending-undo']) $(id).addEventListener('click', () => void sendNew('undo'));

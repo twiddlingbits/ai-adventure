@@ -1,0 +1,135 @@
+{
+  "theme": "storybook",
+  "opening": {
+    "image": "kitchen.webp",
+    "visibleObjects": [
+      {
+        "name": "Almanac",
+        "image": "almanac.webp"
+      },
+      {
+        "name": "Iron door key",
+        "image": "key.webp"
+      },
+      {
+        "name": "Cold smoker",
+        "image": "smoker.webp"
+      },
+      {
+        "name": "Iron stove",
+        "image": "stove.webp"
+      }
+    ],
+    "inventory": []
+  },
+  "images": [
+    {
+      "file": "kitchen.webp",
+      "kind": "location",
+      "description": "Tam’s kitchen. A cooling stove and the open door to the bee yard.",
+      "alt": "Light from the open green door falls across a wooden table. Embers glow in an iron stove."
+    },
+    {
+      "file": "yard.webp",
+      "kind": "location",
+      "description": "Bee yard. Both hives stay under the eaves whether occupied or empty.",
+      "alt": "Under the tiled eaves a domed straw hive and a white wooden hive stand side by side."
+    },
+    {
+      "file": "orchard-swarm.webp",
+      "kind": "location",
+      "description": "Old orchard while the swarm hangs from the pear tree, including after it calms.",
+      "alt": "A great dark cluster of bees hangs from a low pear branch above the grass."
+    },
+    {
+      "file": "orchard.webp",
+      "kind": "location",
+      "description": "Old orchard once the swarm has left the branch, even if the loaded basket is here.",
+      "alt": "Sunlight falls on the bare lower limb of the old pear tree."
+    },
+    {
+      "file": "almanac.webp",
+      "kind": "object",
+      "description": "Tam’s open almanac. This is the book itself, even after reading.",
+      "alt": "An open book with yellow pages and a red ribbon."
+    },
+    {
+      "file": "key.webp",
+      "kind": "object",
+      "description": "Iron door key.",
+      "alt": "A long iron key with an ornate bow."
+    },
+    {
+      "file": "smoker.webp",
+      "kind": "object",
+      "description": "Cold bee smoker.",
+      "alt": "A tin bee smoker with leather bellows. No smoke rises."
+    },
+    {
+      "file": "smoker-lit.webp",
+      "kind": "object",
+      "description": "Lit bee smoker.",
+      "alt": "White smoke curls from the smoker’s spout."
+    },
+    {
+      "file": "stove.webp",
+      "kind": "object",
+      "description": "Fixed iron kitchen stove with embers.",
+      "alt": "Embers glow behind the stove’s iron grate."
+    },
+    {
+      "file": "straw-hive.webp",
+      "kind": "object",
+      "description": "Old straw hive in the yard. Include in the object list, name any known occupants.",
+      "alt": "A dark straw hive sits on a low wooden stand."
+    },
+    {
+      "file": "white-hive.webp",
+      "kind": "object",
+      "description": "White painted hive in the yard. Include in the object list, name any known occupants.",
+      "alt": "A peaked roof tops a white wooden hive."
+    },
+    {
+      "file": "basket.webp",
+      "kind": "object",
+      "description": "Empty straw catching basket.",
+      "alt": "A deep, open basket with a cord handle."
+    },
+    {
+      "file": "basket-full.webp",
+      "kind": "object",
+      "description": "Catching basket holding the bees, whether carried or set down. A single item.",
+      "alt": "A cluster of bees fills the open catching basket."
+    },
+    {
+      "file": "balm.webp",
+      "kind": "object",
+      "description": "Lemon balm sprig.",
+      "alt": "A sprig of bright green leaves with toothed edges."
+    },
+    {
+      "file": "gate.webp",
+      "kind": "object",
+      "description": "Shut orchard gate, seen from either side.",
+      "alt": "A closed iron gate between two brick pillars."
+    },
+    {
+      "file": "gate-open.webp",
+      "kind": "object",
+      "description": "Open orchard gate, seen from either side.",
+      "alt": "The gate stands open between the pillars."
+    },
+    {
+      "file": "swarm.webp",
+      "kind": "object",
+      "description": "The swarm only while on its branch. Once gathered it belongs to the basket or hive.",
+      "alt": "A dense cluster of honeybees suspended from a pear branch."
+    },
+    {
+      "file": "last-entry.webp",
+      "kind": "handout",
+      "description": "Tam’s last almanac entry. Show when the player actually reads or examines the almanac. Seeing or taking it alone reveals no entry.",
+      "alt": "Beside a sketch of a straw hive, Tam wrote “When I die, knock three times with the door key and tell the bees plain that I’m gone. Tell them at the straw hive. They were born in it and will hear news nowhere else.”"
+    }
+  ]
+}

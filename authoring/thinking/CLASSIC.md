@@ -96,6 +96,8 @@ remark about what she actually saw or heard.
 
 ## Test the puzzle
 
+If you [add pictures](README.md#illustrate-your-adventure), check that the closed hamper conceals its contents. A picture can give away the puzzle just as easily as a line of dialogue.
+
 Run the [file check](README.md#check-the-file-and-play-it), then try these moves on a fresh start.
 
 1. **“What if I pull the rope?”** The Game Master answers. The bell stays still.

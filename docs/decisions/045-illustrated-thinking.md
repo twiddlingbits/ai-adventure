@@ -12,6 +12,10 @@ The author selects one theme and supplies the opening view and a private catalog
 
 Send the catalog descriptions with the stable part of the existing request. In the same JSON as the reply and notebook edits, the model can update the persistent scene and attach a handout to a turn. A lit smoker changes its picture. A borrowed cap can be named even if it has no picture. One interface renders both Journal and Storybook. Theme choice is presentation only. Browsers see just the selected filenames and equivalent public image text.
 
+The same location can have several illustrations. A pear branch with bees and the same branch without them are both location images. The model selects the one that matches the final state. No extra property or event is required.
+
+Opening a picture is always free. Taking or dropping requires a separate explicit gesture or command. Dragging an object between the room and inventory submits the same request as typing. Both paths ask the Game Master to rule on it and wait for the resulting scene.
+
 The server checks catalog membership and purpose, then commits everything together. Derive access from the saved scene and handouts still in that session’s transcript. Undo naturally removes a discovery when its turn disappears. Fetching or enlarging an image has no effect on play. An undo can withdraw access to a file but cannot make somebody forget a clue they saw.
 
 The model decides *when* the story warrants showing an image. A valid handout returned too early is a Game Master error. Evaluate it with realistic commands. Do not build another story interpreter to predict that decision. Keep text games and the terminal path simple.

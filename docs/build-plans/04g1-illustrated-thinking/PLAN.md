@@ -20,7 +20,11 @@ Use the active game’s session, story version, current scene and retained histo
 
 ## D. Share one interface
 
-One responsive Thinking page, two author-selected themes. Reuse history, exits, current task, model switch, pending and recovery controls. Give the artwork enough space without hiding the latest reply or command. Keep portable things out of the painted backdrop. Allow close inspection, alternative text and a free image retry, including keyboard and phone interaction. Keep a discovered page with its move. Leave room for a name without an image. No in-play graphics setting, drag actions, generation during play, Classic changes, publication or deployment.
+One responsive Thinking page, two author-selected themes. Reuse history, exits, current task, model switch, pending and recovery controls. Give the artwork enough space without hiding the latest reply or command. Keep portable things out of the painted backdrop. Allow close inspection, alternative text and a free image retry, including keyboard and phone interaction. Keep a discovered page with its move. Leave room for a name without an image. No in-play graphics setting, generation during play, Classic changes, publication or deployment.
+
+### Additional checks requested during implementation
+
+Paint both permanent hives in the yard. Provide two views of the same orchard. Compare the branch before capture, after capture and on undo. Keep all illustration clicks free and consistent, including in the earlier study. Add the requested drag between the two object lists and explicit Take and Drop alternatives on the live page. Check success, refusal, retry, stale or unrelated drags, keyboard and touch. A gesture may request one move and must never bypass a ruling.
 
 ## E. Try to break the illusion
 
@@ -32,7 +36,7 @@ Then use metered local Thinking requests with synthetic commands. Check both the
 
 The reviewer identified shared text fixtures, value comparisons, cookie scope and correction as risks. Keep `pairedStories()` unchanged for paired comparisons. Opt into art explicitly on the web. Test unchanged replacement by value, an image-only change, and two appearances of the same handout with only the last undone. Serve pictures beneath the existing cookie path with no storage by caches. Dismiss the viewer when the saved view changes. Check both model attempts and their size limits. Include a refusal followed by an order to read the book that must be skipped. A legitimate filename in an early disclosure still fails the model evaluation.
 
-Use “In the room” and “You’re carrying” in the illustrated view. Teach the word inventory and shortcut in help.
+Use “In the room” and “You’re carrying” in the illustrated view. Teach the word inventory in help and explain how to ask what the player carries.
 
 ## F. Review and report
 

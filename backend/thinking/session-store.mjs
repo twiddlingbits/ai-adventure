@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
+import { pictureText } from "./illustrations.mjs";
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
 
 const digest = text => createHash("sha256").update(text).digest("hex");
@@ -39,6 +40,7 @@ export function localGames(directory, stories, provider) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;
     return {revision:row.revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
+      ...(story.art ? {theme:story.art.theme,imageText:pictureText(story,state)} : {}),
       story:story.id, opening:story.opening, scene:state.scene, history:state.history, outcome:state.outcome,
       canUndo:state.checkpoints.length > 0, paused:!!saved.paused,
     } : null};
@@ -51,6 +53,14 @@ export function localGames(directory, stories, provider) {
       row = lookup.get(digest(token));
     }
     return {token, data:view(row)};
+  }
+
+  function picture(token, id, file) {
+    const row = uuid(token) && lookup.get(digest(token));
+    if (!row?.game) return;
+    const {id:active,hash,state} = JSON.parse(row.game);
+    const story = stories.find(s => s.id === id && id === active && s.hash === hash);
+    if (story?.art && Object.hasOwn(pictureText(story,state),file)) return story.art.assets.get(file).bytes;
   }
 
   async function act(token, p) {
@@ -71,7 +81,7 @@ export function localGames(directory, stories, provider) {
     const story = stories.find(s => s.id === (starting ? p.story : saved?.id));
     if (!story) return {error:"invalid"};
     if (!starting && saved.hash !== story.hash) return {error:"expired"};
-    const state = starting ? fresh(story.scene) : saved.state;
+    const state = starting ? fresh(story.scene,story.art?.images) : saved.state;
     if (p.action === "undo" && !state.checkpoints.length) return {error:"invalid"};
     if (p.action === "move") {
       if (saved.paused) return {error:"unverified"};
@@ -93,7 +103,7 @@ export function localGames(directory, stories, provider) {
     try {
       if (p.action === "undo") next = undo(state);
       if (p.action === "move")
-        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit,model));
+        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit,model),story.art?.images);
     } catch (error) {
       audit.error = error.category ?? "failed";
     }
@@ -109,6 +119,7 @@ export function localGames(directory, stories, provider) {
     }) : row.game;
     const event = JSON.stringify({...audit, elapsedMs:Date.now()-now, accepted:ok,
       turn:next.history.length, memory:next.memory, scene:next.scene, outcome:next.outcome,
+      handout:ok && p.action === "move" ? next.history.at(-1).handout : undefined,
       reply:ok && p.action === "move" ? next.history.at(-1).reply : undefined});
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -133,5 +144,5 @@ export function localGames(directory, stories, provider) {
     if (!ok) return {error: audit.error === "gateway" && !audit.receipts.length ? "budget" : "failed"};
     return view({game,revision});
   }
-  return {open,act,close:()=>db.close()};
+  return {open,act,picture,close:()=>db.close()};
 }

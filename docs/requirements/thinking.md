@@ -47,6 +47,10 @@ Ask authors to choose a classic text adventure or a natural RPG simulation at th
 
 **Let a player follow what changed and discover evidence in the pictures.** An author supplies prepared art, chooses Journal or Storybook and gives the Game Master a private description of each picture. The two themes share one set of controls. Text-only adventures keep working.
 
+Every picture opens a closer view without taking action or revealing more than the illustration contains. Dragging a thing between “In the room” and “You’re carrying” requests an ordinary take or drop. Offer the same explicit action by button. The Game Master may refuse. Wait for acceptance before moving anything. A player can still type the command.
+
+Keep fixed features in a painting when they stay true. Where a prominent feature changes, supply a second version. For example, show the pear branch with a swarm until the player collects the bees, then show the empty branch.
+
 Use the filename as the only picture reference. Choose pictures in the ordinary turn response. Show the current place, visible objects and inventory together. If the player lights and carries a smoker, show the lit version in their possession. If they drop a full basket, its contents stay with it. Keep an improvised object visible by name when it has no artwork.
 
 The player can inspect a handout again from the turn that revealed it. Supply equivalent evidence to a reader who cannot see the image. Inspection, enlarging or retrying a failed image never spends a move. Serve only the pictures available to that session. Undo, reload and retry must preserve the right discoveries and remove withdrawn ones. Evaluate whether the model shows a real clue too early as well as whether the server refuses unknown files.

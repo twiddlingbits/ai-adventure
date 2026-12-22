@@ -44,12 +44,17 @@ function setZoom(zoomed) {
   $('#zoom-button').setAttribute('aria-pressed', zoomed)
   $('#zoom-button').textContent = zoomed ? 'Fit to window' : 'Zoom in'
 }
-function inspect(page) {
+function inspect(page, object = null, label = '') {
+  const detail = $('#object-detail')
+  detail.hidden = !object
+  detail.className = 'item-image ' + (object || '')
+  detail.setAttribute('aria-label', label)
+  $('#large').hidden = !!object
   const picture = $('#large')
   const kitchen = $('#painting img')
-  $('#viewer-title').textContent = page ? 'Tam’s almanac' : 'Tam’s kitchen'
+  $('#viewer-title').textContent = label || (page ? 'Tam’s almanac' : 'Tam’s kitchen')
   picture.alt = page ? 'Tam’s handwritten entry beside a sketch of the straw hive. A transcription follows.' : kitchen.alt
-  picture.src = page ? 'almanac.png' : kitchen.src
+  if (!object) picture.src = page ? 'almanac.png' : kitchen.src
   $('#transcription').hidden = !page
   $('#transcription').open = false
   $('#transcription p').textContent = page ? entry : ''
@@ -79,14 +84,10 @@ function item(id, carried) {
   icon.className = 'item-image ' + (carried && id === 'smoker' ? 'lit' : id)
   icon.setAttribute('aria-hidden', 'true')
   button.append(icon, label)
-  button.title = carried ? 'Find in story' : actionButton(id).textContent
-  button.setAttribute('aria-label', label + ' — ' + button.title)
-  button.onclick = () => {
-    if (!carried) return play(id)
-    const turn = $('#turn-' + id)
-    turn.focus({ preventScroll: true })
-    turn.scrollIntoView({block: 'center'})
-  }
+  button.title = 'Enlarge ' + label
+  button.setAttribute('aria-label', button.title)
+  button.setAttribute('aria-haspopup', 'dialog')
+  button.onclick = () => inspect(false, icon.classList[1], label)
   return button
 }
 

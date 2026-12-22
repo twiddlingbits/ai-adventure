@@ -127,6 +127,8 @@ Try walking past the letter, then replay the scene and save it. Both players can
 
 ## Make a larger adventure easy to run
 
+If you [add pictures](README.md#illustrate-your-adventure), allow room for improvisation. A player who borrows a hat can carry it by name even if you have no picture of it.
+
 ### Turn a map into directions
 
 A map helps you check the layout. The Game Master receives the text of your module, so put the important geography into words. Describe each route from both ends. Mention what someone can see, hear or reach across a boundary.

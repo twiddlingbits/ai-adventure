@@ -14,6 +14,12 @@ A new browser starts with Astra. To change the initial choice, run `npm run dev:
 - **Paid and recorded.** The full adventure, current scene, notebook, last two exchanges and current move go to OpenAI. Use fictional details only. The local server records accepted commands, replies, changes to the notebook, attempted corrections, errors and request usage. Other browsers get their own games.
 - A confirmed failure leaves the move editable. If the connection drops, retry the same request to find out whether it already succeeded. An unverified cost pauses that game. Starting over never clears the spending meter.
 
+### Pictures in Telling the Bees
+
+The [picture folder](../../adventures/thinking/test/telling-the-bees/) supplies the opening view, both states of the orchard, objects and a page to discover. Select a picture for a free close-up. Drag an item between the two lists or choose **Take** or **Drop** in the close-up to send a paid move. The Game Master decides whether it works.
+
+To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/thinking/README.md#illustrate-your-adventure). The Hollow, terminal games and paired text trials use the six-field starting scene alone.
+
 ## Play in a terminal
 
 ```powershell

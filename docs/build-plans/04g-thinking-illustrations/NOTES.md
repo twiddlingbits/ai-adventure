@@ -4,6 +4,8 @@
 
 [Study plan](PLAN.md) · [First results](RESULTS.md) · [Requirements](../../requirements/shared.md#screen-and-conversation) · [Scene and voice decision](../../decisions/044-thinking-scene-and-voice.md)
 
+**What we built.** [04G.1](../04g1-illustrated-thinking/PLAN.md) takes Journal and Storybook into live play. The [author guide](../../../authoring/thinking/README.md#illustrate-your-adventure) describes the current file format. The earlier alternatives below record the design study. Keep fixed landmarks such as the two hives in the painting. Show a different view when a prominent feature changes, as with the swarm leaving the pear tree.
+
 ## What we have agreed
 
 - The author chooses whether an adventure uses 2D graphics. Players get the experience the author designed. There is no graphics switch in play.

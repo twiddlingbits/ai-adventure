@@ -50,7 +50,7 @@
         </section>
         <section class="possessions" aria-label="Objects and inventory">
           <div class="collection"><h3>In the room</h3><div class="items" id="room"></div></div>
-          <div class="collection"><h3>Inventory</h3><div class="items" id="carried"></div></div>
+          <div class="collection"><h3>You’re carrying</h3><div class="items" id="carried"></div></div>
         </section>
         <section class="aim"><h3>Your task</h3><p>Bring Tam’s bees home and tell them he has died.</p></section>
       </div>
@@ -84,7 +84,7 @@
   </main>
   <dialog id="viewer" aria-labelledby="viewer-title">
     <header><span id="viewer-title"></span><button id="close">Close <span aria-hidden="true">×</span></button></header>
-    <div class="visual"><img id="large" alt=""></div>
+    <div class="visual"><img id="large" alt=""><span id="object-detail" role="img" hidden></span></div>
     <div class="viewer-tools"><button id="zoom-button" aria-pressed="false">Zoom in</button>
       <details id="transcription"><summary>Read in plain text</summary><p></p></details>
     </div>
