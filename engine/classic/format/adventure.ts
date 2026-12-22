@@ -1,5 +1,5 @@
 import { isId, isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
-import { comparisons, propertyPath, writes, type Value, type Property, type Comparison } from './properties.ts';
+import { comparisons, propertyPath, writes, type Value, type SetValue, type BooleanAssignment, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, depositsInto, playInteractions } from './containers.ts';
 import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
@@ -120,7 +120,7 @@ interface PropertyDeclarations {
     if: Conditions;
     text?: string;
     interrupt?: boolean;
-    effect?: { type: 'set'; property: string; value: boolean };
+    effect?: { type: 'set'; property: string; value: BooleanAssignment };
   }[];
 }
 
@@ -190,7 +190,7 @@ export interface ObjectMove {
 export type Adjustment = { type: 'increment' | 'decrement'; property: string; amount?: number | 'max' };
 
 export type RuleEffect =
-  | { type: 'set'; property: string; value: Value }
+  | { type: 'set'; property: string; value: SetValue }
   | { type: 'increment' | 'decrement'; property: string; amount: number };
 
 type Movement =
@@ -198,7 +198,7 @@ type Movement =
   | { type: 'movePlayer'; to: string };
 
 type Assignment = { type: 'set'; property: string } & (
-  | { value: Value; valueFrom?: never }
+  | { value: SetValue; valueFrom?: never }
   | { valueFrom: string; value?: never }
 );
 
@@ -492,7 +492,8 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string, objec
   }
 }
 
-export function validateAdventure(a: Adventure): void {
+export function validateAdventure(a: Adventure) {
+  let usesRandom = false;
   record(a, 'story');
   check(a.formatVersion === 26, 'formatVersion', 'expected format 26');
   fields(
@@ -1042,7 +1043,7 @@ export function validateAdventure(a: Adventure): void {
           propertyName(effect.property, base + '.property');
           booleanProperty(owner, path, effect.property, base + '.property');
           check(!watched.has(ownerId + '.' + effect.property), base + '.property', 'cannot set the watched property');
-          check(typeof effect.value === 'boolean', base + '.value', 'expected boolean');
+          checkLiteralValue(effect.value, false, base + '.value');
           // Only conflicting exact requirements prove two writers cannot run together.
           const others = writers.get(effect.property) ?? [];
           for (const other of others) {
@@ -1167,6 +1168,24 @@ export function validateAdventure(a: Adventure): void {
   }
 
   function checkLiteralValue(value: unknown, property: Property, path: string) {
+    if (value && typeof value === 'object') {
+      fields(value, path, 'rnd brnd');
+      check(Object.keys(value).length === 1, path, 'expected one random assignment');
+      if ('brnd' in value) {
+        check(typeof property === 'boolean', path, 'brnd requires a Boolean property');
+        integer(value.brnd, path + '.brnd');
+        check(value.brnd <= 100, path + '.brnd', 'expected a percentage from 0 to 100');
+      } else {
+        check(typeof property !== 'boolean', path, 'rnd requires an integer property');
+        const field = path + '.rnd';
+        check('rnd' in value && Array.isArray(value.rnd) && value.rnd.length === 2, field, 'expected [minimum, maximum]');
+        bounded(value.rnd[0], field + '[0]', property);
+        bounded(value.rnd[1], field + '[1]', property);
+        check(value.rnd[0] <= value.rnd[1], field, 'minimum exceeds maximum');
+      }
+      usesRandom = true;
+      return;
+    }
     if (typeof property === 'boolean') check(typeof value === 'boolean', path, 'expected boolean');
     else bounded(value, path, property);
   }
@@ -1405,4 +1424,5 @@ export function validateAdventure(a: Adventure): void {
       path,
       `missing matching storage operation for ${item} in ${container} (or matching initial placement)`,
     );
+  return { usesRandom };
 }

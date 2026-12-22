@@ -98,6 +98,7 @@ function progressed(before: GameState, turn: Resolution) {
     turn.state.won !== before.won ||
     turn.state.lost !== before.lost ||
     turn.state.properties !== before.properties ||
+    turn.state.random !== before.random ||
     turn.state.clues.length > before.clues.length ||
     turn.state.cues.length > before.cues.length
   );
