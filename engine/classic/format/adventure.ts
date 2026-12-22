@@ -1,6 +1,7 @@
 import { isId, isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
 import { comparisons, propertyPath, writes, type Value, type SetValue, type BooleanAssignment, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, depositsInto, playInteractions } from './containers.ts';
+import type { AutoEffect, RoamingGroup } from './roaming.ts';
 import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
@@ -87,16 +88,26 @@ interface LocationTimingRule {
   gmNarrationGuidance?: string;
 }
 
-export interface World extends PropertyDeclarations {
-  onTurnStepEnd?: (Omit<LocationTimingRule, 'effect'> & {
-    effect: RuleEffect | { type: 'movePlayer'; to: string; overrideRequestedMove?: boolean };
-    interrupt?: boolean;
-  })[];
+type AutomaticTravel = { type: 'movePlayer'; to: string; overrideRequestedMove?: boolean };
+type StepRule = Omit<LocationTimingRule, 'effect'> & { interrupt?: boolean };
+
+export type WorldStepRule = StepRule & (
+  | { effect: AutoEffect | AutomaticTravel; effects?: never }
+  | { effect?: never; effects: AutoEffect[] }
+);
+
+interface PlaceTiming extends PropertyDeclarations {
   onTurnStart?: LocationTimingRule[];
   onTurnEnd?: LocationTimingRule[];
 }
 
-export interface Location extends World {
+export interface World extends PlaceTiming {
+  onTurnStepEnd?: WorldStepRule[];
+  roaming?: RoamingGroup[];
+}
+
+export interface Location extends PlaceTiming {
+  onTurnStepEnd?: (StepRule & { effect: RuleEffect | AutomaticTravel })[];
   id: string;
   name: string;
   parentLocation?: string;
