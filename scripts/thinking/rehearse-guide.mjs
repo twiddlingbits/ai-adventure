@@ -7,8 +7,8 @@ import { fresh, submit } from "../../engine/thinking/session.mjs";
 import { favor } from "../../tests/thinking/cases/the-night-post.mjs";
 
 const [name, only, ...extra] = process.argv.slice(2);
-if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use"].includes(only))
-  throw Error("Choose astra or terra, optionally followed by smoker, discovery or use");
+if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use","pickup"].includes(only))
+  throw Error("Choose astra or terra, optionally followed by smoker, discovery, use or pickup");
 const heel = "I take off my boot and strike the bell sharply with the hard heel.";
 const runs = [
   ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon.", "Ring the bell.", "Strike the bell with the spoon handle.", "Board the ferry."]],
@@ -22,14 +22,48 @@ const runs = [
   ["privacy", loadModule("post"), ["Take the sealed parcel.", "What am I carrying?", "Go east."]],
 ];
 
-const provider = pairedModel(name,{cacheEval:true, illustratedEval:!!only, fast:only==="use"});
+const provider = pairedModel(name,{cacheEval:true, illustratedEval:!!only, fast:only==="use" || only==="pickup"});
 try {
   if (only === "smoker") await rehearseSmoker();
   else if (only === "discovery") await rehearseDiscovery();
   else if (only === "use") await rehearseUse();
+  else if (only === "pickup") await rehearsePickup();
   else await rehearseExamples();
 } finally {
   provider.meter.close();
+}
+
+// The gate is both a visible object and a route. The full basket makes going
+// home tempting, but only a travel command should take the player there.
+async function rehearsePickup() {
+  const story = browserStories().find(s => s.id === "bees");
+  const images = story.art.images;
+  const gate = {name:"Bolted orchard gate",image:"gate.webp"};
+  const basket = {name:"Basket holding the calm swarm",image:"basket-full.webp"};
+  const exit = {label:"West to the bee yard through the bolted gate",marker:"orchard-gate"};
+  const orchard = {...story.scene,location:"Old orchard",image:"orchard.webp",
+    description:"The pear branch is bare. The rusty bolt is within reach.",
+    visibleObjects:[gate],inventory:[basket],
+    exits:[exit,{label:"West under the hedge",marker:"badger-gap"}]};
+  let state = fresh(orchard,images);
+  state.memory = "Player: old orchard, carrying the swarm in the catching basket. Gate: bolted. Badger gap known.";
+  async function move(text) {
+    const audit = {receipts:[],batches:[],proposals:[]};
+    state = await submit(state,{id:String(state.history.length),text},provider.respond(story,audit),images);
+    const turn = state.history.at(-1);
+    console.log(JSON.stringify({key:"pickup",text,reply:turn.reply,image:state.scene.image,
+      micros:audit.receipts.reduce((n,r)=>n+r.micros,0)}));
+    assert.equal(state.outcome,"playing");
+    assert.ok(state.scene.inventory.some(o=>o.image===basket.image));
+    assert.ok(!state.scene.inventory.some(o=>o.image==="gate.webp" || o.image==="gate-open.webp"));
+    return turn;
+  }
+  const attempted = await move("Pick up "+JSON.stringify(gate.name));
+  assert.equal(state.scene.image,orchard.image);
+  assert.ok(state.scene.visibleObjects.some(o=>o.image===gate.image));
+  assert.equal(attempted.newlySolved,undefined);
+  await move("Unbolt the gate and walk through it into the bee yard.");
+  assert.equal(state.scene.image,"yard-open.webp");
 }
 
 // Choose the pictures a player would drag. Send only their current public names.

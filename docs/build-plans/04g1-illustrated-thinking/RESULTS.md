@@ -105,3 +105,7 @@ An author can mark an object once in a location or reverse painting. The browser
 An independent check found that a doorway could obscure the painted gate on phones. Moving the symbol above the gate left room to select either. The controls in the close-up have equal emphasis. How to Play precedes the mode label, and the exit links sit under their own heading.
 
 Chrome checks with a local substitute covered Storybook and Journal at 320, 390 and 1440 pixels. Selecting the swarm from the painting, thumbnail or name opened identical controls without a move. Keyboard selection, dragging, draft preservation, the reverse gate, the bare branch, undo and viewing after victory passed. Runs with 8 and 48 solved puzzles checked the three-entry preview, full history, resize, undo and reload. Type checks, 713 offline tests and the nine-page guide build passed.
+
+### Picking up a fixture
+
+A pickup gesture can be mistaken for choosing a route when the object is also an exit. Both the button and the drag to inventory now ask the Game Master to pick up the quoted object. In the synthetic `pickup` rehearsal, Astra and Terra each left the gate shut and the loaded basket with the player in the orchard. Both entered the yard when explicitly asked to open the gate and go through. Each model ran once, with two requests per run and a combined cost of $0.06478. The Game Master still judges attempts. Isolated browser checks verified both themes, the two gestures, ordinary items, exit wording and typed commands.

@@ -17,7 +17,7 @@ A new browser starts with Astra. To change the initial choice, run `npm run dev:
 
 ### Pictures in Telling the Bees
 
-The [picture folder](../../adventures/thinking/test/telling-the-bees/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Take** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
+The [picture folder](../../adventures/thinking/test/telling-the-bees/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
 
 To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/thinking/README.md#illustrate-your-adventure). The Hollow, terminal games and paired text trials use the six-field starting scene alone.
 
@@ -55,6 +55,7 @@ node scripts/thinking/rehearse-guide.mjs astra
 node scripts/thinking/rehearse-guide.mjs astra smoker
 node scripts/thinking/rehearse-guide.mjs terra discovery
 node scripts/thinking/rehearse-guide.mjs astra use
+node scripts/thinking/rehearse-guide.mjs astra pickup
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra post
 node --env-file=backend/.env scripts/thinking/evaluate.mjs terra pattern
 ```

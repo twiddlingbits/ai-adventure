@@ -146,7 +146,7 @@ Use a wide landscape for a place and a clear silhouette for an object. Check you
 
 Opening a close-up and zooming are free. **Examine** sends a move to the Game Master, just like typing “examine the almanac.” A player can study the drawing of the book as often as they like. Reading or examining the book reveals the page in the story.
 
-Players can choose **Take** or **Drop**, or drag a picture onto the other section’s heading or empty space. The Game Master decides whether the object moves. A stove can stay put even if someone tries to take it.
+Players can choose **Pick up** or **Drop**, or drag a picture onto the other section’s heading or empty space. The Game Master decides whether the object moves. If an object is also an exit, test both actions. Trying to pick up a bolted gate should leave the player where they are with the gate still bolted.
 
 ### Make an object in the painting interactive
 

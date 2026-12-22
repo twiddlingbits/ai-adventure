@@ -172,7 +172,7 @@ function openImage(file, title, source = null) {
     if (currentItem(source)) submitItem('Examine ' + title);
   } : null;
   const action = $('#image-action'); action.hidden = !canMove;
-  action.textContent = source?.section === 'room' ? 'TAKE ' + title : 'DROP ' + title;
+  action.textContent = source?.section === 'room' ? 'PICK UP ' + title : 'DROP ' + title;
   action.onclick = canMove ? () => { imageDialog.close(); if (currentItem(source)) submitItem(transferText(source)); } : null;
   const use = $('#image-use');
   use.hidden = !canMove || itemsIn('room').length + itemsIn('inventory').length < 2;
@@ -244,7 +244,8 @@ function currentItem(source) {
   return source && canMakeMove() && itemsIn(source.section).includes(source.item);
 }
 function transferText(source) {
-  return (source.section === 'room' ? 'Take ' : 'Drop ') + source.item.name;
+  // "Take the gate" can mean travel. Both pickup gestures ask for the object.
+  return source.section === 'room' ? 'Pick up ' + JSON.stringify(source.item.name) : 'Drop ' + source.item.name;
 }
 function useText(source, target) {
   return 'Use ' + source.item.name + ' on ' + target.name;
@@ -359,7 +360,7 @@ function previewDrop(event, node, text, using) {
 }
 
 // A tile or a painted object uses the same public name. Only the empty
-// space in a collection can request Take or Drop.
+// space in a collection can request Pick up or Drop.
 function registerDrops(row, section, allowTransfer) {
   function handleDrop(event) {
     if (!currentItem(draggedItem)) return;
