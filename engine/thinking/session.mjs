@@ -3,6 +3,8 @@ const outcomes = ['playing', 'won', 'lost'];
 const sceneTextLimits = { location: 100, description: 420, objective: 180 };
 const sceneLists = ['exits', 'inventory', 'optionalObjectives'];
 const sceneKeys = [...Object.keys(sceneTextLimits), ...sceneLists];
+const illustratedLists = [...sceneLists, 'visibleObjects'];
+const illustratedKeys = [...sceneKeys, 'image', 'visibleObjects'];
 
 function exact(value, keys) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -22,44 +24,72 @@ function dataValue(object, key) {
   return property?.enumerable ? property.value : undefined;
 }
 
-function validSceneList(list) {
+function validSceneList(list, validItem) {
   if (!Array.isArray(list) || list.length > 16 || Reflect.ownKeys(list).length !== list.length + 1) return false;
   for (let i = 0; i < list.length; i++) {
-    if (!sceneText(dataValue(list, i), 160)) return false;
+    if (!validItem(dataValue(list, i))) return false;
   }
   return true;
 }
 
-export function validScene(scene) {
-  if (!exact(scene, sceneKeys)) return false;
-  const prototype = Object.getPrototypeOf(scene);
-  return (prototype === Object.prototype || prototype === null) &&
-    Object.entries(sceneTextLimits).every(([key, limit]) => sceneText(dataValue(scene, key), limit)) &&
-    sceneLists.every(key => validSceneList(dataValue(scene, key)));
+function plain(value, keys) {
+  if (!exact(value, keys)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function validImage(value, images, role) {
+  return value === null || (typeof value === 'string' &&
+    images.some(image => image.file === value && image.kind === role));
+}
+
+function validSceneObject(value, images) {
+  return plain(value, ['name', 'image']) && sceneText(dataValue(value, 'name'), 160) &&
+    validImage(dataValue(value, 'image'), images, 'object');
+}
+
+export function validScene(scene, images = undefined) {
+  const illustrated = images !== undefined;
+  if (!plain(scene, illustrated ? illustratedKeys : sceneKeys)) return false;
+  if (illustrated && (!Array.isArray(images) || !validImage(dataValue(scene, 'image'), images, 'location')))
+    return false;
+  if (!Object.entries(sceneTextLimits).every(([key, limit]) => sceneText(dataValue(scene, key), limit))) return false;
+
+  const lists = illustrated ? illustratedLists : sceneLists;
+  return lists.every(key => validSceneList(dataValue(scene, key), item =>
+    illustrated && (key === 'inventory' || key === 'visibleObjects')
+      ? validSceneObject(item, images) : sceneText(item, 160)));
 }
 
 function sameScene(left, right) {
   if (left === null || right === null) return left === right;
-  return Object.keys(sceneTextLimits).every(key => left[key] === right[key]) &&
-    sceneLists.every(key => left[key].length === right[key].length &&
-      left[key].every((item, index) => item === right[key][index]));
+  if (left.image !== right.image || !Object.keys(sceneTextLimits).every(key => left[key] === right[key])) return false;
+  const lists = Object.hasOwn(left, 'image') ? illustratedLists : sceneLists;
+  return lists.every(key => {
+    const other = right[key];
+    return left[key].length === other?.length && left[key].every((item, index) =>
+      typeof item === 'string' ? item === other[index] :
+        item.name === other[index]?.name && item.image === other[index]?.image);
+  });
 }
 
 // The provider adapter checks these before attempting a correction. The session
 // checks them again at its trust boundary, including for offline responders.
-export function validEnvelope(value, field) {
+export function validEnvelope(value, field, images = undefined) {
   const keys = ['reply', field, 'outcome', 'scene'];
+  if (images !== undefined) keys.push('handout');
   return exact(value, keys) && keys.every(key => dataValue(value, key) !== undefined) &&
     bounded(value.reply, limits.reply) &&
-    outcomes.includes(value.outcome) && (value.scene === null || validScene(value.scene));
+    outcomes.includes(value.outcome) && (value.scene === null || validScene(value.scene, images)) &&
+    (images === undefined || (Array.isArray(images) && validImage(value.handout, images, 'handout')));
 }
 
-export function fresh(scene = null) {
-  if (scene !== null && !validScene(scene)) throw new Error('Invalid Thinking scene.');
+export function fresh(scene = null, images = undefined) {
+  if (scene !== null && !validScene(scene, images)) throw new Error('Invalid Thinking scene.');
   return { memory: '', history: [], outcome: 'playing', scene: structuredClone(scene), ids: [], checkpoints: [] };
 }
 
-export async function submit(session, request, respond) {
+export async function submit(session, request, respond, images = undefined) {
   if (!exact(request, ['id', 'text']) || !bounded(request.id, limits.id) || !bounded(request.text, limits.text))
     throw new Error('Invalid Thinking command.');
 
@@ -75,8 +105,9 @@ export async function submit(session, request, respond) {
   const recent = session.history.slice(-2).map(({ text, reply }) => ({ text, reply }));
   const previousScene = session.scene ?? null;
   const response = await respond({ memory: session.memory, recent, text, scene: structuredClone(previousScene) });
-  if (!validEnvelope(response, 'memory')) throw new Error('Invalid Thinking reply.');
+  if (!validEnvelope(response, 'memory', images)) throw new Error('Invalid Thinking reply.');
   const { reply, memory, outcome, scene } = response;
+  const handout = images === undefined ? null : response.handout;
   if (memory !== null && !bounded(memory, limits.memory))
     throw new Error('Invalid Thinking reply.');
 
@@ -84,12 +115,13 @@ export async function submit(session, request, respond) {
   next.memory = memory?.trim() ?? session.memory;
   next.outcome = outcome;
   next.scene = structuredClone(scene ?? previousScene);
-  if (next.memory !== session.memory || outcome !== session.outcome || !sameScene(next.scene, previousScene)) {
+  if (next.memory !== session.memory || outcome !== session.outcome || handout !== null ||
+      !sameScene(next.scene, previousScene)) {
     next.checkpoints.push({
       memory: session.memory, outcome: session.outcome, scene: structuredClone(previousScene), length: session.history.length,
     });
   }
-  next.history.push({ text, reply });
+  next.history.push({ text, reply, ...(images !== undefined && { handout }) });
   next.ids.push(id);
   return next;
 }
