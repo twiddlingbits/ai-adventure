@@ -275,6 +275,8 @@ Play once following the clues, once missing the obvious one and once with a plau
 
 ### 7. Run evaluations against the draft
 
+**Test the return trip with different luggage.** A bird might fear a rod while you are catching it. Once the bird is in its cage, picking the rod back up should still let you release the bird. Classic checks pickup blockers again when a rule removes an item from a container. Include `{"item":"bird","notInside":"cage"}` in the conditions for a fear that applies only to the free bird. Try releasing it with the rod in hand, then repeat with the occupied cage on the floor. Check where the bird ended up and what happened to the obstacle it was meant to clear.
+
 For a puzzle with an ordered answer, put the accepted rhythm in a private blocker and describe only the public input choices. For a literal code, require the player’s exact words and keep the solution out of input guidance and enums. Try a missing answer and a plausible wrong one. Then try a valid performance in several phrasings, a wrong order, an extra beat, a question and a bluff. Check the arguments the Game Master sent to the engine. A closed door after the wrong rhythm tells you very little if every attempt was missing its beats. Run once without finding a clue first, then after discovery to catch the model filling in missing details from memory.
 
 Before revising a puzzle, write down what you want the player to experience. Turn that intent into a few checks in plain language. Keep the answers separate from the game. Deriving all expectations from the implementation can make the same mistake twice.
