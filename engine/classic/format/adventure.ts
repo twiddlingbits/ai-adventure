@@ -955,13 +955,11 @@ export function validateAdventure(a: Adventure) {
       else if (move) registerTransfer(key, move.from, field);
       else registerWriter('onTurnStepEnd', key, 'world', field);
     }
-    const changes = rule.effects === undefined ? [] : list(rule.effects, path + '.effects');
+    check(rule.effect === undefined || rule.effects === undefined, path, 'choose effect or effects');
+    check(rule.effect?.type !== 'movePlayer', path + '.effect.type', 'contact cannot move the player');
+    const changes = rule.effects !== undefined ? list(rule.effects, path + '.effects')
+      : rule.effect === undefined ? [] : [rule.effect];
     if (rule.effects !== undefined) check(changes.length, path + '.effects', 'expected at least one effect');
-    if (rule.effect !== undefined) {
-      check(rule.effects === undefined, path, 'choose effect or effects');
-      check(rule.effect?.type !== 'movePlayer', path + '.effect.type', 'contact cannot move the player');
-      changes.push(rule.effect);
-    }
     check(group || changes.length, path, 'expected effect or effects');
     changes.forEach((change, i) => {
       const here = path + (rule.effects === undefined ? '.effect' : '.effects[' + i + ']');
@@ -999,8 +997,7 @@ export function validateAdventure(a: Adventure) {
         fields(rule, here, 'if effect text gmNarrationGuidance' +
           (phase === 'onTurnStepEnd' ? ' interrupt' : '') + (worldStep ? ' effects' : ''));
         validateNarrationGuidance(rule, here);
-        if (rule.if !== undefined)
-          check(conditions(rule.if, here + '.if').length, here + '.if', 'expected at least one condition');
+        if (rule.if !== undefined) guard(rule.if, here + '.if');
         if (rule.effect?.type === 'movePlayer') {
           check(rule.effects === undefined, here, 'use movePlayer as a single effect');
           check(phase === 'onTurnStepEnd', here + '.effect.type', 'movement requires onTurnStepEnd');
@@ -1030,7 +1027,8 @@ export function validateAdventure(a: Adventure) {
         checkLocation, guard, contact: checkAutomatic,
         member(id, path) {
           const actor = objectAt(id, path);
-          check(!actor.portable && !actor.container && !actor.inside, path, 'expected a nonportable character without storage');
+          check(!actor.portable && actor.container === undefined && actor.inside === undefined, path,
+            'expected a nonportable character without storage');
           check(!movedObjects.has(id) && a.encounter?.objectId !== id, path, 'duplicate member or another movement rule for ' + id);
           movedObjects.add(id);
           offstage.add(id);
