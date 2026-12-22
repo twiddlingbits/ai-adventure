@@ -106,3 +106,6 @@
   overflow-wrap: anywhere;
   overflow: visible;
 }
+
+.tzdoc-page footer { padding:1.5rem 1rem; text-align:center; font:16px/1.5 "Segoe UI",Arial,sans-serif }
+.hosting-credit a { color:inherit; text-underline-offset:.18em }

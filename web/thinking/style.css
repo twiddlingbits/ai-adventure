@@ -190,7 +190,7 @@ body[data-story="bees"] .story-flourish { display:flex; align-items:center; gap:
 @media(min-width:921px) and (min-height:540px) {
  body.playing .thinking-page {
    display:grid; grid-template-columns:1fr auto; grid-template-rows:auto minmax(0,1fr);
-   height:100dvh; max-width:1640px; padding:0 clamp(16px,3vw,52px) 12px;
+   height:100dvh; max-width:1640px; padding:0 clamp(16px,3vw,52px) 4px;
  }
  body.playing .masthead {
    height:auto; padding:6px 16px 6px 0; min-width:0; border:0;
@@ -202,7 +202,9 @@ body[data-story="bees"] .story-flourish { display:flex; align-items:center; gap:
  body.playing main {
    display:flex; flex-direction:column; min-height:0; grid-column:1/-1;
  }
- body.playing :is(footer, #status:empty) { display:none; }
+ body.playing #status:empty, body.playing footer > span { display:none; }
+ body.playing footer { grid-column:1/-1; justify-content:center; border:0; padding:4px 0 0; color:#ddd9c2; }
+ body.playing .hosting-credit { font-size:12px; }
  body.playing .notice { color:#ffedc9; margin:6px 0; }
  body.playing .retry-area { color:#ffedc9; padding:6px; margin:4px 0; }
  body.playing .retry-area:not([hidden]) { display:flex; align-items:center; gap:12px; justify-content:space-between; }

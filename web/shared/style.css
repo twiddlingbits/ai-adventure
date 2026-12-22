@@ -1732,3 +1732,11 @@ body:has(#catalog:not([hidden])) :focus-visible { outline-color:var(--accent) }
 }
 .card-copy .primary:is(:focus-visible,:hover) { background:#163428 }
 .card-copy .card-secondary { display:block; border:0; padding:16px 0 0; text-align:left; color:var(--accent) }
+
+.page footer { align-items:center; flex-wrap:wrap; gap:12px }
+.hosting-credit { font:14px/1.5 "Segoe UI",Arial,sans-serif; letter-spacing:normal }
+.hosting-credit a { color:inherit; text-decoration:underline; text-underline-offset:.18em }
+@media (max-width:600px) {
+  .page footer { justify-content:center }
+  .hosting-credit { flex-basis:100%; text-align:center }
+}

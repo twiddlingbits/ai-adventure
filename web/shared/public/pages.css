@@ -68,10 +68,10 @@ article a { font:15px/1.6 "Segoe UI",Arial,sans-serif }
 .about h2 { margin:clamp(42px,5vw,58px) 0 20px }
 .about p { text-wrap:pretty }
 .letter { margin:28px 0; font-size:clamp(17px,2.15vw,19px) }
-.about .letter p:first-child::first-letter {
+.about > .letter p:first-child::first-letter {
   float:left; color:var(--green); font:3.25em/.9 var(--display); padding:4px 7px 0 0;
 }
-.about .letter p:last-child { font:italic 21px/1.4 var(--display); margin-top:24px }
+.about > .letter p:last-child { font:italic 21px/1.4 var(--display); margin-top:24px }
 .engines, .keepsake {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,5vw,46px);
   margin:32px 0;
@@ -93,7 +93,14 @@ article a { font:15px/1.6 "Segoe UI",Arial,sans-serif }
 .keepsake { align-items:center; margin:44px 0 }
 .keepsake figure { padding:12px; background:var(--leaf); box-shadow:0 4px 16px #442e1924; border-radius:4px }
 .keepsake:nth-of-type(even) figure { order:-1 }
-.letter.return { margin:50px auto 68px; text-align:center }
+.about blockquote {
+  margin:24px 0; padding:18px clamp(18px,4vw,38px);
+  background:#fffaf0b0; border-left:3px solid #be8534; color:var(--green);
+  font:italic clamp(19px,2.4vw,23px)/1.5 var(--display); text-wrap:pretty;
+}
+.letter.return { margin:50px auto 36px; text-align:center }
+.about-footer { border:0 }
+footer .hosting-credit { flex-basis:100%; text-align:center; font:14px/1.6 "Segoe UI",Arial,sans-serif }
 .letter .play { font:600 16px/1.5 "Segoe UI",Arial,sans-serif }
 @media(max-width:760px) {
   .about-page { max-width:600px }

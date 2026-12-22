@@ -23,6 +23,18 @@ test("the built website loads its entry script from the public client folder", a
     assert.ok((await readFile(new URL(file,client))).length > 0);
 });
 
+test("both game shells and the public pages credit the host, and About links to the authoring project", async () => {
+  for (const file of ["index.html", "about.html", "history.html", "../../web/thinking/index.html"]) {
+    const html = await readFile(new URL("client/" + file, deploy), "utf8");
+    assert.match(html, /<footer\b[^>]*>[\s\S]*Hosted and run by <a href="https:\/\/turnzero\.ai\/">turnzero\.ai<\/a>[\s\S]*<\/footer>/);
+    if (file === "about.html") {
+      assert.match(html, /id="engines"[\s\S]*id="write-your-own"[\s\S]*id="early-games"/);
+      assert.ok(html.includes('href="https://github.com/twiddlingbits/ai-adventure/blob/main/LICENSE"'));
+      assert.ok(html.includes('href="https://github.com/twiddlingbits/ai-adventure"'));
+    }
+  }
+});
+
 test("only intended API handlers are packaged as Turn Zero functions", async () => {
   const functions = fileURLToPath(new URL("functions/", deploy));
   const files = await readdir(functions, { recursive: true, withFileTypes: true });
