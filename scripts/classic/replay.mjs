@@ -4,7 +4,7 @@ import { callable, operation, requestCharacterLimit } from "../../backend/classi
 import { defaultModel } from "../../backend/shared/openai.ts";
 import { advance, fresh, restart, rewind, save } from "../../backend/classic/playthrough.ts";
 import { validateProposal } from "../../engine/classic/gm/contract.ts";
-import { play, scene } from "../../engine/classic/index.ts";
+import { finished, play, scene } from "../../engine/classic/index.ts";
 
 export { requestCharacterLimit };
 
@@ -236,7 +236,7 @@ export async function replay(story, file, { before, after, onRequests, rehearse 
         runId: run.runId, requestId: "test-" + step };
       if (mechanics) {
         fields(expect, ["outcome", "stop", "state", "actions", "visible", "absent"], "expect");
-        if (run.state.lost || run.state.won) throw Error("Game ended before this turn");
+        if (finished(run.state)) throw Error("Game ended before this turn");
         Object.assign(report, { mechanics: true, requests: [], results: [], diagnostics: [], actions: [] });
         const result = await mechanicsTurn(story, run.state, turn.steps, command.text, expect, report);
         run = advance(story, run, command, result);
@@ -253,7 +253,7 @@ export async function replay(story, file, { before, after, onRequests, rehearse 
         run = next;
         result = { reply: scene(story, run.state).description };
       } else {
-        if (run.state.lost || run.state.won) throw Error("Game ended before this turn");
+        if (finished(run.state)) throw Error("Game ended before this turn");
         let failure;
         try { result = await play(story, run.state, text, gm); } catch (error) { failure = error; }
         // The production loop can recover from a bad response after a successful action.

@@ -4,6 +4,7 @@ import {
   matchesChoice,
   briefing,
   changedReadings,
+  finished,
   narrationFacts,
   rememberExits,
   resolve,
@@ -11,7 +12,7 @@ import {
   scene,
 } from './core/game.ts';
 import type { GameState, Resolution } from './core/game.ts';
-import { afterMove, control, dismiss, hint, noHint } from './core/controls.ts';
+import { afterMove, control, dismiss, hint, noHint, scoreInquiry } from './core/controls.ts';
 import { standard, type Adventure } from './format/adventure.ts';
 export { validInput, type Parameter } from './format/parameters.ts';
 import { maxActions, objectArguments, offeredInteraction, parameterKey, validateProposal } from './gm/contract.ts';
@@ -19,17 +20,17 @@ import type { Action, Briefing, GameMaster, Proposal, NarrationInput, Evidence }
 import { narrate } from './gm/narration.ts';
 import { direction } from './core/shortcuts.ts';
 
-export { maxActions, offeredInteraction };
+export { finished, maxActions, offeredInteraction };
 export { briefing, initialState, scene } from './core/game.ts';
 export type { GameState, Resolution } from './core/game.ts';
 
 // Resolve a scripted proposal in isolation, without interpreting or narrating it.
 export function resolveProposal(adventure: Adventure, state: GameState, value: unknown, text = ''): Resolution {
   const request = validateProposal(adventure, value);
-  if (state.lost || state.won) return resolve(adventure, state, { kind: 'unsupported' });
-  if (request.kind === 'hint')
+  if (finished(state)) return resolve(adventure, state, { kind: 'unsupported' });
+  if (request.kind === 'hint' || request.kind === 'score')
     return {
-      state, reply: noHint,
+      state, reply: request.kind === 'score' ? scoreInquiry(adventure, state).reply : noHint,
       request,
       outcome: 'observed',
       observations: [],
@@ -67,7 +68,7 @@ type Turn = Resolution & {
 // Only critical warnings need exact delivery. The GM tells the rest in context.
 function report(adventure: Adventure, before: GameState, turn: Turn, line: string) {
   const { invitation } = turn;
-  const closing = (turn.state.won || turn.state.lost)
+  const closing = finished(turn.state)
     ? (turn.steps?.at(-1) ?? turn).observations.at(-1)
     : undefined;
   const warnings = (turn.warnings ?? []).filter(warning =>
@@ -97,6 +98,7 @@ function progressed(before: GameState, turn: Resolution) {
     turn.state.encounter !== before.encounter ||
     turn.state.won !== before.won ||
     turn.state.lost !== before.lost ||
+    turn.state.quit !== before.quit ||
     turn.state.properties !== before.properties ||
     turn.state.clues.length > before.clues.length ||
     turn.state.cues.length > before.cues.length
@@ -126,7 +128,7 @@ function offered(b: Briefing, action: Action, allowUnpaired = false) {
 function stoppingPoint(turn: Turn, count: number): Evidence['stop'] {
   if (turn.outcome === 'clarify' || turn.outcome === 'cancelled') return 'control';
   if (turn.state.lost) return 'loss';
-  if (turn.state.won) return 'finished';
+  if (turn.state.won || turn.state.quit) return 'finished';
   if (turn.interrupted) return 'interrupted';
   if (turn.outcome !== 'succeeded' && turn.outcome !== 'observed') return 'blocked';
   if (count === maxActions) return 'limit';
@@ -139,7 +141,7 @@ function combine(a: Adventure, turns: Turn[], last = turns.at(-1)!): Turn {
   const replies = turns.map((t) => t.reply);
   if (firstReading) {
     const readings = changedReadings(a, firstReading.state, last.state).filter(line => !last.reply.includes(line));
-    const ending = (last.state.won || last.state.lost) && last.observations.at(-1);
+    const ending = finished(last.state) && last.observations.at(-1);
     if (readings.length && ending && last.reply.endsWith(ending)) {
       replies.pop();
       replies.push(last.reply.slice(0, -ending.length).trimEnd(), ...readings, ending);
@@ -166,7 +168,7 @@ function combine(a: Adventure, turns: Turn[], last = turns.at(-1)!): Turn {
   };
 }
 
-function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { kind: 'hint' }>, text: string): Turn {
+function execute(a: Adventure, state: GameState, request: Exclude<Proposal, { kind: 'hint' | 'score' }>, text: string): Turn {
   const turn = resolve(a, state, request, text);
   return {
     ...turn,
@@ -191,7 +193,7 @@ function finishOrder(a: Adventure, turns: Turn[]) {
   const updated = next.state.pending.length ? briefing(a, next.state) : undefined;
   const stale = updated && next.state.pending.some(option => !offered(updated, option));
   if (stale) next.state.pending = [];
-  if (stale || next.state.lost || next.state.won) {
+  if (stale || finished(next.state)) {
     last.invitation = '';
     // Never offer a choice that an ending or automatic event has withdrawn.
     if (last.outcome === 'clarify') {
@@ -222,13 +224,13 @@ async function converse(
   ask: NonNullable<GameMaster['converse']>,
   writer: GameMaster['writeHint'],
 ): Promise<{ turn: Turn; line?: string } | { state: GameState; reply: string }> {
-  let state = start;
-  let current = briefing(a, start);
+  let state = dismiss(start);
+  let current = briefing(a, state);
   const turns: Turn[] = [];
   const earlierScenes: Briefing[] = [];
   const reads = new Set<string>();
   let stop: Evidence['stop'];
-  let help = false;
+  let requestedControl: 'hint' | 'score' | undefined;
   let overrun = false;
   const remaining = () => ({ actions: stop ? 0 : maxActions - turns.length, reads: 2 - reads.size });
 
@@ -255,8 +257,8 @@ async function converse(
       return { briefing: current, remaining: remaining(), read: { scope: subject, complete: !target, items } };
     }
     const request = validateProposal(a, value);
-    if (request.kind === 'hint' && !turns.length) {
-      help = true;
+    if ((request.kind === 'hint' || request.kind === 'score') && !turns.length) {
+      requestedControl = request.kind;
       stop = 'control';
       return { briefing: current, remaining: remaining(), stop };
     }
@@ -290,7 +292,7 @@ async function converse(
         : execute(a, state, request, text);
     if (request.kind === 'action' && request.verb === 'move' && !current.routes.length &&
         turn.outcome === 'blocked' && !current.dark && state.location === turn.state.location &&
-        !turn.interrupted && !turn.state.lost && !turn.state.won)
+        !turn.interrupted && !finished(turn.state))
       turn.reply += ' ' + scene(a, turn.state).description;
     turns.push(turn);
     if (stoppingPoint(turn, turns.length)) finishOrder(a, turns);
@@ -323,13 +325,14 @@ async function converse(
     line = await ask({ text, briefing: current }, perform);
   } catch (error) {
     // A transport failure cannot roll back an accepted ruling or rerun a tool.
-    if (!turns.length && !help) throw error;
+    if (!turns.length && !requestedControl) throw error;
     if (!stop && turns.length) turns.at(-1)!.reply += ' The Game Master was interrupted. Only the actions shown took effect.';
   }
-  if (help) return hint(a, state, text, writer);
+  if (requestedControl === 'score') return scoreInquiry(a, start);
+  if (requestedControl === 'hint') return hint(a, state, text, writer);
   if (!turns.length) {
     if (typeof line !== 'string' || !line.trim() || line.length > 900 || /[\r\n]/.test(line)) invalid();
-    return { state: start, reply: line.trim() };
+    return { state, reply: line.trim() };
   }
   const postscript = !stop && finishOrder(a, turns);
   if (postscript && line?.trim()) line += " " + postscript;
@@ -360,11 +363,13 @@ export async function play(
 }> {
   const command = text.trim();
   if (state.lost) return { state, reply: state.lossText! };
+  if (state.quit) return { state, reply: state.quitText! };
   if (state.won) return { state, reply: 'Your journey is complete. Choose Play again to begin a new run.' };
   if (/^hint[.!?]*$/i.test(command) || command.toLowerCase() === 'hint solution')
     return hint(adventure, state, command, gm.writeHint, command.toLowerCase() === 'hint solution');
   const info = control(adventure, state, command);
   if (info) return info;
+  const start = state;
   state = dismiss(state);
 
   const selection = command.toLowerCase().replace(/[.!]+$/, '');
@@ -385,7 +390,7 @@ export async function play(
   let turn: Turn;
   if (!local) {
     if (!gm.converse) invalid();
-    const result = await converse(adventure, state, command, gm.converse, gm.writeHint);
+    const result = await converse(adventure, start, command, gm.converse, gm.writeHint);
     if (!('turn' in result)) return result;
     turn = result.turn;
     // The model already supplied its prose. Use the same literal, fallback
@@ -413,7 +418,7 @@ export async function play(
   if (steps)
     for (const step of steps) {
       changed.push(...(step.notices ?? []));
-      if (step.outcome === 'succeeded' || (step === steps.at(-1) && (turn.state.won || turn.state.lost)))
+      if (step.outcome === 'succeeded' || (step === steps.at(-1) && finished(turn.state)))
         changed.push(...step.observations);
       if (step.discovery) changed.push(step.discovery.observation);
       if (step.literal) changed.push(step.literal);

@@ -27,7 +27,7 @@ export interface CatalogView {
     duration?: string;
     mode: "Classic";
     updated?: boolean;
-    saved?: { location: string; playerName: string; runId: string; revision: number; won: boolean; lost?: boolean };
+    saved?: { location: string; playerName: string; runId: string; revision: number; won: boolean; lost?: boolean; quit?: boolean };
   }[];
 }
 
@@ -54,7 +54,11 @@ export interface GameView {
     objective: string;
     won: boolean;
     lost?: boolean;
+    quit?: boolean;
+    canQuit?: boolean;
     score?: number;
+    maxScore?: number;
+    rank?: string;
     optionalObjectives?: { text: string; completed: boolean }[];
   };
   transcript: { input: string; reply: string }[];

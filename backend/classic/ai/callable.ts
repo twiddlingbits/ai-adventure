@@ -73,6 +73,7 @@ function parameterSchema(actions: Briefing["actions"], objectIds: string[]) {
 }
 
 function declarations(b: Briefing, compact: boolean, reads: number) {
+  const scored = b.scene.score !== undefined;
   const choice = (values: string[]) => ({ type: "STRING", enum: [...new Set(values)] });
   const ids = b.objects.map((o) => o.id);
   const id = (values: string[]) => (compact ? { type: "STRING" } : choice(values));
@@ -123,12 +124,13 @@ function declarations(b: Briefing, compact: boolean, reads: number) {
       : []),
     {
       name: "game_control",
-      description: "Ask for a hint, cancel a pending choice, or clarify by giving distinct options.",
+      description: "Ask for a hint, cancel a pending choice, or clarify by giving distinct options." +
+        (scored ? " For a question about current points or rank alone, call score. Never combine with actions." : ""),
       parameters: {
         type: "OBJECT",
         required: ["kind"],
         properties: {
-          kind: choice(["hint", "cancel", "clarify"]),
+          kind: choice(["hint", "cancel", "clarify", ...(scored ? ["score"] : [])]),
           options: { type: "ARRAY", items: action },
         },
       },
@@ -162,7 +164,7 @@ export function operation({ name, args }: Call, scene?: Briefing): unknown {
   if (name === "game_control") {
     if (args.kind === "clarify" && Array.isArray(args.options))
       return { ...args, options: args.options.map((o) => operation({ name: "attempt_action", args: o })) };
-    if (args.kind === "hint" || args.kind === "cancel") return args;
+    if (args.kind === "hint" || args.kind === "cancel" || args.kind === "score") return args;
     invalid();
   }
   if ("kind" in args) invalid();
