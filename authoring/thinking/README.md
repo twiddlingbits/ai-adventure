@@ -1,12 +1,12 @@
 ---
 title: Choose a style of play
 order: 4
-description: Choose how much freedom to give the Game Master, then check your module and its public starting scene.
+description: Choose how much freedom to give the Game Master, then check your adventure module and its public starting scene.
 ---
 
 # Write a Thinking adventure
 
-In Thinking, you write a short Markdown file called a **module**. Your writing assistant can help you draft it. During play, an AI Game Master reads the whole module on every move, decides what happens and describes the result. Your first decision is how much freedom to give it.
+In Thinking, you write an **adventure module** in a Markdown file named `module.md`. Your writing assistant can help you draft it. During play, an AI Game Master reads the whole module on every move, decides what happens and describes the result. Your first decision is how much freedom to give it.
 
 ## Choose a guide
 
