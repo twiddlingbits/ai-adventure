@@ -1,6 +1,8 @@
 import type { Adjustment, Adventure, Interaction } from './adventure.ts';
 
 export type Value = boolean | number;
+export type BooleanAssignment = boolean | { brnd: number };
+export type SetValue = BooleanAssignment | number | { rnd: [number, number] };
 export type Property = Value | { initial: number; min?: number; max?: number; threshold?: number; label?: string };
 export const comparisons = ['==', '>', '>=', '<', '<=', 'crosses'] as const;
 type Operator = typeof comparisons[number];

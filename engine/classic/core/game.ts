@@ -36,6 +36,7 @@ type Position =
 
 export interface GameState {
   location: string;
+  random?: string;
   positions: Record<string, Position>;
   properties: Record<string, Value>;
   usedSetInteractions?: string[];
@@ -147,7 +148,7 @@ export function prepareTurn(a: Adventure, before: GameState, completed = false) 
     const previous = state;
     const next = { ...previous };
     const events = runTiming(a, next, phase);
-    if (completed && next.properties === previous.properties) continue;
+    if (completed && next.properties === previous.properties && next.random === previous.random) continue;
     state = next;
     const reactions = reactToProperties(a, previous, state);
     // Setup already displays the whole scene, including current gauges.
@@ -168,10 +169,12 @@ export function prepareTurn(a: Adventure, before: GameState, completed = false) 
   if (state !== before) return { state: rememberExits(a, state), observations, guidance, warnings };
 }
 
-export function initialState(a: Adventure, opening?: string[]): GameState {
-  validateAdventure(a);
+export function initialState(a: Adventure, opening?: string[], seed = 0): GameState {
+  const { usesRandom } = validateAdventure(a);
+  if (!Number.isSafeInteger(seed) || seed < 0) throw new Error('Expected a nonnegative safe integer seed.');
   const state: GameState = {
     location: a.startingLocation,
+    ...(usesRandom && { random: String(seed) }),
     visits: { [a.startingLocation]: 1 },
     positions: Object.fromEntries(a.objects.map((o) => [
       o.id,
@@ -451,11 +454,11 @@ function activeTick(a: Adventure, state: GameState, owner: string, rule: NonNull
   return (owner === 'player' || !!objectLocation(a, state, owner)) && (!rule.if || holds(a, state, rule.if));
 }
 
-// Rule effects are literal writes. Queries only select a rule, never apply it.
+// Queries only select a rule. Applying it can advance the random sequence.
 function consequence(a: Adventure, state: GameState, effect: RuleEffect) {
   const key = effect.property;
   const current = state.properties[key];
-  const next = effect.type === 'set' ? effect.value :
+  const next = effect.type === 'set' ? assignment(state, effect) :
     adjusted(declaration(a, key), current as number, effect)!;
   return current === next ? undefined : { properties: { ...state.properties, [key]: next } };
 }
@@ -504,7 +507,7 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
     } else {
       const key = propertyPath(owner, effect.property);
       const current = state.properties[key];
-      const value = effect.type === 'set' ? effect.value : adjusted(declaration(a, key), current as number, effect)!;
+      const value = effect.type === 'set' ? assignment(state, effect) : adjusted(declaration(a, key), current as number, effect)!;
       if (value === current) return;
       writes[key] = value;
     }
@@ -542,13 +545,13 @@ function reactToProperties(a: Adventure, before: GameState, state: GameState) {
   if (state.properties === before.properties) return warnings;
   // All observers see the post-arithmetic scene, even if a reaction puts
   // out the only light. Commit Boolean assignments once, without recursion.
-  const changes: Record<string, boolean> = {};
+  const changes: GameState['properties'] = {};
   for (const object of owners) {
     for (const rule of object.onPropertyChange ?? []) {
       if (!matches(a, state, rule.if, before)) continue;
       if (rule.text && ('routes' in object ? at(a, state.location, object.id) : object.id === 'world' || object.id === 'player' || reachable(a, state, object.id)))
         warnings.push({ text: rule.text, interrupt: rule.interrupt });
-      if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = rule.effect.value;
+      if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = assignment(state, rule.effect);
     }
   }
   Object.assign(state.properties, changes);
@@ -1543,13 +1546,14 @@ export function resolve(
         if (change.to !== s.location) destination = change.to;
       } else {
         const key = propertyPath(targetId, change.property);
-        const value = change.type === 'set' ? assignment(change, inputs) :
+        const value = change.type === 'set' ? assignment(s, change, inputs) :
           adjusted(declaration(a, key), s.properties[key] as number, change)!;
         if (s.properties[key] !== value)
           (changes.properties ??= { ...s.properties })[key] = value;
       }
     }
-    if (!changes.properties && !changes.positions && !destination) return answer('observed', 'It is already set that way.');
+    if (!changes.properties && !changes.positions && !destination && s.random === previous.random)
+      return answer('observed', 'It is already set that way.');
     return answer('succeeded', [], { focus, ...changes }, { destination });
   }
   if (!effect) {
@@ -1586,8 +1590,8 @@ export function resolve(
     }
     case 'set': {
       const key = propertyPath(targetId, effect.property);
-      const value = assignment(effect, inputs);
-      if (s.properties[key] === value) {
+      const value = assignment(s, effect, inputs);
+      if (s.properties[key] === value && s.random === previous.random) {
         const subject = a.objects.find((o) => o.id === focus);
         return answer('observed', after => {
           const current = key.startsWith('player.') ? details(a, after, a.player?.status)[0] : subject && status(a, after, subject);

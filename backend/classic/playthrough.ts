@@ -17,7 +17,10 @@ type Entry = Turn & {
 // can age out of the current window without corrupting the previous undo point.
 type Frame = { state: GameState; history: Entry[]; offset: number };
 type Recovery = Frame & { checkpoint?: Frame; clarification?: Frame; awaiting?: string };
-type Bookmark = { name: string; player: string; point: Recovery; partial?: Recovery };
+// A random opening belongs to its original playthrough, even if a named
+// bookmark is loaded after a restart with a different sequence.
+type Origin = { state: GameState; opening: string };
+type Bookmark = { name: string; player: string; point: Recovery; partial?: Recovery; origin?: Origin };
 type Receipt = {
   command: Command;
   scene: GameView["scene"];
@@ -36,6 +39,7 @@ export interface Run extends Frame {
   playerName: string;
   revision: number;
   undo?: Recovery;
+  origin?: Origin;
   earlier?: Recovery[];
   bookmarks?: Bookmark[];
   checkpoint?: Frame;
@@ -55,20 +59,21 @@ export function definition(adventure: Adventure) {
   return JSON.stringify([adventure.id, adventure.formatVersion, adventure.contentVersion]);
 }
 
-function openingText(adventure: Adventure) {
-  const events: string[] = [];
-  const state = initialState(adventure, events);
+function openingText(adventure: Adventure, events: string[] = [], state = initialState(adventure, events)) {
   const description = scene(adventure, state).description;
   return [adventure.premise, ...events, ...(events.includes(description) ? [] : [description])].join("\n\n");
 }
 
-export function fresh(adventure: Adventure, playerName: string): Run {
+export function fresh(adventure: Adventure, playerName: string, seed = crypto.getRandomValues(new Uint32Array(1))[0]): Run {
+  const events: string[] = [];
+  const state = initialState(adventure, events, seed);
   return {
     storyId: adventure.id,
     definition: definition(adventure),
     runId: crypto.randomUUID(),
     playerName,
-    state: initialState(adventure),
+    state,
+    ...(state.random !== undefined && { origin: { state, opening: openingText(adventure, events, state) } }),
     history: [],
     offset: 0,
     revision: 0,
@@ -103,7 +108,7 @@ function status(adventure: Adventure, run: Run) {
     undoCount: run.undo ? 1 + (run.earlier?.length ?? 0) : 0,
     saves: (run.bookmarks ?? []).map(({ name, point }) => ({ name, ...label(point) })),
     safePoint: run.checkpoint ? label(run.checkpoint) : {
-      location: scene(adventure, initialState(adventure)).location, turn: 0,
+      location: scene(adventure, run.origin?.state ?? initialState(adventure)).location, turn: 0,
     },
     canRestore: !!run.history.length,
   };
@@ -127,7 +132,7 @@ export function view(adventure: Adventure, run: Run, receipt?: Receipt): Omit<Ga
     safePoint,
     // Players can enter without reading the catalog. Keep the premise in
     // the opening transcript, outside the repeatable location description.
-    opening: openingText(adventure),
+    opening: run.origin?.opening ?? openingText(adventure),
     scene: current,
     offset: run.offset + Math.max(0, active.length - windowSize),
     transcript: active.slice(-windowSize).map(({ input, reply, pause }) => ({
@@ -157,8 +162,8 @@ function record(adventure: Adventure, next: Run, command: Command): Run {
   return { ...next, pending: undefined, receipts: [...next.receipts, receipt].slice(-windowSize) };
 }
 
-export function restart(adventure: Adventure, run: Run, command: Command) {
-  return record(adventure, { ...fresh(adventure, command.playerName ?? run.playerName), bookmarks: run.bookmarks }, command);
+export function restart(adventure: Adventure, run: Run, command: Command, seed?: number) {
+  return record(adventure, { ...fresh(adventure, command.playerName ?? run.playerName, seed), bookmarks: run.bookmarks }, command);
 }
 
 export function save(adventure: Adventure, run: Run, command: Command) {
@@ -170,14 +175,15 @@ export function save(adventure: Adventure, run: Run, command: Command) {
   // Keep only its own undo point, never the unrelated history of the old branch.
   const partial = run.clarification && run.undo && numberOfTurns(run.clarification) === numberOfTurns(run.undo)
     ? run.undo : undefined;
-  bookmarks[slot < 0 ? bookmarks.length : slot] = { name, player: run.playerName, point: capture(run), partial };
+  bookmarks[slot < 0 ? bookmarks.length : slot] = { name, player: run.playerName, point: capture(run), partial,
+    ...(run.origin && { origin: run.origin }) };
   return record(adventure, { ...run, revision: run.revision + 1, bookmarks }, command);
 }
 
 export function rewind(adventure: Adventure, run: Run, command: Command) {
   const undo = command.action === "undo";
   const saved = run.bookmarks?.find((b) => b.name.toLowerCase() === command.saveName?.toLowerCase());
-  const start = { state: initialState(adventure), history: [], offset: 0 };
+  const start = { state: run.origin?.state ?? initialState(adventure), history: [], offset: 0 };
   const point: Recovery | undefined = undo ? run.undo
     : command.saveName ? saved?.point
     : command.action === "restoreStart" ? start : run.checkpoint ?? start;
@@ -188,6 +194,7 @@ export function rewind(adventure: Adventure, run: Run, command: Command) {
   return record(adventure, {
     ...run,
     state: point.state,
+    ...(saved?.origin && { origin: saved.origin }),
     history: point.history,
     offset: point.offset,
     playerName: saved?.player ?? run.playerName,

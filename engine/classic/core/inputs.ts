@@ -1,5 +1,7 @@
 import { parametersFor, type Inputs, type Parameter, type ParameterValue, type Parameters } from '../format/parameters.ts';
 import type { Condition, Interaction } from '../format/adventure.ts';
+import type { SetValue } from '../format/properties.ts';
+import { draw } from './random.ts';
 import { normalizeAnswer, suppliedAnswer } from './answers.ts';
 
 // Only declarations go to the model. Never publish answers, guards or failure messages.
@@ -54,7 +56,8 @@ export function matchesInput(test: Condition, inputs: ActionInputs) {
   return compare(inputs.definitions[name], inputs.values[name], expected);
 }
 
-export function assignment(change: { value?: boolean | number; valueFrom?: string }, inputs?: ActionInputs) {
+export function assignment(state: { random?: string }, change: { value?: SetValue; valueFrom?: string }, inputs?: ActionInputs) {
+  if (typeof change.value === 'object') return draw(state, change.value);
   if (change.valueFrom === undefined) return change.value!;
   const value = inputs?.values[change.valueFrom.slice('parameters.'.length)];
   if (typeof value !== 'boolean' && typeof value !== 'number') throw new Error('Missing checked effect input');
