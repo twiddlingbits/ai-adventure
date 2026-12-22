@@ -247,6 +247,8 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   const history=await (await fetch(origin+"/history.html")).text();
   assert.match(history,/Dungeons &amp; Dragons/);
   assert.match(history,/Pirate Adventure/);
+  assert.match(history,/href="#today"[^>]*>.*Take a Lantern/);
+  assert.match(history,/<h3>Take a Lantern<\/h3>/);
   for(const [,id] of history.matchAll(/href="#([\w-]+)"/g)) assert.ok(history.includes('id="'+id+'"'));
   for(const file of ["/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/adventures/thinking/test/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
