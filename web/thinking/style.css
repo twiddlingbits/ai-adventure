@@ -181,3 +181,16 @@ body[data-illustration-theme="storybook"] .ending-rule { color:#82441f; }
  body[data-story="bees"] .story-flourish { margin-top:0; }
 }
 @media(max-height:360px) { body[data-illustration-theme] .illustrated-scene { position:static; max-height:none; overflow:visible; } }
+
+/* Known routes are explicit actions in both the illustrated and text views. */
+.illustrated-exit-section { border-top:1px solid var(--art-rule); padding:14px 0 12px; }
+.illustrated-exit-section h3 { margin:0 0 8px; color:var(--art-accent); text-transform:uppercase; letter-spacing:.12em; font:700 11px Arial,sans-serif; }
+#illustrated-exits { display:flex; flex-wrap:wrap; gap:8px; color:var(--art-ink); font:14px/1.4 Georgia,serif; }
+.exit-action { display:inline-flex; align-items:center; gap:9px; min-height:44px; max-width:100%; padding:9px 13px; border:1px solid currentColor; border-radius:3px; background:transparent; color:inherit; text-align:left; white-space:normal; overflow-wrap:anywhere; font:14px/1.35 Arial,sans-serif; }
+.exit-action::before { content:'→'; flex:none; font-size:17px; }
+#illustrated-exits .exit-action { color:var(--art-accent); }
+.scene-list .exit-action { color:#304d32; }
+.exit-action:hover:enabled { background:#9d8b5550; }
+.exit-action:focus-visible { outline:3px solid #bd8541; outline-offset:3px; }
+.exit-action:disabled { opacity:.55; cursor:not-allowed; }
+@media(max-width:520px) { #illustrated-exits .exit-action { width:100%; } }
