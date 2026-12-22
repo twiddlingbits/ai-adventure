@@ -1,7 +1,7 @@
 {
   "formatVersion": 26,
   "id": "colossal-cave-original",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
@@ -11,26 +11,11 @@
   "gmVoice": "Speak as the original Adventure in terse uppercase. Keep the supplied wording, oddities and dry humor. Use room text on entry, brief acknowledgments for actions. Preserve inscriptions literally. Never volunteer routes, hidden words, hints or future events. Take terse one- or two-word orders and compass abbreviations seriously. A word alone may be a destination or spoken invocation. Describe only confirmed effects.",
   "startingLocation": "r1",
   "player": {
-    "properties": {
-      "grate": false,
-      "lamp": false,
-      "snake": true,
-      "bridge": false,
-      "water": {"initial": 0, "max": 2},
-      "dwarf": true,
-      "risk": false,
-      "fell": false,
-      "startled": false,
-      "knives": {"initial": 0, "max": 5}
-    },
-    "onPropertyChange": [
-      {"if": [{"player.snake": {"becomes": false}}], "text": "THE LITTLE BIRD ATTACKS THE GREEN SNAKE, AND IN AN ASTOUNDING FLURRY DRIVES THE SNAKE AWAY."},
-      {"if": [{"player.knives": {"becomes": 2}}], "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!"},
-      {"if": [{"player.knives": {"becomes": 3}}], "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!"}
-    ]
+    "properties": {"grate": false, "lamp": false, "snake": true, "bridge": false, "water": {"initial": 0, "max": 2}, "risk": false, "fell": false},
+    "onPropertyChange": [{"if": [{"player.snake": {"becomes": false}}], "text": "THE LITTLE BIRD ATTACKS THE GREEN SNAKE, AND IN AN ASTOUNDING FLURRY DRIVES THE SNAKE AWAY."}]
   },
   "world": {
-    "properties": {"opening": true, "passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}},
+    "properties": {"opening": true, "passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}, "encounter": false, "hunting": false, "axeChance": false, "enteredHall": false},
     "onTurnStepEnd": [
       {"effect": {"type": "set", "property": "world.opening", "value": false}},
       {"effect": {"type": "set", "property": "world.passage", "value": {"rnd": [0, 19]}}},
@@ -38,7 +23,100 @@
       {"if": [{"world.spell": 1}, {"at": "r3"}], "effect": {"type": "movePlayer", "to": "r11"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 1}, {"at": "r11"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 2}, {"at": "r3"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
-      {"if": [{"world.spell": 2}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."}
+      {"if": [{"world.spell": 2}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
+      {"if": {"at": "r15"}, "effect": {"type": "set", "property": "world.enteredHall", "value": true}},
+      {
+        "if": [{"world.encounter": false}, {"anyOf": [{"at": "r15"}, {"world.enteredHall": true}]}],
+        "effect": {"type": "set", "property": "world.axeChance", "value": {"brnd": 5}}
+      },
+      {
+        "if": [{"world.encounter": false}, {"world.axeChance": true}, {"anyOf": [{"at": "r15"}, {"world.enteredHall": true}]}],
+        "effects": [{"type": "moveObject", "objectId": "axe", "from": "offstage", "to": "here"}, {"type": "set", "property": "world.encounter", "value": true}],
+        "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER,SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY. THE AXE LANDS WHERE YOU STOOD.",
+        "interrupt": true
+      }
+    ],
+    "onPropertyChange": [{"if": {"world.encounter": {"becomes": true}}, "effect": {"type": "set", "property": "hunting", "value": true}}],
+    "roaming": [
+      {
+        "id": "dwarves",
+        "members": [
+          {"objectId": "dwarf1", "if": [{"dwarf1.struck": false}]},
+          {"objectId": "dwarf2", "delay": 2, "if": [{"dwarf2.struck": false}]},
+          {"objectId": "dwarf3", "delay": 4, "if": [{"dwarf3.struck": false}]}
+        ],
+        "advanceOn": ["move", "look", "say", "invoke", "attack"],
+        "if": [{"world.hunting": true}],
+        "itinerary": ["r36", "r28", "r19", "r30", "r62", "r60", "r41", "r27", "r17", "r15", "r19", "r28", "r36"],
+        "pursueIn": [
+          "r15",
+          "r17",
+          "r18",
+          "r19",
+          "r27",
+          "r28",
+          "r29",
+          "r30",
+          "r33",
+          "r34",
+          "r35",
+          "r36",
+          "r37",
+          "r38",
+          "r39",
+          "r41",
+          "r42",
+          "r43",
+          "r44",
+          "r45",
+          "r46",
+          "r47",
+          "r48",
+          "r49",
+          "r50",
+          "r51",
+          "r52",
+          "r53",
+          "r54",
+          "r55",
+          "r56",
+          "r57",
+          "r58",
+          "r60",
+          "r61",
+          "r62",
+          "r63",
+          "r64",
+          "r65",
+          "r66",
+          "r67",
+          "r68",
+          "r69",
+          "r70",
+          "r71",
+          "r72",
+          "r73",
+          "r74",
+          "r75",
+          "r76",
+          "r77",
+          "r78"
+        ],
+        "blockRetreat": true,
+        "blockText": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY.",
+        "onContact": [
+          {"minStationary": 2, "eachStationary": {"property": "throw", "value": {"rnd": [1, 200]}}, "text": "THE DWARVES THROW KNIVES AT YOU!", "interrupt": true},
+          {"minStationary": 1, "eachStationary": {"property": "throw", "value": {"rnd": [1, 200]}}, "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!", "interrupt": true},
+          {"minPresent": 3, "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
+          {"minPresent": 2, "text": "THERE ARE 2 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
+          {"text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"}
+        ]
+      }
+    ],
+    "onTurnEnd": [
+      {"if": {"dwarf1.struck": true}, "effect": {"type": "set", "property": "dwarf1.struck", "value": false}},
+      {"if": {"dwarf2.struck": true}, "effect": {"type": "set", "property": "dwarf2.struck", "value": false}},
+      {"if": {"dwarf3.struck": true}, "effect": {"type": "set", "property": "dwarf3.struck", "value": false}}
     ]
   },
   "interactions": [
@@ -141,14 +219,6 @@
       "blockers": [{"if": {"player.water": 1}, "text": "YOU CAN'T POUR THAT."}]
     },
     {
-      "verb": "attack",
-      "targetId": "dwarf",
-      "gmActionMeaning": "Attack the dwarf.",
-      "effects": [{"type": "set", "property": "player.dwarf", "value": false}, {"type": "moveObject", "objectId": "dwarf", "to": {"location": "r20"}}],
-      "onSuccess": "YOU KILLED A LITTLE DWARF.",
-      "blockers": [{"if": {"player.dwarf": false}, "text": "THERE IS NOTHING HERE TO ATTACK."}]
-    },
-    {
       "verb": "say",
       "gmActionMeaning": "Speak a single word ending in N through Z, including a bare invocation.",
       "effect": {"type": "set", "property": "world.spell", "value": 1},
@@ -177,13 +247,34 @@
       "effect": {"type": "set", "property": "world.opening", "value": false},
       "onSuccess": "OK",
       "blockers": [{"if": {"world.opening": false}, "text": "NOTHING HAPPENS."}]
+    },
+    {
+      "verb": "attack",
+      "targetId": "dwarf1",
+      "gmActionMeaning": "Attack this dwarf.",
+      "effect": {"type": "set", "property": "struck", "value": {"brnd": 40}},
+      "onSuccess": [{"if": {"dwarf1.struck": true}, "text": "YOU KILLED A LITTLE DWARF."}, {"text": "YOU ATTACK A LITTLE DWARF, BUT HE DODGES OUT OF THE WAY."}]
+    },
+    {
+      "verb": "attack",
+      "targetId": "dwarf2",
+      "gmActionMeaning": "Attack this dwarf.",
+      "effect": {"type": "set", "property": "struck", "value": {"brnd": 40}},
+      "onSuccess": [{"if": {"dwarf2.struck": true}, "text": "YOU KILLED A LITTLE DWARF."}, {"text": "YOU ATTACK A LITTLE DWARF, BUT HE DODGES OUT OF THE WAY."}]
+    },
+    {
+      "verb": "attack",
+      "targetId": "dwarf3",
+      "gmActionMeaning": "Attack this dwarf.",
+      "effect": {"type": "set", "property": "struck", "value": {"brnd": 40}},
+      "onSuccess": [{"if": {"dwarf3.struck": true}, "text": "YOU KILLED A LITTLE DWARF."}, {"text": "YOU ATTACK A LITTLE DWARF, BUT HE DODGES OUT OF THE WAY."}]
     }
   ],
   "endings": [
     {"if": {"player.fell": true}, "outcome": "lose", "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"},
     {"if": {"at": "r20"}, "outcome": "lose", "text": "YOU ARE AT THE BOTTOM OF THE PIT WITH A BROKEN NECK."},
     {"if": {"at": "r21"}, "outcome": "lose", "text": "YOU DIDN'T MAKE IT"},
-    {"if": {"player.knives": {">=": 5}}, "outcome": "lose", "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT GETS YOU!"}
+    {"if": {"anyOf": [{"dwarf1.throw": {"<=": 20}}, {"dwarf2.throw": {"<=": 20}}, {"dwarf3.throw": {"<=": 20}}]}, "outcome": "lose", "text": "IT GETS YOU!"}
   ],
   "objectives": [
     {
@@ -482,14 +573,7 @@
         {"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."},
         {"if": {"notCarrying": "gold"}, "text": "ROUGH STONE STEPS LEAD UP THE DOME."}
       ],
-      "onEnter": [
-        {"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"},
-        {
-          "effect": {"type": "set", "property": "player.startled", "value": true},
-          "if": {"player.startled": false},
-          "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER,SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY."
-        }
-      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN HALL OF MISTS.”"
     },
     {
@@ -586,11 +670,7 @@
         {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "hole"], "to": "r36"}
       ],
       "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
-      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
-      "onTurnStepEnd": [
-        {"effect": {"type": "increment", "property": "player.knives", "amount": 1}, "if": [{"at": "r19"}, {"player.dwarf": true}]},
-        {"effect": {"type": "set", "property": "player.knives", "value": 0}, "if": {"notAt": "r19"}}
-      ]
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
     },
     {
       "id": "r29",
@@ -1272,22 +1352,27 @@
       "portable": true,
       "descriptions": [{"text": "THERE ARE MANY COINS HERE!"}]
     },
+    {"id": "axe", "name": "Little axe", "aliases": ["axe", "ax"], "examination": "LITTLE AXE.", "portable": true, "descriptions": [{"text": "THERE IS A LITTLE AXE HERE"}]},
     {
-      "id": "axe",
-      "startingLocation": "r15",
-      "name": "Little axe",
-      "aliases": ["axe", "ax"],
-      "examination": "LITTLE AXE.",
-      "portable": true,
-      "descriptions": [{"text": "THERE IS A LITTLE AXE HERE"}]
-    },
-    {
-      "id": "dwarf",
-      "startingLocation": "r19",
-      "name": "Little dwarf",
+      "id": "dwarf1",
+      "name": "Little dwarf 1",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "descriptions": [{"if": {"player.dwarf": true}, "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"}]
+      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false}
+    },
+    {
+      "id": "dwarf2",
+      "name": "Little dwarf 2",
+      "aliases": ["dwarf", "dwarves"],
+      "examination": "LITTLE DWARF.",
+      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false}
+    },
+    {
+      "id": "dwarf3",
+      "name": "Little dwarf 3",
+      "aliases": ["dwarf", "dwarves"],
+      "examination": "LITTLE DWARF.",
+      "properties": {"throw": {"initial": 201, "max": 201}, "struck": false}
     }
   ]
 }

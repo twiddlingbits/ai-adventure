@@ -1,7 +1,7 @@
 {
   "formatVersion": 26,
   "id": "colossal-cave-350",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "title": "Colossal Cave Adventure — 350 points",
   "mode": "Classic",
   "difficulty": "Expert",
@@ -17,9 +17,6 @@
       "snake": true,
       "bridge": false,
       "water": {"initial": 0, "max": 2},
-      "dwarf": true,
-      "startled": false,
-      "knives": {"initial": 0, "max": 5},
       "fuel": {"initial": 330, "max": 3500},
       "plant": {"initial": 0, "max": 2},
       "oiled": false,
@@ -36,35 +33,6 @@
       "armed": false,
       "deep": false,
       "score": {"initial": 32, "max": 350},
-      "load": {"initial": 0, "max": 7},
-      "holding_keys": false,
-      "holding_lamp": false,
-      "holding_cage": false,
-      "holding_rod": false,
-      "holding_bird": false,
-      "holding_food": false,
-      "holding_bottle": false,
-      "holding_gold": false,
-      "holding_diamonds": false,
-      "holding_silver": false,
-      "holding_jewelry": false,
-      "holding_coins": false,
-      "holding_axe": false,
-      "holding_pillow": false,
-      "holding_magazine": false,
-      "holding_chest": false,
-      "holding_eggs": false,
-      "holding_trident": false,
-      "holding_vase": false,
-      "holding_emerald": false,
-      "holding_pyramid": false,
-      "holding_pearl": false,
-      "holding_rug": false,
-      "holding_spices": false,
-      "holding_chain": false,
-      "holding_bear": false,
-      "holding_clam": false,
-      "holding_batteries": false,
       "closingCredit": false,
       "home_gold": false,
       "seen_gold": false,
@@ -97,13 +65,10 @@
       "home_chain": false,
       "seen_chain": false,
       "home_magazine": false,
-      "pirate": false,
       "fromWest": false
     },
     "onPropertyChange": [
       {"if": [{"player.snake": {"becomes": false}}], "text": "THE LITTLE BIRD ATTACKS THE GREEN SNAKE, AND IN AN ASTOUNDING FLURRY DRIVES THE SNAKE AWAY."},
-      {"if": [{"player.knives": {"becomes": 2}}], "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!"},
-      {"if": [{"player.knives": {"becomes": 3}}], "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!"},
       {
         "if": [{"player.fuel": {"becomes": 30}}],
         "text": "YOUR LAMP IS GETTING DIM.  YOU'D BEST START WRAPPING THIS UP, UNLESS YOU CAN FIND SOME FRESH BATTERIES.  I SEEM TO RECALL THERE'S A VENDING MACHINE IN THE MAZE.  BRING SOME COINS WITH YOU."
@@ -145,7 +110,15 @@
       "blast": false,
       "awakened": false,
       "reciting": false,
-      "verse": {"initial": 0, "max": 4}
+      "verse": {"initial": 0, "max": 4},
+      "encounter": false,
+      "hunting": false,
+      "axeChance": false,
+      "retiredA": {"initial": 0, "max": 10},
+      "retiredB": {"initial": 0, "max": 10},
+      "anger": {"initial": 0, "max": 11},
+      "rustling": false,
+      "cacheReady": false
     },
     "onTurnStepEnd": [
       {"effect": {"type": "set", "property": "world.opening", "value": false}},
@@ -201,7 +174,146 @@
       {"if": [{"world.spell": 2}, {"at": "r3"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 2}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 1}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r100"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
-      {"if": [{"world.spell": 1}, {"at": "r100"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."}
+      {"if": [{"world.spell": 1}, {"at": "r100"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
+      {
+        "if": [
+          {"world.encounter": false},
+          {"world.closing": false},
+          {"notAt": "r1"},
+          {"notAt": "r2"},
+          {"notAt": "r3"},
+          {"notAt": "r4"},
+          {"notAt": "r5"},
+          {"notAt": "r6"},
+          {"notAt": "r7"},
+          {"notAt": "r8"},
+          {"notAt": "r9"},
+          {"notAt": "r10"},
+          {"notAt": "r11"},
+          {"notAt": "r12"},
+          {"notAt": "r13"},
+          {"notAt": "r14"},
+          {"notAt": "r20"},
+          {"notAt": "r21"},
+          {"notAt": "r46"},
+          {"notAt": "r47"},
+          {"notAt": "r48"},
+          {"notAt": "r54"},
+          {"notAt": "r56"},
+          {"notAt": "r58"},
+          {"notAt": "r82"},
+          {"notAt": "r85"},
+          {"notAt": "r86"},
+          {"notAt": "r115"},
+          {"notAt": "r116"},
+          {"notAt": "r122"},
+          {"notAt": "r123"},
+          {"notAt": "r124"},
+          {"notAt": "r125"},
+          {"notAt": "r126"},
+          {"notAt": "r127"},
+          {"notAt": "r128"},
+          {"notAt": "r129"},
+          {"notAt": "r130"}
+        ],
+        "effect": {"type": "set", "property": "world.axeChance", "value": {"brnd": 5}}
+      },
+      {
+        "if": [
+          {"world.encounter": false},
+          {"world.axeChance": true},
+          {"world.closing": false},
+          {"notAt": "r1"},
+          {"notAt": "r2"},
+          {"notAt": "r3"},
+          {"notAt": "r4"},
+          {"notAt": "r5"},
+          {"notAt": "r6"},
+          {"notAt": "r7"},
+          {"notAt": "r8"},
+          {"notAt": "r9"},
+          {"notAt": "r10"},
+          {"notAt": "r11"},
+          {"notAt": "r12"},
+          {"notAt": "r13"},
+          {"notAt": "r14"},
+          {"notAt": "r20"},
+          {"notAt": "r21"},
+          {"notAt": "r46"},
+          {"notAt": "r47"},
+          {"notAt": "r48"},
+          {"notAt": "r54"},
+          {"notAt": "r56"},
+          {"notAt": "r58"},
+          {"notAt": "r82"},
+          {"notAt": "r85"},
+          {"notAt": "r86"},
+          {"notAt": "r115"},
+          {"notAt": "r116"},
+          {"notAt": "r122"},
+          {"notAt": "r123"},
+          {"notAt": "r124"},
+          {"notAt": "r125"},
+          {"notAt": "r126"},
+          {"notAt": "r127"},
+          {"notAt": "r128"},
+          {"notAt": "r129"},
+          {"notAt": "r130"}
+        ],
+        "effects": [
+          {"type": "moveObject", "objectId": "axe", "from": "offstage", "to": "here"},
+          {"type": "set", "property": "world.encounter", "value": true},
+          {"type": "set", "property": "world.retiredA", "value": {"rnd": [1, 10]}},
+          {"type": "set", "property": "world.retiredB", "value": {"rnd": [1, 10]}}
+        ],
+        "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER, SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY. THE AXE LANDS WHERE YOU STOOD.",
+        "interrupt": true
+      },
+      {"if": [{"world.hunting": true}, {"player.seen_chest": false}, {"world.closing": false}], "effect": {"type": "set", "property": "world.rustling", "value": {"brnd": 20}}},
+      {"if": {"dwarf1.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf1.throw", "value": 201}},
+      {"if": {"dwarf2.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf2.throw", "value": 201}},
+      {"if": {"dwarf3.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf3.throw", "value": 201}},
+      {"if": {"dwarf4.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf4.throw", "value": 201}},
+      {"if": {"dwarf5.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf5.throw", "value": 201}},
+      {
+        "if": {"world.final": 49},
+        "effect": {
+          "type": "moveObjects",
+          "objectIds": [
+            "keys",
+            "lamp",
+            "cage",
+            "rod",
+            "bird",
+            "food",
+            "bottle",
+            "gold",
+            "diamonds",
+            "silver",
+            "jewelry",
+            "coins",
+            "axe",
+            "pillow",
+            "magazine",
+            "chest",
+            "eggs",
+            "trident",
+            "vase",
+            "emerald",
+            "pyramid",
+            "pearl",
+            "rug",
+            "spices",
+            "chain",
+            "bear",
+            "clam",
+            "batteries"
+          ],
+          "from": ["inventory"],
+          "to": "lost"
+        }
+      },
+      {"if": [{"world.final": 49}, {"carrying": "lamp"}], "effect": {"type": "set", "property": "player.lamp", "value": false}}
     ],
     "onPropertyChange": [
       {
@@ -209,14 +321,751 @@
         "text": "A SEPULCHRAL VOICE REVERBERATING THROUGH THE CAVE, SAYS, \"CAVE CLOSING SOON.  ALL ADVENTURERS EXIT IMMEDIATELY THROUGH MAIN OFFICE.\"",
         "effect": {"type": "set", "property": "closing", "value": true}
       },
-      {"if": {"world.final": {"becomes": 50}}, "effect": {"type": "set", "property": "closed", "value": true}}
+      {"if": {"world.final": {"becomes": 50}}, "effect": {"type": "set", "property": "closed", "value": true}},
+      {"if": {"world.encounter": {"becomes": true}}, "effect": {"type": "set", "property": "hunting", "value": true}}
     ],
     "onTurnEnd": [
       {"effect": {"type": "set", "property": "world.final", "value": 35}, "if": [{"world.closing": true}, {"world.panic": true}, {"world.final": {"<": 35}}]},
       {"effect": {"type": "set", "property": "player.grate", "value": false}, "if": {"world.closing": true}},
       {"effect": {"type": "set", "property": "player.bridge", "value": false}, "if": {"world.closing": true}},
-      {"effect": {"type": "set", "property": "player.dwarf", "value": false}, "if": {"world.closing": true}},
       {"effect": {"type": "set", "property": "player.toll", "value": 2}, "if": {"world.closing": true}}
+    ],
+    "roaming": [
+      {
+        "id": "dwarves",
+        "members": [
+          {
+            "objectId": "dwarf1",
+            "if": [
+              {"world.clock": {"<": 30}},
+              {"anyOf": [{"world.retiredA": {"<": 1}}, {"world.retiredA": {">": 1}}]},
+              {"anyOf": [{"world.retiredB": {"<": 1}}, {"world.retiredB": {">": 1}}]},
+              {"dwarf1.axe": {"<": 2}}
+            ]
+          },
+          {
+            "objectId": "dwarf2",
+            "if": [
+              {"world.clock": {"<": 30}},
+              {"anyOf": [{"world.retiredA": {"<": 2}}, {"world.retiredA": {">": 2}}]},
+              {"anyOf": [{"world.retiredB": {"<": 2}}, {"world.retiredB": {">": 2}}]},
+              {"dwarf2.axe": {"<": 2}}
+            ]
+          },
+          {
+            "objectId": "dwarf3",
+            "if": [
+              {"world.clock": {"<": 30}},
+              {"anyOf": [{"world.retiredA": {"<": 3}}, {"world.retiredA": {">": 3}}]},
+              {"anyOf": [{"world.retiredB": {"<": 3}}, {"world.retiredB": {">": 3}}]},
+              {"dwarf3.axe": {"<": 2}}
+            ]
+          },
+          {
+            "objectId": "dwarf4",
+            "if": [
+              {"world.clock": {"<": 30}},
+              {"anyOf": [{"world.retiredA": {"<": 4}}, {"world.retiredA": {">": 4}}]},
+              {"anyOf": [{"world.retiredB": {"<": 4}}, {"world.retiredB": {">": 4}}]},
+              {"dwarf4.axe": {"<": 2}}
+            ]
+          },
+          {
+            "objectId": "dwarf5",
+            "if": [
+              {"world.clock": {"<": 30}},
+              {"anyOf": [{"world.retiredA": {"<": 5}}, {"world.retiredA": {">": 5}}]},
+              {"anyOf": [{"world.retiredB": {"<": 5}}, {"world.retiredB": {">": 5}}]},
+              {"dwarf5.axe": {"<": 2}}
+            ]
+          }
+        ],
+        "advanceOn": ["move", "look", "say", "invoke", "intone", "throw-axe"],
+        "if": [
+          {"world.hunting": true},
+          {"notAt": "r20"},
+          {"notAt": "r21"},
+          {"notAt": "r46"},
+          {"notAt": "r47"},
+          {"notAt": "r48"},
+          {"notAt": "r54"},
+          {"notAt": "r56"},
+          {"notAt": "r58"},
+          {"notAt": "r82"},
+          {"notAt": "r85"},
+          {"notAt": "r86"},
+          {"notAt": "r115"},
+          {"notAt": "r116"},
+          {"notAt": "r122"},
+          {"notAt": "r123"},
+          {"notAt": "r124"},
+          {"notAt": "r125"},
+          {"notAt": "r126"},
+          {"notAt": "r127"},
+          {"notAt": "r128"},
+          {"notAt": "r129"},
+          {"notAt": "r130"}
+        ],
+        "neighbors": {
+          "r15": ["r18", "r17", "r19", "r34"],
+          "r17": ["r15", "r27"],
+          "r18": ["r15"],
+          "r19": ["r15", "r28", "r29", "r30", "r74"],
+          "r23": ["r67", "r68", "r25"],
+          "r24": ["r67"],
+          "r25": ["r23"],
+          "r27": ["r17", "r41"],
+          "r28": ["r19", "r33", "r36"],
+          "r29": ["r19"],
+          "r30": ["r19", "r62"],
+          "r33": ["r28", "r34", "r35", "r100"],
+          "r34": ["r33", "r15"],
+          "r35": ["r33"],
+          "r36": ["r37", "r28", "r39", "r65"],
+          "r37": ["r36", "r38"],
+          "r38": ["r37"],
+          "r39": ["r36", "r64", "r65"],
+          "r41": ["r42", "r27", "r60"],
+          "r42": ["r41", "r43", "r45", "r80"],
+          "r43": ["r42", "r44", "r45"],
+          "r44": ["r43", "r48", "r50", "r82"],
+          "r45": ["r42", "r43", "r46", "r47", "r87"],
+          "r46": ["r45"],
+          "r47": ["r45"],
+          "r48": ["r44"],
+          "r49": ["r50", "r51"],
+          "r50": ["r44", "r49", "r51", "r52"],
+          "r51": ["r49", "r50", "r52", "r53"],
+          "r52": ["r50", "r51", "r53", "r55", "r86"],
+          "r53": ["r51", "r52", "r54"],
+          "r54": ["r53"],
+          "r55": ["r52", "r56", "r57"],
+          "r56": ["r55"],
+          "r57": ["r55", "r58", "r83", "r84"],
+          "r58": ["r57"],
+          "r60": ["r41", "r61", "r62"],
+          "r61": ["r60", "r62"],
+          "r62": ["r60", "r63", "r30", "r61"],
+          "r63": ["r62"],
+          "r64": ["r39", "r65", "r103", "r106"],
+          "r65": ["r64", "r66", "r68", "r70", "r39", "r72", "r71", "r106"],
+          "r66": ["r65", "r67", "r77", "r96", "r97"],
+          "r67": ["r66", "r23", "r24"],
+          "r68": ["r23", "r69", "r65"],
+          "r69": ["r68", "r120", "r119", "r109", "r113"],
+          "r70": ["r71", "r65", "r111"],
+          "r71": ["r65", "r70", "r110"],
+          "r72": ["r65", "r118", "r73", "r97"],
+          "r73": ["r72"],
+          "r74": ["r19", "r120", "r121", "r75"],
+          "r75": ["r76", "r77"],
+          "r76": ["r75"],
+          "r77": ["r75", "r78", "r66"],
+          "r78": ["r77"],
+          "r80": ["r42", "r81"],
+          "r81": ["r80"],
+          "r82": ["r44"],
+          "r83": ["r57", "r84", "r85"],
+          "r84": ["r57", "r83", "r114"],
+          "r85": ["r83"],
+          "r86": ["r52"],
+          "r87": ["r45"],
+          "r88": ["r25", "r92"],
+          "r91": ["r95", "r72"],
+          "r92": ["r88", "r93", "r94"],
+          "r93": ["r92"],
+          "r94": ["r92", "r95"],
+          "r95": ["r94", "r92", "r91"],
+          "r96": ["r66"],
+          "r97": ["r66", "r72", "r98"],
+          "r98": ["r97", "r99"],
+          "r99": ["r98", "r100"],
+          "r100": ["r99", "r33", "r101"],
+          "r101": ["r100"],
+          "r102": ["r103"],
+          "r103": ["r102", "r104", "r64"],
+          "r104": ["r103", "r105"],
+          "r105": ["r104", "r103"],
+          "r106": ["r64", "r65", "r108"],
+          "r107": ["r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r61"],
+          "r108": ["r106"],
+          "r109": ["r69", "r113"],
+          "r110": ["r71"],
+          "r111": ["r70", "r50", "r53", "r45"],
+          "r112": ["r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r140"],
+          "r113": ["r109"],
+          "r114": ["r84"],
+          "r117": ["r118"],
+          "r118": ["r72", "r117"],
+          "r119": ["r69"],
+          "r120": ["r69", "r74"],
+          "r121": ["r74"],
+          "r122": ["r123", "r124", "r126", "r129"],
+          "r123": ["r122", "r124", "r126", "r129"],
+          "r124": ["r123", "r125", "r128", "r126", "r129"],
+          "r125": ["r124", "r126", "r127"],
+          "r126": ["r125", "r124"],
+          "r127": ["r125", "r124", "r126"],
+          "r128": ["r124", "r129", "r126"],
+          "r129": ["r128", "r124", "r130", "r126"],
+          "r130": ["r129", "r124", "r126"],
+          "r131": ["r107", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
+          "r132": ["r107", "r131", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
+          "r133": ["r107", "r131", "r132", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
+          "r134": ["r107", "r131", "r132", "r133", "r135", "r136", "r137", "r138", "r139", "r112"],
+          "r135": ["r107", "r131", "r132", "r133", "r134", "r136", "r137", "r138", "r139", "r112"],
+          "r136": ["r107", "r131", "r132", "r133", "r134", "r135", "r137", "r138", "r139", "r112"],
+          "r137": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r138", "r139", "r112"],
+          "r138": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r139", "r112"],
+          "r139": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r112"],
+          "r140": ["r112"]
+        },
+        "pursueIn": [
+          "r15",
+          "r17",
+          "r18",
+          "r19",
+          "r23",
+          "r24",
+          "r25",
+          "r27",
+          "r28",
+          "r29",
+          "r30",
+          "r33",
+          "r34",
+          "r35",
+          "r36",
+          "r37",
+          "r38",
+          "r39",
+          "r41",
+          "r42",
+          "r43",
+          "r44",
+          "r45",
+          "r49",
+          "r50",
+          "r51",
+          "r52",
+          "r53",
+          "r55",
+          "r57",
+          "r60",
+          "r61",
+          "r62",
+          "r63",
+          "r64",
+          "r65",
+          "r66",
+          "r67",
+          "r68",
+          "r69",
+          "r70",
+          "r71",
+          "r72",
+          "r73",
+          "r74",
+          "r75",
+          "r76",
+          "r77",
+          "r78",
+          "r80",
+          "r81",
+          "r83",
+          "r84",
+          "r87",
+          "r88",
+          "r91",
+          "r92",
+          "r93",
+          "r94",
+          "r95",
+          "r96",
+          "r97",
+          "r98",
+          "r99",
+          "r100",
+          "r101",
+          "r102",
+          "r103",
+          "r104",
+          "r105",
+          "r106",
+          "r107",
+          "r108",
+          "r109",
+          "r110",
+          "r111",
+          "r112",
+          "r113",
+          "r114",
+          "r117",
+          "r118",
+          "r119",
+          "r120",
+          "r121",
+          "r131",
+          "r132",
+          "r133",
+          "r134",
+          "r135",
+          "r136",
+          "r137",
+          "r138",
+          "r139",
+          "r140"
+        ],
+        "blockRetreat": true,
+        "blockText": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY.",
+        "onContact": [
+          {
+            "if": {"world.anger": 0},
+            "effect": {"type": "set", "property": "world.anger", "value": 1},
+            "minStationary": 2,
+            "text": "THE DWARVES THROW KNIVES AT YOU! NONE OF THEM HIT YOU!",
+            "interrupt": true
+          },
+          {
+            "if": {"world.anger": 0},
+            "effect": {"type": "set", "property": "world.anger", "value": 1},
+            "minStationary": 1,
+            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!",
+            "interrupt": true
+          },
+          {"minStationary": 2, "eachStationary": {"property": "throw", "value": {"rnd": [1, 200]}}, "text": "THE DWARVES THROW KNIVES AT YOU!", "interrupt": true},
+          {"minStationary": 1, "eachStationary": {"property": "throw", "value": {"rnd": [1, 200]}}, "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!", "interrupt": true},
+          {"minPresent": 5, "text": "THERE ARE 5 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
+          {"minPresent": 4, "text": "THERE ARE 4 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
+          {"minPresent": 3, "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
+          {"minPresent": 2, "text": "THERE ARE 2 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"},
+          {"text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"}
+        ]
+      },
+      {
+        "id": "pirate",
+        "members": [{"objectId": "shadow", "if": [{"player.seen_chest": false}, {"notReachable": "chest"}, {"world.clock": {"<": 30}}]}],
+        "advanceOn": ["move", "look", "say", "invoke", "intone", "throw-axe"],
+        "neighbors": {
+          "r15": ["r18", "r17", "r19", "r34"],
+          "r17": ["r15", "r27"],
+          "r18": ["r15"],
+          "r19": ["r15", "r28", "r29", "r30", "r74"],
+          "r23": ["r67", "r68", "r25"],
+          "r24": ["r67"],
+          "r25": ["r23"],
+          "r27": ["r17", "r41"],
+          "r28": ["r19", "r33", "r36"],
+          "r29": ["r19"],
+          "r30": ["r19", "r62"],
+          "r33": ["r28", "r34", "r35", "r100"],
+          "r34": ["r33", "r15"],
+          "r35": ["r33"],
+          "r36": ["r37", "r28", "r39", "r65"],
+          "r37": ["r36", "r38"],
+          "r38": ["r37"],
+          "r39": ["r36", "r64", "r65"],
+          "r41": ["r42", "r27", "r60"],
+          "r42": ["r41", "r43", "r45", "r80"],
+          "r43": ["r42", "r44", "r45"],
+          "r44": ["r43", "r50"],
+          "r45": ["r42", "r43", "r87"],
+          "r49": ["r50", "r51"],
+          "r50": ["r44", "r49", "r51", "r52"],
+          "r51": ["r49", "r50", "r52", "r53"],
+          "r52": ["r50", "r51", "r53", "r55"],
+          "r53": ["r51", "r52"],
+          "r55": ["r52", "r57"],
+          "r57": ["r55", "r83", "r84"],
+          "r60": ["r41", "r61", "r62"],
+          "r61": ["r60", "r62"],
+          "r62": ["r60", "r63", "r30", "r61"],
+          "r63": ["r62"],
+          "r64": ["r39", "r65", "r103", "r106"],
+          "r65": ["r64", "r66", "r68", "r70", "r39", "r72", "r71", "r106"],
+          "r66": ["r65", "r67", "r77", "r96", "r97"],
+          "r67": ["r66", "r23", "r24"],
+          "r68": ["r23", "r69", "r65"],
+          "r69": ["r68", "r120", "r119", "r109", "r113"],
+          "r70": ["r71", "r65", "r111"],
+          "r71": ["r65", "r70", "r110"],
+          "r72": ["r65", "r118", "r73", "r97"],
+          "r73": ["r72"],
+          "r74": ["r19", "r120", "r121", "r75"],
+          "r75": ["r76", "r77"],
+          "r76": ["r75"],
+          "r77": ["r75", "r78", "r66"],
+          "r78": ["r77"],
+          "r80": ["r42", "r81"],
+          "r81": ["r80"],
+          "r83": ["r57", "r84"],
+          "r84": ["r57", "r83", "r114"],
+          "r87": ["r45"],
+          "r88": ["r25", "r92"],
+          "r91": ["r95", "r72"],
+          "r92": ["r88", "r93", "r94"],
+          "r93": ["r92"],
+          "r94": ["r92", "r95"],
+          "r95": ["r94", "r92", "r91"],
+          "r96": ["r66"],
+          "r97": ["r66", "r72", "r98"],
+          "r98": ["r97", "r99"],
+          "r99": ["r98", "r100"],
+          "r100": ["r99", "r33", "r101"],
+          "r101": ["r100"],
+          "r102": ["r103"],
+          "r103": ["r102", "r104", "r64"],
+          "r104": ["r103", "r105"],
+          "r105": ["r104", "r103"],
+          "r106": ["r64", "r65", "r108"],
+          "r107": ["r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r61"],
+          "r108": ["r106"],
+          "r109": ["r69", "r113"],
+          "r110": ["r71"],
+          "r111": ["r70", "r50", "r53", "r45"],
+          "r112": ["r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r140"],
+          "r113": ["r109"],
+          "r114": ["r84"],
+          "r117": ["r118"],
+          "r118": ["r72", "r117"],
+          "r119": ["r69"],
+          "r120": ["r69", "r74"],
+          "r121": ["r74"],
+          "r131": ["r107", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
+          "r132": ["r107", "r131", "r133", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
+          "r133": ["r107", "r131", "r132", "r134", "r135", "r136", "r137", "r138", "r139", "r112"],
+          "r134": ["r107", "r131", "r132", "r133", "r135", "r136", "r137", "r138", "r139", "r112"],
+          "r135": ["r107", "r131", "r132", "r133", "r134", "r136", "r137", "r138", "r139", "r112"],
+          "r136": ["r107", "r131", "r132", "r133", "r134", "r135", "r137", "r138", "r139", "r112"],
+          "r137": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r138", "r139", "r112"],
+          "r138": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r139", "r112"],
+          "r139": ["r107", "r131", "r132", "r133", "r134", "r135", "r136", "r137", "r138", "r112"],
+          "r140": ["r112"]
+        },
+        "pursueIn": [
+          "r15",
+          "r17",
+          "r18",
+          "r19",
+          "r23",
+          "r24",
+          "r25",
+          "r27",
+          "r28",
+          "r29",
+          "r30",
+          "r33",
+          "r34",
+          "r35",
+          "r36",
+          "r37",
+          "r38",
+          "r39",
+          "r41",
+          "r42",
+          "r43",
+          "r44",
+          "r45",
+          "r49",
+          "r50",
+          "r51",
+          "r52",
+          "r53",
+          "r55",
+          "r57",
+          "r60",
+          "r61",
+          "r62",
+          "r63",
+          "r64",
+          "r65",
+          "r66",
+          "r67",
+          "r68",
+          "r69",
+          "r70",
+          "r71",
+          "r72",
+          "r73",
+          "r74",
+          "r75",
+          "r76",
+          "r77",
+          "r78",
+          "r80",
+          "r81",
+          "r83",
+          "r84",
+          "r87",
+          "r88",
+          "r91",
+          "r92",
+          "r93",
+          "r94",
+          "r95",
+          "r96",
+          "r97",
+          "r98",
+          "r99",
+          "r100",
+          "r101",
+          "r102",
+          "r103",
+          "r104",
+          "r105",
+          "r106",
+          "r107",
+          "r108",
+          "r109",
+          "r110",
+          "r111",
+          "r112",
+          "r113",
+          "r114",
+          "r117",
+          "r118",
+          "r119",
+          "r120",
+          "r121",
+          "r131",
+          "r132",
+          "r133",
+          "r134",
+          "r135",
+          "r136",
+          "r137",
+          "r138",
+          "r139",
+          "r140"
+        ],
+        "onContact": [
+          {
+            "if": [
+              {"notAt": "r114"},
+              {"world.cacheReady": false},
+              {
+                "anyOf": [
+                  {"carrying": "gold"},
+                  {"carrying": "diamonds"},
+                  {"carrying": "silver"},
+                  {"carrying": "jewelry"},
+                  {"carrying": "coins"},
+                  {"carrying": "eggs"},
+                  {"carrying": "trident"},
+                  {"carrying": "vase"},
+                  {"carrying": "emerald"},
+                  {"carrying": "pearl"},
+                  {"carrying": "rug"},
+                  {"carrying": "spices"},
+                  {"carrying": "chain"},
+                  {"carrying": "pyramid"}
+                ]
+              },
+              {
+                "anyOf": [
+                  {"notAt": "r100"},
+                  {"carrying": "gold"},
+                  {"carrying": "diamonds"},
+                  {"carrying": "silver"},
+                  {"carrying": "jewelry"},
+                  {"carrying": "coins"},
+                  {"carrying": "eggs"},
+                  {"carrying": "trident"},
+                  {"carrying": "vase"},
+                  {"carrying": "emerald"},
+                  {"carrying": "pearl"},
+                  {"carrying": "rug"},
+                  {"carrying": "spices"},
+                  {"carrying": "chain"}
+                ]
+              },
+              {
+                "anyOf": [
+                  {"notAt": "r101"},
+                  {"carrying": "gold"},
+                  {"carrying": "diamonds"},
+                  {"carrying": "silver"},
+                  {"carrying": "jewelry"},
+                  {"carrying": "coins"},
+                  {"carrying": "eggs"},
+                  {"carrying": "trident"},
+                  {"carrying": "vase"},
+                  {"carrying": "emerald"},
+                  {"carrying": "pearl"},
+                  {"carrying": "rug"},
+                  {"carrying": "spices"},
+                  {"carrying": "chain"}
+                ]
+              }
+            ],
+            "effects": [
+              {
+                "type": "moveObjects",
+                "objectIds": ["gold", "diamonds", "silver", "jewelry", "coins", "eggs", "trident", "vase", "emerald", "pyramid", "pearl", "rug", "spices", "chain"],
+                "from": ["inventory", "here"],
+                "to": {"location": "r114"},
+                "except": [
+                  {"objectId": "pyramid", "if": {"anyOf": [{"at": "r100"}, {"at": "r101"}]}},
+                  {"objectId": "chain", "if": {"player.chained": true}},
+                  {"objectId": "vase", "if": {"player.broken": true}},
+                  {"objectId": "rug", "if": {"player.dragon": true}}
+                ]
+              },
+              {"type": "moveObject", "objectId": "chest", "from": "offstage", "to": {"location": "r114"}},
+              {"type": "moveObject", "objectId": "scrawl", "from": "offstage", "to": {"location": "r140"}},
+              {"type": "set", "property": "world.cacheReady", "value": true}
+            ],
+            "text": "OUT FROM THE SHADOWS BEHIND YOU POUNCES A BEARDED PIRATE!  \"HAR, HAR,\" HE CHORTLES, \"I'LL JUST TAKE ALL THIS BOOTY AND HIDE IT AWAY WITH ME CHEST DEEP IN THE MAZE!\"  HE SNATCHES YOUR TREASURE AND VANISHES INTO THE GLOOM.",
+            "interrupt": true,
+            "depart": {"location": "r114"}
+          },
+          {
+            "if": [
+              {"notAt": "r114"},
+              {"world.cacheReady": true},
+              {
+                "anyOf": [
+                  {"carrying": "gold"},
+                  {"carrying": "diamonds"},
+                  {"carrying": "silver"},
+                  {"carrying": "jewelry"},
+                  {"carrying": "coins"},
+                  {"carrying": "eggs"},
+                  {"carrying": "trident"},
+                  {"carrying": "vase"},
+                  {"carrying": "emerald"},
+                  {"carrying": "pearl"},
+                  {"carrying": "rug"},
+                  {"carrying": "spices"},
+                  {"carrying": "chain"},
+                  {"carrying": "pyramid"}
+                ]
+              },
+              {
+                "anyOf": [
+                  {"notAt": "r100"},
+                  {"carrying": "gold"},
+                  {"carrying": "diamonds"},
+                  {"carrying": "silver"},
+                  {"carrying": "jewelry"},
+                  {"carrying": "coins"},
+                  {"carrying": "eggs"},
+                  {"carrying": "trident"},
+                  {"carrying": "vase"},
+                  {"carrying": "emerald"},
+                  {"carrying": "pearl"},
+                  {"carrying": "rug"},
+                  {"carrying": "spices"},
+                  {"carrying": "chain"}
+                ]
+              },
+              {
+                "anyOf": [
+                  {"notAt": "r101"},
+                  {"carrying": "gold"},
+                  {"carrying": "diamonds"},
+                  {"carrying": "silver"},
+                  {"carrying": "jewelry"},
+                  {"carrying": "coins"},
+                  {"carrying": "eggs"},
+                  {"carrying": "trident"},
+                  {"carrying": "vase"},
+                  {"carrying": "emerald"},
+                  {"carrying": "pearl"},
+                  {"carrying": "rug"},
+                  {"carrying": "spices"},
+                  {"carrying": "chain"}
+                ]
+              }
+            ],
+            "effect": {
+              "type": "moveObjects",
+              "objectIds": ["gold", "diamonds", "silver", "jewelry", "coins", "eggs", "trident", "vase", "emerald", "pyramid", "pearl", "rug", "spices", "chain"],
+              "from": ["inventory", "here"],
+              "to": {"location": "r114"},
+              "except": [
+                {"objectId": "pyramid", "if": {"anyOf": [{"at": "r100"}, {"at": "r101"}]}},
+                {"objectId": "chain", "if": {"player.chained": true}},
+                {"objectId": "vase", "if": {"player.broken": true}},
+                {"objectId": "rug", "if": {"player.dragon": true}}
+              ]
+            },
+            "text": "OUT FROM THE SHADOWS BEHIND YOU POUNCES A BEARDED PIRATE!  \"HAR, HAR,\" HE CHORTLES, \"I'LL JUST TAKE ALL THIS BOOTY AND HIDE IT AWAY WITH ME CHEST DEEP IN THE MAZE!\"  HE SNATCHES YOUR TREASURE AND VANISHES INTO THE GLOOM.",
+            "interrupt": true,
+            "depart": {"location": "r114"}
+          },
+          {
+            "if": [
+              {"notAt": "r114"},
+              {"world.cacheReady": false},
+              {"player.lamp": true},
+              {"reachable": "lamp"},
+              {"player.seen_gold": true},
+              {"player.seen_diamonds": true},
+              {"player.seen_silver": true},
+              {"player.seen_jewelry": true},
+              {"player.seen_coins": true},
+              {"player.seen_eggs": true},
+              {"player.seen_trident": true},
+              {"player.seen_vase": true},
+              {"player.seen_emerald": true},
+              {"player.seen_pyramid": true},
+              {"player.seen_pearl": true},
+              {"player.seen_rug": true},
+              {"player.seen_spices": true},
+              {"player.seen_chain": true},
+              {"notReachable": "gold"},
+              {"notReachable": "diamonds"},
+              {"notReachable": "silver"},
+              {"notReachable": "jewelry"},
+              {"notReachable": "coins"},
+              {"notReachable": "eggs"},
+              {"notReachable": "trident"},
+              {"notReachable": "vase"},
+              {"notReachable": "emerald"},
+              {"anyOf": [{"notReachable": "pyramid"}, {"at": "r100"}, {"at": "r101"}]},
+              {"notReachable": "pearl"},
+              {"notReachable": "rug"},
+              {"notReachable": "spices"},
+              {"notReachable": "chain"}
+            ],
+            "effects": [
+              {"type": "moveObject", "objectId": "chest", "from": "offstage", "to": {"location": "r114"}},
+              {"type": "moveObject", "objectId": "scrawl", "from": "offstage", "to": {"location": "r140"}},
+              {"type": "set", "property": "world.cacheReady", "value": true}
+            ],
+            "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU.  AS YOU TURN TOWARD THEM, THE BEAM OF YOUR LAMP FALLS ACROSS A BEARDED PIRATE. HE IS CARRYING A LARGE CHEST.  \"SHIVER ME TIMBERS!\" HE CRIES, \"I'VE BEEN SPOTTED!  I'D BEST HIE MESELF OFF TO THE MAZE TO HIDE ME CHEST!\" WITH THAT, HE VANISHES INTO THE GLOOM.",
+            "interrupt": true,
+            "depart": {"location": "r114"}
+          },
+          {"if": [{"notAt": "r114"}, {"world.rustling": true}], "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU."}
+        ],
+        "if": [
+          {"world.hunting": true},
+          {"notAt": "r20"},
+          {"notAt": "r21"},
+          {"notAt": "r46"},
+          {"notAt": "r47"},
+          {"notAt": "r48"},
+          {"notAt": "r54"},
+          {"notAt": "r56"},
+          {"notAt": "r58"},
+          {"notAt": "r82"},
+          {"notAt": "r85"},
+          {"notAt": "r86"},
+          {"notAt": "r115"},
+          {"notAt": "r116"},
+          {"notAt": "r122"},
+          {"notAt": "r123"},
+          {"notAt": "r124"},
+          {"notAt": "r125"},
+          {"notAt": "r126"},
+          {"notAt": "r127"},
+          {"notAt": "r128"},
+          {"notAt": "r129"},
+          {"notAt": "r130"}
+        ]
+      }
     ]
   },
   "interactions": [
@@ -376,18 +1225,6 @@
       "effect": {"type": "set", "property": "player.water", "value": 1},
       "onSuccess": "YOUR BOTTLE IS EMPTY AND THE GROUND IS WET.",
       "blockers": [{"if": {"player.water": 1}, "text": "YOU CAN'T POUR THAT."}, {"if": {"anyOf": [{"at": "r25"}, {"at": "r94"}]}, "text": "POUR IT ON WHAT?"}]
-    },
-    {
-      "verb": "attack",
-      "targetId": "dwarf",
-      "gmActionMeaning": "Attack the dwarf with the axe.",
-      "effects": [
-        {"type": "set", "property": "player.dwarf", "value": false},
-        {"type": "moveObject", "objectId": "axe", "to": {"location": "r19"}},
-        {"type": "moveObject", "objectId": "dwarf", "to": {"location": "r20"}}
-      ],
-      "onSuccess": "YOU KILLED A LITTLE DWARF.",
-      "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}, {"if": {"player.dwarf": false}, "text": "THERE IS NOTHING HERE TO ATTACK."}]
     },
     {
       "verb": "say",
@@ -876,20 +1713,6 @@
       "blockers": [{"if": {"at": "r140"}, "text": "NOTHING HAPPENS."}]
     },
     {
-      "verb": "open",
-      "targetId": "cache",
-      "gmActionMeaning": "Open the recess in the rock.",
-      "effect": {"type": "discover", "text": "NOTHING HAPPENS."},
-      "blockers": [{"if": {"at": "r114"}, "text": "NOTHING HAPPENS."}]
-    },
-    {
-      "verb": "close",
-      "targetId": "cache",
-      "gmActionMeaning": "Close the recess in the rock.",
-      "effect": {"type": "discover", "text": "NOTHING HAPPENS."},
-      "blockers": [{"if": {"at": "r114"}, "text": "NOTHING HAPPENS."}]
-    },
-    {
       "verb": "recite",
       "gmActionMeaning": "Recite one word of a chant, including a bare three-letter word.",
       "effects": [{"type": "set", "property": "world.reciting", "value": true}, {"type": "increment", "property": "world.verse", "amount": 1}],
@@ -910,12 +1733,214 @@
       "onSuccess": "THERE IS A LOUD EXPLOSION.",
       "blockers": [{"if": {"player.armed": false}, "text": "BLASTING REQUIRES DYNAMITE."}]
     },
-    {"verb": "quit", "gmActionMeaning": "End this adventure at the player’s explicit request."}
+    {"verb": "quit", "gmActionMeaning": "End this adventure at the player’s explicit request."},
+    {
+      "verb": "throw-axe",
+      "targetId": "dwarf1",
+      "gmActionMeaning": "Throw the axe at this dwarf.",
+      "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "onSuccess": [
+        {
+          "if": [{"dwarf1.axe": {">=": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
+          "text": "YOU KILLED A LITTLE DWARF.  THE BODY VANISHES IN A CLOUD OF GREASY BLACK SMOKE."
+        },
+        {"if": {"dwarf1.axe": {">=": 2}}, "text": "YOU KILLED A LITTLE DWARF."},
+        {"text": "YOU ATTACK A LITTLE DWARF, BUT HE DODGES OUT OF THE WAY."}
+      ]
+    },
+    {
+      "verb": "feed",
+      "targetId": "dwarf1",
+      "gmActionMeaning": "Feed the dwarf.",
+      "blockers": [{"if": {"notReachable": "food"}, "text": "THERE IS NOTHING HERE TO EAT."}],
+      "effect": {"type": "increment", "property": "world.anger", "amount": 1},
+      "onSuccess": "YOU FOOL, DWARVES EAT ONLY COAL!  NOW YOU'VE MADE HIM *REALLY* MAD!!"
+    },
+    {
+      "verb": "throw-axe",
+      "targetId": "dwarf2",
+      "gmActionMeaning": "Throw the axe at this dwarf.",
+      "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "onSuccess": [
+        {
+          "if": [{"dwarf2.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
+          "text": "YOU KILLED A LITTLE DWARF.  THE BODY VANISHES IN A CLOUD OF GREASY BLACK SMOKE."
+        },
+        {"if": {"dwarf2.axe": {">=": 2}}, "text": "YOU KILLED A LITTLE DWARF."},
+        {"text": "YOU ATTACK A LITTLE DWARF, BUT HE DODGES OUT OF THE WAY."}
+      ]
+    },
+    {
+      "verb": "feed",
+      "targetId": "dwarf2",
+      "gmActionMeaning": "Feed the dwarf.",
+      "blockers": [{"if": {"notReachable": "food"}, "text": "THERE IS NOTHING HERE TO EAT."}],
+      "effect": {"type": "increment", "property": "world.anger", "amount": 1},
+      "onSuccess": "YOU FOOL, DWARVES EAT ONLY COAL!  NOW YOU'VE MADE HIM *REALLY* MAD!!"
+    },
+    {
+      "verb": "throw-axe",
+      "targetId": "dwarf3",
+      "gmActionMeaning": "Throw the axe at this dwarf.",
+      "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "onSuccess": [
+        {
+          "if": [{"dwarf3.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
+          "text": "YOU KILLED A LITTLE DWARF.  THE BODY VANISHES IN A CLOUD OF GREASY BLACK SMOKE."
+        },
+        {"if": {"dwarf3.axe": {">=": 2}}, "text": "YOU KILLED A LITTLE DWARF."},
+        {"text": "YOU ATTACK A LITTLE DWARF, BUT HE DODGES OUT OF THE WAY."}
+      ]
+    },
+    {
+      "verb": "feed",
+      "targetId": "dwarf3",
+      "gmActionMeaning": "Feed the dwarf.",
+      "blockers": [{"if": {"notReachable": "food"}, "text": "THERE IS NOTHING HERE TO EAT."}],
+      "effect": {"type": "increment", "property": "world.anger", "amount": 1},
+      "onSuccess": "YOU FOOL, DWARVES EAT ONLY COAL!  NOW YOU'VE MADE HIM *REALLY* MAD!!"
+    },
+    {
+      "verb": "throw-axe",
+      "targetId": "dwarf4",
+      "gmActionMeaning": "Throw the axe at this dwarf.",
+      "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "onSuccess": [
+        {
+          "if": [{"dwarf4.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
+          "text": "YOU KILLED A LITTLE DWARF.  THE BODY VANISHES IN A CLOUD OF GREASY BLACK SMOKE."
+        },
+        {"if": {"dwarf4.axe": {">=": 2}}, "text": "YOU KILLED A LITTLE DWARF."},
+        {"text": "YOU ATTACK A LITTLE DWARF, BUT HE DODGES OUT OF THE WAY."}
+      ]
+    },
+    {
+      "verb": "feed",
+      "targetId": "dwarf4",
+      "gmActionMeaning": "Feed the dwarf.",
+      "blockers": [{"if": {"notReachable": "food"}, "text": "THERE IS NOTHING HERE TO EAT."}],
+      "effect": {"type": "increment", "property": "world.anger", "amount": 1},
+      "onSuccess": "YOU FOOL, DWARVES EAT ONLY COAL!  NOW YOU'VE MADE HIM *REALLY* MAD!!"
+    },
+    {
+      "verb": "throw-axe",
+      "targetId": "dwarf5",
+      "gmActionMeaning": "Throw the axe at this dwarf.",
+      "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": "inventory", "to": "here"}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "onSuccess": [
+        {
+          "if": [{"dwarf5.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}],
+          "text": "YOU KILLED A LITTLE DWARF.  THE BODY VANISHES IN A CLOUD OF GREASY BLACK SMOKE."
+        },
+        {"if": {"dwarf5.axe": {">=": 2}}, "text": "YOU KILLED A LITTLE DWARF."},
+        {"text": "YOU ATTACK A LITTLE DWARF, BUT HE DODGES OUT OF THE WAY."}
+      ]
+    },
+    {
+      "verb": "feed",
+      "targetId": "dwarf5",
+      "gmActionMeaning": "Feed the dwarf.",
+      "blockers": [{"if": {"notReachable": "food"}, "text": "THERE IS NOTHING HERE TO EAT."}],
+      "effect": {"type": "increment", "property": "world.anger", "amount": 1},
+      "onSuccess": "YOU FOOL, DWARVES EAT ONLY COAL!  NOW YOU'VE MADE HIM *REALLY* MAD!!"
+    }
   ],
   "endings": [
     {"if": {"at": "r20"}, "outcome": "lose", "text": "YOU ARE AT THE BOTTOM OF THE PIT WITH A BROKEN NECK."},
     {"if": {"at": "r21"}, "outcome": "lose", "text": "YOU DIDN'T MAKE IT."},
-    {"if": {"player.knives": {">=": 5}}, "outcome": "lose", "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT GETS YOU!"},
+    {
+      "if": [
+        {"world.anger": 1},
+        {"anyOf": [{"dwarf1.throw": {"<=": 19}}, {"dwarf2.throw": {"<=": 19}}, {"dwarf3.throw": {"<=": 19}}, {"dwarf4.throw": {"<=": 19}}, {"dwarf5.throw": {"<=": 19}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 2},
+        {"anyOf": [{"dwarf1.throw": {"<=": 38}}, {"dwarf2.throw": {"<=": 38}}, {"dwarf3.throw": {"<=": 38}}, {"dwarf4.throw": {"<=": 38}}, {"dwarf5.throw": {"<=": 38}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 3},
+        {"anyOf": [{"dwarf1.throw": {"<=": 57}}, {"dwarf2.throw": {"<=": 57}}, {"dwarf3.throw": {"<=": 57}}, {"dwarf4.throw": {"<=": 57}}, {"dwarf5.throw": {"<=": 57}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 4},
+        {"anyOf": [{"dwarf1.throw": {"<=": 76}}, {"dwarf2.throw": {"<=": 76}}, {"dwarf3.throw": {"<=": 76}}, {"dwarf4.throw": {"<=": 76}}, {"dwarf5.throw": {"<=": 76}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 5},
+        {"anyOf": [{"dwarf1.throw": {"<=": 95}}, {"dwarf2.throw": {"<=": 95}}, {"dwarf3.throw": {"<=": 95}}, {"dwarf4.throw": {"<=": 95}}, {"dwarf5.throw": {"<=": 95}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 6},
+        {"anyOf": [{"dwarf1.throw": {"<=": 114}}, {"dwarf2.throw": {"<=": 114}}, {"dwarf3.throw": {"<=": 114}}, {"dwarf4.throw": {"<=": 114}}, {"dwarf5.throw": {"<=": 114}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 7},
+        {"anyOf": [{"dwarf1.throw": {"<=": 133}}, {"dwarf2.throw": {"<=": 133}}, {"dwarf3.throw": {"<=": 133}}, {"dwarf4.throw": {"<=": 133}}, {"dwarf5.throw": {"<=": 133}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 8},
+        {"anyOf": [{"dwarf1.throw": {"<=": 152}}, {"dwarf2.throw": {"<=": 152}}, {"dwarf3.throw": {"<=": 152}}, {"dwarf4.throw": {"<=": 152}}, {"dwarf5.throw": {"<=": 152}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 9},
+        {"anyOf": [{"dwarf1.throw": {"<=": 171}}, {"dwarf2.throw": {"<=": 171}}, {"dwarf3.throw": {"<=": 171}}, {"dwarf4.throw": {"<=": 171}}, {"dwarf5.throw": {"<=": 171}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 10},
+        {"anyOf": [{"dwarf1.throw": {"<=": 190}}, {"dwarf2.throw": {"<=": 190}}, {"dwarf3.throw": {"<=": 190}}, {"dwarf4.throw": {"<=": 190}}, {"dwarf5.throw": {"<=": 190}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
+    {
+      "if": [
+        {"world.anger": 11},
+        {"anyOf": [{"dwarf1.throw": {"<=": 200}}, {"dwarf2.throw": {"<=": 200}}, {"dwarf3.throw": {"<=": 200}}, {"dwarf4.throw": {"<=": 200}}, {"dwarf5.throw": {"<=": 200}}]}
+      ],
+      "outcome": "lose",
+      "text": "IT GETS YOU!"
+    },
     {
       "if": [{"player.fuel": 0}, {"anyOf": [{"at": "r1"}, {"at": "r2"}, {"at": "r3"}, {"at": "r4"}, {"at": "r5"}, {"at": "r6"}, {"at": "r7"}, {"at": "r8"}]}],
       "outcome": "lose",
@@ -952,7 +1977,7 @@
       "gmSolution": [
         "The well house east of the road contains the keys and lamp. From the road go south three times. Unlock the grate, go down and west and pick up the cage. Light the lamp.",
         "Read the debris room wall. XYZZY links that room with the building. Walk west twice through the canyon. Set down the black rod before catching the bird.",
-        "Continue west, down to the Hall of Mists, then north. Avoid lingering under knife fire. Release the bird at the snake. Collect the silver north, jewelry south and coins west of the hall the snake guarded.",
+        "Continue west, down to the Hall of Mists, then north. Keep moving to avoid knife fire or throw the axe. Release the bird at the snake. Collect the silver north, jewelry south and coins west of the hall the snake guarded.",
         "PLUGH links Y2 with the building. From the silver go north to Y2. From the Hall of Mists use Y2, then down. That way the gold from the low room can come home without climbing the steps.",
         "Return with the star rod. Wave it on the east bank, cross west and take the diamonds.",
         "Drop treasures inside the building. Carry no more than seven things. At Y2 say PLOVER and go northeast for the pyramid. Leave the emerald for later. Say PLOVER in the green chamber to return.",
@@ -963,7 +1988,7 @@
         "Go FORK, northeast, east for spices. Go FORK, west twice. When the troll blocks your return, release the bear on this bank before crossing.",
         "At the Giant Room inscription say FEE FIE FOE FOO to recover the eggs. From the slab room go up and south. Attack the dragon, confirm bare hands, and take the rug.",
         "Take the pillow from the Soft Room. From the Oriental Room go north then west. Leave everything in the alcove, including the lit lamp. Fetch only the emerald from the east. Reclaim your gear, return for the vase and put the pillow down at home before the vase.",
-        "For the last treasure go west three times from the Hall of Mists. From the west end go S E S S S N E E NW. Take the chest, then SE N D DEBRIS XYZZY. Leave it in the building.",
+        "A pirate can snatch carried treasures and hide them with his chest. With only the chest left to find, explore by lamplight empty of valuables until he appears. From the Hall of Mists go west three times, then S E S S S N E E NW. Recover the loot. Go SE N D DEBRIS XYZZY and leave it in the building.",
         "Return underground and spend time deep in the cave away from Y2 until the cave closes. In the repository, look for a different mark on the second rod. Leave the dwarves undisturbed.",
         "For the best ending go southwest, take the marked rod, go northeast, drop it, go southwest again and BLAST."
       ]
@@ -985,72 +2010,6 @@
         },
         {"id": "north", "label": "North", "aliases": ["forest", "fores", "north", "n"], "to": "r5"},
         {"id": "depression", "label": "Follow the streambed", "aliases": ["depression", "depre"], "to": "r8"}
-      ],
-      "onTurnStepEnd": [
-        {"effect": {"type": "increment", "property": "player.load", "amount": 2}, "if": [{"item": "bird", "inside": "cage"}, {"carrying": "cage"}, {"player.holding_cage": false}]},
-        {
-          "effect": {"type": "decrement", "property": "player.load", "amount": 2},
-          "if": [{"item": "bird", "inside": "cage"}, {"notCarrying": "cage"}, {"player.holding_cage": true}]
-        },
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "keys"}, {"player.holding_keys": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "keys"}, {"player.holding_keys": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "lamp"}, {"player.holding_lamp": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "lamp"}, {"player.holding_lamp": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "cage"}, {"player.holding_cage": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "cage"}, {"player.holding_cage": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "rod"}, {"player.holding_rod": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "rod"}, {"player.holding_rod": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"item": "bird", "inside": "cage"}, {"player.holding_bird": false}]},
-        {
-          "effect": {"type": "decrement", "property": "player.load", "amount": 1},
-          "if": [{"item": "bird", "notInside": "cage"}, {"player.holding_bird": true}, {"carrying": "cage"}]
-        },
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "food"}, {"player.holding_food": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "food"}, {"player.holding_food": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "bottle"}, {"player.holding_bottle": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "bottle"}, {"player.holding_bottle": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "gold"}, {"player.holding_gold": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "gold"}, {"player.holding_gold": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "diamonds"}, {"player.holding_diamonds": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "diamonds"}, {"player.holding_diamonds": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "silver"}, {"player.holding_silver": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "silver"}, {"player.holding_silver": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "jewelry"}, {"player.holding_jewelry": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "jewelry"}, {"player.holding_jewelry": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "coins"}, {"player.holding_coins": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "coins"}, {"player.holding_coins": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "axe"}, {"player.holding_axe": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "axe"}, {"player.holding_axe": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "pillow"}, {"player.holding_pillow": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "pillow"}, {"player.holding_pillow": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "magazine"}, {"player.holding_magazine": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "magazine"}, {"player.holding_magazine": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "chest"}, {"player.holding_chest": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "chest"}, {"player.holding_chest": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "eggs"}, {"player.holding_eggs": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "eggs"}, {"player.holding_eggs": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "trident"}, {"player.holding_trident": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "trident"}, {"player.holding_trident": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "vase"}, {"player.holding_vase": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "vase"}, {"player.holding_vase": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "emerald"}, {"player.holding_emerald": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "emerald"}, {"player.holding_emerald": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "pyramid"}, {"player.holding_pyramid": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "pyramid"}, {"player.holding_pyramid": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "pearl"}, {"player.holding_pearl": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "pearl"}, {"player.holding_pearl": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "rug"}, {"player.holding_rug": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "rug"}, {"player.holding_rug": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "spices"}, {"player.holding_spices": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "spices"}, {"player.holding_spices": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "chain"}, {"player.holding_chain": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "chain"}, {"player.holding_chain": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "bear"}, {"player.holding_bear": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "bear"}, {"player.holding_bear": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "clam"}, {"player.holding_clam": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "clam"}, {"player.holding_clam": true}]},
-        {"effect": {"type": "increment", "property": "player.load", "amount": 1}, "if": [{"carrying": "batteries"}, {"player.holding_batteries": false}]},
-        {"effect": {"type": "decrement", "property": "player.load", "amount": 1}, "if": [{"notCarrying": "batteries"}, {"player.holding_batteries": true}]}
       ],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT END OF ROAD AGAIN.”",
       "details": [{"if": {"world.opening": true}, "text": "WELCOME TO ADVENTURE!!  WOULD YOU LIKE INSTRUCTIONS?"}]
@@ -1087,72 +2046,6 @@
           "to": "r1"
         },
         {"id": "north", "label": "North", "aliases": ["forest", "fores", "north", "n", "south", "s"], "to": "r5"}
-      ],
-      "onTurnStepEnd": [
-        {
-          "effect": {"type": "set", "property": "player.holding_cage", "value": true},
-          "if": [{"item": "bird", "inside": "cage"}, {"carrying": "cage"}, {"player.holding_cage": false}]
-        },
-        {
-          "effect": {"type": "set", "property": "player.holding_cage", "value": false},
-          "if": [{"item": "bird", "inside": "cage"}, {"notCarrying": "cage"}, {"player.holding_cage": true}]
-        },
-        {"effect": {"type": "set", "property": "player.holding_keys", "value": true}, "if": [{"carrying": "keys"}, {"player.holding_keys": false}]},
-        {"effect": {"type": "set", "property": "player.holding_keys", "value": false}, "if": [{"notCarrying": "keys"}, {"player.holding_keys": true}]},
-        {"effect": {"type": "set", "property": "player.holding_lamp", "value": true}, "if": [{"carrying": "lamp"}, {"player.holding_lamp": false}]},
-        {"effect": {"type": "set", "property": "player.holding_lamp", "value": false}, "if": [{"notCarrying": "lamp"}, {"player.holding_lamp": true}]},
-        {"effect": {"type": "set", "property": "player.holding_cage", "value": true}, "if": [{"carrying": "cage"}, {"player.holding_cage": false}]},
-        {"effect": {"type": "set", "property": "player.holding_cage", "value": false}, "if": [{"notCarrying": "cage"}, {"player.holding_cage": true}]},
-        {"effect": {"type": "set", "property": "player.holding_rod", "value": true}, "if": [{"carrying": "rod"}, {"player.holding_rod": false}]},
-        {"effect": {"type": "set", "property": "player.holding_rod", "value": false}, "if": [{"notCarrying": "rod"}, {"player.holding_rod": true}]},
-        {"effect": {"type": "set", "property": "player.holding_bird", "value": true}, "if": [{"item": "bird", "inside": "cage"}, {"player.holding_bird": false}]},
-        {"effect": {"type": "set", "property": "player.holding_bird", "value": false}, "if": [{"item": "bird", "notInside": "cage"}, {"player.holding_bird": true}]},
-        {"effect": {"type": "set", "property": "player.holding_food", "value": true}, "if": [{"carrying": "food"}, {"player.holding_food": false}]},
-        {"effect": {"type": "set", "property": "player.holding_food", "value": false}, "if": [{"notCarrying": "food"}, {"player.holding_food": true}]},
-        {"effect": {"type": "set", "property": "player.holding_bottle", "value": true}, "if": [{"carrying": "bottle"}, {"player.holding_bottle": false}]},
-        {"effect": {"type": "set", "property": "player.holding_bottle", "value": false}, "if": [{"notCarrying": "bottle"}, {"player.holding_bottle": true}]},
-        {"effect": {"type": "set", "property": "player.holding_gold", "value": true}, "if": [{"carrying": "gold"}, {"player.holding_gold": false}]},
-        {"effect": {"type": "set", "property": "player.holding_gold", "value": false}, "if": [{"notCarrying": "gold"}, {"player.holding_gold": true}]},
-        {"effect": {"type": "set", "property": "player.holding_diamonds", "value": true}, "if": [{"carrying": "diamonds"}, {"player.holding_diamonds": false}]},
-        {"effect": {"type": "set", "property": "player.holding_diamonds", "value": false}, "if": [{"notCarrying": "diamonds"}, {"player.holding_diamonds": true}]},
-        {"effect": {"type": "set", "property": "player.holding_silver", "value": true}, "if": [{"carrying": "silver"}, {"player.holding_silver": false}]},
-        {"effect": {"type": "set", "property": "player.holding_silver", "value": false}, "if": [{"notCarrying": "silver"}, {"player.holding_silver": true}]},
-        {"effect": {"type": "set", "property": "player.holding_jewelry", "value": true}, "if": [{"carrying": "jewelry"}, {"player.holding_jewelry": false}]},
-        {"effect": {"type": "set", "property": "player.holding_jewelry", "value": false}, "if": [{"notCarrying": "jewelry"}, {"player.holding_jewelry": true}]},
-        {"effect": {"type": "set", "property": "player.holding_coins", "value": true}, "if": [{"carrying": "coins"}, {"player.holding_coins": false}]},
-        {"effect": {"type": "set", "property": "player.holding_coins", "value": false}, "if": [{"notCarrying": "coins"}, {"player.holding_coins": true}]},
-        {"effect": {"type": "set", "property": "player.holding_axe", "value": true}, "if": [{"carrying": "axe"}, {"player.holding_axe": false}]},
-        {"effect": {"type": "set", "property": "player.holding_axe", "value": false}, "if": [{"notCarrying": "axe"}, {"player.holding_axe": true}]},
-        {"effect": {"type": "set", "property": "player.holding_pillow", "value": true}, "if": [{"carrying": "pillow"}, {"player.holding_pillow": false}]},
-        {"effect": {"type": "set", "property": "player.holding_pillow", "value": false}, "if": [{"notCarrying": "pillow"}, {"player.holding_pillow": true}]},
-        {"effect": {"type": "set", "property": "player.holding_magazine", "value": true}, "if": [{"carrying": "magazine"}, {"player.holding_magazine": false}]},
-        {"effect": {"type": "set", "property": "player.holding_magazine", "value": false}, "if": [{"notCarrying": "magazine"}, {"player.holding_magazine": true}]},
-        {"effect": {"type": "set", "property": "player.holding_chest", "value": true}, "if": [{"carrying": "chest"}, {"player.holding_chest": false}]},
-        {"effect": {"type": "set", "property": "player.holding_chest", "value": false}, "if": [{"notCarrying": "chest"}, {"player.holding_chest": true}]},
-        {"effect": {"type": "set", "property": "player.holding_eggs", "value": true}, "if": [{"carrying": "eggs"}, {"player.holding_eggs": false}]},
-        {"effect": {"type": "set", "property": "player.holding_eggs", "value": false}, "if": [{"notCarrying": "eggs"}, {"player.holding_eggs": true}]},
-        {"effect": {"type": "set", "property": "player.holding_trident", "value": true}, "if": [{"carrying": "trident"}, {"player.holding_trident": false}]},
-        {"effect": {"type": "set", "property": "player.holding_trident", "value": false}, "if": [{"notCarrying": "trident"}, {"player.holding_trident": true}]},
-        {"effect": {"type": "set", "property": "player.holding_vase", "value": true}, "if": [{"carrying": "vase"}, {"player.holding_vase": false}]},
-        {"effect": {"type": "set", "property": "player.holding_vase", "value": false}, "if": [{"notCarrying": "vase"}, {"player.holding_vase": true}]},
-        {"effect": {"type": "set", "property": "player.holding_emerald", "value": true}, "if": [{"carrying": "emerald"}, {"player.holding_emerald": false}]},
-        {"effect": {"type": "set", "property": "player.holding_emerald", "value": false}, "if": [{"notCarrying": "emerald"}, {"player.holding_emerald": true}]},
-        {"effect": {"type": "set", "property": "player.holding_pyramid", "value": true}, "if": [{"carrying": "pyramid"}, {"player.holding_pyramid": false}]},
-        {"effect": {"type": "set", "property": "player.holding_pyramid", "value": false}, "if": [{"notCarrying": "pyramid"}, {"player.holding_pyramid": true}]},
-        {"effect": {"type": "set", "property": "player.holding_pearl", "value": true}, "if": [{"carrying": "pearl"}, {"player.holding_pearl": false}]},
-        {"effect": {"type": "set", "property": "player.holding_pearl", "value": false}, "if": [{"notCarrying": "pearl"}, {"player.holding_pearl": true}]},
-        {"effect": {"type": "set", "property": "player.holding_rug", "value": true}, "if": [{"carrying": "rug"}, {"player.holding_rug": false}]},
-        {"effect": {"type": "set", "property": "player.holding_rug", "value": false}, "if": [{"notCarrying": "rug"}, {"player.holding_rug": true}]},
-        {"effect": {"type": "set", "property": "player.holding_spices", "value": true}, "if": [{"carrying": "spices"}, {"player.holding_spices": false}]},
-        {"effect": {"type": "set", "property": "player.holding_spices", "value": false}, "if": [{"notCarrying": "spices"}, {"player.holding_spices": true}]},
-        {"effect": {"type": "set", "property": "player.holding_chain", "value": true}, "if": [{"carrying": "chain"}, {"player.holding_chain": false}]},
-        {"effect": {"type": "set", "property": "player.holding_chain", "value": false}, "if": [{"notCarrying": "chain"}, {"player.holding_chain": true}]},
-        {"effect": {"type": "set", "property": "player.holding_bear", "value": true}, "if": [{"carrying": "bear"}, {"player.holding_bear": false}]},
-        {"effect": {"type": "set", "property": "player.holding_bear", "value": false}, "if": [{"notCarrying": "bear"}, {"player.holding_bear": true}]},
-        {"effect": {"type": "set", "property": "player.holding_clam", "value": true}, "if": [{"carrying": "clam"}, {"player.holding_clam": false}]},
-        {"effect": {"type": "set", "property": "player.holding_clam", "value": false}, "if": [{"notCarrying": "clam"}, {"player.holding_clam": true}]},
-        {"effect": {"type": "set", "property": "player.holding_batteries", "value": true}, "if": [{"carrying": "batteries"}, {"player.holding_batteries": false}]},
-        {"effect": {"type": "set", "property": "player.holding_batteries", "value": false}, "if": [{"notCarrying": "batteries"}, {"player.holding_batteries": true}]}
       ],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT HILL IN ROAD.”"
     },
@@ -1719,13 +2612,6 @@
       ],
       "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT.",
       "details": [{"if": {"notCarrying": "gold"}, "text": "ROUGH STONE STEPS LEAD UP THE DOME."}],
-      "onEnter": [
-        {
-          "effect": {"type": "set", "property": "player.startled", "value": true},
-          "if": {"player.startled": false},
-          "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER, SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY."
-        }
-      ],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN HALL OF MISTS.”"
     },
     {
@@ -1897,11 +2783,7 @@
         {"id": "north", "label": "North", "aliases": ["north", "n", "y2"], "to": "r33"},
         {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "descend", "desce", "hole"], "to": "r36"}
       ],
-      "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT.",
-      "onTurnStepEnd": [
-        {"effect": {"type": "increment", "property": "player.knives", "amount": 1}, "if": [{"at": "r19"}, {"player.dwarf": true}]},
-        {"effect": {"type": "set", "property": "player.knives", "value": 0}, "if": {"notAt": "r19"}}
-      ]
+      "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."
     },
     {
       "id": "r29",
@@ -2516,55 +3398,7 @@
         {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r83"},
         {"id": "northwest", "label": "Northwest", "aliases": ["northwest", "nw"], "to": "r114"}
       ],
-      "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT.",
-      "onEnter": [
-        {
-          "effect": {"type": "set", "property": "player.pirate", "value": true},
-          "if": [
-            {"player.pirate": false},
-            {"player.seen_gold": true},
-            {"player.seen_diamonds": true},
-            {"player.seen_silver": true},
-            {"player.seen_jewelry": true},
-            {"player.seen_coins": true},
-            {"player.seen_eggs": true},
-            {"player.seen_trident": true},
-            {"player.seen_vase": true},
-            {"player.seen_emerald": true},
-            {"player.seen_pyramid": true},
-            {"player.seen_pearl": true},
-            {"player.seen_rug": true},
-            {"player.seen_spices": true},
-            {"player.seen_chain": true}
-          ],
-          "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU.  AS YOU TURN TOWARD THEM, THE BEAM OF YOUR LAMP FALLS ACROSS A BEARDED PIRATE. HE IS CARRYING A LARGE CHEST.  \"SHIVER ME TIMBERS!\" HE CRIES, \"I'VE BEEN SPOTTED!  I'D BEST HIE MESELF OFF TO THE MAZE TO HIDE ME CHEST!\" WITH THAT, HE VANISHES INTO THE GLOOM."
-        },
-        {
-          "effect": {"type": "set", "property": "player.pirate", "value": true},
-          "if": [
-            {"player.pirate": false},
-            {
-              "anyOf": [
-                {"carrying": "gold"},
-                {"carrying": "diamonds"},
-                {"carrying": "silver"},
-                {"carrying": "jewelry"},
-                {"carrying": "coins"},
-                {"carrying": "eggs"},
-                {"carrying": "trident"},
-                {"carrying": "vase"},
-                {"carrying": "emerald"},
-                {"carrying": "pyramid"},
-                {"carrying": "pearl"},
-                {"carrying": "rug"},
-                {"carrying": "spices"},
-                {"carrying": "chain"}
-              ]
-            }
-          ],
-          "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU."
-        }
-      ]
+      "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."
     },
     {
       "id": "r85",
@@ -2678,7 +3512,7 @@
       "onTurnStepEnd": [
         {
           "effect": {"type": "set", "property": "player.broken", "value": true},
-          "if": [{"reachable": "vase"}, {"notCarrying": "vase"}, {"moved": "vase"}, {"notAt": "r96"}, {"anyOf": [{"notReachable": "pillow"}, {"carrying": "pillow"}]}]
+          "if": [{"reachable": "vase"}, {"notCarrying": "vase"}, {"moved": "vase"}, {"notAt": "r96"}, {"anyOf": [{"notReachable": "pillow"}, {"carrying": "pillow"}]}, {"notAt": "r114"}]
         }
       ],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN ORIENTAL ROOM.”"
@@ -3060,8 +3894,7 @@
       "name": "Dead end",
       "description": "DEAD END",
       "routes": [{"id": "southeast", "label": "Southeast", "aliases": ["southeast", "se"], "to": "r84"}],
-      "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT.",
-      "onTurnStepEnd": [{"effect": {"type": "set", "property": "cache.open", "value": true}, "if": {"player.pirate": true}}]
+      "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."
     },
     {
       "id": "r115",
@@ -3530,7 +4363,15 @@
       "examination": "SET OF KEYS.",
       "portable": true,
       "descriptions": [{"text": "THERE ARE SOME KEYS ON THE GROUND HERE."}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "lamp",
@@ -3543,7 +4384,15 @@
       "touch": "YOU CAN FEEL THE BRASS LAMP.",
       "givesLightIf": {"player.lamp": true},
       "inventoryDescription": [{"if": {"player.lamp": true}, "text": "ON"}, {"text": "OFF"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "grate",
@@ -3572,8 +4421,8 @@
       "container": {"access": "always", "capacity": 1, "accepts": ["bird"]},
       "take": {
         "blockers": [
-          {"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
-          {"if": [{"item": "bird", "inside": "cage"}, {"player.load": 6}], "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {"if": [{"item": "bird", "inside": "cage"}, {"player.carriedCount": 6}], "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
         ]
       }
     },
@@ -3585,7 +4434,15 @@
       "examination": "BLACK ROD WITH A RUSTY STAR.",
       "portable": true,
       "descriptions": [{"text": "A THREE FOOT BLACK ROD WITH A RUSTY STAR ON AN END LIES NEARBY."}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "bird",
@@ -3602,7 +4459,7 @@
             "text": "THE BIRD WAS UNAFRAID WHEN YOU ENTERED, BUT AS YOU APPROACH IT BECOMES DISTURBED AND YOU CANNOT CATCH IT."
           },
           {"if": [{"item": "bird", "notInside": "cage"}, {"notCarrying": "cage"}], "text": "YOU CAN CATCH THE BIRD, BUT YOU CANNOT CARRY IT."},
-          {"if": [{"item": "bird", "notInside": "cage"}, {"player.load": {">=": 7}}], "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": [{"item": "bird", "notInside": "cage"}, {"player.carriedCount": {">=": 7}}], "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
         ],
         "into": "cage"
       }
@@ -3639,7 +4496,15 @@
       "examination": "FOOD.",
       "portable": true,
       "descriptions": [{"text": "THERE IS FOOD HERE."}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "bottle",
@@ -3654,7 +4519,15 @@
         {"if": {"player.water": 2}, "text": "THERE IS A BOTTLE OF OIL HERE."}
       ],
       "inventoryDescription": [{"if": {"player.water": 0}, "text": "WATER"}, {"if": {"player.water": 1}, "text": "EMPTY"}, {"if": {"player.water": 2}, "text": "OIL"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "gold",
@@ -3664,7 +4537,15 @@
       "examination": "LARGE GOLD NUGGET.",
       "portable": true,
       "descriptions": [{"text": "THERE IS A LARGE SPARKLING NUGGET OF GOLD HERE!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "diamonds",
@@ -3674,7 +4555,15 @@
       "examination": "DIAMONDS.",
       "portable": true,
       "descriptions": [{"text": "THERE ARE DIAMONDS HERE!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "silver",
@@ -3684,7 +4573,15 @@
       "examination": "BARS OF SILVER.",
       "portable": true,
       "descriptions": [{"text": "THERE ARE BARS OF SILVER HERE!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "jewelry",
@@ -3694,7 +4591,15 @@
       "examination": "PRECIOUS JEWELRY.",
       "portable": true,
       "descriptions": [{"text": "THERE IS PRECIOUS JEWELRY HERE!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "coins",
@@ -3707,27 +4612,30 @@
       "take": {
         "blockers": [
           {"if": {"player.batteries": true}, "text": "NOTHING HAPPENS."},
-          {"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
         ]
       }
     },
     {
       "id": "axe",
-      "startingLocation": "r15",
       "name": "Little axe",
       "aliases": ["axe", "ax"],
       "examination": "LITTLE AXE.",
       "portable": true,
       "descriptions": [{"text": "THERE IS A LITTLE AXE HERE."}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
-    },
-    {
-      "id": "dwarf",
-      "startingLocation": "r19",
-      "name": "Little dwarf",
-      "aliases": ["dwarf", "dwarves"],
-      "examination": "LITTLE DWARF.",
-      "descriptions": [{"if": {"player.dwarf": true}, "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"}]
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "pillow",
@@ -3737,7 +4645,15 @@
       "examination": "VELVET PILLOW.",
       "portable": true,
       "descriptions": [{"text": "A SMALL VELVET PILLOW LIES ON THE FLOOR."}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "magazine",
@@ -3747,7 +4663,15 @@
       "examination": "SPELUNKER TODAY.",
       "portable": true,
       "descriptions": [{"text": "THERE ARE A FEW RECENT ISSUES OF \"SPELUNKER TODAY\" MAGAZINE HERE."}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "chest",
@@ -3756,8 +4680,15 @@
       "examination": "TREASURE CHEST.",
       "portable": true,
       "descriptions": [{"text": "THE PIRATE'S TREASURE CHEST IS HERE!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]},
-      "inside": "cache"
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "eggs",
@@ -3770,7 +4701,11 @@
       "take": {
         "blockers": [
           {"if": {"player.eggsGone": true}, "text": "THE NEST OF GOLDEN EGGS HAS VANISHED!"},
-          {"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
         ]
       }
     },
@@ -3782,7 +4717,15 @@
       "examination": "JEWELED TRIDENT.",
       "portable": true,
       "descriptions": [{"text": "THERE IS A JEWEL-ENCRUSTED TRIDENT HERE!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "vase",
@@ -3799,7 +4742,11 @@
       "take": {
         "blockers": [
           {"if": {"player.broken": true}, "text": "THE FLOOR IS LITTERED WITH WORTHLESS SHARDS OF POTTERY."},
-          {"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
         ]
       }
     },
@@ -3811,7 +4758,15 @@
       "examination": "EGG-SIZED EMERALD.",
       "portable": true,
       "descriptions": [{"text": "THERE IS AN EMERALD HERE THE SIZE OF A PLOVER'S EGG!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "pyramid",
@@ -3821,7 +4776,15 @@
       "examination": "PLATINUM PYRAMID.",
       "portable": true,
       "descriptions": [{"text": "THERE IS A PLATINUM PYRAMID HERE, 8 INCHES ON A SIDE!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "pearl",
@@ -3833,7 +4796,11 @@
       "take": {
         "blockers": [
           {"if": {"player.clam": false}, "text": "THERE IS NO PEARL HERE."},
-          {"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
         ]
       },
       "inside": "hollow"
@@ -3846,7 +4813,15 @@
       "examination": "PERSIAN RUG.",
       "portable": true,
       "descriptions": [{"text": "THERE IS A PERSIAN RUG SPREAD OUT ON THE FLOOR!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "spices",
@@ -3856,7 +4831,15 @@
       "examination": "RARE SPICES.",
       "portable": true,
       "descriptions": [{"text": "THERE ARE RARE SPICES HERE!"}],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "chain",
@@ -3869,7 +4852,11 @@
       "take": {
         "blockers": [
           {"if": {"player.chained": true}, "text": "THE CHAIN IS STILL LOCKED."},
-          {"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
         ]
       }
     },
@@ -3890,7 +4877,11 @@
         "blockers": [
           {"if": {"player.tame": false}, "text": "WITH WHAT?  YOUR BARE HANDS?  AGAINST *HIS* BEAR HANDS??"},
           {"if": {"player.chained": true}, "text": "THE BEAR IS STILL CHAINED TO THE WALL."},
-          {"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
         ]
       }
     },
@@ -3905,7 +4896,15 @@
         {"if": {"player.clam": true}, "text": "THERE IS AN ENORMOUS OYSTER HERE WITH ITS SHELL TIGHTLY CLOSED."},
         {"text": "THERE IS AN ENORMOUS CLAM HERE WITH ITS SHELL TIGHTLY CLOSED."}
       ],
-      "take": {"blockers": [{"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}]}
+      "take": {
+        "blockers": [
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
+        ]
+      }
     },
     {
       "id": "batteries",
@@ -3921,7 +4920,11 @@
       "take": {
         "blockers": [
           {"if": {"player.batteries": false}, "text": "THE MACHINE IS WAITING FOR PAYMENT."},
-          {"if": {"player.load": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."}
+          {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
+          {
+            "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
+            "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."
+          }
         ]
       },
       "inside": "machine"
@@ -4051,11 +5054,12 @@
     },
     {
       "id": "scrawl",
-      "startingLocation": "r140",
       "name": "Scrawl in the dust",
       "aliases": ["message", "dust"],
       "examination": "THERE IS A MESSAGE SCRAWLED IN THE DUST IN A FLOWERY SCRIPT, READING: \"THIS IS NOT THE MAZE WHERE THE PIRATE LEAVES HIS TREASURE CHEST.\"",
-      "descriptions": [{"text": "THERE IS A MESSAGE SCRAWLED IN THE DUST IN A FLOWERY SCRIPT, READING: \"THIS IS NOT THE MAZE WHERE THE PIRATE LEAVES HIS TREASURE CHEST.\""}]
+      "descriptions": [{"text": "THERE IS A MESSAGE SCRAWLED IN THE DUST IN A FLOWERY SCRIPT, READING: \"THIS IS NOT THE MAZE WHERE THE PIRATE LEAVES HIS TREASURE CHEST.\""}],
+      "portable": true,
+      "take": {"blockers": [{"if": {"reachable": "scrawl"}, "text": "YOU CAN'T BE SERIOUS!"}]}
     },
     {"id": "mirror115", "startingLocation": "r115", "name": "Immense mirror", "aliases": ["mirror"], "examination": "IMMENSE MIRROR."},
     {"id": "mirror116", "startingLocation": "r116", "name": "Immense mirror", "aliases": ["mirror"], "examination": "IMMENSE MIRROR."},
@@ -4071,13 +5075,45 @@
       "container": {"access": "open", "capacity": 1, "accepts": ["pearl"]}
     },
     {
-      "id": "cache",
-      "startingLocation": "r114",
-      "name": "Recess in the rock",
-      "aliases": [],
-      "examination": "RECESS IN THE ROCK.",
-      "properties": {"open": false},
-      "container": {"access": "open", "capacity": 1, "accepts": ["chest"]}
-    }
+      "id": "dwarf1",
+      "name": "Little dwarf 1",
+      "aliases": ["dwarf", "dwarves"],
+      "examination": "LITTLE DWARF.",
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
+      "startingLocation": "r19"
+    },
+    {
+      "id": "dwarf2",
+      "name": "Little dwarf 2",
+      "aliases": ["dwarf", "dwarves"],
+      "examination": "LITTLE DWARF.",
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
+      "startingLocation": "r27"
+    },
+    {
+      "id": "dwarf3",
+      "name": "Little dwarf 3",
+      "aliases": ["dwarf", "dwarves"],
+      "examination": "LITTLE DWARF.",
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
+      "startingLocation": "r33"
+    },
+    {
+      "id": "dwarf4",
+      "name": "Little dwarf 4",
+      "aliases": ["dwarf", "dwarves"],
+      "examination": "LITTLE DWARF.",
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
+      "startingLocation": "r44"
+    },
+    {
+      "id": "dwarf5",
+      "name": "Little dwarf 5",
+      "aliases": ["dwarf", "dwarves"],
+      "examination": "LITTLE DWARF.",
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}},
+      "startingLocation": "r64"
+    },
+    {"id": "shadow", "name": "Shadows", "aliases": ["shadows"], "startingLocation": "r114", "examination": "THE SHADOWS SHIFT BEHIND YOU."}
   ]
 }

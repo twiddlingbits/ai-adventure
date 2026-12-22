@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "seed": 6,
+  "turns": [
+    {"steps":[{"verb":"move","targetId":"east"},{"verb":"take","targetId":"lamp"},{"verb":"light","targetId":"lamp"}]},
+    {"text":"XYZZY","steps":[{"verb":"say","parameters":{"word":"XYZZY"}}]},
+    {"steps":[{"verb":"take","targetId":"rod"},{"verb":"move","targetId":"pit"},{"verb":"move","targetId":"down2"}]},
+    {"steps":[{"verb":"move","targetId":"south"},{"verb":"take","targetId":"gold"},{"verb":"move","targetId":"north"}]},
+    {"steps":[{"verb":"move","targetId":"west"},{"verb":"wave","targetId":"fissure"},{"verb":"move","targetId":"west"}]},
+    {"steps":[{"verb":"take","targetId":"diamonds"},{"verb":"move","targetId":"west"},{"verb":"move","targetId":"south"}]},
+    {"steps":[{"verb":"move","targetId":"east"},{"verb":"move","targetId":"south"},{"verb":"move","targetId":"south"}]},
+    {"steps":[{"verb":"move","targetId":"south"},{"verb":"move","targetId":"north"},{"verb":"move","targetId":"east"}]},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"stop":"interrupted","visible":["LITTLE AXE"],"state":{"location":"r84","positions":{"axe":{"kind":"floor","location":"r57"}}}}},
+    {"steps":[{"verb":"drop","targetId":"gold","dropMethod":"drop","destination":"here"},{"verb":"extinguish","targetId":"lamp"}],"expect":{"state":{"properties":{"player.lamp":false}}}},
+    {"control":"save","slot":"before"},
+    {"steps":[{"verb":"look"},{"verb":"light","targetId":"lamp"}],"expect":{"stop":"interrupted","visible":["HE SNATCHES YOUR TREASURE"],"actions":["look"],"state":{"properties":{"player.lamp":false},"positions":{"gold":{"location":"r114"},"diamonds":{"location":"r114"},"chest":{"location":"r114"},"scrawl":{"location":"r140"}}}}},
+    {"control":"undo","expect":{"state":{"positions":{"gold":{"location":"r84"},"diamonds":{"kind":"held"},"chest":{"kind":"initial"},"scrawl":{"kind":"initial"}}}}},
+    {"steps":[{"verb":"drop","targetId":"diamonds","dropMethod":"drop","destination":"here"},{"verb":"look"}],"expect":{"absent":["HE SNATCHES YOUR TREASURE"],"state":{"positions":{"gold":{"location":"r84"},"diamonds":{"location":"r84"},"shadow":{"location":"r84"},"chest":{"kind":"initial"}}}}},
+    {"control":"restore","slot":"before"},
+    {"steps":[{"verb":"look"}],"expect":{"stop":"interrupted","visible":["HE SNATCHES YOUR TREASURE"]}},
+    {"steps":[{"verb":"light","targetId":"lamp"},{"verb":"move","targetId":"northwest"}],"expect":{"state":{"location":"r114"}}},
+    {"steps":[{"verb":"take","targetId":"chest"},{"verb":"take","targetId":"gold"},{"verb":"take","targetId":"diamonds"}]},
+    {"steps":[{"verb":"move","targetId":"southeast"},{"verb":"look"}],"expect":{"state":{"properties":{"player.seen_chest":true},"positions":{"shadow":{"kind":"initial"},"chest":{"kind":"held"},"gold":{"kind":"held"},"diamonds":{"kind":"held"}}}}}
+  ]
+}
