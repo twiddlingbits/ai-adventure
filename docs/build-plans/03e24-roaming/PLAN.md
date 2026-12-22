@@ -39,7 +39,8 @@ This example belongs to a thief's `onContact` rules. Resolve these after travel.
   "advanceOn": ["move", "look", "attack"],
   "itinerary": ["hall", "stairs", "vault", "stairs", "hall"],
   "pursueIn": ["hall", "stairs", "vault"],
-  "blockRetreat": true
+  "blockRetreat": true,
+  "blockText": "A guard cuts off your retreat."
 }
 ```
 

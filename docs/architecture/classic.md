@@ -96,6 +96,8 @@ Verify each ruling, the context provided before and after it, the displayed repl
 
 ## One engine and one record of the world
 
+[Automatic transfers and roaming characters](../decisions/049-classic-roaming.md) use the same object placements as player actions. The engine selects all moves before changing those placements. Only route progress and pursuit need private character state. Contact runs once after travel, before reactions. The backend saves the character state and random sequence with the rest of the turn.
+
 [Decision 012](../decisions/012-route-conditions.md) applies the same principle to exits and payments. A route’s visibility and its passage checks answer separate questions. Derive both from the current state. Use current possession for recoverable transfers. For a spent fare use an explicit paid property and consume the item in the same ruling.
 
 - [Shared rules](../decisions/003-shared-rules.md) keep Classic adventures on the same checked operations. See [039](../decisions/039-thinking-experiment.md) for the Thinking trial. Replay a changed puzzle and renamed entities with the same engine.

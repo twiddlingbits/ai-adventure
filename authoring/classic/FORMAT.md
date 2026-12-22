@@ -178,7 +178,7 @@ Any ending skips all later phases. Questions answered without acting, controls, 
 
 | Owner | Selection in one phase | Allowed change |
 | --- | --- | --- |
-| World | All matching property rules, plus the first eligible move. | A local or qualified `set`, `increment` or `decrement`. Automatic travel only at step end. |
+| World | All matching property and transfer rules, plus the first eligible player move. | A local or qualified `set`, `increment` or `decrement`. Automatic travel and [object transfers](#automatic-transfers) only at step end. See [patrols and contact](#patrols-and-contact) for events after travel. |
 | Each location | First eligible rule, even offstage. A write that leaves a value unchanged uses up the match silently. | A `set`, `increment` or `decrement` on a local or qualified property. Give arithmetic an explicit numeric `amount`. Only `onTurnStepEnd` can also offer automatic travel. |
 | Player and each active object | All matching arithmetic rules. | A fixed increment or decrement of the owner’s own integer property. |
 
@@ -273,6 +273,84 @@ A spell still spends its charge if the bell wins. A successful spell can still t
 Declare `die` as an integer that admits 1 through 6 and `raining` as a Boolean. Both endpoints of `rnd` are possible. Give `brnd` a whole percentage from 0 to 100. Zero always gives false and 100 always gives true. A roll can repeat the current value. It still advances the sequence. Unselected rules, rejected groups, score inquiries and scene reads never roll. Undo and restore put the sequence back. Repeating the same actions after undo repeats the rolls.
 
 Conditions read stored results. To choose a route from a new roll, store it in the action and check it at step end. Two rules in the same timing phase still see the same old values. Player and object timers continue to use arithmetic only.
+
+### Automatic transfers
+
+Use a player interaction when the player chooses to throw an axe. If a dwarf throws it instead, use a rule in `world.onTurnStepEnd`. Define the axe as a portable object without a starting location. Declare `ambush` as a world Boolean. Once another action sets it, this rule puts the axe at the player's feet.
+
+```json
+{
+  "if": {"world.ambush": true},
+  "effects": [
+    {"type": "moveObject", "objectId": "axe", "from": "offstage", "to": "here"},
+    {"type": "set", "property": "ambush", "value": false}
+  ],
+  "text": "An axe whistles past your ear and sticks in the ground.",
+  "interrupt": true
+}
+```
+
+**What makes the transfer automatic?** The hook runs it. An interaction runs when the player asks to do something. A world step-end rule runs after a resolved action. A contact rule runs when an advancing character meets the player. They all use the same object placements.
+
+**How do I tell a keyword from a room name?** For `moveObject`, a bare string in `from` or `to` has a built-in meaning. Wrap an authored room ID in `{"location":"…"}`. This convention applies to object transfers. Other fields, such as `movePlayer.to`, take a room ID directly.
+
+| Example | Meaning |
+| --- | --- |
+| `"to":"here"` | Place the item at the player's position when the rule runs. |
+| `"to":{"location":"here"}` | Place it in the room whose ID is literally `here`. |
+| `"from":"offstage"` | Introduce a portable item for the first time. Omit its initial placement. |
+| `"to":"consumed"` | Use it up, like a ticket paid into a fare box. |
+| `"to":"lost"` | Remove it and let a rule test for loss, as in `{"lost":"axe"}`. |
+
+An object cannot move **to** `"offstage"`. Neither a lost nor a consumed object can return through a transfer. To hide a treasure for later recovery, move it to an actual room or container. A roaming character’s `"depart":"offstage"` is a separate instruction that ends the character's patrol permanently.
+
+Use `effect` for one change or `effects` for several that must succeed together. An automatic move needs a specific source. Use `"inventory"`, `"here"`, `{"location":"dock"}`, `{"inside":"bag"}` or `"offstage"` for an item that has never entered play. A destination can be any of the first four, `"lost"` or `"consumed"`. Only a separate single-effect rule can move the player.
+
+**Move a selection.** A thief might steal every loose treasure once the player carries at least one. The trigger decides whether to steal. The list decides what the thief can take. For a thief who follows the player, put this rule in the thief’s `onContact` list.
+
+```json
+{
+  "if": {"anyOf": [{"carrying":"coin"}, {"carrying":"ruby"}]},
+  "effect": {
+    "type":"moveObjects", "objectIds":["coin","ruby"],
+    "from":["inventory","here"], "to":{"location":"hideout"}
+  },
+  "text":"A hand darts out of the shadows and snatches the treasure.",
+  "depart":{"location":"hideout"},
+  "interrupt":true
+}
+```
+
+Choose either or both sources in the `from` array. Only directly held items and loose objects at the current position qualify. A ring in a bag stays in the bag, even if the whole bag moves. Use `"except":[{"objectId":"ruby","if":{"at":"shrine"}}]` inside the effect to protect the ruby at the shrine. If that ruby alone should never trigger a theft there, also narrow the trigger.
+
+The engine checks all placements together, including container capacity. An empty selection, a missing required object or an impossible destination cancels that entire rule, including messages, rolls and departures. Independent rules still run. Avoid competing moves of the same object. Separate world rules can move an item from mutually exclusive sources, such as its first appearance from offstage and its later removal from inventory. Use `{"player.carriedCount":{">=":3}}` for a carrying limit. This read-only count tracks directly held objects.
+
+### Patrols and contact
+
+Declare a guard and deputy as ordinary nonportable objects without starting locations. Add this group to the `world.roaming` array. The deputy starts two eligible actions later. Either guard can follow you and block your way back. A first encounter gives you time to act.
+
+```json
+{
+  "id": "watch",
+  "members": [{"objectId":"guard"}, {"objectId":"deputy","delay":2}],
+  "advanceOn": ["move","look","wait"],
+  "itinerary": ["hall","stairs","vault","stairs","hall"],
+  "pursueIn": ["hall","stairs","vault"],
+  "blockRetreat": true,
+  "blockText": "A guard cuts off your retreat.",
+  "onContact": [
+    {"minStationary":1, "text":"A guard raises the alarm.", "interrupt":true},
+    {"minPresent":2, "text":"Two guards turn to face you."},
+    {"text":"A guard turns to face you."}
+  ]
+}
+```
+
+- **Motion.** Each resolved action listed in `advanceOn` advances the patrol once, even if blocked. A group `if` can pause the patrol. A member `if` can take that character out of play. When the itinerary ends, the character leaves unless still in pursuit.
+- **Choice of routes.** For a wanderer, replace `itinerary` with `"neighbors":{"hall":["stairs","vault"],"stairs":["hall"],"vault":["hall"]}` and give each member a `startingLocation` in that map. Use top-level rooms. List each eligible destination once. A wanderer avoids the previous room if possible and stays still with no way out. The starting room remains private until the first advance.
+- **Travel.** At step end, `here` is the player's starting position. Contact happens after travel and entry, so `here` is then the destination. A character meets you when it starts or finishes its advance in your room. Leaving `pursueIn` breaks pursuit. A retreat block applies to requested travel to the pursuer’s previous room. Automatic travel still works.
+- **Contact.** Each advancing group in the room uses its first matching rule. `minPresent` counts everyone in the group who is there. `minStationary` counts only those already there before advancing. Groups see the same arrivals. Use a single group message to avoid announcing each member twice. A successful `depart` sends all present members away and clears pursuit. Use `"offstage"` to retire them.
+- **Separate rolls.** Give each guard an integer property called `throw` starting at zero. Add `"eachStationary":{"property":"throw","value":{"rnd":[1,200]}}` to the first rule to roll once for each guard already there. The adventure decides what each result means. Check it in a reaction or ending and clear old results before another attack.
 
 ### A place that changes while you are away
 
@@ -500,7 +578,7 @@ Each effect needs a `type` string. Use `onSuccess` beside `effect` or `effects` 
 
 ### Move a fixture or the player
 
-`moveObject` moves a portable object or a fixed fixture. Its author-chosen `to` is `{"location":"dock"}`, `{"inside":"chest"}`, `"inventory"`, `"lost"` or `"consumed"`. Fixture movement uses a location, for example `{"type":"moveObject","objectId":"guards","to":{"location":"dock"}}`. Fixed scenery can move remotely when the authored interaction allows it. A no-op fixture relocation can be harmless in a group with another change.
+`moveObject` moves a portable object or a fixed fixture. Its author-chosen `to` is `{"location":"dock"}`, `{"inside":"chest"}`, `"inventory"`, `"lost"` or `"consumed"`. Use `"to":"here"` for a portable object that lands where the player acted, such as an axe thrown at a moving target. Fixture movement uses a location, for example `{"type":"moveObject","objectId":"guards","to":{"location":"dock"}}`. Fixed scenery can move remotely when the authored interaction allows it. A no-op fixture relocation can be harmless in a group with another change.
 
 An authored portable-object move normally comes from direct inventory, not a carried container. Use `"from":"reachable"` with an object parameter for direct handling of a loose object. The Game Master supplies the target and the loose object’s ID. Ordinary pickup checks still apply. Some pickup consequences require a separate take first. For explicit recovery, `"from":{"inside":"painted-hive"}` requires the actual placement and appropriate access. A location source can similarly be written `"from":{"location":"dock"}`. The engine checks sight, reach, pickup restrictions, access, capacity and acceptance. It cannot move an object out of lost or consumed.
 
