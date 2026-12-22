@@ -496,7 +496,7 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
   let interrupt = false;
   let destination: string | undefined;
   let selectedMove = false;
-  function apply(owner: string, rule: NonNullable<Adventure['locations'][number]['onTurnStepEnd']>[number]) {
+  function apply(location: Adventure['locations'][number] | undefined, rule: NonNullable<Adventure['locations'][number]['onTurnStepEnd']>[number]) {
     const effect = rule.effect;
     if (effect.type === 'movePlayer') {
       if (selectedMove || effect.to === state.location) return;
@@ -505,13 +505,13 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
       if (traveling && !effect.overrideRequestedMove) return;
       destination = effect.to;
     } else {
-      const key = propertyPath(owner, effect.property);
+      const key = propertyPath(location?.id ?? 'world', effect.property);
       const current = state.properties[key];
       const value = effect.type === 'set' ? assignment(state, effect) : adjusted(declaration(a, key), current as number, effect)!;
       if (value === current) return;
       writes[key] = value;
     }
-    if (owner !== 'world' && !at(a, state.location, owner)) return;
+    if (location && !at(a, state.location, location.id)) return;
     if (rule.text) text.push(rule.text);
     if (rule.gmNarrationGuidance) guidance.push(rule.gmNarrationGuidance);
     if (rule.interrupt) {
@@ -520,11 +520,11 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
     }
   }
   for (const rule of a.world?.[phase] ?? []) {
-    if (!rule.if || holds(a, state, rule.if)) apply('world', rule);
+    if (!rule.if || holds(a, state, rule.if)) apply(undefined, rule);
   }
   for (const location of a.locations) {
     const rule = locationRule(a, state, location, phase);
-    if (rule) apply(location.id, rule);
+    if (rule) apply(location, rule);
   }
   for (const owner of propertyOwners(a)) {
     for (const tick of owner[phase] ?? []) {
@@ -549,7 +549,7 @@ function reactToProperties(a: Adventure, before: GameState, state: GameState) {
   for (const object of owners) {
     for (const rule of object.onPropertyChange ?? []) {
       if (!matches(a, state, rule.if, before)) continue;
-      if (rule.text && ('routes' in object ? at(a, state.location, object.id) : object.id === 'world' || object.id === 'player' || reachable(a, state, object.id)))
+      if (rule.text && ('routes' in object ? at(a, state.location, object.id) : !('name' in object) || reachable(a, state, object.id)))
         warnings.push({ text: rule.text, interrupt: rule.interrupt });
       if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = assignment(state, rule.effect);
     }

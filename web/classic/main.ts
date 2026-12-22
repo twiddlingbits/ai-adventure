@@ -132,7 +132,9 @@ function render() {
   draft = "";
   input.readOnly = game.mode === "local";
   if (input.readOnly) input.value = game.rehearsalNext ?? "";
-  if (transcript.getAttribute("data-run") !== game.runId) {
+  // A bookmark can restore another randomized opening within the same run.
+  if (transcript.getAttribute("data-run") !== game.runId ||
+      transcript.querySelector(".opening-text")?.textContent !== game.opening) {
     document.title = game.title + " · Take a Lantern";
     const title = game.title.split(" ");
     const last = document.createElement("em");

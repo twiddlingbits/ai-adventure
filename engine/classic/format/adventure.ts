@@ -4,7 +4,7 @@ import { acceptsDeposits, depositsInto, playInteractions } from './containers.ts
 import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
-const controls = new Set(['hint', 'help', 'inventory', 'inv', 'i', 'goals', 'journal', 'exits',
+const controls = new Set(['score', 'hint', 'help', 'inventory', 'inv', 'i', 'goals', 'journal', 'exits',
   'save', 'restore', 'restart', 'undo', 'cancel', 'clarify']);
 
 interface Named {
@@ -525,7 +525,7 @@ export function validateAdventure(a: Adventure) {
   const locations = index(a.locations, 'locations', 'id');
   const objects = index(a.objects, 'objects', 'id');
   check(!objects.has('parameters'), 'objects.parameters.id', 'reserved for action parameters');
-  check(!objects.has('world'), 'objects.world.id', 'reserved for world properties');
+  check(!a.world || !objects.has('world'), 'objects.world.id', 'reserved for world properties');
   check(!objects.has('player'), 'objects.player.id', 'reserved for player properties');
   const actions = new Map<string, Interaction>();
   list(a.interactions, 'interactions').forEach((entry, i) => {
@@ -598,7 +598,7 @@ export function validateAdventure(a: Adventure) {
     check(parts.length === 2 && isId(parts[0]), path, 'expected a property reference such as gate.open');
     propertyName(parts[1], path);
     const [owner, name] = parts;
-    if (owner === 'world') return declaredProperty(a.world, 'world', name, path);
+    if (owner === 'world' && a.world) return declaredProperty(a.world, 'world', name, path);
     if (owner === 'player') return declaredProperty(a.player, 'player', name, path);
     const object = objects.get(owner);
     if (object) return declaredProperty(object, 'objects.' + owner, name, path);
@@ -651,7 +651,7 @@ export function validateAdventure(a: Adventure) {
   for (const location of locations.values()) {
     if (!('properties' in location)) continue;
     const path = 'locations.' + location.id;
-    check(location.id !== 'player' && location.id !== 'world' && location.id !== 'parameters', path + '.id', 'reserved property owner ID');
+    check(location.id !== 'player' && (!a.world || location.id !== 'world') && location.id !== 'parameters', path + '.id', 'reserved property owner ID');
     check(!objects.has(location.id), path + '.id', 'location properties require an ID distinct from every object');
     checkPropertyDeclarations(location, path);
   }
@@ -952,10 +952,10 @@ export function validateAdventure(a: Adventure) {
         if (rule.effect.type === 'movePlayer') {
           check(phase === 'onTurnStepEnd', here + '.effect.type', 'movement requires onTurnStepEnd');
           checkPlayerMove(rule.effect, here + '.effect', true);
-          check(rule.effect.to !== location.id, here + '.effect.to', 'expected a different destination');
+          check(!('routes' in location) || rule.effect.to !== location.id, here + '.effect.to', 'expected a different destination');
         } else {
           checkRuleEffect(rule.effect, here + '.effect', location);
-          registerWriter(phase, propertyPath(location.id, rule.effect.property), path, here + '.effect.property', location.id !== 'world');
+          registerWriter(phase, propertyPath(location.id, rule.effect.property), path, here + '.effect.property', 'routes' in location);
         }
         if (rule.effect.type === 'movePlayer' || rule.text !== undefined ||
             rule.interrupt !== undefined || rule.gmNarrationGuidance !== undefined)
@@ -1184,7 +1184,7 @@ export function validateAdventure(a: Adventure) {
     const name = change.property;
     const owner = typeof name === 'string' && name.includes('.') ? name.split('.')[0] : undefined;
     let property: Property;
-    if (owner !== undefined && (owner === 'player' || owner === 'world' || (locations.has(owner) && !objects.has(owner))))
+    if (owner !== undefined && (owner === 'player' || (owner === 'world' && a.world) || (locations.has(owner) && !objects.has(owner))))
       property = propertyAt(name, field);
     else {
       propertyName(name, field);
@@ -1263,7 +1263,7 @@ export function validateAdventure(a: Adventure) {
     const field = path + '.property';
     if (location && typeof effect.property === 'string' && !effect.property.includes('.')) {
       propertyName(effect.property, field);
-      declaredProperty(location, location.id === 'world' ? 'world' : 'locations.' + location.id, effect.property, field);
+      declaredProperty(location, 'routes' in location ? 'locations.' + location.id : 'world', effect.property, field);
     }
     if (effect.type === 'set') {
       fields(effect, path, 'type property value');
@@ -1400,7 +1400,7 @@ export function validateAdventure(a: Adventure) {
     }
     const target = action.targetId === undefined ? undefined : objectAt(action.targetId, path + '.targetId');
     validateNarrationGuidance(action, path);
-    check(!standard.some((verb) => verb === action.verb) && !controls.has(action.verb), path, 'reserved verb');
+    check(!standard.some((verb) => verb === action.verb) && (target !== undefined || !controls.has(action.verb)), path, 'reserved verb');
     text(action.gmActionMeaning, path + '.gmActionMeaning');
     checkParameters(action, path + '.parameters', parameterTypes, portableIds);
     if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action);

@@ -182,7 +182,7 @@ test("a targetless verb must be unique, distinct from controls and use qualified
     [{ targetId: null }, /targetId: invalid ID/], [{ targetId: "missing" }, /targetId: unknown object/],
     [{ effect: { type: "set", property: "marked", value: true } }, /targetId: required object ID/],
     [{ effect: { type: "increment", property: "mistakes" } }, /property reference/],
-    ...["help", "save", "undo", "hint", "inventory", "journal", "restart", "wait"].map(verb => [{ verb }, /reserved verb/]),
+    ...["help", "score", "save", "undo", "hint", "inventory", "journal", "restart", "wait"].map(verb => [{ verb }, /reserved verb/]),
   ]) {
     const story = echoes();
     story.interactions.push({ verb: "call", gmActionMeaning: "Call.", effect: { type: "discover", text: "A voice." },
