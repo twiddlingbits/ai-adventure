@@ -151,3 +151,26 @@ body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
 .image-tools #image-action { background:#263b29; color:#fff4dd; }
 .image-view { max-height:65dvh; overflow:auto; }
 .image-view.zoomed img { width:200%; max-width:none; max-height:none; }
+/* A shared book surface, with decoration only where the story calls for it. */
+body[data-illustration-theme="storybook"] .story-layout { position:relative; isolation:isolate; background:linear-gradient(90deg,#f8eed9 0%,#f9efd8 46%,#dccba7 49.7%,#a99067 50%,#eadcbb 50.4%,#f9edd3 54%,#f8ecd1 100%); box-shadow:0 4px 0 #b29a6d,0 8px 0 #e6d6b4,0 12px 26px #081c1870; }
+body[data-illustration-theme="storybook"] .story-layout:before { content:""; pointer-events:none; position:absolute; inset:7px; border:1px solid #bda17585; border-radius:5px; z-index:-1; }
+body[data-illustration-theme="storybook"] .story-column,body[data-illustration-theme="storybook"] .illustrated-scene { position:relative; }
+body[data-illustration-theme="storybook"] .illustrated-scene { position:sticky; }
+body[data-illustration-theme="storybook"] .illustrated-title { text-align:center; margin-top:10px; }
+body[data-story="bees"] .story-flourish { display:flex; align-items:center; gap:14px; color:var(--art-accent); margin:10px auto 0; max-width:360px; }
+.story-flourish { display:none; }
+.story-flourish:before,.story-flourish:after { content:""; flex:1; border-top:1px solid var(--art-rule); }
+.story-flourish svg { width:34px; height:27px; flex:none; }
+.mobile-art-title { display:none; }
+body[data-illustration-theme] .illustrated-scene { max-height:calc(100dvh - var(--bar-height,60px) - 32px); overflow-y:auto; overscroll-behavior:contain; scrollbar-color:#9d8656 transparent; }
+body[data-illustration-theme="storybook"] .story-controls button:disabled { color:#806e55; opacity:.7; }
+body[data-illustration-theme="storybook"] .ending-rule { color:#82441f; }
+@media(max-width:920px) {
+ body[data-illustration-theme="storybook"] .story-layout { background:repeating-linear-gradient(0deg,#fbefd4,#fbefd4 4px,#f7eacb 5px); }
+ body[data-illustration-theme="storybook"] .illustrated-scene { position:static; }
+ body[data-illustration-theme] .illustrated-scene { max-height:none; overflow:visible; }
+ .mobile-art-title { display:block; font:italic 31px/1.2 Georgia,serif; color:var(--art-ink); margin:0 0 15px; }
+ .illustrated-title { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+ body[data-story="bees"] .story-flourish { margin-top:0; }
+}
+@media(max-height:360px) { body[data-illustration-theme] .illustrated-scene { position:static; max-height:none; overflow:visible; } }

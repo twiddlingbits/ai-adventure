@@ -219,12 +219,14 @@ function renderStory() {
   const game = state.game, ended = game.outcome !== 'playing';
   const illustrated = game.theme === 'journal' || game.theme === 'storybook';
   document.body.dataset.illustrationTheme = illustrated ? game.theme : '';
+  document.body.dataset.story = illustrated ? game.story : '';
   $('#story-art').hidden = illustrated;
   if (illustrated) { $('#scene-panel').hidden = true; mobileScene.hidden = true; renderIllustrated(game.scene); }
   else { $('#illustrated-scene').hidden = true; renderScene(game.scene); }
   const item = state.stories.find((x) => x.id === game.story);
   $('#story-title').textContent = item?.title || 'Your adventure';
   $('#illustrated-title').textContent = item?.title || 'Your adventure';
+  $('#mobile-art-title').textContent = item?.title || 'Your adventure';
   $('#illustrated-title').hidden = !illustrated;
   $('#story-art').dataset.theme = game.story;
   const transcript = $('#transcript'); transcript.replaceChildren();
@@ -268,7 +270,7 @@ function render() {
   }
   document.body.setAttribute('aria-busy', String(busy));
 }
-function showStory() { if (!state?.game || pending || busy) return; sessionStorage.removeItem('thinking-home'); inStory = true; more = false; status.textContent = ''; render(); if (state.game.outcome === 'playing') command.focus(); else $('#ending-title').focus(); }
+function showStory() { if (!state?.game || pending || busy) return; sessionStorage.removeItem('thinking-home'); inStory = true; more = false; status.textContent = ''; render(); if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (state.game.theme) { $('#illustrated-title').focus({preventScroll:true}); story.scrollIntoView({block:'start'}); } else command.focus(); }
 function showHome() { if (pending || busy) return; inStory = false; more = false; render(); $('#catalog-title').setAttribute('tabindex', '-1'); $('#catalog-title').focus(); }
 function requestStart(id) {
   if (pending || busy) return;
@@ -298,7 +300,7 @@ async function sendPending() {
   if (!pending || busy) return;
   draggedItem = null; document.body.classList.remove('dragging-item');
   busy = true; status.textContent = 'The story is thinking…'; render();
-  let completed = false;
+  let completed = false, completedAction = null;
   try {
     const response = await fetch('/api/thinking', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(pending)});
     const data = await response.json();
@@ -319,11 +321,11 @@ async function sendPending() {
     status.textContent = action === 'undo' ? 'Last change undone.' : action === 'start' ? 'A new journey begins.' : '';
     if (action === 'move') command.value = restoredDraft ?? '';
     if (action === 'start') command.value = '';
-    completed = true;
+    completed = true; completedAction = action;
   } catch { status.textContent = 'Connection interrupted. Retry the same request to check its result.'; }
-  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else command.focus(); }
+  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (completedAction === 'start' && state.game.theme) { $('#illustrated-title').focus({preventScroll:true}); story.scrollIntoView({block:'start'}); } else command.focus(); }
     if (pending || status.textContent && !completed) status.scrollIntoView({block:'nearest'});
-    if (completed && state.game && inStory && !form.hidden) form.scrollIntoView({block:'nearest'});
+    if (completed && completedAction !== 'start' && state.game && inStory && !form.hidden) form.scrollIntoView({block:'nearest'});
   }
 }
 form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text, model:selectedModel}); });
