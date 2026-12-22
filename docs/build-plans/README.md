@@ -43,7 +43,8 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E · private study | Colossal Cave Adventure in Classic | Both editions playable offline | [Plan](03e-colossal-cave/PLAN.md) · [Parity and results](03e-colossal-cave/RESULTS.md) · `2fa3757` |
 | 03E.23 | Classic rules for larger adventures | Complete offline, 3E.24 assessed | [Plan](03e23-classic-rules/PLAN.md) · [Results](03e23-classic-rules/RESULTS.md) |
 | 03E.24 | Moving characters and automatic transfers | Complete offline | [Plan](03e24-roaming/PLAN.md) · [Results](03e24-roaming/RESULTS.md) |
-| 03E.25 | Fresh items from offstage | Approved | [Plan](03e25-offstage/PLAN.md) |
+| 03E.25 | Fresh items from offstage | Complete | [Plan](03e25-offstage/PLAN.md) · [Results](03e25-offstage/RESULTS.md) |
+| 03E.26 | Ordinary world rules after movement | Approved | [Plan](03e26-resolved/PLAN.md) |
 | 04A | Thinking experiment | Complete locally. Research only | [Plan](04a-thinking-experiment/PLAN.md) · [Study](04a-thinking-experiment/STUDY.md) · [Results](04a-thinking-experiment/RESULTS.md) · `ac1cf89` |
 | 04B | One-response notebook edits | Complete locally | [Plan](04b-incremental-notebook/PLAN.md) · [Results](04b-incremental-notebook/RESULTS.md) · `95db9ce` |
 | 04C | Thinking web comparison | Complete locally | [Plan](04c-thinking-web/PLAN.md) · [Results](04c-thinking-web/RESULTS.md) · `4b40d35` |
