@@ -54,6 +54,23 @@ After one or more steps, if the game is still running, run `onTurnEnd` once. App
 
 There is no extra world step. A cabin that leaks on `onTurnStepEnd` loses three units during “look, take the rock, go west”. A stream that gains a fish on `onTurnEnd` gains just one. A repair stops the leak before that step's check.
 
+## Which hooks run, and in what order?
+
+A hook is a list of rules the engine checks at a specific time. Read each row from left to right. Stop if the game ends.
+
+| When | What runs |
+| --- | --- |
+| New game | Place the player → skip entry → run the first turn start |
+| Turn start | `onTurnStart` → `onPropertyChange` → check endings → invite a command |
+| Each step | Resolve the action → `onTurnStepEnd` → move the player at most once → `onEnter` for newly entered places → `onPropertyChange` → encounter signals → `onSuccess` for a successful interaction → check endings → decide whether the command continues |
+| Turn end, once per command with steps | `onTurnEnd` → `onPropertyChange` → check endings → start the next turn |
+
+**Who runs the rules?** For `onTurnStart`, `onTurnStepEnd` and `onTurnEnd`, the engine checks locations in file order, then active objects in file order, then the player. Each phase uses one snapshot. All selected property changes take effect together. If a location raises the water level from 2 to 3, an object checking the level in that same phase still sees 2.
+
+For `onPropertyChange`, the engine checks objects in file order, then the player, then locations in file order. All reactions compare the same before and after values. In the example, a reaction can see the water reach 3. Reaction effects apply together and do not start another pass.
+
+**Entry is different.** Only newly entered places run `onEnter`. If you enter a new location and a position inside it together, the location runs first. The position sees the location’s changes.
+
 ## How to read a rule
 
 **Conditions.** A list of conditions requires all of them. Use `anyOf` for alternatives. The order of fields in a JSON object has no effect. The order of entries in a first-match list does.
