@@ -1,0 +1,1314 @@
+{
+  "formatVersion": 26,
+  "id": "colossal-cave-original",
+  "contentVersion": 1,
+  "title": "Colossal Cave Adventure — Original",
+  "mode": "Classic",
+  "difficulty": "Hard",
+  "premise": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN. MAGIC IS SAID TO WORK IN THE CAVE.",
+  "gmVoice": "Speak as the original Adventure in terse uppercase. Keep the supplied wording, oddities and dry humor. Use room text on entry, brief acknowledgments for actions. Preserve inscriptions literally. Never volunteer routes, hidden words, hints or future events. Take terse one- or two-word orders and compass abbreviations seriously. A word alone may be a destination or spoken invocation. Describe only confirmed effects.",
+  "startingLocation": "r1",
+  "player": {
+    "properties": {
+      "grate": false,
+      "lamp": false,
+      "snake": true,
+      "bridge": false,
+      "water": {"initial": 0, "max": 2},
+      "cycle": {"initial": 0, "max": 19},
+      "dwarf": true,
+      "risk": false,
+      "fell": false,
+      "startled": false,
+      "knives": {"initial": 0, "max": 5},
+      "opening": true
+    },
+    "onPropertyChange": [
+      {"if": [{"player.snake": {"becomes": false}}], "text": "THE LITTLE BIRD ATTACKS THE GREEN SNAKE, AND IN AN ASTOUNDING FLURRY DRIVES THE SNAKE AWAY."},
+      {"if": [{"player.knives": {"becomes": 2}}], "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!"},
+      {"if": [{"player.knives": {"becomes": 3}}], "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!"}
+    ]
+  },
+  "interactions": [
+    {
+      "verb": "light",
+      "targetId": "lamp",
+      "gmActionMeaning": "Light or switch on the lamp.",
+      "effect": {"type": "set", "property": "player.lamp", "value": true},
+      "onSuccess": "YOUR LAMP IS NOW ON."
+    },
+    {
+      "verb": "extinguish",
+      "targetId": "lamp",
+      "gmActionMeaning": "Put out the lamp or turn it off.",
+      "effect": {"type": "set", "property": "player.lamp", "value": false},
+      "onSuccess": "YOUR LAMP IS NOW OFF."
+    },
+    {
+      "verb": "rub",
+      "targetId": "lamp",
+      "gmActionMeaning": "Rub the lamp.",
+      "effect": {"type": "discover", "text": "RUBBING THE ELECTRIC LAMP IS NOT PARTICULARLY REWARDING. ANYWAY, NOTHING EXCITING HAPPENS."}
+    },
+    {
+      "verb": "unlock",
+      "targetId": "grate",
+      "gmActionMeaning": "Unlock or open the grate.",
+      "effect": {"type": "set", "property": "player.grate", "value": true},
+      "onSuccess": "THE GRATE IS NOW UNLOCKED.",
+      "blockers": [{"if": {"notReachable": "keys"}, "text": "YOU HAVE NO KEYS!"}, {"if": {"player.grate": true}, "text": "THE GRATE WAS ALREADY UNLOCKED."}]
+    },
+    {
+      "verb": "lock",
+      "targetId": "grate",
+      "gmActionMeaning": "Lock or close the grate.",
+      "effect": {"type": "set", "property": "player.grate", "value": false},
+      "onSuccess": "THE GRATE IS NOW LOCKED.",
+      "blockers": [{"if": {"notReachable": "keys"}, "text": "YOU HAVE NO KEYS!"}, {"if": {"player.grate": false}, "text": "THE GRATE WAS ALREADY LOCKED."}]
+    },
+    {
+      "verb": "unlock",
+      "targetId": "grate-below",
+      "gmActionMeaning": "Unlock or open the grate.",
+      "effect": {"type": "set", "property": "player.grate", "value": true},
+      "onSuccess": "THE GRATE IS NOW UNLOCKED.",
+      "blockers": [{"if": {"notReachable": "keys"}, "text": "YOU HAVE NO KEYS!"}, {"if": {"player.grate": true}, "text": "THE GRATE WAS ALREADY UNLOCKED."}]
+    },
+    {
+      "verb": "lock",
+      "targetId": "grate-below",
+      "gmActionMeaning": "Lock or close the grate.",
+      "effect": {"type": "set", "property": "player.grate", "value": false},
+      "onSuccess": "THE GRATE IS NOW LOCKED.",
+      "blockers": [{"if": {"notReachable": "keys"}, "text": "YOU HAVE NO KEYS!"}, {"if": {"player.grate": false}, "text": "THE GRATE WAS ALREADY LOCKED."}]
+    },
+    {
+      "verb": "release",
+      "targetId": "bird",
+      "gmActionMeaning": "Free or drop the bird.",
+      "onSuccess": "OK",
+      "blockers": [{"if": {"notAt": "r19"}, "text": "NOTHING HAPPENS."}, {"if": {"player.snake": false}, "text": "NOTHING HAPPENS."}],
+      "effects": [{"type": "moveObject", "objectId": "bird", "to": {"location": "r19"}}, {"type": "moveObject", "objectId": "snake", "to": {"location": "r20"}}]
+    },
+    {
+      "verb": "attack",
+      "targetId": "snake",
+      "gmActionMeaning": "Attack the snake.",
+      "effect": {"type": "discover", "text": "ATTACKING THE SNAKE BOTH DOESN'T WORK AND IS VERY DANGEROUS."},
+      "blockers": [{"if": {"player.snake": false}, "text": "THERE IS NOTHING HERE TO ATTACK."}]
+    },
+    {
+      "verb": "attack",
+      "targetId": "bird",
+      "gmActionMeaning": "Kill the bird.",
+      "effect": {"type": "moveObject", "objectId": "bird", "to": "consumed"},
+      "onSuccess": "THE LITTLE BIRD IS NOW DEAD. ITS BODY DISAPPEARS."
+    },
+    {
+      "verb": "strike",
+      "targetId": "fissure",
+      "gmActionMeaning": "Strike the fissure.",
+      "effect": {"type": "set", "property": "player.bridge", "value": true},
+      "onSuccess": "A CRYSTAL BRIDGE NOW SPANS THE FISSURE."
+    },
+    {"verb": "eat", "targetId": "food", "gmActionMeaning": "Eat the food.", "effect": {"type": "moveObject", "objectId": "food", "to": "consumed"}, "onSuccess": "EATEN!"},
+    {
+      "verb": "drink",
+      "targetId": "bottle",
+      "gmActionMeaning": "Drink the water from the bottle.",
+      "effect": {"type": "set", "property": "player.water", "value": 1},
+      "onSuccess": "THE BOTTLE OF WATER IS NOW EMPTY.",
+      "blockers": [{"if": {"player.water": {">": 0}}, "text": "THERE IS NO DRINKABLE WATER HERE."}]
+    },
+    {
+      "verb": "pour",
+      "targetId": "bottle",
+      "gmActionMeaning": "Empty the bottle onto the ground.",
+      "effect": {"type": "set", "property": "player.water", "value": 1},
+      "onSuccess": "YOUR BOTTLE IS EMPTY AND THE GROUND IS WET.",
+      "blockers": [{"if": {"player.water": 1}, "text": "YOU CAN'T POUR THAT."}]
+    },
+    {
+      "verb": "attack",
+      "targetId": "dwarf",
+      "gmActionMeaning": "Attack the dwarf.",
+      "effects": [{"type": "set", "property": "player.dwarf", "value": false}, {"type": "moveObject", "objectId": "dwarf", "to": {"location": "r20"}}],
+      "onSuccess": "YOU KILLED A LITTLE DWARF.",
+      "blockers": [{"if": {"player.dwarf": false}, "text": "THERE IS NOTHING HERE TO ATTACK."}]
+    },
+    {
+      "verb": "say",
+      "targetId": "echo3",
+      "gmActionMeaning": "Say a word aloud, including a bare invocation. Use this echo for words beginning with X.",
+      "effect": {"type": "movePlayer", "to": "r11"},
+      "onSuccess": "OK",
+      "blockers": [{"if": {"parameters.word": {"!=": "xyzzy"}}, "text": "NOTHING HAPPENS."}],
+      "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
+    },
+    {
+      "verb": "say",
+      "targetId": "echo11",
+      "gmActionMeaning": "Say a word aloud, including a bare invocation.",
+      "effect": {"type": "movePlayer", "to": "r3"},
+      "onSuccess": "OK",
+      "blockers": [{"if": {"parameters.word": {"!=": "xyzzy"}}, "text": "NOTHING HAPPENS."}],
+      "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
+    },
+    {
+      "verb": "say",
+      "targetId": "echo3b",
+      "gmActionMeaning": "Say a word aloud, including a bare invocation. Use this echo for words beginning with PLU.",
+      "effect": {"type": "movePlayer", "to": "r33"},
+      "onSuccess": "OK",
+      "blockers": [{"if": {"parameters.word": {"!=": "plugh"}}, "text": "NOTHING HAPPENS."}],
+      "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
+    },
+    {
+      "verb": "say",
+      "targetId": "echo33",
+      "gmActionMeaning": "Say a word aloud, including a bare invocation.",
+      "effect": {"type": "movePlayer", "to": "r3"},
+      "onSuccess": "OK",
+      "blockers": [{"if": {"parameters.word": {"!=": "plugh"}}, "text": "NOTHING HAPPENS."}],
+      "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
+    },
+    {
+      "verb": "instructions",
+      "targetId": "voice",
+      "gmActionMeaning": "Respond yes to the opening offer of instructions.",
+      "effects": [{"type": "set", "property": "player.opening", "value": false}],
+      "onSuccess": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN. MAGIC IS SAID TO WORK IN THE CAVE.  I WILL BE YOUR EYES AND HANDS. DIRECT ME WITH COMMANDS OF 1 OR 2 WORDS.",
+      "blockers": [{"if": {"player.opening": false}, "text": "NOTHING HAPPENS."}]
+    },
+    {
+      "verb": "decline",
+      "targetId": "voice",
+      "gmActionMeaning": "Respond no to the opening offer of instructions.",
+      "effect": {"type": "set", "property": "player.opening", "value": false},
+      "onSuccess": "OK",
+      "blockers": [{"if": {"player.opening": false}, "text": "NOTHING HAPPENS."}]
+    }
+  ],
+  "endings": [
+    {"if": {"player.fell": true}, "outcome": "lose", "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"},
+    {"if": {"at": "r20"}, "outcome": "lose", "text": "YOU ARE AT THE BOTTOM OF THE PIT WITH A BROKEN NECK."},
+    {"if": {"at": "r21"}, "outcome": "lose", "text": "YOU DIDN'T MAKE IT"},
+    {"if": {"player.knives": {">=": 5}}, "outcome": "lose", "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT GETS YOU!"}
+  ],
+  "objectives": [
+    {
+      "id": "explore",
+      "text": "Explore Colossal Cave and seek the fortunes in treasure and gold.",
+      "gmSolution": [
+        "The well house east of the road contains the keys and lamp. From the road go south three times. Unlock the grate, go down and west and pick up the cage. Light the lamp.",
+        "Read the debris room wall. XYZZY links that room with the building. Walk west twice through the canyon. Set down the black rod before catching the bird.",
+        "Continue west, down to the Hall of Mists, then north. Avoid lingering under knife fire. Release the bird at the snake. Collect the silver north, jewelry south and coins west of the hall the snake guarded.",
+        "PLUGH links Y2 with the building. From the silver go north to Y2. From the Hall of Mists use Y2, then down. That way the gold from the low room can come home without climbing the steps.",
+        "Strike the fissure on the east bank and cross west for the diamonds. Use OUT to cross back. There is no score or ending for collecting all five."
+      ]
+    }
+  ],
+  "locations": [
+    {
+      "id": "r1",
+      "name": "End of road",
+      "description": "YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING . AROUND YOU IS A FOREST. A SMALL STREAM FLOWS OUT OF THE BUILDING AND DOWN A GULLY.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["road", "west", "w"], "to": "r2"},
+        {
+          "id": "east",
+          "label": "East",
+          "aliases": ["enter", "door", "gate", "building", "build", "bld", "house", "inward", "inwar", "inside", "insid", "in", "east", "e"],
+          "to": "r3"
+        },
+        {
+          "id": "south",
+          "label": "South",
+          "aliases": ["upstream", "upstr", "downstream", "downs", "gully", "stream", "strea", "south", "s", "d", "downward", "downw", "down"],
+          "to": "r4"
+        },
+        {"id": "north", "label": "North", "aliases": ["forest", "fores", "north", "n"], "to": "r5"},
+        {"id": "depression", "label": "Follow the streambed", "aliases": ["depression", "depre"], "to": "r8"}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT END OF ROAD AGAIN.”",
+      "details": [{"if": {"player.opening": true}, "text": "WELCOME TO ADVENTURE!!  WOULD YOU LIKE INSTRUCTIONS?"}]
+    },
+    {
+      "id": "r2",
+      "name": "Hill",
+      "description": "YOU HAVE WALKED UP A HILL, STILL IN THE FOREST THE ROAD NOW SLOPES BACK DOWN THE OTHER SIDE OF THE HILL. THERE IS A BUILDING IN THE DISTANCE.",
+      "routes": [
+        {
+          "id": "east",
+          "label": "East",
+          "aliases": ["road", "building", "build", "bld", "house", "forward", "forwa", "continue", "conti", "onward", "onwar", "east", "e", "north", "n", "d", "downward", "downw", "down"],
+          "to": "r1"
+        },
+        {"id": "south", "label": "South", "aliases": ["forest", "fores", "south", "s"], "to": "r5"}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT HILL IN ROAD.”"
+    },
+    {
+      "id": "r3",
+      "name": "Well house",
+      "description": "YOU ARE INSIDE A BUILDING, A WELL HOUSE FOR A LARGE SPRING.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["enter", "door", "gate", "out", "outside", "outsi", "exit", "leave", "outdoors", "outdo", "west", "w"], "to": "r1"},
+        {
+          "id": "downstream",
+          "label": "Downstream",
+          "aliases": ["downstream", "downs", "stream", "strea"],
+          "to": "r3",
+          "blockers": [{"if": {"at": "r3"}, "text": "THE STREAM FLOWS OUT THROUGH A PAIR OF 1 FOOT DIAMETER SEWER PIPES. IT WOULD BE ADVISABLE TO USE THE DOOR."}]
+        }
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE INSIDE BUILDING.”"
+    },
+    {
+      "id": "r4",
+      "name": "Valley",
+      "description": "YOU ARE IN A VALLEY IN THE FOREST BESIDE A STREAM TUMBLING ALONG A ROCKY BED.",
+      "routes": [
+        {"id": "north", "label": "North", "aliases": ["upstream", "upstr", "north", "n"], "to": "r1"},
+        {"id": "east", "label": "East", "aliases": ["forest", "fores", "east", "e", "west", "w", "upward", "upwar", "up", "u", "above"], "to": "r5"},
+        {"id": "south", "label": "South", "aliases": ["downstream", "downs", "south", "s", "d", "downward", "downw", "down"], "to": "r7"},
+        {"id": "depression", "label": "Follow the streambed", "aliases": ["depression", "depre"], "to": "r8"}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN VALLEY”"
+    },
+    {
+      "id": "r5",
+      "name": "Forest",
+      "description": "YOU ARE IN OPEN FOREST, WITH A DEEP VALLEY TO ONE SIDE.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["valley", "valle", "east", "e", "d", "downward", "downw", "down"], "to": "r4"},
+        {
+          "id": "north",
+          "label": "North",
+          "aliases": ["forest", "fores", "forward", "forwa", "continue", "conti", "onward", "onwar", "north", "n"],
+          "to": "r5",
+          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 9}}]
+        },
+        {
+          "id": "north2",
+          "label": "North",
+          "aliases": ["forest", "fores", "forward", "forwa", "continue", "conti", "onward", "onwar", "north", "n"],
+          "to": "r6",
+          "visibleIf": [{"player.cycle": {">=": 10}}, {"player.cycle": {"<=": 19}}]
+        },
+        {"id": "west", "label": "West", "aliases": ["west", "w", "south", "s"], "to": "r5"}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "onTurnStepEnd": [
+        {"effect": {"type": "set", "property": "player.cycle", "value": 0}, "if": {"player.cycle": 19}},
+        {"effect": {"type": "increment", "property": "player.cycle", "amount": 1}}
+      ],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN FOREST”"
+    },
+    {
+      "id": "r6",
+      "name": "Forest",
+      "description": "YOU ARE IN OPEN FOREST NEAR BOTH A VALLEY AND A ROAD.",
+      "routes": [
+        {"id": "north", "label": "North", "aliases": ["road", "north", "n"], "to": "r1"},
+        {"id": "east", "label": "East", "aliases": ["valley", "valle", "east", "e", "west", "w", "d", "downward", "downw", "down"], "to": "r4"},
+        {"id": "south", "label": "South", "aliases": ["forest", "fores", "south", "s"], "to": "r5"}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN FOREST”",
+      "onTurnStepEnd": [{"effect": {"type": "set", "property": "player.opening", "value": false}}]
+    },
+    {
+      "id": "r7",
+      "name": "Slit in streambed",
+      "description": "AT YOUR FEET ALL THE WATER OF THE STREAM SPLASHES INTO A 2 INCH SLIT IN THE ROCK. DOWNSTREAM THE STREAMBED IS BARE ROCK.",
+      "routes": [
+        {"id": "building", "label": "Building", "aliases": ["building", "build", "bld", "house"], "to": "r1"},
+        {"id": "north", "label": "North", "aliases": ["upstream", "upstr", "north", "n"], "to": "r4"},
+        {"id": "east", "label": "East", "aliases": ["forest", "fores", "east", "e", "west", "w"], "to": "r5"},
+        {"id": "south", "label": "South", "aliases": ["downstream", "downs", "rock", "bed", "south", "s", "d", "downward", "downw", "down"], "to": "r8"},
+        {"id": "slit", "label": "Slit", "aliases": ["slit", "stream", "strea"], "to": "r7", "blockers": [{"if": {"at": "r7"}, "text": "YOU DON'T FIT DOWN A TWO INCH HOLE!"}]}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT SLIT IN STREAMBED”"
+    },
+    {
+      "id": "r8",
+      "name": "Depression",
+      "description": "YOU ARE IN A 20 FOOT DEPRESSION FLOORED WITH BARE DIRT. SET INTO THE DIRT IS A STRONG STEEL GRATE MOUNTED IN CONCRETE. A DRY STREAMBED LEADS INTO THE DEPRESSION.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["forest", "fores", "east", "e", "west", "w", "south", "s"], "to": "r5"},
+        {"id": "building", "label": "Building", "aliases": ["building", "build", "bld", "house"], "to": "r1"},
+        {"id": "north", "label": "North", "aliases": ["upstream", "upstr", "gully", "north", "n"], "to": "r7"},
+        {
+          "id": "down",
+          "label": "Down",
+          "aliases": ["enter", "door", "gate", "downstream", "downs", "inward", "inwar", "inside", "insid", "in", "d", "downward", "downw", "down"],
+          "to": "r9",
+          "blockers": [{"if": {"player.grate": false}, "text": "YOU CAN'T GO IN THROUGH A LOCKED STEEL GRATE!"}]
+        }
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE OUTSIDE GRATE”"
+    },
+    {
+      "id": "r9",
+      "name": "Below the grate",
+      "description": "YOU ARE IN A SMALL CHAMBER BENEATH A 3X3 STEEL GRATE TO THE SURFACE. A LOW CRAWL OVER COBBLES LEADS INWARD TO THE WEST.",
+      "routes": [
+        {
+          "id": "out",
+          "label": "Out",
+          "aliases": ["out", "outside", "outsi", "exit", "leave", "building", "build", "bld", "house"],
+          "to": "r8",
+          "blockers": [{"if": {"player.grate": false}, "text": "YOU CAN'T GO THROUGH A LOCKED STEEL GRATE."}]
+        },
+        {"id": "west", "label": "West", "aliases": ["crawl", "cobbles", "cobbl", "inward", "inwar", "inside", "insid", "in", "west", "w"], "to": "r10"},
+        {"id": "pit", "label": "Go deeper", "aliases": ["pit"], "to": "r14"},
+        {"id": "debris", "label": "Crawl farther", "aliases": ["debris", "debri"], "to": "r11"}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE BELOW THE GRATE”"
+    },
+    {
+      "id": "r10",
+      "name": "Cobble crawl",
+      "description": "YOU ARE CRAWLING OVER COBBLES IN A LOW PASSAGE. THERE IS A DIM LIGHT AT THE EAST END OF THE PASSAGE.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["out", "outside", "outsi", "exit", "leave", "surface", "surfa", "null", "nowhere", "nowhe", "east", "e"], "to": "r9"},
+        {"id": "west", "label": "West", "aliases": ["inward", "inwar", "inside", "insid", "in", "dark", "west", "w", "debris", "debri"], "to": "r11"},
+        {"id": "pit", "label": "Go deeper", "aliases": ["pit"], "to": "r14"}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN COBBLE CRAWL”"
+    },
+    {
+      "id": "r11",
+      "name": "Debris room",
+      "description": "YOU ARE IN A DEBRIS ROOM, FILLED WITH STUFF WASHED IN FROM THE SURFACE. A LOW WIDE PASSAGE WITH COBBLES BECOMES PLUGGED WITH MUD AND DEBRIS HERE,BUT AN AWKWARD CANYON LEADS UPWARD AND WEST. A NOTE ON THE WALL SAYS 'MAGIC WORD XYZZY'.",
+      "routes": [
+        {"id": "depression", "label": "Depression", "aliases": ["depression", "depre"], "to": "r8", "visibleIf": [{"player.grate": true}]},
+        {"id": "depression2", "label": "Depression", "aliases": ["depression", "depre"], "to": "r9", "visibleIf": [{"player.grate": false}]},
+        {"id": "east", "label": "East", "aliases": ["crawl", "cobbles", "cobbl", "passage", "passa", "low", "east", "e"], "to": "r10"},
+        {"id": "up", "label": "Up", "aliases": ["canyon", "canyo", "inward", "inwar", "inside", "insid", "in", "upward", "upwar", "up", "u", "above", "west", "w"], "to": "r12"},
+        {"id": "pit", "label": "Go deeper", "aliases": ["pit"], "to": "r14"}
+      ],
+      "onTurnStepEnd": [
+        {
+          "effect": {"type": "set", "property": "player.risk", "value": true},
+          "if": [
+            {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]},
+            {"notAt": "r1"},
+            {"notAt": "r2"},
+            {"notAt": "r3"},
+            {"notAt": "r4"},
+            {"notAt": "r5"},
+            {"notAt": "r6"},
+            {"notAt": "r7"},
+            {"notAt": "r8"},
+            {"notAt": "r9"},
+            {"notAt": "r10"},
+            {"anyOf": [{"player.cycle": 2}, {"player.cycle": 6}, {"player.cycle": 10}, {"player.cycle": 14}, {"player.cycle": 18}]}
+          ]
+        },
+        {"effect": {"type": "set", "property": "player.risk", "value": false}}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN DEBRIS ROOM.”"
+    },
+    {
+      "id": "r12",
+      "name": "Awkward canyon",
+      "description": "YOU ARE IN AN AWKWARD SLOPING EAST/WEST CANYON.",
+      "routes": [
+        {"id": "depression", "label": "Depression", "aliases": ["depression", "depre"], "to": "r8", "visibleIf": [{"player.grate": true}]},
+        {"id": "depression2", "label": "Depression", "aliases": ["depression", "depre"], "to": "r9", "visibleIf": [{"player.grate": false}]},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "east", "e", "debris", "debri"], "to": "r11"},
+        {"id": "up", "label": "Up", "aliases": ["inward", "inwar", "inside", "insid", "in", "upward", "upwar", "up", "u", "above", "west", "w"], "to": "r13"},
+        {"id": "pit", "label": "Go deeper", "aliases": ["pit"], "to": "r14"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r13",
+      "name": "Bird chamber",
+      "description": "YOU ARE IN A SPLENDID CHAMBER THIRTY FEET HIGH. THE WALLS ARE FROZEN RIVERS OF ORANGE STONE. AN AWKWARD CANYON AND A GOOD PASSAGE EXIT FROM EAST AND WEST SIDES OF THE CHAMBER.",
+      "routes": [
+        {"id": "depression", "label": "Depression", "aliases": ["depression", "depre"], "to": "r8", "visibleIf": [{"player.grate": true}]},
+        {"id": "depression2", "label": "Depression", "aliases": ["depression", "depre"], "to": "r9", "visibleIf": [{"player.grate": false}]},
+        {"id": "debris", "label": "Debris", "aliases": ["debris", "debri"], "to": "r11"},
+        {"id": "east", "label": "East", "aliases": ["canyon", "canyo", "east", "e"], "to": "r12"},
+        {"id": "west", "label": "West", "aliases": ["passage", "passa", "pit", "west", "w"], "to": "r14"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN BIRD CHAMBER.”"
+    },
+    {
+      "id": "r14",
+      "name": "Small pit",
+      "description": "AT YOUR FEET IS A SMALL PIT BREATHING TRACES OF WHITE MIST. AN EAST PASSAGE ENDS HERE EXCEPT FOR A SMALL CRACK LEADING ON.",
+      "routes": [
+        {"id": "depression", "label": "Depression", "aliases": ["depression", "depre"], "to": "r8", "visibleIf": [{"player.grate": true}]},
+        {"id": "depression2", "label": "Depression", "aliases": ["depression", "depre"], "to": "r9", "visibleIf": [{"player.grate": false}]},
+        {"id": "debris", "label": "Debris", "aliases": ["debris", "debri"], "to": "r11"},
+        {"id": "east", "label": "East", "aliases": ["passage", "passa", "east", "e"], "to": "r13"},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "pit", "steps"], "to": "r20", "visibleIf": [{"carrying": "gold"}]},
+        {"id": "down2", "label": "Down", "aliases": ["d", "downward", "downw", "down", "pit", "steps"], "to": "r15", "visibleIf": [{"notCarrying": "gold"}]},
+        {
+          "id": "west",
+          "label": "West",
+          "aliases": ["crack", "west", "w"],
+          "to": "r14",
+          "blockers": [{"if": {"at": "r14"}, "text": "THE CRACK IS FAR TOO SMALL FOR YOU TO FOLLOW."}]
+        }
+      ],
+      "details": [
+        {"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."},
+        {"if": {"notCarrying": "gold"}, "text": "ROUGH STONE STEPS LEAD DOWN THE PIT."}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT TOP OF SMALL PIT.”"
+    },
+    {
+      "id": "r15",
+      "name": "Hall of Mists",
+      "description": "YOU ARE AT ONE END OF A VAST HALL STRETCHING FORWARD OUT OF SIGHT TO THE WEST. THERE ARE OPENINGS TO EITHER SIDE. NEARBY, A WIDE STONE STAIRCASE LEADS DOWNWARD. THE HALL IS FILLED WITH WISPS OF WHITE MIST SWAYING TO AND FRO ALMOST AS IF ALIVE. A COLD WIND BLOWS UP THE STAIRCASE. THERE IS A PASSAGE AT THE TOP OF A DOME BEHIND YOU.",
+      "routes": [
+        {"id": "south", "label": "South", "aliases": ["left", "south", "s"], "to": "r18"},
+        {"id": "west", "label": "West", "aliases": ["forward", "forwa", "continue", "conti", "onward", "onwar", "hall", "west", "w"], "to": "r17"},
+        {"id": "down", "label": "Down", "aliases": ["stairs", "stair", "d", "downward", "downw", "down", "north", "n"], "to": "r19"},
+        {
+          "id": "up",
+          "label": "Up",
+          "aliases": ["upward", "upwar", "up", "u", "above", "pit", "steps", "dome", "passage", "passa", "east", "e"],
+          "to": "r14",
+          "blockers": [{"if": {"carrying": "gold"}, "text": "THE DOME IS UNCLIMBABLE"}]
+        },
+        {"id": "y2", "label": "Through the rocks", "aliases": ["y2"], "to": "r34"},
+        {"id": "cross", "label": "Cross", "aliases": ["cross"], "to": "r62"}
+      ],
+      "details": [
+        {"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."},
+        {"if": {"notCarrying": "gold"}, "text": "ROUGH STONE STEPS LEAD UP THE DOME."}
+      ],
+      "onEnter": [
+        {"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"},
+        {
+          "effect": {"type": "set", "property": "player.startled", "value": true},
+          "if": {"player.startled": false},
+          "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER,SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY."
+        }
+      ],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN HALL OF MISTS.”"
+    },
+    {
+      "id": "r17",
+      "name": "East bank of fissure",
+      "description": "YOU ARE ON THE EAST BANK OF A FISSURE SLICING CLEAR ACROSS THE HALL. THE MIST IS QUITE THICK HERE, AND THE FISSURE IS TOO WIDE TO JUMP.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["hall", "east", "e"], "to": "r15"},
+        {"id": "forward", "label": "Forward", "aliases": ["forward", "forwa", "continue", "conti", "onward", "onwar"], "to": "r21"},
+        {
+          "id": "west",
+          "label": "West",
+          "aliases": ["magic", "over", "across", "acros", "west", "w", "inward", "inwar", "inside", "insid", "in", "jump"],
+          "to": "r27",
+          "blockers": [{"if": {"player.bridge": false}, "text": "THERE IS NO WAY ACROSS THE FISSURE."}]
+        }
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE ON EAST BANK OF FISSURE.”"
+    },
+    {
+      "id": "r18",
+      "name": "Low room",
+      "description": "THIS IS A LOW ROOM WITH A CRUDE NOTE ON THE WALL. IT SAYS 'YOU WON'T GET IT UP THE STEPS'.",
+      "routes": [{"id": "north", "label": "North", "aliases": ["hall", "out", "outside", "outsi", "exit", "leave", "north", "n"], "to": "r15"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN NUGGET OF GOLD ROOM.”"
+    },
+    {
+      "id": "r19",
+      "name": "Hall of the Mountain King",
+      "description": "YOU ARE IN THE HALL OF THE MOUNTAIN KING, WITH PASSAGES OFF IN ALL DIRECTIONS.",
+      "routes": [
+        {"id": "up", "label": "Up", "aliases": ["stairs", "stair", "upward", "upwar", "up", "u", "above", "east", "e"], "to": "r15"},
+        {"id": "north", "label": "North", "aliases": ["north", "n", "left"], "to": "r28", "blockers": [{"if": {"player.snake": true}, "text": "YOU CAN'T GET BY THE SNAKE"}]},
+        {"id": "south", "label": "South", "aliases": ["south", "s", "right"], "to": "r29", "blockers": [{"if": {"player.snake": true}, "text": "YOU CAN'T GET BY THE SNAKE"}]},
+        {
+          "id": "west",
+          "label": "West",
+          "aliases": ["west", "w", "forward", "forwa", "continue", "conti", "onward", "onwar"],
+          "to": "r30",
+          "blockers": [{"if": {"player.snake": true}, "text": "YOU CAN'T GET BY THE SNAKE"}]
+        },
+        {"id": "secret", "label": "Passage", "aliases": ["secret", "secre"], "to": "r74"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "onTurnStepEnd": [{"effect": {"type": "set", "property": "player.snake", "value": false}, "if": [{"at": "r19"}, {"reachable": "bird"}, {"notCarrying": "bird"}]}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN HALL OF MT KING.”"
+    },
+    {
+      "id": "r20",
+      "name": "Bottom of pit",
+      "description": "YOU ARE AT THE BOTTOM OF THE PIT WITH A BROKEN NECK.",
+      "routes": [],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r21",
+      "name": "Fissure",
+      "description": "YOU DIDN'T MAKE IT",
+      "routes": [],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r27",
+      "name": "West bank of fissure",
+      "description": "YOU ARE ON THE WEST SIDE OF THE FISSURE IN THE HALL OF MISTS.",
+      "routes": [
+        {"id": "out", "label": "Out", "aliases": ["out", "outside", "outsi", "exit", "leave", "hall"], "to": "r17"},
+        {
+          "id": "north",
+          "label": "North",
+          "aliases": ["north", "n"],
+          "to": "r41",
+          "gmNarrationGuidance": "YOU HAVE CRAWLED THROUGH A VERY LOW WIDE PASSAGE PARALLEL TO AND NORTH OF THE HALL OF MISTS."
+        },
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r41"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r28",
+      "name": "North-south passage",
+      "description": "YOU ARE IN A LOW N/S PASSAGE AT A HOLE IN THE FLOOR. THE HOLE GOES DOWN TO AN E/W PASSAGE.",
+      "routes": [
+        {"id": "south", "label": "South", "aliases": ["hall", "out", "outside", "outsi", "exit", "leave", "south", "s"], "to": "r19"},
+        {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r33"},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "hole"], "to": "r36"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "onTurnStepEnd": [
+        {"effect": {"type": "increment", "property": "player.knives", "amount": 1}, "if": [{"at": "r19"}, {"player.dwarf": true}]},
+        {"effect": {"type": "set", "property": "player.knives", "value": 0}, "if": {"notAt": "r19"}}
+      ]
+    },
+    {
+      "id": "r29",
+      "name": "South side chamber",
+      "description": "YOU ARE IN THE SOUTH SIDE CHAMBER.",
+      "routes": [{"id": "north", "label": "North", "aliases": ["hall", "out", "outside", "outsi", "exit", "leave", "north", "n"], "to": "r19"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r30",
+      "name": "West side chamber",
+      "description": "YOU ARE IN THE WEST SIDE CHAMBER OF HALL OF MT KING. A PASSAGE CONTINUES WEST AND UP HERE.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["hall", "out", "outside", "outsi", "exit", "leave", "east", "e"], "to": "r19"},
+        {"id": "west", "label": "West", "aliases": ["west", "w", "upward", "upwar", "up", "u", "above"], "to": "r62"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r33",
+      "name": "Y2",
+      "description": "YOU ARE IN A LARGE ROOM, WITH A PASSAGE TO THE SOUTH, A PASSAGE TO THE WEST, AND A WALL OF BROKEN ROCK TO THE EAST. THERE IS A LARGE 'Y2' ON A ROCK IN ROOMS CENTER.",
+      "routes": [
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r28"},
+        {"id": "east", "label": "East", "aliases": ["east", "e", "wall", "broken", "broke"], "to": "r34"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r35"}
+      ],
+      "details": [
+        {"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."},
+        {"if": {"anyOf": [{"player.cycle": 1}, {"player.cycle": 5}, {"player.cycle": 9}, {"player.cycle": 13}, {"player.cycle": 17}]}, "text": "A HOLLOW VOICE SAYS 'PLUGH'"}
+      ],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT Y2”"
+    },
+    {
+      "id": "r34",
+      "name": "Jumble of rock",
+      "description": "YOU ARE IN A JUMBLE OF ROCK, WITH CRACKS EVERYWHERE.",
+      "routes": [
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down"], "to": "r33"},
+        {"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r15"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r35",
+      "name": "Window",
+      "description": "YOU ARE AT A WINDOW ON A HUGE PIT, WHICH GOES UP AND DOWN OUT OF SIGHT. A FLOOR IS INDISTINCTLY VISIBLE OVER 50 FEET BELOW. DIRECTLY OPPOSITE YOU AND 25 FEET AWAY THERE IS A SIMILAR WINDOW.",
+      "routes": [{"id": "east", "label": "East", "aliases": ["east", "e", "y2"], "to": "r33"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT WINDOW ON PIT”"
+    },
+    {
+      "id": "r36",
+      "name": "Dirty passage",
+      "description": "YOU ARE IN A DIRTY BROKEN PASSAGE. TO THE EAST IS A CRAWL. TO THE WEST IS A LARGE PASSAGE. ABOVE YOU IS A HOLE TO ANOTHER PASSAGE.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["east", "e", "crawl"], "to": "r37"},
+        {"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above", "hole"], "to": "r28"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r39"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN DIRTY PASSAGE”"
+    },
+    {
+      "id": "r37",
+      "name": "Brink of pit",
+      "description": "YOU ARE ON THE BRINK OF A SMALL CLEAN CLIMBABLE PIT. A CRAWL LEADS WEST.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["west", "w", "crawl"], "to": "r36"},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "pit", "climb"], "to": "r38"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r38",
+      "name": "Bottom of pit",
+      "description": "YOU ARE IN THE BOTTOM OF A SMALL PIT WITH A LITTLE STREAM, WHICH ENTERS AND EXITS THROUGH TINY SLITS.",
+      "routes": [{"id": "up", "label": "Up", "aliases": ["climb", "upward", "upwar", "up", "u", "above"], "to": "r37"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r39",
+      "name": "Dusty room",
+      "description": "YOU ARE IN A LARGE ROOM FULL OF DUSTY ROCKS. THERE IS A BIG HOLE IN THE FLOOR. THERE ARE CRACKS EVERYWHERE, AND A PASSAGE LEADING EAST.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r36"},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "hole", "floor"], "to": "r64"},
+        {"id": "bedquilt", "label": "Bedquilt", "aliases": ["bedquilt", "bedqu"], "to": "r65"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE N DUSTY ROCK ROOM.”"
+    },
+    {
+      "id": "r41",
+      "name": "West end of Hall of Mists",
+      "description": "YOU ARE AT THE WEST END OF HALL OF MISTS. A LOW WIDE CRAWL CONTINUES WEST AND ANOTHER GOES NORTH. TO THE SOUTH IS A LITTLE PASSAGE 6 FEET OFF THE FLOOR.",
+      "routes": [
+        {"id": "south", "label": "South", "aliases": ["south", "s", "upward", "upwar", "up", "u", "above", "passage", "passa", "climb"], "to": "r42"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r27"},
+        {
+          "id": "north",
+          "label": "North",
+          "aliases": ["north", "n"],
+          "to": "r27",
+          "gmNarrationGuidance": "YOU HAVE CRAWLED THROUGH A VERY LOW WIDE PASSAGE PARALLEL TO AND NORTH OF THE HALL OF MISTS."
+        },
+        {"id": "west", "label": "West", "aliases": ["west", "w", "crawl"], "to": "r60"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT WEST END OF HALL OF MISTS.”"
+    },
+    {
+      "id": "r42",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r41"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r43"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r44"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r43",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r42"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r44"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r45"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r44",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r42"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r43"},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down"], "to": "r48"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r50"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r45",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r43"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r46"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r47"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r46",
+      "name": "Dead end",
+      "description": "DEAD END",
+      "routes": [{"id": "west", "label": "West", "aliases": ["west", "w", "out", "outside", "outsi", "exit", "leave"], "to": "r45"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r47",
+      "name": "Dead end",
+      "description": "DEAD END",
+      "routes": [{"id": "north", "label": "North", "aliases": ["north", "n", "out", "outside", "outsi", "exit", "leave"], "to": "r45"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r48",
+      "name": "Dead end",
+      "description": "DEAD END",
+      "routes": [{"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above", "out", "outside", "outsi", "exit", "leave"], "to": "r44"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r49",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "east", "e"], "to": "r50"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r51"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r50",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r44"},
+        {"id": "west", "label": "West", "aliases": ["west", "w", "upward", "upwar", "up", "u", "above"], "to": "r49"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r52"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r51",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r49"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r52"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r53"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r52",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r50"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r51"},
+        {"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r53"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r55"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r53",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r51"},
+        {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r52"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r54"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r54",
+      "name": "Dead end",
+      "description": "DEAD END",
+      "routes": [{"id": "east", "label": "East", "aliases": ["east", "e", "out", "outside", "outsi", "exit", "leave"], "to": "r53"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r55",
+      "name": "Maze",
+      "description": "YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r52"},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down"], "to": "r56"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r57"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r56",
+      "name": "Dead end",
+      "description": "DEAD END",
+      "routes": [{"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above", "out", "outside", "outsi", "exit", "leave"], "to": "r55"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r57",
+      "name": "Brink of pit",
+      "description": "YOU ARE ON THE BRINK OF A THIRTY FOOT PIT WITH A MASSIVE ORANGE COLUMN DOWN ONE WALL. YOU COULD CLIMB DOWN HERE BUT YOU COULD NOT GET BACK UP. THE MAZE CONTINUES AT THIS LEVEL.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r55"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r58"},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down", "climb"], "to": "r13"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT BRINK OF PIT.”"
+    },
+    {
+      "id": "r58",
+      "name": "Dead end",
+      "description": "DEAD END",
+      "routes": [{"id": "west", "label": "West", "aliases": ["west", "w", "out", "outside", "outsi", "exit", "leave"], "to": "r57"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r60",
+      "name": "East end of long hall",
+      "description": "YOU ARE AT THE EAST END OF A VERY LONG HALL APPARENTLY WITHOUT SIDE CHAMBERS. TO THE EAST A LOW WIDE CRAWL SLANTS UP. TO THE NORTH A ROUND TWO FOOT HOLE SLANTS DOWN.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["east", "e", "upward", "upwar", "up", "u", "above"], "to": "r41"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r61"},
+        {"id": "north", "label": "North", "aliases": ["north", "n", "d", "downward", "downw", "down"], "to": "r62"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT EAST END OF LONG HALL.”"
+    },
+    {
+      "id": "r61",
+      "name": "West end of long hall",
+      "description": "YOU ARE AT THE WEST END OF A VERY LONG FEATURELESS HALL.",
+      "routes": [{"id": "east", "label": "East", "aliases": ["east", "e", "out", "outside", "outsi", "exit", "leave"], "to": "r60"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r62",
+      "name": "Cross over",
+      "description": "YOU ARE AT A CROSSOVER OF A HIGH N/S PASSAGE AND A LOW E/W ONE.",
+      "routes": [
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r60"},
+        {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r63"},
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r30"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r15"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r63",
+      "name": "Dead end",
+      "description": "DEAD END",
+      "routes": [{"id": "south", "label": "South", "aliases": ["south", "s", "out", "outside", "outsi", "exit", "leave"], "to": "r62"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r64",
+      "name": "Complex junction",
+      "description": "YOU ARE AT A COMPLEX JUNCTION. A LOW HANDS AND KNEES PASSAGE FROM THE NORTH JOINS A HIGHER CRAWL FROM THE EAST TO MAKE  A WALKING PASSAGE GOING WEST THERE IS ALSO A LARGE ROOM ABOVE. THE AIR IS DAMP HERE. A SIGN IN MIDAIR HERE SAYS 'CAVE UNDER CONSTRUCTION BEYOND THIS POINT. PROCEED AT OWN RISK.'",
+      "routes": [
+        {"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above", "climb", "room"], "to": "r39"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r65"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r65",
+      "name": "Bedquilt",
+      "description": "YOU ARE IN BEDQUILT, A LONG EAST/WEST PASSAGE WITH HOLES EVERYWHERE. TO EXPLORE AT RANDOM SELECT NORTH, SOUTH, UP, OR DOWN.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r64"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r66"},
+        {"id": "slab", "label": "Slab", "aliases": ["slab", "slabroom", "slabr"], "to": "r68"},
+        {
+          "id": "south",
+          "label": "South",
+          "aliases": ["south", "s"],
+          "to": "r65",
+          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 15}}],
+          "blockers": [{"if": {"at": "r65"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
+        },
+        {"id": "south2", "label": "South", "aliases": ["south", "s"], "to": "r68", "visibleIf": [{"player.cycle": {">=": 16}}, {"player.cycle": {"<=": 19}}]},
+        {
+          "id": "up",
+          "label": "Up",
+          "aliases": ["upward", "upwar", "up", "u", "above"],
+          "to": "r65",
+          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 15}}],
+          "blockers": [{"if": {"at": "r65"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
+        },
+        {"id": "up2", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r39", "visibleIf": [{"player.cycle": {">=": 16}}, {"player.cycle": {"<=": 17}}]},
+        {"id": "up3", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r70", "visibleIf": [{"player.cycle": {">=": 18}}, {"player.cycle": {"<=": 19}}]}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r66",
+      "name": "Swiss cheese room",
+      "description": "YOU ARE IN A ROOM WHOSE WALLS RESEMBLE SWISS CHEESE. OBVIOUS PASSAGES GO WEST,EAST,NE, AND NW. PART OF THE ROOM IS OCCUPIED BY A LARGE BEDROCK BLOCK.",
+      "routes": [
+        {
+          "id": "north",
+          "label": "North",
+          "aliases": ["north", "n"],
+          "to": "r66",
+          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 11}}],
+          "blockers": [{"if": {"at": "r66"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
+        },
+        {"id": "north2", "label": "North", "aliases": ["north", "n"], "to": "r71", "visibleIf": [{"player.cycle": {">=": 12}}, {"player.cycle": {"<=": 13}}]},
+        {"id": "north3", "label": "North", "aliases": ["north", "n"], "to": "r72", "visibleIf": [{"player.cycle": {">=": 14}}, {"player.cycle": {"<=": 19}}]},
+        {"id": "northeast", "label": "Northeast", "aliases": ["northeast", "ne"], "to": "r65"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r67"},
+        {"id": "canyon", "label": "Canyon", "aliases": ["canyon", "canyo"], "to": "r77"},
+        {
+          "id": "south",
+          "label": "South",
+          "aliases": ["south", "s"],
+          "to": "r66",
+          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 15}}],
+          "blockers": [{"if": {"at": "r66"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
+        },
+        {"id": "south2", "label": "South", "aliases": ["south", "s"], "to": "r77", "visibleIf": [{"player.cycle": {">=": 16}}, {"player.cycle": {"<=": 19}}]}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN SWISS CHEESE ROOM”"
+    },
+    {
+      "id": "r67",
+      "name": "Twopit Room",
+      "description": "YOU ARE IN THE TWOPIT ROOM. THE FLOOR HERE IS LITTERED WITH THIN ROCK SLABS, WHICH MAKE IT EASY TO DESCEND THE PITS. THERE IS A PATH HERE BYPASSING THE PITS TO CONNECT PASSAGES FROM EAST AND WEST.THERE ARE HOLES ALL OVER, BUT THE ONLY BIG ONE IS ON THE WALL DIRECTLY OVER THE EAST PIT WHERE YOU CAN'T GET TO IT.",
+      "routes": [{"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r66"}, {"id": "northeast", "label": "Northeast", "aliases": ["northeast", "ne"], "to": "r72"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN TWOPIT ROOM”"
+    },
+    {
+      "id": "r68",
+      "name": "Slab room",
+      "description": "YOU ARE IN A LARGE LOW CIRCULAR CHAMBER WHOSE FLOOR IS AN IMMENSE SLAB FALLEN FROM THE CEILING(SLAB ROOM). EAST AND WEST THERE ONCE WERE LARGE PASSAGES, BUT THEY ARE NOW FILLED WITH BOULDERS. LOW SMALL PASSAGES GO NORTH AND SOUTH, AND THE SOUTH ONE QUICKLY BENDS WEST AROUND THE BOULDERS.",
+      "routes": [{"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r66"}, {"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r69"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN SLAB ROOM”"
+    },
+    {
+      "id": "r69",
+      "name": "Secret canyon",
+      "description": "YOU ARE IN A SECRET NS CANYON ABOVE A LARGE ROOM.",
+      "routes": [{"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down"], "to": "r68"}, {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r74"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r70",
+      "name": "Secret canyon",
+      "description": "YOU ARE IN A SECRET N/S CANYON ABOVE A SIZABLE PASSAGE.",
+      "routes": [{"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r71"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r71",
+      "name": "Junction of three canyons",
+      "description": "YOU ARE IN SECRET CANYON AT A JUNCTION OF THREE CANYONS, BEARING NORTH, SOUTH, AND SE. THE NORTH ONE IS AS TALL AS THE OTHER TWO COMBINED.",
+      "routes": [
+        {"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r39"},
+        {"id": "southeast", "label": "Southeast", "aliases": ["southeast", "se"], "to": "r65"},
+        {"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r70"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r72",
+      "name": "Low room",
+      "description": "YOU ARE IN A LARGE LOW ROOM. CRAWLS LEAD N, SE, AND SW.",
+      "routes": [{"id": "southwest", "label": "Southwest", "aliases": ["southwest", "sw"], "to": "r67"}, {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r73"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r73",
+      "name": "Dead end",
+      "description": "DEAD END CRAWL.",
+      "routes": [{"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r72"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r74",
+      "name": "Secret canyon",
+      "description": "YOU ARE IN SECRET CANYON WHICH HERE RUNS E/W. IT CROSSES OVER A VERY TIGHT CANYON 15 FEET BELOW. IF YOU GO DOWN YOU MAY NOT BE ABLE TO GET BACK UP",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r19"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r69"},
+        {"id": "down", "label": "Down", "aliases": ["d", "downward", "downw", "down"], "to": "r75"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r75",
+      "name": "Wide place",
+      "description": "YOU ARE AT A WIDE PLACE IN A VERY TIGHT N/S CANYON.",
+      "routes": [{"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r76"}, {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r77"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r76",
+      "name": "Tight canyon",
+      "description": "THE CANYON HERE BECOMES TO TIGHT TO GO FURTHER SOUTH.",
+      "routes": [{"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r75"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r77",
+      "name": "Tall canyon",
+      "description": "YOU ARE IN A TALL E/W CANYON. A LOW TIGHT CRAWL GOES 3 FEET NORTH AND SEEMS TO OPEN UP.",
+      "routes": [
+        {"id": "east", "label": "East", "aliases": ["east", "e"], "to": "r75"},
+        {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r78"},
+        {"id": "north", "label": "North", "aliases": ["north", "n"], "to": "r66"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r78",
+      "name": "Dead end",
+      "description": "THE CANYON RUNS INTO A MASS OF BOULDERS - DEAD END.",
+      "routes": [{"id": "south", "label": "South", "aliases": ["south", "s"], "to": "r77"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    }
+  ],
+  "objects": [
+    {
+      "id": "keys",
+      "startingLocation": "r3",
+      "name": "Set of keys",
+      "aliases": ["key", "keys"],
+      "examination": "SET OF KEYS.",
+      "portable": true,
+      "descriptions": [{"text": "THERE ARE SOME KEYS ON THE GROUND HERE."}]
+    },
+    {
+      "id": "lamp",
+      "startingLocation": "r3",
+      "name": "Brass lamp",
+      "aliases": ["lantern", "light", "headlamp"],
+      "examination": "BRASS LAMP.",
+      "portable": true,
+      "descriptions": [{"text": "THERE IS A SHINY BRASS LAMP NEARBY."}],
+      "touch": "YOU CAN FEEL THE BRASS LAMP.",
+      "givesLightIf": {"player.lamp": true},
+      "inventoryDescription": [{"if": {"player.lamp": true}, "text": "ON"}, {"text": "OFF"}]
+    },
+    {
+      "id": "grate",
+      "startingLocation": "r8",
+      "name": "Steel grate",
+      "aliases": ["grating", "lock", "grate"],
+      "examination": "STEEL GRATE.",
+      "descriptions": [{"if": {"player.grate": true}, "text": "THE GRATE IS OPEN."}, {"text": "THE GRATE IS LOCKED"}]
+    },
+    {
+      "id": "grate-below",
+      "startingLocation": "r9",
+      "name": "Steel grate",
+      "aliases": ["grating", "lock", "grate"],
+      "examination": "STEEL GRATE.",
+      "descriptions": [{"if": {"player.grate": true}, "text": "THE GRATE IS OPEN."}, {"text": "THE GRATE IS LOCKED"}]
+    },
+    {
+      "id": "cage",
+      "startingLocation": "r10",
+      "name": "Wicker cage",
+      "aliases": ["cage"],
+      "examination": "WICKER CAGE.",
+      "portable": true,
+      "descriptions": [{"text": "THERE IS A SMALL WICKER CAGE DISCARDED NEARBY."}]
+    },
+    {
+      "id": "rod",
+      "startingLocation": "r11",
+      "name": "Black rod with a rusty star",
+      "aliases": ["rod", "wand", "star"],
+      "examination": "BLACK ROD WITH A RUSTY STAR.",
+      "portable": true,
+      "descriptions": [{"text": "A THREE FOOT BLACK ROD WITH A RUSTY STAR ON AN END LIES NEARBY"}]
+    },
+    {
+      "id": "bird",
+      "startingLocation": "r13",
+      "name": "Little bird",
+      "aliases": ["bird"],
+      "examination": "LITTLE BIRD.",
+      "portable": true,
+      "descriptions": [{"text": "A CHEERFUL LITTLE BIRD IS SITTING HERE SINGING."}],
+      "take": {
+        "blockers": [
+          {"if": {"carrying": "rod"}, "text": "THE BIRD WAS UNAFRAID WHEN YOU ENTERED, BUT AS YOU APPROACH IT BECOMES DISTURBED AND YOU CANNOT CATCH IT."},
+          {"if": {"notReachable": "cage"}, "text": "YOU CAN CATCH THE BIRD, BUT YOU CANNOT CARRY IT."}
+        ]
+      }
+    },
+    {
+      "id": "snake",
+      "startingLocation": "r19",
+      "name": "Snake passage",
+      "aliases": ["snake", "serpent"],
+      "examination": "THE WAY LIES THROUGH THE HALL OF THE MOUNTAIN KING.",
+      "descriptions": [{"if": {"player.snake": true}, "text": "A HUGE GREEN FIERCE SNAKE BARS THE WAY!"}]
+    },
+    {
+      "id": "fissure",
+      "startingLocation": "r17",
+      "name": "Fissure",
+      "aliases": ["chasm", "bridge", "fissure"],
+      "examination": "FISSURE.",
+      "descriptions": [{"if": {"player.bridge": true}, "text": "A CRYSTAL BRIDGE NOW SPANS THE FISSURE."}]
+    },
+    {
+      "id": "food",
+      "startingLocation": "r3",
+      "name": "Food",
+      "aliases": ["rations"],
+      "examination": "FOOD.",
+      "portable": true,
+      "descriptions": [{"text": "THERE IS FOOD HERE."}]
+    },
+    {
+      "id": "bottle",
+      "startingLocation": "r3",
+      "name": "Bottle",
+      "aliases": ["water", "bottle of water"],
+      "examination": "BOTTLE.",
+      "portable": true,
+      "descriptions": [{"if": {"player.water": 0}, "text": "THERE IS A BOTTLE OF WATER HERE."}, {"if": {"player.water": 1}, "text": "THERE IS AN EMPTY BOTTLE HERE."}],
+      "inventoryDescription": [{"if": {"player.water": 0}, "text": "WATER"}, {"if": {"player.water": 1}, "text": "EMPTY"}]
+    },
+    {
+      "id": "gold",
+      "startingLocation": "r18",
+      "name": "Large gold nugget",
+      "aliases": ["gold", "nugget"],
+      "examination": "LARGE GOLD NUGGET.",
+      "portable": true,
+      "descriptions": [{"text": "THERE IS A LARGE SPARKLING NUGGET OF GOLD HERE!"}]
+    },
+    {
+      "id": "diamonds",
+      "startingLocation": "r27",
+      "name": "Diamonds",
+      "aliases": ["diamond"],
+      "examination": "DIAMONDS.",
+      "portable": true,
+      "descriptions": [{"text": "THERE ARE DIAMONDS HERE!"}]
+    },
+    {
+      "id": "silver",
+      "startingLocation": "r28",
+      "name": "Bars of silver",
+      "aliases": ["bars", "silver"],
+      "examination": "BARS OF SILVER.",
+      "portable": true,
+      "descriptions": [{"text": "THERE ARE BARS OF SILVER HERE!"}]
+    },
+    {
+      "id": "jewelry",
+      "startingLocation": "r29",
+      "name": "Precious jewelry",
+      "aliases": ["jewels", "jewellery"],
+      "examination": "PRECIOUS JEWELRY.",
+      "portable": true,
+      "descriptions": [{"text": "THERE IS PRECIOUS JEWELRY HERE!"}]
+    },
+    {
+      "id": "coins",
+      "startingLocation": "r30",
+      "name": "Rare coins",
+      "aliases": ["coins", "money"],
+      "examination": "RARE COINS.",
+      "portable": true,
+      "descriptions": [{"text": "THERE ARE MANY COINS HERE!"}]
+    },
+    {
+      "id": "axe",
+      "startingLocation": "r15",
+      "name": "Little axe",
+      "aliases": ["axe", "ax"],
+      "examination": "LITTLE AXE.",
+      "portable": true,
+      "descriptions": [{"text": "THERE IS A LITTLE AXE HERE"}]
+    },
+    {
+      "id": "dwarf",
+      "startingLocation": "r19",
+      "name": "Little dwarf",
+      "aliases": ["dwarf", "dwarves"],
+      "examination": "LITTLE DWARF.",
+      "descriptions": [{"if": {"player.dwarf": true}, "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"}]
+    },
+    {"id": "echo3", "startingLocation": "r3", "name": "Hollow echo", "aliases": [], "examination": "YOUR VOICE ECHOES BACK AT YOU.", "touch": "SOUND ECHOES HERE."},
+    {"id": "echo11", "startingLocation": "r11", "name": "Hollow echo", "aliases": [], "examination": "YOUR VOICE ECHOES BACK AT YOU.", "touch": "SOUND ECHOES HERE."},
+    {"id": "echo3b", "startingLocation": "r3", "name": "Distant echo", "aliases": [], "examination": "YOUR VOICE ECHOES BACK AT YOU."},
+    {"id": "echo33", "startingLocation": "r33", "name": "Hollow echo", "aliases": [], "examination": "YOUR VOICE ECHOES BACK AT YOU.", "touch": "SOUND ECHOES HERE."},
+    {"id": "voice", "startingLocation": "r1", "name": "Voice", "aliases": ["instructions", "help"], "examination": "WELCOME TO ADVENTURE!!  WOULD YOU LIKE INSTRUCTIONS?"}
+  ]
+}
