@@ -47,7 +47,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 04E–F | Thinking scene and voice | Local rehearsal complete | [Plan](04ef-thinking-scene-and-voice/PLAN.md) · [Results](04ef-thinking-scene-and-voice/RESULTS.md) |
 | 04G | Thinking illustration study · Telling the Bees | Local comparison ready | [Plan](04g-thinking-illustrations/PLAN.md) · [Design notes](04g-thinking-illustrations/NOTES.md) · [Prototype](04g-thinking-illustrations/preview/index.html) · [Results](04g-thinking-illustrations/RESULTS.md) |
 | 04G.1 | Illustrated Thinking · Journal and Storybook | Local trial complete | [Plan](04g1-illustrated-thinking/PLAN.md) · [Results](04g1-illustrated-thinking/RESULTS.md) |
-| 04G · follow-up | Illustrated Dragon and local adventure folders | Ready for human play | [Plan](04g-dragon-and-folders/PLAN.md) · [Results](04g-dragon-and-folders/RESULTS.md) |
+| 04G · follow-up | Illustrated Dragon and local adventure folders | Ready for human play | [Plan](04g-dragon-and-folders/PLAN.md) · [Results](04g-dragon-and-folders/RESULTS.md) · `60cc03e` |
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
