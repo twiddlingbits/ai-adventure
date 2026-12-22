@@ -139,3 +139,15 @@ body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
 }
 
 .illustrated-title { color:var(--art-ink); font:italic clamp(34px,4vw,50px)/1.1 Georgia,serif; margin:18px 0 0; }
+
+/* The two object lists are drop targets. Pictures still only open the viewer. */
+.illustrated-items { min-height:80px; border:1px solid transparent; border-radius:4px; padding:3px; transition:border-color .15s,background .15s; }
+.dragging-item .illustrated-items { border-color:var(--art-rule); }
+.illustrated-items.drop-active { border-color:var(--art-accent); background:#c9aa5030; }
+.illustrated-item[draggable="true"] { cursor:grab; }
+.illustrated-item[draggable="true"]:active { cursor:grabbing; }
+.image-tools { display:flex; gap:10px; flex-wrap:wrap; padding-top:8px; }
+.image-tools button { min-height:44px; padding:10px 16px; border:1px solid #6d765b; color:#263b29; background:transparent; font:12px Arial,sans-serif; }
+.image-tools #image-action { background:#263b29; color:#fff4dd; }
+.image-view { max-height:65dvh; overflow:auto; }
+.image-view.zoomed img { width:200%; max-width:none; max-height:none; }

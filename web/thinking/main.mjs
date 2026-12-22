@@ -4,13 +4,16 @@ const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-
 const confirmDialog = $('#confirm-dialog'), helpDialog = $('#help-dialog');
 const storageKey = 'thinking-pending-request';
 const modelKey = 'thinking-game-master';
+const draftKey = 'thinking-gesture-draft';
+let gestureDraft = null, draggedItem = null;
 const master = $('#master-select');
 let selectedModel = null;
 let state = null, pending = null, busy = false, inStory = false, selectedStory = null, more = false;
 let renderedRevision = null;
 const imageDialog = $('#image-dialog');
-try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch { sessionStorage.removeItem(storageKey); }
+try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); gestureDraft = JSON.parse(sessionStorage.getItem(draftKey) || 'null'); if (pending && gestureDraft?.id === pending.id) command.value = gestureDraft.text; } catch { gestureDraft = null; }
 
+function clearGestureDraft() { gestureDraft = null; try { sessionStorage.removeItem(draftKey); } catch {} }
 function keepPending(value) {
   pending = value;
   if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
@@ -84,9 +87,13 @@ function narration(text) {
 function imageURL(file) {
   return '/api/thinking/images/' + encodeURIComponent(state.game.story) + '/' + encodeURIComponent(file);
 }
-function imageNode(file, name, className = '') {
+function imageNode(file, name, className = '', section = null) {
   const wrapper = el('div', 'picture ' + className);
-  if (!file) { wrapper.append(el('span', 'picture-placeholder', '✳')); return wrapper; }
+  if (!file) {
+    const button = el('button', 'picture-button picture-placeholder', '✳'); button.type = 'button';
+    button.setAttribute('aria-label', 'Inspect ' + name);
+    button.addEventListener('click', () => openImage(null, name, section)); wrapper.append(button); return wrapper;
+  }
   const button = el('button', 'picture-button'); button.type = 'button';
   button.setAttribute('aria-label', 'Enlarge ' + name);
   const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
@@ -96,30 +103,72 @@ function imageNode(file, name, className = '') {
   const load = () => { fallback.hidden = true; button.hidden = false; img.src = imageURL(file); };
   retry.addEventListener('click', load);
   img.addEventListener('error', () => { button.hidden = true; fallback.hidden = false; });
-  fallback.append(retry); button.append(img); wrapper.append(button, fallback);
-  button.addEventListener('click', () => openImage(file, name));
+  fallback.append(retry);
+  if (section) { const inspect = el('button', 'picture-retry', 'Inspect ' + name); inspect.type = 'button'; inspect.addEventListener('click', () => openImage(file, name, section)); fallback.append(inspect); }
+  button.append(img); wrapper.append(button, fallback);
+  button.addEventListener('click', () => openImage(file, name, section));
   load(); return wrapper;
 }
-function openImage(file, title) {
-  if (!state?.game || !file) return;
+function openImage(file, title, section = null) {
+  if (!state?.game || imageDialog.open) return;
+  const canMove = section && canTransfer(section, title);
+  const action = $('#image-action'); action.hidden = !canMove;
+  action.textContent = section === 'room' ? 'TAKE ' + title : 'DROP ' + title;
+  action.onclick = canMove ? () => { imageDialog.close(); transferItem(section, title); } : null;
+  const zoom = $('#image-zoom'); zoom.hidden = !file; zoom.setAttribute('aria-pressed', 'false'); zoom.textContent = 'Zoom in';
+  $('#image-view').classList.remove('zoomed');
   $('#image-title').textContent = title;
-  $('#image-description').textContent = state.game.imageText?.[file] || '';
+  $('#image-description').textContent = file ? state.game.imageText?.[file] || '' : 'No illustration is available for this object.';
   const view = $('#image-view'); view.replaceChildren();
   const img = document.createElement('img'); img.alt = ''; const error = el('div', 'viewer-error'); error.hidden = true;
   error.append(el('span', '', 'Image unavailable. '));
   const retry = el('button', 'picture-retry', 'Try again'); retry.type = 'button';
   const load = () => { error.hidden = true; img.hidden = false; img.src = imageURL(file); };
   retry.addEventListener('click', load); img.addEventListener('error', () => { img.hidden = true; error.hidden = false; });
-  error.append(retry); view.append(img, error); load(); imageDialog.showModal(); $('#image-close').focus();
+  error.append(retry); if (file) { view.append(img, error); load(); } imageDialog.showModal(); $('#image-close').focus();
 }
 $('#image-close').addEventListener('click', () => imageDialog.close());
+$('#image-zoom').addEventListener('click', () => { const zoomed = $('#image-view').classList.toggle('zoomed'); $('#image-zoom').setAttribute('aria-pressed', String(zoomed)); $('#image-zoom').textContent = zoomed ? 'Fit to window' : 'Zoom in'; });
 imageDialog.addEventListener('close', () => { $('#image-view').replaceChildren(); $('#image-description').textContent = ''; });
-function illustratedItems(target, entries) {
+function canTransfer(section, name) {
+  if (busy || pending || !inStory || !state?.game || state.game.paused || state.game.outcome !== 'playing') return false;
+  if (typeof name !== 'string' || !name.trim() || name.length > 990 || /[\r\n]/.test(name)) return false;
+  const entries = section === 'room' ? state.game.scene?.visibleObjects : section === 'inventory' ? state.game.scene?.inventory : null;
+  return Array.isArray(entries) && entries.some(item => item.name === name);
+}
+function transferItem(section, name) {
+  if (!canTransfer(section, name)) return;
+  const text = (section === 'room' ? 'Take ' : 'Drop ') + name;
+  void sendNew('move', {text, model:selectedModel}, {gesture:true});
+}
+function dragValid(section) {
+  return draggedItem && draggedItem.section !== section && draggedItem.revision === state?.revision &&
+    draggedItem.story === state?.game?.story && canTransfer(draggedItem.section, draggedItem.name);
+}
+for (const [selector, section] of [['#illustrated-room','room'], ['#illustrated-inventory','inventory']]) {
+  const target = $(selector);
+  target.addEventListener('dragover', event => { if (!dragValid(section)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'move'; target.classList.add('drop-active'); });
+  target.addEventListener('dragleave', event => { if (!target.contains(event.relatedTarget)) target.classList.remove('drop-active'); });
+  target.addEventListener('drop', event => {
+    target.classList.remove('drop-active');
+    if (!dragValid(section)) return;
+    event.preventDefault(); const {section:source, name} = draggedItem; draggedItem = null; document.body.classList.remove('dragging-item'); transferItem(source, name);
+  });
+}
+function illustratedItems(target, entries, section) {
   target.replaceChildren();
   if (!entries.length) { target.append(el('p', 'illustrated-empty', 'Nothing yet')); return; }
   for (const item of entries) {
     const figure = el('div', 'illustrated-item');
-    figure.append(imageNode(item.image, item.name, 'item-picture'), el('p', 'item-name', item.name));
+    figure.draggable = canTransfer(section, item.name);
+    figure.addEventListener('dragstart', event => {
+      if (!canTransfer(section, item.name) || !event.dataTransfer) { event.preventDefault(); return; }
+      draggedItem = {section, name:item.name, revision:state.revision, story:state.game.story};
+      event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', '');
+      document.body.classList.add('dragging-item');
+    });
+    figure.addEventListener('dragend', () => { draggedItem = null; document.body.classList.remove('dragging-item'); document.querySelectorAll('.drop-active').forEach(node => node.classList.remove('drop-active')); });
+    figure.append(imageNode(item.image, item.name, 'item-picture', section), el('p', 'item-name', item.name));
     target.append(figure);
   }
 }
@@ -133,8 +182,8 @@ function renderIllustrated(scene) {
   const goals = $('#illustrated-optional'); goals.replaceChildren();
   for (const goal of scene.optionalObjectives) goals.append(el('li', '', goal));
   $('#location-picture').replaceChildren(scene.image ? imageNode(scene.image, scene.location, 'location-picture') : el('div', 'location-placeholder', scene.location));
-  illustratedItems($('#illustrated-room'), scene.visibleObjects);
-  illustratedItems($('#illustrated-inventory'), scene.inventory);
+  illustratedItems($('#illustrated-room'), scene.visibleObjects, 'room');
+  illustratedItems($('#illustrated-inventory'), scene.inventory, 'inventory');
 }
 function renderScene(scene) {
   const desktop = $('#scene-panel'), mobile = $('#mobile-scene');
@@ -206,6 +255,7 @@ function render() {
   const locked = busy || !!pending;
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
   $('#image-close').disabled = false;
+  $('#image-zoom').disabled = false;
   $('#retry').disabled = busy || !pending;
   master.disabled = locked || !selectedModel;
   $('#help-open').disabled = busy;
@@ -234,17 +284,19 @@ async function load({message = ''} = {}) {
     if (!state.game) inStory = false;
     else if (!sessionStorage.getItem('thinking-home')) inStory = true;
     status.textContent = state.incompatible ? 'The adventure has changed. The previous playtest is on file. Start a new journey to continue.' : message;
-    if (pending && pending.revision !== state.revision) keepPending(null);
+    if (pending && pending.revision !== state.revision) { keepPending(null); clearGestureDraft(); }
   } catch { status.textContent = 'Could not connect to the local story service. Refresh to try again.'; $('#catalog-list').replaceChildren(el('p', 'load-error', status.textContent)); }
   finally { busy = false; render(); if (pending) $('#retry').focus(); }
 }
-async function sendNew(action, extra = {}) {
+async function sendNew(action, extra = {}, options = {}) {
   if (busy || pending || !state) return;
   const payload = {id:crypto.randomUUID(), revision:state.revision, action, ...extra};
+  if (options.gesture) { gestureDraft = {id:payload.id, text:command.value}; try { sessionStorage.setItem(draftKey, JSON.stringify(gestureDraft)); } catch {} }
   keepPending(payload); await sendPending();
 }
 async function sendPending() {
   if (!pending || busy) return;
+  draggedItem = null; document.body.classList.remove('dragging-item');
   busy = true; status.textContent = 'The story is thinking…'; render();
   let completed = false;
   try {
@@ -253,19 +305,20 @@ async function sendPending() {
     if (!response.ok || data.error) {
       const error = data.error;
       if (error === 'stale' || error === 'expired') {
-        keepPending(null); busy = false; await load({message: error === 'stale' ? 'This journey changed. Showing its latest state.' : 'This session expired. Showing the current journeys.'}); return;
+        keepPending(null); clearGestureDraft(); busy = false; await load({message: error === 'stale' ? 'This journey changed. Showing its latest state.' : 'This session expired. Showing the current journeys.'}); return;
       }
       if (error === 'unverified') {
-        keepPending(null); busy = false; await load({message:'Play paused because the model charge could not be verified.'}); return;
+        keepPending(null); clearGestureDraft(); busy = false; await load({message:'Play paused because the model charge could not be verified.'}); return;
       }
       if (['budget','invalid','limit','failed'].includes(error)) {
-        keepPending(null); status.textContent = ({failed:'The Game Master couldn’t finish that move. Nothing changed. Edit your move or send it again.',budget:'The local spending limit has been reached.', invalid:'That request could not be accepted.', limit:'This journey has reached its move limit.'})[error];
+        keepPending(null); clearGestureDraft(); status.textContent = ({failed:'The Game Master couldn’t finish that move. Nothing changed. Edit your move or send it again.',budget:'The local spending limit has been reached.', invalid:'That request could not be accepted.', limit:'This journey has reached its move limit.'})[error];
       } else status.textContent = error === 'busy' ? 'A request is still in progress. Retry the same request shortly.' : 'We couldn’t confirm the result. Retry the same request.';
       return;
     }
-    const action = pending.action; keepPending(null); state = data; inStory = !!state.game; more = false; sessionStorage.removeItem('thinking-home');
+    const action = pending.action, restoredDraft = gestureDraft?.id === pending.id ? gestureDraft.text : null; keepPending(null); clearGestureDraft(); state = data; inStory = !!state.game; more = false; sessionStorage.removeItem('thinking-home');
     status.textContent = action === 'undo' ? 'Last change undone.' : action === 'start' ? 'A new journey begins.' : '';
-    if (action === 'move' || action === 'start') command.value = '';
+    if (action === 'move') command.value = restoredDraft ?? '';
+    if (action === 'start') command.value = '';
     completed = true;
   } catch { status.textContent = 'Connection interrupted. Retry the same request to check its result.'; }
   finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else command.focus(); }
