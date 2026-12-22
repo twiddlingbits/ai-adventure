@@ -23,7 +23,7 @@ export function writes(action: Interaction, key: string): boolean {
 
 export function declaration(a: Adventure, key: string): Property {
   const [owner, name] = key.split('.');
-  const source = owner === 'player' ? a.player : a.objects.find(o => o.id === owner) ?? a.locations.find(l => l.id === owner);
+  const source = owner === 'world' ? a.world : owner === 'player' ? a.player : a.objects.find(o => o.id === owner) ?? a.locations.find(l => l.id === owner);
   return source!.properties![name];
 }
 

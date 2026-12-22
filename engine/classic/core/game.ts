@@ -81,6 +81,14 @@ function propertyOwners(a: Adventure) {
   return a.player ? [...a.objects, { ...a.player, id: 'player' }] : a.objects;
 }
 
+function worldOwners(a: Adventure) {
+  return a.world ? [{ ...a.world, id: 'world' }] : [];
+}
+
+function allOwners(a: Adventure) {
+  return [...worldOwners(a), ...propertyOwners(a), ...a.locations];
+}
+
 function checkEnding(a: Adventure, state: GameState, verb?: string, captured = false) {
   const ending = a.endings?.find(rule => {
     if (captured) return rule.after === caught;
@@ -139,7 +147,7 @@ export function initialState(a: Adventure, opening?: string[]): GameState {
       o.id,
       o.inside ? { kind: 'inside' as const, container: o.inside } : { kind: 'initial' as const },
     ])),
-    properties: Object.fromEntries([...propertyOwners(a), ...a.locations].flatMap((o) =>
+    properties: Object.fromEntries(allOwners(a).flatMap((o) =>
       Object.entries(o.properties ?? {}).map(([key, value]) => [`${o.id}.${key}`, initial(value)] as const))),
     won: false,
     ...(a.encounter && { encounter: { stage: 'quiet' } }),
@@ -390,11 +398,11 @@ function gauge(o: Pick<AdventureObject, 'id' | 'properties'>, s: GameState) {
 
 // A threshold reported during an order may already be out of date at the end.
 export function changedReadings(a: Adventure, before: GameState, after: GameState) {
-  return [...propertyOwners(a), ...surroundings(a, after.location)].flatMap(owner => {
+  return [...worldOwners(a), ...propertyOwners(a), ...surroundings(a, after.location)].flatMap(owner => {
     const reading = gauge(owner, after);
     if (!reading || gauge(owner, before) === reading) return [];
-    if ('routes' in owner) return lit(a, after) ? [owner.name + ' · ' + reading + '.'] : [];
     if (!('name' in owner)) return [reading + '.'];
+    if ('routes' in owner) return lit(a, after) ? [owner.name + ' · ' + reading + '.'] : [];
     return reachable(a, after, owner.id) ? ['The ' + owner.name.toLowerCase() + ' now reads ' + reading + '.'] : [];
   });
 }
@@ -454,28 +462,36 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
   let warningStart: number | undefined;
   let interrupt = false;
   let destination: string | undefined;
-  for (const location of a.locations) {
-    const rule = locationRule(a, state, location, phase);
-    if (!rule) continue;
+  let selectedMove = false;
+  function apply(owner: string, rule: NonNullable<Adventure['locations'][number]['onTurnStepEnd']>[number]) {
     const effect = rule.effect;
     if (effect.type === 'movePlayer') {
-      if (traveling) continue;
+      if (selectedMove || effect.to === state.location) return;
+      // Select once. Losing to requested travel doesn't offer the next automatic move.
+      selectedMove = true;
+      if (traveling && !effect.overrideRequestedMove) return;
       destination = effect.to;
     } else {
-      const key = propertyPath(location.id, effect.property);
+      const key = propertyPath(owner, effect.property);
       const current = state.properties[key];
       const value = effect.type === 'set' ? effect.value : adjusted(declaration(a, key), current as number, effect)!;
-      if (value === current) continue;
+      if (value === current) return;
       writes[key] = value;
     }
-    if (!at(a, state.location, location.id)) continue;
+    if (owner !== 'world' && !at(a, state.location, owner)) return;
     if (rule.text) text.push(rule.text);
     if (rule.gmNarrationGuidance) guidance.push(rule.gmNarrationGuidance);
-    if ('interrupt' in rule && rule.interrupt) {
+    if (rule.interrupt) {
       interrupt = true;
-      // Forced travel pauses the order but the GM may narrate the landing.
       if (effect.type !== 'movePlayer') warningStart ??= text.length - 1;
     }
+  }
+  for (const rule of a.world?.[phase] ?? []) {
+    if (!rule.if || holds(a, state, rule.if)) apply('world', rule);
+  }
+  for (const location of a.locations) {
+    const rule = locationRule(a, state, location, phase);
+    if (rule) apply(location.id, rule);
   }
   for (const owner of propertyOwners(a)) {
     for (const tick of owner[phase] ?? []) {
@@ -492,7 +508,7 @@ function runTiming(a: Adventure, state: GameState, phase: TimingPhase, traveling
 
 function reactToProperties(a: Adventure, before: GameState, state: GameState) {
   const warnings: Warning[] = [];
-  const owners = [...propertyOwners(a), ...a.locations];
+  const owners = allOwners(a);
   if (state.properties === before.properties) return warnings;
   // All observers see the post-arithmetic scene, even if a reaction puts
   // out the only light. Commit Boolean assignments once, without recursion.
@@ -500,7 +516,7 @@ function reactToProperties(a: Adventure, before: GameState, state: GameState) {
   for (const object of owners) {
     for (const rule of object.onPropertyChange ?? []) {
       if (!matches(a, state, rule.if, before)) continue;
-      if (rule.text && ('routes' in object ? at(a, state.location, object.id) : object.id === 'player' || reachable(a, state, object.id)))
+      if (rule.text && ('routes' in object ? at(a, state.location, object.id) : object.id === 'world' || object.id === 'player' || reachable(a, state, object.id)))
         warnings.push({ text: rule.text, interrupt: rule.interrupt });
       if (rule.effect) changes[propertyPath(object.id, rule.effect.property)] = rule.effect.value;
     }
@@ -601,9 +617,11 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     ...scenery,
     ...layers.map(location => location.exitDescription),
   ];
+  const globalReading = a.world && gauge({ id: 'world', properties: a.world.properties }, s);
   const personal = a.player && [a.player.description, details(a, s, a.player.status)[0], gauge({ id: 'player', properties: a.player.properties }, s)];
   const observations = [
     ...(light ? layers.map(location => location.description) : [layers[0].dark]),
+    globalReading && globalReading + '.',
     ...(personal ?? []), ...view,
   ].filter((fact): fact is string => !!fact);
   const back = routes(a, s).find((route) => room(a, route.to) === s.encounter?.from);
@@ -665,7 +683,8 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
   // A pickup moves the item to the player's position before step costs apply.
   const held: GameState = { ...s, positions: { ...s.positions, [item]: { kind: 'held' } } };
   return (
-    inDanger(a, s) || a.locations.some(l => locationRule(a, held, l, 'onTurnStepEnd')) ||
+    inDanger(a, s) || a.world?.onTurnStepEnd?.some(rule => !rule.if || holds(a, held, rule.if)) ||
+    a.locations.some(l => locationRule(a, held, l, 'onTurnStepEnd')) ||
     !!firstBlocker(a, s, take?.blockers)?.effect ||
     propertyOwners(a).some(o => o.onTurnStepEnd?.some(rule => activeTick(a, held, o.id, rule)))
   );
@@ -867,7 +886,7 @@ function observedCount(a: Adventure, s: GameState, action: Interaction) {
   if (a.locations.some(l => l.onEnter?.some(writesCount) || l.routes.some(r => r.blockers?.some(writesCount))) ||
       a.objects.some(o => o.take?.blockers?.some(writesCount)) ||
       a.interactions.some(other => (other !== action && writes(other, key)) || other.blockers?.some(writesCount)) ||
-      [...a.locations, ...propertyOwners(a)].some(owner => timingPhases.some(phase =>
+      allOwners(a).some(owner => timingPhases.some(phase =>
         owner[phase]?.some(r => r.effect.type !== 'movePlayer' && propertyPath(owner.id, r.effect.property) === key)))) return;
   return count;
 }
@@ -906,7 +925,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
       if (
         !local &&
         refusal &&
-        !a.encounter && ![...a.locations, ...propertyOwners(a)].some(owner => timingPhases.some(phase => owner[phase])) &&
+        !a.encounter && !allOwners(a).some(owner => timingPhases.some(phase => owner[phase])) &&
         !objects.some((o) => o.held) &&
         !s.attempts &&
         !s.hintOffer &&
@@ -1077,15 +1096,16 @@ export function resolve(
     const local = step ? runTiming(a, state, 'onTurnStepEnd', !!route || !!destination) : undefined;
     if (local) warnings.push(...local.warnings);
     const forced = local?.destination;
-    const to = route?.to ?? destination ?? forced;
+    const takenRoute = forced ? undefined : route;
+    const to = forced ?? takenRoute?.to ?? destination;
     if (to) Object.assign(state, travel(state, to));
-    if (route) state.paths = rememberTravel(a, previous.location, route, state);
+    if (takenRoute) state.paths = rememberTravel(a, previous.location, takenRoute, state);
     const arrived = previous.location !== state.location;
     if (arrived) collect(enter(a, previous, state), false);
     const reactions = reactToProperties(a, previous, state);
     collect(reactions, false);
     collect(encounter, true);
-    collect(afterStep(a, previous, state, step, outcome === 'succeeded' ? verb : undefined), true);
+    collect(afterStep(a, previous, state, step, outcome === 'succeeded' && !forced ? verb : undefined), true);
     const wasLit = lit(a, previous);
     const light = lit(a, state);
     const observations = typeof facts === 'function' ? facts(forced ? previous : state) : typeof facts === 'string' ? [facts] : facts;
@@ -1119,7 +1139,7 @@ export function resolve(
     // Blocked movement can supply the same reason as an encounter notice.
     const information = notices.filter((notice) => !observations.includes(notice));
     const subject = action ? a.objects.find((o) => o.id === action.targetId) : seen;
-    const traveled = outcome === 'succeeded' && verb === 'move';
+    const traveled = !!takenRoute;
     if (!state.won && !state.lost && (traveled || (arrived && !(forced && local?.interrupt)) || (verb !== 'look' && wasLit !== light))) {
       observations.push(...project(a, state, false).observations);
     } else if (
@@ -1134,7 +1154,7 @@ export function resolve(
       ? []
       : [...layers.map(location => location.gmNarrationGuidance), relevant && subject.gmNarrationGuidance,
           (relevant || !action?.targetId || (arrived && outcome === 'succeeded' && wasLit && nearby)) && action?.gmNarrationGuidance,
-          ...(local?.guidance ?? []), route?.gmNarrationGuidance].filter(
+          ...(local?.guidance ?? []), takenRoute?.gmNarrationGuidance].filter(
           (note): note is string => Boolean(note),
         );
     const actionFacts = fallback ? [fallback] : observations.slice(0, baseCount);

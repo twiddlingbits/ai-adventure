@@ -87,7 +87,16 @@ interface LocationTimingRule {
   gmNarrationGuidance?: string;
 }
 
-export interface Location extends PropertyDeclarations {
+export interface World extends PropertyDeclarations {
+  onTurnStepEnd?: (Omit<LocationTimingRule, 'effect'> & {
+    effect: RuleEffect | { type: 'movePlayer'; to: string; overrideRequestedMove?: boolean };
+    interrupt?: boolean;
+  })[];
+  onTurnStart?: LocationTimingRule[];
+  onTurnEnd?: LocationTimingRule[];
+}
+
+export interface Location extends World {
   id: string;
   name: string;
   parentLocation?: string;
@@ -99,12 +108,6 @@ export interface Location extends PropertyDeclarations {
   details?: LocationDetail[];
   exitDescription?: string;
   afterWin?: string;
-  onTurnStepEnd?: (Omit<LocationTimingRule, 'effect'> & {
-    effect: RuleEffect | Extract<Movement, { type: 'movePlayer' }>;
-    interrupt?: boolean;
-  })[];
-  onTurnStart?: LocationTimingRule[];
-  onTurnEnd?: LocationTimingRule[];
   onEnter?: { if?: Conditions; effect: RuleEffect; text: string; interrupt?: boolean }[];
   routes: Route[];
 }
@@ -253,6 +256,7 @@ export interface Adventure {
   mode: 'Classic';
   startingLocation: string;
   player?: Player;
+  world?: World;
   locations: Location[];
   objects: AdventureObject[];
   interactions: Interaction[];
@@ -498,7 +502,7 @@ export function validateAdventure(a: Adventure): void {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme difficulty duration premise gmVoice gameMasterName mode startingLocation player locations objects interactions endings objectives encounter',
+    'formatVersion id contentVersion title theme difficulty duration premise gmVoice gameMasterName mode startingLocation player world locations objects interactions endings objectives encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -519,6 +523,7 @@ export function validateAdventure(a: Adventure): void {
   const locations = index(a.locations, 'locations', 'id');
   const objects = index(a.objects, 'objects', 'id');
   check(!objects.has('parameters'), 'objects.parameters.id', 'reserved for action parameters');
+  check(!objects.has('world'), 'objects.world.id', 'reserved for world properties');
   check(!objects.has('player'), 'objects.player.id', 'reserved for player properties');
   const actions = new Map<string, Interaction>();
   list(a.interactions, 'interactions').forEach((entry, i) => {
@@ -591,6 +596,7 @@ export function validateAdventure(a: Adventure): void {
     check(parts.length === 2 && isId(parts[0]), path, 'expected a property reference such as gate.open');
     propertyName(parts[1], path);
     const [owner, name] = parts;
+    if (owner === 'world') return declaredProperty(a.world, 'world', name, path);
     if (owner === 'player') return declaredProperty(a.player, 'player', name, path);
     const object = objects.get(owner);
     if (object) return declaredProperty(object, 'objects.' + owner, name, path);
@@ -631,6 +637,10 @@ export function validateAdventure(a: Adventure): void {
       } else check(typeof value === 'boolean', field, 'expected a boolean such as false or a nonnegative integer such as 0, without quotes');
     }
   }
+  if (a.world !== undefined) {
+    fields(a.world, 'world', 'properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange');
+    checkPropertyDeclarations(a.world, 'world');
+  }
   if (a.player !== undefined) {
     fields(a.player, 'player', 'description properties status onTurnStart onTurnStepEnd onTurnEnd onPropertyChange');
     if (a.player.description !== undefined) text(a.player.description, 'player.description');
@@ -639,7 +649,7 @@ export function validateAdventure(a: Adventure): void {
   for (const location of locations.values()) {
     if (!('properties' in location)) continue;
     const path = 'locations.' + location.id;
-    check(location.id !== 'player' && location.id !== 'parameters', path + '.id', 'reserved property owner ID');
+    check(location.id !== 'player' && location.id !== 'world' && location.id !== 'parameters', path + '.id', 'reserved property owner ID');
     check(!objects.has(location.id), path + '.id', 'location properties require an ID distinct from every object');
     checkPropertyDeclarations(location, path);
   }
@@ -903,20 +913,7 @@ export function validateAdventure(a: Adventure): void {
     writers.set(key, owner);
   }
 
-  for (const location of locations.values()) {
-    const path = 'locations.' + location.id;
-    fields(location, path, 'id name parentLocation parentObjects dropsTo description dark details exitDescription afterWin properties onPropertyChange onEnter onTurnStart onTurnStepEnd onTurnEnd routes gmNarrationGuidance');
-    if (location.parentObjects !== undefined)
-      check(location.parentLocation && location.parentObjects === 'visibleOnly', path + '.parentObjects', 'expected visibleOnly on a sublocation');
-    if (location.dropsTo !== undefined)
-      check(location.parentLocation && location.dropsTo === location.parentLocation, path + '.dropsTo', 'expected the parent location ID');
-    validateNarrationGuidance(location, path);
-    if (location.dark !== undefined) text(location.dark, path + '.dark');
-    text(location.name, path + '.name');
-    text(location.description, path + '.description');
-    for (const key of ['exitDescription', 'afterWin'] as const)
-      if (location[key] !== undefined) text(location[key], path + '.' + key);
-    if (location.details !== undefined) details(location.details, path + '.details', location.id);
+  function checkTiming(location: World & { id: string }, path: string) {
     for (const phase of timingPhases) {
       const entries: Location['onTurnStepEnd'] = location[phase];
       if (entries === undefined) continue;
@@ -932,17 +929,38 @@ export function validateAdventure(a: Adventure): void {
         record(rule.effect, here + '.effect');
         if (rule.effect.type === 'movePlayer') {
           check(phase === 'onTurnStepEnd', here + '.effect.type', 'movement requires onTurnStepEnd');
-          checkPlayerMove(rule.effect, here + '.effect');
+          checkPlayerMove(rule.effect, here + '.effect', true);
           check(rule.effect.to !== location.id, here + '.effect.to', 'expected a different destination');
         } else {
           checkRuleEffect(rule.effect, here + '.effect', location);
-          registerWriter(phase, propertyPath(location.id, rule.effect.property), path, here + '.effect.property', true);
+          registerWriter(phase, propertyPath(location.id, rule.effect.property), path, here + '.effect.property', location.id !== 'world');
         }
         if (rule.effect.type === 'movePlayer' || rule.text !== undefined ||
             rule.interrupt !== undefined || rule.gmNarrationGuidance !== undefined)
           validateWarning({ text: rule.text!, interrupt: rule.interrupt }, here);
       });
     }
+  }
+
+  if (a.world) {
+    checkTiming({ ...a.world, id: 'world' }, 'world');
+    checkPropertyChanges(a.world, 'world', 'world');
+  }
+  for (const location of locations.values()) {
+    const path = 'locations.' + location.id;
+    fields(location, path, 'id name parentLocation parentObjects dropsTo description dark details exitDescription afterWin properties onPropertyChange onEnter onTurnStart onTurnStepEnd onTurnEnd routes gmNarrationGuidance');
+    if (location.parentObjects !== undefined)
+      check(location.parentLocation && location.parentObjects === 'visibleOnly', path + '.parentObjects', 'expected visibleOnly on a sublocation');
+    if (location.dropsTo !== undefined)
+      check(location.parentLocation && location.dropsTo === location.parentLocation, path + '.dropsTo', 'expected the parent location ID');
+    validateNarrationGuidance(location, path);
+    if (location.dark !== undefined) text(location.dark, path + '.dark');
+    text(location.name, path + '.name');
+    text(location.description, path + '.description');
+    for (const key of ['exitDescription', 'afterWin'] as const)
+      if (location[key] !== undefined) text(location[key], path + '.' + key);
+    if (location.details !== undefined) details(location.details, path + '.details', location.id);
+    checkTiming(location, path);
     if (location.onEnter !== undefined) {
       const field = path + '.onEnter';
       const rules = list(location.onEnter, field);
@@ -1144,7 +1162,7 @@ export function validateAdventure(a: Adventure): void {
     const name = change.property;
     const owner = typeof name === 'string' && name.includes('.') ? name.split('.')[0] : undefined;
     let property: Property;
-    if (owner !== undefined && (owner === 'player' || (locations.has(owner) && !objects.has(owner))))
+    if (owner !== undefined && (owner === 'player' || owner === 'world' || (locations.has(owner) && !objects.has(owner))))
       property = propertyAt(name, field);
     else {
       propertyName(name, field);
@@ -1200,12 +1218,12 @@ export function validateAdventure(a: Adventure): void {
         'expected a positive safe integer');
   }
 
-  function checkRuleEffect(effect: RuleEffect, path: string, location?: Location) {
+  function checkRuleEffect(effect: RuleEffect, path: string, location?: World & { id: string }) {
     record(effect, path);
     const field = path + '.property';
     if (location && typeof effect.property === 'string' && !effect.property.includes('.')) {
       propertyName(effect.property, field);
-      declaredProperty(location, 'locations.' + location.id, effect.property, field);
+      declaredProperty(location, location.id === 'world' ? 'world' : 'locations.' + location.id, effect.property, field);
     }
     if (effect.type === 'set') {
       fields(effect, path, 'type property value');
@@ -1224,8 +1242,10 @@ export function validateAdventure(a: Adventure): void {
     check(roomOf(place) === place, path, 'expected a top-level destination');
   }
 
-  function checkPlayerMove(effect: Extract<Movement, { type: 'movePlayer' }>, path: string) {
-    fields(effect, path, 'type to');
+  function checkPlayerMove(effect: Extract<Movement, { type: 'movePlayer' }> & { overrideRequestedMove?: boolean }, path: string, automatic = false) {
+    fields(effect, path, automatic ? 'type to overrideRequestedMove' : 'type to');
+    if (effect.overrideRequestedMove !== undefined)
+      check(typeof effect.overrideRequestedMove === 'boolean', path + '.overrideRequestedMove', 'expected a boolean');
     checkLocation(effect.to, path + '.to');
     return 'player';
   }
