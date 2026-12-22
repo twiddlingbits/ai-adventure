@@ -23,4 +23,4 @@ Chrome checks covered all three layouts at ten viewport sizes from 320 to 1920 p
 
 These sample replies are scripted. The study exercises the design without calling a model, storing a game or changing Classic. It does not establish how reliably a Game Master chooses images or how well the layout serves a full playthrough.
 
-Once we choose a layout, try the kitchen and bee yard with the live Thinking Game Master and a small catalog of prepared illustrations. Check that the model moves the correct items, keeps the page private until discovery and restores the correct view after undo.
+[04G.1](../04g1-illustrated-thinking/RESULTS.md) took Journal and Storybook into the live Thinking game and checked item transfers, discovery and undo.
