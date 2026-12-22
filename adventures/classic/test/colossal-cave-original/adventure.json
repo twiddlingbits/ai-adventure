@@ -1,7 +1,7 @@
 {
   "formatVersion": 26,
   "id": "colossal-cave-original",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
@@ -15,18 +15,28 @@
       "snake": true,
       "bridge": false,
       "water": {"initial": 0, "max": 2},
-      "cycle": {"initial": 0, "max": 19},
       "dwarf": true,
       "risk": false,
       "fell": false,
       "startled": false,
-      "knives": {"initial": 0, "max": 5},
-      "opening": true
+      "knives": {"initial": 0, "max": 5}
     },
     "onPropertyChange": [
       {"if": [{"player.snake": {"becomes": false}}], "text": "THE LITTLE BIRD ATTACKS THE GREEN SNAKE, AND IN AN ASTOUNDING FLURRY DRIVES THE SNAKE AWAY."},
       {"if": [{"player.knives": {"becomes": 2}}], "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!"},
       {"if": [{"player.knives": {"becomes": 3}}], "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!"}
+    ]
+  },
+  "world": {
+    "properties": {"opening": true, "passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}},
+    "onTurnStepEnd": [
+      {"effect": {"type": "set", "property": "world.opening", "value": false}},
+      {"effect": {"type": "set", "property": "world.passage", "value": {"rnd": [0, 19]}}},
+      {"effect": {"type": "set", "property": "world.spell", "value": 0}},
+      {"if": [{"world.spell": 1}, {"at": "r3"}], "effect": {"type": "movePlayer", "to": "r11"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
+      {"if": [{"world.spell": 1}, {"at": "r11"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
+      {"if": [{"world.spell": 2}, {"at": "r3"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
+      {"if": [{"world.spell": 2}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."}
     ]
   },
   "interactions": [
@@ -138,55 +148,33 @@
     },
     {
       "verb": "say",
-      "targetId": "echo3",
-      "gmActionMeaning": "Say a word aloud, including a bare invocation. Use this echo for words beginning with X.",
-      "effect": {"type": "movePlayer", "to": "r11"},
+      "gmActionMeaning": "Speak a single word ending in N through Z, including a bare invocation.",
+      "effect": {"type": "set", "property": "world.spell", "value": 1},
       "onSuccess": "OK",
-      "blockers": [{"if": {"parameters.word": {"!=": "xyzzy"}}, "text": "NOTHING HAPPENS."}],
+      "blockers": [{"if": [{"notAt": "r3"}, {"notAt": "r11"}], "text": "NOTHING HAPPENS."}, {"if": {"parameters.word": {"!=": "xyzzy"}}, "text": "NOTHING HAPPENS."}],
       "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
     },
     {
-      "verb": "say",
-      "targetId": "echo11",
-      "gmActionMeaning": "Say a word aloud, including a bare invocation.",
-      "effect": {"type": "movePlayer", "to": "r3"},
+      "verb": "invoke",
+      "gmActionMeaning": "Speak a single word ending in A through M, including a bare invocation.",
+      "effect": {"type": "set", "property": "world.spell", "value": 2},
       "onSuccess": "OK",
-      "blockers": [{"if": {"parameters.word": {"!=": "xyzzy"}}, "text": "NOTHING HAPPENS."}],
-      "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
-    },
-    {
-      "verb": "say",
-      "targetId": "echo3b",
-      "gmActionMeaning": "Say a word aloud, including a bare invocation. Use this echo for words beginning with PLU.",
-      "effect": {"type": "movePlayer", "to": "r33"},
-      "onSuccess": "OK",
-      "blockers": [{"if": {"parameters.word": {"!=": "plugh"}}, "text": "NOTHING HAPPENS."}],
-      "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
-    },
-    {
-      "verb": "say",
-      "targetId": "echo33",
-      "gmActionMeaning": "Say a word aloud, including a bare invocation.",
-      "effect": {"type": "movePlayer", "to": "r3"},
-      "onSuccess": "OK",
-      "blockers": [{"if": {"parameters.word": {"!=": "plugh"}}, "text": "NOTHING HAPPENS."}],
+      "blockers": [{"if": [{"notAt": "r3"}, {"notAt": "r33"}], "text": "NOTHING HAPPENS."}, {"if": {"parameters.word": {"!=": "plugh"}}, "text": "NOTHING HAPPENS."}],
       "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
     },
     {
       "verb": "instructions",
-      "targetId": "voice",
       "gmActionMeaning": "Respond yes to the opening offer of instructions.",
-      "effects": [{"type": "set", "property": "player.opening", "value": false}],
+      "effects": [{"type": "set", "property": "world.opening", "value": false}],
       "onSuccess": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN. MAGIC IS SAID TO WORK IN THE CAVE.  I WILL BE YOUR EYES AND HANDS. DIRECT ME WITH COMMANDS OF 1 OR 2 WORDS.",
-      "blockers": [{"if": {"player.opening": false}, "text": "NOTHING HAPPENS."}]
+      "blockers": [{"if": {"world.opening": false}, "text": "NOTHING HAPPENS."}]
     },
     {
       "verb": "decline",
-      "targetId": "voice",
       "gmActionMeaning": "Respond no to the opening offer of instructions.",
-      "effect": {"type": "set", "property": "player.opening", "value": false},
+      "effect": {"type": "set", "property": "world.opening", "value": false},
       "onSuccess": "OK",
-      "blockers": [{"if": {"player.opening": false}, "text": "NOTHING HAPPENS."}]
+      "blockers": [{"if": {"world.opening": false}, "text": "NOTHING HAPPENS."}]
     }
   ],
   "endings": [
@@ -232,7 +220,7 @@
       ],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT END OF ROAD AGAIN.”",
-      "details": [{"if": {"player.opening": true}, "text": "WELCOME TO ADVENTURE!!  WOULD YOU LIKE INSTRUCTIONS?"}]
+      "details": [{"if": {"world.opening": true}, "text": "WELCOME TO ADVENTURE!!  WOULD YOU LIKE INSTRUCTIONS?"}]
     },
     {
       "id": "r2",
@@ -291,22 +279,18 @@
           "label": "North",
           "aliases": ["forest", "fores", "forward", "forwa", "continue", "conti", "onward", "onwar", "north", "n"],
           "to": "r5",
-          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 9}}]
+          "visibleIf": {"world.passage": {"<": 10}}
         },
         {
           "id": "north2",
           "label": "North",
           "aliases": ["forest", "fores", "forward", "forwa", "continue", "conti", "onward", "onwar", "north", "n"],
           "to": "r6",
-          "visibleIf": [{"player.cycle": {">=": 10}}, {"player.cycle": {"<=": 19}}]
+          "visibleIf": {"world.passage": {">=": 10}}
         },
         {"id": "west", "label": "West", "aliases": ["west", "w", "south", "s"], "to": "r5"}
       ],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
-      "onTurnStepEnd": [
-        {"effect": {"type": "set", "property": "player.cycle", "value": 0}, "if": {"player.cycle": 19}},
-        {"effect": {"type": "increment", "property": "player.cycle", "amount": 1}}
-      ],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN FOREST”"
     },
     {
@@ -319,8 +303,7 @@
         {"id": "south", "label": "South", "aliases": ["forest", "fores", "south", "s"], "to": "r5"}
       ],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
-      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN FOREST”",
-      "onTurnStepEnd": [{"effect": {"type": "set", "property": "player.opening", "value": false}}]
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN FOREST”"
     },
     {
       "id": "r7",
@@ -399,7 +382,7 @@
       ],
       "onTurnStepEnd": [
         {
-          "effect": {"type": "set", "property": "player.risk", "value": true},
+          "effect": {"type": "set", "property": "player.risk", "value": {"brnd": 25}},
           "if": [
             {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]},
             {"notAt": "r1"},
@@ -411,8 +394,7 @@
             {"notAt": "r7"},
             {"notAt": "r8"},
             {"notAt": "r9"},
-            {"notAt": "r10"},
-            {"anyOf": [{"player.cycle": 2}, {"player.cycle": 6}, {"player.cycle": 10}, {"player.cycle": 14}, {"player.cycle": 18}]}
+            {"notAt": "r10"}
           ]
         },
         {"effect": {"type": "set", "property": "player.risk", "value": false}}
@@ -638,7 +620,7 @@
       ],
       "details": [
         {"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."},
-        {"if": {"anyOf": [{"player.cycle": 1}, {"player.cycle": 5}, {"player.cycle": 9}, {"player.cycle": 13}, {"player.cycle": 17}]}, "text": "A HOLLOW VOICE SAYS 'PLUGH'"}
+        {"if": {"world.passage": {"<": 5}}, "text": "A HOLLOW VOICE SAYS 'PLUGH'"}
       ],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT Y2”"
@@ -976,20 +958,20 @@
           "label": "South",
           "aliases": ["south", "s"],
           "to": "r65",
-          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 15}}],
+          "visibleIf": {"world.passage": {"<=": 15}},
           "blockers": [{"if": {"at": "r65"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
         },
-        {"id": "south2", "label": "South", "aliases": ["south", "s"], "to": "r68", "visibleIf": [{"player.cycle": {">=": 16}}, {"player.cycle": {"<=": 19}}]},
+        {"id": "south2", "label": "South", "aliases": ["south", "s"], "to": "r68", "visibleIf": {"world.passage": {">=": 16}}},
         {
           "id": "up",
           "label": "Up",
           "aliases": ["upward", "upwar", "up", "u", "above"],
           "to": "r65",
-          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 15}}],
+          "visibleIf": {"world.passage": {"<=": 15}},
           "blockers": [{"if": {"at": "r65"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
         },
-        {"id": "up2", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r39", "visibleIf": [{"player.cycle": {">=": 16}}, {"player.cycle": {"<=": 17}}]},
-        {"id": "up3", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r70", "visibleIf": [{"player.cycle": {">=": 18}}, {"player.cycle": {"<=": 19}}]}
+        {"id": "up2", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r39", "visibleIf": [{"world.passage": {">=": 16}}, {"world.passage": {"<=": 17}}]},
+        {"id": "up3", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above"], "to": "r70", "visibleIf": {"world.passage": {">=": 18}}}
       ],
       "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
@@ -1004,11 +986,11 @@
           "label": "North",
           "aliases": ["north", "n"],
           "to": "r66",
-          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 11}}],
+          "visibleIf": {"world.passage": {"<=": 11}},
           "blockers": [{"if": {"at": "r66"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
         },
-        {"id": "north2", "label": "North", "aliases": ["north", "n"], "to": "r71", "visibleIf": [{"player.cycle": {">=": 12}}, {"player.cycle": {"<=": 13}}]},
-        {"id": "north3", "label": "North", "aliases": ["north", "n"], "to": "r72", "visibleIf": [{"player.cycle": {">=": 14}}, {"player.cycle": {"<=": 19}}]},
+        {"id": "north2", "label": "North", "aliases": ["north", "n"], "to": "r71", "visibleIf": [{"world.passage": {">=": 12}}, {"world.passage": {"<=": 13}}]},
+        {"id": "north3", "label": "North", "aliases": ["north", "n"], "to": "r72", "visibleIf": {"world.passage": {">=": 14}}},
         {"id": "northeast", "label": "Northeast", "aliases": ["northeast", "ne"], "to": "r65"},
         {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r67"},
         {"id": "canyon", "label": "Canyon", "aliases": ["canyon", "canyo"], "to": "r77"},
@@ -1017,10 +999,10 @@
           "label": "South",
           "aliases": ["south", "s"],
           "to": "r66",
-          "visibleIf": [{"player.cycle": {">=": 0}}, {"player.cycle": {"<=": 15}}],
+          "visibleIf": {"world.passage": {"<=": 15}},
           "blockers": [{"if": {"at": "r66"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
         },
-        {"id": "south2", "label": "South", "aliases": ["south", "s"], "to": "r77", "visibleIf": [{"player.cycle": {">=": 16}}, {"player.cycle": {"<=": 19}}]}
+        {"id": "south2", "label": "South", "aliases": ["south", "s"], "to": "r77", "visibleIf": {"world.passage": {">=": 16}}}
       ],
       "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
@@ -1304,11 +1286,6 @@
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
       "descriptions": [{"if": {"player.dwarf": true}, "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"}]
-    },
-    {"id": "echo3", "startingLocation": "r3", "name": "Hollow echo", "aliases": [], "examination": "YOUR VOICE ECHOES BACK AT YOU.", "touch": "SOUND ECHOES HERE."},
-    {"id": "echo11", "startingLocation": "r11", "name": "Hollow echo", "aliases": [], "examination": "YOUR VOICE ECHOES BACK AT YOU.", "touch": "SOUND ECHOES HERE."},
-    {"id": "echo3b", "startingLocation": "r3", "name": "Distant echo", "aliases": [], "examination": "YOUR VOICE ECHOES BACK AT YOU."},
-    {"id": "echo33", "startingLocation": "r33", "name": "Hollow echo", "aliases": [], "examination": "YOUR VOICE ECHOES BACK AT YOU.", "touch": "SOUND ECHOES HERE."},
-    {"id": "voice", "startingLocation": "r1", "name": "Voice", "aliases": ["instructions", "help"], "examination": "WELCOME TO ADVENTURE!!  WOULD YOU LIKE INSTRUCTIONS?"}
+    }
   ]
 }
