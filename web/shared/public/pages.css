@@ -27,9 +27,9 @@ figcaption, figure span, article > :first-child {
   font: bold 12px/1.35 "Segoe UI",Arial,sans-serif; letter-spacing: .12em;
 }
 figcaption { margin: 0 auto 19px; letter-spacing: .19em }
-figure a { display:block; position:relative; color:var(--green); text-decoration:none; border:1px solid var(--line); background:var(--leaf); padding:13px 10px; font:21px/1.28 var(--display) }
-figure a:hover, figure a:focus-visible { border-color: var(--rust); box-shadow: 0 3px 8px #3921101a }
-figure a:hover b, figure a:hover:not(.paths a) { text-decoration: underline; text-decoration-thickness: 1px }
+figure:not(.about figure) a { display:block; position:relative; color:var(--green); text-decoration:none; border:1px solid var(--line); background:var(--leaf); padding:13px 10px; font:21px/1.28 var(--display) }
+figure:not(.about figure) a:hover, figure:not(.about figure) a:focus-visible { border-color: var(--rust); box-shadow: 0 3px 8px #3921101a }
+figure:not(.about figure) a:hover b, figure:not(.about figure) a:hover:not(.paths a) { text-decoration: underline; text-decoration-thickness: 1px }
 figure span { font-size: 10px; margin-bottom: 4px }
 .origin a, .today { width: min(355px,100%); margin: auto; border-radius: 5px }
 .origin a:first-child { margin-bottom: 16px }
@@ -57,24 +57,47 @@ article p { margin:12px 0; text-wrap:pretty }
 article a { font:15px/1.6 "Segoe UI",Arial,sans-serif }
 .play { display:inline-block; text-decoration:none; padding:12px 24px; font-weight:600; border-radius:7px; margin-top:10px }
 .play:hover { background:#163428 }
+.about-page {
+  background: radial-gradient(ellipse 580px 400px at 50% 74px,#fffbee,transparent),
+    linear-gradient(95deg,#ecdcbb44,transparent 20% 80%,#ecdcbb44),var(--paper);
+}
+.about-nav { border:0; font:600 15px/1.6 "Segoe UI",Arial,sans-serif }
 .about { max-width:980px; margin:auto }
+.about .intro img { display:block; margin:-30px auto 12px }
+.about h1 { font-size:clamp(38px,5.8vw,68px); margin:0 }
+.about h2 { margin:clamp(50px,6vw,78px) 0 24px }
 .about p { text-wrap:pretty }
-.letter { max-width:700px; margin:30px auto }
+.letter { max-width:700px; margin:28px auto }
+.about .letter p:first-child::first-letter {
+  float:left; color:var(--green); font:3.25em/.9 var(--display); padding:4px 7px 0 0;
+}
+.about .letter p:last-child { font:italic 21px/1.4 var(--display); margin-top:24px }
 .engines, .keepsake {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,5vw,60px);
-  margin:30px 0; border-block:1px solid var(--line); padding:30px 0;
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,5vw,54px);
+  margin:36px 0;
 }
 .engines h3, .keepsake h3 { color:var(--green) }
 .engines p:last-child, .keepsake p:last-child { margin-bottom:0 }
-.keepsake { align-items:center; border-bottom:0; padding-bottom:0 }
-.keepsake figure { padding:10px; border:1px solid var(--line); background:var(--leaf); box-shadow:0 4px 10px #442e1912 }
-.keepsake img { display:block; width:100%; height:auto }
-.keepsake figcaption { font-size:11px; letter-spacing:.08em; margin:12px 0 3px }
-.letter.return { border-top:1px solid var(--line); padding-top:16px; margin:42px auto 68px }
+.about figure { padding:0; background:none; border:0 }
+.about img { display:block; width:100%; height:auto }
+.about .intro img { width:60px }
+.about figcaption {
+  margin:10px auto 0; font:italic 15px/1.45 Georgia,serif;
+  text-transform:none; color:#6a5136; letter-spacing:normal; text-wrap:balance;
+}
+.engines figure { margin:16px auto }
+.engines img { aspect-ratio:2; object-fit:contain; background:white; border-radius:5px; box-shadow:0 3px 12px #442e191c }
+.keepsake { align-items:center; margin:44px 0 }
+.keepsake figure { padding:12px; background:var(--leaf); box-shadow:0 4px 16px #442e1924; transform:rotate(1deg) }
+.keepsake:nth-of-type(even) figure { order:-1; transform:rotate(-1deg) }
+.letter.return { margin:50px auto 68px; text-align:center }
 .letter .play { font:600 16px/1.5 "Segoe UI",Arial,sans-serif }
 @media(max-width:760px) {
-  .engines, .keepsake { grid-template-columns:1fr }
+  .about { max-width:570px }
+  .about .intro img { margin:0 auto 12px; width:46px }
+  .engines, .keepsake { grid-template-columns:1fr; gap:28px }
   .keepsake figure { max-width:440px }
+  .keepsake:nth-of-type(even) figure { order:0 }
 }
 @media(max-width:880px) {
   figure { padding:20px 5px }

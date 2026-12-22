@@ -5,39 +5,48 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7efdc">
   <title>About Take a Lantern</title>
-  <link rel="icon" href="/adventure.webp">
+  <link rel="icon" href="/take-a-lantern.svg">
   <link rel="stylesheet" href="/pages.css">
 </head>
-<body>
-  <header>
-    <a href="/#adventures">All adventures</a>
+<body class="about-page">
+  <header class="about-nav">
+    <a href="/">Home</a>
     <a href="/history.html">History of Adventure</a>
   </header>
   <main class="about">
     <div class="intro">
+      <img src="/take-a-lantern.svg" alt="" width="60" height="93">
       <h1>About <em>Take a Lantern</em></h1>
     </div>
     <div class="letter">
-      <p>I built <cite>Take a Lantern</cite> for people who love RPGs and computer adventures.</p>
+      <p>I built <cite>Take a Lantern</cite> for people who love RPGs and computer adventures. After high school, I took a long break from writing adventures and did a few other things. The rise of large language models got me thinking about adventure games again. With help from Codex, I built everything you see here in just one week.</p>
       <p>In <cite>Dungeons &amp; Dragons</cite>, you can ask the Dungeon Master anything. Say there’s a dragon asleep on a pile of gold. Can I slip a coin out from under its nose? What if I wait until it snores?</p>
-      <p>I wanted to bring that freedom to the computer adventures I grew up playing. With an AI Game Master, you can describe your idea in your own words. The games that inspired me are in the <a href="/history.html">History of Adventure</a>.</p>
+      <p>I wanted to bring that freedom to the computer adventures I grew up playing. In Thinking adventures, the AI Game Master reads an “Adventure Module” much like those used in tabletop RPGs. Then it improvises as you play.</p>
+      <p>The games that inspired me are in the <a href="/history.html">History of Adventure</a>.</p>
       <p><em>Anthony Wood. <time datetime="2026-12">December 2026</time></em></p>
     </div>
 
     <section aria-labelledby="engines">
       <h2 id="engines">AI <em>Adventures</em></h2>
-      <p class="letter">This site lets you play adventures written with my <a href="https://github.com/twiddlingbits/ai-adventure">AI Adventure</a> system. It has two game engines, Classic and Thinking.</p>
+      <p class="letter">This site lets you play adventures written with my <a href="https://github.com/twiddlingbits/ai-adventure">AI Adventure</a> system. Its two game engines, Classic and Thinking, are designed for both text-only and illustrated adventures. The author chooses the format.</p>
       <div class="engines">
         <div>
           <h3>Classic</h3>
+          <figure>
+            <img src="/bedquilt.jpg" alt="A survey line and a hand-drawn map of the same winding cave passage." width="576" height="228">
+            <figcaption>Colossal Cave · <a href="https://dhq-static.digitalhumanities.org/pdf/000009.pdf#page=19">Bedquilt survey</a> from <cite>The Longest Cave</cite></figcaption>
+          </figure>
           <p>The author describes the rooms, objects and rules in a single JSON file. The AI translates what you type in plain English into calls to the Classic engine. The engine applies the author’s rules to decide whether you get the gold. The AI narrates the result.</p>
         </div>
         <div>
           <h3>Thinking</h3>
-          <p>The author writes an adventure module in plain English, much like one prepared for a tabletop RPG. On every turn, the AI Game Master gets its instructions, the whole module and a private notebook it can edit. It runs the game, improvises where the author gives it room and remembers which pocket you put that coin in.</p>
+          <figure>
+            <img src="/dragon-coin.jpg" alt="A cloaked adventurer holds a gold coin up to a dragon in its lair." width="1774" height="887">
+            <figcaption>What would you offer a dragon for one gold coin?</figcaption>
+          </figure>
+          <p>The author writes the module in plain English. On every turn, the AI Game Master gets its instructions, the whole module and a private notebook it can edit. The author sets the limits on what it can improvise. The notebook helps it remember which pocket you put that coin in.</p>
         </div>
       </div>
-      <p class="letter">The menu also tells you how each adventure looks. <strong>Text only</strong> leaves the scene to your imagination. <strong>Illustrated</strong> adds pictures of places and objects you can interact with. Classic games here are text only. Thinking supports both formats.</p>
     </section>
 
     <section aria-labelledby="early-games">
@@ -67,9 +76,6 @@
     </section>
 
     <div class="letter return">
-      <p>Then I took a long break from writing adventures and did a few other things.</p>
-      <p>The rise of large language models got me thinking about adventure games again. With help from Codex, I built everything you see here in just one week. I find that amazing.</p>
-      <p>I’m still interested in the same question I was working on in high school. How do you make a computer understand what a player wants to try?</p>
       <a class="play" href="/#adventures">Choose an adventure</a>
     </div>
   </main>
