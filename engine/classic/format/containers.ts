@@ -7,7 +7,7 @@ export type PlayInteraction = Interaction & { automaticPut?: true };
 function deposits(action: Interaction, container: string) {
   const effects = action.effects ?? (action.effect ? [action.effect] : []);
   return effects.filter(e => e.type === 'moveObject').filter(e =>
-    typeof e.to === 'object' && 'inside' in e.to && e.to.inside === container);
+    'inside' in e.to && e.to.inside === container);
 }
 
 export function depositsInto(action: Interaction, container: string, item: string) {
@@ -21,7 +21,7 @@ export function acceptsDeposits(a: Adventure, target: AdventureObject) {
       deposits(i, target.id).some(({ from, objectId }) => {
         // Returning a designated item from one-way storage is a withdrawal.
         // It must not disable the ordinary way to gather the item initially.
-        const recovery = typeof from === 'object' && 'inside' in from && from.inside === i.targetId &&
+        const recovery = from && 'inside' in from && from.inside === i.targetId &&
           a.objects.find(o => o.id === from.inside)?.container?.access === 'depositOnly' &&
           a.objects.find(o => o.id === objectId)?.take?.into === target.id;
         return !recovery;

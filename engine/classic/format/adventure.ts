@@ -26,7 +26,7 @@ const predicates = {
   at: 'at', notAt: 'at',
   unmoved: 'unmoved', moved: 'unmoved',
   carrying: 'carrying', notCarrying: 'carrying',
-  lost: 'lost', notLost: 'lost',
+  offstage: 'offstage', notOffstage: 'offstage',
   reachable: 'reachable', notReachable: 'reachable',
   known: 'known', notKnown: 'known',
 } as const;
@@ -198,8 +198,8 @@ type Placement = { location: string } | { inside: string };
 export interface ObjectMove {
   type: 'moveObject';
   objectId: string;
-  from?: 'inventory' | 'reachable' | Placement;
-  to: 'inventory' | 'here' | 'lost' | 'consumed' | Placement;
+  from?: { system: 'inventory' | 'reachable' | 'offstage' } | Placement;
+  to: { system: 'inventory' | 'here' | 'offstage' } | Placement;
 }
 
 export type Adjustment = { type: 'increment' | 'decrement'; property: string; amount?: number | 'max' };
@@ -255,7 +255,7 @@ export type Objective = { id: string; text: string; gmSolution?: string[] } & (
 );
 
 export interface Adventure {
-  formatVersion: 26;
+  formatVersion: 27;
   id: string;
   contentVersion: number;
   title: string;
@@ -481,7 +481,7 @@ function checkParameterTest(p: Parameter, expected: unknown, path: string, objec
 export function validateAdventure(a: Adventure) {
   let usesRandom = false;
   record(a, 'story');
-  check(a.formatVersion === 26, 'formatVersion', 'expected format 26');
+  check(a.formatVersion === 27, 'formatVersion', 'expected format 27');
   fields(
     a,
     'story',
@@ -519,12 +519,6 @@ export function validateAdventure(a: Adventure) {
     check(!actions.has(key), 'interactions[' + i + '].verb', 'duplicate verb and target ' + key);
     actions.set(key, entry);
   });
-  const movedObjects = new Set<string>();
-  for (const action of actions.values()) {
-    const effects = Array.isArray(action.effects) ? action.effects : [action.effect];
-    for (const effect of effects)
-      if (effect?.type === 'moveObject') movedObjects.add(effect.objectId);
-  }
   for (const location of locations.values()) {
     if (location.parentLocation === undefined) continue;
     const path = 'locations.' + location.id;
@@ -671,8 +665,10 @@ export function validateAdventure(a: Adventure) {
     check(obj.portable === undefined || typeof obj.portable === 'boolean', path + '.portable', 'expected boolean');
     if (obj.take !== undefined) portableItem(obj.id, path + '.take');
   }
-  // Only an explicit offstage transfer or a scheduled character can lack a placement.
-  const offstage = new Set<string>();
+  const movedObjects = new Set<string>();
+  // Only an explicit offstage source or a scheduled character can lack a placement.
+  const offstageItems = new Set<string>();
+  const roamingCharacters = new Set<string>();
   const automaticDeposits = new Set<string>();
   const discoveries = new Set([
     ...a.objects.filter((o) => o.discovery).map((o) => o.id),
@@ -697,6 +693,8 @@ export function validateAdventure(a: Adventure) {
     const direct = 'write a property check such as {"gate.open":false}';
     for (const old of ['switched', 'is']) check(!Object.hasOwn(entry, old), path + '.' + old, direct);
     check(!Object.hasOwn(entry, 'held'), path + '.held', 'use carrying with a portable object ID');
+    for (const old of ['lost', 'notLost'])
+      check(!Object.hasOwn(entry, old), path + '.' + old, 'use offstage or notOffstage with a portable object ID');
     check(!Object.hasOwn(entry, 'not'), path + '.not', 'use a negative test such as notCarrying or ' + direct);
     const one = 'expected one test. Put multiple tests in separate list entries such as [{"carrying":"key"},{"gate.open":true}]';
     if (keys.includes('item')) {
@@ -753,7 +751,7 @@ export function validateAdventure(a: Adventure) {
         check(id !== test.item, here, 'cannot be inside itself');
         placements.push({ item: test.item, container: id, path });
         break;
-      case 'lost':
+      case 'offstage':
       case 'carrying': portableItem(id, here); break;
       case 'unmoved':
         check(portableItem(id, here).startingLocation, here, 'expected a portable object with a startingLocation');
@@ -927,21 +925,9 @@ export function validateAdventure(a: Adventure) {
     const ids = move.type === 'moveObjects' ? move.objectIds : [move.objectId];
     ids.forEach((item, i) => {
       const here = path + (move.type === 'moveObjects' ? '.objectIds[' + i + ']' : '.objectId');
-      const object = portableItem(item, here);
-      if (move.type === 'moveObject') {
-        const from = move.from;
-        if (from === 'offstage') {
-          check(object.startingLocation === undefined && object.inside === undefined, path + '.from',
-            'an offstage source requires an object without a starting placement');
-          offstage.add(item);
-        } else if (from !== 'here' && from !== 'inventory') checkPlacement(from, path + '.from', 'from', item);
-      }
-      const to = move.to;
-      if (to === 'inventory') check(!object.take?.into, path + '.to', 'move the item into its required carrier');
-      else if (to !== 'here' && to !== 'lost' && to !== 'consumed') {
-        checkPlacement(to, path + '.to', 'to', item);
-        if ('inside' in to) automaticDeposits.add(item + ':' + to.inside);
-      }
+      portableItem(item, here);
+      checkItemMove(move, path, item);
+      if ('inside' in move.to) automaticDeposits.add(item + ':' + move.to.inside);
       write(item, here);
     });
   }
@@ -1018,6 +1004,10 @@ export function validateAdventure(a: Adventure) {
     }
   }
 
+  // Collect checked move subjects and offstage sources before validating
+  // character membership, initial placements and fixed location details.
+  const parameterTypes = new Map<string, Parameter['type']>();
+  for (const [ref, action] of actions) checkInteraction(ref, action);
   if (a.world) {
     checkTiming({ ...a.world, id: 'world' }, 'world');
     checkPropertyChanges(a.world, 'world', 'world');
@@ -1030,7 +1020,7 @@ export function validateAdventure(a: Adventure) {
             'expected a nonportable character without storage');
           check(!movedObjects.has(id) && a.encounter?.objectId !== id, path, 'duplicate member or another movement rule for ' + id);
           movedObjects.add(id);
-          offstage.add(id);
+          roamingCharacters.add(id);
           return actor;
         },
       });
@@ -1038,11 +1028,13 @@ export function validateAdventure(a: Adventure) {
     }
   }
   for (const obj of objects.values()) {
+    const placed = obj.startingLocation !== undefined;
+    const stored = obj.inside !== undefined;
     check(
-      (obj.startingLocation !== undefined) !== (obj.inside !== undefined) ||
-        (obj.startingLocation === undefined && obj.inside === undefined && offstage.has(obj.id)),
+      placed || stored ? placed !== stored : (obj.portable ? offstageItems : roamingCharacters).has(obj.id),
       'objects.' + obj.id,
-      'expected one initial placement using startingLocation or inside',
+      'expected one initial placement using startingLocation or inside' +
+        (obj.portable ? ', or a moveObject from {"system":"offstage"}' : ''),
     );
   }
   for (const location of locations.values()) {
@@ -1203,7 +1195,7 @@ export function validateAdventure(a: Adventure) {
     if (obj.inside !== undefined) {
       const parent = objects.get(obj.inside);
       check(
-        parent?.container && (parent.startingLocation !== undefined || offstage.has(parent.id)) && parent.inside === undefined,
+        parent?.container && parent.startingLocation !== undefined && parent.inside === undefined,
         path + '.inside',
         'expected a container at a location' + reference(obj.inside),
       );
@@ -1213,11 +1205,7 @@ export function validateAdventure(a: Adventure) {
       const here = path + '.container';
       fields(obj.container, here, 'reveal access capacity accepts onSuccess');
       const { access, reveal, capacity, accepts, onSuccess } = obj.container;
-      check(
-        obj.startingLocation !== undefined || offstage.has(obj.id),
-        here,
-        'containers must start in a location and cannot be nested',
-      );
+      check(obj.inside === undefined, here, 'containers cannot be nested');
       if (access === 'depositOnly' || access === 'always') {
         check(obj.properties?.open === undefined, path + '.properties.open', access + ' containers have no lid');
         check(reveal === undefined, here + '.reveal', 'omit reveal for ' + access + ' containers');
@@ -1367,9 +1355,32 @@ export function validateAdventure(a: Adventure) {
     return 'player';
   }
 
-  function checkPlacement(place: Placement, here: string, side: 'from' | 'to', item?: string, action?: Interaction) {
-    fields(place, here, 'location inside');
-    check(Object.keys(place).length === 1, here, 'expected one location or container');
+  function checkItemMove(move: ObjectMove | AutoMove | Batch, path: string, item?: string, action?: Interaction) {
+    // Batch sources are checked as a set. Only interactions may omit a source.
+    const from = move.type === 'moveObject' && (!action || move.from !== undefined)
+      ? checkPlacement(move.from, path + '.from', 'from', item, action) : undefined;
+    const to = checkPlacement(move.to, path + '.to', 'to', item, action);
+    if (from === 'offstage') {
+      check(item, path + '.objectId', 'an offstage source requires a fixed portable object ID');
+      check(to !== 'offstage', path + '.to.system', 'an offstage item must enter play');
+      offstageItems.add(item);
+    }
+  }
+
+  function checkPlacement(place: ObjectMove['from'] | ObjectMove['to'], here: string, side: 'from' | 'to',
+    item?: string, action?: Interaction) {
+    check(place && typeof place === 'object', here, 'use an object with system, location or inside, such as {"system":"inventory"}');
+    fields(place, here, 'system location inside');
+    check(Object.keys(place).length === 1, here, 'expected exactly one of system, location or inside');
+    if ('system' in place) {
+      const allowed = action && side === 'from' ? ['inventory', 'reachable', 'offstage'] : ['inventory', 'here', 'offstage'];
+      check(allowed.includes(place.system), here + '.system', 'expected one of ' + allowed.join(', '));
+      if (place.system === 'reachable')
+        check(!item, here + '.system', 'direct handling requires an explicit object parameter');
+      if (side === 'to' && place.system === 'inventory' && item)
+        check(!objects.get(item)?.take?.into, here, 'move the item into its required carrier');
+      return place.system;
+    }
     if ('location' in place) return checkLocation(place.location, here + '.location');
     const key = here + '.inside';
     const container = objectAt(place.inside, key).container;
@@ -1391,23 +1402,19 @@ export function validateAdventure(a: Adventure) {
     const field = path + '.objectId';
     check(typeof objectId === 'string', field, 'expected an object ID or object parameter');
     const parameter = objectId.startsWith('parameters.');
+    if (!parameter) movedObjects.add(objectId);
     if (parameter) {
       check(parameterAt(action, objectId, field).type === 'object', field, 'expected an object parameter');
     } else if (!objectAt(objectId, field).portable) {
       freeStandingFixture(objectId, field);
       check(from === undefined, path + '.from', 'a fixed fixture moves from its current location');
       fields(to, path + '.to', 'location');
-      check(typeof to === 'object' && 'location' in to, path + '.to', 'a fixture requires a location');
+      check('location' in to, path + '.to', 'a fixture requires a location');
       checkLocation(to.location, path + '.to.location');
       return objectId;
     }
 
-    const item = parameter ? undefined : objectId;
-    if (from === 'reachable') check(parameter, field, 'direct handling requires an explicit object parameter');
-    if (from !== undefined && from !== 'inventory' && from !== 'reachable') checkPlacement(from, path + '.from', 'from', item, action);
-    if (to === 'inventory' && !parameter)
-      check(!objects.get(objectId)?.take?.into, path + '.to', 'move the item into its required carrier');
-    if (to !== 'inventory' && to !== 'here' && to !== 'lost' && to !== 'consumed') checkPlacement(to, path + '.to', 'to', item, action);
+    checkItemMove(effect, path, parameter ? undefined : objectId, action);
     return objectId;
   }
 
@@ -1461,8 +1468,7 @@ export function validateAdventure(a: Adventure) {
     });
   }
 
-  const parameterTypes = new Map<string, Parameter['type']>();
-  for (const [ref, action] of actions) {
+  function checkInteraction(ref: string, action: Interaction) {
     const path = 'interactions.' + ref;
     const common = 'verb targetId gmActionMeaning blockers gmNarrationGuidance onSuccess parameters';
     fields(action, path, common + (action.effects !== undefined ? ' effects' : ' effect'));
@@ -1485,7 +1491,7 @@ export function validateAdventure(a: Adventure) {
     if (action.effects !== undefined) checkGroup(action, target, path);
     if (effect === undefined) {
       checkResult(action, path + '.onSuccess');
-      continue;
+      return;
     }
     switch (effect.type) {
       case 'moveObject':

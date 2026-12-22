@@ -10,7 +10,7 @@ const fields = {
 };
 const tests = {
   at: "location", known: "discovery",
-  unmoved: "object", reachable: "object", property: "property", carrying: "object", lost: "object", inside: "object",
+  unmoved: "object", reachable: "object", property: "property", carrying: "object", offstage: "object", inside: "object",
 };
 
 // Only ID-bearing slots form edges. Never infer links from prose or solution outlines.
@@ -52,8 +52,7 @@ function scan(value, path, link, condition = false, parameters = value.parameter
       for (const [role, input] of Object.entries(child))
         input.inferFromInventory?.forEach((id, i) => link("object", id, path + ".parameters." + role + ".inferFromInventory[" + i + "]"));
     }
-    if (key === "properties" || key === "parameters" || (key === "objectId" && child.startsWith("parameters.")) ||
-        (key === "to" && ["moveObject", "moveObjects"].includes(value.type) && typeof child === "string")) continue;
+    if (key === "properties" || key === "parameters" || (key === "objectId" && child.startsWith("parameters."))) continue;
     if (key === "property" && /\.(?:onEnter|blockers)\[\d+\]\.effect$/.test(path))
       link("property", child, path + ".property");
     const field = path ? path + "." + key : key;

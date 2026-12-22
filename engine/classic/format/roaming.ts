@@ -2,19 +2,17 @@ import type { AdventureObject, Conditions, ObjectMove, RuleEffect } from './adve
 import type { SetValue } from './properties.ts';
 import { check, fields, id, integer, list, record, text } from './validation.ts';
 
-type Placement = Extract<ObjectMove['to'], object>;
-
 export interface AutoMove {
   type: 'moveObject';
   objectId: string;
-  from: 'inventory' | 'here' | 'offstage' | Placement;
+  from: ObjectMove['to'];
   to: ObjectMove['to'];
 }
 
 export interface Batch {
   type: 'moveObjects';
   objectIds: string[];
-  from: ('inventory' | 'here')[];
+  from: { system: 'inventory' | 'here' }[];
   to: ObjectMove['to'];
   except?: { objectId: string; if: Conditions }[];
 }
@@ -62,9 +60,13 @@ function distinct(entries: string[], path: string, empty = false) {
 export function checkBatch(batch: Batch, path: string, guard: Guard) {
   fields(batch, path, 'type objectIds from to except');
   distinct(batch.objectIds, path + '.objectIds');
-  distinct(batch.from, path + '.from');
-  for (const source of batch.from)
-    check(source === 'inventory' || source === 'here', path + '.from', 'expected inventory or here');
+  const sources = list(batch.from, path + '.from').map((source, i) => {
+    const here = path + '.from[' + i + ']';
+    fields(source, here, 'system');
+    check(source.system === 'inventory' || source.system === 'here', here + '.system', 'expected inventory or here');
+    return source.system;
+  });
+  distinct(sources, path + '.from');
   if (batch.except === undefined) return;
   const exclusions = list(batch.except, path + '.except');
   check(exclusions.length, path + '.except', 'expected at least one exclusion');
@@ -82,11 +84,10 @@ export function checkBatch(batch: Batch, path: string, guard: Guard) {
 // A room named explicitly can also be "here". Every other source describes
 // one distinct placement, independent of which guards happen to match.
 function overlaps(a: AutoMove['from'], b: AutoMove['from']) {
-  if (typeof a === 'string' && typeof b === 'string') return a === b;
-  if (typeof a === 'object' && typeof b === 'object')
-    return 'inside' in a ? 'inside' in b && a.inside === b.inside : 'location' in b && a.location === b.location;
-  return (a === 'here' && typeof b === 'object' && 'location' in b) ||
-    (b === 'here' && typeof a === 'object' && 'location' in a);
+  if ('system' in a && 'system' in b) return a.system === b.system;
+  if ('inside' in a || 'inside' in b) return 'inside' in a && 'inside' in b && a.inside === b.inside;
+  if ('location' in a && 'location' in b) return a.location === b.location;
+  return ('system' in a && a.system === 'here') || ('system' in b && b.system === 'here');
 }
 
 export function worldTransfers() {
