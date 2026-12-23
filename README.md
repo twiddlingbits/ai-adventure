@@ -1,62 +1,60 @@
 # AI Adventure
 
-Play a text adventure in your own words. In **Classic**, an engine checks the rules and the Game Master narrates the result. In **Thinking**, the Game Master judges the move from the author's prose and keeps a private notebook alongside a public view of the current scene. Start with the [Thinking module guide](authoring/thinking/README.md) to choose a classic text adventure or a natural RPG simulation. Both modes run locally. Public release and human Classic acceptance are still pending.
+**Write a computer adventure that players can explore in their own words.**
 
-## Run locally
+## What’s in this repository?
 
-Use Node.js 24. Run `npm ci` in the repository root, then choose a command.
+- The **Classic** and **Thinking** game engines.
+- [Adventure games](adventures/README.md), including test games and a [published catalog](adventures/catalog.json). Two of the Classic games are rewrites of *Colossal Cave Adventure* from Fortran. Try [Will Crowther’s original](adventures/classic/catalog/colossal-cave-original/) or [Don Woods’s 350-point expansion](adventures/classic/catalog/colossal-cave-350/).
+- The [Take a Lantern](https://www.takealantern.com/) website, where you can play the published adventures.
 
-| Command | What opens | Model use |
-| --- | --- | --- |
-| `npm run dev:classic` or `npm run dev` | [Classic rehearsal](http://127.0.0.1:5173/), a recorded Tram route | Offline |
-| `npm run dev:live` | [Classic](http://127.0.0.1:5176/), free-form play | Paid, Terra by default |
-| `npm run dev:adventures` | [All local adventures](http://127.0.0.1:5203/), with separate Thinking and Classic sections | Paid, each engine keeps its own settings |
-| `npm run dev:thinking` | [Thinking](http://127.0.0.1:5188/), Dragon, Bees and the cave | Paid, choose Astra (default), Terra High or Terra Low |
+## How AI Adventure works
 
-Live play requires `OPENAI_API_KEY` in the ignored `backend/.env`. Use fictional player details. Keep private saves, notebooks and transcripts under `.local-saves/` out of Git. See [Classic setup and limits](scripts/classic/README.md) or [Thinking setup, terminal play and limits](scripts/thinking/README.md) before making paid requests.
+The two engines differ in who decides what happens when a player tries something.
 
-Each story has [one editable source folder](adventures/README.md). The combined preview builds and opens the selected stories under `dist/adventures/`. Run `npm run build:adventure` to check and build those folders without starting a server. The hosted Classic build has its own selection.
+### Classic
 
-## Find the right file
+The Classic rules engine is a modern cousin of the [Micro Adventure Language](https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/micro-adventure-language) I wrote in high school. This time I had a few more decades of programming experience and a very smart AI to write the code.
 
-Pick the area, then the mode. A `shared/` directory contains work used by both modes. A missing directory means that area has no separate implementation for that mode.
+The author describes the rooms, objects and rules in one JSON file. When you type “Unlock the gate with the brass key,” the AI translates your English into a call to the Classic engine. The engine checks whether you have the key and whether it fits, then updates the game. The AI tells you what happened. Classic adventures are text only.
 
-| Area | Classic | Thinking |
-| --- | --- | --- |
-| Author guides | [Create JSON rules](authoring/classic/README.md) | [Write a prose module](authoring/thinking/README.md) |
-| Adventures | [Test games](adventures/classic/test/) and [catalog](adventures/classic/catalog/) | [Test games](adventures/thinking/test/) and [catalog](adventures/thinking/catalog/) |
-| Engine | [Rules, actions and state](engine/classic/) | [Session and notebook edits](engine/thinking/) |
-| Backend | [Game API and tools](backend/classic/) | [Local service](backend/thinking/) and [system prompt](backend/thinking/game-master.md) |
-| Browser | [Classic](web/classic/) | [Thinking](web/thinking/) |
-| Commands | [Classic](scripts/classic/) | [Thinking](scripts/thinking/) |
-| Tests | [Classic](tests/classic/) | [Thinking](tests/thinking/) |
-| Requirements | [Classic](docs/requirements/classic.md) | [Thinking](docs/requirements/thinking.md) |
-| Architecture | [Classic](docs/architecture/classic.md) | [Thinking](docs/architecture/thinking.md) |
+### Thinking
 
-Start with [shared requirements](docs/requirements/), the [architecture guide](docs/architecture/) and [execution lifecycle](docs/architecture/execution-lifecycle.md). [Decisions](docs/decisions/) and [build plans and results](docs/build-plans/) follow project history. [Development](docs/development.md) covers working agreements. Only the server selects stories. See [adventure organization](adventures/) for the test and catalog boundary.
+The author writes an **adventure module** in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
 
-## Check the project
+The AI model is the Game Master. On each turn it reads the module, its instructions and a private notebook it keeps in plain text. There’s a little software wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for next time. The author decides how much room it has to improvise.
 
-- `npm run check` checks TypeScript. `npm test` builds the Classic package and runs all offline suites. Use `npm run test:classic`, `npm run test:thinking` or `npm run test:shared` to focus on one set.
-- `npm run docs:build` checks and renders the [author guides](authoring/) and AI text exports. Run `npm run docs:preview` for [the local documentation](http://127.0.0.1:5192/).
-- [Matched evaluations](scripts/shared/compare-modes.mjs) use the same commands on both modes and incur model charges. See [how to run them](scripts/thinking/README.md#reproduce-the-tests) and the [first comparison](docs/build-plans/04c-thinking-web/RESULTS.md).
+Thinking adventures can be text only or illustrated. In an illustrated adventure, you can click on objects in a scene or drag an item from your pack onto something you’d like to use it on.
 
-## Hosting and deployment
+## Authoring docs
 
-`npm ci` also installs the [Turn Zero CLI](https://turnzero.ai/cloud/concepts/turnzero-command/) at the project's pinned version. After a build, use `npm exec -- turnzero hash --path deploy` to inspect the local package without uploading it. No global installation is needed. Review CLI updates alongside the lockfile.
+Start with [the authoring guide](authoring/README.md). For Classic, see the [JSON reference](authoring/classic/FORMAT.md) and [starter game](authoring/classic/templates/starter.json). For Thinking, choose between [puzzles with specific solutions](authoring/thinking/CLASSIC.md) and [an open-ended RPG](authoring/thinking/RPG.md).
 
-Turn Zero Cloud hosts the [live site](https://ai-adventure-t9qt7u.ai.host/) and its backend. The [health endpoint](https://ai-adventure-t9qt7u.ai.host/api/health) returns JSON from the [TypeScript handler](backend/functions/api/health.ts).
+## How to create your own adventure
 
-The [release catalog](adventures/catalog.json) supplies the public cards. The [local menu](adventures/local-menu.json) adds private games in the preview. **Test + catalog** is the default local view. Switch to **Catalog** to review the public selection.
+I used [Codex](https://openai.com/codex/) to build Take a Lantern. Any coding assistant that can read and write files on your computer will work. Open this repository in your assistant and tell it what you have in mind. Try something like this.
 
-The tracked manifest describes the public starter. The game route stays disabled outside a configured development environment. Before [hosting](https://turnzero.ai/cloud/getting-started/deploy-an-application/), follow the [private test plan](docs/build-plans/01-the-last-tram/PLAN.md#5-hosted-testing-and-timeout-protection). A separate development setup needs PostgreSQL, the numbered [migrations](backend/classic/migrations/) in order, a secret `TRAM_INVITE` of at least 24 random characters and a positive `TRAM_CALL_LIMIT` of at most 120. The database counter persists across runs. The handler also requires `TRAM_CALLABLE_ENABLED=true`. Leave it disabled until storage, access checks and gateway support for custom functions are verified. Never publish credentials or local settings.
+> Help me write a ten-minute mystery in a lighthouse. The light has gone out, the keeper is missing and a ship is approaching the rocks. Read the authoring guide, help me choose an engine and ask me how hard I want the puzzles to be. Then build the first scene and show me how to play it.
 
-The hosted development handler defaults to OpenAI Terra. Select `GAME_MASTER_PROVIDER=turnzero` to use the Turn Zero Gemini gateway instead. For OpenAI provide the same backend-only `OPENAI_API_KEY` through the hosting secret store. Reuse this single credential when production is authorized. No environment-specific key names, client keys or automatic provider switching. The current build keeps production play disabled. Confirm provider egress and billing before enabling hosted play.
+## For your AI
 
-## Optional Codex integration
+Read [AGENTS.md](AGENTS.md) and the guide for the chosen engine, [Classic](authoring/classic/README.md) or [Thinking](authoring/thinking/README.md). Create one [source folder](adventures/README.md) in the engine’s test directory. Add the draft to the [local menu](adventures/local-menu.json). Keep it out of the public catalog until the author approves it.
 
-If you use Codex, [`.codex/config.toml`](.codex/config.toml) tells it where to find the [Turn Zero MCP server](https://turnzero.ai/cloud/getting-started/connect-your-tool/). To connect, run `codex mcp login turnzero` from the repository root, sign in through your browser, and start a new Codex session.
+### Build and play locally
 
-## License
+Install Node.js 24. From the repository root, run these commands.
 
-[MIT](LICENSE)
+```sh
+npm ci
+npm run dev
+```
+
+Open [the offline preview](http://127.0.0.1:5173/) to rehearse a recorded journey through *The Last Tram*. No API key is needed.
+
+For a new game, run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To check a single draft, pass its source folder after `--`. Edit the source files and rebuild after changes.
+
+For free-form play, put `OPENAI_API_KEY` in `backend/.env`, run `npm run dev:adventures` and open [the local menu](http://127.0.0.1:5203/). OpenAI charges for these calls. Keep keys and saves private. See the [Classic](scripts/classic/README.md) and [Thinking](scripts/thinking/README.md) setup guides for costs and limits.
+
+Run `npm run check` and `npm test` to check the code, build the website and run the offline tests. Run `npm run docs:build` to check the author guides. See the [architecture](docs/architecture/), [design decisions](docs/decisions/) and [build plans](docs/build-plans/). Some examples contain puzzle solutions.
+
+[MIT license](LICENSE)
