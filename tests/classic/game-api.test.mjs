@@ -258,7 +258,7 @@ test("the migrated PostgreSQL store handles rollback, concurrent reservations an
   await c.send(ring, 409);
 });
 
-test("only the loopback development origin can start live play without an invitation", async () => {
+test("private live play requires an invitation outside the loopback development origin", async () => {
   for (const [address, status] of [
     ["http://127.0.0.1:5174", 200],
     ["https://game.example", 401],

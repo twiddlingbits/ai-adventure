@@ -32,6 +32,7 @@ interface Settings {
   provider?: CatalogView["provider"];
   cookieSuffix?: "_tools" | "_openai";
   invitation?: string;
+  publicGuests?: { reserve: () => Promise<boolean> };
   master: (reserve: () => Promise<void>, history: Turn[], diagnose: Diagnose) => GameMaster;
   maxCalls?: number;
   guestCallLimit?: number;
@@ -54,7 +55,7 @@ const busy = () => new Failure(503, "The game is busy. Please retry this turn.")
 
 function name(value: unknown) {
   if (value === undefined || value === "") return;
-  if (typeof value !== "string" || value.length > 32 || /[\u0000-\u001f\u007f]/.test(value))
+  if (typeof value !== "string" || value.length > 32 || /[\u0000-\u001f\u007f\p{Cs}]/u.test(value))
     throw new Failure(400, "Choose a name of up to 32 characters.");
   return value.trim() || undefined;
 }
@@ -78,6 +79,7 @@ function parseCommand(value: Record<string, unknown>): Command {
     !Number.isSafeInteger(revision) ||
     revision < 0 ||
     text.length > 500 ||
+    /[\u0000\p{Cs}]/u.test(text) ||
     (action === "submit" && !text)
   ) {
     throw new Failure(400, "Send one command of up to 500 characters.");
@@ -138,7 +140,7 @@ async function submit(settings: Settings, key: string, command: Command) {
     const run = findGame(guest, command);
     const adventure = adventures.find((a) => a.id === run.storyId);
     if (!adventure || run.definition !== definition(adventure))
-      throw new Failure(410, "This test adventure has changed. Reload to start a fresh run.");
+      throw new Failure(410, "This adventure has changed. Reload to start a fresh run.");
     guest.touched = now();
     const send = (next: Run, ready = view(adventure, next)) => {
       guest.runs[guest.runs.indexOf(run)] = next;
@@ -189,9 +191,19 @@ async function submit(settings: Settings, key: string, command: Command) {
     return new Failure(429, pause + " Live play is paused.");
   };
   const reserve = async () => {
-    const cap = settings.maxCalls ?? 0;
-    if (cap <= 0) throw unavailable("server");
     try {
+      if (settings.publicGuests) {
+        // A rewind or restart may have cancelled the turn between tool calls.
+        // Check the lease before drawing on the shared public budget.
+        await store.update(key, session => {
+          pending(session);
+          return { value: session, result: null };
+        });
+        if (await settings.publicGuests.reserve() !== true) throw unavailable("server");
+        return;
+      }
+      const cap = settings.maxCalls ?? 0;
+      if (cap <= 0) throw unavailable("server");
       await store.update(key, (session) => {
         pending(session);
         if (!session) throw conflict();
@@ -289,7 +301,13 @@ async function submit(settings: Settings, key: string, command: Command) {
 
 export function gameHandler(settings: Settings) {
   const { adventures, now = Date.now } = settings;
-  const sessionCookie = "adventure_guest_" + settings.mode + (settings.cookieSuffix ?? "");
+  if (settings.publicGuests && (
+    settings.mode !== "live" || !settings.origin.startsWith("https:") ||
+    new URL(settings.origin).origin !== settings.origin || typeof settings.publicGuests.reserve !== "function"
+  )) throw new Error("Public guest play requires HTTPS and a call budget.");
+  const sessionCookie = settings.publicGuests
+    ? "__Host-classic_guest"
+    : "adventure_guest_" + settings.mode + (settings.cookieSuffix ?? "");
   // Only the local development server binds to IPv4 loopback. Hosted origins use HTTPS.
   const loopback = /^http:\/\/127\.0\.0\.1:\d+$/.test(settings.origin);
   return async (request: Request): Promise<Response> => {
@@ -382,6 +400,7 @@ export function gameHandler(settings: Settings) {
           if (
             settings.mode === "live" &&
             !loopback &&
+            !settings.publicGuests &&
             (!settings.invitation || body.invite !== settings.invitation)
           )
             throw new Failure(401, "A private tester invitation is required.");
