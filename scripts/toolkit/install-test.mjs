@@ -82,6 +82,11 @@ try {
   assert.ok(existsSync(join(root, "node_modules/.bin/ai-adventure")));
   const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
   assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^adventures\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
+  for (const path of ["backend/classic/hosted.ts", "backend/thinking/hosted.mjs", "backend/thinking/game-master.md",
+    "engine/classic/index.ts", "engine/thinking/session.mjs", "web/classic/main.ts", "web/thinking/main.mjs"]) {
+    assert.deepEqual(readFileSync(join(pkg, "src", path)), readFileSync(new URL("../../" + path, import.meta.url)));
+  }
+  assert.doesNotMatch(files, /src\/web\/shared\/public|backend\/functions|guest\.ts|analytics-us|manifest\.json/);
   for (const suffix of ["", "/classic", "/thinking"]) {
     execFileSync(process.execPath, ["--input-type=module","-e", "await import('" + manifest.name + suffix + "')"], options);
   }

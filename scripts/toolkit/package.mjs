@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, cpSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPlayer } from "./preview-build.mjs";
@@ -31,6 +31,19 @@ for (const path of ["LICENSE", ...guides.map(file => "authoring/" + file), "scri
   cpSync(source, join(out, path));
 }
 cpSync(join(root, "scripts/toolkit/README.md"), join(out, "README.md"));
+// A host compiles the same runtime as the author. Keep its deploy inputs separate
+// from the executable Node files. Only include sources in the compiled graph.
+const runtime = ["backend", "contracts", "engine"].flatMap(part =>
+  readdirSync(join(out, part), { recursive: true }).filter(path => /\.(?:m?js|md)$/.test(path))
+    .map(path => join(part, path.replace(/\.js$/, ".ts"))));
+const player = ["classic/main.ts", "thinking/main.mjs", "thinking/style.css", "thinking/bees.svg",
+  "shared/lantern.svg", "shared/railway.svg", "shared/player-name.js", "shared/story-card.js",
+  "shared/style.css", "shared/preview.css"];
+for (const file of [...runtime, ...player.map(file => join("web", file))]) {
+  const source = join(root, file);
+  if (realpathSync(source) !== source || !lstatSync(source).isFile()) throw Error("Expected host source " + file);
+  cpSync(source, join(out, "src", file));
+}
 chmodSync(join(out, "scripts/toolkit/cli.mjs"), 0o755);
 await buildPlayer(join(out, "player"));
 // npm runs the same way on Windows and Unix. None of the copied files supply lifecycle scripts.
