@@ -21,3 +21,18 @@ In [Thinking](thinking/README.md), you describe the adventure in Markdown. The A
 
 - [Write a classic text adventure](thinking/CLASSIC.md) for a puzzle with solutions you design.
 - [Write an open-ended RPG](thinking/RPG.md) for a world where the Game Master can respond to plans you never imagined.
+
+## Test your adventure
+
+Keep a `tests/` folder beside your story file. Save a solution, an approach that should fail and a way to recover. Write the result you expect before testing. When you copy the source, those examples go with it. The game build leaves them behind.
+
+The toolkit runs from the repository root. Install Node.js 24 and run `npm ci` once. You and your coding assistant can then use these commands without a model key.
+
+| What to check | Example |
+| --- | --- |
+| Replay every Classic case in a folder | `npm run test:adventure -- authoring/classic/templates` |
+| Check a game’s files and build a playable copy in either engine | `npm run build:adventure -- adventures/thinking/catalog/the-dragons-small-lair` |
+
+For **Classic**, replace the example folder with your own. The [shared runner](classic/README.md#test-the-draft-locally) reads each `tests/*.case.json` and checks its expectations against a fresh game. You can do this before adding a draft to the menu.
+
+For **Thinking**, the build checks the module and its files. Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. A live Game Master uses paid model calls. Keep the expected results out of the prompt.

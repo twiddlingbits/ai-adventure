@@ -14,4 +14,4 @@ Use `system.traveled` in `world.onStepResolved` for completed crossings. A refus
 
 ## Consequences and checks
 
-Classic play remains text only. The scene reports `canSee` and the Game Master receives a dark view when sight fails. A player in darkness gets a generic refusal to avoid revealing an unseen guard. Test a spent lamp, potion expiry, glasses, blocked spells, route memory, Undo and restore in [visibility tests](../../tests/classic/visibility.test.mjs). Replay the [short expedition](../../adventures/classic/catalog/colossal-cave-350/expedition.case.json) in its original order and the full game through the final score.
+Classic play remains text only. The scene reports `canSee` and the Game Master receives a dark view when sight fails. A player in darkness gets a generic refusal to avoid revealing an unseen guard. Test a spent lamp, potion expiry, glasses, blocked spells, route memory, Undo and restore in [visibility tests](../../tests/classic/visibility.test.mjs). Replay the [short expedition](../../adventures/classic/catalog/colossal-cave-350/tests/expedition.case.json) in its original order and the full game through the final score.

@@ -21,6 +21,7 @@
     "build:adventure": "node scripts/shared/build-adventure.mjs",
     "preview": "vite preview",
     "test": "npm run build && node --test \"tests/**/*.test.mjs\" \"tests/**/*.test.ts\"",
+    "test:adventure": "node scripts/classic/try-adventure.mjs --tests",
     "dev:classic": "node scripts/classic/serve.mjs",
     "test:classic": "node --test tests/classic/*.test.mjs tests/classic/*.test.ts tests/classic/engine/*.test.ts",
     "test:thinking": "node --test tests/thinking/*.test.mjs",

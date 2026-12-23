@@ -50,6 +50,8 @@ Point your assistant at this repository and try a prompt like this.
 
 Read [AGENTS.md](AGENTS.md) and the guide for the chosen engine, [Classic](authoring/classic/README.md) or [Thinking](authoring/thinking/README.md). Create one [source folder](adventures/README.md) in the engine’s test directory. Add the draft to the [local menu](adventures/local-menu.json). Keep it out of the public catalog until the author approves it.
 
+Put the adventure’s walkthroughs, sample moves and expected results in a `tests/` folder alongside `adventure.json` or `module.md`. Use the shared [authoring tools](authoring/README.md#test-your-adventure) to check your work. Include a solution, a failed attempt and a way to recover. Keep real player transcripts private.
+
 ### Build and play locally
 
 Install Node.js 24, then run `npm ci` from the repository root.
@@ -62,7 +64,15 @@ npm run dev
 
 `npm run dev` starts the local development server in test mode. Open the address printed in your terminal (normally `http://127.0.0.1:5173/`) and start *The Last Tram*. Press **Enter** or click **Send** to advance through six scripted moves.
 
-The Classic engine applies the adventure’s rules, but the [walkthrough](scripts/classic/rehearsal.mjs) supplies the player’s commands, engine calls and replies. This lets you test the game without calling an LLM. The command box is read-only. This mode only runs *The Last Tram* and doesn’t accept an adventure path.
+The Classic engine applies the adventure’s rules. The [walkthrough](adventures/classic/test/the-last-tram/tests/demo.case.json) supplies the player’s commands, engine calls and replies. The command box is read-only. This mode only runs *The Last Tram* and doesn’t accept an adventure path.
+
+To test your own Classic adventure offline, pass its source folder to the test runner. For example, this checks the same six moves and their expected results without starting a server.
+
+```sh
+npm run test:adventure -- adventures/classic/test/the-last-tram
+```
+
+The runner checks every `tests/*.case.json` in that folder. It can tell you whether the engine accepted the fare. You need live play to find out whether the model understood “Pay with the token.”
 
 #### Live local play · OpenAI API key required
 

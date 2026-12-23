@@ -1,14 +1,16 @@
 // Local disposable play. Read JSON as data. No model, server or saved sessions.
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { validateAdventure } from "../../engine/classic/format/adventure.ts";
 import { briefing, scene } from "../../engine/classic/index.ts";
 import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../../backend/classic/ai/briefing.ts";
 import { recent, replay, requestCharacterLimit } from "./replay.mjs";
 import { references } from "./references.mjs";
 import { createHash } from "node:crypto";
-import { stat } from "node:fs/promises";
 
 const [file, ...moves] = process.argv.slice(2);
-const usage = "Usage: node scripts/classic/try-adventure.mjs adventure.json --references <id>\n" +
+const usage = "Usage: npm run test:adventure -- <classic-adventure-folder>\n" +
+  "   or: node scripts/classic/try-adventure.mjs adventure.json --references <id>\n" +
   "   or: node scripts/classic/try-adventure.mjs adventure.json [--case file.json] [--check-live] [--trace] [--next | --append reply.json --out next-case.json]";
 
 function coordinates(source, offset) {
@@ -107,8 +109,36 @@ async function rehearse(story, draft, appendPath, outputPath) {
   console.log(JSON.stringify({ complete: !next.pending }));
 }
 
+async function testFolder(directory) {
+  const sources = await readdir(directory, { withFileTypes: true });
+  const source = sources.find(file => file.name === "adventure.json") ??
+    sources.find(file => file.name === "starter.json");
+  if (!source?.isFile()) throw Error("Expected a Classic source folder containing adventure.json or starter.json.");
+  const adventure = await readJson(join(directory, source.name), 4_000_000);
+  validateAdventure(adventure);
+  const tests = join(directory, "tests");
+  const info = sources.find(file => file.name === "tests");
+  if (info && !info.isDirectory()) throw Error("Expected a regular tests directory in " + directory);
+  const entries = info ? await readdir(tests, { withFileTypes: true }) : [];
+  const cases = entries.filter(entry => entry.isFile() && entry.name.endsWith(".case.json"))
+    .map(entry => entry.name).sort();
+  if (!cases.length) throw Error("No Classic cases in " + directory + ". Add tests/win.case.json.");
+  for (const name of cases) {
+    try {
+      const draft = await readJson(join(tests, name), 1_000_000);
+      if (draft?.turns?.length === 0) throw Error("Add at least one turn.");
+      await replay(adventure, draft);
+      console.log("Passed " + name + " (" + draft.turns.length + " turns)");
+    } catch (error) {
+      throw Error(name + ": " + error.message);
+    }
+  }
+}
+
 async function main() {
   if (file === "--help" || file === "-h") return console.log(usage);
+  if (file === "--tests" && moves.length === 1) return testFolder(moves[0]);
+  if (file === "--tests") throw Error(usage);
   if (!file) throw Error(usage);
   const options = new Map();
   while (moves.length) {

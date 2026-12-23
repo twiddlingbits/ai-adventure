@@ -1,5 +1,6 @@
 // Grade synthetic live inputs against independently recorded operations.
 // Keep the operation fixtures out of the model's history.
+import starterPaths from "../../../authoring/classic/templates/tests/commands.json" with { type: "json" };
 import { operation } from "../../../backend/classic/ai/callable.ts";
 import { action } from "../engine/operations.ts";
 import {
@@ -38,7 +39,7 @@ export const games = [
   { id: "shed", adventure: customs(), commands: shedPaths.paired },
   { id: "bridge", adventure: bridge(), commands: paths.explicit },
   { id: "bridge-direct", adventure: bridge(), commands: paths.direct },
-  { id: "starter", adventure: starter, commands: ["take kite", "slide the bolt and go south"] },
+  { id: "starter", adventure: starter, commands: starterPaths.direct },
   { id: "tram", adventure: tram, commands: tramPaths.early_payment },
   { id: "tram-nine", adventure: tram, commands: tramPaths.nine },
   { id: "cave-echo", adventure: cave, commands: cavePaths.echo },

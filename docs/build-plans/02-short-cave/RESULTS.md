@@ -6,7 +6,7 @@
 
 The [tram definition](../../../adventures/classic/test/the-last-tram/adventure.json) now supplies the interactions, prerequisites, thresholds, feedback and ending. One item position determines possession and payment. The engine checks reach and typed arguments, applies a transfer, advances a bounded counter or finishes the game. The same facts drive the scene and Game Master briefing. A new session starts fresh. The Step 1 reader and tram-specific state are retired.
 
-The tram is a **test game**. The development entry points select it explicitly. The private package contains one server-side definition. Neither its hidden rules nor the [command fixtures](../../../adventures/classic/test/the-last-tram/commands.json) belong in the browser. The production handler stays disabled. The [catalog](../../../adventures/classic/catalog/) is empty.
+The tram is a **test game**. The development entry points select it explicitly. The private package contains one server-side definition. Neither its hidden rules nor the [command fixtures](../../../adventures/classic/test/the-last-tram/tests/commands.json) belong in the browser. The production handler stays disabled. The [catalog](../../../adventures/classic/catalog/) is empty.
 
 ### Comparison with Step 1
 

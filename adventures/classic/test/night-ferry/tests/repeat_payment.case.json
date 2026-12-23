@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"take pear","steps":[{"verb":"take","targetId":"pear"}]},
+    {"text":"take bun","steps":[{"verb":"take","targetId":"bun"}]},
+    {"text":"give pear to ferryman","steps":[{"verb":"pay","targetId":"ferryman","parameters":{"item":"pear"}}]},
+    {"text":"give bun to ferryman","steps":[{"verb":"pay","targetId":"ferryman","parameters":{"item":"bun"}}],"expect":{"state":{"positions":{"pear":{"kind":"offstage"},"bun":{"kind":"held"}},"properties":{"ferryman.paid":true}}}}
+  ]
+}

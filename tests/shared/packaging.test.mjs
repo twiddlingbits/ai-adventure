@@ -49,7 +49,7 @@ test("only intended API handlers are packaged as Turn Zero functions", async () 
 test("Thinking modules and prompts stay private and local saves are never shipped", async () => {
   for (const directory of ["client/"]) {
     const files = await readdir(new URL(directory, deploy), {recursive:true});
-    assert.ok(!files.some(f => /(?:^|[\\/])(?:thinking|test)(?:$|[\\/])|\.md$|\.jsonl$|\.sqlite$/i.test(f)));
+    assert.ok(!files.some(f => /(?:^|[\\/])(?:thinking|tests?)(?:$|[\\/])|\.case\.json$|commands\.json$|\.md$|\.jsonl$|\.sqlite$/i.test(f)));
   }
 });
 
@@ -104,7 +104,7 @@ test("the hosted build contains only approved listings, covers and server-side C
   assert.ok(images.length > 0);
   assert.deepEqual(paths.sort(), ["classic.json", "thinking.json", ...images].sort());
   const internal = await readdir(new URL("lib/", deploy), {recursive:true});
-  assert.ok(!internal.some(f => /\.jsonl$|\.sqlite$|\.env$|\.case\.json$|session-store|local-model/.test(f)));
+  assert.ok(!internal.some(f => /(?:^|[\\/])tests?(?:$|[\\/])|commands\.json$|\.jsonl$|\.sqlite$|\.env$|\.case\.json$|session-store|local-model/.test(f)));
   const rules = JSON.parse(await readFile(new URL("classic.json",definitions),"utf8"));
   assert.deepEqual(rules.map(a=>a.id),["the-hollow-that-answers","colossal-cave-original","colossal-cave-350"]);
   const client = new URL("client/", deploy);

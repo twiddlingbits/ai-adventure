@@ -1219,7 +1219,9 @@ Search the rest of the story and the separate case files for unlinked wording an
 
 ## How to write a test case
 
-Keep the case in a separate JSON file. Set `version` to 1 and put the turns in order in `turns`. The optional `provider` selects which reply format to simulate, `openai` by default or `gemini`. Both run offline. Record only the replies the model would supply. The engine computes the rulings and checks the resulting state.
+Save each case as `tests/<name>.case.json` next to the adventure file. From the project root, run `npm run test:adventure -- <source-folder>` to check them all. See [local testing](README.md#test-the-draft-locally) for a worked example.
+
+Set `version` to 1 and put one to 200 turns in order in `turns`. The optional `provider` selects which reply format to simulate, `openai` by default or `gemini`. Both run offline. Record only the replies the model would supply. The engine computes the rulings and checks the resulting state.
 
 For a mechanics check, use a compact case. Each entry's `steps` contain only `attempt_action` arguments and run as one player command. Supply `text` when the action needs literal player evidence. Avoid text that matches a local shortcut or control because it bypasses the steps and the runner rejects the case. If a stop leaves steps unused, set `expect.stop` to the exact reason. Valid reasons are `blocked`, `interrupted`, `limit`, `finished`, `loss` and `control`. The runner does not interpret the words or contact a model.
 
@@ -1262,8 +1264,8 @@ This complete case opens the gate and goes south in one turn. Run it against [th
 | Situation | What to record |
 | --- | --- |
 | Ordinary request | One `call` per tool request, followed by a `text` reply if the model narrates. A direct conversational reply needs only `text`. |
-| Bare direction handled locally | In the [visit case](templates/visit.case.json), `{"text":"south"}` needs no replies. The engine moves the player and describes the garden. |
-| Shortcut that wins | In the [winning case](templates/win.case.json), the player carries the kite. The same direction wins and requests one `{"narration":{"outcome":"succeeded","line":"You bring the kite safely into the garden."}}` reply. There are no tool calls. A numbered choice can also request narration. |
+| Bare direction handled locally | In the [visit case](templates/tests/visit.case.json), `{"text":"south"}` needs no replies. The engine moves the player and describes the garden. |
+| Shortcut that wins | In the [winning case](templates/tests/win.case.json), the player carries the kite. The same direction wins and requests one `{"narration":{"outcome":"succeeded","line":"You bring the kite safely into the garden."}}` reply. There are no tool calls. A numbered choice can also request narration. |
 | Recovery or save | Instead of `text`, use `control` with `undo`, `restart`, `restoreStart`, `save` or `restore`. Both save and restore require a named `slot`. Use `restoreStart` to return to the opening. Use up to five distinct names. The runner cannot overwrite an existing slot. |
 
 If the runner asks for a reply where you expected a shortcut, check the route aliases first. Use [one request at a time](README.md#let-your-assistant-try-the-game-master-s-role) to see which reply comes next.
@@ -1289,10 +1291,10 @@ The local runner accepts up to 200 turns, 1,000 characters of player text per tu
 
 ## Check the reference against a playthrough
 
-Run the starter's [winning case](templates/win.case.json) or the [visit without the kite](templates/visit.case.json) from the project directory with Node 24.
+Run the starter's [winning case](templates/tests/win.case.json) or the [visit without the kite](templates/tests/visit.case.json) from the project directory with Node 24.
 
 ```sh
-node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/win.case.json --check-live --trace
+node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/win.case.json --check-live --trace
 ```
 
 The local runner checks the file and plays the supplied decisions. A valid file can still need a missing route or interaction. With `--check-live`, the opening estimate checks a 9,000-character budget including the next command and recent exchanges. The last state uses a sample `look`. With a recorded case, the runner also measures serialized model requests across turns, including any request blocked before dispatch at the 60,000-character limit. Read the reported step and request number to identify where a later result exceeded the budget. Keep traces local when they contain solutions.

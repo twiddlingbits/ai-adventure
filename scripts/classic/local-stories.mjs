@@ -1,9 +1,12 @@
 import { localFolders } from "../../backend/shared/adventure-folder.mjs";
 import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
+import demo from "../../adventures/classic/test/the-last-tram/tests/demo.case.json" with { type: "json" };
+import { browserRehearsal } from "./rehearsal.mjs";
 import { testAdventure } from "../../backend/classic/tram.ts";
 
 // These drafts are for local playtests only. Offline has one recorded route.
 export function localLiveStories() {
   return localFolders("classic").map(dir=>readClassicFolder(dir).adventure);
 }
+export const rehearsal = browserRehearsal(demo);
 export const rehearsalStories = [testAdventure];

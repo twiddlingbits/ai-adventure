@@ -1,4 +1,5 @@
 // Synthetic routes only. Do not pass player logs to this runner.
+import starterPaths from "../../authoring/classic/templates/tests/commands.json" with { type: "json" };
 import { readFileSync } from "node:fs";
 import { play, initialState } from "../../engine/classic/index.ts";
 import { callable } from "../../backend/classic/ai/callable.ts";
@@ -23,7 +24,7 @@ const routes = {
   tram: story("test/the-last-tram", "nine"),
   cave: story("catalog/the-hollow-that-answers", "echo"),
   starter: { adventure: JSON.parse(readFileSync(new URL("../../authoring/classic/templates/starter.json", import.meta.url))),
-    commands: ["take kite", "slide the bolt and go south"] },
+    commands: starterPaths.direct },
 };
 const [cap, ...names] = process.argv.slice(2);
 const selected = names.length ? names : Object.keys(routes);

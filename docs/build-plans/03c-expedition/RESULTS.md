@@ -4,7 +4,7 @@
 
 ## The decision
 
-The lamp holds 16 units. A flask can add up to six. Reading and thinking are free. With the lamp burning throughout, the [walkthroughs](../../../adventures/classic/catalog/the-hollow-that-answers/commands.json) leave these amounts without a refill.
+The lamp holds 16 units. A flask can add up to six. Reading and thinking are free. With the lamp burning throughout, the [walkthroughs](../../../adventures/classic/catalog/the-hollow-that-answers/tests/commands.json) leave these amounts without a refill.
 
 | Route | Commands | Fuel left | Points |
 | --- | ---: | ---: | ---: |

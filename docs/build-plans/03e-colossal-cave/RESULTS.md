@@ -9,9 +9,9 @@ Run at the repository root with Node 24 and project dependencies. Each case supp
 ```powershell
 $march = 'adventures/classic/catalog/colossal-cave-original'
 $woods = 'adventures/classic/catalog/colossal-cave-350'
-node scripts/classic/try-adventure.mjs "$march/adventure.json" --case "$march/expedition.case.json" --check-live
-node scripts/classic/try-adventure.mjs "$woods/adventure.json" --case "$woods/expedition.case.json" --check-live
-node scripts/classic/try-adventure.mjs "$woods/adventure.json" --case "$woods/grandmaster.case.json" --check-live
+node scripts/classic/try-adventure.mjs "$march/adventure.json" --case "$march/tests/expedition.case.json" --check-live
+node scripts/classic/try-adventure.mjs "$woods/adventure.json" --case "$woods/tests/expedition.case.json" --check-live
+node scripts/classic/try-adventure.mjs "$woods/adventure.json" --case "$woods/tests/grandmaster.case.json" --check-live
 node --test tests/classic/colossal-cave.test.mjs
 ```
 

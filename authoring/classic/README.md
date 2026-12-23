@@ -69,20 +69,35 @@ A usable handoff includes the file, a short list of test results and any unresol
 
 When reading a rule, look at the braces. An `if` controls the entire rule, including its effects and text. The fields can appear in any order. In an ordered list such as `firstMatch`, put specific cases before the fallback. See [the lamp example](FORMAT.md#a-consequence-on-arrival).
 
-Keep your `adventure.json`, test cases and notes in one folder. For the menu, you can add a wide `cover.webp` showing the setting without giving away a solution. Run `npm run build:adventure -- adventures/classic/test/my-story` with your folder name to check the draft and create a playable copy. The copy includes the rules and cover. It leaves test cases and notes behind.
+Keep your `adventure.json`, a `tests/` subfolder and your notes together. For the menu, you can add a wide `cover.webp` showing the setting without giving away a solution. Run `npm run build:adventure -- adventures/classic/test/my-story` with your folder name to check the draft and create a playable copy. The copy includes the rules and cover. It leaves test cases and notes behind.
 
 For a local live playtest, add the folder path to the `classic` list in `adventures/local-menu.json` and restart `npm run dev:adventures`. This lists the game locally. Live play requires a configured model and incurs usage costs.
 
 ## Test the draft locally
 
-Ask your assistant to create a separate case file with explicit actions and expected outcomes. A compact `steps` case checks mechanics without a model. A recorded `replies` case can also check the tool exchange and narration. It can replay the same case whenever you change a rule. The runner needs Node 24 and local access to this project. These checks use no account, hosting or live model.
+Ask your assistant to write a case for each path you want to check. Here’s a prompt you can use.
 
-Start with [a winning case](templates/win.case.json). The first turn says “take kite” and supplies the pickup call. The engine checks that the kite is within reach and can be carried.
+> Put a winning route in `tests/win.case.json`. In `tests/recovery.case.json`, leave the kite behind, check that I reach the garden without winning, go back for the kite and win. Run both cases and tell me the first move where the actual result differs from what we expected.
+
+Run these examples from the project root with Node 24 after `npm ci`. Replace the folder with your own to test a new adventure. No menu entry, server or API key is required.
 
 ```sh
-node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/win.case.json
-node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/visit.case.json
-node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/return.case.json
+npm run test:adventure -- authoring/classic/templates
+npm run test:adventure -- adventures/classic/test/the-last-tram
+```
+
+The shared runner reads the rules and plays each `*.case.json` directly inside `tests/` in filename order. Each case starts with a fresh game. A failure identifies the file and, for a move, the step. A pass means the recorded actions ran and the stated expectations held. To prove a win, check `"won": true` inside `expect.state`.
+
+Use `steps` to check mechanics or `replies` to supply recorded calls and narration. The [six-move Tram demo](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/classic/test/the-last-tram/tests/demo.case.json) uses `replies`. The browser command `npm run dev` plays that same file. For your own game, write JSON data and reuse the runner. No JavaScript goes in the adventure. Optional `tests/commands.json` files contain sample player inputs for separate playtests. The offline runner skips those files.
+
+### Inspect one case
+
+Start with [a winning case](templates/tests/win.case.json). The first turn says “take kite” and supplies the pickup call. The engine checks that the kite is within reach and can be carried.
+
+```sh
+node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/win.case.json
+node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/visit.case.json
+node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/return.case.json
 ```
 
 The first case wins. The second reaches the garden without the kite. The third returns for it and wins. Each command starts fresh. Run just the adventure path to check that the file loads.
@@ -105,7 +120,7 @@ In [A Whale in Blue](https://github.com/twiddlingbits/ai-adventure/tree/main/adv
 
 ### Read a failed check
 
-Ask your assistant to copy the winning case to `bad.case.json` and change the first call's target from `kite` to `kiet`. Leave the expectation and player words unchanged. Run the copy with `--case bad.case.json`. The local runner reports the following.
+Ask your assistant to make a scratch copy of the winning case at `authoring/classic/templates/tests/bad.json` and change the first call's target from `kite` to `kiet`. Leave the expectation and player words unchanged. Run the copy with `--case authoring/classic/templates/tests/bad.json`. The local runner reports the following.
 
 ```text
 Walkthrough step 1 failed. The Game Master returned an invalid interpretation. Request 1. Offered targets: kite, gate. not_offered
@@ -128,18 +143,18 @@ A case entry can also test a control without advancing time. Use `{"control":"un
 [Telling the Bees](https://github.com/twiddlingbits/ai-adventure/tree/main/adventures/classic/test/telling-the-bees) adds a hidden route, two ways to gather a swarm and a mistake the player can recover from. The three cases use the same adventure file. Run them from the project directory.
 
 ```sh
-node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/smoke.case.json --check-live
-node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/balm.case.json
-node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/wrong-hive.case.json
+node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/tests/smoke.case.json --check-live
+node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/tests/balm.case.json
+node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/tests/wrong-hive.case.json
 ```
 
 Each path should win. The swarm travels inside the carried basket. Examine the basket before and after gathering it, then drop and recover the loaded basket. Check that both hive deposits and recovery from the painted hive preserve the swarm’s position. `carrying` tests direct possession, so check the basket and its contents separately. In the smoke case, find the `unbolt gate` turn. Its case checks both that the action succeeded and that `state.properties["gate.open"]` became `true`, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/classic/test/night-ferry/adventure.json).
 
-**Test the consequence.** An action can succeed without delivering what the player expected. Reaching the garden without the kite and never leaving the dunes both give `won: false`. The [visit case](templates/visit.case.json) also checks that the player is in the garden and the kite is still on the dunes. See [how to write a test case](FORMAT.md#how-to-write-a-test-case) for shortcuts, reply types and assertions.
+**Test the consequence.** An action can succeed without delivering what the player expected. Reaching the garden without the kite and never leaving the dunes both give `won: false`. The [visit case](templates/tests/visit.case.json) also checks that the player is in the garden and the kite is still on the dunes. See [how to write a test case](FORMAT.md#how-to-write-a-test-case) for shortcuts, reply types and assertions.
 
 ### Let your assistant try the Game Master's role
 
-Ask your assistant to create a new local file named `case.json` with the following contents. This is a fresh case with no recorded calls.
+Ask your assistant to create a temporary local file named `case.json` in the project root with the following contents. Keep incomplete cases and intermediate replies out of the suite.
 
 ```json
 {"version":1,"turns":[{"text":"Open the gate and go south."}]}
@@ -153,6 +168,8 @@ The assistant can now act as the Game Master one request at a time. The runner s
 4. After both actions succeed, append a final reply such as `{"text":"You slide the bolt and step into the garden."}` inside the same key-and-reply wrapper. A numbered choice may instead ask for `{"narration":{"outcome":"succeeded","line":"…"}}`. When the runner reports completion, replay the completed case without `--next` to read the player transcript.
 
 Each append replays from the start and writes a new file. It does not keep a running session. If a reply is missing, the case is incomplete, even if earlier actions succeeded. If a key is stale, run `--next` again. Advance `revision` by one when manually editing or rewinding a case. The append command advances it automatically.
+
+Add expectations to the completed case and save it under your adventure’s `tests/` as `crossing.case.json`. Run the folder again. Discard the scratch files and keep real player transcripts private.
 
 A fresh assistant that has never seen your draft makes a better test of the briefing. Record which assistant acted and what it could see. Its success does not prove that the live Game Master will make the same choices. Repeat the same words with the intended live model before judging the dialogue.
 

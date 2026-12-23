@@ -1,10 +1,9 @@
 import { createServer } from "vite";
 import { Readable } from "node:stream";
-import { localLiveStories, rehearsalStories } from "./local-stories.mjs";
+import { localLiveStories, rehearsal, rehearsalStories } from "./local-stories.mjs";
 import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
 import { gameHandler } from "../../backend/classic/game-api.ts";
 import { localDatabase } from "./local-database.mjs";
-import { rehearsalMaster, rehearsalNext } from "./rehearsal.mjs";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { callable } from "../../backend/classic/ai/callable.ts";
@@ -87,14 +86,14 @@ const server = await createServer({
                       history,
                       retryInterpretation: true,
                     })
-                  : rehearsalMaster(recordedMaster, history),
+                  : rehearsal.master(recordedMaster, history),
             });
             const result = req.url === "/api/game" ? await handler(request) : await health.fetch(request);
             let body = Buffer.from(await result.arrayBuffer());
             if (!meter && req.url === "/api/game" && result.ok) {
               const data = JSON.parse(body.toString());
               if (Array.isArray(data.transcript)) {
-                data.rehearsalNext = rehearsalNext(data.transcript);
+                data.rehearsalNext = rehearsal.next(data.transcript);
                 body = Buffer.from(JSON.stringify(data));
               }
             }

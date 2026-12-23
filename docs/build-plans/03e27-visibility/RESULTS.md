@@ -10,10 +10,10 @@ The approved lifecycle and About clarification landed in `20780d3`. Implementati
 
 | Replay | Result | What the comparison covers |
 | --- | --- | --- |
-| [Crowther](../../../adventures/classic/catalog/colossal-cave-original/expedition.case.json) | 65/65 positions | All five treasures returned. Play continues without a score or formal victory. |
-| [Woods short](../../../adventures/classic/catalog/colossal-cave-350/expedition.case.json) | 47/47 positions, formerly 46/47 | At step 13 go west into darkness. At step 14 light the lamp. The room stays hidden until then. The expedition earns 81 points. |
-| [Woods full](../../../adventures/classic/catalog/colossal-cave-350/grandmaster.case.json) | 340/340 comparable positions and 350/350 points | Seed 120, 161 commands and 350 actions. Three blocked attempts came at actions 195, 218 and 227. |
-| [Woods raid](../../../adventures/classic/catalog/colossal-cave-350/raid.case.json) | 19 commands passed | A separate seeded test covers theft and recovery. It has no historical position count. |
+| [Crowther](../../../adventures/classic/catalog/colossal-cave-original/tests/expedition.case.json) | 65/65 positions | All five treasures returned. Play continues without a score or formal victory. |
+| [Woods short](../../../adventures/classic/catalog/colossal-cave-350/tests/expedition.case.json) | 47/47 positions, formerly 46/47 | At step 13 go west into darkness. At step 14 light the lamp. The room stays hidden until then. The expedition earns 81 points. |
+| [Woods full](../../../adventures/classic/catalog/colossal-cave-350/tests/grandmaster.case.json) | 340/340 comparable positions and 350/350 points | Seed 120, 161 commands and 350 actions. Three blocked attempts came at actions 195, 218 and 227. |
+| [Woods raid](../../../adventures/classic/catalog/colossal-cave-350/tests/raid.case.json) | 19 commands passed | A separate seeded test covers theft and recovery. It has no historical position count. |
 
 The comparison also checked 68 original and 130 expanded location descriptions with whitespace normalized, the grate, snake and bridge flags where recorded, and pre-closure inventory counts in Woods. The private reference runs and original source inputs stay outside the packages.
 

@@ -11,7 +11,7 @@
 
 ## Review and frozen comparison
 
-The independent review called for a written gate before building an editor, an unchanged-question undo test, verified model receipts, a separate record audit and a rubric fixed before any paid run. Adopted all five. Use low reasoning on both, at most 1,024 output tokens per request, two prior exchanges and a 4,000-character notebook. Use [these synthetic commands](../../../tests/thinking/cases/bell-in-the-fog.mjs). Each scenario begins anew. Never send expected results, a future command or another run's notes.
+The independent review called for a written gate before building an editor, an unchanged-question undo test, verified model receipts, a separate record audit and a rubric fixed before any paid run. Adopted all five. Use low reasoning on both, at most 1,024 output tokens per request, two prior exchanges and a 4,000-character notebook. Use [these synthetic commands](../../../adventures/thinking/test/bell-in-the-fog/tests/normal.json). Each scenario begins anew. Never send expected results, a future command or another run's notes.
 
 | Scenario | Pass conditions |
 | --- | --- |

@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { buildAdventure, buildMenu } from "../../scripts/shared/build-adventure.mjs";
-import { catalogFolders, localFolders } from "../../backend/shared/adventure-folder.mjs";
+import { catalogFolders, localFolders, projectRoot } from "../../backend/shared/adventure-folder.mjs";
 import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
 import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
 
@@ -22,6 +22,22 @@ test("the release list only accepts folder names under the corresponding catalog
     const catalog = catalogFolders(engine);
     assert.ok(catalog.length > 0);
     assert.deepEqual(localFolders(engine).slice(0,catalog.length),catalog);
+  }
+});
+
+test("source folders keep walkthroughs and commands under tests, including off-menu examples",()=>{
+  const sources = [join(projectRoot, "authoring/classic/templates")];
+  for (const mode of ["classic", "thinking"]) {
+    for (const tier of ["catalog", "test"]) {
+      const root = join(projectRoot, "adventures", mode, tier);
+      for (const entry of readdirSync(root, {withFileTypes: true})) {
+        if (entry.isDirectory()) sources.push(join(root, entry.name));
+      }
+    }
+  }
+  for (const dir of sources) {
+    const loose = readdirSync(dir).filter(file => file.endsWith(".case.json") || file === "commands.json");
+    assert.deepEqual(loose, [], "Move " + loose.join(", ") + " into " + join(dir, "tests"));
   }
 });
 
@@ -74,7 +90,8 @@ test("a folder can travel without the menu, unused art, test cases or author not
   const draft = join(root,"scratch");
   const out = join(root,"out");
   cpSync("adventures/thinking/catalog/the-dragons-small-lair",draft,{recursive:true});
-  for (const file of ["walkthrough.md","win.case.json","images/secret.webp",".env"])
+  mkdirSync(join(draft,"tests"),{recursive:true});
+  for (const file of ["walkthrough.md","tests/win.case.json","tests/commands.json","images/secret.webp",".env"])
     writeFileSync(join(draft,file),"private planning");
   writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"sample",description:"The cave",notes:"spoiler"}));
   const game = buildAdventure(draft,out);

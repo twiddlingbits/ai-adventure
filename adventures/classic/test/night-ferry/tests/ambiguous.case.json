@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"take pear","steps":[{"verb":"take","targetId":"pear"}]},
+    {"text":"take bun","steps":[{"verb":"take","targetId":"bun"}]},
+    {"text":"offer snack","steps":[{"verb":"pay","targetId":"ferryman"}]},
+    {"text":"1","replies":[{"narration":{"outcome":"succeeded","line":"The ferryman accepts the pear."}}],"expect":{"state":{"positions":{"pear":{"kind":"offstage"},"bun":{"kind":"held"}},"properties":{"ferryman.paid":true}}}}
+  ]
+}

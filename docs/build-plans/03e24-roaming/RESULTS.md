@@ -20,10 +20,10 @@ The baseline is `0403fe9`. The approved specification and plan are in `ac8c3cf`.
 
 | Recorded case | Result |
 | --- | --- |
-| [Original expedition](../../../adventures/classic/catalog/colossal-cave-original/expedition.case.json) | All 65 positions matched. Five treasures returned. The original has no formal win. |
-| [Short Woods expedition](../../../adventures/classic/catalog/colossal-cave-350/expedition.case.json) | 46 of 47 positions matched. At step 13 Classic requires light before entering the unfamiliar dark passage. The earlier difference remains. |
-| [Full Woods game](../../../adventures/classic/catalog/colossal-cave-350/grandmaster.case.json) | Seed 120. All 340 comparable positions matched. Three extra attempts were blocked at actions 195, 218 and 227. The replay used 350 actions in 161 commands, split three commands and scored 350 points. |
-| [Pirate encounter](../../../adventures/classic/catalog/colossal-cave-350/raid.case.json) | Seed 6. Floor treasure alone did not trigger a raid. Held and loose treasures disappeared together in darkness. Undo, restore, recovery and retirement passed. |
+| [Original expedition](../../../adventures/classic/catalog/colossal-cave-original/tests/expedition.case.json) | All 65 positions matched. Five treasures returned. The original has no formal win. |
+| [Short Woods expedition](../../../adventures/classic/catalog/colossal-cave-350/tests/expedition.case.json) | 46 of 47 positions matched. At step 13 Classic requires light before entering the unfamiliar dark passage. The earlier difference remains. |
+| [Full Woods game](../../../adventures/classic/catalog/colossal-cave-350/tests/grandmaster.case.json) | Seed 120. All 340 comparable positions matched. Three extra attempts were blocked at actions 195, 218 and 227. The replay used 350 actions in 161 commands, split three commands and scored 350 points. |
+| [Pirate encounter](../../../adventures/classic/catalog/colossal-cave-350/tests/raid.case.json) | Seed 6. Floor treasure alone did not trigger a raid. Held and loose treasures disappeared together in darkness. Undo, restore, recovery and retirement passed. |
 
 All 198 compared descriptions matched. Grate, bridge and snake checks and pre-closure carrying counts matched. Matching routes do not imply identical encounters. In the recorded full run, Classic introduced the axe at action 171 and the first volley at 172. The supplied program did so at 35 and 57. Both produced a sighting at action 252, in different rooms. No claim of identical random sequences follows from a reproducible seed.
 
@@ -46,7 +46,7 @@ Run `npm run check`, `npm test` and `npm run docs:build`. The integrated run pas
 
 ```sh
 npm run build:adventure -- adventures/classic/catalog/colossal-cave-350
-node scripts/classic/try-adventure.mjs adventures/classic/catalog/colossal-cave-350/adventure.json --case adventures/classic/catalog/colossal-cave-350/grandmaster.case.json --check-live --trace
+node scripts/classic/try-adventure.mjs adventures/classic/catalog/colossal-cave-350/adventure.json --case adventures/classic/catalog/colossal-cave-350/tests/grandmaster.case.json --check-live --trace
 ```
 
 The estimate makes no model request. The private comparison kit and source inputs remain outside the build. No deployment was made.

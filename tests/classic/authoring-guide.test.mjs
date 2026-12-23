@@ -15,12 +15,12 @@ const snippets = (file) =>
 const starter = "authoring/classic/templates/starter.json";
 function draft(route) {
   return execFileSync(process.execPath, ["scripts/classic/try-adventure.mjs", starter,
-    "--case", "authoring/classic/templates/" + route + ".case.json"], { encoding: "utf8" });
+    "--case", "authoring/classic/templates/tests/" + route + ".case.json"], { encoding: "utf8" });
 }
 
 test("the three guide routes win, leave a way back and recover", () => {
   const pickup = snippets("authoring/classic/README.md").find(clip => clip.expect);
-  const win = JSON.parse(readFileSync("authoring/classic/templates/win.case.json", "utf8"));
+  const win = JSON.parse(readFileSync("authoring/classic/templates/tests/win.case.json", "utf8"));
   assert.deepEqual(pickup.expect, win.turns[0].expect);
   assert.match(draft("win"), /"won": true/);
   assert.match(draft("visit"), /"won": false/);
@@ -43,7 +43,7 @@ test("the reference compound case and both visits check arrival without the kite
   const story = JSON.parse(readFileSync(starter, "utf8"));
   const compounds = snippets("authoring/classic/FORMAT.md").filter(clip => clip.turns);
   assert.equal(compounds.length, 2);
-  const visit = name => JSON.parse(readFileSync("authoring/classic/templates/" + name + ".case.json", "utf8"));
+  const visit = name => JSON.parse(readFileSync("authoring/classic/templates/tests/" + name + ".case.json", "utf8"));
   const wrong = structuredClone(story);
   wrong.locations[0].routes[0].to = "dunes";
   for (const sample of [...compounds, visit("visit"), visit("return")]) {

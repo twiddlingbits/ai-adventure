@@ -10,8 +10,15 @@
 | `module.md` and `listing.json` | Thinking story and public menu information. The title comes from the first heading. See [Thinking Dragon](thinking/catalog/the-dragons-small-lair/). |
 | `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
+| `tests/` | Walkthroughs, sample commands and expected results. See the [Tram demo](classic/test/the-last-tram/tests/demo.case.json) and the [Dragon picture checks](thinking/catalog/the-dragons-small-lair/tests/illustrations.json). |
 
 For both engines, supply optional `difficulty` and `duration` in the file with the menu information. Use `Easy`, `Moderate`, `Hard` or `Expert` and a short estimate such as `10–20 min`. The menu detects whether the game uses illustrations. The cover does not affect that label.
+
+## Test an adventure
+
+The singular `test/` directory holds whole games for development. The plural `tests/` directory belongs to one adventure, including games in `catalog/`. Move it with the source when you promote or share the adventure. The build omits it.
+
+Run `npm run test:adventure -- adventures/classic/test/the-last-tram` to check all the Classic cases in that source folder offline. For Thinking, keep the scenarios and expected consequences next to the module and follow the [rehearsal guide](../authoring/thinking/README.md). Shared tools live in [scripts](../scripts/). Keep executable checks and reusable fixtures in the [repository test suite](../tests/).
 
 ## Build and play
 
@@ -37,7 +44,7 @@ You can share a copy of a built folder with another author. It runs with the sam
 | [thinking/catalog/](thinking/catalog/) | [The Dragon’s Small Lair](thinking/catalog/the-dragons-small-lair/), [Telling the Bees](thinking/catalog/telling-the-bees/) and [The Hollow That Answers](thinking/catalog/the-hollow-that-answers/) | Local play and public listings |
 | [classic/catalog/](classic/catalog/) | [The Hollow That Answers](classic/catalog/the-hollow-that-answers/adventure.json) and two text-only editions of Colossal Cave Adventure, [Original](classic/catalog/colossal-cave-original/) and [350 points](classic/catalog/colossal-cave-350/) | Development while in progress. Public play only after explicit selection and release review |
 
-The [public build](../scripts/shared/package-catalog.mjs) reads only the catalog. It sends browsers the titles, descriptions, covers and other card details. It packages only the selected Classic rules on the server. The public menu can display the whole collection while online play is disabled. Thinking modules, test games, rehearsal material and saves stay out of the deployment. Changing the local filter only changes which cards you see.
+The [public build](../scripts/shared/package-catalog.mjs) reads only the catalog. It sends browsers the titles, descriptions, covers and other card details. The server keeps the selected Classic rules and Thinking modules private. Test games, rehearsal material and saves stay out of the deployment. Changing the local filter only changes which cards you see.
 
 Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 

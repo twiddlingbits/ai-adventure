@@ -11,7 +11,7 @@ import { briefing, play, scene } from "../../engine/classic/index.ts";
 import { view } from "../../backend/classic/playthrough.ts";
 import { replay as evaluationSetup } from "../../scripts/classic/eval-replay.mjs";
 import kite from "../../authoring/classic/templates/starter.json" with { type: "json" };
-import win from "../../authoring/classic/templates/win.case.json" with { type: "json" };
+import win from "../../authoring/classic/templates/tests/win.case.json" with { type: "json" };
 import bees from "../../adventures/classic/test/telling-the-bees/adventure.json" with { type: "json" };
 import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
 import paper from "../../adventures/classic/test/paper-moon/adventure.json" with { type: "json" };

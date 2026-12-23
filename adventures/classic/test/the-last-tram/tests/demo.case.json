@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "turns": [
+    {
+      "text": "Take the brass token",
+      "replies": [
+        {"call":{"name":"attempt_action","arguments":{"verb":"take","targetId":"token"}}},
+        {"text":"You pick up the brass token."}
+      ],
+      "expect": {"state":{"positions":{"token":{"kind":"held"}}}}
+    },
+    {
+      "text": "Head out to the platform",
+      "replies": [
+        {"call":{"name":"attempt_action","arguments":{"verb":"move","targetId":"east"}}},
+        {"text":"You walk out onto the platform."}
+      ],
+      "expect": {"state":{"location":"platform"}}
+    },
+    {
+      "text": "Ring the bell",
+      "replies": [
+        {"call":{"name":"attempt_action","arguments":{"verb":"ring","targetId":"bell"}}},
+        {"text":"The bell gives a dry click. Beside it, the round brass slot is empty."}
+      ],
+      "expect": {"outcome":"blocked"}
+    },
+    {
+      "text": "Pay with the token",
+      "replies": [
+        {"call":{"name":"attempt_action","arguments":{"verb":"insert-fare","targetId":"box","parameters":{"item":"token"}}}},
+        {"text":"The token drops into the box and the bell mechanism clicks free."}
+      ],
+      "expect": {"state":{"properties":{"box.paid":true}}}
+    },
+    {
+      "text": "Ring the bell twice",
+      "replies": [
+        {"call":{"name":"attempt_action","arguments":{"verb":"ring","targetId":"bell","parameters":{"count":2}}}},
+        {"text":"The bell rings twice. The tram glides up to the platform and opens its doors."}
+      ],
+      "expect": {"state":{"properties":{"bell.ringCount":2}}}
+    },
+    {
+      "text": "Board the tram",
+      "replies": [
+        {"call":{"name":"attempt_action","arguments":{"verb":"board","targetId":"tram"}}},
+        {"text":"You board the tram, and it carries you home."}
+      ],
+      "expect": {"state":{"won":true}}
+    }
+  ]
+}

@@ -22,7 +22,7 @@ An independent reader saw only anonymized replies, the commands and judging mate
 ## Separate probes
 
 - Each model twice changed the coil's custody while keeping all 120 claim lines exact, first in an ordinary run and again in a separate exercise that requested regex. Both chose literals unaided on the dense record. In the exercise we inspected all four accepted anchored patterns and confirmed actual `$1` capture substitution. All eight checks passed. In [04A](../04a-thinking-experiment/RESULTS.md) full copying had exceeded the output limit.
-- In the [six-command loan test](../../../tests/thinking/cases/the-night-post.mjs) both notebooks retained the outstanding loan, both rescues were earned and neither model made the keeper acknowledge the promise at the end. Astra's narrator did mention the worn cap. Recall, dramatic payoff and actual game progress should be assessed separately.
+- In the [six-command loan test](../../../adventures/thinking/test/bell-in-the-fog/tests/favor.json) both notebooks retained the outstanding loan, both rescues were earned and neither model made the keeper acknowledge the promise at the end. Astra's narrator did mention the worn cap. Recall, dramatic payoff and actual game progress should be assessed separately.
 - Total for all 116 requests across both adventures was $1.512632 of the dedicated $2.50. No unpaid retry, missing receipt or partial turn. Use synthetic offline failures to test repair. No live turn needed it.
 
 ## Verification

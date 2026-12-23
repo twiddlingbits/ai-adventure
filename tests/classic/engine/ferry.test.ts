@@ -1,3 +1,4 @@
+import { caseTurns } from './case-turns.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -7,42 +8,12 @@ import { holds } from '../../../engine/classic/core/game.ts';
 
 const load = (file: string) => JSON.parse(readFileSync(new URL('../../../adventures/classic/test/night-ferry/' + file + '.json', import.meta.url), 'utf8'));
 const paths = {
-  direct_pear: [
-    fixtureTurn("take pear", op("take", "pear")),
-    fixtureTurn("give pear to ferryman", op("pay", "ferryman", { parameters: { item: 'pear' } })),
-    "east",
-    fixtureTurn("ring bell", op("depart", "bell")),
-  ],
-  direct_bun: [
-    fixtureTurn("take bun", op("take", "bun")),
-    fixtureTurn("give bun to ferryman", op("pay", "ferryman", { parameters: { item: 'bun' } })),
-    "east",
-    fixtureTurn("ring bell", op("depart", "bell")),
-  ],
-  discovery_return: [
-    fixtureTurn("take pear", op("take", "pear")),
-    fixtureTurn("give pear to ferryman", op("pay", "ferryman", { parameters: { item: 'pear' } })),
-    "east",
-    fixtureTurn("examine chart", op("examine", "chart")),
-    "down",
-    "east",
-    fixtureTurn("ring bell", op("depart", "bell")),
-  ],
-  blocked: [
-    "east",
-  ],
-  ambiguous: [
-    fixtureTurn("take pear", op("take", "pear")),
-    fixtureTurn("take bun", op("take", "bun")),
-    fixtureTurn("offer snack", op("pay", "ferryman")),
-    "1",
-  ],
-  repeat_payment: [
-    fixtureTurn("take pear", op("take", "pear")),
-    fixtureTurn("take bun", op("take", "bun")),
-    fixtureTurn("give pear to ferryman", op("pay", "ferryman", { parameters: { item: 'pear' } })),
-    fixtureTurn("give bun to ferryman", op("pay", "ferryman", { parameters: { item: 'bun' } })),
-  ],
+  direct_pear: caseTurns('test/night-ferry', 'direct_pear'),
+  direct_bun: caseTurns('test/night-ferry', 'direct_bun'),
+  discovery_return: caseTurns('test/night-ferry', 'discovery_return'),
+  ambiguous: caseTurns('test/night-ferry', 'ambiguous'),
+  repeat_payment: caseTurns('test/night-ferry', 'repeat_payment'),
+  blocked: caseTurns('test/night-ferry', 'blocked'),
 };
 const ferry: Adventure = load('adventure');
 

@@ -7,7 +7,16 @@ npm ci
 npm run dev:classic
 ```
 
-For the offline rehearsal, open the address printed in your terminal (normally `http://127.0.0.1:5173/`). Use `node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/win.case.json` for a deterministic walkthrough. See [local testing](../../authoring/classic/README.md#test-the-draft-locally). Free-form English play requires explicit live selection.
+For the offline rehearsal, open the address printed in your terminal (normally `http://127.0.0.1:5173/`). Both `npm run dev:classic` and `npm run dev` step through [The Last Tram](../../adventures/classic/test/the-last-tram/tests/demo.case.json). The [browser adapter](rehearsal.mjs) matches recent replies to the recorded turns. Free-form English play requires explicit live selection.
+
+To check one adventure offline, pass its source folder to `npm run test:adventure`. The [runner](try-adventure.mjs) replays the folder’s `tests/*.case.json` files against its rules. It stops at the first failure. Use `--case` and `--trace` to inspect a single path.
+
+```sh
+npm run test:adventure -- authoring/classic/templates
+node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/win.case.json --trace
+```
+
+See [local testing](../../authoring/classic/README.md#test-the-draft-locally) for case formats and examples. Keep reusable tools here and each game’s cases and optional `tests/commands.json` in its own source folder.
 
 Try several actions together, such as `take the lamp and light it`. An ordinary fuel warning lets you continue. An obstacle, darkness or an interrupting warning gives you the next decision. In danger, `retreat` tries the way you came in. Use `goals` to review the main objective and any visible optional ones. The journal also shows which optional goals are complete. Use `undo` up to 40 times to revisit choices. A whole order takes one undo. `save` opens a dialog for up to five named saves per adventure and guest, each up to 32 characters. `restore` offers your bookmarks and the starting point. `restart` keeps named saves for this story version. `quit` returns home with your game intact.
 

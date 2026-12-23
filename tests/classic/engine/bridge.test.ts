@@ -1,3 +1,4 @@
+import { caseTurns } from './case-turns.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { briefing, initialState, play, resolveProposal, scene, type Adventure } from '../../../engine/classic/index.ts';
@@ -6,28 +7,10 @@ import { matchesChoice } from '../../../engine/classic/core/game.ts';
 import { bridge, costlyDrink, twoFoods } from './bridge.ts';
 
 const routes = {
-  explicit: [
-    fixtureTurn("take meat", op("take", "meat")),
-    fixtureTurn("feed the dog", op("feed", "dog")),
-    "north",
-    fixtureTurn("take boulder", op("take", "boulder")),
-    fixtureTurn("examine potion", op("examine", "potion")),
-    fixtureTurn("take potion", op("take", "potion")),
-    fixtureTurn("drink potion", op("drink", "potion")),
-    fixtureTurn("take boulder and throw it at the troll", op("take", "boulder"), op("throw", "troll", { parameters: { item: 'boulder' } })),
-    "north",
-  ],
-  direct: [
-    fixtureTurn("take meat and feed the dog", op("take", "meat"), op("feed", "dog")),
-    "north",
-    fixtureTurn("throw the boulder at the troll", op("throw", "troll", { parameters: { item: 'boulder' } })),
-    fixtureTurn("read label", op("examine", "potion")),
-    fixtureTurn("take bottle and drink it", op("take", "potion"), op("drink", "potion")),
-    fixtureTurn("throw the boulder at the troll", op("throw", "troll", { parameters: { item: 'boulder' } })),
-    "north",
-  ],
+  explicit: caseTurns('test/toll-bridge', 'explicit'),
+  direct: caseTurns('test/toll-bridge', 'direct'),
 };
-const arrive = [fixtureTurn('take meat', op("take", "meat")), fixtureTurn('feed the dog', op("feed", "dog")), 'north'];
+const arrive = routes.explicit.slice(0, 3);
 const ready = [...arrive, fixtureTurn('take potion', op("take", "potion")), fixtureTurn('drink potion', op("drink", "potion"))];
 const toss = op('throw', 'troll', { parameters: { item: 'boulder' } });
 async function run(a: Adventure, commands: TestTurn[]) {

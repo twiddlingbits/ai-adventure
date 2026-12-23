@@ -4,9 +4,8 @@ import { gameHandler } from '../../backend/classic/game-api.ts';
 import { memoryStore } from '../../backend/classic/storage/index.ts';
 import { recordedMaster } from '../../scripts/classic/replay.mjs';
 import { privateStories } from '../../backend/classic/private-stories.ts';
-import { rehearsalMaster, rehearsalIndex, rehearsalCase } from '../../scripts/classic/rehearsal.mjs';
-
-import { localLiveStories, rehearsalStories } from '../../scripts/classic/local-stories.mjs';
+import demo from '../../adventures/classic/test/the-last-tram/tests/demo.case.json' with {type:'json'};
+import { localLiveStories, rehearsal, rehearsalStories } from '../../scripts/classic/local-stories.mjs';
 
 const origin = 'http://127.0.0.1:5173';
 function client(handler, initialCookie = '') {
@@ -28,14 +27,18 @@ function command(game, action, text = '') {
   return {action,text,runId:game.runId,revision:game.revision,requestId:crypto.randomUUID()};
 }
 test('recorded position checks outcomes, not a count or player wording', () => {
-  const reply = rehearsalCase.turns[0].reply;
-  assert.equal(rehearsalIndex([{input:'a typo',reply}]), 1);
-  assert.equal(rehearsalIndex([{input:'same length',reply:'Something else happened.'}]), -1);
+  const history = [];
+  for (const turn of demo.turns) {
+    assert.equal(rehearsal.next(history), turn.text);
+    history.push({ input: 'a typo', reply: turn.replies.at(-1).text });
+  }
+  assert.equal(rehearsal.next(history), null);
+  assert.equal(rehearsal.next([{input:'same length',reply:'Something else happened.'}]), null);
 });
 test('recorded route with zero model budget survives typo, retry, stale tabs, undo and reset', async () => {
   const handler = gameHandler({origin, mode:'local', maxCalls:0, store:memoryStore(),
     adventures:rehearsalStories,
-    master:(reserve,history) => rehearsalMaster(recordedMaster,history)});
+    master:(reserve,history) => rehearsal.master(recordedMaster,history)});
   const a=client(handler), b=client(handler);
   const start=await a.send({action:'start',storyId:'the-last-tram'});
   const other=await b.send({action:'start',storyId:'the-last-tram'});

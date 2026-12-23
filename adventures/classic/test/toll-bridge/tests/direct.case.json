@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"take meat and feed the dog","steps":[{"verb":"take","targetId":"meat"},{"verb":"feed","targetId":"dog"}]},
+    {"text":"north"},
+    {"text":"throw the boulder at the troll","steps":[{"verb":"throw","targetId":"troll","parameters":{"item":"boulder"}}],"expect":{"outcome":"blocked"}},
+    {"text":"read label","steps":[{"verb":"examine","targetId":"potion"}]},
+    {"text":"take bottle and drink it","steps":[{"verb":"take","targetId":"potion"},{"verb":"drink","targetId":"potion"}]},
+    {"text":"throw the boulder at the troll","steps":[{"verb":"throw","targetId":"troll","parameters":{"item":"boulder"}}]},
+    {"text":"north","expect":{"state":{"won":true}},"replies":[{"narration":{"outcome":"succeeded","line":"You reach the fair."}}]}
+  ]
+}

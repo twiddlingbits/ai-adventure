@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"take bun","steps":[{"verb":"take","targetId":"bun"}]},
+    {"text":"give bun to ferryman","steps":[{"verb":"pay","targetId":"ferryman","parameters":{"item":"bun"}}]},
+    {"text":"east","expect":{"state":{"location":"deck","won":false}}},
+    {"text":"ring bell","steps":[{"verb":"depart","targetId":"bell"}],"expect":{"state":{"won":true}}}
+  ]
+}

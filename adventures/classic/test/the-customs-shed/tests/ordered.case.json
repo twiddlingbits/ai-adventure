@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"open chest and take ruby","steps":[{"verb":"open","targetId":"chest"},{"verb":"take","targetId":"ruby"}],"expect":{"state":{"positions":{"ruby":{"kind":"held"}}}}},
+    {"text":"west","expect":{"state":{"won":true}},"replies":[{"narration":{"outcome":"succeeded","line":"The missing ruby is back on the quay."}}]}
+  ]
+}

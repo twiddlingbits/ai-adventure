@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"take pear","steps":[{"verb":"take","targetId":"pear"}]},
+    {"text":"give pear to ferryman","steps":[{"verb":"pay","targetId":"ferryman","parameters":{"item":"pear"}}]},
+    {"text":"east"},
+    {"text":"examine chart","steps":[{"verb":"examine","targetId":"chart"}]},
+    {"text":"down"},
+    {"text":"east"},
+    {"text":"ring bell","steps":[{"verb":"depart","targetId":"bell"}],"expect":{"state":{"won":true}}}
+  ]
+}

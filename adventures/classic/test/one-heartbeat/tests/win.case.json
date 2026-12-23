@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"take sword","steps":[{"verb":"take","targetId":"sword"}]},
+    {"text":"climb the rocky path","steps":[{"verb":"move","targetId":"climb"}]},
+    {"text":"up"},
+    {"text":"jump","steps":[{"verb":"move","targetId":"jump"}],"expect":{"state":{"location":"air","won":false}}},
+    {"text":"stab the dragon in the eye","steps":[{"verb":"strike","targetId":"sword","parameters":{"aim":"eye"}}],"expect":{"state":{"won":true}}}
+  ]
+}

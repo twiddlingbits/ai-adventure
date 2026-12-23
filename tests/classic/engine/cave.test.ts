@@ -1,3 +1,4 @@
+import { caseTurns } from './case-turns.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -13,36 +14,8 @@ function data(path: string) {
 const folder = 'adventures/classic/catalog/the-hollow-that-answers/';
 const cave: Adventure = data(folder + 'adventure.json');
 const routes = {
-  echo: [
-    fixtureTurn("take lamp", op("take", "lamp")),
-    fixtureTurn("light lamp", op("light", "lamp")),
-    "east",
-    fixtureTurn("shout", op("call", "drip")),
-    "east",
-    fixtureTurn("wait", op("wait")),
-    "east",
-    fixtureTurn("Tap twice quickly and once slowly", op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })),
-    fixtureTurn("take sunstone", op("take", "stone")),
-    fixtureTurn("pull release", op("pull", "lever")),
-    fixtureTurn("climb shaft", op("move", "up")),
-    fixtureTurn("sign register", op("sign", "register")),
-  ],
-  notebook: [
-    fixtureTurn("take lamp", op("take", "lamp")),
-    fixtureTurn("light lamp", op("light", "lamp")),
-    fixtureTurn("hold notebook up to the lamp", op("backlight", "notebook")),
-    "east",
-    "east",
-    fixtureTurn("wait", op("wait")),
-    "east",
-    fixtureTurn("sing two short notes and one long note", op("perform", "slab", { parameters: { beats: ['short', 'short', 'long'] } })),
-    fixtureTurn("take sunstone", op("take", "stone")),
-    "west",
-    fixtureTurn("wait", op("wait")),
-    "west",
-    "west",
-    fixtureTurn("sign register", op("sign", "register")),
-  ],
+  echo: caseTurns('catalog/the-hollow-that-answers', 'echo'),
+  notebook: caseTurns('catalog/the-hollow-that-answers', 'notebook'),
 };
 const tram: Adventure = data('adventures/classic/test/the-last-tram/adventure.json');
 const lit = [fixtureTurn('take lamp', op('take', 'lamp')), fixtureTurn('light lamp', op('light', 'lamp'))];
