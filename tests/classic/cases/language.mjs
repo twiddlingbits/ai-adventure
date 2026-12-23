@@ -6,7 +6,7 @@ import { operation } from "../../../backend/classic/ai/callable.ts";
 import { replay, ledge, west, takeToken, platform, pay, ring, twice } from "../../../scripts/classic/eval-replay.mjs";
 import shed from "../../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
 import bees from "../../../adventures/classic/test/telling-the-bees/adventure.json" with { type: "json" };
-import smoke from "../../../adventures/classic/test/telling-the-bees/smoke.case.json" with { type: "json" };
+import smoke from "../../../adventures/classic/test/telling-the-bees/tests/smoke.case.json" with { type: "json" };
 import ferry from "../../../adventures/classic/test/night-ferry/adventure.json" with { type: "json" };
 import tram from "../../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 import cave from "../../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };

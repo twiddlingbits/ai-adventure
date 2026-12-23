@@ -9,7 +9,7 @@ import dragon from "../../adventures/classic/test/one-heartbeat/adventure.json" 
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { cases, twoOpenings } from "./cases/tool.mjs";
 import { customs } from "./cases/shed.mjs";
-import shedPaths from "../../adventures/classic/test/the-customs-shed/commands.json" with { type: "json" };
+import shedPaths from "../../adventures/classic/test/the-customs-shed/tests/commands.json" with { type: "json" };
 import { TurnError } from "../../backend/shared/failure.ts";
 import { bridge, twoFoods } from "./engine/bridge.ts";
 import { vertex, rates } from "../../backend/shared/vertex.mjs";

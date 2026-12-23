@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import march from "../../adventures/classic/catalog/colossal-cave-original/adventure.json" with { type: "json" };
-import marchTrip from "../../adventures/classic/catalog/colossal-cave-original/expedition.case.json" with { type: "json" };
+import marchTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/expedition.case.json" with { type: "json" };
 import woods from "../../adventures/classic/catalog/colossal-cave-350/adventure.json" with { type: "json" };
-import woodsTrip from "../../adventures/classic/catalog/colossal-cave-350/expedition.case.json" with { type: "json" };
-import grandmaster from "../../adventures/classic/catalog/colossal-cave-350/grandmaster.case.json" with { type: "json" };
-import raid from "../../adventures/classic/catalog/colossal-cave-350/raid.case.json" with { type: "json" };
+import woodsTrip from "../../adventures/classic/catalog/colossal-cave-350/tests/expedition.case.json" with { type: "json" };
+import grandmaster from "../../adventures/classic/catalog/colossal-cave-350/tests/grandmaster.case.json" with { type: "json" };
+import raid from "../../adventures/classic/catalog/colossal-cave-350/tests/raid.case.json" with { type: "json" };
 import { validateAdventure } from "../../engine/classic/format/adventure.ts";
 import { briefing, initialState, resolveProposal, scene } from "../../engine/classic/index.ts";
 import { replay } from "../../scripts/classic/replay.mjs";

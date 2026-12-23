@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import commands from '../../adventures/classic/test/the-last-tram/commands.json' with { type: 'json' };
+import commands from '../../adventures/classic/test/the-last-tram/tests/commands.json' with { type: 'json' };
 import story from '../../adventures/classic/test/the-last-tram/adventure.json' with { type: 'json' };
 import { initialState, play, scene } from '../../engine/classic/index.ts';
 import { action, operations } from './engine/operations.ts';

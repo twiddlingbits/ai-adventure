@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"take lamp","steps":[{"verb":"take","targetId":"lamp"}]},
+    {"text":"light lamp","steps":[{"verb":"light","targetId":"lamp"}]},
+    {"text":"hold notebook up to the lamp","steps":[{"verb":"backlight","targetId":"notebook"}]},
+    {"text":"east"},
+    {"text":"east"},
+    {"text":"wait","steps":[{"verb":"wait"}]},
+    {"text":"east"},
+    {"text":"sing two short notes and one long note","steps":[{"verb":"perform","targetId":"slab","parameters":{"beats":["short","short","long"]}}]},
+    {"text":"take sunstone","steps":[{"verb":"take","targetId":"stone"}]},
+    {"text":"west"},
+    {"text":"wait","steps":[{"verb":"wait"}]},
+    {"text":"west"},
+    {"text":"west"},
+    {"text":"sign register","steps":[{"verb":"sign","targetId":"register"}],"expect":{"state":{"won":true}}}
+  ]
+}

@@ -107,7 +107,7 @@ test("the bee cases detect a successful action that left the gate shut", async (
   story.interactions.find(i => i.verb === "unbolt").effect =
     { type: "set", property: "rattled", value: true };
   for (const name of ["smoke", "balm", "wrong-hive"]) {
-    await assert.rejects(replay(story, read(name + ".case")), /expect\.state\.properties\.gate\.open.*true.*false/);
+    await assert.rejects(replay(story, read("tests/" + name + ".case")), /expect\.state\.properties\.gate\.open.*true.*false/);
   }
 });
 
@@ -248,7 +248,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
 test("the independent cinema draft supports a direct win, a wrong code, a retry and undo", () => {
   const root = "adventures/classic/test/cat-cinema/";
   const run = name => execFileSync(process.execPath,
-    ["scripts/classic/try-adventure.mjs", root + "adventure.json", "--trace", "--case", root + name + ".case.json"], { encoding: "utf8" });
+    ["scripts/classic/try-adventure.mjs", root + "adventure.json", "--trace", "--case", root + "tests/" + name + ".case.json"], { encoding: "utf8" });
   const direct = run("direct");
   assert.match(direct, /"won": true/);
   assert.match(direct, /SHOWTIME \(HHMM\)/);
@@ -268,7 +268,7 @@ test("the independent Mouse Matinee trial wins with the revised puzzle and block
   const read = name => JSON.parse(readFileSync("adventures/classic/test/mouse-matinee/" + name + ".json", "utf8"));
   const story = read("adventure");
   for (const [route, won] of [["win.case", true], ["old-route.case", false]]) {
-    const { run } = await replay(story, read(route));
+    const { run } = await replay(story, read("tests/" + route));
     assert.equal(run.state.won, won);
   }
 });

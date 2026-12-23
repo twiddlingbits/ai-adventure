@@ -18,7 +18,8 @@ import { take, drop, pay, choice, ring, twice, boardTram } from "./tram-turns.mj
 import { callable } from "../../backend/classic/ai/callable.ts";
 import proof from "../../adventures/classic/test/last-proof/adventure.json" with { type: "json" };
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
-import routes from "../../adventures/classic/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
+import { cavePaths } from "../../scripts/classic/eval-replay.mjs";
+import routes from "../../adventures/classic/catalog/the-hollow-that-answers/tests/commands.json" with { type: "json" };
 
 const tram = "the-last-tram",
   cave = "the-hollow-that-answers";
@@ -46,26 +47,9 @@ const pour = action("pour", "flask");
 const toss = action("toss", "ravine", { parameters: { item: "token" } });
 const sign = action("sign", "register");
 const takeCricket = action("take", "cricket");
-const takeStone = action("take", "stone");
 const openChest = action("open", "chest");
 const roost = [["take lamp", takeLamp], ["light lamp", light], ["east"], ["east"], ["wait", wait]];
 const vaultPath = [...roost, ["east"]];
-
-const routeActions = {
-  echo: [takeLamp, light, null, shout, null, wait, null, rhythm, takeStone, pull, up, sign],
-  notebook: [takeLamp, light, backlight, null, null, wait, null, rhythm, takeStone, null, wait, null, null, sign],
-  treasures: [
-    takeLamp, light, action("take", "notebook"), backlight, null, action("take", "pebbles"),
-    null, action("toss", "pool-mouth"), action("move", "south"), action("wrap", "cricket"), takeCricket,
-    null, null, rhythm, takeStone, pull, up, sign,
-  ],
-};
-
-function pathFor(route) {
-  const actions = routeActions[route];
-  assert.equal(actions.length, routes[route].length);
-  return routes[route].map((text, i) => actions[i] ? [text, actions[i]] : [text]);
-}
 
 function client({ master, observe, ...options } = {}) {
   let cookie = "";
@@ -513,7 +497,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
   assert.doesNotMatch(inserted.scene.description, /latch/);
   await a.start(cave);
   let lifted;
-  for (const step of pathFor("echo").slice(0, -2)) lifted = await a.move(...step);
+  for (const step of cavePaths.echo.slice(0, -2)) lifted = await a.move(...step);
   assert.match(lifted.scene.exits.join(" "), /up|shaft/i);
   await a.start(tram);
   await a.move("sit on bench", sit);
@@ -1184,11 +1168,12 @@ test("score counts delivered treasures once across retries, undo and a named sav
   for (const route of ["echo", "notebook", "treasures"]) {
     const a = client();
     await a.start(cave);
-    const path = pathFor(route);
+    const path = cavePaths[route];
+    assert.equal(path.length, routes[route].length);
     for (const step of path.slice(0, -1)) {
       const view = await a.move(...step);
       assert.equal(view.scene.score, undefined);
-      if (step[1] === takeCricket) {
+      if (step[1]?.verb === "take" && step[1].target === "cricket") {
         await a.move("drop cricket", action("drop", "cricket", { method: "drop", destination: "here" }));
         await a.move("take cricket", takeCricket);
       }

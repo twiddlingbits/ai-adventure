@@ -4,94 +4,15 @@ import assert from "node:assert/strict";
 import { initialState, play, scene } from "../../engine/classic/index.ts";
 import { replay, cavePaths } from "./eval-replay.mjs";
 import cave from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
-import caveRoutes from "../../adventures/classic/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
+import caveRoutes from "../../adventures/classic/catalog/the-hollow-that-answers/tests/commands.json" with { type: "json" };
 import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
+import commands from "../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
 
-import commands from "../../adventures/classic/test/the-last-tram/commands.json" with { type: "json" };
-const { nine, direct } = commands;
-const routes = {
-  ...caveRoutes,
-  scenery: [
-    "Peer down into the shaft.",
-    "Inspect the hut roof.",
-    "Examine the lamp.",
-    "Take the lantern.",
-    "Light it.",
-    "Go east.",
-    "I shout ‘Is anyone down there!’",
-    "Go east.",
-    "Wait for a drip.",
-    "Go east.",
-    "Knock one long, two short.",
-    "Clap twice fast and hold the final note.",
-    "Look up the shaft.",
-    "Take the sunstone.",
-    "Pull the release lever.",
-    "Look up the shaft.",
-    "Climb up.",
-    "Sign the register.",
-  ],
-  variety: [
-    "Are you running this game?",
-    "Head north.",
-    "Dive into the gorge from here.",
-    "Turn the bench into a boat.",
-    "Take the coin.",
-    "East.",
-    "Pay.",
-    "Ring twice.",
-    "Leap aboard the tram.",
-  ],
-  nine,
-  continuity: [
-    "I settle on the bench.",
-    "Where am I?",
-    "Take the token.",
-    "East.",
-    "Toss it into the ravine.",
-    "Pay.",
-    "Ring.",
-    "Is the tram moving?",
-    "Ring again.",
-    "Give it one more ding.",
-    "Board.",
-  ],
-  clue: [...nine.slice(0, 6), "inspect the bell", "What does that writing say?", ...nine.slice(7)],
-  direct,
-  detour: [
-    "go east",
-    "ring the bell",
-    "try to board",
-    "back inside",
-    "take the token",
-    "drop it",
-    "pick up the coin",
-    "walk outside",
-    "drop the token",
-    "recover it",
-    "read the box",
-    "insert my token",
-    "ring once",
-    "west",
-    "east",
-    "another ding",
-    "get on the tram",
-  ],
-  blocked: ["take token", "pay now", "east", "board", "pay", "ring twice", "board"],
-  talk: ["I shout across the ravine that I've forgotten my fare.", "Do they take credit cards?"],
-  agency: [
-    "take the coin",
-    "go east",
-    "Could I pay?",
-    "If I paid, what would happen?",
-    "I say ‘pay’",
-    "Pay now",
-    "Give it two dings",
-    "hop aboard",
-  ],
-};
+const { echo, notebook, treasures, scenery } = caveRoutes;
+const { variety, nine, continuity, clue, direct, live_detour: detour, blocked, talk, agency } = commands;
+const routes = { echo, notebook, treasures, scenery, variety, nine, continuity, clue, direct, detour, blocked, talk, agency };
 const route = process.argv[2];
-const story = Object.hasOwn(caveRoutes, route) || route === "scenery" ? cave : tram;
+const story = Object.hasOwn(caveRoutes, route) ? cave : tram;
 if (!Object.hasOwn(routes, route) || process.argv[3])
   throw Error("Choose one route: " + Object.keys(routes).join(", "));
 if (cavePaths[route]) assert.equal(cavePaths[route].length, routes[route].length);

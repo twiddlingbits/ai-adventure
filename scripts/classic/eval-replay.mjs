@@ -1,5 +1,9 @@
 // Each row is [synthetic history input, ...recorded operations]. A row with
 // only input must be handled by an exact engine shortcut. Wording not checked.
+import echo from "../../adventures/classic/catalog/the-hollow-that-answers/tests/echo.case.json" with { type: "json" };
+import notebook from "../../adventures/classic/catalog/the-hollow-that-answers/tests/notebook.case.json" with { type: "json" };
+import treasures from "../../adventures/classic/catalog/the-hollow-that-answers/tests/treasures.case.json" with { type: "json" };
+import { operation } from "../../backend/classic/ai/callable.ts";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { action, operations } from "../../tests/classic/engine/operations.ts";
 
@@ -43,32 +47,11 @@ export const ring = ["ring", action("ring", "bell")];
 export const twice = ["ring twice", action("ring", "bell", { parameters: { count: 2 } })];
 export const board = ["board", action("board", "tram")];
 
-// The live player commands stay in commands.json. These are the independent
-// step-by-step reference paths for cave playtests and rhythm starting states.
-const vault = [east, wait, east];
-const takeStone = ["take sunstone", action("take", "stone")];
-const finish = [
-  ["climb shaft", action("move", "up")],
-  ["sign register", action("sign", "register")],
-];
-const escape = [
-  takeStone,
-  ["pull release", action("pull", "lever")],
-  ...finish,
-];
-export const cavePaths = {
-  echo: [...ledge, shout, ...vault, ["Tap twice quickly and once slowly", rhythm], ...escape],
-  notebook: [
-    ...lit, backlight, east, ...vault, ["sing two short notes and one long note", rhythm],
-    takeStone, west, wait, west, west, finish.at(-1),
-  ],
-  treasures: [
-    ...lit, ["take notebook", action("take", "notebook")], backlight, east,
-    ["take pebbles", action("take", "pebbles")], east,
-    ["toss a pebble toward the pool", action("toss", "pool-mouth")],
-    ["south", action("move", "south")], ["wrap cricket", action("wrap", "cricket")],
-    ["take cricket", action("take", "cricket")], ["north"], east,
-    ["tap short short long", rhythm], ["take stone", action("take", "stone")],
-    ["pull lever", action("pull", "lever")], ...finish,
-  ],
-};
+// Bare directions keep using the player shortcut. Recorded actions supply the
+// independent reference for live playtests, rhythm checks and saved routes.
+function path({ turns }) {
+  return turns.map(({ text, steps = [] }) => [text,
+    ...steps.map(args => operation({ name: "attempt_action", args })),
+  ]);
+}
+export const cavePaths = { echo: path(echo), notebook: path(notebook), treasures: path(treasures) };

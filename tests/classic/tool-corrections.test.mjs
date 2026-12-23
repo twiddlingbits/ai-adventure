@@ -8,7 +8,7 @@ import { action } from "./engine/operations.ts";
 import { replay as setup } from "../../scripts/classic/eval-replay.mjs";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import bees from "../../adventures/classic/test/telling-the-bees/adventure.json" with { type: "json" };
-import wrongHive from "../../adventures/classic/test/telling-the-bees/wrong-hive.case.json" with { type: "json" };
+import wrongHive from "../../adventures/classic/test/telling-the-bees/tests/wrong-hive.case.json" with { type: "json" };
 
 const knock = "knock three times with the door key on the straw hive.";
 const call = (verb, targetId, args = {}) => ({

@@ -6,8 +6,8 @@ import { localModel } from "../../backend/shared/local-model.mjs";
 
 function story(path, route, useCase = false) {
   const read = name => JSON.parse(readFileSync(new URL("../../adventures/classic/" + path + "/" + name + ".json", import.meta.url)));
-  return { adventure: read("adventure"), commands: Array.isArray(route) ? route :
-    useCase ? read(route + ".case").turns.map(t => t.text) : read("commands")[route] };
+  const commands = useCase ? read("tests/" + route + ".case").turns.map(t => t.text) : read("tests/commands")[route];
+  return { adventure: read("adventure"), commands };
 }
 const routes = {
   paper: story("test/paper-moon", "win"),

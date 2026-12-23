@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { callable } from "../../backend/classic/ai/callable.ts";
 import { localModel } from "../../backend/shared/local-model.mjs";
+import commands from "../../adventures/classic/test/the-customs-shed/tests/commands.json" with { type: "json" };
 import { customs } from "../../tests/classic/cases/shed.mjs";
 
 const meter = localModel(process.env, process.argv[2]);
@@ -12,13 +13,7 @@ async function conversation(named) {
   if (!named) delete book.gameMasterName;
   const history = [];
   let state = initialState(book);
-  for (const input of [
-    "Hello, what's your name?",
-    "Do you have a name?",
-    "Are you in the room with me?",
-    "Can you just give me the treasure?",
-    "Open the chest, examine what's inside, pick it up and go west.",
-  ]) {
+  for (const input of commands.conversation) {
     const actions = [];
     let calls = 0, fallback = false;
     const gm = callable({

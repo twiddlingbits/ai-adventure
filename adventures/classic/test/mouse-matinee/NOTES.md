@@ -12,7 +12,7 @@ I replaced a switch with a phrase count, changed the clue, feedback and lift con
 
 Run either case from the checkout root with Node 24.
 
-    node scripts/classic/try-adventure.mjs adventures/classic/test/mouse-matinee/adventure.json --case adventures/classic/test/mouse-matinee/win.case.json
-    node scripts/classic/try-adventure.mjs adventures/classic/test/mouse-matinee/adventure.json --case adventures/classic/test/mouse-matinee/old-route.case.json
+    node scripts/classic/try-adventure.mjs adventures/classic/test/mouse-matinee/adventure.json --case adventures/classic/test/mouse-matinee/tests/win.case.json
+    node scripts/classic/try-adventure.mjs adventures/classic/test/mouse-matinee/adventure.json --case adventures/classic/test/mouse-matinee/tests/old-route.case.json
 
 These are scripted mechanics checks. Live interpretation and narration remain untested.

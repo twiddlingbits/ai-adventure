@@ -48,5 +48,26 @@
     "pull lever",
     "climb shaft",
     "sign register"
-  ]
+  ],
+  "scenery": [
+    "Peer down into the shaft.",
+    "Inspect the hut roof.",
+    "Examine the lamp.",
+    "Take the lantern.",
+    "Light it.",
+    "Go east.",
+    "I shout ‘Is anyone down there!’",
+    "Go east.",
+    "Wait for a drip.",
+    "Go east.",
+    "Knock one long, two short.",
+    "Clap twice fast and hold the final note.",
+    "Look up the shaft.",
+    "Take the sunstone.",
+    "Pull the release lever.",
+    "Look up the shaft.",
+    "Climb up.",
+    "Sign the register."
+  ],
+  "roost_cries": ["Yell short", "Yell short", "Yell long"]
 }

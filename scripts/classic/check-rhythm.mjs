@@ -3,7 +3,7 @@ import { liveMaster } from "./live-master.mjs";
 import { play } from "../../engine/classic/index.ts";
 import { replay, cavePaths, roost, wait, east } from "./eval-replay.mjs";
 import cave from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
-import routes from "../../adventures/classic/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
+import routes from "../../adventures/classic/catalog/the-hollow-that-answers/tests/commands.json" with { type: "json" };
 
 const cases = [
   ["echo", routes.echo[7], true],

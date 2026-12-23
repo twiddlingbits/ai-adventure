@@ -18,13 +18,13 @@ import paper from "../../adventures/classic/test/paper-moon/adventure.json" with
 
 for (const name of ["win", "alternative", "away", "star", "switch", "blocked", "discovery", "recovery"]) {
   test("Paper Moon · " + name, async () => {
-    const sample = JSON.parse(readFileSync("adventures/classic/test/paper-moon/" + name + ".case.json", "utf8"));
+    const sample = JSON.parse(readFileSync("adventures/classic/test/paper-moon/tests/" + name + ".case.json", "utf8"));
     const { run } = await replay(paper, sample);
     assert.equal(run.state.won, !["blocked", "discovery"].includes(name));
   });
 }
 
-const story = name => JSON.parse(readFileSync("adventures/classic/test/telling-the-bees/" + name + ".case.json", "utf8"));
+const story = name => JSON.parse(readFileSync("adventures/classic/test/telling-the-bees/tests/" + name + ".case.json", "utf8"));
 const call = (verb, targetId, item) => ({
   call: { name: "attempt_action", arguments: { verb, targetId, ...(item && { parameters: { item } }) } },
 });
@@ -110,7 +110,7 @@ test("closed containers disclose the same public facts whether empty or occupied
 test("the independent print shop draft needs both ink and a straight paper guide", async () => {
   const folder = "adventures/classic/test/last-proof/";
   const adventure = JSON.parse(readFileSync(folder + "adventure.json", "utf8"));
-  const print = JSON.parse(readFileSync(folder + "print.case.json", "utf8"));
+  const print = JSON.parse(readFileSync(folder + "tests/print.case.json", "utf8"));
   const old = structuredClone(print.turns.slice(0, 7));
   old[6].expect = { outcome: "succeeded", state: { won: true } };
   await assert.rejects(replay(adventure, file(...old)), /step 7 failed/);

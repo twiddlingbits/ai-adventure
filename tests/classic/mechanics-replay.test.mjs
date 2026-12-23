@@ -9,7 +9,7 @@ import shed from "../../adventures/classic/test/the-customs-shed/adventure.json"
 import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 
 const folder = "adventures/classic/test/mouse-matinee/";
-const route = name => JSON.parse(readFileSync(folder + name + ".case.json", "utf8"));
+const route = name => JSON.parse(readFileSync(folder + "tests/" + name + ".case.json", "utf8"));
 const caseFile = (...turns) => ({ version: 1, turns });
 const step = (verb, targetId, rest) => ({ verb, ...(targetId && { targetId }), ...rest });
 const turn = (...steps) => ({ steps });
@@ -134,7 +134,7 @@ test("offline rehearsal proceeds from mechanics to a real recording request", as
 
 test("compact CLI traces show executed steps without model requests", () => {
   const output = execFileSync(process.execPath, [
-    "scripts/classic/try-adventure.mjs", folder + "adventure.json", "--case", folder + "win-mechanics.case.json",
+    "scripts/classic/try-adventure.mjs", folder + "adventure.json", "--case", folder + "tests/win-mechanics.case.json",
     "--trace", "--check-live",
   ], { encoding: "utf8" });
   assert.doesNotMatch(output, /"modelRequests"|undefined/);

@@ -34,7 +34,7 @@ The old alternative failed exactly at entry seven with `expect.state.won: expect
 From the project root I ran this form for each case, substituting the filename.
 
 ```sh
-node scripts/classic/try-adventure.mjs adventures/classic/test/paper-moon/adventure.json --case adventures/classic/test/paper-moon/star.case.json --check-live
+node scripts/classic/try-adventure.mjs adventures/classic/test/paper-moon/adventure.json --case adventures/classic/test/paper-moon/tests/star.case.json --check-live
 ```
 
 All eight passed, 64 entries and 72 opening estimates including starts.
@@ -54,4 +54,4 @@ All eight passed, 64 entries and 72 opening estimates including starts.
 
 Start from what the player should see after returning to the scene. “The moon mark is empty” seemed safe until I opened the shutter without focusing. The blur, star, disc and paper each need a truthful description. A useful exercise for the guide would be a compact case pairing a visible detail with an undo check for a discovery. Another useful example would show exactly which parts of a scored ending can be checked in `expect.state`.
 
-The call sheet gives both methods away fairly directly. The challenge is connecting the appearance of the paste or projected image to the next action. The narrator can play with the mice's reactions. A new player is needed to judge timing, clue fairness and whether the wheel invites a request to turn it back. Mechanics cases exercise explicit actions, and the estimates only assess opening size. I did not test live interpretation, hint wording, narration, browser display, or a human player's pace. The two routes in `commands.json` are proposed inputs for a separate playtest.
+The call sheet gives both methods away fairly directly. The challenge is connecting the appearance of the paste or projected image to the next action. The narrator can play with the mice's reactions. A new player is needed to judge timing, clue fairness and whether the wheel invites a request to turn it back. Mechanics cases exercise explicit actions, and the estimates only assess opening size. I did not test live interpretation, hint wording, narration, browser display, or a human player's pace. The two routes in `tests/commands.json` are proposed inputs for a separate playtest.

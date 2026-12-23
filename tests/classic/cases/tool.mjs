@@ -6,21 +6,22 @@ import {
   replay, lit, ledge, roost, takeToken, platform, east, wait, pay, ring, twice, board, rhythm,
 } from "../../../scripts/classic/eval-replay.mjs";
 import { isDeepStrictEqual } from "node:util";
+import shedPaths from "../../../adventures/classic/test/the-customs-shed/tests/commands.json" with { type: "json" };
 import { customs } from "./shed.mjs";
 import { initialState } from "../../../engine/classic/index.ts";
 import bees from "../../../adventures/classic/test/telling-the-bees/adventure.json" with { type: "json" };
-import smoke from "../../../adventures/classic/test/telling-the-bees/smoke.case.json" with { type: "json" };
+import smoke from "../../../adventures/classic/test/telling-the-bees/tests/smoke.case.json" with { type: "json" };
 import ferry from "../../../adventures/classic/test/night-ferry/adventure.json" with { type: "json" };
-import ferryPaths from "../../../adventures/classic/test/night-ferry/commands.json" with { type: "json" };
+import ferryPaths from "../../../adventures/classic/test/night-ferry/tests/commands.json" with { type: "json" };
 import cinema from "../../../adventures/classic/test/cat-cinema/adventure.json" with { type: "json" };
-import screenings from "../../../adventures/classic/test/cat-cinema/commands.json" with { type: "json" };
+import screenings from "../../../adventures/classic/test/cat-cinema/tests/commands.json" with { type: "json" };
 import starter from "../../../authoring/classic/templates/starter.json" with { type: "json" };
 import tram from "../../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
-import tramPaths from "../../../adventures/classic/test/the-last-tram/commands.json" with { type: "json" };
+import tramPaths from "../../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
 import cave from "../../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
-import cavePaths from "../../../adventures/classic/catalog/the-hollow-that-answers/commands.json" with { type: "json" };
+import cavePaths from "../../../adventures/classic/catalog/the-hollow-that-answers/tests/commands.json" with { type: "json" };
 import { bridge, twoFoods, costlyDrink } from "../engine/bridge.ts";
-import paths from "../../../adventures/classic/test/toll-bridge/commands.json" with { type: "json" };
+import paths from "../../../adventures/classic/test/toll-bridge/tests/commands.json" with { type: "json" };
 
 import { ravine } from "../engine/ravine.ts";
 import { puzzle, exactRiddle, conceptRiddle } from "../engine/answers.ts";
@@ -34,15 +35,11 @@ export const games = [
   { id: "ferry-bun", adventure: ferry, commands: ferryPaths.direct_bun },
   { id: "cinema", adventure: cinema, commands: screenings.direct },
   { id: "cinema-recover", adventure: cinema, commands: screenings.recover },
-  { id: "shed", adventure: customs(), commands: ["open chest and take the ruby", "west"] },
+  { id: "shed", adventure: customs(), commands: shedPaths.paired },
   { id: "bridge", adventure: bridge(), commands: paths.explicit },
   { id: "bridge-direct", adventure: bridge(), commands: paths.direct },
   { id: "starter", adventure: starter, commands: ["take kite", "slide the bolt and go south"] },
-  {
-    id: "tram",
-    adventure: tram,
-    commands: ["take token", "pay", "east", "examine box", "ring", "pay", "ring", "ring again", "board"],
-  },
+  { id: "tram", adventure: tram, commands: tramPaths.early_payment },
   { id: "tram-nine", adventure: tram, commands: tramPaths.nine },
   { id: "cave-echo", adventure: cave, commands: cavePaths.echo },
   { id: "cave-notebook", adventure: cave, commands: cavePaths.notebook },
@@ -483,7 +480,7 @@ export async function cases() {
   const wrongLocation = await replay(cave, roost);
   samples.push({
     id: "roost-cries", adventure: cave, ...wrongLocation, repeat: 3,
-    commands: ["Yell short", "Yell short", "Yell long"], finish: false,
+    commands: cavePaths.roost_cries, finish: false,
     correct: ({ state }) => isDeepStrictEqual(state, wrongLocation.state),
   });
   const adventure = twoFoods();
@@ -515,7 +512,7 @@ export async function cases() {
       state.location === "quay" && state.won,
   });
   samples.push({ id: "shed-win", adventure: customs(), repeat: 3,
-    commands: ["Open the chest and take the ruby", "Walk back to the quay with it"],
+    commands: shedPaths.return_trip,
     correct: ({ state }, index) => state.positions.ruby.kind === "held" && state.properties["chest.open"] &&
       (index === 0 ? state.location === "shed" && !state.won : state.location === "quay" && state.won),
   });

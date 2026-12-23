@@ -1,4 +1,4 @@
-import commands from "../../adventures/classic/test/the-last-tram/commands.json" with { type: "json" };
+import commands from "../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TurnError } from "../../backend/shared/failure.ts";
