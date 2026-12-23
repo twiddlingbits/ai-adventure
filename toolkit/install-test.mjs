@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -79,6 +79,8 @@ async function preview(cwd, engine, paid) {
 
 try {
   writeFileSync(join(root, "package.json"), '{"private":true}');
+  const instructions = join(root, "AGENTS.md");
+  writeFileSync(instructions, "# Existing project instructions");
   execFileSync(process.execPath, [process.env.npm_execpath, "install", "--no-fund", "--no-audit",
     "--ignore-scripts", "--prefer-offline", archive], { ...options, timeout: 120000, stdio: "inherit" });
   assert.ok(existsSync(join(root, "node_modules/.bin/ai-adventure")));
@@ -87,6 +89,13 @@ try {
   assert.doesNotMatch(files, /^(?:src|backend|web|examples|tests|scripts\/toolkit)\/|(?<!\.d)\.m?ts$|analytics-us|manifest\.json/m);
   assert.doesNotMatch(files, /^authoring\/.*\.html?$/im);
   assert.ok(files.includes("authoring/README.md"));
+  const entry = readFileSync(join(pkg, "AGENTS.md"), "utf8");
+  assert.match(entry, /authoring\/README\.md/);
+  assert.match(entry, /toolkit\/AUTHOR\.md/);
+  for (const [, target] of entry.matchAll(/`((?:authoring\/|toolkit\/)[\w./-]+\.md|README\.md|package\.json)`/g)) {
+    assert.ok(existsSync(join(pkg, target)), "Missing installed guide " + target);
+  }
+  assert.match(readFileSync(join(pkg, "README.md"), "utf8"), /node_modules\/@twiddlingbits\/ai-adventure\/AGENTS\.md/);
   for (const driver of ["pg", "@electric-sql/pglite"])
     assert.ok(!existsSync(join(root, "node_modules", driver)), "Optional database driver " + driver);
   execFileSync(process.execPath, ["--input-type=module", "-e", `
@@ -120,9 +129,11 @@ try {
   assert.equal(run(root, "--version").trim(), manifest.version);
   for (const engine of ["classic", "thinking"]) {
     const cwd = join(root, engine);
-    assert.ok(existsSync(run(root, "guide", "--" + engine).trim()));
+    assert.equal(realpathSync(run(root, "guide", "--" + engine).trim()), realpathSync(join(pkg, "authoring", engine, "README.md")));
     run(root, "create", engine, "--" + engine);
     const guide = readFileSync(join(cwd, "AGENTS.md"), "utf8");
+    assert.equal(readFileSync(instructions, "utf8"), "# Existing project instructions");
+    assert.match(guide, new RegExp("guide --" + engine));
     assert.match(guide, /play --assistant/);
     assert.match(guide, /play --openai/);
     assert.match(run(cwd, "check"), new RegExp("Valid " + engine));

@@ -6,6 +6,8 @@
 
 **Thinking** uses an LLM to think, be creative, and be the Game Master. The adventure is described in an English-language file similar to any traditional RPG module. Thinking also supports illustrations and lets players mix point-and-click play with typed instructions.
 
+**Using a desktop AI assistant?** [Play a sample with one prompt](toolkit/README.md#play-a-sample-with-one-prompt), [write your own adventure](authoring/README.md) or [add the toolkit to an existing project](toolkit/README.md#use-the-toolkit-in-an-existing-project). To develop the engine itself, start with [AGENTS.md](AGENTS.md).
+
 You can play the published games on [Take a Lantern](https://www.takealantern.com/).
 
 ## What’s in this repository?
