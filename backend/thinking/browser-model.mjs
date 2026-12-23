@@ -3,13 +3,7 @@ import { parseEnv } from "node:util";
 import { thinkingModel } from "../shared/local-model.mjs";
 import { verifiedTransport } from "../shared/meter.mjs";
 import { gameMaster } from "./game-master.mjs";
-
-const terra = "gpt-6.1-terra", astra = "gpt-6.3-astra";
-const choices = [
-  {id:"astra", label:"Astra", model:astra, effort:"low"},
-  {id:"terra-high", label:"Terra High", model:terra, effort:"high"},
-  {id:"terra-low", label:"Terra Low", model:terra, effort:"low"},
-];
+import { astra, terra, choices } from "./model-choices.mjs";
 
 function openMeter(model, trial) {
   const env = parseEnv(readFileSync(new URL("../.env", import.meta.url), "utf8"));

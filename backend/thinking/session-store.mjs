@@ -1,27 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } from "./illustrations.mjs";
-import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
-
-const digest = text => createHash("sha256").update(text).digest("hex");
-const uuid = s => typeof s === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
-function valid(p, models) {
-  if (!p || !uuid(p.id) || !uuid(p.revision)) return false;
-  const n = Object.keys(p).length;
-  return (p.action === "undo" && n === 3)
-    || (p.action === "start" && typeof p.story === "string" &&
-      n === 4 + Number(p.playerName !== undefined) &&
-      (p.playerName === undefined || (typeof p.playerName === "string" &&
-        p.playerName.length <= 32 && p.playerName.isWellFormed() && !/[\x00-\x1f\x7f]/.test(p.playerName))))
-    || (p.action === "move" &&
-      n === 4 + Number(p.model !== undefined) + Number(p.fast !== undefined) &&
-      (p.model === undefined || models.some(m => m.id === p.model)) &&
-      (p.fast === undefined || typeof p.fast === "boolean") &&
-      typeof p.text === "string" &&
-      p.text.length <= 1000 && p.text.trim().length > 0 && p.text.isWellFormed());
-}
+import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
 
 // Single game per browser. Receipts live outside the rewindable game.
 // The private audit is durable even when the disposable review copy is unavailable.
@@ -39,23 +20,8 @@ export function localGames(directory, stories, provider) {
     CREATE UNIQUE INDEX IF NOT EXISTS accepted_once ON attempts(owner,request) WHERE accepted=1;
   `);
   const lookup = db.prepare("SELECT * FROM sessions WHERE owner=?");
-  const catalog = stories.map(({id,title,description,cover,difficulty,duration,art}) =>
-    ({id,title,description,cover,difficulty,duration,illustrated:!!art}));
-  function view(row) {
-    const saved = JSON.parse(row.game);
-    const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
-    const state = saved?.state;
-    const reverse = story?.art ? reverseView(story,state.scene) : null;
-    return {revision:row.revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
-      ...(story.art ? {theme:story.art.theme,imageText:pictureText(story,state,reverse),reverse,
-        exitMarkers:pictureExitMarkers(story,state.scene,state.history),
-        objectTargets:pictureObjectTargets(story,state.scene)} : {}),
-      story:story.id, opening:story.opening,
-      scene:story.art ? {...state.scene,exits:state.scene.exits.map(exit=>exit.label)} : state.scene,
-      history:state.history, outcome:state.outcome,
-      canUndo:state.checkpoints.length > 0, paused:!!saved.paused,
-    } : null};
-  }
+  const actions = browserActions(stories,provider);
+  const view = row => actions.view(row.revision,JSON.parse(row.game));
   function open(token) {
     let row = uuid(token) && lookup.get(digest(token));
     if (!row) {
@@ -69,9 +35,7 @@ export function localGames(directory, stories, provider) {
   function picture(token, id, file) {
     const row = uuid(token) && lookup.get(digest(token));
     if (!row?.game) return;
-    const {id:active,hash,state} = JSON.parse(row.game);
-    const story = stories.find(s => s.id === id && id === active && s.hash === hash);
-    if (story?.art && Object.hasOwn(pictureText(story,state),file)) return story.art.assets.get(file).bytes;
+    return actions.picture(JSON.parse(row.game),id,file);
   }
 
   async function act(token, p) {
@@ -79,30 +43,14 @@ export function localGames(directory, stories, provider) {
     const owner = uuid(token) && digest(token);
     const row = owner && lookup.get(owner);
     if (!row) return {error:"expired"};
-    const model = p.action === "move" ? p.model ?? provider.name : undefined;
-    const fast = p.action === "move" ? p.fast ?? true : undefined;
-    // A retry must identify the original selection, even after a refresh.
-    const fields = [p.revision,p.action,p.story,p.text];
-    if (p.playerName !== undefined) fields.push(p.playerName);
-    if (p.model !== undefined) fields.push(p.model);
-    if (p.fast !== undefined) fields.push(p.fast);
-    const fingerprint = digest(JSON.stringify(fields));
+    const requestHash = fingerprint(p);
     const prior = db.prepare("SELECT fingerprint FROM attempts WHERE owner=? AND request=? AND accepted=1").get(owner,p.id);
-    if (prior) return prior.fingerprint === fingerprint ? view(row) : {error:"invalid"};
+    if (prior) return prior.fingerprint === requestHash ? view(row) : {error:"invalid"};
     if (p.revision !== row.revision) return {error:"stale"};
     const saved = JSON.parse(row.game);
-    const starting = p.action === "start";
-    const playerName = starting ? p.playerName?.trim() || undefined : saved?.playerName;
-    const story = stories.find(s => s.id === (starting ? p.story : saved?.id));
-    if (!story) return {error:"invalid"};
-    if (!starting && saved.hash !== story.hash) return {error:"expired"};
-    const state = starting ? fresh(story.scene,story.art?.images) : saved.state;
-    if (p.action === "undo" && !state.checkpoints.length) return {error:"invalid"};
-    if (p.action === "move") {
-      if (saved.paused) return {error:"unverified"};
-      if (state.outcome !== "playing") return {error:"invalid"};
-      if (state.history.length >= 100) return {error:"limit"};
-    }
+    const command = actions.prepare(saved,p);
+    if (command.error) return command;
+    const {model,fast,starting,playerName,story,state} = command;
 
     // Reserve this revision before a paid call. A crashed process cannot block
     // a game forever. Two requests of 45 seconds each fit inside this window.
@@ -116,9 +64,7 @@ export function localGames(directory, stories, provider) {
       receipts:[], proposals:[], batches:[]};
     let next = state;
     try {
-      if (p.action === "undo") next = undo(state);
-      if (p.action === "move")
-        next = await submit(state, {id:p.id, text:p.text}, provider.respond(story,audit,model,fast,playerName),story.art?.images);
+      next = await actions.play(p,command,audit);
     } catch (error) {
       audit.error = error.category ?? "failed";
     }
@@ -144,7 +90,7 @@ export function localGames(directory, stories, provider) {
         db.exec("ROLLBACK");
         return {error:"stale"};
       }
-      db.prepare("INSERT INTO attempts VALUES(?,?,?,?,?)").run(owner,p.id,fingerprint,Number(ok),event);
+      db.prepare("INSERT INTO attempts VALUES(?,?,?,?,?)").run(owner,p.id,requestHash,Number(ok),event);
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");
