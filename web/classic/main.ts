@@ -1,5 +1,6 @@
 import "../shared/style.css";
 import { playerNames } from "../shared/player-name.js";
+import { journeyAction, classicReplayToken } from "../shared/story-card.js";
 
 import type {
   GameView,
@@ -511,19 +512,15 @@ backToGame.addEventListener("click", () => {
   backToGame.setAttribute("aria-expanded", String(!journeyControls.hidden));
   if (!journeyControls.hidden) journeyControls.scrollIntoView({ block: "nearest" });
 });
+function restartRequest({runId, revision}: Pick<Game, "runId" | "revision">): Extract<Request, { runId: string }> {
+  return {action: "restart", runId, revision, requestId: crypto.randomUUID()};
+}
 $("#confirm-restart").addEventListener("click", () => {
   const target = replacement;
   if (game || target) {
     restart.close();
     replacement = undefined;
-    const command: Request = target
-      ? {
-          action: "restart",
-          runId: target.runId,
-          revision: target.revision,
-          requestId: crypto.randomUUID(),
-        }
-      : request("restart");
+    const command = target ? restartRequest(target) : request("restart");
     withPlayerName((playerName: string) => void dispatch({ ...command, playerName }));
   }
 });
@@ -580,18 +577,22 @@ function renderCatalog() {
     );
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = story.saved
-      ? `RESUME · ${story.saved.location}`
+    const action = journeyAction(story);
+    const saved = story.saved;
+    button.textContent = action === "resume" && saved
+      ? `RESUME · ${saved.location}`
       : "BEGIN THE STORY";
     button.setAttribute(
       "aria-label",
-      `${story.saved ? "Resume" : "Begin"} ${story.title}`,
+      `${action === "resume" ? "Resume" : "Begin"} ${story.title}`,
     );
     button.addEventListener("click", () => {
       if (busy || pending) return;
       const start = (playerName?: string) =>
         void dispatch({action:"start",storyId:story.id,...(playerName ? {playerName} : {})});
-      if (story.saved) start();
+      if (action === "resume") start();
+      else if (action === "replay" && saved)
+        withPlayerName((playerName: string) => void dispatch({...restartRequest(saved), playerName}));
       else withPlayerName(start);
     });
     card.append(art, paragraph("book-number","A CLASSIC ADVENTURE"), heading, meta, premise);
@@ -604,8 +605,7 @@ function renderCatalog() {
       );
     }
     card.append(button);
-    if (story.saved) {
-      const saved = story.saved;
+    if (action === "resume" && saved) {
       const fresh = document.createElement("button");
       fresh.type = "button";
       fresh.className = "new-game";
@@ -730,7 +730,9 @@ const selected = sharedMenu && new URLSearchParams(location.search).get("story")
 async function openSelected(storyId: string) {
   catalogView.hidden = true;
   const name = sessionStorage.getItem("classic-player-name");
+  const replay = sessionStorage.getItem("classic-replay");
   sessionStorage.removeItem("classic-player-name");
+  sessionStorage.removeItem("classic-replay");
   const home = () => location.replace("/#adventures");
   const failed = () => {
     sessionStorage.setItem("classic-start-error","1");
@@ -740,12 +742,18 @@ async function openSelected(storyId: string) {
     await dispatch({action:"start",storyId,...(playerName ? {playerName} : {})});
     if (!game) failed();
   };
-  if (name) return start(name);
+  if (name && !replay) return start(name);
   // A bookmark or a reload may arrive without a handoff from the picker.
   await dispatch({action:"catalog"});
   catalogView.hidden = true;
   const entry = catalog?.stories.find(item => item.id === storyId);
   if (!entry) return failed();
+  if (replay) {
+    if (!name || !entry.saved || classicReplayToken(entry) !== replay) return failed();
+    await dispatch({...restartRequest(entry.saved), playerName: name});
+    if (!game) failed();
+    return;
+  }
   if (entry.saved) return start();
   withPlayerName(start, home);
 }

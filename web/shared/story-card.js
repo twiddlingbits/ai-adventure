@@ -5,6 +5,19 @@ export function el(tag, className, text) {
   return node;
 }
 
+// Only victory retires the resume action. Defeat and quitting can still be undone.
+export function journeyAction(item, game = undefined) {
+  if (item.saved) return item.saved.won ? 'replay' : 'resume';
+  if (game?.story === item.id) return game.outcome === 'won' ? 'replay' : 'resume';
+  return 'begin';
+}
+
+// A shared-menu replay is valid only for the exact victory the player saw.
+export function classicReplayToken(item) {
+  const save = item.saved;
+  return save?.won ? JSON.stringify([item.id,save.runId,save.revision]) : null;
+}
+
 export function storyCard(item,mode,resume,open) {
   const card = el('article','story-card');
   card.dataset.theme = item.id;
@@ -17,7 +30,7 @@ export function storyCard(item,mode,resume,open) {
   const details = [item.difficulty,item.duration,item.illustrated ? 'Illustrated' : 'Text only'];
   copy.append(el('p','card-estimates',details.filter(Boolean).join(' · ')),
     el('p','card-description',item.description));
-  if (item.saved) copy.append(el('p','card-note','Saved at ' + item.saved.location));
+  if (resume && item.saved) copy.append(el('p','card-note','Saved at ' + item.saved.location));
   if (item.updated) copy.append(el('p','card-note','This adventure changed. Starting it replaces your previous journey.'));
   if (open) {
     const start = el('button','primary',resume ? 'Resume journey' : 'Begin the story');

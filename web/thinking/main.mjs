@@ -1,4 +1,4 @@
-import { el, storyCard } from "/shared/story-card.js";
+import { el, storyCard, journeyAction, classicReplayToken } from "/shared/story-card.js";
 import { playerNames } from "/shared/player-name.js";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
@@ -71,8 +71,10 @@ function renderCatalog() {
   const stories = visibleStories(state.stories,'thinking');
   $('#thinking-shelf').hidden = !stories.length;
   for (const item of stories) {
-    const resume = state.game?.story === item.id;
-    const card = storyCard(item,'Thinking',resume,resume ? showStory : () => requestStart(item.id));
+    const action = journeyAction(item, state.game);
+    const resume = action === 'resume';
+    const open = () => action === 'replay' ? beginStory(item.id) : requestStart(item.id);
+    const card = storyCard(item,'Thinking',resume,resume ? showStory : open);
     if (resume) {
       const fresh = el('button','card-secondary','START A NEW JOURNEY');
       fresh.type = 'button';
@@ -151,17 +153,23 @@ async function loadClassic(covers) {
 function renderClassic() {
   const stories = visibleStories(classicStories,'classic');
   $('#classic-shelf').hidden = !stories.length;
-  $('#classic-list').replaceChildren(...stories.map(item => storyCard(item,'Classic',!!item.saved,()=>{
+  $('#classic-list').replaceChildren(...stories.map(item => {
+    const resume = journeyAction(item) === 'resume';
+    return storyCard(item,'Classic',resume,()=>{
       if (busy || (pending && state)) return;
       const open = name => {
         if (name) sessionStorage.setItem('classic-player-name',name);
         else sessionStorage.removeItem('classic-player-name');
+        const replay = classicReplayToken(item);
+        if (replay) sessionStorage.setItem('classic-replay',replay);
+        else sessionStorage.removeItem('classic-replay');
         sessionStorage.setItem('thinking-home','1');
         location.assign((hosted ? '/classic.html?story=' : '/classic?story=') + encodeURIComponent(item.id));
       };
-      if (item.saved) open();
+      if (resume) open();
       else withPlayerName(open);
-  })));
+    });
+  }));
 }
 const masterBar = $('.master-bar');
 function measureMasterBar() {
@@ -743,6 +751,7 @@ function showStory() {
 }
 function showHome() { if (pending || busy) return; inStory = false; more = false; render(); $('#catalog-title').setAttribute('tabindex', '-1'); $('#catalog-title').focus(); }
 function beginStory(id) {
+  if (pending || busy) return;
   withPlayerName(playerName => void sendNew('start', {story:id, playerName}));
 }
 function requestStart(id) {
