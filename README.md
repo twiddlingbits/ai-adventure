@@ -2,7 +2,7 @@
 
 **AI Adventure is an open source adventure authoring system with two game engines, Classic and Thinking.**
 
-**Classic** implements a rules engine that can implement virtually any text adventure as a JSON adventure file (and uses an LLM as a fancy parser).
+**Classic** implements a rules engine that can run virtually any text adventure described in a JSON file (and uses an LLM as a fancy parser).
 
 **Thinking** uses an LLM to think, be creative, and be the Game Master. The adventure is described in an English-language file similar to any traditional RPG module. Thinking also supports illustrations and lets players mix point-and-click play with typed instructions.
 
@@ -39,7 +39,7 @@ Start with [the authoring guide](authoring/README.md). For Classic, see the [JSO
 
 ## How to create your own adventure
 
-I used [Codex](https://openai.com/codex/) to build AI Adventure and the Take a Lantern website. Any coding assistant that can read and write files on your computer will work. Open this repository in your assistant and tell it what you have in mind. Try something like this.
+I used Codex to build AI Adventure and the Take a Lantern website. Any coding assistant that can read and write files on your computer will work. Open this repository in your assistant and tell it what you have in mind. Try something like this.
 
 > Help me write a ten-minute mystery in a lighthouse. The light has gone out, the keeper is missing and a ship is approaching the rocks. Read the authoring guide, help me choose an engine and ask me how hard I want the puzzles to be. Then build the first scene and show me how to play it.
 
