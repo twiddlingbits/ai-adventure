@@ -2,6 +2,8 @@
 
 AI Adventure is an open-source toolkit with two game engines for writing and running text adventures and illustrated RPGs. Work with a desktop AI assistant to design the world, write puzzles and test your story. Players describe what they want to try in their own words, and an AI Game Master narrates what happens next.
 
+Play your game locally, publish it on your own website or [submit it for publication](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure) on [Take a Lantern](https://www.takealantern.com/). You can also [package it as a desktop app with Electron](#use-the-package-in-an-app) or build a mobile app that connects to your hosted game server.
+
 ## Play a sample with one prompt
 
 Open a folder in a desktop AI assistant that can edit files and run terminal commands. With [Node.js 24 or newer](https://nodejs.org/) installed, paste this prompt.
