@@ -26,6 +26,8 @@ Put essential style direction in `gmVoice`. For a `discover` effect whose `text`
 
 **What does the player act on?** A player can shout for help or say a magic word in an empty room. Give the verb [no target](FORMAT.md#what-changes-the-world). A dummy echo or a nearby lamp makes the action depend on scenery. Try it in darkness and after dropping everything. If the player must learn a word, test a guess and an exact utterance. The Game Master should see how to report what the player said without seeing the answer.
 
+**Can the Game Master choose the right verb?** A scripted test that supplies the verb checks the rule but skips the player's wording. In the original Cave, two spoken words lead from the same building to different rooms. Both routes passed offline, yet one bare word failed in the browser. Try each word in upper and lower case in a live game, both alone and after “say”. Return to the same room between attempts and check where you arrive.
+
 **Separate progress from the ending.** In a treasure hunt players can quit with a high score or escape with one prize missing. Use one [score property](FORMAT.md#a-running-score) and check it immediately before and after both endings. Verify that asking for the score costs no oil.
 
 **Give a deadline one home.** A flood that sweeps through a cave belongs in a [world rule](FORMAT.md#shared-rules-and-chance). Put safe places in its conditions. Decide whether a successful escape should beat the flood. Try waiting, leaving and entering a safe place on the last step. Check the destination, what the player hears, which rooms count as visited and what undo restores.

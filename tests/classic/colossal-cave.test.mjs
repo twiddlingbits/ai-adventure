@@ -7,9 +7,9 @@ import woodsTrip from "../../adventures/classic/catalog/colossal-cave-350/tests/
 import grandmaster from "../../adventures/classic/catalog/colossal-cave-350/tests/grandmaster.case.json" with { type: "json" };
 import raid from "../../adventures/classic/catalog/colossal-cave-350/tests/raid.case.json" with { type: "json" };
 import { validateAdventure } from "../../engine/classic/format/adventure.ts";
-import { briefing, initialState, resolveProposal, scene } from "../../engine/classic/index.ts";
+import { briefing, initialState, play, resolveProposal, scene } from "../../engine/classic/index.ts";
 import { replay } from "../../scripts/classic/replay.mjs";
-import { advance, fresh, rewind } from "../../backend/classic/playthrough.ts";
+import { advance, fresh, rewind, view } from "../../backend/classic/playthrough.ts";
 import { action, playTurn, turn } from "./engine/operations.ts";
 
 // Branch only from positions obtained by playing. Use the same checked actions as the GM.
@@ -29,6 +29,54 @@ function follow(game, state, ...orders) {
   }
   return state;
 }
+
+function roadStart(game, seed = 0) {
+  const start = initialState(game, undefined, seed);
+  return game === march ? follow(game, start, ["decline"]) : start;
+}
+
+test("Crowther asks first, then gives instructions only for YES before describing the road", async () => {
+  const run = fresh(march, "Traveler", 17);
+  const start = view(march, run);
+  assert.equal(start.opening.replace(/\s+/g, " "), "WELCOME TO ADVENTURE!! WOULD YOU LIKE INSTRUCTIONS?");
+  assert.deepEqual(start.scene.exits, []);
+  const road = march.locations.find(room => room.id === "r1").description;
+  const yes = act(march, run.state, "instructions", undefined, undefined, "YES");
+  const no = act(march, run.state, "decline", undefined, undefined, "NO");
+  const firstVisit = road.replace("BRICK BUILDING", "BRICK\nBUILDING");
+  assert.equal(no.reply, firstVisit);
+  assert.ok(yes.reply.startsWith("SOMEWHERE NEARBY IS COLOSSAL CAVE,"));
+  assert.ok(yes.reply.endsWith("(ERRORS, SUGGESTIONS, COMPLAINTS TO CROWTHER)\n(IF STUCK TYPE HELP FOR SOME HINTS)\n\n" + firstVisit));
+  for (const [word, verb, result] of [["YES", "instructions", yes], ["NO", "decline", no]]) {
+    // The narrator can try to append exits. Keep the original first-visit text intact.
+    const narrated = await play(march, run.state, word, {
+      async converse(_input, perform) {
+        perform(action(verb));
+        return result.reply.replace(/\s+/g, " ") + " EXITS EAST AND WEST.";
+      }
+    });
+    assert.equal(narrated.reply, result.reply);
+    assert.equal(result.state.location, "r1");
+    assert.equal(result.state.random, run.state.random);
+    assert.equal(scene(march, result.state).description, road);
+    assert.equal(act(march, result.state, "instructions").outcome, "blocked");
+    assert.equal(follow(march, result.state, ["move", "east"]).location, "r3");
+  }
+});
+
+test("the Well house accepts either case of each word and only the matching destination", () => {
+  const house = follow(march, roadStart(march), ["move", "east"]);
+  for (const [verb, word, destination] of [["invoke", "plugh", "r33"], ["say", "xyzzy", "r11"]]) {
+    const mismatch = act(march, house, ...spoken(verb === "invoke" ? "say" : "invoke", word));
+    assert.equal(mismatch.outcome, "blocked");
+    assert.equal(mismatch.state.location, "r3");
+    for (const input of [word, word.toUpperCase()]) {
+      const away = follow(march, house, spoken(verb, input));
+      assert.equal(away.location, destination);
+      assert.equal(follow(march, away, spoken(verb, input)).location, "r3");
+    }
+  }
+});
 
 function deposited(state, ...items) {
   for (const item of items) assert.deepEqual(state.positions[item], { kind: "floor", location: "r3" }, item);
@@ -56,7 +104,7 @@ function inquire(state) {
 }
 
 test("the original Well House separates what is in sight from what the player carries", () => {
-  const house = follow(march, initialState(march), ["move", "east"]);
+  const house = follow(march, roadStart(march), ["move", "east"]);
   assert.deepEqual(scene(march, house).locationItems, ["Set of keys", "Brass lamp", "Food", "Bottle"]);
   const packed = follow(march, house, ["take", "food"], ["take", "bottle"]);
   assert.deepEqual(scene(march, packed).locationItems, ["Set of keys", "Brass lamp"]);
@@ -69,7 +117,7 @@ test("the original Well House separates what is in sight from what the player ca
 for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
   test(game.id + " keeps the well house secrets and requires the player to supply a word", () => {
     validateAdventure(game);
-    const house = follow(game, initialState(game), ["move", "east"]);
+    const house = follow(game, roadStart(game), ["move", "east"]);
     assert.doesNotMatch(JSON.stringify(briefing(game, house)), /xyzzy|plugh|plover|fee fie/i);
     const invented = act(game, house, "say", undefined, {word: "XYZZY"}, "say a word");
     assert.ok(!invented.tookStep);
@@ -82,13 +130,13 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
     assert.equal(cave.location, "r11");
     assert.match(scene(game, cave).description, /XYZZY/);
     assert.equal(follow(game, cave, spoken("say", "XYZZY")).location, "r3");
-    assert.equal(act(game, initialState(game), ...spoken("say", "XYZZY")).outcome, "blocked");
+    assert.equal(act(game, roadStart(game), ...spoken("say", "XYZZY")).outcome, "blocked");
   });
 
   test(game.id + " keeps the forest roll fixed through inspections and replay", () => {
     const destinations = new Set();
     for (const seed of [0, 1]) {
-      const road = initialState(game, undefined, seed);
+      const road = roadStart(game, seed);
       const forest = follow(game, road, ["move", "north"]);
       const roll = forest.properties["world.passage"];
       assert.ok(Number.isInteger(roll) && roll >= 0 && roll <= 19);
@@ -105,7 +153,8 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
   test(game.id + " matches the grate, rod, bird, snake and bridge expedition", async () => {
     const states = [];
     const { run } = await replay(game, trip, { after: ({run}) => states.push(run.state) });
-    const after = n => states[n - 1];
+    // The Original now asks its opening question before the 65 reference moves.
+    const after = n => states[n - 1 + (game === march ? 1 : 0)];
     assert.equal(after(8).properties["player.grate"], false);
     assert.equal(after(9).properties["player.grate"], true);
     const locked = follow(game, after(10), ["lock", "grate-below"]);
@@ -114,8 +163,10 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
     const above = follow(game, locked, ["unlock", "grate-below"], ["move", back]);
     assert.match(scene(game, above).description, /THE GRATE IS OPEN/);
     assert.equal(after(18).positions.bird.kind, "initial");
+    if (game === march) assert.ok(scene(game, after(24)).locationItems.includes("Green snake"));
     assert.equal(after(24).properties["player.snake"], true);
     assert.equal(after(25).properties["player.snake"], false);
+    if (game === march) assert.ok(!scene(game, after(25)).locationItems.includes("Green snake"));
     assert.equal(run.state.location, "r3");
     assert.equal(run.state.won, false);
     assert.ok(!run.state.lost);
@@ -160,7 +211,7 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
 
 test("the March darkness risk can cause a fall and replaying the same move preserves the result", () => {
   for (const [seed, fell] of [[0, false], [5, true]]) {
-    const debris = follow(march, initialState(march, undefined, seed), ["move", "east"], spoken("say", "XYZZY"));
+    const debris = follow(march, roadStart(march, seed), ["move", "east"], spoken("say", "XYZZY"));
     const step = () => act(march, debris, "move", "up").state;
     const result = step();
     assert.equal(result.properties["player.risk"], fell);
@@ -277,7 +328,7 @@ function looks(game, state, count) {
 }
 
 function hall(seed) {
-  return follow(march, initialState(march, undefined, seed), ["move", "east"], ["take", "lamp"],
+  return follow(march, roadStart(march, seed), ["move", "east"], ["take", "lamp"],
     ["light", "lamp"], spoken("say", "XYZZY"), ["move", "pit"], ["move", "down2"]);
 }
 

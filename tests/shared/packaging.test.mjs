@@ -123,7 +123,10 @@ test("the hosted build contains only approved listings, covers and server-side C
   const expanded = catalog.classic.find(card=>card.id==="colossal-cave-350");
   assert.match(expanded.description,/^SOMEWHERE NEARBY IS COLOSSAL CAVE\.\n\nIn 1977, Don Woods/);
   assert.match(original.description,/GOLD…\n\n.*1976.*Fortran.*AI Adventure JSON file/);
-  assert.match(rules.find(a=>a.id===original.id).premise,/MAGIC IS SAID TO WORK IN THE CAVE/);
+  const crowther = rules.find(a=>a.id===original.id);
+  assert.equal(crowther.premise, "WELCOME TO ADVENTURE!!");
+  assert.match(crowther.interactions.find(a=>a.verb==="instructions").effect.text,/MAGIC IS SAID TO WORK IN THE CAVE/);
+  assert.doesNotMatch(original.description,/MAGIC IS SAID TO WORK IN THE CAVE/);
   for (const rule of rules) {
     const card = catalog.classic.find(item=>item.id===rule.id);
     assert.equal(card.description,rule.menuDescription ?? rule.premise);

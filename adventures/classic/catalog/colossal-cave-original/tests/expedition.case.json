@@ -1,6 +1,7 @@
 {
   "version": 1,
   "turns": [
+    {"text":"NO","steps":[{"verb":"decline"}],"expect":{"state":{"location":"r1"}}},
     {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r3"}}},
     {"steps":[{"verb":"take","targetId":"lamp"}],"expect":{"state":{"location":"r3"}}},
     {"steps":[{"verb":"take","targetId":"keys"}],"expect":{"state":{"location":"r3"}}},

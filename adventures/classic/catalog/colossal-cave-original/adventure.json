@@ -1,24 +1,23 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-original",
-  "contentVersion": 7,
+  "contentVersion": 8,
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
   "duration": "1–2 hours",
   "menuDescription": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD…\n\nThis is the game that started it all in 1976. We rewrote Will Crowther’s original Fortran game as a single AI Adventure JSON file.",
-  "premise": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN. MAGIC IS SAID TO WORK IN THE CAVE.",
+  "premise": "WELCOME TO ADVENTURE!!",
   "gmVoice": "Speak as the original Adventure in terse uppercase. Keep the supplied wording, oddities and dry humor. Use room text on entry, brief acknowledgments for actions. Preserve inscriptions literally. Never volunteer routes, hidden words, hints or future events. Take terse one- or two-word orders and compass abbreviations seriously. A word alone may be a destination or spoken invocation. Describe only confirmed effects.",
-  "startingLocation": "r1",
+  "startingLocation": "welcome",
   "player": {
     "properties": {"grate": false, "lamp": false, "snake": true, "bridge": false, "water": {"initial": 0, "max": 2}, "risk": false, "fell": false},
     "onPropertyChange": [{"if": [{"player.snake": {"becomes": false}}], "text": "THE LITTLE BIRD ATTACKS THE GREEN SNAKE, AND IN AN ASTOUNDING FLURRY DRIVES THE SNAKE AWAY."}]
   },
   "world": {
-    "properties": {"opening": true, "passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}, "encounter": false, "hunting": false, "advancing": false, "axeChance": false, "enteredHall": false},
+    "properties": {"passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}, "encounter": false, "hunting": false, "advancing": false, "axeChance": false, "enteredHall": false},
     "onTurnStepEnd": [
-      {"effect": {"type": "set", "property": "world.opening", "value": false}},
-      {"effect": {"type": "set", "property": "world.passage", "value": {"rnd": [0, 19]}}},
+      {"if": {"notAt": "welcome"}, "effect": {"type": "set", "property": "world.passage", "value": {"rnd": [0, 19]}}},
       {"effect": {"type": "set", "property": "world.spell", "value": 0}},
       {"if": [{"world.spell": 1}, {"at": "r3"}], "effect": {"type": "movePlayer", "to": "r11"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 1}, {"at": "r11"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
@@ -253,7 +252,7 @@
     },
     {
       "verb": "say",
-      "gmActionMeaning": "Speak a single word ending in N through Z, including a bare invocation.",
+      "gmActionMeaning": "Speak a word, including one typed alone. Choose this verb by its FIRST letter (S T U V W X Y Z).",
       "effect": {"type": "set", "property": "world.spell", "value": 1},
       "onSuccess": "OK",
       "blockers": [{"if": [{"notAt": "r3"}, {"notAt": "r11"}], "text": "NOTHING HAPPENS."}, {"if": {"parameters.word": {"!=": "xyzzy"}}, "text": "NOTHING HAPPENS."}],
@@ -261,7 +260,7 @@
     },
     {
       "verb": "invoke",
-      "gmActionMeaning": "Speak a single word ending in A through M, including a bare invocation.",
+      "gmActionMeaning": "Speak a word, including one typed alone. Choose this verb by its FIRST letter (A B C D E F G H I J K L M N O P Q R).",
       "effect": {"type": "set", "property": "world.spell", "value": 2},
       "onSuccess": "OK",
       "blockers": [{"if": [{"notAt": "r3"}, {"notAt": "r33"}], "text": "NOTHING HAPPENS."}, {"if": {"parameters.word": {"!=": "plugh"}}, "text": "NOTHING HAPPENS."}],
@@ -269,17 +268,15 @@
     },
     {
       "verb": "instructions",
-      "gmActionMeaning": "Respond yes to the opening offer of instructions.",
-      "effects": [{"type": "set", "property": "world.opening", "value": false}],
-      "onSuccess": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN. MAGIC IS SAID TO WORK IN THE CAVE.  I WILL BE YOUR EYES AND HANDS. DIRECT ME WITH COMMANDS OF 1 OR 2 WORDS.",
-      "blockers": [{"if": {"world.opening": false}, "text": "NOTHING HAPPENS."}]
+      "gmActionMeaning": "Answer YES or Y to the opening question about instructions.",
+      "effect": {"type": "discover", "verbatim": true, "text": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN. MAGIC IS SAID TO WORK IN THE CAVE.  I WILL BE YOUR EYES AND HANDS. DIRECT ME WITH COMMANDS OF 1 OR 2 WORDS.\n(ERRORS, SUGGESTIONS, COMPLAINTS TO CROWTHER)\n(IF STUCK TYPE HELP FOR SOME HINTS)\n\nYOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK\nBUILDING ."},
+      "blockers": [{"if": {"notAt": "welcome"}, "text": "NOTHING HAPPENS."}]
     },
     {
       "verb": "decline",
-      "gmActionMeaning": "Respond no to the opening offer of instructions.",
-      "effect": {"type": "set", "property": "world.opening", "value": false},
-      "onSuccess": "OK",
-      "blockers": [{"if": {"world.opening": false}, "text": "NOTHING HAPPENS."}]
+      "gmActionMeaning": "Answer NO or N to skip the opening instructions.",
+      "effect": {"type": "discover", "verbatim": true, "text": "YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK\nBUILDING ."},
+      "blockers": [{"if": {"notAt": "welcome"}, "text": "NOTHING HAPPENS."}]
     },
     {
       "verb": "attack",
@@ -324,6 +321,18 @@
   ],
   "locations": [
     {
+      "id": "welcome",
+      "name": "Adventure",
+      "description": "WOULD YOU LIKE INSTRUCTIONS?",
+      "routes": [],
+      "onTurnStepEnd": [{
+        "if": {"anyOf": [{"known": "action:instructions"}, {"known": "action:decline"}]},
+        "effect": {"type": "movePlayer", "to": "r1"},
+        "text": "AROUND YOU IS A FOREST. A SMALL STREAM FLOWS OUT OF THE BUILDING AND DOWN A GULLY.",
+        "interrupt": true
+      }]
+    },
+    {
       "id": "r1",
       "name": "End of road",
       "description": "YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING . AROUND YOU IS A FOREST. A SMALL STREAM FLOWS OUT OF THE BUILDING AND DOWN A GULLY.",
@@ -345,8 +354,7 @@
         {"id": "depression", "label": "Follow the streambed", "aliases": ["depression", "depre"], "to": "r8"}
       ],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
-      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT END OF ROAD AGAIN.”",
-      "details": [{"if": {"world.opening": true}, "text": "WELCOME TO ADVENTURE!!  WOULD YOU LIKE INSTRUCTIONS?"}]
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT END OF ROAD AGAIN.”"
     },
     {
       "id": "r2",
@@ -511,6 +519,7 @@
           "effect": {"type": "set", "property": "player.risk", "value": {"brnd": 25}},
           "if": [
             {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]},
+            {"notAt": "welcome"},
             {"notAt": "r1"},
             {"notAt": "r2"},
             {"notAt": "r3"},
@@ -1308,7 +1317,7 @@
     {
       "id": "snake",
       "startingLocation": "r19",
-      "name": "Snake passage",
+      "name": "Green snake",
       "aliases": ["snake", "serpent"],
       "examination": "THE WAY LIES THROUGH THE HALL OF THE MOUNTAIN KING.",
       "descriptions": [{"if": {"player.snake": true}, "text": "A HUGE GREEN FIERCE SNAKE BARS THE WAY!"}]
