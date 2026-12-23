@@ -1,12 +1,26 @@
 # AI Adventure
 
-**Build a text adventure that understands the player’s own words.**
+**Write a computer adventure that players can explore in their own words.**
 
-> “Can I slip a coin out from under the dragon’s nose if I wait until it snores?”
+[Play Take a Lantern](https://www.takealantern.com/) · [Write an adventure](authoring/README.md) · [See the starter game](authoring/templates/starter.json)
 
-In AI Adventure, you can try exactly that. The AI Game Master translates the request into game actions. The Classic engine checks the author’s JSON rules, updates the world and gives the Game Master the result to narrate.
+## How AI Adventure works
 
-[Explore Take a Lantern](https://www.takealantern.com/) · [Write an adventure](authoring/README.md) · [See the starter game](authoring/templates/starter.json)
+Take a Lantern has two game engines. This branch contains the Classic engine and its authoring tools.
+
+### Classic
+
+The Classic rules engine is a modern cousin of the [Micro Adventure Language](https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/micro-adventure-language) I wrote in high school. This time I had a few more decades of programming experience and a very smart AI to write the code.
+
+The author describes the rooms, objects and rules in one JSON file. When you type “Unlock the gate with the brass key,” the AI translates your English into a call to the Classic engine. The engine checks whether you have the key and whether it fits, then updates the game. The AI tells you what happened. Classic adventures are text only.
+
+### Thinking
+
+The author writes an **adventure module** in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
+
+The AI model is the Game Master. On each turn it reads the module, its instructions and a private notebook it keeps in plain text. There’s a little software wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for next time. The author decides how much room it has to improvise.
+
+Thinking adventures can be text only or illustrated. In an illustrated adventure, you can click on objects in a scene or drag an item from your pack onto something you’d like to use it on.
 
 ## Try it locally
 
