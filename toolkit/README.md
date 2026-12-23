@@ -1,6 +1,25 @@
 # AI Adventure
 
-Write a Classic puzzle in JSON or a Thinking adventure module in English. Play either in a browser with your coding assistant as Game Master or with paid OpenAI API calls. Use Node.js 24 or newer.
+AI Adventure is an open-source toolkit with two game engines for writing and running text adventures and illustrated RPGs. Work with a desktop AI assistant to design the world, write puzzles and test your story. Players describe what they want to try in their own words, and an AI Game Master narrates what happens next.
+
+## Play a sample with one prompt
+
+Open a folder in a desktop AI assistant that can edit files and run terminal commands. With [Node.js 24 or newer](https://nodejs.org/) installed, paste this prompt.
+
+```text
+Use this guide to run The Waiting Boat locally and be my Game Master.
+https://raw.githubusercontent.com/twiddlingbits/ai-adventure/main/toolkit/README.md
+```
+
+**The Waiting Boat** is one of the sample adventures included in the npm package for playtesting. The last boat is leaving, and the bell rope hangs just out of reach. How will you signal the ferryman?
+
+You now have your own copy. Ask your assistant to change the opening in `module.md`, then restart the preview and try it again.
+
+[Play more adventures](https://www.takealantern.com/) · [Authoring guides](https://github.com/twiddlingbits/ai-adventure/tree/main/authoring) · [GitHub releases](https://github.com/twiddlingbits/ai-adventure/releases) · [npm versions](https://www.npmjs.com/package/@twiddlingbits/ai-adventure?activeTab=versions)
+
+## Setup instructions for the desktop AI assistant
+
+Use a terminal in the author’s workspace. Check that Node.js 24 or newer is available. Choose a new folder name if `river-crossing` already exists. Run these commands in order, stopping if one fails.
 
 ```sh
 npm install --global @twiddlingbits/ai-adventure
@@ -11,22 +30,41 @@ ai-adventure test
 ai-adventure play --assistant
 ```
 
-For Classic use `ai-adventure create lost-kite --classic`. The generated `AGENTS.md` explains playtesting. Use `ai-adventure guide --classic` or `ai-adventure guide --thinking` to find the bundled authoring guides.
+1. Leave the preview running. Open the local URL it prints in the player’s browser or give them the link.
+2. In a second terminal, enter the adventure folder and read its generated `AGENTS.md`. Follow the Game Master instructions there. Use `ai-adventure gm next --wait` to receive requests and `ai-adventure gm reply` to answer them.
+3. Keep answering moves until the player stops. Keep solutions and private game notes out of chat. Stop the preview with Ctrl+C when the session ends. Local saves are temporary.
 
-### Two ways to play locally
+**Running the commands yourself?** The global install makes `ai-adventure` available directly if npm’s executable directory is on your PATH. After starting the preview, ask your assistant to follow steps 2 and 3.
 
-- **Your coding assistant.** Leave `ai-adventure play --assistant` running and open the printed address. In the same project ask your assistant to read `AGENTS.md` and run the Game Master loop in a second terminal. It reads pending requests with `ai-adventure gm next --wait` and responds with `ai-adventure gm reply`. This uses your assistant's existing session. No API key is required. This is the default for `play`.
-- **Paid OpenAI API.** Put `OPENAI_API_KEY=your-key-here` in a private `.env` beside your story file. Supply your own key locally and run `ai-adventure play --openai`. The local server sends moves and story context to OpenAI. It limits each preview process to 100 model requests.
+## Choose a Game Master for local testing
 
-The local game lasts until you stop the preview. Keep `.env`, `.ai-adventure/` and any private notes out of submissions. Public players use the host's Game Master. Authors never need to submit API credentials.
+- **Your desktop AI assistant** uses its existing session and service limits. No separate API key is needed. Keep the assistant active while you play. It follows the generated `AGENTS.md` to read and answer each move.
+- **Your own OpenAI API key** lets the preview run without an active assistant. Put `OPENAI_API_KEY=your-key-here` in a private `.env` file beside the story. Enter the key locally and keep it out of chat and Git. Run `ai-adventure play --openai`. OpenAI bills you for requests, which include moves and story context. Each preview process allows up to 100 requests. A move can use several.
 
-### Build and share
+## Write your own interactive fiction
 
-Run `ai-adventure build` in the source folder. The output is in a sibling `dist/<engine>/<id>/` directory. Use `--out <folder>` for another output root outside the source. Share a reviewed source folder with its tests for catalog submission. Keep builds server-side because they contain private story directions.
+| If you want to… | Start here |
+| --- | --- |
+| Write a mystery or an open-ended role-playing game | **Thinking** lets the Game Master judge actions using your Markdown directions and a private notebook. Edit `module.md` in `river-crossing` and try changing how the ferryman responds. Run `ai-adventure guide --thinking` for the guide. |
+| Design a puzzle with exact rules | **Classic** checks moves against your JSON rules. From the parent folder, run `ai-adventure create lost-kite --classic`, then edit `lost-kite/adventure.json`. Run `ai-adventure guide --classic` for the guide. |
+
+Run `ai-adventure check` and `ai-adventure test` after edits. Play through the adventure and record test scenarios in `tests/`. Keep `.env`, `.ai-adventure/` and private notes out of submissions.
+
+## Publish your adventure
+
+**Reach players on [Take a Lantern](https://www.takealantern.com/).** After testing locally, [submit your adventure source and tests for review](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure). The catalog is public, so readers can see puzzle solutions. Once the site publishes an approved adventure, anyone can play it in a browser. The site provides the Game Master. Players need no API key.
+
+**Host your own game on [Turn Zero](https://turnzero.ai/).** Use the browser player and game server below to build your own site. Turn Zero’s [monthly Free Allowance](https://turnzero.ai/pricing/) can cover eligible hosting costs. For OpenAI calls today, [configure your own API key on the server](https://turnzero.ai/cloud/guides/use-your-own-ai-keys/). OpenAI bills those calls separately. Support for paying for OpenAI calls from the Free Allowance is planned.
+
+For self-hosting, run `ai-adventure build` in the story folder. The output goes to a sibling `dist/<engine>/<id>/` directory. Use `--out <folder>` to choose another output root outside the source. Keep builds on the server to protect private story directions.
+
+## Releases
+
+Find release notes and tagged source on [GitHub Releases](https://github.com/twiddlingbits/ai-adventure/releases). Install the toolkit from [npm](https://www.npmjs.com/package/@twiddlingbits/ai-adventure). To reproduce a release, append `@X.Y.Z` to the package name, replacing `X.Y.Z` with the version you want.
 
 ## Use the package in an app
 
-Install `@twiddlingbits/ai-adventure` as an app dependency. Choose the entry point that fits your project.
+Run `npm install @twiddlingbits/ai-adventure` in your app. Choose the entry point that fits your project.
 
 | Import from | Use it for |
 | --- | --- |
