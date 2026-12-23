@@ -100,8 +100,21 @@ For a shared gate, give each side its own route and use the same blocking condit
 A location can declare an ordered `onEnter` list. Each entry needs one fixed property `effect` and public `text`. Both `if` and `interrupt` are optional. The first matching entry runs for each newly entered layer, parent before position. The position sees changes made by its parent. An unchanged write still consumes its match silently, with no notice or interruption. Use a fully qualified property. For example, a haunted room can put out a declared lamp:
 
 ```json
-{"onEnter":[{"if":{"lamp.on":true},"effect":{"type":"set","property":"lamp.on","value":false},"text":"A cold gust snuffs the lamp.","interrupt":true}]}
+{
+  "onEnter": [
+    {
+      "text": "A cold gust snuffs the lamp.",
+      "if": {"lamp.on": true},
+      "effect": {"type": "set", "property": "lamp.on", "value": false},
+      "interrupt": true
+    }
+  ]
+}
 ```
+
+The `if` applies to **the whole rule inside the same braces**. If the lamp is already off, this rule prints nothing, changes nothing and interrupts nothing. A comma separates fields. Moving `text` before `if` or `effect` does not make it run earlier. The engine checks the condition before applying the rule. A list of conditions requires every one to hold. Use `anyOf` when one will do.
+
+Array order can matter. Here the first matching `onEnter` entry wins. In [world rules after movement](#world-rules-after-movement), `firstMatch` chooses the first applicable alternative within a stage. Separate stages run in order and later stages see earlier changes.
 
 Entry follows actual travel, including an automatic `movePlayer`. A blocked escape leaves you in place unless another rule moves you. If you fall instead, the landing site gets its entry check. Moving between positions in one location skips the shared parent. Initial placement, looking in place, restoring and replaying a saved result never trigger entry.
 
@@ -352,7 +365,7 @@ For a first example, add this guard to the starter game's `objects` and put the 
       },
       {
         "if": [{"system.action":{"in":["move","wait"]}},{"guard.location":{"system":"here"}}],
-        "rules": [
+        "firstMatch": [
           {
             "if":{"guard.previousLocation":{"system":"here"}},
             "effect":{"type":"set","property":"guard.spotted","value":{"brnd":20}},
@@ -372,9 +385,9 @@ For a first example, add this guard to the starter game's `objects` and put the 
 
 Open the gate and wait. The guard arrives at the dunes. Go south and the guard follows you into the garden. Try to go north. The guard blocks the retreat and gets a chance to spot you. Undo and repeat the blocked step. The same roll comes back. Waiting another step takes the guard out of play.
 
-**How the rules run.** After travel and entry, run the stages in file order. Give each stage an optional `if`. For one result, put the effect or message directly on the stage, as in the guard's walk. For alternatives, use `rules` and choose the first match for each subject. A match ends that choice only. Use separate stages if both updates should run or if the second needs to see the first. A rule can give `text`, set `interrupt:true` with text, or apply one `effect` or several `effects` together. Ordinary property changes, random assignments and automatic item transfers work here. A failed transfer cancels its group. The next stage sees the result. No stage moves the player or starts a second step. Reactions and endings run once after the last stage.
+**How the rules run.** After travel and entry, run the stages in file order. Give each stage an optional `if`. For one result, put the effect or message directly on the stage, as in the guard's walk. For alternatives, use `firstMatch` and choose the first match for each subject. A match ends that choice only. Use separate stages if both updates should run or if the second needs to see the first. A rule can give `text`, set `interrupt:true` with text, or apply one `effect` or several `effects` together. Ordinary property changes, random assignments and automatic item transfers work here. A failed transfer cancels its group. The next stage sees the result. No stage moves the player or starts a second step. Reactions and endings run once after the last stage.
 
-**Sharing a rule.** A stage can name `"forEach":["guard","deputy"]`. Run the first match separately for each listed fixture against the same starting facts. Use `self` for the object ID and `self.stop` for its property. Each subject can move itself and write its own properties. All changes in that stage take effect together. Put a theft or a shared message in a separate stage without `forEach`. To describe several arrivals once, test `{"count":{"objects":["guard","deputy"],"if":{"self.location":{"system":"here"}},"min":2}}` before the one-person alternative. A count can't contain another count.
+**Sharing a rule.** A stage can name `"forEach":["guard","deputy"]`. Run the first match separately for each listed fixture against the same starting facts. Use `self` for the object ID and `self.stop` for its property. Each subject can move itself and write its own properties. All changes in that stage take effect together. Put a theft or a shared message in a separate stage without `forEach`. To describe several arrivals once, test `{"count":{"objects":["guard","deputy"],"if":{"self.location":{"system":"here"}},"atLeast":2}}` before the one-person alternative. The inner `if` filters the objects. The outer test succeeds when at least two match. Check higher thresholds first in a `firstMatch` list. A count can't contain another count.
 
 **What you can test.** The ordinary conditions still work. In step rules `system.action` is the resolved verb, such as `move` or `look`. Test `in` or `notIn` with an array of playable verbs. Use `{"system.here":{"in":"courtyard"}}` or `notIn` with a room list from `world.lists`. Fixture `location` and `previousLocation` can be compared with `{"system":"here"}` or `{"system":"offstage"}`. These comparisons use the top-level room. The previous room is the one before the first move this step. If the fixture skips a step, its last recorded room stays the same.
 

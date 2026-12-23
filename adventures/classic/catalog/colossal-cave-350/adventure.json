@@ -1,7 +1,7 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-350",
-  "contentVersion": 6,
+  "contentVersion": 7,
   "title": "Colossal Cave Adventure — 350 points",
   "mode": "Classic",
   "difficulty": "Expert",
@@ -113,6 +113,8 @@
       "awakened": false,
       "reciting": false,
       "verse": {"initial": 0, "max": 4},
+      "enteredDeep": false,
+      "extraMotion": false,
       "encounter": false,
       "hunting": false,
       "advancing": false,
@@ -178,101 +180,6 @@
       {"if": [{"world.spell": 2}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 1}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r100"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 1}, {"at": "r100"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
-      {
-        "if": [
-          {"world.encounter": false},
-          {"world.closing": false},
-          {"notAt": "r1"},
-          {"notAt": "r2"},
-          {"notAt": "r3"},
-          {"notAt": "r4"},
-          {"notAt": "r5"},
-          {"notAt": "r6"},
-          {"notAt": "r7"},
-          {"notAt": "r8"},
-          {"notAt": "r9"},
-          {"notAt": "r10"},
-          {"notAt": "r11"},
-          {"notAt": "r12"},
-          {"notAt": "r13"},
-          {"notAt": "r14"},
-          {"notAt": "r20"},
-          {"notAt": "r21"},
-          {"notAt": "r46"},
-          {"notAt": "r47"},
-          {"notAt": "r48"},
-          {"notAt": "r54"},
-          {"notAt": "r56"},
-          {"notAt": "r58"},
-          {"notAt": "r82"},
-          {"notAt": "r85"},
-          {"notAt": "r86"},
-          {"notAt": "r115"},
-          {"notAt": "r116"},
-          {"notAt": "r122"},
-          {"notAt": "r123"},
-          {"notAt": "r124"},
-          {"notAt": "r125"},
-          {"notAt": "r126"},
-          {"notAt": "r127"},
-          {"notAt": "r128"},
-          {"notAt": "r129"},
-          {"notAt": "r130"}
-        ],
-        "effect": {"type": "set", "property": "world.axeChance", "value": {"brnd": 5}}
-      },
-      {
-        "if": [
-          {"world.encounter": false},
-          {"world.axeChance": true},
-          {"world.closing": false},
-          {"notAt": "r1"},
-          {"notAt": "r2"},
-          {"notAt": "r3"},
-          {"notAt": "r4"},
-          {"notAt": "r5"},
-          {"notAt": "r6"},
-          {"notAt": "r7"},
-          {"notAt": "r8"},
-          {"notAt": "r9"},
-          {"notAt": "r10"},
-          {"notAt": "r11"},
-          {"notAt": "r12"},
-          {"notAt": "r13"},
-          {"notAt": "r14"},
-          {"notAt": "r20"},
-          {"notAt": "r21"},
-          {"notAt": "r46"},
-          {"notAt": "r47"},
-          {"notAt": "r48"},
-          {"notAt": "r54"},
-          {"notAt": "r56"},
-          {"notAt": "r58"},
-          {"notAt": "r82"},
-          {"notAt": "r85"},
-          {"notAt": "r86"},
-          {"notAt": "r115"},
-          {"notAt": "r116"},
-          {"notAt": "r122"},
-          {"notAt": "r123"},
-          {"notAt": "r124"},
-          {"notAt": "r125"},
-          {"notAt": "r126"},
-          {"notAt": "r127"},
-          {"notAt": "r128"},
-          {"notAt": "r129"},
-          {"notAt": "r130"}
-        ],
-        "effects": [
-          {"type": "moveObject", "objectId": "axe", "from": {"system": "offstage"}, "to": {"system": "here"}},
-          {"type": "set", "property": "world.encounter", "value": true},
-          {"type": "set", "property": "world.retiredA", "value": {"rnd": [1, 10]}},
-          {"type": "set", "property": "world.retiredB", "value": {"rnd": [1, 10]}}
-        ],
-        "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER, SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY. THE AXE LANDS WHERE YOU STOOD.",
-        "interrupt": true
-      },
-      {"if": [{"world.hunting": true}, {"player.seen_chest": false}, {"world.closing": false}], "effect": {"type": "set", "property": "world.rustling", "value": {"brnd": 20}}},
       {"if": {"dwarf1.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf1.throw", "value": 201}},
       {"if": {"dwarf2.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf2.throw", "value": 201}},
       {"if": {"dwarf3.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf3.throw", "value": 201}},
@@ -364,20 +271,23 @@
     "onMoveAttempt": [
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
-        "if": [{"self.following": true}, {"self.alreadyHere": false}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "destination"}}],
+        "if": [{"system.here": {"notIn": "refuge"}}, {"self.following": true}, {"self.alreadyHere": false}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "destination"}}],
         "result": "blocked",
         "text": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY."
       }
     ],
     "onStepResolved": [
       {
-        "rules": [
+        "firstMatch": [
           {
             "if": [
-              {"world.hunting": true},
-              {"system.action": {"in": ["move", "look", "say", "invoke", "intone", "throw-axe"]}},
+              {"world.clock": {"<": 30}},
               {"system.here": {"notIn": "refuge"}},
-              {"world.clock": {"<": 30}}
+              {"anyOf": [
+                {"system.action": {"in": ["move", "look", "examine", "say", "invoke", "utter", "intone"]}},
+                {"system.traveled": true},
+                {"world.extraMotion": true}
+              ]}
             ],
             "effect": {"type": "set", "property": "world.advancing", "value": true}
           },
@@ -385,127 +295,137 @@
         ]
       },
       {
-        "rules": [
-          {
-            "if": {"anyOf": [{"world.retiredA": 1}, {"world.retiredB": 1}, {"dwarf1.axe": {">=": 2}}]},
-            "effect": {"type": "set", "property": "dwarf1.retired", "value": true}
-          }
-        ]
+        "if": {"world.extraMotion": true},
+        "effect": {"type": "set", "property": "world.extraMotion", "value": false}
       },
       {
-        "rules": [
-          {
-            "if": {"anyOf": [{"world.retiredA": 2}, {"world.retiredB": 2}, {"dwarf2.axe": {">=": 2}}]},
-            "effect": {"type": "set", "property": "dwarf2.retired", "value": true}
-          }
-        ]
+        "if": [{"world.advancing": true}, {"system.here": {"in": "pursuit"}}, {"world.enteredDeep": true}, {"world.encounter": false}],
+        "effect": {"type": "set", "property": "world.axeChance", "value": {"brnd": 5}}
       },
       {
-        "rules": [
-          {
-            "if": {"anyOf": [{"world.retiredA": 3}, {"world.retiredB": 3}, {"dwarf3.axe": {">=": 2}}]},
-            "effect": {"type": "set", "property": "dwarf3.retired", "value": true}
-          }
-        ]
+        "if": [{"world.advancing": true}, {"system.here": {"in": "pursuit"}}, {"world.enteredDeep": false}],
+        "effect": {"type": "set", "property": "world.enteredDeep", "value": true}
       },
       {
-        "rules": [
-          {
-            "if": {"anyOf": [{"world.retiredA": 4}, {"world.retiredB": 4}, {"dwarf4.axe": {">=": 2}}]},
-            "effect": {"type": "set", "property": "dwarf4.retired", "value": true}
-          }
-        ]
+        "if": [{"world.axeChance": true}, {"world.encounter": false}],
+        "effects": [
+          {"type": "moveObject", "objectId": "axe", "from": {"system": "offstage"}, "to": {"system": "here"}},
+          {"type": "set", "property": "world.encounter", "value": true},
+          {"type": "set", "property": "world.retiredA", "value": {"rnd": [1,10]}},
+          {"type": "set", "property": "world.retiredB", "value": {"rnd": [1,10]}}
+        ],
+        "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER, SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY. THE AXE LANDS AT YOUR FEET.",
+        "interrupt": true
       },
       {
-        "rules": [
-          {
-            "if": {"anyOf": [{"world.retiredA": 5}, {"world.retiredB": 5}, {"dwarf5.axe": {">=": 2}}]},
-            "effect": {"type": "set", "property": "dwarf5.retired", "value": true}
-          }
+        "if": {"world.hunting": false},
+        "effect": {"type": "set", "property": "world.advancing", "value": false}
+      },
+      {
+        "if": {"anyOf": [{"world.retiredA": 1}, {"world.retiredB": 1}, {"dwarf1.axe": {">=": 2}}]},
+        "effect": {"type": "set", "property": "dwarf1.retired", "value": true}
+      },
+      {
+        "if": {"anyOf": [{"world.retiredA": 2}, {"world.retiredB": 2}, {"dwarf2.axe": {">=": 2}}]},
+        "effect": {"type": "set", "property": "dwarf2.retired", "value": true}
+      },
+      {
+        "if": {"anyOf": [{"world.retiredA": 3}, {"world.retiredB": 3}, {"dwarf3.axe": {">=": 2}}]},
+        "effect": {"type": "set", "property": "dwarf3.retired", "value": true}
+      },
+      {
+        "if": {"anyOf": [{"world.retiredA": 4}, {"world.retiredB": 4}, {"dwarf4.axe": {">=": 2}}]},
+        "effect": {"type": "set", "property": "dwarf4.retired", "value": true}
+      },
+      {
+        "if": {"anyOf": [{"world.retiredA": 5}, {"world.retiredB": 5}, {"dwarf5.axe": {">=": 2}}]},
+        "effect": {"type": "set", "property": "dwarf5.retired", "value": true}
+      },
+      {
+        "if": {"anyOf": [{"player.seen_chest": true}, {"reachable": "chest"}]},
+        "effect": {"type": "set", "property": "shadow.retired", "value": true}
+      },
+      {
+        "if": [{"world.encounter": true}, {"world.hunting": false}],
+        "firstMatch": [
+          {"if": [{"at": "r19"}, {"dwarf1.retired": false}], "effect": {"type": "moveObject", "objectId": "dwarf1", "to": {"location": "r18"}}},
+          {"if": [{"at": "r27"}, {"dwarf2.retired": false}], "effect": {"type": "moveObject", "objectId": "dwarf2", "to": {"location": "r18"}}},
+          {"if": [{"at": "r33"}, {"dwarf3.retired": false}], "effect": {"type": "moveObject", "objectId": "dwarf3", "to": {"location": "r18"}}},
+          {"if": [{"at": "r44"}, {"dwarf4.retired": false}], "effect": {"type": "moveObject", "objectId": "dwarf4", "to": {"location": "r18"}}},
+          {"if": [{"at": "r64"}, {"dwarf5.retired": false}], "effect": {"type": "moveObject", "objectId": "dwarf5", "to": {"location": "r18"}}}
         ]
       },
-      {"rules": [{"if": {"anyOf": [{"player.seen_chest": true}, {"reachable": "chest"}]}, "effect": {"type": "set", "property": "shadow.retired", "value": true}}]},
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5", "shadow"],
-        "rules": [
+        "firstMatch": [
           {
             "if": {"anyOf": [{"self.retired": true}, {"world.clock": 30}]},
             "effects": [{"type": "set", "property": "self.following", "value": false}, {"type": "moveObject", "objectId": "self", "to": {"system": "offstage"}}]
           },
-          {"if": {"system.here": {"notIn": "pursuit"}}, "effect": {"type": "set", "property": "self.following", "value": false}}
+          {"if": [{"world.advancing": true}, {"system.here": {"notIn": "pursuit"}}], "effect": {"type": "set", "property": "self.following", "value": false}}
         ]
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
         "if": [{"world.advancing": true}, {"self.retired": false}],
-        "rules": [
-          {
-            "effect": {
-              "type": "moveObject",
-              "objectId": "self",
-              "to": {
-                "neighbor": "dwarfRooms",
-                "avoid": "self.previousLocation",
-                "routes": {
-                  "r25": ["r23"],
-                  "r33": ["r28", "r34", "r35", "r100"],
-                  "r61": ["r60", "r62"],
-                  "r100": ["r99", "r33", "r101"],
-                  "r117": ["r118"],
-                  "r122": ["r123", "r124", "r126", "r129"]
-                }
-              }
+        "effect": {
+          "type": "moveObject",
+          "objectId": "self",
+          "to": {
+            "neighbor": "dwarfRooms",
+            "avoid": "self.previousLocation",
+            "routes": {
+              "r25": ["r23"],
+              "r33": ["r28", "r34", "r35", "r100"],
+              "r61": ["r60", "r62"],
+              "r100": ["r99", "r33", "r101"],
+              "r117": ["r118"],
+              "r122": ["r123", "r124", "r126", "r129"]
             }
           }
-        ]
+        }
       },
       {
         "forEach": ["shadow"],
         "if": [{"world.advancing": true}, {"self.retired": false}],
-        "rules": [
-          {
-            "effect": {
-              "type": "moveObject",
-              "objectId": "self",
-              "to": {
-                "neighbor": "pursuit",
-                "avoid": "self.previousLocation",
-                "routes": {"r25": ["r23"], "r33": ["r28", "r34", "r35", "r100"], "r61": ["r60", "r62"], "r100": ["r99", "r33", "r101"]}
-              }
-            }
+        "effect": {
+          "type": "moveObject",
+          "objectId": "self",
+          "to": {
+            "neighbor": "pursuit",
+            "avoid": "self.previousLocation",
+            "routes": {"r25": ["r23"], "r33": ["r28", "r34", "r35", "r100"], "r61": ["r60", "r62"], "r100": ["r99", "r33", "r101"]}
           }
-        ]
+        }
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5", "shadow"],
-        "if": [{"world.advancing": true}, {"self.retired": false}, {"system.here": {"in": "pursuit"}}],
-        "rules": [
-          {
-            "if": {"anyOf": [{"self.following": true}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}]},
-            "effects": [{"type": "moveObject", "objectId": "self", "to": {"system": "here"}}, {"type": "set", "property": "self.following", "value": true}]
-          }
+        "if": [
+          {"world.advancing": true},
+          {"self.retired": false},
+          {"system.here": {"in": "pursuit"}},
+          {"anyOf": [{"self.following": true}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}]}
+        ],
+        "effects": [
+          {"type": "moveObject", "objectId": "self", "to": {"system": "here"}},
+          {"type": "set", "property": "self.following", "value": true}
         ]
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
-        "rules": [
+        "firstMatch": [
           {"if": [{"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}], "effect": {"type": "set", "property": "self.alreadyHere", "value": true}},
           {"effect": {"type": "set", "property": "self.alreadyHere", "value": false}}
         ]
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
-        "if": [{"world.advancing": true}, {"world.anger": {">": 0}}],
-        "rules": [
-          {
-            "if": {"self.alreadyHere": true},
-            "effect": {"type": "set", "property": "self.throw", "value": {"rnd": [1, 200]}}
-          }
-        ]
+        "if": [{"world.advancing": true}, {"world.anger": {">": 0}}, {"self.alreadyHere": true}],
+        "effect": {"type": "set", "property": "self.throw", "value": {"rnd": [1, 200]}}
       },
       {
         "if": {"world.advancing": true},
-        "rules": [
+        "firstMatch": [
           {
             "if": [
               {"world.anger": 0},
@@ -513,7 +433,7 @@
                 "count": {
                   "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
                   "if": {"self.alreadyHere": true},
-                  "min": 2
+                  "atLeast": 2
                 }
               }
             ],
@@ -528,7 +448,7 @@
                 "count": {
                   "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
                   "if": {"self.alreadyHere": true},
-                  "min": 1
+                  "atLeast": 1
                 }
               }
             ],
@@ -541,7 +461,7 @@
               "count": {
                 "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
                 "if": {"self.alreadyHere": true},
-                "min": 2
+                "atLeast": 2
               }
             },
             "text": "THE DWARVES THROW KNIVES AT YOU!",
@@ -552,37 +472,44 @@
               "count": {
                 "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
                 "if": {"self.alreadyHere": true},
-                "min": 1
+                "atLeast": 1
               }
             },
             "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!",
             "interrupt": true
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 5}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "atLeast": 5}},
             "text": "THERE ARE 5 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 4}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "atLeast": 4}},
             "text": "THERE ARE 4 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 3}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "atLeast": 3}},
             "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 2}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "atLeast": 2}},
             "text": "THERE ARE 2 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "min": 1}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "atLeast": 1}},
             "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"
           }
         ]
       },
       {
+        "if": [{"world.advancing": true}, {"shadow.location": {"system": "here"}}, {"notAt": "r114"}],
+        "firstMatch": [
+          {"if": {"shadow.previousLocation": {"system": "here"}}, "effect": {"type": "set", "property": "world.rustling", "value": false}},
+          {"effect": {"type": "set", "property": "world.rustling", "value": {"brnd": 20}}}
+        ]
+      },
+      {
         "if": [{"world.advancing": true}, {"shadow.location": {"system": "here"}}],
-        "rules": [
+        "firstMatch": [
           {
             "if": [
               {"notAt": "r114"},
@@ -795,7 +722,7 @@
         "effect": {"type": "set", "property": "world.fell", "value": {"brnd": 35}}
       },
       {
-        "rules": [
+        "firstMatch": [
           {"if": {"system.hasLight": false}, "effect": {"type": "set", "property": "world.wasDark", "value": true}},
           {"effect": {"type": "set", "property": "world.wasDark", "value": false}}
         ]
@@ -1135,7 +1062,7 @@
       "verb": "water",
       "targetId": "plant",
       "gmActionMeaning": "Water the tiny plant.",
-      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 1}],
+      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 1}, {"type": "set", "property": "world.extraMotion", "value": true}],
       "onSuccess": "THE PLANT SPURTS INTO FURIOUS GROWTH FOR A FEW SECONDS.",
       "blockers": [
         {"if": {"notCarrying": "bottle"}, "text": "YOU AREN'T CARRYING IT!"},
@@ -1152,7 +1079,7 @@
       "verb": "water-again",
       "targetId": "plant",
       "gmActionMeaning": "Water the twelve-foot beanstalk.",
-      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 2}],
+      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 2}, {"type": "set", "property": "world.extraMotion", "value": true}],
       "onSuccess": "THE PLANT GROWS EXPLOSIVELY, ALMOST FILLING THE BOTTOM OF THE PIT.",
       "blockers": [
         {"if": {"notCarrying": "bottle"}, "text": "YOU AREN'T CARRYING IT!"},
@@ -1169,7 +1096,7 @@
       "verb": "overwater",
       "targetId": "plant",
       "gmActionMeaning": "Pour water on the gigantic beanstalk.",
-      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 0}],
+      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 0}, {"type": "set", "property": "world.extraMotion", "value": true}],
       "onSuccess": "YOU'VE OVER-WATERED THE PLANT!  IT'S SHRIVELING UP!  IT'S, IT'S...",
       "blockers": [
         {"if": {"notCarrying": "bottle"}, "text": "YOU AREN'T CARRYING IT!"},
@@ -1473,7 +1400,7 @@
       "targetId": "dwarf1",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
       "onSuccess": [
         {
           "if": [{"dwarf1.axe": {">=": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1496,7 +1423,7 @@
       "targetId": "dwarf2",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
       "onSuccess": [
         {
           "if": [{"dwarf2.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1519,7 +1446,7 @@
       "targetId": "dwarf3",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
       "onSuccess": [
         {
           "if": [{"dwarf3.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1542,7 +1469,7 @@
       "targetId": "dwarf4",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
       "onSuccess": [
         {
           "if": [{"dwarf4.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1565,7 +1492,7 @@
       "targetId": "dwarf5",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}],
+      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
       "onSuccess": [
         {
           "if": [{"dwarf5.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}],

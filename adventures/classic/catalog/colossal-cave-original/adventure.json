@@ -1,7 +1,7 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-original",
-  "contentVersion": 6,
+  "contentVersion": 7,
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
@@ -57,7 +57,7 @@
     ],
     "onStepResolved": [
       {
-        "rules": [
+        "firstMatch": [
           {
             "if": [{"world.hunting": true}, {"system.action": {"in": ["move", "look", "say", "invoke", "attack"]}}],
             "effect": {"type": "set", "property": "world.advancing", "value": true}
@@ -67,7 +67,7 @@
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3"],
-        "rules": [
+        "firstMatch": [
           {
             "if": {"self.struck": true},
             "effects": [{"type": "set", "property": "self.following", "value": false}, {"type": "moveObject", "objectId": "self", "to": {"system": "offstage"}}]
@@ -78,69 +78,69 @@
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3"],
         "if": [{"world.advancing": true}, {"self.struck": false}, {"self.delay": 0}],
-        "rules": [
+        "firstMatch": [
           {"if": {"self.following": true}, "effect": {"type": "moveObject", "objectId": "self", "to": {"system": "here"}}},
           {"effect": {"type": "moveObject", "objectId": "self", "to": {"sequence": "march", "index": "self.step"}}}
         ]
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3"],
-        "if": [{"world.advancing": true}, {"self.struck": false}, {"self.delay": 0}, {"self.step": {"<": "max"}}, {"system.here": {"in": "pursuit"}}],
-        "rules": [
-          {
-            "if": {"anyOf": [{"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}]},
-            "effects": [{"type": "moveObject", "objectId": "self", "to": {"system": "here"}}, {"type": "set", "property": "self.following", "value": true}]
-          }
+        "if": [
+          {"world.advancing": true},
+          {"self.struck": false},
+          {"self.delay": 0},
+          {"self.step": {"<": "max"}},
+          {"system.here": {"in": "pursuit"}},
+          {"anyOf": [{"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}]}
+        ],
+        "effects": [
+          {"type": "moveObject", "objectId": "self", "to": {"system": "here"}},
+          {"type": "set", "property": "self.following", "value": true}
         ]
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3"],
         "if": [{"world.advancing": true}, {"self.struck": false}],
-        "rules": [
+        "firstMatch": [
           {"if": {"self.delay": {">": 0}}, "effect": {"type": "decrement", "property": "self.delay", "amount": 1}},
           {"if": {"self.step": {"<": "max"}}, "effect": {"type": "increment", "property": "self.step", "amount": 1}}
         ]
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3"],
-        "rules": [
+        "firstMatch": [
           {"if": [{"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}], "effect": {"type": "set", "property": "self.alreadyHere", "value": true}},
           {"effect": {"type": "set", "property": "self.alreadyHere", "value": false}}
         ]
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3"],
-        "if": {"world.advancing": true},
-        "rules": [
-          {
-            "if": {"self.alreadyHere": true},
-            "effect": {"type": "set", "property": "self.throw", "value": {"rnd": [1, 200]}}
-          }
-        ]
+        "if": [{"world.advancing": true}, {"self.alreadyHere": true}],
+        "effect": {"type": "set", "property": "self.throw", "value": {"rnd": [1, 200]}}
       },
       {
         "if": {"world.advancing": true},
-        "rules": [
+        "firstMatch": [
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "min": 2}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 2}},
             "text": "THE DWARVES THROW KNIVES AT YOU!",
             "interrupt": true
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "min": 1}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 1}},
             "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!",
             "interrupt": true
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "min": 3}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "atLeast": 3}},
             "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "min": 2}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "atLeast": 2}},
             "text": "THERE ARE 2 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
           },
           {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "min": 1}},
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "atLeast": 1}},
             "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"
           }
         ]

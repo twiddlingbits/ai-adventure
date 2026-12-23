@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "seed": 6,
+  "seed": 65,
   "turns": [
     {"steps":[{"verb":"move","targetId":"east"},{"verb":"take","targetId":"lamp"},{"verb":"light","targetId":"lamp"}]},
     {"text":"XYZZY","steps":[{"verb":"say","parameters":{"word":"XYZZY"}}]},
@@ -10,7 +10,7 @@
     {"steps":[{"verb":"take","targetId":"diamonds"},{"verb":"move","targetId":"west"},{"verb":"move","targetId":"south"}]},
     {"steps":[{"verb":"move","targetId":"east"},{"verb":"move","targetId":"south"},{"verb":"move","targetId":"south"}]},
     {"steps":[{"verb":"move","targetId":"south"},{"verb":"move","targetId":"north"},{"verb":"move","targetId":"east"}]},
-    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"stop":"interrupted","visible":["LITTLE AXE"],"state":{"location":"r84","positions":{"axe":{"kind":"floor","location":"r57"}}}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"stop":"interrupted","visible":["LITTLE AXE"],"state":{"location":"r84","positions":{"axe":{"kind":"floor","location":"r84"}}}}},
     {"steps":[{"verb":"drop","targetId":"gold","dropMethod":"drop","destination":"here"},{"verb":"extinguish","targetId":"lamp"}],"expect":{"state":{"properties":{"player.lamp":false}}}},
     {"control":"save","slot":"before"},
     {"steps":[{"verb":"look"},{"verb":"light","targetId":"lamp"}],"expect":{"stop":"interrupted","visible":["HE SNATCHES YOUR TREASURE"],"actions":["look"],"state":{"properties":{"player.lamp":false},"positions":{"gold":{"location":"r114"},"diamonds":{"location":"r114"},"chest":{"location":"r114"},"scrawl":{"location":"r140"}}}}},

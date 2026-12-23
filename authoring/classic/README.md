@@ -67,6 +67,8 @@ Ask “Who are you?” and “Can you hand me the treasure?” A named narrator 
 
 A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like.
 
+When reading a rule, look at the braces. An `if` controls the entire rule, including its effects and text. The fields can appear in any order. In an ordered list such as `firstMatch`, put specific cases before the fallback. See [the lamp example](FORMAT.md#a-consequence-on-arrival).
+
 Keep your `adventure.json`, test cases and notes in one folder. For the menu, you can add a wide `cover.webp` showing the setting without giving away a solution. Run `npm run build:adventure -- adventures/classic/test/my-story` with your folder name to check the draft and create a playable copy. The copy includes the rules and cover. It leaves test cases and notes behind.
 
 For a local live playtest, add the folder path to the `classic` list in `adventures/local-menu.json` and restart `npm run dev:adventures`. This lists the game locally. Live play requires a configured model and incurs usage costs.

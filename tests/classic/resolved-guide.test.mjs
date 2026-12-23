@@ -8,7 +8,39 @@ import { action, operations } from "./engine/operations.ts";
 const guide = readFileSync(new URL("../../authoring/classic/FORMAT.md", import.meta.url), "utf8");
 const move = room => ({ type: "moveObject", objectId: "gate", to: { location: room } });
 const open = value => ({ type: "set", property: "gate.open", value });
-const stage = effect => ({ rules: [{ effect }] });
+const stage = effect => ({ firstMatch: [{ effect }] });
+
+test("the guide's arrival condition governs the whole rule in either field order", () => {
+  const section = guide.split("### A consequence on arrival")[1];
+  const { onEnter: [rule] } = JSON.parse(section.match(/\x60{3}json\s+([^\x60]+)/)[1]);
+  function arrive(on, entry) {
+    const a = structuredClone(starter);
+    a.objects.find(o => o.id === "gate").properties.open = true;
+    a.objects.push({ id: "lamp", name: "Lamp", aliases: [], startingLocation: "garden",
+      examination: "A brass lamp.", properties: { on } });
+    a.locations[1].onEnter = [entry];
+    return resolve(a, initialState(a), action("move", "south"));
+  }
+  for (const on of [true, false]) {
+    const result = arrive(on, rule);
+    assert.deepEqual(arrive(on, Object.fromEntries(Object.entries(rule).reverse())), result);
+    assert.equal(result.state.location, "garden");
+    assert.equal(result.state.properties["lamp.on"], false);
+    assert.equal(result.reply.includes(rule.text), on);
+  }
+});
+
+test("firstMatch uses array order when both alternatives match", () => {
+  const a = structuredClone(starter);
+  const first = { if: { at: "dunes" }, text: "A gull calls." };
+  const second = { text: "The wind drops." };
+  for (const [winner, skipped] of [[first, second], [second, first]]) {
+    a.world = { onStepResolved: [{ firstMatch: [winner, skipped] }] };
+    const result = resolve(a, initialState(a), action("wait"));
+    assert.ok(result.reply.includes(winner.text));
+    assert.ok(!result.reply.includes(skipped.text));
+  }
+});
 
 test("the guide's guard arrives, blocks a retreat, rolls once and eventually leaves", () => {
   const section = guide.split("### World rules after movement")[1];
@@ -39,7 +71,7 @@ test("the guide's guard arrives, blocks a retreat, rolls once and eventually lea
 test("previous room includes the action before the world moves the same fixture again", () => {
   const a = structuredClone(starter);
   a.interactions.push({ verb: "push", gmActionMeaning: "Push the gate.", effect: move("garden"), onSuccess: "It shifts." });
-  a.world = { onStepResolved: [{ rules: [
+  a.world = { onStepResolved: [{ firstMatch: [
     { if: { "gate.previousLocation": { system: "here" } }, effect: move("dunes"), text: "It springs back." },
   ] }] };
   const before = initialState(a);
@@ -71,7 +103,7 @@ test("examination never describes the new status of a fixture that left the room
   a.objects.find(o => o.id === "gate").status = [
     { if: { "gate.open": true }, text: "Secret on the other side." }, { text: "Still locked." },
   ];
-  a.world = { onStepResolved: [{ rules: [{ effects: [move("garden"), open(true)] }] }] };
+  a.world = { onStepResolved: [{ firstMatch: [{ effects: [move("garden"), open(true)] }] }] };
   const t = resolve(a, initialState(a), action("examine", "gate"));
   assert.equal(t.state.properties["gate.open"], true);
   assert.match(t.reply, /Still locked/);

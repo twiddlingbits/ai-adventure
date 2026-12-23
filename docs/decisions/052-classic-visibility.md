@@ -10,7 +10,7 @@ Follow the [approved lifecycle](../architecture/execution-lifecycle.md). Separat
 
 Replace the travel blockers in [051](051-classic-step-resolution.md) with the read-only `world.onMoveAttempt`. The first matching result decides this check. Ordinary restrictions still apply. Without the hook, keep the usual rule for unfamiliar dark routes. With it, authors decide the policy and can consider the destination with carried equipment.
 
-Use `system.traveled` in `world.onStepResolved` for completed crossings. A refusal alone cannot use up a free crossing. A loop counts and an automatic move can change the player's position even after a refusal. A stage can state a single result directly. Keep `rules` for ordered alternatives.
+Use `system.traveled` in `world.onStepResolved` for completed crossings. A refusal alone cannot use up a free crossing. A loop counts and an automatic move can change the player's position even after a refusal. A stage can state a single result directly. Keep `firstMatch` for ordered alternatives.
 
 ## Consequences and checks
 

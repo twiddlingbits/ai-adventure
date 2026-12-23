@@ -185,7 +185,7 @@ function index(story) {
       rule.effects?.forEach((change, index) => write(change, path + ".effects[" + index + "]"));
     }
     writes(source.value, "");
-    for (const field of ["onTurnStart", "onTurnStepEnd", "onTurnEnd", "onPropertyChange", "rules"])
+    for (const field of ["onTurnStart", "onTurnStepEnd", "onTurnEnd", "onPropertyChange", "firstMatch"])
       source.value[field]?.forEach((rule, index) => writes(rule, "." + field + "[" + index + "]"));
   }
   return records;

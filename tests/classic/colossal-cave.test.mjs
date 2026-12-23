@@ -319,8 +319,39 @@ test("March rolls only for dwarves already here, including separate rolls for tw
 
 const woodsActors = ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5", "shadow"];
 
+test("Woods arms the encounter on entry, then places the axe and separates an overlapping dwarf after travel", () => {
+  const hall = follow(woods, initialState(woods, undefined, 52), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], spoken("say", "XYZZY"), ["move", "pit"], ["move", "down2"]);
+  assert.equal(hall.location, "r15");
+  assert.equal(hall.properties["world.enteredDeep"], true);
+  assert.equal(hall.positions.axe.kind, "offstage");
+  const arrival = act(woods, hall, "move", "down");
+  assert.deepEqual(act(woods, structuredClone(hall), "move", "down"), arrival);
+  assert.equal(arrival.state.location, "r19");
+  assert.deepEqual(arrival.state.positions.axe, { kind: "floor", location: "r19" });
+  assert.equal(arrival.state.positions.dwarf1.location, "r18");
+  assert.match(arrival.reply, /AXE LANDS AT YOUR FEET/);
+  const still = follow(woods, arrival.state, ["take", "axe"], ["drop", "axe"]);
+  for (const id of woodsActors) assert.deepEqual(still.positions[id], arrival.state.positions[id]);
+});
+
+test("a Woods refuge pauses pursuit without clearing it", () => {
+  const chase = follow(woods, initialState(woods, undefined, 6), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], spoken("say", "XYZZY"), ["take", "rod"], spoken("say", "XYZZY"),
+    spoken("invoke", "PLUGH"), ["move", "east"], ["move", "up"], ["move", "west"],
+    ["wave", "fissure"], ["move", "forward"], ["move", "north"], ["move", "south"],
+    ["move", "east"], ["move", "south"]);
+  assert.equal(chase.location, "r44");
+  assert.equal(chase.properties["dwarf4.following"], true);
+  const safe = follow(woods, chase, ["move", "down"], ["look"]);
+  assert.equal(safe.location, "r48");
+  assert.equal(safe.properties["dwarf4.following"], true);
+  for (const id of woodsActors) assert.deepEqual(safe.positions[id], chase.positions[id]);
+  assert.equal(act(woods, safe, "move", "up").state.location, "r44");
+});
+
 test("a dwarf already in the maze can throw but cannot mistake a loop for a retreat", () => {
-  const maze = follow(woods, initialState(woods, undefined, 0), ["move", "east"], ["take", "lamp"],
+  const maze = follow(woods, initialState(woods, undefined, 10), ["move", "east"], ["take", "lamp"],
     ["light", "lamp"], spoken("say", "XYZZY"), ["take", "rod"], spoken("say", "XYZZY"),
     spoken("invoke", "PLUGH"), ["move", "east"], ["move", "up"], ["move", "west"],
     ["wave", "fissure"], ["move", "forward"], ["move", "north"], ["move", "south"]);
@@ -337,14 +368,19 @@ test("a dwarf already in the maze can throw but cannot mistake a loop for a retr
 
 function armedAtY2(seed, food = false) {
   const state = follow(woods, initialState(woods, undefined, seed), ["move", "east"], ["take", "lamp"],
-    ["light", "lamp"], ...(food ? [["take", "food"]] : []), spoken("invoke", "PLUGH"), ["look"], ["look"]);
+    ["light", "lamp"], ...(food ? [["take", "food"]] : []), spoken("invoke", "PLUGH"), ["look"]);
+  assert.equal(state.positions.axe.location, "r33");
+  assert.equal(state.positions.dwarf3.location, "r18");
   const armed = follow(woods, state, ["take", "axe"]);
   assert.deepEqual(armed.previousLocations, state.previousLocations);
   for (const id of woodsActors) {
-    assert.equal(armed.positions[id].kind, "initial");
+    assert.deepEqual(armed.positions[id], state.positions[id]);
     assert.equal(armed.properties[id + ".following"], false);
   }
-  const first = act(woods, armed, "look");
+  const approach = looks(woods, armed, 3);
+  assert.equal(approach.positions.dwarf3.location, "r33");
+  assert.equal(approach.properties["world.anger"], 0);
+  const first = act(woods, approach, "look");
   assert.match(first.reply, /KNIFE IS THROWN AT YOU! IT MISSES/);
   assert.equal(first.state.properties["world.anger"], 1);
   assert.equal(first.state.positions.dwarf3.location, "r33");
@@ -354,14 +390,14 @@ function armedAtY2(seed, food = false) {
 }
 
 test("Woods starts with a miss, drops the thrown axe locally and lets surviving pursuers retaliate", () => {
-  const direct = armedAtY2(38);
+  const direct = armedAtY2(218);
   const hit = act(woods, direct, "throw-axe", "dwarf3");
   assert.match(hit.reply, /KILLED A LITTLE DWARF/);
   assert.doesNotMatch(hit.reply, /KNIFE IS THROWN/);
   assert.deepEqual(hit.state.positions.axe, { kind: "floor", location: "r33" });
   const later = follow(woods, hit.state, ["take", "axe"], ["look"], ["move", "south"]);
   assert.equal(later.positions.dwarf3.kind, "initial");
-  const ready = armedAtY2(26);
+  const ready = armedAtY2(60);
   const miss = act(woods, ready, "throw-axe", "dwarf3");
   assert.match(miss.reply, /DODGES.*KNIFE IS THROWN/);
   assert.deepEqual(miss.state.positions.axe, hit.state.positions.axe);
@@ -376,7 +412,7 @@ test("Woods starts with a miss, drops the thrown axe locally and lets surviving 
   const home = follow(woods, blocked.state, ["move", "north"], spoken("invoke", "PLUGH"));
   assert.equal(home.location, "r3");
   assert.equal(home.properties["dwarf3.following"], false);
-  const fed = follow(woods, armedAtY2(13, true), ["feed", "dwarf3"]);
+  const fed = follow(woods, armedAtY2(62, true), ["feed", "dwarf3"]);
   assert.equal(fed.positions.food.kind, "held");
   assert.equal(fed.properties["world.anger"], 2);
 });
@@ -400,10 +436,10 @@ test("the pirate takes held and loose treasure in darkness, but floor treasure a
 });
 
 test("the pyramid is exempt in the Plover Room even when other loot is stolen", () => {
-  const plover = follow(woods, initialState(woods, undefined, 48), ["move", "east"], ["take", "lamp"],
+  const plover = follow(woods, initialState(woods, undefined, 0), ["move", "east"], ["take", "lamp"],
     ["light", "lamp"], spoken("invoke", "PLUGH"), ["move", "south"], ["take", "silver"],
     ["move", "north"], spoken("say", "PLOVER"), ["move", "northeast"], ["take", "pyramid"], ["move", "south"]);
-  const before = looks(woods, plover, 29);
+  const before = looks(woods, plover, 34);
   assert.equal(before.positions.chest.kind, "offstage");
   const theft = act(woods, before, "look");
   assert.match(theft.reply, /SNATCHES YOUR TREASURE/);
@@ -526,9 +562,12 @@ test("all fifteen treasures, the magazine, both closing clocks and the repositor
 
 test("forty undos reach back past the troll payment after twenty more commands", async () => {
   const trip = structuredClone(grandmaster);
-  trip.turns.length = 69;
-  trip.turns[64].steps[0].targetId = "gold";
-  trip.turns[68].steps.pop();
+  const crossing = trip.turns.findIndex(t => t.steps.some(s => s.verb === "throw-eggs"));
+  assert.ok(crossing > 0);
+  trip.turns.length = crossing + 1;
+  const supplies = trip.turns.findLast(t => t.steps[0].verb === "take" && t.steps[0].targetId === "food");
+  supplies.steps[0].targetId = "gold";
+  trip.turns.at(-1).steps.pop();
   const before = (await replay(woods, trip)).run;
   assert.equal(before.state.positions.gold.kind, "held");
   const wait = { steps: [{ verb: "wait" }] };

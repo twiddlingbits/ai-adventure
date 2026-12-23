@@ -77,7 +77,7 @@ test("a lost lamp stops the order only when sight also goes away", async () => {
   a.world = {
     onTurnStepEnd: [{ if: { carrying: "lamp" }, text: "A wave takes the lamp.",
       effect: { type: "moveObject", objectId: "lamp", from: { system: "inventory" }, to: { system: "offstage" } } }],
-    onStepResolved: [{ rules: [
+    onStepResolved: [{ firstMatch: [
       { if: [{ "system.hasLight": true }, { "system.canSee": true }], text: "The flame shines." },
       { if: [{ "system.hasLight": false }, { "system.canSee": true }], text: "The lenses work." },
       { if: { "system.canSee": false }, text: "You cannot see." },
@@ -267,7 +267,7 @@ test("a shorthand stage behaves like one rule for each eligible subject, includi
   };
   const long = structuredClone(a);
   long.world.onStepResolved = long.world.onStepResolved.map(({ forEach, if: condition, ...rule }) =>
-    ({ ...(forEach && { forEach }), if: condition, rules: [rule] }));
+    ({ ...(forEach && { forEach }), if: condition, firstMatch: [rule] }));
   const run = game => resolve(game, initialState(game, [], 42), wait);
   const t = run(a);
   assert.deepEqual(t, run(long));

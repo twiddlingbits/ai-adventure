@@ -47,8 +47,8 @@ test("move checks are read-only and require exactly one result with a reason onl
 
 test("derived facts are Boolean and scoped to the right hook, including alternatives and counts", () => {
   const attempt = guard => a => a.world.onMoveAttempt = [{ if: guard, result: "allowed" }];
-  const resolved = guard => a => a.world.onStepResolved = [{ rules: [{ if: guard, text: "Wind." }] }];
-  const count = guard => ({ count: { objects: ["gate"], min: 1, if: guard } });
+  const resolved = guard => a => a.world.onStepResolved = [{ firstMatch: [{ if: guard, text: "Wind." }] }];
+  const count = guard => ({ count: { objects: ["gate"], atLeast: 1, if: guard } });
   const current = ["system.hasLight", "system.canSee"];
   const destination = ["system.destinationDark", "system.canSeeDestination"];
   for (const field of [...current, ...destination, "system.traveled"]) {
@@ -91,7 +91,7 @@ test("a single rule keeps the stage filter separate and preserves exact author r
   };
   const original = structuredClone(a);
   assert.deepEqual(stageRules(stage), [rule]);
-  assert.deepEqual(stageRules({ rules: [rule] }), [rule]);
+  assert.deepEqual(stageRules({ firstMatch: [rule] }), [rule]);
   const refs = id => references(a, id).matches[0].references;
   assert.ok(refs("gate.open").includes('world.onMoveAttempt[0].if[0]["self.open"]'));
   assert.ok(refs("kite").includes("world.onMoveAttempt[0].if[3].anyOf[1].carrying"));
@@ -104,9 +104,9 @@ test("a single rule keeps the stage filter separate and preserves exact author r
 test("shorthand rejects mixed forms and uses the same effect and subject checks as a rule list", () => {
   const effect = set("gate.open");
   for (const stage of [
-    null, {}, { if: { at: "garden" } }, { rules: null }, { interrupt: true }, { text: "" }, { effects: [] },
+    null, {}, { if: { at: "garden" } }, { firstMatch: null }, { interrupt: true }, { text: "" }, { effects: [] },
     { effect, effects: [effect] }, { effects: [effect, effect] }, { forEach: ["gate"], effect },
     { effect: set("self.open") }, { effect: { type: "movePlayer", to: "garden" } },
-    ...[{ effect }, { effects: [effect] }, { text: "Mixed." }, { interrupt: false }].map(fields => ({ ...fields, rules: [{ effect }] })),
+    ...[{ effect }, { effects: [effect] }, { text: "Mixed." }, { interrupt: false }].map(fields => ({ ...fields, firstMatch: [{ effect }] })),
   ]) rejects("world.onStepResolved[0]", a => a.world.onStepResolved = [stage]);
 });

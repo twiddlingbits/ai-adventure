@@ -132,8 +132,8 @@ test("a resolved rule can issue a fresh item and hide a fixture in one group", (
   const rule = { if: { "usher.location": system("here") },
     effects: [move(system("offstage"), system("inventory")), hide] };
   a.world = { onStepResolved: [
-    { if: { "system.action": { in: ["wait"] } }, rules: [{ effect: { ...hide, to: system("here") } }] },
-    { rules: [rule] },
+    { if: { "system.action": { in: ["wait"] } }, firstMatch: [{ effect: { ...hide, to: system("here") } }] },
+    { firstMatch: [rule] },
   ] };
   validateAdventure(a);
   assert.deepEqual(references(a, "here").matches[0].references, []);

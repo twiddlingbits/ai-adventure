@@ -44,7 +44,7 @@ export type StepCondition = Condition
   | { 'system.here': Membership<string> }
   | Record<`${string}.location`, Position>
   | Record<`${string}.previousLocation`, Position>
-  | { count: { objects: string[]; if: StepConditions; min: number } };
+  | { count: { objects: string[]; if: StepConditions; atLeast: number } };
 export type StepClause = StepCondition | { anyOf: StepCondition[] };
 export type StepConditions = StepClause | StepClause[];
 
@@ -60,13 +60,13 @@ type StepFilter = {
 };
 
 export type Stage = StepFilter & (
-  | { rules: StepRule[]; effect?: never; effects?: never; text?: never; interrupt?: never }
-  | (StepRule & { rules?: never })
+  | { firstMatch: StepRule[]; effect?: never; effects?: never; text?: never; interrupt?: never }
+  | (StepRule & { firstMatch?: never })
 );
 
 // The stage filter runs once per subject before its alternatives are tested.
 export function stageRules(stage: Stage): StepRule[] {
-  if (stage.rules !== undefined) return stage.rules;
+  if (stage.firstMatch !== undefined) return stage.firstMatch;
   const { forEach, if: guard, ...rule } = stage;
   return [rule];
 }
@@ -197,10 +197,12 @@ export function checkSteps(world: World, locations: Location[], checks: StepChec
       if (entries.length === 1 && field === 'count') {
         check(!self, key, 'count cannot be nested or used inside forEach');
         const count = expected;
-        fields(count, key, 'objects if min');
+        record(count, key);
+        check(!('min' in count), key + '.min', 'rename count.min to count.atLeast');
+        fields(count, key, 'objects if atLeast');
         const ids = subjects(count.objects, key + '.objects');
-        integer(count.min, key + '.min');
-        check(count.min > 0 && count.min <= ids.length, key + '.min', 'expected a positive count up to the number of objects');
+        integer(count.atLeast, key + '.atLeast');
+        check(count.atLeast > 0 && count.atLeast <= ids.length, key + '.atLeast', 'expected a positive count up to the number of objects');
         for (const id of ids) guard(count.if, key + '.if', travel, id);
         return;
       }
@@ -352,14 +354,15 @@ export function checkSteps(world: World, locations: Location[], checks: StepChec
     stages.forEach((stage, i) => {
       const here = 'world.onStepResolved[' + i + ']';
       record(stage, here);
-      const explicit = stage.rules !== undefined;
-      fields(stage, here, explicit ? 'forEach if rules' : 'forEach if effect effects text interrupt');
+      check(!('rules' in stage), here + '.rules', 'rename rules to firstMatch');
+      const explicit = stage.firstMatch !== undefined;
+      fields(stage, here, explicit ? 'forEach if firstMatch' : 'forEach if effect effects text interrupt');
       const ids = stage.forEach === undefined ? [undefined] : subjects(stage.forEach, here + '.forEach');
       const rules = stageRules(stage);
-      if (explicit) check(list(rules, here + '.rules').length, here + '.rules', 'expected at least one rule');
+      if (explicit) check(list(rules, here + '.firstMatch').length, here + '.firstMatch', 'expected at least one rule');
       for (const self of ids) {
         if (stage.if !== undefined) guard(stage.if, here + '.if', false, self);
-        rules.forEach((entry, j) => rule(entry, explicit ? here + '.rules[' + j + ']' : here, self));
+        rules.forEach((entry, j) => rule(entry, explicit ? here + '.firstMatch[' + j + ']' : here, self));
       }
     });
   }

@@ -111,11 +111,11 @@ test("resolve the theft after entry, finish later stages despite an interruption
   patrol(a, "thief", ["garden"]);
   patrol(a, "guard", ["garden"]);
   a.world.onStepResolved.push(
-    { rules: [{ if: [{ "guard.location": here }, { carrying: "ring" }], effect: set("seen", true) }] },
-    { rules: [{ if: [{ "thief.location": here }, { "world.entered": true }, { "player.carriedCount": 1 }],
+    { firstMatch: [{ if: [{ "guard.location": here }, { carrying: "ring" }], effect: set("seen", true) }] },
+    { firstMatch: [{ if: [{ "thief.location": here }, { "world.entered": true }, { "player.carriedCount": 1 }],
       effects: [sweep(["ring", "coin"], cache), set("roll", { rnd: [1, 20] }), place("thief", cache)],
       text: "You feel a tug.", interrupt: true }] },
-    { rules: [{ if: [{ "world.seen": true }, { "player.carriedCount": 0 }], text: "A whistle." }] },
+    { firstMatch: [{ if: [{ "world.seen": true }, { "player.carriedCount": 0 }], text: "A whistle." }] },
   );
   const original = fresh(a,"Sam",123);
   const s = advance(a,original,{text:"take"},await run(a,original.state, action("take","ring")));
@@ -140,7 +140,7 @@ test("resolve the theft after entry, finish later stages despite an interruption
 test("a failed transfer cannot withdraw a guard, interrupt, roll a die or try the fallback", () => {
   const a = draft();
   patrol(a, "guard", ["dunes", "dunes"]);
-  a.world.onStepResolved.push({ if: { "guard.location": here }, rules: [
+  a.world.onStepResolved.push({ if: { "guard.location": here }, firstMatch: [
     { if: { "guard.previousLocation": here },
       effects: [place("guard", offstage), set("guard.die", { rnd: [1, 20] }), move("ring", inventory, cache)],
       text: "Gone.", interrupt: true },
@@ -158,7 +158,7 @@ test("a failed transfer cannot withdraw a guard, interrupt, roll a die or try th
 test("a patrol advancing out of sight makes a look undoable without exposing its next position", async () => {
   const a = draft();
   patrol(a, "guard", ["cellar", "dunes"]);
-  a.world.onStepResolved.push({ rules: [{ if: { "guard.location": here }, text: "Halt!" }] });
+  a.world.onStepResolved.push({ firstMatch: [{ if: { "guard.location": here }, text: "Halt!" }] });
   const original = fresh(a,"Sam");
   const t = await run(a,original.state,action("look"));
   assert.doesNotMatch(t.reply + JSON.stringify(scene(a,t.state)),/cellar|guard|Halt/i);
@@ -236,7 +236,7 @@ test("a guard can block a route or spell without spending a charge, while automa
 test("a thrown die belongs only to a surviving stationary member, and undo and replay preserve it", async () => {
   const a = draft();
   patrol(a, "guard", ["dunes", "dunes"]);
-  a.world.onStepResolved.push({ forEach: ["guard"], if: { "self.location": here }, rules: [
+  a.world.onStepResolved.push({ forEach: ["guard"], if: { "self.location": here }, firstMatch: [
     { if: { "self.previousLocation": here }, effect: set("self.die", { rnd: [1, 200] }), text: "A knife flashes." },
     { text: "Footsteps." },
   ] });
@@ -257,14 +257,14 @@ test("a remote refusal cannot skip a patrol and a loose item cannot skip a conse
   const station = structuredClone(tram);
   station.world = {};
   patrol(station, "guard", [station.startingLocation], ["insert-fare"]);
-  station.world.onStepResolved.push({ rules: [{ if: { "guard.location": here }, text: "Stop!" }] });
+  station.world.onStepResolved.push({ firstMatch: [{ if: { "guard.location": here }, text: "Stop!" }] });
   const s = initialState(station);
   assert.equal(briefing(station,s).freeRefusals?.["insert-fare"],undefined);
   assert.match(resolve(station,s,action("insert-fare")).reply,/Stop!/);
 
   const a = draft();
   patrol(a, "guard", ["dunes"], ["take"]);
-  a.world.onStepResolved.push({ rules: [{ if: { "guard.location": here }, text: "Hands off!", interrupt: true }] });
+  a.world.onStepResolved.push({ firstMatch: [{ if: { "guard.location": here }, text: "Hands off!", interrupt: true }] });
   a.interactions.push({verb:"sell",targetId:"gate",gmActionMeaning:"Sell a loose item.",
     parameters:{item:{type:"object",required:true}}, effect:move("parameters.item",{system:"reachable"},offstage),onSuccess:"Sold."});
   const sell = action("sell","gate",{parameters:{item:"kite"}});
@@ -281,7 +281,7 @@ test("a remote refusal cannot skip a patrol and a loose item cannot skip a conse
 test("generated container verbs can advance the same patrol as declared actions", () => {
   const a = draft();
   patrol(a, "guard", ["dunes"], ["put", "close"]);
-  a.world.onStepResolved.push({ rules: [{ if: { "guard.location": here }, text: "That latch is loud." }] });
+  a.world.onStepResolved.push({ firstMatch: [{ if: { "guard.location": here }, text: "That latch is loud." }] });
   const t = resolve(a,initialState(a),action("close","bag"));
   assert.match(t.reply,/latch is loud/);
 });

@@ -28,22 +28,22 @@ function draft() {
     lists: { march: ["dunes", "garden", "dunes"], town: ["dunes", "garden"] },
     onStepResolved: [
       { forEach: ["guard", "deputy"], if: [{ "world.alert": true }, { "system.action": { in: ["move", "open"] } }],
-        rules: [
+        firstMatch: [
           { if: { "self.step": { "<": "max" } }, effects: [
             { type: "moveObject", objectId: "self", to: { sequence: "march", index: "self.step" } },
             { type: "increment", property: "self.step", amount: 1 },
           ] },
           { effect: { type: "moveObject", objectId: "self", to: offstage } },
         ] },
-      { forEach: ["scout"], if: { "system.action": { notIn: ["wait"] } }, rules: [
+      { forEach: ["scout"], if: { "system.action": { notIn: ["wait"] } }, firstMatch: [
         { effect: { type: "moveObject", objectId: "self",
           to: { neighbor: "town", avoid: "self.previousLocation", routes: { garden: ["dunes"], dunes: [] } } } },
       ] },
-      { forEach: ["guard", "deputy"], if: { "system.here": { in: "town" } }, rules: [
+      { forEach: ["guard", "deputy"], if: { "system.here": { in: "town" } }, firstMatch: [
         { if: [{ "self.location": here }, { "self.previousLocation": here }], effect: set("self.roll", { rnd: [1, 6] }) },
       ] },
-      { rules: [
-        { if: { count: { objects: ["guard", "deputy"], if: [{ "self.location": here }, { "self.roll": 6 }], min: 2 } },
+      { firstMatch: [
+        { if: { count: { objects: ["guard", "deputy"], if: [{ "self.location": here }, { "self.roll": 6 }], atLeast: 2 } },
           effects: [sweep(), set("alert", false), { type: "moveObject", objectId: "guard", to: { location: "garden" } }],
           text: "A whistle!", interrupt: true },
         { if: { carrying: "kite" }, effect: move("kite", inventory, offstage) },
@@ -62,7 +62,7 @@ function rejects(cases) {
   for (const [path, edit] of cases) {
     const a = draft();
     const [watch, search, roll, messages] = a.world.onStepResolved;
-    edit(a, watch, search.rules[0].effect.to, messages.rules[0], a.world.onTurnStepEnd[1].effect, roll.rules[0]);
+    edit(a, watch, search.firstMatch[0].effect.to, messages.firstMatch[0], a.world.onTurnStepEnd[1].effect, roll.firstMatch[0]);
     assert.throws(() => validateAdventure(a), error =>
       error.message.startsWith("Invalid adventure at ") && error.message.includes(path), path);
   }
@@ -74,9 +74,9 @@ test("routes and assignments independently enable seeded play without changing t
   assert.equal(validateAdventure(a).usesRandom, true);
   assert.deepEqual(a, before);
   const [, search, roll] = a.world.onStepResolved;
-  roll.rules[0].effect.value = 3;
+  roll.firstMatch[0].effect.value = 3;
   assert.equal(validateAdventure(a).usesRandom, false);
-  const to = search.rules[0].effect.to;
+  const to = search.firstMatch[0].effect.to;
   to.routes.garden.push("garden", "dunes");
   assert.equal(validateAdventure(a).usesRandom, false);
   a.locations.push({ id: "field", name: "Field", description: "Open.", routes: [] });
@@ -94,8 +94,9 @@ test("world stages and move checks require well-formed lists, rules and fixtures
     ["world.roaming", a => a.world.roaming = []],
     ["world.onStepResolved", a => a.world.onStepResolved = {}],
     ["world.onStepResolved", a => a.world.onStepResolved = []],
-    ["onStepResolved[0].rules", (_, g) => g.rules = []],
-    ["onStepResolved[0].rules[0]", (_, g) => g.rules = [{}]],
+    ["rename rules to firstMatch", (_, g) => { g.rules = g.firstMatch; delete g.firstMatch; }],
+    ["onStepResolved[0].firstMatch", (_, g) => g.firstMatch = []],
+    ["onStepResolved[0].firstMatch[0]", (_, g) => g.firstMatch = [{}]],
     ["onStepResolved[0].forEach", (_, g) => g.forEach = []],
     ["onStepResolved[0].forEach", (_, g) => g.forEach = ["guard", "guard"]],
     ["forEach[0]", (_, g) => g.forEach = ["kite"]],
@@ -118,7 +119,7 @@ test("world stages and move checks require well-formed lists, rules and fixtures
 });
 
 test("sequences and neighbor choices resolve only authored lists and top-level rooms", () => {
-  const dest = to => (_, g) => g.rules[0].effects[0].to = to;
+  const dest = to => (_, g) => g.firstMatch[0].effects[0].to = to;
   rejects([
     ["world.lists", a => a.world.lists = Object.create({ march: [] })],
     ["world.lists", a => a.world.lists = JSON.parse('{"__proto__":["garden"]}')],
@@ -135,7 +136,7 @@ test("sequences and neighbor choices resolve only authored lists and top-level r
     [".to.index", dest({ sequence: "march" })],
     [".to.index", dest({ sequence: "march", index: "step" })],
     [".to.index", dest({ sequence: "march", index: "gate.open" })],
-    [".to.index", (a, g) => { delete g.rules[0].if; delete a.objects[3].properties.step; }],
+    [".to.index", (a, g) => { delete g.firstMatch[0].if; delete a.objects[3].properties.step; }],
     [".to.neighbor", dest({ sequence: "march", index: "self.step", neighbor: "town" })],
     [".to.neighbor", (_, g, n) => n.neighbor = "unknown"],
     [".to.avoid", (_, g, n) => n.avoid = "self.location"],
@@ -168,12 +169,13 @@ test("action, position and count checks keep their scope and validate every subj
     ["missing.location", guard({ "missing.location": here })],
     ["self", message({ "self.location": here })],
     ["self", message({ reachable: "self" })],
-    ["count", guard({ count: { objects: ["guard"], if: { "self.location": here }, min: 1 } })],
+    ["count", guard({ count: { objects: ["guard"], if: { "self.location": here }, atLeast: 1 } })],
     ["count.objects", (_, g, n, c) => c.if.count.objects[1] = "guard"],
     ["count.objects", (_, g, n, c) => c.if.count.objects[1] = "coin"],
-    ["count.min", (_, g, n, c) => c.if.count.min = 3],
-    ["count.min", (_, g, n, c) => c.if.count.min = 1.5],
-    ["count.min", (_, g, n, c) => c.if.count.min = 0],
+    ["rename count.min to count.atLeast", (_, g, n, c) => { c.if.count.min = 1; delete c.if.count.atLeast; }],
+    ["count.atLeast", (_, g, n, c) => c.if.count.atLeast = 3],
+    ["count.atLeast", (_, g, n, c) => c.if.count.atLeast = 1.5],
+    ["count.atLeast", (_, g, n, c) => c.if.count.atLeast = 0],
     ["count.if", (_, g, n, c) => c.if.count.if = []],
     ["count.if", (_, g, n, c) => c.if.count.if = { count: structuredClone(c.if.count) }],
     ["onTurnStepEnd[0].if", a => a.world.onTurnStepEnd[0].if = { "system.action": { in: ["move"] } }],
@@ -183,18 +185,18 @@ test("action, position and count checks keep their scope and validate every subj
 
 test("one stage cannot move the player or write another subject's properties", () => {
   rejects([
-    ["property", (_, g) => g.rules[0].effects[1].property = "guard.step"],
-    ["property", (_, g) => g.rules[0].effects[1].property = "world.step"],
-    ["objectId", (_, g) => g.rules[0].effects[0].objectId = "deputy"],
-    ["forEach", (_, g) => g.rules[0].effects.push(sweep())],
-    ["forEach", (_, g) => g.rules[0].effects.push(move("kite", inventory, offstage))],
+    ["property", (_, g) => g.firstMatch[0].effects[1].property = "guard.step"],
+    ["property", (_, g) => g.firstMatch[0].effects[1].property = "world.step"],
+    ["objectId", (_, g) => g.firstMatch[0].effects[0].objectId = "deputy"],
+    ["forEach", (_, g) => g.firstMatch[0].effects.push(sweep())],
+    ["forEach", (_, g) => g.firstMatch[0].effects.push(move("kite", inventory, offstage))],
     [".property", a => delete a.objects[3].properties.roll],
     [".value", a => a.objects[3].properties.roll.max = 5],
     [".value", (_, g, n, c, b, r) => r.effect.value = { brnd: 80 }],
     [".text", (_, g, n, c) => delete c.text],
     [".interrupt", (_, g, n, c) => c.interrupt = 1],
     [".effects", (_, g, n, c) => c.effects = []],
-    ["rules[0]", (_, g, n, c) => c.effect = set("alert", true)],
+    ["firstMatch[0]", (_, g, n, c) => c.effect = set("alert", true)],
     [".type", (_, g, n, c) => c.effects.push({ type: "movePlayer", to: "dunes" })],
     [".property", (_, g, n, c) => c.effects.push(set("self.roll", 1))],
     [".objectId", (_, g, n, c) => c.effects[2].objectId = "self"],
@@ -208,7 +210,7 @@ test("competing placements and property writers fail within a rule and across si
     ["duplicate step move", a => a.world.onTurnStepEnd.push({ effect: move("coin", inventory, offstage) })],
     ["duplicate step writer", a => a.locations[0].onTurnStepEnd = [{ effect: set("world.alert", true) }]],
     ["duplicate write", a => a.world.onTurnStepEnd[0].effects.push(move("coin", here, offstage))],
-    ["duplicate write", (_, g) => g.rules[0].effects.push(set("self.step", 1))],
+    ["duplicate write", (_, g) => g.firstMatch[0].effects.push(set("self.step", 1))],
     ["duplicate write", (_, g, n, c) => c.effects.push(set("world.alert", true))],
     ["duplicate write", (_, g, n, c) => c.effects.push(move("kite", inventory, offstage))],
     ["duplicate write", (_, g, n, c) => c.effects.push({ type: "moveObject", objectId: "guard", to: here })],
@@ -266,7 +268,7 @@ test("world step groups and direct inventory comparisons do not expand other pha
 test("author reports link stage guards, subjects, positions, lists, verbs and transfers at their exact paths", () => {
   const a = draft();
   a.locations.push({ id: "if", name: "Gallery", description: "A gallery.", routes: [] });
-  a.world.onStepResolved[1].rules[0].effect.to.routes.if = ["dunes"];
+  a.world.onStepResolved[1].firstMatch[0].effect.to.routes.if = ["dunes"];
   a.world.onTurnStepEnd[1].effect.to = offstage;
   a.world.onTurnStepEnd[0].effects[0].to = { inside: "bag" };
   a.world.onTurnStepEnd.push({ effect: move("coin", { inside: "bag" }, here) });
@@ -280,21 +282,21 @@ test("author reports link stage guards, subjects, positions, lists, verbs and tr
   has("guard", "world.onStepResolved[0].forEach[0]");
   has("dunes", "world.lists.march[2]");
   has("garden", "world.lists.town[1]");
-  has("march", "world.onStepResolved[0].rules[0].effects[0].to.sequence");
-  has("deputy", "world.onStepResolved[0].rules[0].effects[0].objectId");
-  has("deputy.step", "world.onStepResolved[0].rules[0].effects[0].to.index");
-  has("guard.step", 'world.onStepResolved[0].rules[0].if["self.step"]');
-  has("guard.step", "world.onStepResolved[0].rules[0].effects[1].property");
-  const to = "world.onStepResolved[1].rules[0].effect.to.";
+  has("march", "world.onStepResolved[0].firstMatch[0].effects[0].to.sequence");
+  has("deputy", "world.onStepResolved[0].firstMatch[0].effects[0].objectId");
+  has("deputy.step", "world.onStepResolved[0].firstMatch[0].effects[0].to.index");
+  has("guard.step", 'world.onStepResolved[0].firstMatch[0].if["self.step"]');
+  has("guard.step", "world.onStepResolved[0].firstMatch[0].effects[1].property");
+  const to = "world.onStepResolved[1].firstMatch[0].effect.to.";
   has("town", to + "neighbor");
   has("scout", to + "avoid");
   has("if", to + 'routes["if"]');
   has("dunes", to + 'routes["if"][0]');
   has("town", 'world.onStepResolved[2].if["system.here"].in');
-  has("deputy.roll", "world.onStepResolved[2].rules[0].effect.property");
+  has("deputy.roll", "world.onStepResolved[2].firstMatch[0].effect.property");
   has("deputy", 'world.onMoveAttempt[0].if[1].anyOf[0]["self.previousLocation"]');
   has("scout", 'world.onMoveAttempt[0].if[1].anyOf[1]["scout.location"]');
-  const message = "world.onStepResolved[3].rules[0].";
+  const message = "world.onStepResolved[3].firstMatch[0].";
   has("guard", message + "if.count.objects[0]");
   has("deputy.roll", message + 'if.count.if[1]["self.roll"]');
   has("world.alert", message + "effects[1].property");
@@ -310,7 +312,7 @@ test("ordinary properties named location, previousLocation and count keep their 
   Object.assign(a.objects[2].properties, { location: 2, previousLocation: 1, count: false });
   a.world.onStepResolved.push({
     forEach: ["guard"], if: [{ "self.location": 2 }, { "self.previousLocation": { "<": 2 } },
-      { "self.count": false }, { reachable: "self" }], rules: [{ text: "Nearby." }],
+      { "self.count": false }, { reachable: "self" }], firstMatch: [{ text: "Nearby." }],
   });
   const refs = id => references(a, id).matches[0].references;
   assert.ok(refs("guard").includes("world.onStepResolved[4].if[3].reachable"));
@@ -323,8 +325,8 @@ test("self in a condition binds its subject while a room literally named self st
   a.objects.push({ id: "garden", name: "Garden", aliases: [], examination: "Mint.", startingLocation: "garden" });
   a.locations.push({ id: "self", name: "Mirror", description: "A mirror.", routes: [] });
   a.world.onStepResolved.push({ forEach: ["garden"], if: { at: "self" },
-    rules: [{ effect: { type: "moveObject", objectId: "self", to: { location: "self" } } }] });
+    firstMatch: [{ effect: { type: "moveObject", objectId: "self", to: { location: "self" } } }] });
   const garden = references(a, "garden").matches.find(match => match.kind === "location");
   assert.ok(garden.references.includes("world.onStepResolved[4].if.at"));
-  assert.deepEqual(references(a, "self").matches[0].references, ["world.onStepResolved[4].rules[0].effect.to.location"]);
+  assert.deepEqual(references(a, "self").matches[0].references, ["world.onStepResolved[4].firstMatch[0].effect.to.location"]);
 });

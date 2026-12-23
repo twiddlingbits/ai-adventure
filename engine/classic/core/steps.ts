@@ -26,9 +26,9 @@ function test(ctx: Context, check: StepCondition, self?: string): boolean {
       : canSee(a, there) === check['system.canSeeDestination'];
   }
   if ('count' in check) {
-    const { objects, min, if: guard } = check.count;
+    const { objects, atLeast, if: guard } = check.count;
     let total = 0;
-    for (const id of objects) if (matches(ctx, guard, id) && ++total >= min) return true;
+    for (const id of objects) if (matches(ctx, guard, id) && ++total >= atLeast) return true;
     return false;
   }
   if ('system.action' in check) {

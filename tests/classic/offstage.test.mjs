@@ -70,10 +70,10 @@ test("keep the examined copy's reading when it leaves play, even if a later stag
     if (replace) {
       a.objects.push({ id: "usher", name: "Usher", aliases: [], examination: "A railway cap." });
       a.world.onStepResolved = [
-        { if: { "system.action": { in: ["examine"] } }, rules: [
+        { if: { "system.action": { in: ["examine"] } }, firstMatch: [
           { effect: { type: "moveObject", objectId: "usher", to: here } },
         ] },
-        { rules: [{ if: { reachable: "usher" }, effects: [supply, set("ticket.marked", true)] }] },
+        { firstMatch: [{ if: { reachable: "usher" }, effects: [supply, set("ticket.marked", true)] }] },
       ];
     }
     const s = initialState(a);

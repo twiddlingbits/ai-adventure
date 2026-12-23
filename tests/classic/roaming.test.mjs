@@ -8,7 +8,7 @@ const here = { system: "here" }, offstage = { system: "offstage" };
 const present = { "self.location": here }, stationary = { "self.previousLocation": here };
 const set = (property, value) => ({ type: "set", property, value });
 const place = (to, objectId = "self") => ({ type: "moveObject", objectId, to });
-const count = (objects, min, ...conditions) => ({ count: { objects, min, if: conditions } });
+const count = (objects, atLeast, ...conditions) => ({ count: { objects, atLeast, if: conditions } });
 const look = action("look"), wait = action("wait"), go = to => action("move", to);
 const instruction = (verb, effect) => ({ verb, gmActionMeaning: verb, effect, onSuccess: "Done." });
 
@@ -58,19 +58,19 @@ function watch(stops, ...guards) {
   a.world.lists.stops = stops;
   const active = [{ "world.awake": true }, { "self.ready": true }, { "system.action": { in: ["move", "look"] } }];
   a.world.onStepResolved.push(
-    { if: { "system.action": { in: ["dismiss", "recall"] } }, rules: [
+    { if: { "system.action": { in: ["dismiss", "recall"] } }, firstMatch: [
       { if: { "world.dismissed": true }, effect: set("guard.ready", false) },
       { effect: set("guard.ready", true) },
     ] },
-    { forEach, rules: [
+    { forEach, firstMatch: [
       { if: { "self.ready": false }, effects: [place(offstage), set("self.following", false)] },
       { if: { "system.here": { notIn: "galleries" } }, effect: set("self.following", false) },
     ] },
-    { forEach, if: active, rules: [
+    { forEach, if: active, firstMatch: [
       { if: { "self.delay": { ">": 0 } }, effect: { type: "decrement", property: "self.delay", amount: 1 } },
       { effects: [place({ sequence: "stops", index: "self.step" }), { type: "increment", property: "self.step", amount: 1 }] },
     ] },
-    { forEach, if: [...active, { "system.here": { in: "galleries" } }], rules: [
+    { forEach, if: [...active, { "system.here": { in: "galleries" } }], firstMatch: [
       { if: { anyOf: [{ "self.following": true }, present, stationary] },
         effects: [place(here), set("self.following", true)] },
     ] },
@@ -123,14 +123,14 @@ function wander(...guards) {
   a.locations.find(l => l.id === "hall").routes.unshift({ id: "arch", to: "foyer", label: "Archway", aliases: [] });
   a.world.onStepResolved.push({
     forEach: guards.map(([id]) => id), if: { "system.action": { notIn: ["wait"] } },
-    rules: [{ effect: place({ neighbor: "galleries", avoid: "self.previousLocation" }) }],
+    firstMatch: [{ effect: place({ neighbor: "galleries", avoid: "self.previousLocation" }) }],
   });
   return a;
 }
 
 test("neighbors skip a return when possible, allow a forced return and stay at a dead end without drawing", () => {
   const a = wander(["guard", "foyer"], ["deputy", "vault"]);
-  a.world.onStepResolved[0].rules[0].effect.to.routes = { vault: [] };
+  a.world.onStepResolved[0].firstMatch[0].effect.to.routes = { vault: [] };
   let s = initialState(a);
   assert.equal(s.positions.guard.kind, "initial");
   assert.equal(s.positions.deputy.kind, "initial");
@@ -148,7 +148,7 @@ test("neighbors skip a return when possible, allow a forced return and stay at a
 
 test("a route override replaces just that room's exits before the area filter", () => {
   const a = wander(["guard", "hall"]);
-  a.world.onStepResolved[0].rules[0].effect.to.routes = { hall: ["vault", "foyer"], foyer: [] };
+  a.world.onStepResolved[0].firstMatch[0].effect.to.routes = { hall: ["vault", "foyer"], foyer: [] };
   const s = initialState(a);
   const arrived = follow(a, s, look);
   assert.equal(arrived.positions.guard.location, "foyer");
@@ -160,7 +160,7 @@ test("a route override replaces just that room's exits before the area filter", 
 test("a hidden guard can meet the player in its starting room after a random move and a second move back", () => {
   const a = wander(["guard", "hall"]);
   a.startingLocation = "hall";
-  a.world.onStepResolved.push({ forEach: ["guard"], if: { "system.action": { in: ["look"] } }, rules: [
+  a.world.onStepResolved.push({ forEach: ["guard"], if: { "system.action": { in: ["look"] } }, firstMatch: [
     { if: stationary, effect: place(here), text: "Halt!" },
   ] });
   const start = initialState(a);
@@ -195,15 +195,15 @@ test("unique route destinations draw in stage and subject order and repeat from 
 test("one stage sees no partial arrivals and the next sees all of them, taking only the first match", () => {
   const a = museum(guard("guard"), guard("deputy"));
   a.world.onStepResolved.push(
-    { forEach: ["guard", "deputy"], rules: [
+    { forEach: ["guard", "deputy"], firstMatch: [
       { if: { notReachable: "guard" }, effects: [place(here), set("self.ready", false)] },
       { text: "Already there." },
     ] },
-    { rules: [
+    { firstMatch: [
       { if: count(["guard", "deputy"], 2, present, { "self.ready": false }, { reachable: "self" }), text: "Together!" },
       { text: "Alone." },
     ] },
-    { rules: [{ if: { reachable: "guard" }, text: "Here!" }] },
+    { firstMatch: [{ if: { reachable: "guard" }, text: "Here!" }] },
   );
   const t = resolve(a, initialState(a), look);
   assert.match(t.reply, /Together!.*Here!/s);
@@ -213,7 +213,7 @@ test("one stage sees no partial arrivals and the next sees all of them, taking o
 
 test("a crossing, a move to a bench and a blocked retreat all use the settled top-level room", () => {
   const a = watch(["foyer", "hall"], guard("guard"));
-  a.world.onStepResolved.push({ forEach: ["guard"], if: [present, { "system.action": { in: ["move"] } }], rules: [
+  a.world.onStepResolved.push({ forEach: ["guard"], if: [present, { "system.action": { in: ["move"] } }], firstMatch: [
     { if: stationary, text: "Still here!" }, { text: "Halt!" },
   ] });
   const start = follow(a, initialState(a), look);
@@ -270,10 +270,10 @@ test("only guards still here roll and count toward a warning, and a withdrawn gu
   const ids = ["guard", "deputy", "scout"];
   const advancing = { "system.action": { in: ["move", "look"] } };
   a.world.onStepResolved.push(
-    { forEach: ids, if: advancing, rules: [
+    { forEach: ids, if: advancing, firstMatch: [
       { if: [present, stationary], effect: set("self.roll", { rnd: [1, 6] }) },
     ] },
-    { if: advancing, rules: [
+    { if: advancing, firstMatch: [
       { if: count(ids, 2, present, stationary), text: "Two strikes." },
       { if: [count(ids, 2, present), count(ids, 1, present, stationary)], text: "One strike." },
       { if: count(ids, 1, present), text: "Halt!" },
@@ -301,11 +301,11 @@ test("a successful handover sends only the guards present away and releases the 
     const a = watch(["foyer", "hall", "stairs"], guard("guard"), guard("deputy"), guard("scout", 1));
     a.world.properties.paid = false;
     a.world.onStepResolved.push(
-      { if: { at: "hall" }, rules: [{ effects: [
+      { if: { at: "hall" }, firstMatch: [{ effects: [
         { type: "moveObject", objectId: "ticket", from: { system: "inventory" }, to: offstage },
         set("paid", true),
       ] }] },
-      { forEach: ["guard", "deputy", "scout"], if: { "world.paid": true }, rules: [
+      { forEach: ["guard", "deputy", "scout"], if: { "world.paid": true }, firstMatch: [
         { if: present, effects: [place(to), set("self.following", false), set("self.ready", to !== offstage)] },
       ] },
     );
