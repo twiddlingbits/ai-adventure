@@ -160,32 +160,18 @@
       {
         "if": {"world.advancing": true},
         "firstMatch": [
-          {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 3}},
-            "effect": {"type": "set", "property": "world.knives", "value": 3},
-            "text": "3 OF THEM THROW KNIVES AT YOU!",
-            "interrupt": true
-          },
-          {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 2}},
-            "effect": {"type": "set", "property": "world.knives", "value": 2},
-            "text": "2 OF THEM THROW KNIVES AT YOU!",
-            "interrupt": true
-          },
-          {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 1}},
-            "effect": {"type": "set", "property": "world.knives", "value": 1},
-            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!",
-            "interrupt": true
-          },
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 3}}, "effect": {"type": "set", "property": "world.knives", "value": 3}},
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 2}}, "effect": {"type": "set", "property": "world.knives", "value": 2}},
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 1}}, "effect": {"type": "set", "property": "world.knives", "value": 1}},
           {"effect": {"type": "set", "property": "world.knives", "value": 0}}
         ]
       },
       {
         "if": [{"world.advancing": true}, {"world.hits": 0}],
         "firstMatch": [
-          {"if": {"world.knives": {">=": 2}}, "text": "NONE OF THEM HIT YOU!"},
-          {"if": {"world.knives": 1}, "text": "IT MISSES!"}
+          {"if": {"world.knives": 3}, "text": "3 OF THEM THROW KNIVES AT YOU! NONE OF THEM HIT YOU!", "interrupt": true},
+          {"if": {"world.knives": 2}, "text": "2 OF THEM THROW KNIVES AT YOU! NONE OF THEM HIT YOU!", "interrupt": true},
+          {"if": {"world.knives": 1}, "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!", "interrupt": true}
         ]
       }
     ],
@@ -347,10 +333,12 @@
     {"if": {"player.fell": true}, "outcome": "lose", "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"},
     {"if": {"at": "r20"}, "outcome": "lose", "text": "YOU ARE AT THE BOTTOM OF THE PIT WITH A BROKEN NECK."},
     {"if": {"at": "r21"}, "outcome": "lose", "text": "YOU DIDN'T MAKE IT"},
-    {"if": {"world.hits": 3}, "outcome": "lose", "text": "3 OF THEM GET YOU."},
-    {"if": {"world.hits": 2}, "outcome": "lose", "text": "2 OF THEM GET YOU."},
-    {"if": [{"world.hits": 1}, {"world.knives": {">=": 2}}], "outcome": "lose", "text": "HE GETS YOU!"},
-    {"if": {"world.hits": 1}, "outcome": "lose", "text": "IT GETS YOU!"}
+    {"if": [{"world.hits": 3}, {"world.knives": 3}], "outcome": "lose", "text": "3 OF THEM THROW KNIVES AT YOU! 3 OF THEM GET YOU."},
+    {"if": [{"world.hits": 2}, {"world.knives": 3}], "outcome": "lose", "text": "3 OF THEM THROW KNIVES AT YOU! 2 OF THEM GET YOU."},
+    {"if": [{"world.hits": 1}, {"world.knives": 3}], "outcome": "lose", "text": "3 OF THEM THROW KNIVES AT YOU! HE GETS YOU!"},
+    {"if": [{"world.hits": 2}, {"world.knives": 2}], "outcome": "lose", "text": "2 OF THEM THROW KNIVES AT YOU! 2 OF THEM GET YOU."},
+    {"if": [{"world.hits": 1}, {"world.knives": 2}], "outcome": "lose", "text": "2 OF THEM THROW KNIVES AT YOU! HE GETS YOU!"},
+    {"if": [{"world.hits": 1}, {"world.knives": 1}], "outcome": "lose", "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT GETS YOU!"}
   ],
   "objectives": [
     {

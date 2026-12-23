@@ -449,7 +449,7 @@ test("March rolls only for dwarves already here, including separate rolls for tw
   assert.deepEqual(act(march, state, "look").state, volley.state);
 });
 
-test("March distinguishes a missed volley from two and three simultaneous hits", () => {
+test("March distinguishes a missed volley from two and three simultaneous hits", async () => {
   for (const [seed, steps, hits] of [[529, 20, 2], [2099, 76, 3]]) {
     const miss = act(march, looks(march, hall(seed), steps - 1), "look");
     assert.match(miss.reply, /3 OF THEM THROW KNIVES AT YOU! NONE OF THEM HIT YOU!/);
@@ -459,6 +459,17 @@ test("March distinguishes a missed volley from two and three simultaneous hits",
     assert.equal(struck.length, hits);
     assert.ok(hit.reply.endsWith("3 OF THEM THROW KNIVES AT YOU! " + hits + " OF THEM GET YOU."));
     assert.equal(hit.state.lost, true);
+    // An interrupt warning is appended after narration. A fatal throw should
+    // arrive with its ending so the player never hears the throw after death.
+    const lastLine = "THREE KNIVES FLY. " + hits + " STRIKE YOU. YOU ARE DEAD.";
+    const narrated = await play(march, miss.state, "LOOK", {
+      async converse(_input, perform) {
+        perform(action("look"));
+        return lastLine;
+      }
+    });
+    assert.equal(narrated.reply, lastLine);
+    assert.equal(narrated.state.lost, true);
   }
 });
 
