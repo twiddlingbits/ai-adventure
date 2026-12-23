@@ -2,6 +2,7 @@ import { el, storyCard, journeyAction, classicReplayToken } from "/shared/story-
 import { playerNames } from "/shared/player-name.js";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
+const catalogTitle = document.title;
 const $ = (s) => document.querySelector(s);
 const catalog = $('#catalog'), story = $('#story'), status = $('#status');
 const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
@@ -105,6 +106,7 @@ function showUnavailable(engine, retry) {
   const shelf = $('#' + engine + '-shelf');
   const title = engine === 'classic' ? 'Classic' : 'Thinking';
   const notice = el('div','shelf-problem');
+  notice.setAttribute('data-nosnippet', '');
   const message = el('span','',title + ' adventures are temporarily unavailable.');
   message.setAttribute('role','status');
   const button = el('button','','Try again');
@@ -696,7 +698,7 @@ function render() {
   syncModel();
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
-  document.title = story.hidden ? "Take a Lantern · Adventure's Next level" : $('#illustrated-title').textContent + ' · Take a Lantern';
+  document.title = story.hidden ? catalogTitle : $('#illustrated-title').textContent + ' · Take a Lantern';
   masterBar.hidden = story.hidden;
   if (!catalog.hidden) renderCatalog();
   if (story.hidden) document.body.dataset.illustrationTheme = '';

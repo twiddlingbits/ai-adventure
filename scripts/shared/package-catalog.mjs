@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { prepareSearchPages } from "./search-pages.mjs";
 import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
 import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
 import { catalogFolders, projectRoot } from "../../backend/shared/adventure-folder.mjs";
@@ -44,6 +45,8 @@ mkdirSync(server,{recursive:true});
 writeFileSync(join(server,"classic.json"),JSON.stringify(rules));
 writeFileSync(join(server,"thinking.json"),JSON.stringify({stories:modules, classicCovers:Object.fromEntries(cards.classic.map(c=>[c.id,c.cover]))}));
 writeFileSync(join(client,"catalog.json"),JSON.stringify(cards));
+
+prepareSearchPages(client, cards);
 
 // Only the hosted build includes analytics. Local previews keep the original templates.
 for (const page of ["index.html", "classic.html", "about.html", "history.html"]) {
