@@ -14,7 +14,7 @@ jobs:
   download:
     if: github.repository == 'twiddlingbits/ai-adventure' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -29,7 +29,17 @@ jobs:
         run: |
           name=@twiddlingbits/ai-adventure
           version=$(node -p "require('./toolkit/package.json').version")
-          test "$(npm view "$name" dist-tags.latest)" = "$version"
+          # npm can accept an upload before validation advances the default tag.
+          for attempt in {1..21}; do
+            latest=$(npm view "$name" dist-tags.latest --prefer-online)
+            if [ "$latest" = "$version" ]; then break; fi
+            if [ "$attempt" = 21 ]; then
+              echo "::error::npm latest is still $latest. Check validation for $version and retry verification only."
+              exit 1
+            fi
+            echo "Waiting for npm latest to change from $latest to $version."
+            sleep 15
+          done
           mkdir dist
           npm pack "$name@$version" --ignore-scripts --pack-destination dist
           archive="dist/twiddlingbits-ai-adventure-$version.tgz"
