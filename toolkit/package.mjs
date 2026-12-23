@@ -18,7 +18,7 @@ const manifest = JSON.parse(readFileSync(join(root, "toolkit/package.json")));
 const { dependencies } = JSON.parse(readFileSync(join(root, "package.json")));
 manifest.dependencies = { re2js: dependencies.re2js };
 writeFileSync(join(out, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
-const guides = ["README.md", "PLAY.md", "thinking/ILLUSTRATIONS.md", "classic/ENGINE.md", "classic/FORMAT.md", "classic/PRINCIPLES.md",
+const guides = ["README.md", "PLAY.md", "PUBLISH.md", "thinking/ILLUSTRATIONS.md", "classic/ENGINE.md", "classic/FORMAT.md", "classic/PRINCIPLES.md",
   "classic/README.md", "classic/TRAM.md", "classic/examples/tram.json", "classic/templates/cover.webp",
   "classic/templates/starter.json", "classic/templates/tests/commands.json", "classic/templates/tests/return.case.json",
   "classic/templates/tests/visit.case.json", "classic/templates/tests/win.case.json",

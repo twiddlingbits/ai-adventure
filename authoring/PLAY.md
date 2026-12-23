@@ -34,9 +34,7 @@ Run `ai-adventure check` to catch file problems, then `ai-adventure test`. Leave
 
 ## Share your adventure
 
-Run `ai-adventure build` to make a playable server copy. It excludes tests and local settings but contains the solutions. Keep it on the server. For your own app, see the [package interfaces](https://github.com/twiddlingbits/ai-adventure/blob/main/toolkit/README.md#use-the-package-in-an-app).
-
-To reach players on Take a Lantern, [submit the source folder and tests for review](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure). Submissions are public, including solutions. Leave out keys, transcripts and personal details. The website provides the Game Master after publication.
+[Publishing your adventure](PUBLISH.md) walks you through local play, submitting to Take a Lantern, hosting a site, packaging an Electron game and building a mobile app.
 
 ## In an engine checkout
 

@@ -45,7 +45,7 @@ Thinking starts with *The Waiting Boat*. Classic starts with a small playable ex
 
 Keep a `tests/` folder beside your story file. Write down a solution, a failed approach and a way to recover. Run `ai-adventure check` and `ai-adventure test` in the adventure folder. Classic replays authored cases. For Thinking, play through the scenarios separately and compare the results with your notes.
 
-[Play, test and share your adventure](PLAY.md) covers both Game Master options, the private build and submission to the catalog. [Working on the engine itself?](PLAY.md#in-an-engine-checkout) Use the repository commands there.
+[Play and test your adventure](PLAY.md) covers both Game Master options. [Publishing your adventure](PUBLISH.md) compares local play, Take a Lantern, your own website, Electron and mobile apps. [Working on the engine itself?](PLAY.md#in-an-engine-checkout) Use the repository commands there.
 
 ## For your AI assistant
 

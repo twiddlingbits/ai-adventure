@@ -9,7 +9,7 @@ For play, go straight to “Choose your Game Master” below. For authoring, ide
 - **Classic** (`adventure.json`). Run `ai-adventure guide --classic`. Read `PRINCIPLES.md` before designing puzzles. Check `FORMAT.md` for JSON rules and `LIFECYCLE.md` for the order in which they run.
 - **Thinking** (`module.md` and `listing.json`). Run `ai-adventure guide --thinking`. Choose `CLASSIC.md` for puzzles with authored solutions or `RPG.md` for open-ended play. For pictures, alternate views and clickable objects, follow `ILLUSTRATIONS.md`. Both styles use Markdown.
 
-Keep walkthroughs and expected results in `tests/`. After edits, follow “Before sharing” below. Use the installed toolkit commands in the guides. Commands for developing the engine require a separate checkout.
+Keep walkthroughs and expected results in `tests/`. After edits, follow “Before sharing” below. For distribution options, read `../PUBLISH.md` relative to the guide path. Use the installed toolkit commands in the guides. Commands for developing the engine require a separate checkout.
 
 ## Choose your Game Master
 

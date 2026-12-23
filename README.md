@@ -46,7 +46,7 @@ Thinking adventures can be text only or illustrated. In an illustrated adventure
 
 ## Authoring docs
 
-Start with [the authoring guide](authoring/README.md). For Classic, see the [JSON reference](authoring/classic/FORMAT.md) and [starter game](authoring/classic/templates/starter.json). For Thinking, [plan illustrations and reverse views](authoring/thinking/ILLUSTRATIONS.md) and choose between [puzzles with specific solutions](authoring/thinking/CLASSIC.md) and [an open-ended RPG](authoring/thinking/RPG.md).
+Start with [the authoring guide](authoring/README.md). When you’re ready to share, see [Publishing your adventure](authoring/PUBLISH.md). For Classic, see the [JSON reference](authoring/classic/FORMAT.md) and [starter game](authoring/classic/templates/starter.json). For Thinking, [plan illustrations and reverse views](authoring/thinking/ILLUSTRATIONS.md) and choose between [puzzles with specific solutions](authoring/thinking/CLASSIC.md) and [an open-ended RPG](authoring/thinking/RPG.md).
 
 ## How to create your own adventure
 
