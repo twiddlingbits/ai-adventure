@@ -47,7 +47,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 03E.26 | Ordinary world rules after movement | Complete offline | [Plan](03e26-resolved/PLAN.md) · [Results](03e26-resolved/RESULTS.md) |
 | 03E.27 | Light, sight and movement | Complete offline | [Plan](03e27-visibility/PLAN.md) · [Results and Cave comparison](03e27-visibility/RESULTS.md) |
 | 03E.28 | First match and Woods encounters | Complete offline | [Plan](03e28-encounters/PLAN.md) · [Results](03e28-encounters/RESULTS.md) |
-| 03E.29 | Select portable items across rooms | In progress | [Plan](03e29-room-transfers/PLAN.md) |
+| 03E.29 | Select portable items across rooms | Complete offline | [Plan](03e29-room-transfers/PLAN.md) · [Results](03e29-room-transfers/RESULTS.md) |
 | 05G | Public guest play | Verified in production | [Plan](05g-public-guests/PLAN.md) · [Results](05g-public-guests/RESULTS.md) |
 | 04A | Thinking experiment | Complete locally. Research only | [Plan](04a-thinking-experiment/PLAN.md) · [Study](04a-thinking-experiment/STUDY.md) · [Results](04a-thinking-experiment/RESULTS.md) · `ac1cf89` |
 | 04B | One-response notebook edits | Complete locally | [Plan](04b-incremental-notebook/PLAN.md) · [Results](04b-incremental-notebook/RESULTS.md) · `95db9ce` |
