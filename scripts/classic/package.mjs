@@ -13,7 +13,7 @@ execFileSync(process.execPath, ["node_modules/typescript/bin/tsc", "-p", "tsconf
 });
 await mkdir("deploy/functions/api", { recursive: true });
 // Turn Zero treats every file in functions/ as a route. Keep the TS module tree in lib/.
-for (const route of ["health", "game", "thinking"]) {
+for (const route of ["health", "game", "thinking", "analytics"]) {
   await writeFile(
     `deploy/functions/api/${route}.js`,
     `export { default } from "../../lib/backend/functions/api/${route}.js";\n`,
@@ -28,3 +28,4 @@ for (const prompt of ["game-master.md", "illustrated-scene.md"]) {
   await cp("backend/thinking/" + prompt, "deploy/lib/backend/thinking/" + prompt);
 }
 await cp("backend/classic/migrations", "deploy/migrations", { recursive: true });
+await cp("backend/shared/analytics-us.gz", "deploy/lib/backend/shared/analytics-us.gz");

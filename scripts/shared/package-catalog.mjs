@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
 import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
@@ -44,3 +44,15 @@ mkdirSync(server,{recursive:true});
 writeFileSync(join(server,"classic.json"),JSON.stringify(rules));
 writeFileSync(join(server,"thinking.json"),JSON.stringify({stories:modules, classicCovers:Object.fromEntries(cards.classic.map(c=>[c.id,c.cover]))}));
 writeFileSync(join(client,"catalog.json"),JSON.stringify(cards));
+
+// Only the hosted build includes analytics. Local previews keep the original templates.
+for (const page of ["index.html", "classic.html", "about.html", "history.html"]) {
+  const file = join(client, page);
+  const html = readFileSync(file, "utf8");
+  const script = '<script defer src="/analytics.js"></script>';
+  if (html.includes(script)) continue;
+  const credit = 'turnzero.ai</a></small>';
+  if (!html.includes(credit) || !html.includes("</head>")) throw Error("Missing analytics hook in " + page);
+  writeFileSync(file, html.replace("</head>", script + "</head>")
+    .replace(credit, 'turnzero.ai</a> · <a href="/privacy.html">Privacy</a></small>'));
+}

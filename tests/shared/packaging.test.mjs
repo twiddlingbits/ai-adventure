@@ -43,7 +43,7 @@ test("only intended API handlers are packaged as Turn Zero functions", async () 
     .filter((entry) => !entry.isDirectory())
     .map((entry) => relative(functions, resolve(entry.parentPath, entry.name)).split(sep).join("/"))
     .sort();
-  assert.deepEqual(routes, ["api/game.js", "api/health.js", "api/thinking.js"]);
+  assert.deepEqual(routes, ["api/analytics.js", "api/game.js", "api/health.js", "api/thinking.js"]);
 });
 
 test("Thinking modules and prompts stay private and local saves are never shipped", async () => {
