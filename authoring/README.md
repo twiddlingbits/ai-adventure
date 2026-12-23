@@ -22,7 +22,7 @@ Open an empty folder in an assistant that can edit files and run commands. With 
 **Getting started**
 
 ```text
-Run npx -y @twiddlingbits/ai-adventure create lost-kite --classic
+Run npx -y ai-adventure create lost-kite --classic
 ```
 
 [Design puzzles](classic/PRINCIPLES.md) · [Walk through The Last Tram](classic/TRAM.md) · [Follow a turn](classic/ENGINE.md) · [Look up JSON](classic/FORMAT.md)
@@ -34,21 +34,21 @@ Run npx -y @twiddlingbits/ai-adventure create lost-kite --classic
 **Getting started**
 
 ```text
-Run npx -y @twiddlingbits/ai-adventure create river-crossing --thinking
+Run npx -y ai-adventure create river-crossing --thinking
 ```
 
 [Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Design a puzzle with a set solution](thinking/CLASSIC.md) · [Write an open-ended RPG](thinking/RPG.md)
 
 ## Playtest your own adventure
 
-Ask your assistant to open the new folder, read `AGENTS.md` and help you change the sample. If you used a prompt above, your assistant can run each `ai-adventure` command below with `npx -y @twiddlingbits/ai-adventure` in place of `ai-adventure`. Here’s a brief for the Thinking starter.
+Ask your assistant to open the new folder, read `AGENTS.md` and help you change the sample. If you used a prompt above, your assistant can run each `ai-adventure` command below with `npx -y ai-adventure` in place of `ai-adventure`. Here’s a brief for the Thinking starter.
 
 > Help me make a Thinking adventure on a foggy pier. Let me try one playable scene before we expand it. Ask how hard the puzzle should be. Plan the opening picture and what changes when the ferry arrives. Follow the generated AGENTS.md and be my Game Master without an API key.
 
 To install the toolkit globally and create a starter yourself, run these commands in a terminal. Choose a new folder name. For Classic, replace `--thinking` with `--classic`.
 
 ```sh
-npm install --global @twiddlingbits/ai-adventure
+npm install --global ai-adventure
 ai-adventure create river-crossing --thinking
 cd river-crossing
 ai-adventure check

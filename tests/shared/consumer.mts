@@ -1,10 +1,10 @@
 // Compiled in a fresh installation, outside the engine checkout.
-import { startPreviewServer } from "@twiddlingbits/ai-adventure";
-import { initialState, type Adventure } from "@twiddlingbits/ai-adventure/classic";
-import { fresh, validScene, submit } from "@twiddlingbits/ai-adventure/thinking";
-import { createLocalGame, createThinkingHandler, memoryStore } from "@twiddlingbits/ai-adventure/game-server";
-import { pgliteStore } from "@twiddlingbits/ai-adventure/pglite";
-import { postgresStore } from "@twiddlingbits/ai-adventure/postgres";
+import { startPreviewServer } from "ai-adventure";
+import { initialState, type Adventure } from "ai-adventure/classic";
+import { fresh, validScene, submit } from "ai-adventure/thinking";
+import { createLocalGame, createThinkingHandler, memoryStore } from "ai-adventure/game-server";
+import { pgliteStore } from "ai-adventure/pglite";
+import { postgresStore } from "ai-adventure/postgres";
 
 declare const draft: Adventure;
 initialState(draft);

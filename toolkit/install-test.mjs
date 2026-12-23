@@ -11,9 +11,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import manifest from "./package.json" with { type: "json" };
 
 const root = mkdtempSync(join(tmpdir(), "AI Adventure install "));
+assert.equal(manifest.name, "ai-adventure");
 const pkg = join(root, "node_modules", manifest.name);
 const bin = join(pkg, manifest.bin["ai-adventure"]);
-const archive = fileURLToPath(new URL("../dist/twiddlingbits-ai-adventure-" + manifest.version + ".tgz", import.meta.url));
+const archive = fileURLToPath(new URL("../dist/ai-adventure-" + manifest.version + ".tgz", import.meta.url));
 const options = { env: { ...process.env, AI_ADVENTURE_CATALOG: join(root,"not-present") }, cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
 const run = (cwd, ...args) => execFileSync(process.execPath, [bin, ...args], { ...options, cwd });
 
@@ -100,7 +101,7 @@ try {
   for (const [, target] of entry.matchAll(/`((?:authoring\/|toolkit\/)[\w./-]+\.md|README\.md|package\.json)`/g)) {
     assert.ok(existsSync(join(pkg, target)), "Missing installed guide " + target);
   }
-  assert.match(readFileSync(join(pkg, "README.md"), "utf8"), /node_modules\/@twiddlingbits\/ai-adventure\/AGENTS\.md/);
+  assert.match(readFileSync(join(pkg, "README.md"), "utf8"), /node_modules\/ai-adventure\/AGENTS\.md/);
   for (const driver of ["pg", "@electric-sql/pglite"])
     assert.ok(!existsSync(join(root, "node_modules", driver)), "Optional database driver " + driver);
   execFileSync(process.execPath, ["--input-type=module", "-e", `

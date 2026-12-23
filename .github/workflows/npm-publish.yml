@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   prepare:
-    if: github.repository == 'twiddlingbits/ai-adventure' && github.ref == 'refs/heads/main'
+    # A manual dry run can test a candidate before any public install instructions change.
+    if: github.repository == 'twiddlingbits/ai-adventure' && (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/codex/unscoped-ai-adventure' && inputs.expected_sha256 == ''))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -35,7 +36,7 @@ jobs:
           node --input-type=module <<'NODE'
           import pkg from './dist/npm/package.json' with {type:'json'};
           import assert from 'node:assert/strict';
-          assert.equal(pkg.name, '@twiddlingbits/ai-adventure');
+          assert.equal(pkg.name, 'ai-adventure');
           assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
           assert.equal(pkg.publishConfig.access, 'public');
           assert.equal(pkg.publishConfig.registry, 'https://registry.npmjs.org/');
@@ -82,10 +83,10 @@ jobs:
           BUILT: ${{ needs.prepare.outputs.digest }}
         run: |
           test "$EXPECTED" = "$BUILT"
-          archive=(twiddlingbits-ai-adventure-*.tgz)
+          archive=(ai-adventure-*.tgz)
           test "${#archive[@]}" = 1
           test "$EXPECTED" = "$(sha256sum "${archive[0]}" | cut -d' ' -f1)"
           npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
       - name: Publish the tested archive through npm trusted publishing
         run: |
-          npm publish ./twiddlingbits-ai-adventure-*.tgz --registry=https://registry.npmjs.org/ --access public --ignore-scripts
+          npm publish ./ai-adventure-*.tgz --registry=https://registry.npmjs.org/ --access public --ignore-scripts

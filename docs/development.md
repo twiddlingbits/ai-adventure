@@ -27,7 +27,7 @@ A request to release authorizes the release operator to handle the following ste
 6. Update the exact published version and lock in Take a Lantern, regenerate the author guides and version footer, and test against its existing catalog pin. Check the catalog against the new package and coordinate any validator change separately. Record all three commit IDs and the ZIP digest. Only deploy from an authorized session when the owner has requested a live update. Check the live version, pages, catalog and APIs. Roll back the site independently if needed.
 7. Ordinary engine merges accumulate on main until the owner requests a release. A website-only change can ship using its current pins. Changes to published games use catalog review and a separate website pin update. Example-only changes stay in this repository. No new npm release is required for these cases.
 
-Use [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for the package `@twiddlingbits/ai-adventure`, GitHub repository `twiddlingbits/ai-adventure` and workflow `npm-publish.yml`. Allow direct publishing and leave separate tag management disabled. Keep two-factor authentication enabled for personal account actions.
+Use [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for the package `ai-adventure`, GitHub repository `twiddlingbits/ai-adventure` and workflow `npm-publish.yml`. Allow direct publishing and leave separate tag management disabled. Keep two-factor authentication enabled for personal account actions.
 
 ## Keep the authoring principles current
 
