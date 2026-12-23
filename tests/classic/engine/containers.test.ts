@@ -215,10 +215,14 @@ test('a renamed chest and two distinct contents share the same projection and or
   a.objects.push({ ...gem, id: 'round-ruby', name: 'Round ruby', inside: box.id });
   const start = initialState(a);
   const opened = resolveProposal(a, start, action('open', box.id));
+  assert.deepEqual(scene(a, start).locationItems, ['Travel trunk']);
+  assert.deepEqual(scene(a, opened.state).locationItems, ['Travel trunk (Oval ruby, Round ruby)']);
   assert.match(opened.reply, /Inside the travel trunk — Oval ruby, Round ruby/);
   const oval = resolveProposal(a, opened.state, action('take', gem.id));
   assert.deepEqual(scene(a, oval.state).inventory, ['Oval ruby']);
   const shut = resolveProposal(a, oval.state, action('close', box.id));
+  assert.deepEqual(scene(a, oval.state).locationItems, ['Travel trunk (Round ruby)']);
+  assert.deepEqual(scene(a, shut.state).locationItems, ['Travel trunk']);
   const openAgain = resolveProposal(a, shut.state, action('open', box.id));
   assert.match(openAgain.reply, /Round ruby/);
   assert.doesNotMatch(openAgain.reply, /Oval ruby/);

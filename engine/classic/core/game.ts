@@ -315,8 +315,7 @@ function visibleContents(a: Adventure, s: GameState, container: AdventureObject)
   }).map(({ name }) => name);
 }
 
-function contentsDescription(a: Adventure, s: GameState, container: AdventureObject) {
-  const names = visibleContents(a, s, container);
+function contentsDescription(container: AdventureObject, names: string[] | undefined) {
   if (!names) return;
   return names.length
     ? `Inside the ${container.name.toLowerCase()} — ${names.join(', ')}.`
@@ -652,6 +651,7 @@ export function scene(a: Adventure, s: GameState): Scene {
 function project(a: Adventure, s: GameState, includeSignals = true) {
   const layers = surroundings(a, s.location);
   const inventory: string[] = [];
+  const locationItems: string[] = [];
   const scenery: string[] = [];
   const visible = canSee(a, s);
   for (const o of a.objects) {
@@ -682,7 +682,13 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     else if (o.portable) scenery.push(`In sight · ${o.name}.`);
     if (current && (description || o.portable || o.container)) scenery.push(current);
     else if (current && gauge(o, s)) scenery.push(o.name + ' · ' + current);
-    const contents = contentsDescription(a, s, o);
+    const names = visibleContents(a, s, o);
+    // A fixture can remain a valid target after its visible description has gone.
+    // Never turn that private target list, or a touch clue in the dark, into a hint.
+    if (!o.descriptions?.length || description || o.portable || placement || names) {
+      locationItems.push(names?.length ? `${o.name} (${names.join(', ')})` : o.name);
+    }
+    const contents = contentsDescription(o, names);
     if (contents) scenery.push(contents);
   }
   const afterWin = s.won && (layers[1]?.afterWin ?? layers[0].afterWin);
@@ -717,6 +723,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
               ? route.label + ' (remembered)'
               : route.label,
         ),
+    locationItems: s.lossText || s.quitText || afterWin ? [] : locationItems,
     inventory,
     ...objectives(a, s),
     won: s.won,
@@ -1236,7 +1243,7 @@ export function resolve(
     } else if (
       subject?.container && outcome === 'succeeded' && previous.properties[`${subject.id}.open`] !== state.properties[`${subject.id}.open`]
     ) {
-      const contents = contentsDescription(a, state, subject);
+      const contents = contentsDescription(subject, visibleContents(a, state, subject));
       if (contents) observations.push(contents);
     }
     const relevant =
@@ -1291,7 +1298,7 @@ export function resolve(
     for (const layer of surroundings(a, s.location))
       observations.push(...details(a, s, layer.details?.filter(d => d.about === object.id)));
     if (cue) observations.push(cue);
-    const contents = contentsDescription(a, s, object);
+    const contents = contentsDescription(object, visibleContents(a, s, object));
     if (contents) observations.push(contents);
     return answer(
       'observed',

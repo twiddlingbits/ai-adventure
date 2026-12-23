@@ -18,6 +18,8 @@ node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json 
 
 See [local testing](../../authoring/classic/README.md#test-the-draft-locally) for case formats and examples. Keep reusable tools here and each game’s cases and optional `tests/commands.json` in its own source folder.
 
+In Journey Notes, **This location** lists the objects you can see in the room. **Inventory** lists what you carry. A closed opaque container hides its contents.
+
 Try several actions together, such as `take the lamp and light it`. An ordinary fuel warning lets you continue. An obstacle, darkness or an interrupting warning gives you the next decision. In danger, `retreat` tries the way you came in. Use `goals` to review the main objective and any visible optional ones. The journal also shows which optional goals are complete. Use `undo` up to 40 times to revisit choices. A whole order takes one undo. `save` opens a dialog for up to five named saves per adventure and guest, each up to 32 characters. `restore` offers your bookmarks and the starting point. `restart` keeps named saves for this story version. `quit` returns home with your game intact.
 
 Local offline and live servers each own a separate PGlite database under the ignored `.local-saves/` directory. The same PostgreSQL adapter runs on the server and in local play. Keep this directory private. It includes active transcripts. Restarting the process preserves saves. A browser cookie identifies the guest for 30 days after activity. Clearing it loses access. Changing a story's content version requires a fresh start for that story. Restart after changing backend or adventure files. Only one server per mode can own the database at a time.

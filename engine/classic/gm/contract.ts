@@ -9,6 +9,7 @@ export interface Scene {
   location: string;
   description: string;
   exits: string[];
+  locationItems: string[];
   inventory: string[];
   objective: string;
   won: boolean;

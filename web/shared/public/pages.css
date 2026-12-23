@@ -53,7 +53,7 @@ article:target > :first-child::after { background:var(--rust) }
 article:target h3 { color:var(--rust) }
 article p { margin:12px 0; text-wrap:pretty }
 #today h3 { color:var(--green); font-size:clamp(34px,4vw,46px) }
-.tagline, .intro .tagline { margin:6px 0 20px; font:600 12px/1.4 "Segoe UI",Arial,sans-serif; color:var(--rust); letter-spacing:.17em; text-transform:uppercase }
+.tagline, .intro .tagline { margin:6px 0 20px; font:600 12px/1.4 "Segoe UI",Arial,sans-serif; color:var(--rust); letter-spacing:.14em }
 article a { font:15px/1.6 "Segoe UI",Arial,sans-serif }
 .play { display:inline-block; text-decoration:none; padding:12px 24px; font-weight:600; border-radius:7px; margin-top:10px }
 .play:hover { background:#163428 }

@@ -54,6 +54,7 @@ test("glasses outlast the potion, dropping them stops the order, and touch, undo
   const dark = advance(a, clear, { text: "drop glasses" }, lost);
   const b = briefing(a, dark.state);
   assert.equal(view(a, dark).scene.canSee, false);
+  assert.deepEqual(view(a, dark).scene.locationItems, []);
   assert.equal(b.dark, true);
   assert.deepEqual(b.objects.map(o => o.id), ["glasses", "lamp"]);
   assert.equal(b.routes[0].id, "south");
@@ -64,6 +65,8 @@ test("glasses outlast the potion, dropping them stops the order, and touch, undo
   for (const command of [{ action: "undo" }, { action: "restore", saveName: "Clear" }]) {
     const resumed = rewind(a, JSON.parse(JSON.stringify(dark)), command);
     assert.equal(view(a, resumed).scene.canSee, true);
+    assert.ok(view(a, resumed).scene.locationItems.includes("Lamp"));
+    assert.ok(!view(a, resumed).scene.locationItems.includes("Glasses"));
     const brief = briefing(a, resumed.state);
     assert.ok(!brief.dark);
     assert.match(brief.scene.description, /red kite/);

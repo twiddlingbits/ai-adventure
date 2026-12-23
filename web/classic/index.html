@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#111916" />
-    <title>Take a Lantern · Adventure Next level</title>
+    <title>Take a Lantern · Adventure's Next level</title>
     <link rel="icon" href="/take-a-lantern.svg" />
     <script type="module" src="/main.ts"></script>
   </head>
@@ -21,7 +21,7 @@
               />
               <circle cx="20" cy="20" r="2" fill="currentColor" /></svg></span
           ><span class="brand-word"
-            >Take a Lantern<small>Adventure Next level</small></span
+            >Take a Lantern<small>Adventure's Next level</small></span
           ></a
         >
         <div class="header-right">
@@ -183,13 +183,11 @@
           <p id="rehearsal-next" class="notice" hidden></p>
           <div id="notice" class="notice" role="status"></div>
           <form id="command-form" class="command-form">
-            <label for="command"
-              >YOUR MOVE <span> / TYPE WHAT YOU WANT TO DO</span></label
-            >
             <div class="input-wrap">
               <span aria-hidden="true">›</span
               ><input
                 id="command"
+                aria-label="What do you do?"
                 name="command"
                 autocomplete="off"
                 placeholder="What do you do?"
@@ -224,26 +222,28 @@
           </div>
           <div class="panel-heading">
             <div>
-              <span class="tiny">CURRENT LOCATION</span>
-              <div id="traveler-name" class="traveler-name"></div>
               <h2 id="location">—</h2>
+              <div id="traveler-name" class="traveler-name"></div>
             </div>
-            <span class="location-symbol" aria-hidden="true">✳</span>
           </div>
           <div class="panel-section exits-panel">
-            <h3><span>01</span> EXITS</h3>
-            <div id="exits">—</div>
+            <h3>Exits</h3>
+            <ul id="exits" class="panel-list"></ul>
+          </div>
+          <div class="panel-section location-items-panel">
+            <h3>This location</h3>
+            <ul id="location-items" class="panel-list"></ul>
           </div>
           <div class="panel-section inventory-panel">
-            <h3><span>02</span> INVENTORY</h3>
-            <div id="inventory">Empty</div>
+            <h3>Inventory</h3>
+            <ul id="inventory" class="panel-list"></ul>
           </div>
           <div class="panel-section objective">
-            <h3><span>03</span> <span id="objective-label">OBJECTIVE</span></h3>
+            <h3 id="objective-label">Objective</h3>
             <div id="objective">—</div>
           </div>
-          <div id="score-panel" class="panel-section inventory-panel" hidden>
-            <h3><span>04</span> SCORE</h3>
+          <div id="score-panel" class="panel-section" hidden>
+            <h3>Score</h3>
             <div id="score" aria-live="polite"></div>
           </div>
           <div id="optional-objectives-panel" class="panel-section optional-objectives-panel" hidden>

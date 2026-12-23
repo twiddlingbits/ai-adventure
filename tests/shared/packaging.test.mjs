@@ -18,7 +18,7 @@ test("the built website loads its entry script from the public client folder", a
   assert.doesNotMatch(html,/HOW TO PLAY|↗/i);
   assert.match(html,/href="\/history.html"/);
   assert.match(html,/href="\/about.html"/);
-  assert.match(html,/Adventure Next level/);
+  assert.match(html,/Adventure's Next level/);
   for (const file of ["history.html","about.html","pages.css","take-a-lantern.svg","bedquilt.jpg","dragon-coin.jpg","germany-1942.jpg","space-hunt.jpg","adventure.webp"])
     assert.ok((await readFile(new URL(file,client))).length > 0);
 });
@@ -34,6 +34,13 @@ test("both game shells and the public pages credit the host, and About links to 
       assert.ok(authoring.includes('href="https://github.com/twiddlingbits/ai-adventure"'));
     }
   }
+});
+
+test("Classic journey notes separate the room from inventory and the command has one accessible prompt", async () => {
+  const html = await readFile(new URL("client/classic.html", deploy), "utf8");
+  assert.match(html, /id="exits"[\s\S]*This location[\s\S]*id="location-items"[\s\S]*id="inventory"/);
+  assert.doesNotMatch(html, /YOUR MOVE|TYPE WHAT YOU WANT TO DO|<h3><span>0\d<\/span>/);
+  assert.match(html, /id="command"[^>]*aria-label="What do you do\?"/);
 });
 
 test("only intended API handlers are packaged as Turn Zero functions", async () => {

@@ -55,6 +55,17 @@ function inquire(state) {
   assert.match(result.reply, new RegExp(state.score + " out of 350", "i"));
 }
 
+test("the original Well House separates what is in sight from what the player carries", () => {
+  const house = follow(march, initialState(march), ["move", "east"]);
+  assert.deepEqual(scene(march, house).locationItems, ["Set of keys", "Brass lamp", "Food", "Bottle"]);
+  const packed = follow(march, house, ["take", "food"], ["take", "bottle"]);
+  assert.deepEqual(scene(march, packed).locationItems, ["Set of keys", "Brass lamp"]);
+  assert.deepEqual(scene(march, packed).inventory, ["Food", "Bottle (WATER)"]);
+  const dropped = follow(march, packed, ["drop", "food"]);
+  assert.deepEqual(scene(march, dropped).locationItems, ["Set of keys", "Brass lamp", "Food"]);
+  assert.deepEqual(scene(march, dropped).inventory, ["Bottle (WATER)"]);
+});
+
 for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
   test(game.id + " keeps the well house secrets and requires the player to supply a word", () => {
     validateAdventure(game);

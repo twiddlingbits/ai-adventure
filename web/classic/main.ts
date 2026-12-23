@@ -86,6 +86,15 @@ function visualTheme(value: unknown): "lantern" | "railway" | "" {
 function hasEnded(scene: GameView["scene"]) {
   return scene.won || !!scene.lost || !!scene.quit;
 }
+function renderList(selector: string, entries: string[], empty: string) {
+  const list = $(selector);
+  list.replaceChildren(...(entries.length ? entries : [empty]).map(text => {
+    const row = document.createElement("li");
+    row.textContent = text;
+    if (!entries.length) row.className = "empty";
+    return row;
+  }));
+}
 function render() {
   if (!game) return;
   document.body.dataset.theme = visualTheme(game.theme);
@@ -97,9 +106,10 @@ function render() {
   $<HTMLElement>("#score-panel").hidden = ended || !scoreText;
   $("#score").textContent = scoreText;
   $("#location").textContent = scene.location;
-  $("#traveler-name").textContent = `PLAYING AS / ${game.playerName}`;
-  $("#exits").textContent = scene.exits.join(" · ") || "None";
-  $("#inventory").textContent = scene.inventory.join(", ") || "Empty";
+  $("#traveler-name").textContent = `Playing as ${game.playerName}`;
+  renderList("#exits", scene.exits, "None");
+  renderList("#location-items", scene.locationItems ?? [], scene.canSee ? "Nothing in sight" : "Too dark to see");
+  renderList("#inventory", scene.inventory, "Empty");
   $("#objective").textContent = scene.objective;
   const optionalObjectives = scene.optionalObjectives ?? [];
   $("#objective-label").textContent = optionalObjectives.length
@@ -546,7 +556,7 @@ document
 function renderCatalog() {
   if (!catalog) return;
   catalogView.hidden = false;
-  document.title = "Take a Lantern · Adventure Next level";
+  document.title = "Take a Lantern · Adventure's Next level";
   storyView.hidden = true;
   document.body.dataset.theme = "";
   $("#catalog-status").textContent = "";
