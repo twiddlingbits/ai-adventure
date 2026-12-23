@@ -65,6 +65,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06A | Standalone authoring and catalog releases | Complete | [Plan](06a-authoring-toolkit/PLAN.md) · [Results](06a-authoring-toolkit/RESULTS.md) |
 | 06B | Independent checkouts and npm distribution | Complete | [Plan](06b-independent-checkouts/PLAN.md) · [Results](06b-independent-checkouts/RESULTS.md) |
 | 06C | Public package interfaces | Complete | [Plan](06c-package-interfaces/PLAN.md) · [Results](06c-package-interfaces/RESULTS.md) |
+| 06D | Author guides | In progress | [Plan](06d-author-guides/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
