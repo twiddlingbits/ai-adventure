@@ -18,7 +18,7 @@ fast.addEventListener('change', () => {
   try { localStorage.setItem(fastKey, fast.checked ? 'on' : 'off'); } catch { /* This tab still keeps the choice. */ }
 });
 let selectedModel = null;
-let state = null, pending = null, busy = false, inStory = false, selectedStory = null, more = false;
+let state = null, pending = null, busy = false, inStory = false, more = false;
 let renderedRevision = null;
 const imageDialog = $('#image-dialog');
 try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); gestureDraft = JSON.parse(sessionStorage.getItem(draftKey) || 'null'); if (pending && gestureDraft?.id === pending.id) command.value = gestureDraft.text; } catch { gestureDraft = null; }
@@ -71,10 +71,8 @@ function renderCatalog() {
   const stories = visibleStories(state.stories,'thinking');
   $('#thinking-shelf').hidden = !stories.length;
   for (const item of stories) {
-    const action = journeyAction(item, state.game);
-    const resume = action === 'resume';
-    const open = () => action === 'replay' ? beginStory(item.id) : requestStart(item.id);
-    const card = storyCard(item,'Thinking',resume,resume ? showStory : open);
+    const resume = journeyAction(item, state.game) === 'resume';
+    const card = storyCard(item,'Thinking',resume,resume ? showStory : () => requestStart(item.id));
     if (resume) {
       const fresh = el('button','card-secondary','START A NEW JOURNEY');
       fresh.type = 'button';
@@ -150,11 +148,18 @@ async function loadClassic(covers) {
     }
   }
 }
+// Back can restore an old snapshot of the menu after Classic has saved a move.
+window.addEventListener('pageshow', event => {
+  if (!event.persisted || catalog.hidden || busy || pending || !state?.classicCovers) return;
+  $('#classic-list').replaceChildren();
+  void loadClassic(state.classicCovers);
+});
 function renderClassic() {
   const stories = visibleStories(classicStories,'classic');
   $('#classic-shelf').hidden = !stories.length;
   $('#classic-list').replaceChildren(...stories.map(item => {
-    const resume = journeyAction(item) === 'resume';
+    const action = journeyAction(item);
+    const resume = action === 'resume';
     return storyCard(item,'Classic',resume,()=>{
       if (busy || (pending && state)) return;
       const open = name => {
@@ -167,7 +172,10 @@ function renderClassic() {
         location.assign((hosted ? '/classic.html?story=' : '/classic?story=') + encodeURIComponent(item.id));
       };
       if (resume) open();
-      else withPlayerName(open);
+      else if (action === 'replay') {
+        confirmReplacement('This will replace your completed Classic journey in ' + item.title + ' and its transcript.',
+          () => withPlayerName(open));
+      } else withPlayerName(open);
     });
   }));
 }
@@ -757,8 +765,17 @@ function beginStory(id) {
 function requestStart(id) {
   if (pending || busy) return;
   if (!state.game) { beginStory(id); return; }
-  selectedStory = id;
-  if (!hosted) $('#confirm-message').textContent = 'This will replace your active journey. Earlier playtest logs will remain on this computer.';
+  const journey = state.game.outcome === 'won' ? 'completed' : 'current';
+  const title = state.stories.find(item => item.id === state.game.story)?.title;
+  const message = 'This will replace your ' + journey + ' Thinking journey in ' + title + ' and its transcript.';
+  confirmReplacement(message + (hosted ? '' : ' Earlier playtest logs will remain on this computer.'), () => beginStory(id));
+}
+function confirmReplacement(message, proceed) {
+  $('#confirm-message').textContent = message;
+  confirmDialog.returnValue = '';
+  confirmDialog.addEventListener('close', () => {
+    if (confirmDialog.returnValue === 'start') proceed();
+  }, {once:true});
   confirmDialog.showModal();
 }
 async function load({message = ''} = {}) {
@@ -873,6 +890,6 @@ for (const id of ['#undo','#ending-undo']) $(id).addEventListener('click', () =>
 for (const id of ['#restart','#ending-restart']) $(id).addEventListener('click', () => requestStart(state.game.story));
 for (const id of ['#home','#ending-home']) $(id).addEventListener('click', () => { sessionStorage.setItem('thinking-home','1'); showHome(); });
 $('#ending-more').addEventListener('click', () => { more = !more; render(); });
-$('#confirm-start').addEventListener('click', () => { const id = selectedStory; confirmDialog.close(); beginStory(id); });
+$('#confirm-start').addEventListener('click', () => confirmDialog.close('start'));
 document.querySelectorAll('.close-dialog').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
 void load();

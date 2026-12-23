@@ -579,6 +579,11 @@ function renderCatalog() {
     button.type = "button";
     const action = journeyAction(story);
     const saved = story.saved;
+    const confirmReplacement = () => {
+      if (busy || pending || !saved) return;
+      replacement = {runId: saved.runId, revision: saved.revision, title: story.title};
+      openRestart();
+    };
     button.textContent = action === "resume" && saved
       ? `RESUME · ${saved.location}`
       : "BEGIN THE STORY";
@@ -591,8 +596,7 @@ function renderCatalog() {
       const start = (playerName?: string) =>
         void dispatch({action:"start",storyId:story.id,...(playerName ? {playerName} : {})});
       if (action === "resume") start();
-      else if (action === "replay" && saved)
-        withPlayerName((playerName: string) => void dispatch({...restartRequest(saved), playerName}));
+      else if (action === "replay") confirmReplacement();
       else withPlayerName(start);
     });
     card.append(art, paragraph("book-number","A CLASSIC ADVENTURE"), heading, meta, premise);
@@ -611,15 +615,7 @@ function renderCatalog() {
       fresh.className = "new-game";
       fresh.textContent = "NEW GAME";
       fresh.setAttribute("aria-label", `Start a new game of ${story.title}`);
-      fresh.addEventListener("click", () => {
-        if (busy || pending) return;
-        replacement = {
-          runId: saved.runId,
-          revision: saved.revision,
-          title: story.title,
-        };
-        openRestart();
-      });
+      fresh.addEventListener("click", confirmReplacement);
       card.append(fresh);
     }
     list.append(card);
