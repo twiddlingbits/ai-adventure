@@ -44,9 +44,41 @@ test("illustrated web adventures leave the paired text comparisons unchanged",()
   }
 });
 
+const artGuide = "authoring/thinking/ILLUSTRATIONS.md";
+function example(path, heading) {
+  const section = readFileSync(path, "utf8").replaceAll("\r\n", "\n").split(heading + "\n")[1];
+  return JSON.parse(section.split("```json\n")[1].split("\n```")[0]);
+}
+
+test("the Waiting Boat picture tutorial works with the installed starter", t => {
+  const scene = example("toolkit/templates/thinking/module.md", "### Starting scene");
+  const catalog = example(artGuide, "## Paint your first location");
+  const dir = folder(t);
+  writeFileSync(join(dir, "images.json"), JSON.stringify(catalog));
+  for (const image of catalog.images) writeFileSync(join(dir,image.file), bees.art.assets.get("key.webp").bytes);
+  const story = illustrate({scene,hash:"landing"},dir);
+  assert.equal(story.scene.inventory[0].image, null);
+  assert.equal(story.scene.image, "landing.webp");
+  assert.equal(reverseView(story,story.scene)?.image, "bank.webp");
+});
+
+test("the two orchard examples cover both gate states with and without the swarm", () => {
+  const views = example(artGuide, "## Give the player a second view");
+  assert.deepEqual(views, bees.art.reverseViews);
+  const exits = ["badger-gap","orchard-gate"].map(marker=>({label:marker,marker}));
+  for (const image of ["orchard.webp","orchard-swarm.webp"]) {
+    for (const [gate,expected] of [["gate.webp","orchard-return.webp"],["gate-open.webp","orchard-return-open.webp"]]) {
+      const scene = {...bees.scene,image,exits,visibleObjects:[{name:"Gate",image:gate}]};
+      assert.equal(reverseView(bees,scene)?.image,expected);
+      assert.equal(reverseView(bees,{...scene,exits:[]}),null);
+      assert.equal(reverseView(bees,{...scene,visibleObjects:[]}),null);
+    }
+  }
+});
+
 test("the picture guide pairs the quay's two inventory names with its opening pictures",t=>{
-  const guide=readFileSync("authoring/thinking/README.md","utf8").replaceAll("\r\n","\n");
-  const [scene,catalog]=[...guide.matchAll(/```json\n([\s\S]*?)\n```/g)].map(match=>JSON.parse(match[1]));
+  const scene = example("authoring/thinking/README.md", "## Fill in the panel");
+  const catalog = example(artGuide, "## Prepare the files");
   const dir=folder(t);
   writeFileSync(join(dir,"images.json"),JSON.stringify(catalog));
   // Stand in for the author's drawings. This test checks the references and scene layout.

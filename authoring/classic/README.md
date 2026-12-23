@@ -1,41 +1,64 @@
 ---
-title: From idea to playable draft
+title: Write a Classic text adventure
 order: 2
-description: Give an AI assistant a creative brief, review its proposed rules and test a playable Classic adventure.
+description: Play a two-room puzzle, change the clue and use the installed toolkit to test a win, a mistake and a second chance.
 ---
 
-# Writing your adventure with AI
+# Write a Classic text adventure
 
-**Using the installed toolkit?** Start with `ai-adventure create lighthouse --classic` and `cd lighthouse`. Run `ai-adventure check`, `ai-adventure test` and `ai-adventure build` there. The test command runs the recorded cases in `tests/`.
+A red kite flutters in the grass. A rusty bolt holds the garden gate shut. A player says, “Slide the bolt and go south.” Should they win?
 
-For a preview, choose `ai-adventure play --assistant` and ask your coding assistant to follow the generated `AGENTS.md` (no API key), or put `OPENAI_API_KEY=your-key-here` in a private `.env` beside `adventure.json` and run `ai-adventure play --openai` (paid). See [both play options](../#playtest-your-own-adventure). Skip the repository setup, local menu and `npm run` instructions below unless you are working in an engine checkout.
+They can reach the garden. But if they left the kite on the dunes, they still owe a child a kite.
 
-AI Adventure lets you create a playable text adventure by describing it to an AI assistant in plain English. You design the world, the puzzles and the experience you want players to have. You don’t need to write code or learn the file format.
-
-Give your assistant this guide, the starter file and your idea. Together you decide what players can do and what should happen when they try. The assistant turns those decisions into an **adventure file**. You play a draft, tell the assistant what you’d like to change and try it again.
-
-Agree on the challenge before writing the puzzles. What does the player need to notice, understand and do? Rate the main route for someone playing for the first time. Use the [same scale as Thinking](../thinking/README.md#how-hard-should-the-game-be). Put the optional `difficulty` and `duration` in `adventure.json`. Revisit both estimates after watching someone play without help.
-
-When someone plays, the adventure file serves as the Game Master’s book. The AI Game Master interprets the player’s words and tells the story. The game engine applies your rules and remembers what changed.
+In **Classic**, you decide exactly what counts as a win. The AI Game Master interprets the player’s words and asks the engine to try each action. The engine applies the rules in `adventure.json` and remembers what changed. The Game Master describes the result.
 
 ## How to use this guide
 
-- **Writing your adventure with AI** starts below. Follow the example from a first conversation to a playable draft, then use the [authoring principles](PRINCIPLES.md) to refine puzzles and clues.
-- **How it works under the hood** is optional. Follow [a live playthrough of The Last Tram](TRAM.md), explore the [engine diagrams](ENGINE.md) or look up a field in the [JSON reference](FORMAT.md).
+Start by playing *The Kite Line*, a complete two-room adventure. Then change one clue, test it and use the same process to write your own story. You can do all of this by talking to a desktop AI assistant that can edit files and run commands.
+
+Already writing? Jump to [planning a puzzle](#review-the-plan-in-player-terms), [testing a draft](#test-the-draft-locally) or the [Classic JSON reference](FORMAT.md).
+
+## Play The Kite Line
+
+With the [toolkit installed](../PLAY.md), ask your assistant to run these commands in your workspace. Choose a new folder name if `lost-kite` already exists.
+
+```sh
+ai-adventure create lost-kite --classic
+cd lost-kite
+ai-adventure check
+ai-adventure test
+ai-adventure play --assistant
+```
+
+The first command creates your own copy of [The Kite Line](templates/starter.json). The checks validate the file and play three recorded paths offline. The last command starts a browser preview. Open the local address it prints.
+
+**Ask your assistant to run the game.** No separate API key is needed. The preview waits for your assistant to answer each move.
+
+> Leave the preview running. Read `AGENTS.md` in `lost-kite`. In another terminal in that folder, follow its instructions to act as my Game Master until I stop playing. Keep the solution to yourself.
+
+To play without an active assistant, use [the paid OpenAI option](../PLAY.md) with your own key in a private `.env` file beside `adventure.json`.
+
+Try “Examine the gate,” then “Slide the bolt and go south.” Look at your inventory. Go north, take the kite and walk south again. What changed the second time you reached the garden?
+
+## Change one clue
+
+The gate’s examination tells the player “The bolt slides sideways.” Try making that discovery a little harder. Stop the preview with Ctrl+C and give your assistant this request.
+
+> In `adventure.json`, change the gate’s examination to “A bright horizontal scratch runs through the rust beside the bolt.” Keep the rules and the ending the same. Run `ai-adventure check` and `ai-adventure test`. Restart the preview and be my Game Master again.
+
+The same paths should still work. Ask a new player to try the puzzle. Do they work out which way to move the bolt? A recorded test can check whether the gate opens. A player can tell you whether the clue helped.
 
 ## Give your assistant a brief
 
-In a **Classic** adventure, you decide which actions can change the world. Players can ask for those actions in their own words. For example, “draw back the bolt” and “open the gate” might both trigger the same rule.
-
-An assistant working in this project can read the files in `authoring/` directly. Otherwise, attach the guide and [The Kite Line starter file](templates/starter.json) to your conversation. Here’s a first request you can adapt.
-
-For the local checks below, use an assistant that can read files and run commands in this project. It can create a draft, run a case and show you the result. The case runner works without a model connection. Each resolved player action advances one step, including a look or blocked attempt. A question or internal lookup does not. Step rules use the action’s result at its starting location before travel. Eligible rules can change a distant place, though its private readings and messages stay local. Entry, reactions and endings settle before the next action. An interruption stops the rest of the command after the current step settles. An action-bearing command then runs turn-end rules once before the next turn starts, unless play has ended. Undo returns to before the last command that made meaningful progress. A separate live playtest is needed to judge the deployed Game Master's understanding and narration.
+To start your own adventure, choose a fresh folder and give your assistant a short description of the game. Here’s the brief behind *The Kite Line*.
 
 > Help me write a short Classic adventure. A child has lost a red kite on the dunes. I want the player to get it back to the garden before the wind picks up. Keep it warm and brisk. The puzzle is noticing how to open the garden gate. Let the player forget the kite and come back for it.
 >
 > Ask about any choices that change how it plays. Show me the map, the winning path and one recoverable mistake. Tell me which ideas the current format supports. Wait for my approval before you write the file.
 
 “Before the wind picks up” could mean a deadline. In this version, the wind sets the mood and the player has time to explore. Deciding that now changes what your assistant needs to build.
+
+Agree on the challenge before writing the puzzles. What does the player need to notice, understand and do? Rate the main route for someone playing for the first time. Use the [same scale as Thinking](../thinking/README.md#how-hard-should-the-game-be). Put the optional `difficulty` and `duration` in `adventure.json`. Revisit both estimates after watching someone play without help.
 
 ## Review the plan in player terms
 
@@ -67,48 +90,34 @@ Ask “Who are you?” and “Can you hand me the treasure?” A named narrator 
 
 ## Ask for a playable file
 
-> Use the starter as a model. Write my adventure as one complete Classic JSON file in a new draft. Keep the starter intact. Check the format, run the winning path and try a blocked move, a repeat and a recovery. Show me the commands you ran, the replies and the final state. Identify anything you could only review on paper.
+> Create a new Classic draft with `ai-adventure create` and the folder name we chose. Read the new folder’s `AGENTS.md`. Replace the sample story in `adventure.json` and its cases in `tests/` with our adventure and its tests. Keep the folder’s ID. Run the checks and show me the winning path, one blocked move, a repeat and a recovery. Tell me what you actually ran and which ideas still need a playtest.
 
-A usable handoff includes the file, a short list of test results and any unresolved design choices. Open the [complete starter](templates/starter.json) to see what the finished file looks like.
+Keep the source file, a `tests/` subfolder and your notes together. Replace the sample `cover.webp` with a wide picture of the setting that leaves the solution a mystery. Classic uses this illustration on the menu. Play itself is text only.
 
 When reading a rule, look at the braces. An `if` controls the entire rule, including its effects and text. The fields can appear in any order. In an ordered list such as `firstMatch`, put specific cases before the fallback. See [the lamp example](FORMAT.md#a-consequence-on-arrival).
 
-When the world moves items on its own, use an [automatic transfer](FORMAT.md#automatic-transfers). Give a thief a list of treasures with `objectIds`. Use `all: true` to move every portable item from several rooms when they join. To recall a single item wherever the player dropped it, use `"from": {"system": "anyRoom"}`.
-
-Keep your `adventure.json`, a `tests/` subfolder and your notes together. For the menu, you can add a wide `cover.webp` showing the setting without giving away a solution. Run `npm run build:adventure -- examples/classic/my-story` with your folder name to check the draft and create a playable copy. The copy includes the rules and cover. It leaves test cases and notes behind.
-
-For a local live playtest, add the folder path to the `classic` list in `examples/local-menu.json` and restart `npm run dev:adventures`. This lists the game locally. Live play requires a configured model and incurs usage costs.
-
 ## Test the draft locally
 
-Ask your assistant to write a case for each path you want to check. Here’s a prompt you can use.
-
-> Put a winning route in `tests/win.case.json`. In `tests/recovery.case.json`, leave the kite behind, check that I reach the garden without winning, go back for the kite and win. Run both cases and tell me the first move where the actual result differs from what we expected.
-
-Run these examples from the project root with Node 24 after `npm ci`. Replace the folder with your own to test a new adventure. No menu entry, server or API key is required.
+From the folder containing `adventure.json`, run these commands after every change.
 
 ```sh
-npm run test:adventure -- authoring/classic/templates
-npm run test:adventure -- examples/classic/the-last-tram
+ai-adventure check
+ai-adventure test
 ```
 
-The shared runner reads the rules and plays each `*.case.json` directly inside `tests/` in filename order. Each case starts with a fresh game. A failure identifies the file and, for a move, the step. A pass means the recorded actions ran and the stated expectations held. To prove a win, check `"won": true` inside `expect.state`.
+The first checks that the adventure loads. The second runs each `tests/*.case.json` in filename order with a fresh game. Neither needs a server or an API key. Here’s what your copy of *The Kite Line* tests.
 
-Use `steps` to check mechanics or `replies` to supply recorded calls and narration. The [six-move Tram demo](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/the-last-tram/tests/demo.case.json) uses `replies`. The browser command `npm run dev` plays that same file. For your own game, write JSON data and reuse the runner. No JavaScript goes in the adventure. Optional `tests/commands.json` files contain sample player inputs for separate playtests. The offline runner skips those files.
+| Case | What the player does | What to check |
+| --- | --- | --- |
+| [win.case.json](templates/tests/win.case.json) | Take the kite, open the gate and head south. | The player wins in the garden. |
+| [visit.case.json](templates/tests/visit.case.json) | Open the gate and head south empty-handed. | The player reaches the garden. The kite stays on the dunes. The story continues. |
+| [return.case.json](templates/tests/return.case.json) | Return north for the forgotten kite and bring it south. | The mistake is reversible and the player wins. |
+
+**Test the consequence.** A test that checks only `"won": false` also passes if the player never leaves the dunes. Ask your assistant to check where the player and kite end up. To prove a win, check `"won": true` inside `expect.state`.
 
 ### Inspect one case
 
-Start with [a winning case](templates/tests/win.case.json). The first turn says “take kite” and supplies the pickup call. The engine checks that the kite is within reach and can be carried.
-
-```sh
-node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/win.case.json
-node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/visit.case.json
-node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/return.case.json
-```
-
-The first case wins. The second reaches the garden without the kite. The third returns for it and wins. Each command starts fresh. Run just the adventure path to check that the file loads.
-
-The final summary is written for the player. It shows location names and a list of inventory labels. When testing `state`, use the IDs you gave the engine. The first turn of the winning case checks the player is still on the dunes and holds the kite.
+The first turn of the [winning case](templates/tests/win.case.json) pairs “take kite” with the pickup call. The following part of the case checks that the action succeeded, the player is still on the dunes and the kite is now in hand.
 
 ```json
 {
@@ -124,9 +133,11 @@ The final summary is written for the player. It shows location names and a list 
 
 In [A Whale in Blue](https://github.com/twiddlingbits/ai-adventure/tree/main/examples/classic/last-proof), for a location named “Print Shop” with ID `shop`, check `"location": "shop"`. To check an item, look under `positions` using its ID. A held item has `kind` equal to `held`. Check just the facts that matter to the puzzle.
 
+Use `steps` to check mechanics or `replies` to supply recorded calls and narration. See [how to write a test case](FORMAT.md#how-to-write-a-test-case) for both formats. The runner skips optional `tests/commands.json` files, which contain sample player inputs for separate playtests.
+
 ### Read a failed check
 
-Ask your assistant to make a scratch copy of the winning case at `authoring/classic/templates/tests/bad.json` and change the first call's target from `kite` to `kiet`. Leave the expectation and player words unchanged. Run the copy with `--case authoring/classic/templates/tests/bad.json`. The local runner reports the following.
+A failure identifies the file and, for a move, the step. For example, make a temporary copy of `tests/win.case.json` as `tests/typo.case.json` in your sample folder. Change the first call’s target from `kite` to `kiet` and run `ai-adventure test`. Leave the expectation and player words unchanged. Look for this message after the file name.
 
 ```text
 Walkthrough step 1 failed. The Game Master returned an invalid interpretation. Request 1. Offered targets: kite, gate. not_offered
@@ -136,13 +147,56 @@ The first mismatch is the unoffered target. Compare it with the offered IDs, cor
 
 **What does “wording not checked” mean?** The test supplies the decision. A script can pair “take gate” with a call to take the kite and still pass. Use the live Game Master separately to find out whether it understands the player’s words. Ask a new player whether the puzzle feels fair.
 
-Add `--trace` to inspect each request, the recorded replies and the result. A trace can reveal answers. Add `--check-live` for a local estimate of whether the opening briefing fits. A long sequence may still exceed the request limit later in the turn.
+Remove the temporary case once you’ve checked the correction.
+
+### Test timing and recovery
 
 For a dark passage, try entering with a lamp, without it and with a second way to see. Check [what the player remembers](FORMAT.md#light-and-automatic-changes) when the light fails and what Undo restores.
 
 For a game with random draws, put a nonnegative integer such as `"seed":23` at the top of the case file alongside `version` and `turns`. The offline runner uses the same seed on restart and defaults to zero. Try several seeds. Check whether the game stays fair if a [patrol](FORMAT.md#world-rules-after-movement) finds the player much earlier.
 
 A case entry can also test a control without advancing time. Use `{"control":"undo"}` to rewind one decision, `{"control":"restoreStart"}` for the original opening or `{"control":"restart"}` for a fresh game. Give `save` and `restore` the same `slot` name to try a named save.
+
+When the world moves items on its own, use an [automatic transfer](FORMAT.md#automatic-transfers). Give a thief a list of treasures with `objectIds`. Use `all: true` to move every portable item from several rooms when they join. To recall a single item wherever the player dropped it, use `"from": {"system": "anyRoom"}`.
+
+## Decide what to revise
+
+Ask someone who hasn’t seen the solution to play. Where did they look first? Did the bolt seem worth examining? If they tried a plausible action that failed, ask what they expected to happen.
+
+Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path.
+
+## Share a finished adventure
+
+For a catalog submission, send your source and tests for review. For your own server, run `ai-adventure build` in the draft folder. The build goes into a sibling `dist/classic/<id>/` folder and includes the rules and cover. Keep the rules on the server and private files such as `.env` out of submissions. See [playtesting and publishing](../PLAY.md).
+
+**Next** · [Design fair Classic puzzles](PRINCIPLES.md) or follow [The Last Tram, move by move](TRAM.md). For implementation details, see [how Classic handles a move](ENGINE.md) and the [Classic JSON reference](FORMAT.md).
+
+## Advanced tools for an engine checkout
+
+The remaining commands are for contributors working from a clone of [AI Adventure](https://github.com/twiddlingbits/ai-adventure). Run them from the repository root with Node.js 24 after `npm ci`. The installed toolkit covers the authoring steps above.
+
+### Run the example cases
+
+```sh
+npm run test:adventure -- authoring/classic/templates
+npm run test:adventure -- examples/classic/the-last-tram
+```
+
+The [six-move Tram demo](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/the-last-tram/tests/demo.case.json) uses `replies`. Run `npm run dev` to play that recorded case in a browser.
+
+To inspect one case at a time, run the following commands. Each starts fresh.
+
+```sh
+node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/win.case.json
+node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/visit.case.json
+node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/return.case.json
+```
+
+The first case wins. The second reaches the garden without the kite. The third returns for it and wins. Each command starts fresh. Run just the adventure path to check that the file loads.
+
+Add `--trace` to inspect each request, the recorded replies and the result. A trace can reveal answers. Add `--check-live` for a local estimate of whether the opening briefing fits. A long sequence may still exceed the request limit later in the turn.
+
+For a repository example, run `npm run build:adventure -- examples/classic/my-story` with your folder name. To include the game in the local menu, add its path to the `classic` list in `examples/local-menu.json` and restart `npm run dev:adventures`. Live play requires a configured model and incurs usage costs.
 
 ### Try an adventure with two solutions
 
@@ -155,8 +209,6 @@ node scripts/classic/try-adventure.mjs examples/classic/telling-the-bees/adventu
 ```
 
 Each path should win. The swarm travels inside the carried basket. Examine the basket before and after gathering it, then drop and recover the loaded basket. Check that both hive deposits and recovery from the painted hive preserve the swarm’s position. `carrying` tests direct possession, so check the basket and its contents separately. In the smoke case, find the `unbolt gate` turn. Its case checks both that the action succeeded and that `state.properties["gate.open"]` became `true`, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/night-ferry/adventure.json).
-
-**Test the consequence.** An action can succeed without delivering what the player expected. Reaching the garden without the kite and never leaving the dunes both give `won: false`. The [visit case](templates/tests/visit.case.json) also checks that the player is in the garden and the kite is still on the dunes. See [how to write a test case](FORMAT.md#how-to-write-a-test-case) for shortcuts, reply types and assertions.
 
 ### Let your assistant try the Game Master's role
 
@@ -179,12 +231,6 @@ Add expectations to the completed case and save it under your adventure’s `tes
 
 A fresh assistant that has never seen your draft makes a better test of the briefing. Record which assistant acted and what it could see. Its success does not prove that the live Game Master will make the same choices. Repeat the same words with the intended live model before judging the dialogue.
 
-## Decide what to revise
-
-Ask someone who hasn’t seen the solution to play. Where did they look first? Did the bolt seem worth examining? If they tried a plausible action that failed, ask what they expected to happen.
-
-Give that one exchange to your assistant. Ask it to identify whether the problem lies in the clue, the rule or the Game Master's interpretation. Change one thing and replay both the failed attempt and the original winning path.
-
 ### Find the clues affected by a change
 
 Suppose you want the [last tram](TRAM.md) to arrive after three paid rings. Ask your assistant to work on a copy.
@@ -201,4 +247,4 @@ The [reference report](FORMAT.md#review-a-change-by-id) separates direct links f
 
 For natural phrasing, humor and surprises, arrange a live Game Master test with an agreed budget. The offline run alone cannot tell you how the live Game Master will respond. The default AI model for live games is GPT-6.1 Terra.
 
-Continue with [authoring principles](PRINCIPLES.md) for a puzzle review or follow [The Last Tram](TRAM.md) through the engine.
+Continue with [Design fair Classic puzzles](PRINCIPLES.md) for a review or follow [The Last Tram](TRAM.md) through the engine.

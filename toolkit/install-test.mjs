@@ -89,6 +89,11 @@ try {
   assert.doesNotMatch(files, /^(?:src|backend|web|examples|tests|scripts\/toolkit)\/|(?<!\.d)\.m?ts$|analytics-us|manifest\.json/m);
   assert.doesNotMatch(files, /^authoring\/.*\.html?$/im);
   assert.ok(files.includes("authoring/README.md"));
+  const reference = readFileSync(join(pkg, "authoring/classic/LIFECYCLE.md"), "utf8");
+  const spec = readFileSync(new URL("../docs/architecture/execution-lifecycle.md", import.meta.url), "utf8");
+  assert.equal(reference.slice(reference.indexOf("# Game execution lifecycle")).replaceAll("\r\n","\n"), spec.replaceAll("\r\n","\n"));
+  for (const chapter of ["ENGINE.md", "FORMAT.md"])
+    assert.ok(readFileSync(join(pkg, "authoring/classic", chapter), "utf8").includes("](LIFECYCLE.md)"));
   const entry = readFileSync(join(pkg, "AGENTS.md"), "utf8");
   assert.match(entry, /authoring\/README\.md/);
   assert.match(entry, /toolkit\/AUTHOR\.md/);

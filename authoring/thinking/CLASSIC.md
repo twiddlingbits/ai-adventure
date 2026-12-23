@@ -1,10 +1,10 @@
 ---
-title: Classic text adventure
-order: 5
+title: Design a puzzle with a set solution
+order: 10
 description: Design a fair puzzle, write the clues and test whether the Game Master honors your solution.
 ---
 
-# Write a classic text adventure in Thinking
+# Design a Thinking puzzle with a set solution
 
 Choose this style when you want the player to work out a particular solution. You write the puzzle in plain language. The AI Game Master can improvise the telling and recognize a clever paraphrase while keeping your solution intact.
 
@@ -99,6 +99,10 @@ The player wins when they board the ferry. Leave that choice to
 them. The captain is late for supper. Give her a dry parting
 remark about what she actually saw or heard.
 ````
+
+## Illustrate the clue
+
+Show the guard around the bell clearly enough to explain why a boot cannot reach the rim. Keep the shape of the gap consistent in both the pier painting and the bell close-up. [Plan the views](ILLUSTRATIONS.md) before revealing a solution.
 
 ## Test the puzzle
 

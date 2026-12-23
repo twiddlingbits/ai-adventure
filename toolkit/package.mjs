@@ -18,7 +18,7 @@ const manifest = JSON.parse(readFileSync(join(root, "toolkit/package.json")));
 const { dependencies } = JSON.parse(readFileSync(join(root, "package.json")));
 manifest.dependencies = { re2js: dependencies.re2js };
 writeFileSync(join(out, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
-const guides = ["README.md", "classic/ENGINE.md", "classic/FORMAT.md", "classic/PRINCIPLES.md",
+const guides = ["README.md", "PLAY.md", "thinking/ILLUSTRATIONS.md", "classic/ENGINE.md", "classic/FORMAT.md", "classic/PRINCIPLES.md",
   "classic/README.md", "classic/TRAM.md", "classic/examples/tram.json", "classic/templates/cover.webp",
   "classic/templates/starter.json", "classic/templates/tests/commands.json", "classic/templates/tests/return.case.json",
   "classic/templates/tests/visit.case.json", "classic/templates/tests/win.case.json",
@@ -30,6 +30,20 @@ for (const path of ["LICENSE", ...guides.map(file => "authoring/" + file), "tool
   const source = join(root, path);
   if (realpathSync(source) !== source || !lstatSync(source).isFile()) throw Error("Expected a local file " + path);
   cpSync(source, join(out, path));
+}
+// Keep the reviewed lifecycle in one place. Add navigation metadata to the
+// installed guide without modifying the approved Markdown.
+const lifecycle = readFileSync(join(root, "docs/architecture/execution-lifecycle.md"), "utf8");
+const classic = join(out, "authoring/classic");
+writeFileSync(join(classic, "LIFECYCLE.md"), [
+  "---", "title: Classic turn lifecycle", "order: 6",
+  "description: Follow one turn through action checks, timing rules, travel, reactions and endings.",
+  "---", "", lifecycle
+].join("\n"));
+for (const chapter of ["ENGINE.md", "FORMAT.md"]) {
+  const path = join(classic, chapter);
+  const source = readFileSync(path, "utf8");
+  writeFileSync(path, source.replaceAll("https://github.com/twiddlingbits/ai-adventure/blob/main/docs/architecture/execution-lifecycle.md", "LIFECYCLE.md"));
 }
 cpSync(join(root, "toolkit/README.md"), join(out, "README.md"));
 // Keep repository release instructions out of consuming projects.

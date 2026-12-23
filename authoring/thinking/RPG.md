@@ -1,6 +1,6 @@
 ---
 title: Open-ended RPG
-order: 6
+order: 11
 description: Give the Game Master enough of the world to improvise fair consequences, memorable characters and an ending shaped by the player.
 ---
 
@@ -10,7 +10,7 @@ Choose this style when you want the Game Master to surprise you, too. You give i
 
 Suppose the last ferry is pulling away and the pier bell has lost its clapper. You pictured the player ringing it with a spoon. They take off a boot and hit it with the heel. **What would the captain hear?** That question gives the Game Master a way to decide.
 
-The [classic text adventure](CLASSIC.md) puts a steel guard around the bell. Here the rim is exposed. A hard heel can reach it. If you kept the guard, it would still get in the way. The freedom to improvise comes with a duty to respect the world the player has seen.
+The [puzzle version](CLASSIC.md) puts a steel guard around the bell. Here the rim is exposed. A hard heel can reach it. If you kept the guard, it would still get in the way. The freedom to improvise comes with a duty to respect the world the player has seen.
 
 [Decide how hard the game should be](README.md#how-hard-should-the-game-be) with your writing assistant. Should the challenge be spotting a way to signal the captain, or finding time to help someone else before the ferry slips away?
 
@@ -120,6 +120,10 @@ Boarding wins, even if a letter was lost. Leave boarding to the
 player. Give the final moment to the person most affected by
 the player’s choices. Let their words or behavior show why.
 ````
+
+## Illustrate an improvised solution
+
+Keep the bell’s exposed rim visible. Paint the pier with the ferry distant, then alongside. Reuse that arrival picture whether the player rang the bell with a spoon or a boot. [Choose pictures by what changed](ILLUSTRATIONS.md#plan-pictures-that-change) so unexpected solutions still fit.
 
 ## Try three different players
 

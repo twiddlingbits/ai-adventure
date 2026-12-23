@@ -1,20 +1,38 @@
 ---
-title: Format reference
-order: 9
-description: Look up the fields, rules and optional mechanics for a Classic adventure.
+title: Classic JSON reference
+order: 7
+description: Look up the fields in adventure.json, which rules can use them, and how to check the result in a recorded test.
 ---
 
-# Classic file reference
+# Classic JSON reference
 
-Start with the [writing guide](README.md) and the [complete starter](templates/starter.json). Use this reference when you or your assistant need to look up a field. The [engine guide](ENGINE.md) covers built-in actions and the [tram walkthrough](TRAM.md) shows a game in play.
+Use this page when you know what should happen in a Classic adventure and need to say it in `adventure.json`. For example, a locked door needs an object for the lock, a rule to unlock it and a route that checks the lock. All three can share the same fact, `door.locked`.
 
-Examples are JSON fragments unless linked as complete files. Use double quotes, no comments and no trailing commas. Keep required lists even when empty. Omit optional fields you do not use.
+New to Classic? [Play and change a two-room puzzle](README.md) first. For a complete working file, open [The Kite Line](templates/starter.json). To see why the Game Master might make several calls in one turn, follow [how Classic handles a move](ENGINE.md) or [The Last Tram](TRAM.md).
+
+## Find a rule
+
+| What do you want to do? | Look up |
+| --- | --- |
+| Start a file or repair a draft | [Top-level fields](#the-adventure-file), [names and limits](#names-and-limits), [older formats](#update-an-older-draft) |
+| Tell the player what matters | [Objectives](#objectives), [hints](#hints-the-player-controls), [narration](#where-does-the-game-master-see-guidance) |
+| Draw the map | [Locations and routes](#locations-and-routes), [positions](#positions-within-a-location), [arrival](#a-consequence-on-arrival) |
+| Place objects and clues | [Objects](#objects-and-evidence), [conditions and blockers](#conditions-details-and-refusals), [containers](#containers-landings-and-loss) |
+| Add an action | [Interactions and effects](#what-changes-the-world), [conditional replies](#conditional-action-results), [multiple changes](#spending-an-item-and-recording-a-change) |
+| Accept a puzzle answer | [Parameters](#action-parameters-and-puzzle-answers), [spoken words](#spoken-words), [offering an item](#offering-an-item) |
+| Make something happen on its own | [Turn order](#before-the-next-prompt), [world rules and chance](#shared-rules-and-chance), [automatic transfers](#automatic-transfers), [reactions](#property-reactions) |
+| Handle travel or a pursuer | [Movement checks](#checks-before-and-after-travel), [moving characters](#world-rules-after-movement), [guarded passage](#a-guarded-passage) |
+| Track player abilities and resources | [Player](#a-player-and-their-properties), [integers and gauges](#integer-properties-and-public-progress), [light and sight](#light-and-automatic-changes) |
+| Finish a story | [Endings](#endings), [scores and ranks](#a-running-score) |
+| Verify an edit | [Recorded cases](#how-to-write-a-test-case), [expected results](#what-does-a-passing-case-prove), [reference reports](#review-a-change-by-id) |
+
+Examples are JSON fragments unless linked as complete files. Use double quotes and omit comments and trailing commas. Keep required lists even when empty. Omit optional fields you do not use. Unknown fields are errors. After editing, run `ai-adventure check` and `ai-adventure test` from the folder containing `adventure.json`.
 
 In the tables, **rules** means the game engine reads the value to decide what happens, **Game Master** means the value can help the storyteller interpret or narrate a turn, and **player** means the value can appear in the interface or story. Conditions and answers stay in the rules. The Game Master receives available choices and public results as play progresses.
 
 ## The adventure file
 
-Use format 27 for adventure files. The runner rejects older drafts. Revise the fields as well as the version and start a fresh run. [Test cases](#how-to-write-a-test-case) keep their own `version` of 1.
+Use `formatVersion` **27**. The engine rejects earlier formats. [Update older drafts](#update-an-older-draft) before starting a fresh run. Keep the separate [test case](#how-to-write-a-test-case) `version` at 1.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
@@ -30,11 +48,18 @@ Use format 27 for adventure files. The runner rejects older drafts. Revise the f
 | [`world`](#shared-rules-and-chance) | Optional record | Track facts and events that belong to the whole adventure. | `"world":{"properties":{"bells":0}}` |
 | [`scoring`](#a-running-score) | Optional record | Show a score and optional ranks during play and at any ending. | `"scoring":{"property":"player.score"}` |
 | `startingLocation` | Required location ID | Rules put the player here at the beginning. | `"startingLocation":"dunes"` |
-| `locations`, `objects`, `interactions` | Required lists of records | Rules use these declarations to place things and resolve actions. See each section below. | `"interactions":[]` |
-| `endings` | Optional ordered list of ending records | Rules select the first matching ending after a game step. An unfinished draft may omit it. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
+| [`locations`](#locations-and-routes), [`objects`](#objects-and-evidence), [`interactions`](#what-changes-the-world) | Required lists of records | Define the map, objects and actions. Include the starting location. Both other lists may be empty. | `"interactions":[]` |
+| [`encounter`](#a-guarded-passage) | Optional record | Give one fixture the power to guard a passage. Requires a matching capture ending. | `"objectId":"guard"` inside `encounter` |
+| [`endings`](#endings) | Optional ordered list of records | The first matching ending wins at a check. Capture takes priority. State conditions can also end play during setup or at a turn boundary. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
 | [`objectives`](#objectives) | Required list of 1–9 goals | Player and Game Master see the main direction and any visible optional goals. | `"objectives":[{"id":"main","text":"Bring the kite to the garden","won":"Kite returned"}]` |
 
-An ID starts with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores. Use at most 64 characters. IDs must be unique within their list. A route ID only needs to be unique within its location. The ID `constructor` is reserved. Objects also reserve `here`, `unknown`, `player` and `parameters`. Locations reserve `player` and `parameters`. A location declaring properties cannot share its ID with an object. Aliases are nonempty strings of up to 80 characters. Most other text fields allow 500 characters. Both `gmInputGuidance` and `gmNarrationGuidance` allow 220 characters each. The limit for `duration` is 40.
+### Names and limits
+
+- Start IDs with a lowercase letter, then use lowercase letters, digits, hyphens or underscores. Limit names to 64 characters. Property names, parameter names and keys in `world.lists` also allow uppercase letters after the first character. All reserve `constructor`.
+- Use unique IDs within each list. Route IDs must be unique among the routes available at one location, including inherited routes. An interaction is identified by its [verb and optional target](#what-changes-the-world).
+- Objects reserve `here`, `unknown`, `player` and `parameters`. A location declaring properties reserves `player`, `parameters` and every object ID. When the file defines `world`, both objects and locations with properties must leave `world` free. Keep `self` and `system` clear for [movement rules](#checks-before-and-after-travel). The engine supplies `player.carriedCount`.
+- Use nonblank text. The default limit is 500 characters. Each alias allows 80, and `gmInputGuidance` and `gmNarrationGuidance` allow 220 each. Other exceptions appear beside their fields.
+- Use numbers without quotes. A nonnegative safe integer is a whole number from 0 through 9,007,199,254,740,991. Positive integers start at 1.
 
 ## Objectives
 
@@ -72,9 +97,7 @@ For an optional objective test, use one [condition](#conditions-details-and-refu
 
 Choose at most one of `visibleIf` and `revealIf`. Omit both to show a goal from the start. For example, `{"id":"signal","optional":true,"text":"Light the beacon","completedIf":{"beacon.lit":true}}` follows a declared Boolean property.
 
-The engine checks for discoveries at the start and after each action, including automatic changes. During play, each new lasting discovery gets one brief notice. Check `GOALS`, `JOURNAL` and the panel after leaving, undoing and restoring a save. Objectives never change pickup rules. Only [endings](#endings) determine victory, defeat and score. An objective can also supply a private [`gmSolution` outline](#hints-the-player-controls) for help.
-
-**Moving from format 14.** Set `formatVersion` to 15. Turn the old `objectives` record into the first list entry. Give it an ID, rename `start` to `text`, keep `won` and, for this historical intermediate format, keep `when` if it has branches. Later remove it in the format 25 migration. Replace any top-level `quest` with an optional entry. Use its location for `revealIf` and decide exactly where the player must carry the item for `completedIf`. Then follow the [format 16 migration](#a-player-and-their-properties), start a fresh run and try winning with and without the prize.
+The engine checks for discoveries at the start and after each action, including automatic changes. During play, each new lasting discovery gets one brief notice. Check `GOALS`, `JOURNAL` and the panel after leaving, undoing and restoring a save. Objectives never change pickup rules. [Endings](#endings) determine victory, defeat or a voluntary finish. A win can award fixed points, or [scoring](#a-running-score) can track a running total. An objective can also supply a private [`gmSolution` outline](#hints-the-player-controls) for help.
 
 ## Locations and routes
 
@@ -85,9 +108,14 @@ The engine checks for discoveries at the start and after each action, including 
 | `exitDescription`, `afterWin` | Optional text, no added prose by default | Player and Game Master see `exitDescription` after the usual lit scene details. In a lit location after a win, `afterWin` replaces the details, object scenery and exit description while the stable description remains. | `"exitDescription":"The gangway leads east.", "afterWin":"The landing slips behind you."` |
 | `routes` | Required list of route records | Rules use these paths out of this location. | `"routes":[]` |
 | `properties`, `onPropertyChange` | Optional property map and reactions | A location can own Boolean or integer facts and react to their changes, using the same declarations and reaction rules as objects. | `"properties":{"leaking":true}` |
+| [`parentLocation`, `parentObjects`, `dropsTo`](#positions-within-a-location) | Optional position settings | Share the parent’s scene, limit access to its objects or send dropped items to the parent. | `"parentLocation":"lair","parentObjects":"visibleOnly","dropsTo":"lair"` |
+| [`dark`](#light-and-automatic-changes) | Optional text on a top-level location | Describes the place when the player cannot see. | `"dark":"You hear the drip of water."` |
+| [`onEnter`](#a-consequence-on-arrival) | Optional nonempty list | Choose the first matching rule when entering this location. | `"onEnter":[{"effect":{"type":"set","property":"lamp.on","value":false},"text":"The wind snuffs the lamp."}]` |
+| [`onTurnStart`, `onTurnStepEnd`, `onTurnEnd`](#before-the-next-prompt) | Optional nonempty lists | Choose the first eligible rule for this location in each phase. | `"onTurnEnd":[{"effect":{"type":"decrement","property":"air","amount":1}}]` |
 | Route `id`, `to` | Required ID and destination location ID | Rules select the path from the current location and place the player at the destination. | `"id":"east", "to":"deck"` |
 | Route `label`, `aliases` | Required text and list of text | The player sees the label. The Game Master sees it and the alternate names. Include each direction and abbreviation you want to work as a shortcut. | `"label":"East onto the ferry", "aliases":["east","e","gangway"]` |
 | Route `visibleIf`, `blockers` | Optional condition or list of conditions and blocker list, both empty by default | Rules use `visibleIf` for whether the exit appears and `blockers` for whether a crossing is allowed. The player can see a blocked route and its obstacle when they try it. The Game Master can see the obstacle in light before they try. | `"visibleIf":{"known":"chart"}, "blockers":[{"if":{"ferryman.paid":false},"text":"The chain bars the gangway."}]` |
+| Location or route [`gmNarrationGuidance`](#where-does-the-game-master-see-guidance) | Optional text | Suggest how to describe the location or crossing. | `"gmNarrationGuidance":"Let the footsteps echo."` |
 
 **Direction shortcuts depend on aliases.** A bare `east` or `e` works locally when that exact alias matches one current route and no visible object shares it. A route ID or interaction verb by itself does not create a shortcut. Matching ignores case. The six directions are north, south, east, west, up and down, plus their first letters. A phrase like “go east” goes to the Game Master. In darkness the engine can also handle a bare direction with no match, so it can explain limited visibility.
 
@@ -97,7 +125,9 @@ For a shared gate, give each side its own route and use the same blocking condit
 
 ### A consequence on arrival
 
-A location can declare an ordered `onEnter` list. Each entry needs one fixed property `effect` and public `text`. Both `if` and `interrupt` are optional. The first matching entry runs for each newly entered layer, parent before position. The position sees changes made by its parent. An unchanged write still consumes its match silently, with no notice or interruption. Use a fully qualified property. For example, a haunted room can put out a declared lamp:
+A location can declare a nonempty, ordered `onEnter` list. Each entry needs one property `effect` and public `text`. Use a fully qualified property, such as `lamp.on`. Choose `set` with a literal or random value, or `increment` or `decrement` with a positive numeric `amount`. An increment needs a declared maximum.
+
+The optional `if` must contain at least one test. Optional `interrupt` defaults to false. The first matching entry runs for each newly entered layer, parent before position. The position sees changes made by its parent. An unchanged write still consumes its match silently. For example, a haunted room can put out a lamp.
 
 ```json
 {
@@ -122,7 +152,7 @@ The engine applies entry changes before property reactions and endings. Entry ca
 
 ### Positions within a location
 
-A position is a location with `parentLocation` naming an existing top-level location. The parent supplies shared scenery, light, objects and routes. The position adds its own description, details, fixtures and routes. A position cannot have another position as its parent or override the parent’s darkness. Effective route IDs must be distinct. Write entry and return routes explicitly, as in the Tram waiting room:
+A position is a location with `parentLocation` naming an existing top-level location. The parent supplies shared scenery, light, objects and routes. The position adds its own description, details, fixtures and routes. A position cannot have another position as its parent or override the parent’s darkness. Effective route IDs must be distinct. Write entry and return routes explicitly, as in the Tram waiting room.
 
 ```json
 {
@@ -175,14 +205,16 @@ A bench shares the room’s objects. A high ledge can put them out of reach. In 
 
 A `movePlayer` effect must name a top-level destination. Suppose a ferry automatically takes you from the dock to the island at step end. Trying to teleport to the dock while already on the dock leaves you in place. The automatic crossing still happens.
 
+## Timing and world rules
+
 ### Before the next prompt
 
-A **turn** is a command that produces at least one resolved action. Each such action is a **step**. “Look, take the wrench and wait” spends three steps in one turn. An automatic effect never spends another step.
+A **turn** is a command that produces at least one resolved action. Each such action is a **step**. “Look, take the wrench and wait” spends three steps in one turn. An automatic effect never spends another step. For the complete sequence of checks and their effect on play, see the [Full turn lifecycle](https://github.com/twiddlingbits/ai-adventure/blob/main/docs/architecture/execution-lifecycle.md).
 
 | When | What runs |
 | --- | --- |
 | Before the first command | Place the player without `onEnter`. Run `onTurnStart` once, apply reactions and check endings even if nothing changed. Show the opening facts. An ending here leaves no prompt. |
-| After each action | Run `onTurnStepEnd` at the origin, move once if appropriate, process entry, run `world.onStepResolved`, resolve reactions and check endings. Step start is internal. There is no writable `onTurnStepStart`. |
+| During each action | Apply the action or its refusal. A requested crossing can face [a movement check](#checks-before-and-after-travel) before it succeeds. Run `onTurnStepEnd` at the origin, move once if appropriate, process entry, run `world.onStepResolved`, resolve property reactions and encounter events, then check endings. There is no writable `onTurnStepStart`. |
 | After the last step, including an interrupted order | Run `onTurnEnd` once, then its reactions and ending check. If play continues, run `onTurnStart` once, then its reactions and ending check. Ask for the next command only if the game is still active. |
 
 Any ending skips all later phases. Questions answered without acting, controls, internal lookups, clarifications and invalid calls spend no steps. A clarification after an action still closes the turn already in progress. Loading, undo, replaying a saved result and waiting for input never run the clock again.
@@ -197,7 +229,11 @@ Any ending skips all later phases. Questions answered without acting, controls, 
 
 Two rules cannot write the same property in one phase unless they are alternatives in a single location list. Different phases can change it. If a location’s first rule always subtracts one from an empty air supply, a second rule in that list never runs. A change from one unit to zero **does** count, even if the requested decrement was larger.
 
-On a location, property updates may be silent. Automatic travel needs `text`. Both `gmNarrationGuidance` and `interrupt: true` require text. Of the three timing phases, only `onTurnStepEnd` allows an interruption. Entry and property reactions can also interrupt. An interruption stops later actions after the current step has settled. An ending takes priority.
+All three timing lists must be nonempty when supplied. Each entry takes an optional nonempty `if`. On objects and the player, give just the condition and an arithmetic `effect` on a local property. An object must be placed or carried directly for its own timer to run. Inside a container or offstage it pauses.
+
+On the world and locations, use one `effect` with optional `text` and `gmNarrationGuidance`. Arithmetic requires a positive numeric `amount`. For a `set`, use a literal or [random value](#shared-rules-and-chance). A bare property name belongs to the rule’s owner. A qualified name such as `lamp.fuel` reaches another owner. Only `world.onTurnStepEnd` also permits a nonempty `effects` group in these phases.
+
+Automatic travel needs `text`. So do `gmNarrationGuidance` and either value of `interrupt`. Of the three phases, only `onTurnStepEnd` allows `interrupt`, which defaults to false. Entry and property reactions can also interrupt. An interruption stops later actions after the current step has settled. An ending takes priority.
 
 For example, here is the turn-start rule on the dragon’s lair.
 
@@ -250,6 +286,16 @@ The ledge owns the countdown. Its entry rule sets `ledge.timeLeft` to two. This 
 
 ### Shared rules and chance
 
+Use the optional top-level `world` record for facts and rules that apply across the adventure. Each field is optional.
+
+| Field | What it does |
+| --- | --- |
+| `properties`, [`onPropertyChange`](#property-reactions) | Declare Boolean or integer facts and react when one changes. |
+| [`onTurnStart`, `onTurnStepEnd`, `onTurnEnd`](#before-the-next-prompt) | Run all matching property rules in that phase. Step end also supports automatic travel and item transfers. |
+| `lists` | A nonempty map of names to nonempty arrays of top-level room IDs. Repeated stops are useful in a sequence. For example, `"lists":{"rounds":["dunes","garden","garden"]}`. |
+| [`onMoveAttempt`](#checks-before-and-after-travel) | Check requested travel before the player moves. |
+| [`onStepResolved`](#world-rules-after-movement) | After travel and entry, run ordered stages for every resolved action. |
+
 Put a deadline in `world` so that it follows the player everywhere. The following example assumes a top-level location called `shelter`. The bell rings on the third step. Even a successful escape spell cannot outrun it.
 
 ```json
@@ -266,7 +312,7 @@ Put a deadline in `world` so that it follows the player everywhere. The followin
 }
 ```
 
-Both rules see one step left. The countdown reaches zero as the player moves. A world message is audible everywhere unless you restrict it with a condition. Use `at` to limit a rule to a particular room. Use an unlabelled property for a hidden clock. Keep the name `world` free of object or room properties when you use this record.
+Both rules see one step left. The countdown reaches zero as the player moves. A world message is audible everywhere unless you restrict it with a condition. Use `at` to limit a rule to a particular room. Use an unlabelled property for a hidden clock. Use the name `world` only for the global record.
 
 Within a phase the engine checks the world first, then locations, active objects and the player. For change reactions the order is world, objects, player and locations. Write a reaction under the owner of the property that changes. A world reaction can watch `{"world.stepsLeft":{"becomes":0}}` and set a local Boolean. There is no world entry hook.
 
@@ -274,7 +320,7 @@ Within a phase the engine checks the world first, then locations, active objects
 
 A spell still spends its charge if the bell wins. A successful spell can still trigger `after`. For any reward or line that depends on arriving, also check the actual destination with `at`. In `onSuccess`, follow the arrival line with a neutral fallback such as “The last charge fades.”
 
-**Draw once and remember the result.** Use these values wherever a literal `set` assignment of the same type is allowed.
+**Draw once and remember the result.** Use these values wherever a literal `set` assignment of the same type is allowed. Both endpoints of `rnd` must fit the declared property bounds.
 
 ```json
 [
@@ -319,6 +365,22 @@ Use a player interaction when the player chooses to throw an axe. If a dwarf thr
 
 **Offstage means absent.** A portable object may start without a placement if an explicit transfer can issue it. A placed object can leave play and return the same way. Give a dispenser a fixed item ID. The source check stops it making a second live copy even when the first is hidden. Each replacement starts with its initial properties. Resetting them triggers no reactions. Subsequent timers run normally. Store a specific object in a room or container to keep its state.
 
+When a portable container leaves play, its remaining contents go offstage too. Reissuing an empty basket does not reissue the swarm. Move anything you want to save in the same accepted group.
+
+#### Transfer sources and destinations
+
+Use exactly one key per placement. In the table, `inventory` means `{"system":"inventory"}`, `location` takes a top-level room ID and `inside` takes a container ID.
+
+| Where the transfer runs | `from` | `to` |
+| --- | --- | --- |
+| Interaction, portable `moveObject` | Defaults to `inventory`. Also accepts `reachable` with an object parameter, `offstage` with a fixed ID, `location` or `inside`. | `inventory`, `here`, `offstage`, `location` or `inside` |
+| World, portable `moveObject` | One required placement. Use `inventory`, `here`, `anyRoom`, `offstage`, `location` or `inside`. | Same portable destinations |
+| World, portable `moveObjects` | A required list of distinct placements. Each uses `inventory`, `here`, `anyRoom` or `location`. | One shared portable destination |
+| Interaction, fixture `moveObject` | Omit | A top-level `location` |
+| [Resolved stage](#world-rules-after-movement), fixture `moveObject` | Omit | `location`, `here`, `offstage`, `sequence` with `index`, or `neighbor` with optional `avoid` and `routes` |
+
+A portable item issued from `offstage` must enter play. A portable object that requires `take.into` cannot move directly into inventory. An automatic source of `here` checks the player’s exact position, including a ledge or bench. A fixture sent `here` goes to the enclosing room. Automatic transfers check the actual placement and capacity without requiring the player to see, reach or open the container.
+
 An automatic move of a portable item requires an explicit source. A player interaction can omit the source for direct inventory. Use `effect` for one change or `effects` for several that must succeed together.
 
 **Recall a loose item.** In the 350-point Cave, the final word of a chant sets a flag. This rule in `world.onStepResolved` brings the eggs back to their nest from wherever the player left them.
@@ -349,7 +411,7 @@ An automatic move of a portable item requires an explicit source. A player inter
 }
 ```
 
-Use `"except":[{"objectId":"ruby","if":{"at":"shrine"}}]` inside the effect to protect the ruby at the shrine. If that ruby alone should never trigger a theft there, also narrow the trigger.
+Use `"except":[{"objectId":"ruby","if":{"at":"shrine"}}]` inside the effect to protect the ruby at the shrine. Each exclusion requires a different candidate ID and a nonempty ordinary condition. Omit `except` if the list would be empty. If that ruby alone should never trigger a theft there, also narrow the trigger.
 
 **Merge two rooms.** The dragon guards two approaches to the same canyon. When it dies, this rule in `world.onTurnStepEnd` collects everything lying loose on either side. An author can add more treasures later without updating the rule.
 
@@ -364,13 +426,32 @@ Use `"except":[{"objectId":"ruby","if":{"at":"shrine"}}]` inside the effect to p
 }
 ```
 
-For `moveObjects`, choose exactly one of `"all": true` or a nonempty list such as `"objectIds": ["lamp", "keys", "cage", "rod", "silver"]`. Both forms consider only portable objects. A ring in a bag stays in the bag, even if the whole bag moves. Fixed scenery stays put.
+For `moveObjects`, choose exactly one of `"all": true` or a nonempty list of distinct IDs such as `"objectIds": ["lamp", "keys", "cage", "rod", "silver"]`. Both forms need at least one declared portable object. A ring in a bag stays in the bag, even if the whole bag moves. Fixed scenery stays put. Each selected candidate must be eligible for the destination, even if the item starts elsewhere. For a box that accepts only gems, list the gems explicitly.
 
 Give `from` a nonempty array of distinct sources. An item qualifies if it matches any source. Combine named top-level rooms (`location`) with any of the system sources `here`, `inventory` and `anyRoom`. Use `inventory` explicitly to include directly held items. For a single required item, `moveObject` takes one source without array brackets and also accepts `inside` or `offstage`.
 
 Two simultaneous rules cannot claim the same item from overlapping sources. For example, `anyRoom` includes both dragon rooms. The Cave merges rooms at step end and checks the recall flag after movement. Reset each flag independently so it clears even if nothing moved.
 
-The engine checks all placements together, including container capacity. An empty selection, a missing required object or an impossible destination cancels that entire rule, including messages and rolls. Independent rules still run. Avoid competing moves of the same object. Separate world rules can move an item from mutually exclusive sources, such as its first appearance from offstage and its later removal from inventory. Use `{"player.carriedCount":{">=":3}}` for a carrying limit. This read-only count tracks directly held objects.
+Check all placements together, including container capacity after departures. For each required transfer at least one item must actually change position. An empty selection, a missing required object or an impossible destination cancels that entire rule, including messages and rolls. Independent rules still run. Separate step-end rules may move the same item from mutually exclusive sources, such as its first appearance from offstage and its later removal from inventory. Within one rule, name each move subject and write each property only once.
+
+### Checks before and after travel
+
+Use `world.onMoveAttempt` to decide whether the requested trip can start. Use `world.onStepResolved` to respond to what actually happened, including a refusal. Omit unused lists. Each supplied list needs at least one entry.
+
+| Test in `if` | Before travel | After the step’s travel and entry |
+| --- | --- | --- |
+| Ordinary [conditions](#conditions-details-and-refusals), including `anyOf` | Starting facts | Facts at the start of the current stage |
+| `system.hasLight`, `system.canSee` | Is the origin lit? Can the player see? | Is the current room lit? Can the player see? |
+| `system.destinationDark`, `system.canSeeDestination` | Would the destination be unlit? Could the player see there? | Unavailable |
+| `system.traveled` | Unavailable | True for a completed route, even a loop, or an actual relocation |
+| `system.action` | Unavailable | `in` or `notIn` with a nonempty array of distinct playable verbs, for example `{"system.action":{"in":["move","wait"]}}` |
+| `system.here` | Test the origin’s top-level room against a named list | Test the current top-level room against a named list, for example `{"system.here":{"notIn":"courtyard"}}` |
+| `guard.location`, `guard.previousLocation` | Compare a fixture’s position with `{"system":"here"}`, `{"system":"offstage"}` or `{"system":"destination"}` | Compare with `here` or `offstage` |
+| `count` | Test how many fixtures match before travel | Count them in the current stage |
+
+Use true or false for the light, sight and travel flags. The projected view includes a lamp carried at the start. It cannot anticipate an arrival effect. See [the darkness policy](#light-and-automatic-changes) before adding a movement check.
+
+Each `onMoveAttempt` entry accepts an optional `if`, optional `forEach` and a required `result`. Use `"blocked"` with required `text` or `"allowed"` without text. The first matching entry decides. With `forEach`, one matching fixture is enough. The rule cannot change game state. If no rule matches, the hook permits the trip. Hidden routes, ordinary blockers and encounter restrictions still apply. Automatic travel skips this hook.
 
 ### World rules after movement
 
@@ -419,19 +500,36 @@ For a first example, add this guard to the starter game's `objects` and put the 
 
 Open the gate and wait. The guard arrives at the dunes. Go south and the guard follows you into the garden. Try to go north. The guard blocks the retreat and gets a chance to spot you. Undo and repeat the blocked step. The same roll comes back. Waiting another step takes the guard out of play.
 
-**How the rules run.** After travel and entry, run the stages in file order. Give each stage an optional `if`. For one result, put the effect or message directly on the stage, as in the guard's walk. For alternatives, use `firstMatch` and choose the first match for each subject. A match ends that choice only. Use separate stages if both updates should run or if the second needs to see the first. A rule can give `text`, set `interrupt:true` with text, or apply one `effect` or several `effects` together. Ordinary property changes, random assignments and automatic item transfers work here. A failed transfer cancels its group. The next stage sees the result. No stage moves the player or starts a second step. Reactions and endings run once after the last stage.
+#### Choose a rule in each stage
 
-**Sharing a rule.** A stage can name `"forEach":["guard","deputy"]`. Run the first match separately for each listed fixture against the same starting facts. Use `self` for the object ID and `self.stop` for its property. Each subject can move itself and write its own properties. All changes in that stage take effect together. Put a theft or a shared message in a separate stage without `forEach`. To describe several arrivals once, test `{"count":{"objects":["guard","deputy"],"if":{"self.location":{"system":"here"}},"atLeast":2}}` before the one-person alternative. The inner `if` filters the objects. The outer test succeeds when at least two match. Check higher thresholds first in a `firstMatch` list. A count can't contain another count.
+After travel and entry, the engine runs the stages in file order. Each can have an optional nonempty `if` and an optional `forEach`.
 
-**What you can test.** The ordinary conditions still work. In step rules `system.action` is the resolved verb, such as `move` or `look`. Test `in` or `notIn` with an array of playable verbs. Use `{"system.here":{"in":"courtyard"}}` or `notIn` with a room list from `world.lists`. Fixture `location` and `previousLocation` can be compared with `{"system":"here"}` or `{"system":"offstage"}`. These comparisons use the top-level room. The previous room is the one before the first move this step. If the fixture skips a step, its last recorded room stays the same.
+- **One rule.** Put its result directly on the stage, as in the guard’s walk.
+- **Alternatives.** Give the stage a nonempty `firstMatch` list. Each entry can have its own `if`. The first applicable entry supplies the result for that subject. A match ends only that choice. Omit the last entry’s condition for a fallback.
+- **Several independent results.** Use separate stages. Later stages see earlier changes. Reactions and endings run once after the last stage.
+
+A result needs `text`, one `effect`, a nonempty `effects` list, or text alongside either form of effect. Optional `interrupt` requires text and defaults to false. A matched message can run even when a property keeps its value. A failed transfer cancels its group. A stage can change properties, draw random assignments, move fixtures and transfer portable items. It cannot move the player or start a second step.
+
+#### Share a rule or count fixtures
+
+Give `forEach` or `count.objects` a nonempty list of distinct fixture IDs. Each must be nonportable, outside a container and have no storage of its own. Use `self` for the fixture being checked and `self.stop` for its property. A movable fixture needs a top-level starting room or a movement rule that places it. The special [encounter](#a-guarded-passage) fixture cannot move in a resolved stage.
+
+- `"forEach":["guard","deputy"]` chooses a match for each subject against the same starting facts. All changes in that stage take effect together. Each subject can move only `self` and write only `self.` properties. Put portable transfers in a separate stage.
+- `{"count":{"objects":["guard","deputy"],"if":{"self.location":{"system":"here"}},"atLeast":2}}` succeeds if both fixtures are here. The inner `if` filters the list. Give `atLeast` a positive integer up to the list length. Check higher thresholds first in a `firstMatch` list. Use `count` outside both `forEach` and other counts.
+
+#### Choose a fixture destination
+
+Positions compare top-level rooms. A fixture’s `previousLocation` records where it was before its first move this step. If it skips a step, its last recorded room stays the same. With no recorded room, `previousLocation` matches `{"system":"offstage"}`.
 
 **Movement.** A fixture's `moveObject` omits `from`. Use `{"location":"dunes"}`, `{"system":"here"}` or `{"system":"offstage"}`. Withdrawing a fixture keeps its progress. A portable replacement follows the fresh-item rule instead.
 
-- A `sequence` reads a room list using an integer property. Index zero is the first stop. An index outside the list hides the fixture. Increment the counter explicitly to advance on the next eligible action.
-- For wandering, use `"to":{"neighbor":"courtyard","avoid":"self.previousLocation"}` inside a shared rule. Put the permitted rooms in `world.lists.courtyard`. The engine takes distinct destinations from the room's outgoing routes, skipping the current room. Player-only obstacles don't restrict that list. An optional `"routes":{"dunes":["garden"]}` inside `to` replaces the candidates at the dunes before filtering. An empty row means stay put. Avoid is optional. If the avoided room is the only way out, take it. Roll only when a choice remains. Keep neighbor moves and portable transfers in separate stages.
-- An optional `initiallyHidden:true` on a fixture with a starting room keeps its starting position private until its first appearance. This lets a wanderer choose its first neighbor unseen.
+- A `sequence` reads a named room list using `index`, the path to an integer property. Zero is the first stop. An index outside the list hides the fixture. To repeat a circuit, reset the index explicitly. Incrementing the counter in the same stage affects the next move.
+- For wandering, use `"to":{"neighbor":"courtyard","avoid":"self.previousLocation"}` inside a shared rule. Put the permitted rooms in `world.lists.courtyard`. The engine takes distinct destinations from the room's outgoing routes, skipping the current room. Player-only obstacles don't restrict that list. An optional `"routes":{"dunes":["garden"]}` inside `to` replaces the candidates at the dunes before filtering. An empty row means stay put. When no neighbor is eligible, the guard keeps its previous room in memory. Avoid is optional. If the avoided room is the only way out, take it. Roll only when a choice remains. Keep neighbor moves and portable transfers in separate stages.
+- Set `initiallyHidden:true` on a fixture with a starting room and a movement rule in `world.onStepResolved` to keep its starting position private. A neighbor move can use that room as its origin while the fixture is absent.
 
-**Deciding whether a player can travel.** Use `world.onMoveAttempt` for a requested route or an action such as teleporting. After ordinary blockers, the engine reads the starting facts and takes the first matching result in file order. A rule can use `forEach` and compare positions with `{"system":"destination"}`. Give a blocked result a message. Use `{"result":"allowed"}` for an exception before a broader refusal. No match permits the trip. An allowance cannot bypass a locked gate or reveal a hidden path. A refusal spends a step. Automatic travel can still happen.
+#### Decide whether the player can travel
+
+The guard example tests two facts before a crossing. Is the guard here? Is the player heading back to the room the guard came from? Both must hold for the refusal. An earlier `{"if":{"carrying":"pass"},"result":"allowed"}` could let a player with a pass through. A refusal spends a step. Automatic travel can still happen.
 
 The check cannot roll dice or change state. In the later `onStepResolved` stages, test `system.action` for the verb or `{"system.traveled":true}` for a completed crossing. A loop counts, as does automatic relocation. A blocked attempt alone leaves a travel counter unchanged. Put any counter updates in these later stages. An `interrupt` ends the remaining actions in a command once this step finishes. It leaves the other subjects and stages in this step free to run.
 
@@ -488,7 +586,14 @@ Try “look, take the wrench and wait” on the bridge. Three steps cost three u
 
 ### A player and their properties
 
-An optional top-level `player` record can have `description`, typed `properties`, `canSeeInDarkIf`, `status`, `onTurnStart`, `onTurnStepEnd`, `onTurnEnd` and `onPropertyChange`. It is not an object, a target or an inventory item. The player's name belongs to the session. The public description and the first matching status appear in the scene and Game Master facts, even in darkness. Private property values and rules are not sent wholesale. Gauges, automatic changes, bounds and comparisons use the same rules as object properties.
+The optional top-level `player` record describes personal abilities and facts. Store the player’s name in the session. The player cannot be an object target or an inventory item. All fields below are optional.
+
+| Field | Meaning |
+| --- | --- |
+| `description`, `status` | The description and the first matching [detail](#conditions-details-and-refusals) in the status list appear in the scene and Game Master facts, even in darkness. |
+| `properties`, [`onPropertyChange`](#property-reactions) | Personal Boolean or integer properties and reactions. The read-only `player.carriedCount` counts directly held items, excluding their contents. |
+| [`canSeeInDarkIf`](#light-and-automatic-changes) | A condition or list that grants sight even without illumination. |
+| [`onTurnStart`, `onTurnStepEnd`, `onTurnEnd`](#before-the-next-prompt) | Nonempty lists of arithmetic changes to the player’s own properties. |
 
 ```json
 {
@@ -504,15 +609,13 @@ A potion interaction can write `{"type":"set","property":"player.strength","valu
 
 Try drinking, dropping the bottle and lifting. The strength should remain while the bottle stays empty. Try a refused second drink, undo and retry. Check status in light and darkness, and confirm the player cannot be named as an object target.
 
-**Moving from format 15.** Set `formatVersion` to 16 and start a fresh run. Replace each `seat` and any special sitting state with a position and explicit `sit` and `stand` routes. Use ordinary `move` calls for both. Add a `player` record only when the story needs one. Then follow the [format 17 migration](#a-guarded-passage). Test movement, hidden fixtures, dropped items, blocked exits and recovery.
-
 ## Objects and evidence
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `id`, `name`, `aliases` | Required ID, text and list of text | Rules identify the object by ID. The player sees the name. The Game Master can use aliases for objects it knows about. | `"id":"kite", "name":"Red kite", "aliases":["kite","red sail"]` |
 | `startingLocation` or `inside` | Usually one ID | Omit both for a portable object issued from offstage or a fixture first placed by a step rule. | `"startingLocation":"dunes"` or `"inside":"chest"` |
-| `initiallyHidden` | Optional Boolean for a fixture with a starting room | Keep a private starting point until a movement rule places the fixture. | `"initiallyHidden":true` |
+| `initiallyHidden` | Optional. Use `true` or omit. | A fixture moved by `world.onStepResolved` can use a private starting location for its first neighbor move. | `"initiallyHidden":true` |
 | `portable` | Optional Boolean, false by default | Rules allow pickup for portable objects. | `"portable":true` |
 | `properties` | Optional map of property names to Boolean or integer declarations, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
 | `take` | Optional record with `into` and/or a `blockers` list | Rules check extra pickup restrictions. `into` names a particular carried container needed for pickup. Put each refusal in `text`. | `"take":{"into":"basket","blockers":[{"if":{"swarm.calm":false},"text":"The bees are too lively to gather."}]}` |
@@ -520,12 +623,21 @@ Try drinking, dropping the bottle and lifting. The strength should remain while 
 | `status`, `inventoryDescription` | Optional lists of details, no added text by default | The first matching status accompanies examination. It can also appear in lit scenery for containers, loose portable objects and fixtures with a matching description. The first matching inventory detail goes beside the carried item's name. | `"status":[{"if":{"gate.open":true},"text":"The bolt is drawn."}], "inventoryDescription":[{"text":"blue silk patch"}]` |
 | `cue` | Optional single detail | The player gets this observation on the first examination that meets its conditions. | `"cue":{"if":{"gate.open":false},"text":"The bolt can slide sideways."}` |
 | `discovery` | Optional nonempty list of records, no discovery by default | Examination reveals the evidence. The player can recall it in the journal and the Game Master can use it later. | `"discovery":[{"text":"Ring twice to depart.","verbatim":true}]` |
+| [`container`](#containers-landings-and-loss) | Optional record | Define the lid, visibility, access, accepted objects, capacity and deposit message. | `"properties":{"open":false},"container":{}` |
+| [`touch`, `givesLightIf`](#light-and-automatic-changes) | Optional text and optional condition or list | Give a tactile clue in the dark or define a source of light. | `"givesLightIf":{"lamp.on":true}` |
+| [`onTurnStart`, `onTurnStepEnd`, `onTurnEnd`](#before-the-next-prompt) | Optional nonempty lists | Adjust a local integer property while this object is placed or carried. | `"onTurnStepEnd":[{"effect":{"type":"decrement","property":"fuel"}}]` |
+| [`onPropertyChange`](#property-reactions) | Optional nonempty list | React when one of this object’s properties changes. | `"onPropertyChange":[{"if":{"gate.open":{"becomes":true}},"text":"A bell rings."}]` |
+| [`gmNarrationGuidance`](#where-does-the-game-master-see-guidance) | Optional text | Tell the Game Master how to describe this object. | `"gmNarrationGuidance":"Emphasize the weight of the iron."` |
+
+For `inside`, the item must be portable and its container must have a starting location. Containers cannot nest. For a portable item with neither placement, supply a `moveObject` rule with an explicit `offstage` source. For a fixture with neither placement, supply a move in [`world.onStepResolved`](#world-rules-after-movement).
 
 An optional `descriptions` list must be nonempty. The first matching detail describes the visible object at its location. The kite example above uses the location to choose the line. An unconditional entry, including one with an empty `if`, can only come last. If no entry matches, a portable object gets the usual notice by name. A fixed object needs an introduction in the location description or a matching description of its own. Contents in a container are listed by name. Light and actual placement still determine what can be seen.
 
+**What appears in This location?** In a visible room the panel lists nearby objects by name, with visible contents beside their container. It skips a fixture whose conditional descriptions have no match unless another visible detail such as the container’s contents makes it relevant. In darkness the list is empty. An object’s `touch` text can still help the player find it.
+
 The player’s `INVENTORY` shows directly carried objects and their visible contents under the parent. In a crowded opening briefing, `inventoryComplete: false` means the object descriptions omit carried items and their visible contents. Their public IDs can still appear in the tool choices. The Game Master can inspect the inventory immediately. A new action result also refreshes the full briefing. Visible children in the briefing identify their parent with `inside`. Closed opaque containers do not reveal their contents.
 
-Declare each property before a rule reads or writes it. Property names also allow lower camel case, such as `ringCount`. Dots separate an object from its property. `{"chest.locked":false}` checks a Boolean. An integer starts as a nonnegative safe integer or a record such as `{"initial":0,"min":0,"max":16,"threshold":4,"label":"fuel"}`. `min` defaults to zero. A declared `max` must exceed it and contains the initial value and any threshold. A threshold is a positive safe integer kept in the adventure. A `label` requires `max` and shows a public gauge. Unlabeled numbers stay private by default. A `set` effect assigns a fixed value of the declared type on its own target. Add a blocker if a locked chest should refuse to open.
+Declare each property before a rule reads or writes it. Property names also allow lower camel case, such as `ringCount`. Dots separate an object from its property. `{"chest.locked":false}` checks a Boolean. An integer starts as a nonnegative safe integer or a record such as `{"initial":0,"min":0,"max":16,"threshold":4,"label":"fuel"}`. `min` defaults to zero. A declared `max` must exceed it and contains the initial value and any threshold. A threshold is a positive safe integer kept in the adventure. A `label` requires `max` and shows a public gauge. Unlabeled numbers stay private by default. Use a [set effect](#what-changes-the-world) to change a declared value. Add a blocker if a locked chest should refuse to open.
 
 Openable containers use the Boolean property `open`. Lidless containers use `access:"always"` without an `open` property. Other names, including `on` and `spent`, have only the meaning your rules give them. For a lamp, author the fuel blocker, step rule and empty reaction explicitly. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
 
@@ -533,7 +645,9 @@ A discovery entry needs `text`. Optional `verbatim` defaults to false, so the Ga
 
 ## Conditions, details and refusals
 
-Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object or location property by joining its owner ID and property name with a dot. Use `player` as the owner for a player property, such as `{"player.strength":{">=":2}}`. Compare Booleans with `true` or `false` and integers with a number or an operator.
+**An `if` guards its whole rule.** A rule is the object inside one pair of braces. Writing `text` or `effect` before `if` makes no difference. Commas separate fields. Lists preserve order. For example, the engine tries blockers in order and stops at the first matching refusal.
+
+Use a condition object for one check, such as `"if":{"gate.open":false}`. For several checks, use a list such as `"if":[{"carrying":"badge"},{"reader.on":true}]`. Every condition in the list must hold. The same choice applies to `visibleIf`, `givesLightIf` and `noisy`. Each condition object contains exactly one test. For a placement test, `item` and either `inside` or `notInside` together form one test. Put separate tests in separate objects. Name an object or location property by joining its owner ID and property name with a dot. Use `player` or `world` for a personal or global property, such as `{"player.strength":{">=":2}}` or `{"world.alarm":true}`. Compare Booleans with `true` or `false` and integers with a number or an operator.
 
 | Positive and negative tests | Meaning | Examples |
 | --- | --- | --- |
@@ -547,6 +661,8 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction verb with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
 | Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"==":1}}` |
 | Exact change | Use `becomes` in [automatic changes](#light-and-automatic-changes) or the writing action’s `onSuccess` to check that a Boolean or number changed to this value during one step. | `{"gate.open":{"becomes":true}}` |
+| Read-only inventory count | Directly held items. A basket counts once, even with a swarm inside it. | `{"player.carriedCount":{">=":3}}` |
+| Threshold crossing | In `onSuccess` only, a written integer goes from below the operand to that value or above it. Use a nonnegative integer, `"threshold"` or `"max"`. | `{"bell.ringCount":{"crosses":"threshold"}}` |
 | Integer comparisons | One of `>`, `>=`, `<` or `<=` compares the current value to a nonnegative safe integer, its declared `"threshold"`, or its declared `"max"`. | `{"bell.ringCount":{">=":"threshold"}}` |
 | `anyOf` | At least one of two or more single tests holds. | `{"anyOf":[{"item":"swarm","inside":"straw-hive"},{"item":"swarm","inside":"painted-hive"}]}` |
 
@@ -560,9 +676,7 @@ Use `anyOf` when either condition should give exactly the same result. In *Telli
 
 `notCarrying` does not mean `offstage`. A dropped item or one inside a box is not being carried and can still be recovered. To describe a count strictly between zero and its threshold, use two conditions: `[{"bell.ringCount":{">":0}},{"bell.ringCount":{"<":"threshold"}}]`. Each comparison record takes exactly one operator. `crosses` is available only in a successful action result for a property that action writes. See [integer properties](#integer-properties-and-public-progress).
 
-For format 5 drafts, first replace `is` with a direct property check such as `{"gate.open":false}`. Use paired names for negative tests, such as `{"notCarrying":"badge"}`. Then follow the [format 7 migration](#endings).
-
-An omitted or empty route `visibleIf` imposes no restriction. [Objective tests](#objectives) must be nonempty. An omitted `givesLightIf` gives no light, while an empty list always shines. A blocker needs at least one condition. `noisy` must include a positive `carrying` condition.
+An omitted or empty route `visibleIf` imposes no restriction. For `givesLightIf` and `canSeeInDarkIf`, omission grants nothing and an empty list always succeeds. Neither supports `reachable` or `notReachable`. Objective tests, blockers, timing rules with an `if`, and ending tests must have at least one condition. The [encounter](#a-guarded-passage) `noisy` condition must require a carried item.
 
 Validation and reference reports point to the shape you wrote. A missing verb is reported at `interactions[0].verb`. A reference report can point to `interactions[0].targetId`, while a target validation error can appear at `interactions.ring.targetId`. A single condition appears at its field path without an added list index.
 
@@ -570,7 +684,7 @@ Examining an object does not move it. Taking and dropping it, even in its origin
 
 A **detail** has required `text` for the player and optional `if`, one condition or a list of conditions the rules check. All must hold. An omitted or empty list always matches. Use `{"if":{"carrying":"kite"},"text":"A ribbon trails behind you."}` in `details`. For status and inventory, put more specific entries first. The first match supplies the text.
 
-**Show the same fact on closer inspection.** In a location’s `details` only, optional `about` names a fixed object in that location. A lit examination of that object includes every matching line in order, alongside the object’s own status. For example, this yard detail shows up on arrival and when the player examines the hive.
+**Show the same fact on closer inspection.** In a location’s `details` only, optional `about` names a fixed object in that location or its parent. The object cannot move in an interaction or a resolved stage. A lit examination of that object includes every matching line in order, alongside the object’s own status. For example, this yard detail shows up on arrival and when the player examines the hive.
 
 ```json
 {"about":"straw-hive","if":{"straw-hive.draped":true},"text":"Black crepe hangs from the straw hive."}
@@ -580,7 +694,9 @@ Declare `draped` on the hive and set it when the cloth is draped. An interaction
 
 The player can see a location detail without ever examining its subject. Check the scene once before and once after the change.
 
-A **blocker** has a nonempty `if` condition or list and a refusal in `text`. `blockers` is an ordered list, even for one blocker. The first matching blocker stops the action and supplies its refusal. Only local interaction blockers may add `failureEvent` to describe what the player notices. A local interaction, pickup or route blocker may also apply one fixed property consequence on a real rejected attempt.
+### Blockers
+
+A **blocker** has a nonempty `if` condition or list and a refusal in `text`. `blockers` is an ordered list, even for one blocker. The first matching blocker stops the action and supplies its refusal. Only local interaction blockers may add `failureEvent` to describe what the player notices. A local interaction, pickup or route blocker may also apply one property consequence on a real rejected attempt. An effect uses a fully qualified property path. Use `set` with a literal or random value, or arithmetic with a positive numeric amount.
 
 Here the badge and the reader's power are checked separately. The first matching refusal wins. The voiceprint is checked only when both earlier blockers do not match.
 
@@ -600,21 +716,28 @@ For example, pulling a press with its guide crooked spoils a sheet. Declare `gui
 {"if":{"guide.aligned":false},"text":"Only the tail prints. The guide sits crooked.","effect":{"type":"increment","property":"press.spoiled","amount":1}}
 ```
 
-The first matching blocker applies its one fully qualified property `set` or fixed increment or decrement once, then stops the order. It does not run the action's success effect or an `after` ending for that verb. The step rule, reactions and state-based endings still follow. Every valid blocked attempt advances one step, even without a consequence. Looking is a separate action that advances a step, but it never applies this pull blocker. Previewing, clarification, a missing input, a misdirected call or an inaccessible target never apply the consequence. A pickup with a failure consequence needs a separate take before an implicit transfer. Try looking, pulling with the guide crooked, correcting it, pulling again and undoing. Confirm the sheet is spoiled only by the rejected pull.
+The first matching blocker applies any declared consequence once, then stops the order. It does not run the action's success effect or an `after` ending for that verb. The step rule, reactions and state-based endings still follow. Every valid blocked attempt advances one step, even without a consequence. Looking is a separate action that advances a step, but it never applies this pull blocker. Previewing, clarification, a missing input, a misdirected call or an inaccessible target never apply the consequence. A pickup with a failure consequence needs a separate take before an implicit transfer. Try looking, pulling with the guide crooked, correcting it, pulling again and undoing. Confirm the sheet is spoiled only by the rejected pull.
 
 A condition list inside a blocker means all its tests must hold to block. To require both A and B, use separate blockers for not A and not B. Test each missing fact alone and together. Check the first refusal and repeat after undo.
-
-For a format 7 draft, rename `near` and `notNear` to `reachable` and `notReachable`. Replace `requires` with `blockers`. Reverse each condition, rename `otherwise` to `text` and keep the original order. A permission requiring A and B needs a blocker for not A followed by one for not B. Put pickup blockers inside `take: {"blockers":[...]}`. Replace `outOfReach` with the first blocker described below. Update the version to 8, then follow the format 9 and 10 migration guidance below and start a fresh run.
 
 ## What changes the world
 
 An interaction gives the player a new action with a rule for what happens. Six verbs are reserved for built-in actions. They are `look`, `examine`, `take`, `drop`, `move` and `wait`. You can define `sit` and `stand` yourself or use ordinary routes to and from a position. See the [built-in actions](ENGINE.md) for their arguments.
+
+When naming a targetless action, avoid these reserved control verbs.
+
+`score`, `hint`, `help`, `inventory`, `inv`, `i`, `goals`, `journal`, `exits`, `save`, `restore`, `restart`, `undo`, `cancel`, `clarify`.
+
+In a scored game, `score` is reserved even with a target. A targetless `quit` can provide an [authored ending](#a-running-score). A verb used without a target cannot also be used with one, including a generated container action.
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `verb`, `targetId` | Required verb and optional object ID | Rules identify the action by its verb and apply it to the target object. The Game Master sends the same fields in a tool call. | `"verb":"unbolt", "targetId":"gate"` |
 | `gmActionMeaning` | Required text | The Game Master sees this as `meaning` when the target is in reach. Describe which player requests fit the action. Keep private answers out of the meaning. A [named spell](#spoken-words) discloses its name to the model. | `"gmActionMeaning":"Play a sequence of short and long beats on the cue drum."` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
+| [`parameters`](#action-parameters-and-puzzle-answers) | Optional record | Declare one to eight named inputs for this action. | `"parameters":{"item":{"type":"object","required":true}}` |
+| [`onSuccess`](#conditional-action-results) | Text or nonempty list of result branches | Required with ordinary changes. Omit for discoveries and ending-only actions. | `"onSuccess":"The gate swings open."` |
+| [`gmNarrationGuidance`](#where-does-the-game-master-see-guidance) | Optional text | Suggest how to describe the result. | `"gmNarrationGuidance":"Let the clang echo."` |
 
 **What if there is no object?** Omit `targetId` from both the definition and the tool call. Keep the verb unique across the adventure. For example, when the player says “I shout for help”, the Game Master calls `attempt_action` with `{"verb":"shout"}`. Declare `world.called` as false first.
 
@@ -652,13 +775,24 @@ These fragments share a verb. Give each its own `gmActionMeaning` and effect.
 
 Interactions use `gmActionMeaning` to explain intent and have no aliases. Object and route aliases remain available. Keep secret targets, numbers and answers out of aliases, verb names and meanings. Use a neutral verb when the model must not know the answer. Distinct public objects, items or parameters help the player choose.
 
-Each effect needs a `type` string. Use `onSuccess` beside `effect` or `effects` for transfers, assignments, adjustments and movement. Omit it for `discover` and for an interaction whose only result is an ending. Those supply their own text and reject `onSuccess`. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and movement have their own sections below.
+### Interaction effects
+
+Each effect needs a `type` string. Use `onSuccess` beside `effect` or `effects` for transfers, assignments, adjustments and movement. Omit it for `discover` and for an interaction whose only result is an ending. Those supply their own text and reject `onSuccess`. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. For automatic events, check the [timing rules](#before-the-next-prompt) and [resolved stages](#world-rules-after-movement).
 
 | `type` | Fields, defaults and readers | Example |
 | --- | --- | --- |
-| `set` | Required `property` names a property declared on the target or an explicitly qualified player or location property. Supply either a fixed `value` of the matching type or `valueFrom` to copy a compatible parameter. Setting an unchanged property by itself gives no success observation. | `{"effect":{"type":"set","property":"open","value":true},"onSuccess":"The gate opens."}` |
+| `set` | For `property`, use a bare name on the target, or a qualified player, world or location property. Choose one of `value` (literal or [random](#shared-rules-and-chance)) and [`valueFrom`](#action-parameters-and-puzzle-answers) (a checked integer or Boolean input). A single set can also give a first-use warning. | `{"type":"set","property":"open","value":true}` |
+| [`increment`](#integer-properties-and-public-progress) | Name the local or qualified integer `property`. Omit `amount` only on a single counted interaction. A fixed increment needs a declared maximum and either a positive integer or `"max"` to fill. | `{"type":"increment","property":"ringCount"}` |
+| `decrement` | Name the local or qualified integer `property`. A positive `amount` defaults to 1. | `{"type":"decrement","property":"lamp.fuel","amount":2}` |
 | `discover` | Required `text` becomes evidence in the journal and grants `known` for this action. Optional boolean `verbatim` defaults to false. Set it to true for an exact quotation. Use optional `gmNarrationGuidance` only when the Game Master may paraphrase the text. | `{"type":"discover","text":"The echo comes from the low arch.","gmNarrationGuidance":"Draw attention to the direction."}` or `{"type":"discover","text":"RING TWICE","verbatim":true}` |
 | `moveObject` | Required `objectId` is a fixed object ID or an object parameter such as `parameters.item`. Required `to` is an author-chosen destination. Optional `from` controls the source. | `{"type":"moveObject","objectId":"token","to":{"system":"offstage"}}` |
+| `movePlayer` | Give `to` a top-level location ID. Only [automatic travel](#shared-rules-and-chance) accepts `overrideRequestedMove`. | `{"type":"movePlayer","to":"cellar"}` |
+
+**Which property can I change?** An interaction targeting the gate can set `"property":"open"` on that gate or use `"property":"world.alarm"`. To set an object’s property directly, make that object the target and omit its prefix. Arithmetic also accepts a qualified property on a different object. Use an explicit reach check when distance matters.
+
+On a single `set`, optional `firstUse` has required `text` and optional `interrupt` (true by default). It warns once per interaction on its first success. Undo can restore that opportunity. Repeating a literal assignment already in effect gives no success observation. A fresh random draw can succeed even if it repeats the previous value.
+
+Use [`moveObjects`](#automatic-transfers) only in automatic world rules. A player action can move several specific items by grouping `moveObject` effects.
 
 ### Move a fixture or the player
 
@@ -691,7 +825,7 @@ Both tests are true. The player hears about the kite because that entry comes fi
 
 The order of **entries in the list** matters. The order of **fields within one entry** does not. Writing `{"text":"The gate swings open.","if":{"gate.open":true}}` tests the same condition.
 
-End every result list with one plain `{"text":"…"}`. It means “otherwise.” Every earlier entry requires a nonempty `if`. Use a single condition or a list of conditions that must all hold. A failed attempt, clarification or unchanged property gets no success observation. Discoveries and ending-only actions supply their own text.
+End every result list with one plain `{"text":"…"}`. It means “otherwise.” Every earlier entry requires a nonempty `if`. Use a single condition or a list of conditions that must all hold. A failed attempt, clarification or unchanged single literal assignment gets no success observation. Discoveries and ending-only actions supply their own text.
 
 ### Spending an item and recording a change
 
@@ -736,9 +870,9 @@ A fixed or portable chest can hold a jewel. Opening the chest changes visibility
 | Field | Meaning |
 | --- | --- |
 | `reveal` | `"open"` by default, or `"always"` to show contents through glass. |
-| `access` | `"open"` by default, `"always"` for a lidless container open to deposit and retrieval, `"never"` for sealed contents, or `"depositOnly"` for a lidless recipient with no default opening, closing, looking inside or extraction. `"always"` has no lid property, reveal policy or generated open/close verbs. |
+| `access` | `"open"` by default. With `"never"`, contents are sealed against player transfers. Both require a Boolean `properties.open`. For a lidless container choose `"always"` for deposit and retrieval or `"depositOnly"` for one-way storage. Omit `properties.open` and `reveal` on lidless containers. |
 | `capacity` | Optional positive integer limiting the number of contents, including those initially inside. Omit for no count limit. |
-| `accepts` | Optional distinct portable object IDs. Omit to allow any eligible portable object. |
+| `accepts` | Optional nonempty list of distinct portable object IDs. Omit to accept any eligible portable item. No container can hold another container. |
 | `onSuccess` | Optional deposit observation. Otherwise a generic observation is used. |
 
 A hive can hold the swarm without giving the player a way to open it. Add this field to the hive object.
@@ -757,15 +891,15 @@ A portable basket needs no lid. A swarm that requires the basket names it in `ta
 {"id":"swarm","portable":true,"take":{"into":"basket","blockers":[{"if":{"swarm.calm":false},"text":"The bees are too lively to gather."}]}}
 ```
 
-The player must carry an accessible basket that accepts the swarm and has room. Taking the swarm, or putting it into its designated basket, applies the same pickup blockers once and puts it inside. It never becomes a loose inventory item. Taking an ordinary jewel from an open box still puts the jewel directly in hand. A generated `put` can move a visible, reachable item directly from a held accessible container into another container. Other inventory effects and inference still require direct possession. The player cannot bypass pickup blockers with a direct put. A custom deposit rule conflicting with `take.into` is invalid. An authored recovery from the matching deposit-only hive can return the swarm to its designated basket without suppressing the basket’s normal put.
+The player must carry an accessible basket that accepts the swarm and has room. Use a portable container with `access:"open"` or `access:"always"` and its ordinary deposit action available. Taking the swarm, or putting it into its designated basket, applies the same pickup blockers once and puts it inside. It never becomes a loose inventory item. Taking an ordinary jewel from an open box still puts the jewel directly in hand. A generated `put` can move a visible, reachable item directly from a held accessible container into another container. Other inventory effects and inference still require direct possession. The player cannot bypass pickup blockers with a direct put. A custom deposit rule conflicting with `take.into` is invalid. An authored recovery from the matching deposit-only hive can return the swarm to its designated basket without suppressing the basket’s normal put.
 
 Try taking the swarm before and after calming it, with and without the basket. Drop and recover the loaded basket on each side of a passage, examine it, and transfer the swarm to each hive. In a case, check `{"positions":{"swarm":{"kind":"inside","container":"basket"}}}` and use both `{"carrying":"basket"}` and `{"item":"swarm","inside":"basket"}` to test a carried, loaded basket. Check that `{"carrying":"swarm"}` is false. Undo the transfer and test save and restore. Sending the basket offstage also removes its remaining contents. Move the swarm elsewhere in the same group to save it. A replacement basket starts empty. Nested containers and self-placement are never allowed.
 
 For a portable jewelry box, add `"portable":true` to an ordinary openable chest and use a jewel inside it. Compare a closed opaque box with one that has `"reveal":"always"`: a visible jewel behind glass is not necessarily reachable. Take the box, open it, take the jewel, replace it, close it, drop it and undo. Check inventory, examination and the current scene at each stage. Hidden contents must not appear in public choices or focused inspection. Contents remain stored for timing even when visible.
 
-The hive accepts only the swarm. An explicit recovery action can move a fixed object from the exact reachable hive after the author's checks. Never publish a concealed object ID as a public parameter.
+The hive accepts only the swarm. To retrieve it from a `depositOnly` container, author an action targeting that container with a fixed item ID and an explicit `from` naming the container. Never publish a concealed item ID as a public parameter.
 
-With the chest and ruby above and `"interactions":[]`, open the chest, take the ruby, put it back and close the lid. The generated put uses `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`. The engine derives contents from positions. An authored lid set in the same direction replaces the corresponding default. An authored move into a container normally suppresses its generated put, even under another verb or in a group, so a lock cannot be bypassed. The matching recovery into a designated pickup container is the exception described above. `access:"never"` suppresses the defaults. Containers cannot be nested. Test full and rejected deposits, visibility, recovery and undo.
+With the chest and ruby above and `"interactions":[]`, open the chest, take the ruby, put it back and close the lid. The generated put uses `{"verb":"put","targetId":"chest","parameters":{"item":"ruby"}}`. The engine derives contents from positions. An authored open or close verb for that target, or an action setting its lid in that direction, replaces the corresponding default. A custom put on that target replaces the default put. An authored move into a container normally suppresses its generated put, even under another verb or in a group, so a lock cannot be bypassed. The matching recovery into a designated pickup container is the exception described above. `access:"never"` suppresses the defaults. Containers cannot be nested. Test full and rejected deposits, visibility, recovery and undo.
 
 ### Where does the item land?
 
@@ -827,10 +961,6 @@ Only wins can have `points`. Give the total as a positive integer. List the spec
 
 New evidence from an examination can end play immediately. A completed discovery counts for `after`. A blocked action cannot trigger its own `after` rule, but if it burns the last of your fuel, the resulting state can still match `if`. Looking around is an action and runs the step rules. Asking for help and restoring a save are controls and do not advance a step. [Capture](#a-guarded-passage) always ends in defeat, even if another condition also holds.
 
-**Moving from format 6.** Apply these changes and then [convert the refusal rules to format 8](#conditions-details-and-refusals). Replace each `initialDescription` with a `descriptions` list. For a loose item in a hiding place, use a line such as `{"if":{"unmoved":"token"},"text":"A brass token glints beneath the bench."}` so dropping it does not recreate its hiding place. Put any fallback last.
-
-Move each location’s `finish` into a win with `at` and its other conditions. This now works even if you pick up the prize after arriving. Replace each `finish` effect with a win using `after`. Change `ending` to `text`. Move any `landing.defeat` to a loss, keeping the transfer ID in `after` if only that throw counts. Move `quest.points` and `quest.ending` into a more specific win with the combined score. Move `encounter.loss` to the capture rule below. Test every route to victory or defeat, then check undo and restore.
-
 ### A running score
 
 Use `scoring` when the player can earn or lose points throughout play. Use fixed victory `points` for a story that scores only its finish. Choose one system.
@@ -847,7 +977,7 @@ Use `scoring` when the player can earn or lose points throughout play. Use fixed
 }
 ```
 
-Name a declared integer property. Its optional maximum supplies the total possible score. List ranks in increasing order. The highest minimum reached gives the current rank. Change points with ordinary property effects. Test earning points twice, losing a rank and winning below the maximum.
+Set `scoring.property` to the path of a declared integer property. Its optional maximum supplies the total possible score. Optional `ranks` is a nonempty list. Give each rank a `min` within the property bounds and a nonblank `title` of up to 80 characters. List the minima in strictly increasing order. The player gets the title of the highest rank reached by the current score. Below the first minimum, there is no title. Change points with ordinary property effects. Test earning points twice, losing a rank and winning below the maximum.
 
 `SCORE` asks for the current score for free, even in darkness. A scored adventure cannot also define a `score` interaction. In the example, `QUIT` is an authored action. It spends a step and ends the story without a win or loss. Without that interaction the browser shortcut returns to the menu. Check the score before and after a quit, a defeat and a victory.
 
@@ -895,9 +1025,7 @@ A single counted increment automatically supplies `parameters.count` as an integ
 }
 ```
 
-`set` uses a fixed author-supplied value or a checked parameter via `valueFrom`. An unqualified property belongs to the target. `player.propertyName` explicitly writes a player property, and a qualified location property such as `cabin.leaking` can also be written. Setting an integer to zero can reset it. A group can contain fixed or parameter-driven `set` effects, fixed arithmetic and compatible object or player movement. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
-
-**Moving to format 11.** Start a fresh run. Replace each standalone counter with an integer property on its owning object. Give it the old initial count and threshold. Replace `advance` with `increment` and convert the old `value`, `partial` and `complete` reads into numeric comparisons. Partial needs both greater than zero and less than the threshold. Replace `justCompleted` with `crosses` on the written property. Remove the top-level `counters` list and test blocked actions, crossings, repeats, reset and undo. For a format 9 draft, first move each effect's `success` to sibling `onSuccess` and replace its old advance wording with conditional results. Preserve any old one-shot behavior with a blocker, then follow the [format 13 migration](#light-and-automatic-changes).
+`set` uses a literal, a random draw or a checked parameter via `valueFrom`. An unqualified property belongs to the target. Use a qualified name for a player, world or location property, such as `player.strength`, `world.alarm` or `cabin.leaking`. Setting an integer to zero can reset it. A group can contain fixed or parameter-driven `set` effects, fixed arithmetic and compatible object or player movement. It cannot contain a counted increment. A declared parameter can supply a checked integer or Boolean. General arithmetic is not supported. Try both hands, a repeat that changes nothing, a reset and undo. Check that changing only the minute hand cannot claim an hour crossing.
 
 ### Action parameters and puzzle answers
 
@@ -909,9 +1037,18 @@ An interaction may declare one to eight named `parameters`. Each declaration sup
 | `object` | A public object ID. Set `required:true`. An optional private `inferFromInventory` list names one to three portable candidates for an omitted input. An explicit choice always stands. |
 | `integer` | A nonnegative safe integer. Optional `min` and `max` are inclusive. |
 | `boolean` | A true or false value. |
-| `array` | One to 32 ordered choices, declared with `items:{"type":"string","enum":[...]}`. Order and repeated entries matter. |
+| `array` | One to 32 ordered choices, declared with `items:{"type":"string","enum":[...]}`. Give the enum 1–16 unique nonblank strings of up to 80 characters each. The player can repeat choices. Order and repetitions matter. |
 
-On a single `set` effect, `firstUse` supplies a warning on the first successful change. It is unavailable inside `effects`, even for a one-entry list. It has required `text` and optional `interrupt`, which defaults to true. Undo can make that warning happen again.
+**Where the values go.** Test `parameters.name` in the interaction’s blockers or conditional `onSuccess`. Use an object input as `moveObject.objectId`, or copy a Boolean or integer with `valueFrom`. Inputs last one action.
+
+| Test | Which parameter types accept it? |
+| --- | --- |
+| Direct equality or `!=` | All. Arrays compare the whole ordered sequence. |
+| `==` | Integer and object only. |
+| `in` or `notIn` | Any scalar with a list of 1–16 allowed alternatives. |
+| `>`, `>=`, `<`, `<=` | Integer against a nonnegative integer. |
+
+Use only one operator per comparison. Property tests have [different operators](#conditions-details-and-refusals).
 
 A player can supply a code in their own words. The Game Master copies the code into `parameters.answer`, including leading zeroes. The private blocker tests it. This example uses the cinema's keypad and its `unlocked` Boolean.
 
@@ -956,11 +1093,11 @@ A player can supply a code in their own words. The Game Master copies the code i
 
 The tool call nests the value, for example `{"verb":"unlock","targetId":"keypad","parameters":{"answer":"0015"}}`. The engine checks target and reach, verifies that the literal answer came from the current player input, and then checks the blocker. A missing answer asks for clarification. An incorrect answer is a refusal. A malformed call needs correction. A question or bluff must not supply the code. The tool schema presents `gmInputGuidance` as a public description. Keep secret solutions in blockers, not input guidance or public enums. Only the appropriate refusal is revealed after an attempt.
 
-Use `parameters.name` in that interaction’s blockers, conditional `onSuccess`, or an object reference in `moveObject`. Use direct equality for any type. For scalar values, `in` and `notIn` test membership in a list. For integers, use `>`, `>=`, `<` or `<=`. Use `!=` to test inequality, including ordered arrays. An ordered rhythm can use an array of public `short` and `long` choices with a private `!=` blocker. Inputs do not persist or cross between actions. The briefing lists each available action’s `parameterNames`. The standard tool schema describes the public inputs, including guidance under its `description` field. When interactions use the same input name, give it the same type in each. The tool combines their public ranges or choices, identifies the instructions for each action and target, and checks the selected pair’s limits. Availability checks use independent state blockers before the player supplies input. Test `15`, `0015`, a missing answer and a repeat, then try a wrong rhythm order and an extra beat. Check the actual calls, refusals and undo.
+An ordered rhythm can use an array of public `short` and `long` choices with a private `!=` blocker. The briefing lists each available action’s `parameterNames`. The standard tool schema describes the public inputs, including guidance under its `description` field. When interactions use the same input name, give it the same type in each. The tool combines their public ranges or choices, identifies the instructions for each action and target, and checks the selected pair’s limits. Availability checks use independent state blockers before the player supplies input. Test `15`, `0015`, a missing answer and a repeat, then try a wrong rhythm order and an extra beat. Check the actual calls, refusals and undo. If any container generates a `put` action, keep `item` typed as an object across the adventure.
 
 A **parameter** is input for one action. A **property** is part of the saved adventure state and remains until an action or rule changes it, or the player undoes or restores. For example, `parameters.hour` is supplied for one attempt to set the clock. After a successful `valueFrom` write, `clock.hour` retains that value for later actions. A later call does not inherit the earlier parameter.
 
-A declared integer or Boolean can be copied to a target property with `valueFrom`. Its entire declared range must fit the property's bounds. Give the clock `"properties":{"hour":{"initial":0,"max":23},"minute":{"initial":0,"max":59}}`, then validate both hands before either changes:
+A declared integer or Boolean can be copied to a target property with `valueFrom`. Its entire declared range must fit the property's bounds. Give the clock `"properties":{"hour":{"initial":0,"max":23},"minute":{"initial":0,"max":59}}`, then validate both hands before either changes.
 
 ```json
 {
@@ -1008,8 +1145,6 @@ If the action is blocked, the clock keeps its old time. The next action has its 
 
 Try “3:15 PM”, a missing hour, an out-of-range value and undo. After success, check `clock.hour` is `15`. On a later call, confirm that the hour must be supplied again. Undo restores the earlier clock properties. Both hands change together only after validation. `value` and `valueFrom` are alternatives, not expressions. Keep exact clues in discoveries and test the model's actual interpretation separately from recorded calls.
 
-**Moving from format 13.** Apply these changes and then [update objectives for format 15](#objectives). Move literal `answer` and ordered `sequence` rules into typed parameters and private blockers. Move unclear text to the required parameter's `missing` and wrong text to the blocker. Nest model calls under `parameters` instead of top-level `answer`, `beats` or `count`. Counted increments get the standard count automatically. Replay the winning path, wrong and missing attempts, ambiguity and undo.
-
 ### Spoken words
 
 The Game Master sees every offered verb and its meaning. Use a neutral verb like `chant` when the answer must stay hidden from the model. If the model can know the words, one verb per word makes it easier to choose between several spells in the same room. Put the spell names and their effects in the adventure.
@@ -1055,7 +1190,7 @@ In [world rules](#world-rules-after-movement), test `system.hasLight` for illumi
 
 Without this hook the player needs sight at both ends of a new route and can retrace traveled paths in darkness. Adding the hook puts that policy in the author's hands, even when no rule matches. A known route is still required in darkness. A refusal there gives a generic explanation to keep unseen obstacles private.
 
-This lamp uses one unit of fuel per resolved action if it is lit **after the action**. It burns even in the hut or when left behind. At zero, the flame goes out wherever the lamp is. Only a lamp within reach after travel delivers its exact warning and interrupts the order. If the scene goes dark, that also stops the order, even if the warning was out of reach. Its label supplies the fuel gauge when the lamp is visible.
+This lamp uses one unit of fuel per resolved action if it is lit **after the action**. It burns even in the hut or when left on the floor elsewhere. Storing it inside a container pauses its timer and prevents it from lighting the room. At zero, the flame goes out wherever the lamp is. Only a lamp within reach after travel delivers its exact warning and interrupts the order. If the scene goes dark, that also stops the order, even if the warning was out of reach. Its label supplies the fuel gauge when the lamp is visible.
 
 ```json
 {
@@ -1123,6 +1258,8 @@ For example, a tree planted in the garden can grow while the player is away. Thi
 
 Filling and a same-step decrement can cancel out. Check the settled scene and gauge before the next action.
 
+### Property reactions
+
 **Did the gate just open, or is it still open?** A plain test like `{"gate.open":true}` matches whenever the gate is open. Use `becomes` to catch the change itself. Put this rule on the gate to ring a bell each time someone opens it.
 
 ```json
@@ -1153,13 +1290,13 @@ Opening the gate rings the bell. Waiting beside the open gate is silent. Close i
 
 Disarm the bomb on the last tick and the alarm stays quiet. To recognize that narrow escape, replace the second test with `{"bomb.armed":{"becomes":false}}`. Now both changes must happen in the same action. Two actions in one player command are still separate steps.
 
-Each rule in a nonempty `onPropertyChange` list needs at least one `becomes` test on its owner, whether player, object or location. All tests must pass. For a step, the engine compares the start of the action with the state after direct effects, step-end rules, travel and entry. Every reaction sees the same before and after values. Turn end and turn start each compare their own before and after values. A value that returns to its starting point does not count. A jump from 1 to 3 skips 2. Use `crosses` in `onSuccess` for a threshold. You can also use `becomes` in `onSuccess` for a property the action writes. That test sees the final value after reactions.
+Each rule in a nonempty `onPropertyChange` list must require a change on its owner, which can be the world, the player, an object or a location. Use a local `becomes` test with a qualified path, or an `anyOf` where every alternative tests such a change. Additional conditions may check other facts. The same trigger cannot appear twice on one owner.
 
-Give a rule text, a local Boolean `set`, or both. Every matching rule runs once. All see the same facts before any reaction writes. A rule cannot write its own trigger, and two rules that could run together cannot write the same Boolean. Reactions never trigger more reactions. A remote switch still changes. A player or reachable object can deliver its message or interruption. A location can do so only when the player is there, including in a child position. Timing messages use the player’s position during their phase. Reactions use the position after travel. A local alarm can report a distant danger. A location’s labeled gauge is public only there. To stop the next action, include text and `interrupt:true`. An interrupting warning reaches the player verbatim. The Game Master can still rephrase an automatic move, such as landing after a jump. Endings see the resulting state and take priority over the interruption.
+For a step, compare the start of the action with the state after direct effects, step-end rules, travel, entry and every stage of `world.onStepResolved`. Every reaction sees the same before and after values. Turn end and turn start each compare their own before and after values. A value that returns to its starting point does not count. A jump from 1 to 3 skips 2. Use `crosses` in `onSuccess` for a threshold. You can also use `becomes` in `onSuccess` for a property the action writes. That test sees the final value after reactions.
+
+Give a rule text, a local Boolean `set` with a Boolean or `brnd` value, or both. Every matching rule runs once. All see the same facts before any reaction writes. A rule cannot write its own trigger, and two rules that could run together cannot write the same Boolean. Reactions never trigger more reactions. Use an unqualified local property name for the effect. A remote switch still changes. World and player messages can appear anywhere. Object messages and interruptions require reach. A location can do so only when the player is there, including in a child position. Timing messages use the player’s position during their phase. Reactions use the position after travel. A local alarm can report a distant danger. A location’s labeled gauge is public only there. To stop the next action, include text and `interrupt:true`. An interrupting warning reaches the player verbatim. The Game Master can still rephrase an automatic move, such as landing after a jump. Endings see the resulting state and take priority over the interruption.
 
 Try lighting with empty fuel, switching on and off, a blocked attempt, a look, a full refill, a near-full pour, leaving the lamp stored, undo and restore. Check that no flask is spent when the lamp is full, that a remote warning is not heard, and that reaching zero turns the lamp off before describing the destination. Losing the last means of sight stops the remaining order. Carried objects and previously traveled routes can remain usable in darkness.
-
-**Moving from format 12.** Apply these changes before updating action parameters. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onPropertyChange`, and spending with `onTurnStepEnd`. Test the old winning path, failures, warnings and recovery, then follow the [format 14 migration](#action-parameters-and-puzzle-answers).
 
 ### Hints the player controls
 
@@ -1197,7 +1334,7 @@ An optional top-level `encounter` defines one threat. With no record there is no
 | `arrival`, `noise` | Warning text or a record with required `text` and optional boolean `interrupt` | The player receives the first warning and the noise warning. They interrupt by default. |
 | `alert`, `wait` | Text | The player gets the final interrupting warning and the sign of cover from waiting. |
 
-Use an explicit targeted interaction with a `moveObject` effect to send the threat away. Another interaction can move it back, including in a group with a property change. The cave's `perform` interaction targets the slab, opens it and returns the stonewings to the roost in one group:
+Use an explicit targeted interaction with a `moveObject` effect to send the threat away. Another interaction can move it back, including in a group with a property change. The cave's `perform` interaction targets the slab, opens it and returns the stonewings to the roost in one group.
 
 ```json
 {"effects":[{"type":"set","property":"open","value":true},{"type":"moveObject","objectId":"stonewings","to":{"location":"roost"}}]}
@@ -1212,14 +1349,6 @@ An adventure with an encounter requires exactly one capture ending. Add this ent
 ```json
 {"outcome":"lose","after":"encounter:caught","text":"The guard catches you."}
 ```
-
-**Moving from format 16.** Set `formatVersion` to 17 and start a fresh run. Replace a `divert` action with an explicit fixture `move` and describe its result in `onSuccess`. Replace `home`, `distraction`, `returnsOn` and `return` with the fixture position and explicit moves. Keep `objectId`, `noisy`, `arrival`, `alert`, `noise`, `wait` and the capture ending. Then move to format 18 and check warning, return and recovery in each direction.
-
-**Moving from format 17.** Remove interaction `cost` fields and review timing with look, examination, a blocked action, a question and an internal lookup. A lit lamp that burns anywhere needs no location condition.
-
-**Moving from format 18.** Set `formatVersion` to 19 and start a fresh run. Rename every `onTurnStep` to `onTurnStepEnd` and every `onChange` to `onPropertyChange`. Remove `onlyInLocations`. Where needed, use an `at` condition for the player's location and `reachable` for an object that must be nearby. Guards now see the post-action origin state. Check ignition, extinguishing, blocked travel, arrival, reactions and undo. A location step-end property rule uses one qualified property and fixed numeric amounts for arithmetic. This format used separate location and owner writers. Then follow the format 20 migration below.
-
-**Moving from format 19.** Set `formatVersion` to 20 and start a fresh run. Timing rules run globally across locations, objects and the player. Add `at` or `notAt` when a rule should depend on the player being in a specific place. Check location-owned properties for object ID collisions and avoid duplicate writers across owners in each phase. Test remote changes, local messages, undo and any dragon or ledge rules.
 
 Try waiting for cover and crossing immediately. A resolved look or examination uses that cover, as does another resolved action. An internal lookup or a question does not. Compare this with an exposed crossing, then try retreat with and without the noisy item.
 
@@ -1241,29 +1370,15 @@ Use `gmVoice` for the whole adventure. Use `gmActionMeaning` to explain when an 
 | Object | When it is the relevant visible subject and the player stays in place | Make the bell sound cracked. |
 | Interaction | With the relevant local action or a successful relocation from a lit scene to another lit scene | Let the ride feel abrupt. |
 | Route | After traveling that route into a lit scene | Give the climb a slow rhythm. |
-| Location’s `onTurnStepEnd` rule | When the selected rule changes a property or moves the player and the resulting scene is lit | Describe the missed grab before the fall. |
-| Location’s `onTurnStart` or `onTurnEnd` rule | When the rule changes a value at a stop that still awaits narration | Explain what gave the player away and linger briefly on the dragon’s game. |
+| World or location `onTurnStepEnd` rule | When the selected rule changes a property or moves the player or an item and the resulting scene is lit | Describe the missed grab before the fall. |
+| World or location `onTurnStart` or `onTurnEnd` rule | When the rule changes a value at a stop that still awaits narration | Explain what gave the player away and linger briefly on the dragon’s game. |
 | A `discover` effect | In the discovery result when the text may be paraphrased | Let the valley fall quiet after the note. |
 
 The engine passes these author fields into the Game Master’s existing briefing and tool format. For example, the action meaning appears as `meaning`, parameter input guidance appears in the schema as `description`, and a narration note can appear in results as `guidance`. Never put puzzle solutions or private conditions in a note. Ordinary object `discovery` entries and verbatim effects have no narration guidance field. An engine-only reply, the opening scene or a fallback uses the public text directly. If the model has already replied when an order ends, the engine appends the next turn’s public result without another model request.
 
-**Moving from format 20.** Set `formatVersion` to 21. Rename the adventure’s `voice` to `gmVoice`, including `banter.voice` to `banter.gmVoice`. Rename each interaction’s `actionDescription` to `gmActionMeaning`, each parameter’s `inputGuidance` to `gmInputGuidance`, and each adventure `guidance` field to `gmNarrationGuidance`. Use the new names everywhere in the adventure file. Existing model briefings and tool schemas keep their own wire field names. Recheck a numbered choice, an action, a parameter and a narrated result.
-
-**Moving from format 21.** Set `formatVersion` to 22 and start a fresh run. Remove every `choiceText`. Interactions can share a verb when their targets differ. Update references to shared verbs to `verb@targetId` and convert each specific hive placement check to `item` with `inside` or `notInside`. Replace `lt`, `lte`, `gt`, `gte` and `eq` with `<`, `<=`, `>`, `>=` and `==`. For parameters only, replace `ne` with `!=`. Integer properties reject `!=`. Recheck named and ambiguous choices, hidden targets, refusals, undo and the winning path.
-
-**Moving from format 22.** Set `formatVersion` to 23 and start a fresh run. Replace `store`, `remove`, `consume` and fixture `move` effects with `moveObject` and an authored destination. Replace `stored` and `notStored` with placement tests or durable properties. Declare object parameters and move tool `item` into `parameters.item`. Convert receiving objects to containers when they hold items, choosing access, capacity and acceptance. Remove old transfer `landing`, `source`, `missing` and `rejected` fields. An object parameter may have its own `missing` message. Retest rejected and ambiguous offers, container access and capacity, retrieval, undo and each winning route.
-
-**Moving from format 23.** Set `formatVersion` to 24 and start a fresh run. Remove top-level `hints` and topic records. Write an optional `gmSolution` list on each objective that should support help, covering the intended steps and alternatives. Keep hidden goals hidden and verify their outlines are never provided before the goal is visible. Recheck repeat requests, confirmation, cancellation and the winning path.
-
-**Moving from format 24.** Set `formatVersion` to 25 and start a fresh run. Remove interaction `aliases`, the primary objective’s `when`, object `possibility` and top-level `banter`. Keep object and route aliases. Write a stable main goal and put necessary progress facts in ordinary scene observations. Give the narrator one `gmVoice`. Let the engine check ordinary missing possession during transfers, retaining story-specific blockers. Test wording variations, hypothetical questions, arrival and resume, transfer refusals and undo.
-
-**Moving from format 26.** Set `formatVersion` to 27 and start a fresh run. Wrap all transfer keywords in `{"system":"…"}`, including each source in a batch. Replace item destinations `lost` and `consumed` with `{"system":"offstage"}`. Replace `lost` and `notLost` guards with `offstage` and `notOffstage` only when checking absence. Record lasting consequences separately. Check the initial placement, replacement, inventory, replay and undo.
-
-**Moving from format 25.** Set `formatVersion` to 26 and start a fresh run. Mark a container `portable:true` when it should travel. Use `access:"always"` for an open, lidless basket, and set `take.into` on anything that must be gathered into a specific carried container. Replace checks for loose possession with the intended combination of carrying the parent and the child’s placement. Retest pickup, blocked and direct put, both hive transfers and recovery from the painted hive, privacy, dropping, undo and restore.
-
 ## Review a change by ID
 
-Run `node scripts/classic/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell.ringCount` to find the bell’s count and its checks. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
+**Engine checkout only.** From the repository root after `npm ci`, run `node scripts/classic/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell.ringCount` to find the bell’s count and its checks. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
 
 For [the tram example](README.md#find-the-clues-affected-by-a-change), look up `bell.ringCount`. The paths count from zero. Read each entry in `matches` separately.
 
@@ -1282,11 +1397,13 @@ Search the rest of the story and the separate case files for unlinked wording an
 
 ## How to write a test case
 
-Save each case as `tests/<name>.case.json` next to the adventure file. From the project root, run `npm run test:adventure -- <source-folder>` to check them all. See [local testing](README.md#test-the-draft-locally) for a worked example.
+Save each case as `tests/<name>.case.json` beside `adventure.json`. Run `ai-adventure test` from the adventure folder to check them all. See [local testing](README.md#test-the-draft-locally) for a worked example.
 
-Set `version` to 1 and put one to 200 turns in order in `turns`. The optional `provider` selects which reply format to simulate, `openai` by default or `gemini`. Both run offline. Record only the replies the model would supply. The engine computes the rulings and checks the resulting state.
+Set `version` to 1 and put one to 200 turns in order in `turns`. The optional `provider` selects the reply format to simulate, `openai` by default or `gemini`. Both run offline. Optional `seed` controls the random sequence for a fresh game or restart. Optional `revision` identifies the version of a rehearsal for the [append tool](README.md#let-your-assistant-try-the-game-master-s-role). Both are nonnegative safe integers, defaulting to zero.
 
-For a mechanics check, use a compact case. Each entry's `steps` contain only `attempt_action` arguments and run as one player command. Supply `text` when the action needs literal player evidence. Avoid text that matches a local shortcut or control because it bypasses the steps and the runner rejects the case. If a stop leaves steps unused, set `expect.stop` to the exact reason. Valid reasons are `blocked`, `interrupted`, `limit`, `finished`, `loss` and `control`. The runner does not interpret the words or contact a model.
+Record only the replies the model would supply. The engine computes the rulings and checks the resulting state.
+
+For a mechanics check, use a compact case. Supply a nonempty `steps` array of `attempt_action` arguments for one player command. Each step takes a `verb` and, as appropriate, `targetId`, `parameters`, `dropMethod`, `destination` and `description`. Supply `text` when the action needs literal player evidence. Avoid text that matches a local shortcut or control because it bypasses the steps and the runner rejects the case. If a stop leaves steps unused, set `expect.stop` to the exact reason. Valid reasons are `blocked`, `interrupted`, `limit`, `finished`, `loss` and `control`. The runner does not interpret the words or contact a model.
 
 ```json
 {
@@ -1335,7 +1452,7 @@ If the runner asks for a reply where you expected a shortcut, check the route al
 
 ### What does a passing case prove?
 
-Each turn can include an `expect` object. An unchecked case can finish without reaching its goal.
+Each turn can include an `expect` object. An unchecked case can finish without reaching its goal. With `steps`, use only `state`, `actions`, `outcome`, `stop`, `visible` and `absent`. Use recorded turns for request and diagnostic checks.
 
 | Check | What the runner compares |
 | --- | --- |
@@ -1343,21 +1460,48 @@ Each turn can include an `expect` object. An unchecked case can finish without r
 | `actions` | The ordered list of tool verbs or tool names. The winning shortcut has `[]` even though the player moves. |
 | `outcome`, `stop` | The turn outcome (for example `succeeded` or `blocked`) and the tool loop’s stopping reason. The winning shortcut has `stop: null` because it used no action tool. |
 | `visible`, `absent` | Nonempty lists of case-sensitive snippets in the player reply. Recorded prose can say a gate opened even if it stayed shut. Check the property too. |
-| `offered`, `hidden` | Nonempty lists of IDs in or missing from the first model request’s target choices. These checks need a model request. A narration request has no target choices. An ID can be absent there and still appear elsewhere in the briefing. Review the full `--trace` for spoilers. |
+| `offered`, `hidden` | Nonempty lists of IDs in or missing from the first model request’s target choices. These checks need a model request. A narration request has no target choices. An ID can be absent there and still appear elsewhere in the briefing. Use the [checkout trace](#check-the-reference-against-a-playthrough) to look for spoilers. |
 | `diagnostic` | The expected technical failure category. Include a nonempty `state` check to verify what the failure preserved. |
 
 To check a dropped object, include `"expect":{"state":{"positions":{"roller":{"kind":"floor","location":"shop"}}}}` in the turn. To check that the player picked it up, change the position to `{"kind":"held"}`.
 
-A `blocked` result can have several causes. If a rule changes, check the reason in the tool result with `--trace`. A recorded reply can still describe a jammed press when the actual problem is that the player needs both hands free. The runner checks exact quotations marked `verbatim`. If you change an inscription, update the recorded reply that quotes it.
+A `blocked` result can have several causes. If a rule changes, check the reason in the tool result with the [checkout trace](#check-the-reference-against-a-playthrough). A recorded reply can still describe a jammed press when the actual problem is that the player needs both hands free. The runner checks exact quotations marked `verbatim`. If you change an inscription, update the recorded reply that quotes it.
 
 The local runner accepts up to 200 turns, 1,000 characters of player text per turn and six recorded replies per turn. File limits are 4,000,000 bytes for the adventure, 1,000,000 for the case and 16,384 for an appended reply file.
 
 ## Check the reference against a playthrough
 
-Run the starter's [winning case](templates/tests/win.case.json) or the [visit without the kite](templates/tests/visit.case.json) from the project directory with Node 24.
+With the installed toolkit, run `ai-adventure test` in a fresh Classic draft and compare the [winning case](templates/tests/win.case.json) with the [visit without the kite](templates/tests/visit.case.json).
+
+### Inspect requests in an engine checkout
+
+From the repository root with Node.js 24 after `npm ci`, use `npm run test:adventure -- <source-folder>` to run a suite. For an individual trace, run this command.
 
 ```sh
 node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/tests/win.case.json --check-live --trace
 ```
 
 The local runner checks the file and plays the supplied decisions. A valid file can still need a missing route or interaction. With `--check-live`, the opening estimate checks a 9,000-character budget including the next command and recent exchanges. The last state uses a sample `look`. With a recorded case, the runner also measures serialized model requests across turns, including any request blocked before dispatch at the 60,000-character limit. Read the reported step and request number to identify where a later result exceeded the budget. Keep traces local when they contain solutions.
+
+## Update an older draft
+
+Work on a copy. Compare the file with the [current starter](templates/starter.json) and update the fields that apply. Use `formatVersion: 27` in the finished JSON. The current engine accepts only that version. For an incompatible story revision, also increment `contentVersion` and begin a fresh game.
+
+| If the draft contains… | Use this form in format 27 |
+| --- | --- |
+| `is`, `held`, `near`, `notNear` or `requires` | Use direct property checks, `carrying`, `reachable`, `notReachable` and [blockers](#blockers). Invert each prerequisite into a refusal with `text`. If both A and B are required, block on a missing A, then on a missing B. Put pickup restrictions under `take.blockers` and place a remote refusal first. |
+| `initialDescription`, `switch`, `switched` or a standalone clue | Use [objects](#objects-and-evidence) with `descriptions` guarded by `unmoved`, declared Boolean properties and `discovery` entries. Use `verbatim:true` for an exact quotation. |
+| `finish`, `landing.defeat`, `encounter.loss` or bonus points on a quest | Write [endings](#endings) with `if` for a state or `after` for a successful interaction. Use `text` for the final line. Put special wins with their full points first. Add a separate capture ending for a guarded passage. |
+| An effect’s `success`, `counters`, `advance`, `partial`, `complete` or `justCompleted` | Put [`onSuccess`](#conditional-action-results) beside the effect. Use [integer properties](#integer-properties-and-public-progress) with `increment`. Test partial progress with `> 0` and `< "threshold"`, completion with `>= "threshold"`, and first crossing with `crosses`. Guard one-shot actions explicitly. |
+| Supplies, a refill rule or an empty switch | Give the owner [an integer gauge](#light-and-automatic-changes), a bounded increment, explicit reach and fullness checks, a spending rule and a reaction to zero. |
+| Top-level action answers, beats or a puzzle sequence | Declare [typed parameters](#action-parameters-and-puzzle-answers). Put clarifications in `missing` and wrong answers in private blockers. Record submitted values under `parameters`. Counted increments declare `count` automatically. |
+| A single objectives record, `quest`, `when`, `hints` or hint topics | Create an [objectives list](#objectives) with one main goal. Give it an ID and use `text` for its stable purpose. Move changing progress to scene details. Use `optional:true`, `revealIf` and `completedIf` for a side quest. Put [`gmSolution`](#hints-the-player-controls) on each goal that offers hints. |
+| `seat`, special sitting state, `divert` or automatic guard return fields | Use [positions](#positions-within-a-location) with routes to sit and stand. Use targeted `moveObject` interactions to divert a [guard](#a-guarded-passage) or bring it back. |
+| Interaction `cost`, `onTurnStep`, `onChange` or `onlyInLocations` | Remove costs. Use [`onTurnStepEnd`](#before-the-next-prompt) and [`onPropertyChange`](#property-reactions). Add `at` or `reachable` conditions for local effects. Check for duplicate writes across owners. |
+| `voice`, `banter`, `actionDescription`, `inputGuidance`, `guidance`, `choiceText`, `possibility` or interaction aliases | Use one `gmVoice`, [`gmActionMeaning`, `gmInputGuidance` and `gmNarrationGuidance`](#where-does-the-game-master-see-guidance). Keep only object and route aliases. Remove old choice and possibility text. |
+| A shared verb, old comparison names or old storage tests | Refer to the authored rule as `verb@targetId`. Use `<`, `<=`, `>`, `>=` and `==` for integers. Parameter inequality uses `!=`. Test placement with `item` plus `inside` or `notInside`. |
+| Old store, remove, consume or fixture move effects, `lost` or `consumed` | Use [`moveObject`](#move-a-fixture-or-the-player) and [explicit placements](#transfer-sources-and-destinations). Wrap system destinations and sources in `{"system":"…"}`. For absence, use `offstage` or `notOffstage`. Record why something left play in a separate property. |
+| A carrier that needs to travel | Set `portable:true` on the [container](#containers-landings-and-loss). Use `access:"always"` for a lidless basket and `take.into` for items that must go straight into it. Check possession of the basket and the item’s placement separately. |
+| `rules` or `count.min` in a movement stage | Use [`firstMatch`](#choose-a-rule-in-each-stage) and [`count.atLeast`](#share-a-rule-or-count-fixtures). |
+
+Run `ai-adventure check` and `ai-adventure test`. Replay blocked attempts, both sides of any changed condition, a recovery and each ending. Check what the player sees after undo and restore. See [testing a Classic draft](README.md#test-the-draft-locally).

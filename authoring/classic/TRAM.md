@@ -1,6 +1,6 @@
 ---
-title: Walkthrough · The Last Tram
-order: 7
+title: The Last Tram, move by move
+order: 4
 description: Trace a seven-move playtest through the story file, tool requests, engine responses and the words the player saw.
 ---
 
@@ -8,13 +8,11 @@ description: Trace a seven-move playtest through the story file, tool requests, 
 
 The last tram waits across a ravine. How do you call it back? The player starts in the waiting room. On the platform to the east, a signal box takes the fare and a bell signals the tram.
 
-We recorded these seven moves with **GPT-6.1 Terra**, the default AI Game Master, on the Step 3E.2 engine. We chose the player commands in advance. The replies are Terra’s original words.
-
-We replayed Terra’s recorded calls against format 25, updating the payment verb from `insert` to `insert-fare`. The new name conveys the purpose even when the traveler is away from the signal box. The briefings, tool choices and results below reflect this replay. The game handles the second move, `east`, directly, so its description also comes from the current adventure file. The other six replies preserve Terra’s original wording. This is the recorded format 25 replay; the payment rule below uses the current transfer syntax.
+After paying, the player says “Ring the bell,” then “Ring it again.” The first ring leaves the tram across the gorge. The second brings it home. Follow the whole journey below or compare [the first ring](#5-hear-the-first-ring) with [the second](#6-call-the-tram) to see how one number in the rules changes what the player hears.
 
 ## How to read the walkthrough
 
-This seven-move study shows how a live model handled the game. The browser demo uses a separate [six-move case](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/the-last-tram/tests/demo.case.json) in the adventure’s `tests/` folder. Run `npm run test:adventure -- examples/classic/the-last-tram` to check that case offline or `npm run dev` to step through it in your browser.
+For a quick read, follow the player’s commands and **What the player saw**. For a closer look, trace one action from [the adventure file](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/the-last-tram/adventure.json) to the change it makes. The examples contain the solution.
 
 You write the **adventure file**. The **engine** uses it to keep track of the world and decide what happens when the player tries something. **Terra** reads the player’s words, asks the engine to act when needed and turns the outcome into a reply.
 
@@ -564,7 +562,7 @@ The same `ring` rule selects the arrival when `bell.ringCount` crosses two. The 
 
 For example, the schema for the reachable bell includes `"count": {"type":"integer","minimum":1,"description":"Number of repetitions of this action. Default 1."}` inside the tool’s nested `parameters.properties`.
 
-The previous exchange gives “it” a clear meaning. The local `ring` briefing lists `parameterNames: ["count"]`; the tool schema supplies its description. The engine also supplies `observedCount`. This is the number of successful rings so far, even if the first ring has disappeared from the recent conversation. It tells Terra nothing about how many rings the author requires.
+The previous exchange gives “it” a clear meaning. The local `ring` briefing lists `parameterNames: ["count"]`. The tool schema supplies its description. The engine also supplies `observedCount`. This is the number of successful rings so far, even if the first ring has disappeared from the recent conversation. It tells Terra nothing about how many rings the author requires.
 
 ```json
 {
@@ -715,5 +713,13 @@ The engine confirms that the journey is complete. The final change to `won` ends
 **What the player saw**
 
 > You step aboard. The doors fold shut, and the last tram carries you over the ravine toward home. Journey complete.
+
+## About this recording
+
+We chose seven commands and recorded a live playtest with **GPT-6.1 Terra** on the Step 3E.2 engine. We replayed Terra’s calls against format 25, renaming `insert` to `insert-fare` so its purpose is clear even away from the signal box. The briefings, choices and results reflect that replay. The payment rule uses the current transfer syntax. The engine handles `east` directly, so that description comes from the adventure file. The other six replies preserve Terra’s original wording.
+
+### Replay the browser demo in an engine checkout
+
+The browser demo uses a separate [six-move case](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/the-last-tram/tests/demo.case.json). From the engine repository root after `npm ci`, run `npm run test:adventure -- examples/classic/the-last-tram` to check it offline or `npm run dev` to step through it in your browser. For a draft created with the installed toolkit, [test it from its own folder](README.md#test-the-draft-locally).
 
 Next, [see how a move works](ENGINE.md) or [follow an order that opens a new route](ENGINE.md#when-the-first-action-reveals-the-next). The [format reference](FORMAT.md) describes each field.

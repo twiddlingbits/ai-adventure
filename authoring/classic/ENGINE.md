@@ -1,16 +1,21 @@
 ---
-title: How a move works
-order: 8
+title: How Classic handles a move
+order: 5
 description: Follow the gate puzzle through a rule check, a newly visible exit, and a single saved turn.
 ---
 
-# How a move works
+# How Classic handles a move
 
-The [tram walkthrough](TRAM.md) showed the bell’s ring count changing across several moves. These diagrams use a simpler example, a gate with two states. In [The Kite Line](templates/starter.json), a player can say **“Slide the bolt”** or **“Draw back the rusty bolt.”** Both can mean **open the gate**. You write the rule once. The live Game Master interprets the wording. The engine checks whether the action can succeed in this particular game.
+“Slide the bolt and go south.” The gate is shut, so the Game Master can’t see a way south yet. How does the player get to the garden in one command?
+
+In [The Kite Line](templates/starter.json), opening the gate reveals the route. The AI Game Master can ask the engine to open the gate, read the result and then ask to move. Both actions can happen in one turn. “Draw back the rusty bolt” can trigger the same opening rule.
+
 
 An adventure file works like a published scenario in the hands of a tabletop Game Master. It supplies the setting, voice, objects and rules. The engine keeps a separate record of each playthrough. When the gate opens, that player's record changes. The next player still finds it shut.
 
-These examples use the default Game Master, GPT-6.1 Terra. As in the tram walkthrough, the examples show selected fields with JSON arguments expanded for readability.
+Start with the [one-move diagram](#one-move-at-a-glance). To write a rule, [follow the gate through the file](#how-the-file-fits-together). To debug a multi-action command, check [when the first action reveals the next](#when-the-first-action-reveals-the-next).
+
+The examples show selected fields with JSON arguments expanded for readability. They use GPT-6.1 Terra, the Game Master in the [tram walkthrough](TRAM.md).
 
 ## One move at a glance
 
@@ -129,7 +134,7 @@ For “go east and take the key” the Game Master requests travel first. The en
 
 A refusal, a request for clarification, an interruption, loss of sight, an ending or an execution limit stops the rest of the order. Skipped actions never carry over. Otherwise the next step starts with the updated facts. A bare unambiguous `east` follows the same travel rules without asking a model to interpret it. A victory can still receive narration.
 
-Before the first command, the engine places the player without triggering entry. It runs `onTurnStart`, resolves reactions and checks endings even if nothing changed. After a command with at least one step, including an interrupted command, it runs `onTurnEnd` once and prepares the next turn with `onTurnStart`. Each phase gets its own reactions and ending check. An ending skips all remaining phases. The engine withdraws choices that no longer apply before asking for input. See [the timing examples](FORMAT.md#before-the-next-prompt).
+Before the first command, the engine places the player without triggering entry. It runs `onTurnStart`, resolves reactions and checks endings even if nothing changed. After a command with at least one step, including an interrupted command, it runs `onTurnEnd` once and prepares the next turn with `onTurnStart`. Each phase gets its own reactions and ending check. An ending skips all remaining phases. The engine withdraws choices that no longer apply before asking for input. See [the timing examples](FORMAT.md#before-the-next-prompt) or the [Full turn lifecycle](https://github.com/twiddlingbits/ai-adventure/blob/main/docs/architecture/execution-lifecycle.md).
 
 ### 3. Describe and save the result
 
@@ -162,7 +167,7 @@ A **blocked action** has already received a ruling. If the player lacks the key,
 ### When the path differs
 
 - **Inventory and other controls** can return directly. A bare direction such as `east` can return the new scene without a model call. A clarification can skip narration.
-- **A request can contain several actions.** The live tool loop has 25 seconds and up to six model requests, reserving the last for narration. That leaves at most five tool calls, including up to two read-only lookups. Retries and argument corrections use the same request budget. The model gets up to two opportunities to correct arguments per turn when time and requests permit. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. “Look, take the rock and go west” resolves three actions, so a lamp lit throughout can burn three units. A forced move can make the next proposed target stale instead of permitting a pickup from the old location. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-and-automatic-changes).
+- **A request can contain several actions.** A hosted model normally has 25 seconds per turn. The toolkit’s local assistant can take up to 15 minutes. Both have up to six model requests, reserving the last for narration. That leaves at most five tool calls, including up to two read-only lookups. Retries and argument corrections use the same request budget. The model gets up to two opportunities to correct arguments per turn when time and requests permit. Try “take the kite, slide the bolt and go south.” Terra can see the newly open exit before requesting travel. The engine checks each accepted step against the preceding result and stops at a blocked step. “Look, take the rock and go west” resolves three actions, so a lamp lit throughout can burn three units. A forced move can make the next proposed target stale instead of permitting a pickup from the old location. An author can also specify [which resource warnings interrupt an order](FORMAT.md#light-and-automatic-changes).
 - **Offline testing** supplies recorded calls and replies. The engine refreshes the available actions after each call. Use live play to judge how the Game Master interprets the order.
 
 ## How the file fits together
@@ -230,7 +235,7 @@ This entry goes in `interactions`. Read it as “When someone tries to open the 
 }
 ```
 
-The words in `gmActionMeaning` help the Game Master recognize the intention. The actual change comes from `effect`; `onSuccess` supplies the observation after it succeeds. A player using the live Game Master can say it in different ways. Interactions have no aliases, although objects and routes still do. Try a wrong target too. “Slide the kite” must never open the gate.
+The words in `gmActionMeaning` help the Game Master recognize the intention. The actual change comes from `effect`. The `onSuccess` field supplies the observation after it succeeds. A player using the live Game Master can say it in different ways. Interactions have no aliases, although objects and routes still do. Try a wrong target too. “Slide the kite” must never open the gate.
 
 ### 4. Let the world react
 
@@ -347,4 +352,6 @@ The file has a ruby inside, but the player has only guessed. Terra can call `att
 ```
 
 Terra can now request `{"verb":"take","targetId":"ruby"}`. The engine checks reach and the pickup rule. A ruby visible behind glass may be a valid target for examination and still be out of reach. An interrupting alarm ends the order immediately, even if the lid opened and revealed the ruby.
+
+**Next** · Look up [conditions, details and refusals](FORMAT.md#conditions-details-and-refusals) or [write a test for a compound command](FORMAT.md#how-to-write-a-test-case).
 

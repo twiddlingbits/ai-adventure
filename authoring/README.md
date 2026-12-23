@@ -1,69 +1,52 @@
 ---
-title: Choose how to author
+title: Write your own adventure
 slug: /
 order: 1
-description: Pick a format for your story and start a first draft with an AI assistant.
+description: Choose between two game engines, create a first scene and play it with an AI Game Master.
 ---
 
-# Write an adventure with AI
+# Write your own adventure
 
-AI Adventure lets you work with an AI assistant to turn a story idea into a playable text adventure. You decide what the world is like, what the player can change and how the story can end. The format you pick determines who judges each move.
+AI Adventure is a free, open-source toolkit with **two game engines**. Players tell an AI Game Master what they want to do in their own words. You invent the world, its puzzles and the people who live there. Your first choice is who decides whether a player’s idea works.
+
+## Classic
+
+[**Write a Classic text adventure**](classic/README.md). Want the last tram to arrive only after two signals? You write the rules in `adventure.json`. The AI interprets the player’s request, calls the engine and narrates the result. The engine enforces your rules.
+
+[Design puzzles](classic/PRINCIPLES.md) · [Walk through The Last Tram](classic/TRAM.md) · [Follow a turn](classic/ENGINE.md) · [Look up JSON](classic/FORMAT.md)
+
+## Thinking
+
+[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure module in `module.md`. The AI Game Master reads it, judges the move and keeps notes. Players can type, click and drag. Paint the bell, let them turn around and show the ferry arriving. You can also tell the whole story in words.
+
+[Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Design a puzzle with a set solution](thinking/CLASSIC.md) · [Write an open-ended RPG](thinking/RPG.md)
 
 ## Playtest your own adventure
 
-Install Node.js 24 or newer. Run these commands in a terminal to install the toolkit and start a Thinking adventure. For Classic, replace `--thinking` with `--classic`.
+If you use a coding assistant with file and terminal access, give it this guide and a short brief.
+
+> Help me make a Thinking adventure on a foggy pier. Let me try one playable scene before we expand it. Ask how hard the puzzle should be. Plan the opening picture and what changes when the ferry arrives. Follow the generated AGENTS.md and be my Game Master without an API key.
+
+To start yourself, install Node.js 24 or newer. Open a terminal in the folder where you want to keep your games. Choose a new folder name. For Classic, replace `--thinking` with `--classic`.
 
 ```sh
 npm install --global @twiddlingbits/ai-adventure
-ai-adventure create lighthouse --thinking
-cd lighthouse
+ai-adventure create river-crossing --thinking
+cd river-crossing
 ai-adventure check
 ai-adventure test
 ```
 
 You can also install a [GitHub release](https://github.com/twiddlingbits/ai-adventure/releases) by passing its `.tgz` URL to `npm install --global`.
 
-**Choose your Game Master.** Run one of these commands in the adventure folder, then open the address printed in the terminal.
-
-| Game Master | Command | Setup |
-| --- | --- | --- |
-| Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer moves from a second terminal in this folder. |
-| OpenAI API | `ai-adventure play --openai` | Create a private `.env` next to `adventure.json` or `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
-
-For assistant play, you can paste this into the coding tool you already use.
-
-> Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering moves until I stop.
-
-The assistant needs terminal access and an active session. Its usual usage limits apply. The server cannot start a chat for you. With OpenAI, the server sends the moves and game context directly to the API. Each preview allows up to 100 API calls. A move can take several calls.
-
-Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
-
-Run `ai-adventure build` to create a server-side copy without your tests or local settings. The `npm run` commands and local menu instructions later in these guides apply only when working in a clone of the engine repository.
-
-## Classic
-
-Choose [Classic](classic/README.md) when a puzzle needs precise rules. Your assistant creates a JSON file that the engine can check and play back. For example, you can require exactly two signals before a tram arrives. The Game Master interprets what the player says and narrates the result.
-
-Start with [a playable draft](classic/README.md), then use the [authoring principles](classic/PRINCIPLES.md) to refine it. The [Tram walkthrough](classic/TRAM.md), [turn diagrams](classic/ENGINE.md) and [format reference](classic/FORMAT.md) explain how the rules work.
-
-## Thinking
-
-In [Thinking](thinking/README.md), you describe the adventure in Markdown. The AI Game Master judges each move and keeps a notebook of what changes. Choose the guide that fits the experience you want.
-
-- [Write a classic text adventure](thinking/CLASSIC.md) for a puzzle with solutions you design.
-- [Write an open-ended RPG](thinking/RPG.md) for a world where the Game Master can respond to plans you never imagined.
+Thinking starts with *The Waiting Boat*. Classic starts with a small playable example. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
 
 ## Test your adventure
 
-Keep a `tests/` folder beside your story file. Save a solution, an approach that should fail and a way to recover. Write the result you expect before testing. When you copy the source, those examples go with it. The game build leaves them behind.
+Keep a `tests/` folder beside your story file. Write down a solution, a failed approach and a way to recover. Run `ai-adventure check` and `ai-adventure test` in the adventure folder. Classic replays authored cases. For Thinking, play through the scenarios separately and compare the results with your notes.
 
-For an engine checkout, use Node.js 24 and run `npm ci` at the repository root. You and your coding assistant can then use these commands without a model key.
+[Play, test and share your adventure](PLAY.md) covers both Game Master options, the private build and submission to the catalog. [Working on the engine itself?](PLAY.md#in-an-engine-checkout) Use the repository commands there.
 
-| What to check | Example |
-| --- | --- |
-| Replay every Classic case in a folder | `npm run test:adventure -- authoring/classic/templates` |
-| Check a game’s files and build a playable copy in either engine | `npm run build:adventure -- examples/thinking/bell-in-the-fog` |
+## For your AI assistant
 
-For **Classic**, replace the example folder with your own. The [shared runner](classic/README.md#test-the-draft-locally) reads each `tests/*.case.json` and checks its expectations against a fresh game. You can do this before adding a draft to the menu.
-
-For **Thinking**, the build checks the module and its files. Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. Choose the assistant loop or paid OpenAI play described above. Keep the expected results out of the prompt.
+Start in the adventure folder. Read its `AGENTS.md`, then run `ai-adventure guide --classic` for `adventure.json` or `ai-adventure guide --thinking` for `module.md`. Read the file at the printed path and follow its relative links. Preserve the author’s work. Agree on the first playable change, check it and report what you actually tried. Keep solutions out of the player’s opening and test answers out of the Game Master’s instructions.

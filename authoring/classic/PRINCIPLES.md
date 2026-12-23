@@ -1,14 +1,20 @@
 ---
-title: Authoring principles
+title: Design fair Classic puzzles
 order: 3
-description: Practical ways to test clues, consequences, challenge and the Game Master's narration.
+description: Decide where the challenge lies, give clues through play and test how players recover from mistakes.
 ---
 
-# Authoring principles
+# Design fair Classic puzzles
 
-Use these questions with your assistant when reviewing a draft. Pick one puzzle and decide which part should be difficult. After each change, test whether the player can still enjoy figuring that part out.
+The brass bell clicks when you pull it. Do you need to pull harder, mend it or pay the fare? Each explanation suggests a different next move. What can the player see or hear that would help them choose?
 
-**Describe the experience you want. Define the rules that must hold. Give the Game Master room to perform.** Imagine handing your story to a friend to run at the table. What must they get right every time? Where would you enjoy hearing their own take?
+Start with one puzzle. Decide what the player must **notice**, what they should **understand** and what they have to **do**. In [The Last Tram](TRAM.md), a player can find an inscription, connect it to the payment slot and work out when to ring the bell. Choose which part should be hard. Leave enough evidence for the others.
+
+Use these sections with your assistant as questions come up.
+
+- **Planning a scene** · [Facts, rules and voice](#write-the-adventure-in-three-parts), [action words](#choose-words-for-actions) and [character knowledge](#decide-who-knows-what).
+- **Building a puzzle** · [Clues and discovery](#designing-a-satisfying-discovery), [risk](#make-a-risk-understandable-before-the-player-takes-it) and [objects](#decide-where-an-object-can-go).
+- **Testing a draft** · [Lasting consequences](#decide-what-the-next-turn-must-remember), [follow-up questions](#try-a-question-that-depends-on-the-last-reply) and [local tests](README.md#test-the-draft-locally).
 
 ## Write the adventure in three parts
 
@@ -20,15 +26,21 @@ Ask these three questions about a scene and answer in plain English. Ask your au
 | **What must happen?** | Until the fare is paid the bell only clicks. Two paid rings summon the tram once. Extra rings still sound. Reading the inscription reveals exactly “One fare. Two rings.” |
 | **How should it feel?** | The echo makes the traveler aware of how alone they are. Keep the humor dry. Let them draw their own conclusions from what they hear and whether the tram moves. |
 
+### Write clues the player can keep
+
 **Decide what the player should remember.** A greasy bottle label can be ordinary scenery. Put its dosage in the object's `discovery` list. Use `verbatim: true` when the exact words matter, as in a riddle or a password. Test by looking around, examining the bottle twice and checking the journal. The dosage should stay hidden until examination, then appear once in the journal. If the repeat changes no state, it adds no undo point. Undo once and check that the journal entry is gone and the player is still there.
 
 Put essential style direction in `gmVoice`. For a `discover` effect whose `text` can be paraphrased, you can add `gmNarrationGuidance` such as “Let the valley go quiet after the note.” The tool result passes this direction to the Game Master. Omit `gmNarrationGuidance` on an object’s `discovery` and on a `discover` effect with `verbatim: true`. Keep essential facts in observations and rules. The private answer belongs with the puzzle rules. Even a warning like “never tell them it takes two rings” gives the playing model the answer. Keep examples separate from required quotations. Read the first ring aloud in two different voices. Can both sound right while leaving the same mystery?
+
+### Choose words for actions
 
 **What does the player act on?** A player can shout for help or say a magic word in an empty room. Give the verb [no target](FORMAT.md#what-changes-the-world). A dummy echo or a nearby lamp makes the action depend on scenery. Try it in darkness and after dropping everything.
 
 **Who needs to know the word?** Use a neutral verb like `chant` to keep a password secret from the Game Master. When several words have different effects in the same room, a [separate verb for each word](FORMAT.md#spoken-words) can make the choice clearer. In the original Cave, the model had to choose between `say` and `invoke` by spelling. Naming the verbs `plugh` and `xyzzy` gave it a direct match, at the cost of showing it both words. In either design, require the player to supply the word in the current move.
 
 **Test the player's wording with a live Game Master.** A scripted action already supplies the verb. From the same room, try each word alone, with “say” and with different capitalization. Check the destination. Try “say the magic word” before and after a successful use. The Game Master should ask which word. Questions, negations and near misses should leave the player in place without revealing a solution.
+
+### Time events and endings
 
 **Separate progress from the ending.** In a treasure hunt players can quit with a high score or escape with one prize missing. Use one [score property](FORMAT.md#a-running-score) and check it immediately before and after both endings. Verify that asking for the score costs no oil.
 
@@ -38,15 +50,21 @@ Put essential style direction in `gmVoice`. For a `discover` effect whose `text`
 
 **Resolve the ledge before the landing.** A jump spends its step at the ledge, then enters midair. A failed grab in midair can trigger a fall, while a successful teleport takes precedence over it and suppresses the unused fall text. Test both, the last tick, an interrupted fall and undo. Try to take an object left behind after teleporting. The earlier target must not be used from the new place. The destination should not spend the same step again.
 
+### Give characters a reason to move
+
 **Give a character a route only when timing matters.** A guard at one door can use a simple blocker. If the guard walks between rooms, try waiting, walking toward the guard and turning back. Give the player a warning before the first dangerous attack. In a group, describe the arrival once. If a thief steals a ring, test the ring in hand, on the floor and inside a bag. Follow it to the hiding place and make sure you can recover it. See [automatic transfers](FORMAT.md#automatic-transfers) and [patrols](FORMAT.md#world-rules-after-movement).
 
 **Test a retreat and a loop separately.** In the Woods maze a dwarf can bar the way back to the room it came from. Going north in room 42 returns you to room 42. If the dwarf was already here, its previous room also matches that destination. Record whether it was already here after movement, then use that fact for both the knife throw and the retreat check. Try both exits after a warning and after waiting. The dwarf can throw on the loop, but the player still gets through.
 
 **Play the whole consequence.** Imagine reaching for gold in midair. The grab fails, the player lands, then a dragon eats them. Give each event a public fact. Use `gmNarrationGuidance` for pacing. Test the order with the model and with narration unavailable. Try adding “then run” to the command. If the landing ends the player’s chance, set `interrupt` on the movement rule and check that running never happens.
 
+### Help the Game Master understand a method
+
 **Describe a method in everyday language.** “Study the page against a light” gives the Game Master a meaning to recognize. Use the interaction verb and a clear `gmActionMeaning`. Object and route aliases can name the things players recognize. In a recorded case, use the interaction verb. Players should be able to say “raise the book to the flame and inspect the tiny holes.” Test a paraphrase, a typo, ordinary reading and an unlit lamp. Then try “raise the book to the flame and go east.” The inspection should yield one observation. Travel is a separate action.
 
 **Try the scene without the extra note.** In our tram comparison, “The handle is cold even through a glove” made the Game Master give the traveler gloves. Repeated instructions about the drop made even routine replies dwell on the ravine. If the temperature matters, try “The brass feels cold.” Read three consecutive uses together. Check for invented gear, repeated imagery and any suggestion that a player chose to abandon an action the rules blocked. Keep the simpler direction when it works better.
+
+### Decide who knows what
 
 **Decide who knows a secret.** Suppose the keeper knows a bell rope is frayed and the apprentice is across the river. Ask the apprentice about the rope before and after telling her. She can worry about it without knowing what the keeper saw. In Classic author how that knowledge changes. In a Thinking rehearsal check the reply and the private record separately.
 
@@ -56,9 +74,13 @@ Put essential style direction in `gmVoice`. For a `discover` effect whose `text`
 
 With the pear in hand, try “Hello, Ferryman,” then a follow-up such as “Would you like a pear?” The ferryman can express interest without accepting it. Check that the pear stays with the player and the chain remains in place. From the same starting point, try “Give the pear to the ferryman.” That is an action and must follow the authored transfer and its checks. Test a greeting after payment too, and check the reply respects the current scene. If the story defines a speaking action with an effect, such as telling the bees important news, test that action and its prerequisites as well. Conversation alone must not grant its effect.
 
+### Keep narration in proportion
+
 **Leave room for the player's verbs.** “You're aboard and the doors close” works for a traveler who leaps aboard or tiptoes in. “You step aboard” silently changes both performances. For a blocked crossing, give the observable obstacle. “The bridge is raised” lets the storyteller explain why this attempt fails without telling the player how to lower it. Try three unrelated impossible moves in a row and then a flamboyant legal move. Listen for recycled openings, invented reasons and lost expression.
 
 **Let a small action be small.** Taking a familiar object can take a sentence. Save an elaborate reaction for a discovery, a changed situation or a moment the player lingers over. Try taking, dropping and retaking an ordinary item. Check that each reply confirms the outcome without repeating the same description or implying an unrequested next move.
+
+### Track ownership and possession
 
 **Put the consequence where it lasts.** In Toll Bridge the troll remembers defeat. Sending the boulder offstage alone says nothing about the troll. Try issuing another boulder and verify the bridge stays clear. Offstage replacements start with fresh properties. Store a particular item in a room or container to preserve its wear.
 
@@ -69,6 +91,8 @@ With the pear in hand, try “Hello, Ferryman,” then a follow-up such as “Wo
 **Make possession match the action.** In *Telling the Bees*, gathering the swarm places it inside a carried basket. A dropped basket keeps the bees. Use `take.into` and an accessible portable container so the state supports the narration. Check inventory and examine the basket before and after capture. Drop it, leave and return, pick it up and transfer the swarm to a hive. Undo and restore the loaded arrangement. A failed pickup must leave the swarm where it was.
 
 **Honor a named choice and ask about an ambiguous one.** Use the same `put` verb with distinct `straw-hive` and `painted-hive` targets. A safe choice uses the public differences, not a private rule or guessed action label. With a straw hive and a painted hive in view, “put the swarm in the painted hive” names a destination. “Put the swarm in the hive” may need a question. Test both, reverse the hives' order in the file and choose each answer in turn. An unspecified choice should leave the swarm in the basket until the player decides. An unavailable or wrong target must not silently become the other hive.
+
+### Compare the rules with the dialogue
 
 **Test the mechanism and the wording separately.** A compact case can check several explicit steps and their resulting state in one command. Add a blocked case with its expected stop and test undo. Keep a recorded exchange for protocol and narration. Neither case proves a live Game Master would choose those steps from the player’s words.
 
@@ -82,9 +106,13 @@ Choose a cover that promises the right atmosphere. A lantern over dark water inv
 
 For an important conversation, decide what a short instruction means in context. Try “talk to them” before the ceremony and again when everyone is listening. Then try a greeting, a different message and the intended news in the player’s own words. A model can recognize intent from the action’s meaning. If exact words determine victory, use a checked answer instead.
 
+### Keep descriptions in step with the world
+
 **Describe each view where it belongs.** Put scenery that is always present in the location’s `description`. In *The Dragon's Small Lair*, only a player on the ledge sees the dragon searching the floor below. Put that view in the ledge description. Save conditional details for things that change there. Keep a clue in a separate detail when it should reach the Game Master as a distinct observation, like the sound of a distant drip in the cave. Look from the floor, the ledge and midair. Each view should show its own details once. Property timers have different scope. They run globally unless you give them a condition.
 
 **Separate sight, reach and memory.** Carrying a closed opaque box does not reveal its contents. A visible item inside a carried container is not automatically held in hand. A jewel behind glass can be seen without being taken. A closed opaque chest hides its contents, even when the player guesses what is inside. After opening and closing it, the player can remember what they saw without reaching through the lid. Compare a closed empty chest with a closed occupied one, then open each. Try taking through glass and check the inventory. After undo or restore, check the current scene as well as the remembered discovery. An old result records the earlier turn and must not replace the current view.
+
+### Check the return trip
 
 **Show a lasting change on the next visit.** If the player drapes black crepe over a hive, a line in the success reply tells them it worked. Declare `draped` on the hive, set it when the player drapes the crepe, and ask your assistant to add a [conditional detail](FORMAT.md#conditions-details-and-refusals) to the yard, such as `{"about":"straw-hive","if":{"straw-hive.draped":true},"text":"Black crepe hangs from the straw hive."}`. The Game Master can draw on the fact when describing the yard or examining the hive. A player returning by a compass shortcut sees the line itself.
 
@@ -129,6 +157,8 @@ In the cave examples below, the player explores by lamplight with a limited supp
 
 **Show why an improvised plan might work.** In the roost, a drip briefly drowns out footsteps and the rustling wings fall still. The tunnel returns a louder echo from the pool. These observations support two different plans. A whistle or a yell aimed down the tunnel can draw them away. A shout outside dies at a bend. Let the player hear the difference. Test arrival without HINT, then try waiting, directing a different sound at the same place and making the same sound somewhere else. Check what a player can infer from the actual reply.
 
+### Make changes visible over time
+
 **Let the object own its consequence.** A lit lamp spends fuel on every resolved action, including looking, examining and a blocked attempt. It can switch itself off when the final amount reaches zero. Write a separate blocker for trying to light it empty. Test a failed attempt, a look, a full refill, leaving the lit lamp behind and undo. Lighting a lamp with two units leaves one. Extinguishing it leaves that unit. Lighting with one unit makes it go out in the same step. The warning should match the final state and the flask should remain unused when the lamp is full.
 
 **Make distant changes understandable.** A leaking cabin can collect water at turn end even while the player is away. Let the cabin own that fact and reveal its reading only when the player returns. Try two actions in one command, a question, returning, closing the valve and undo. The water rises once per action-bearing command, and a distant warning should stay private. Add an `at` condition if the leak should run only while the player is there.
@@ -138,6 +168,8 @@ In the cave examples below, the player explores by lamplight with a limited supp
 **Separate discovery from completion.** Once the player visits the pool, keep the [optional cricket goal](FORMAT.md#objectives) in the journal. Try visiting and leaving in one order. Check that the goal appears once and the sunstone still has its own direction. Bring the cricket to the hut, drop it and undo. The goal should stay visible while its status changes from complete to open and back.
 
 **Leave room for unfinished business.** A place that offers supplies is a poor automatic finish line. At the survey hut, signing the register ends the expedition. Returning for oil leaves the player free to pursue the cricket. Test a return with only the main treasure, a refill and a second trip. Put the more specific scored ending first and write each total explicitly. Check both scores, including after undo.
+
+### Explain light and darkness
 
 **Name the source when something seems impossible.** The wick goes dry, yet the carried sunstone lights the passage. Show its glow in the inventory and describe it when the flame dies. Replay the same step without the stone. Only that version should go dark.
 
@@ -149,6 +181,8 @@ For this test, set up the ledge with the lamp lit and five measures of oil. Try 
 
 **Test what the player remembers.** See a passage by lamplight, extinguish the lamp and ask about it later. A remembered passage can be too dark to follow. Compare arriving in darkness without ever seeing it. The storyteller should describe the limits of sight without inventing a solid wall. Try retracing the way back as a third case.
 
+### Reward a useful failure
+
 **Make a failed attempt matter without punishing curiosity.** A crooked press can spoil a sheet when pulled and explain what went wrong. Looking at it should not spend paper. Test inspection, the failed pull, a corrected pull, undo and retry. The failed pull stops the order and counts its consequence once.
 
 Give danger a sound or sight, a clear escalation and a chance to react. Try crossing without cover. Read the warning, ask three unrelated questions, then ask how to retreat. Repeat from the opposite direction. The way back must follow the actual journey. Check what happens if the light goes out just as the warning sounds. The player must still have a choice.
@@ -157,7 +191,7 @@ Test the cost of a clever solution elsewhere. Drawing guards toward a loading do
 
 ## Decide where an object can go
 
-**Keep a container simple.** Give a fixed chest `container:{}` and an `open` property; place the jewel inside once. Ordinary open, close, put, examine and take need no custom interactions. If a lid is locked or a deposit restricted, write the corresponding interaction and test its refusal as well as success. Check putting the jewel back, closing the lid and undoing each move.
+**Keep a container simple.** Give a fixed chest `container:{}` and an `open` property. Place the jewel inside once. Ordinary open, close, put, examine and take need no custom interactions. If a lid is locked or a deposit restricted, write the corresponding interaction and test its refusal as well as success. Check putting the jewel back, closing the lid and undoing each move.
 
 **Separate what is inside from what the player can see and reach.** Try examining a jewel behind glass and then taking it. A sealed case should let the player see the jewel and explain why it stays put. For an opaque chest, try the same moves before opening it and after closing it again. Keep clues about the contents out of public refusals. Write each blocker as the obstacle itself, such as `{"if":{"chest.locked":true},"text":"The lock holds the lid shut."}` when lifting a lid. When two obstacles apply, test that the first one gives the player a useful next step.
 
@@ -339,3 +373,5 @@ Use the [reference report](FORMAT.md#review-a-change-by-id) to find nearby clues
 **Design for an increasingly capable Game Master.** Before scripting a disappointing reply, ask whether the model saw the relevant facts, whether the guidance was clear and whether the tools could express the action. If those are sound, try the same scene with a stronger model under the agreed test budget. Enforce a real rule in the engine whenever consistency depends on it. Fix a double payment immediately. A stale joke usually calls for better direction. Judge the whole exchange for voice and accuracy, including a reply that says the fare was paid when the record shows it wasn't.
 
 Record the shortest failing example, what you intended, what happened and a suggested change. After a fix, rerun the example and earlier successes. Keep open questions visible. A fresh player without the answer can tell you whether the lettering caught their eye and whether finding it felt rewarding.
+
+**Next** · See [The Last Tram, move by move](TRAM.md) to compare what the author wrote with what the player heard. For a draft of your own, return to [testing a Classic adventure](README.md#test-the-draft-locally).
