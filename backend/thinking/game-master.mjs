@@ -23,7 +23,7 @@ function checkMarkers(scene,images) {
   }
 }
 
-export function gameMaster(module, model, send, {images, playerName, effort = "low", fast = false, observeBatch = () => {}, proposal: record} = {}) {
+export function gameMaster(module, model, send, {images, playerName, effort = "low", fast = false, localAssistant = false, observeBatch = () => {}, proposal: record} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   // Only the instructions and complete story are shared across plays.
   const prefix = [
@@ -43,7 +43,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
         reasoning: { effort }, max_output_tokens: 1024,
         text: { format: { type: "json_object" } }, input,
       };
-      const response = await send(JSON.stringify(body), AbortSignal.timeout(45000));
+      const response = await send(JSON.stringify(body), AbortSignal.timeout(localAssistant ? 15 * 60_000 : 45_000));
       if (!response.ok) throw new TurnError("gateway");
       const data = await response.json();
       const { parts } = readResponses(data);

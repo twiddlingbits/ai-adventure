@@ -3,7 +3,7 @@ import { correctionFor, rejectedCall, type Diagnose } from "./diagnostic.ts";
 import { maxActions, offeredInteraction, standardVerbs, type Briefing, type Parameter, type Evidence, type GameMaster } from "../../../engine/classic/index.ts";
 import { TurnError } from "../../shared/failure.ts";
 import { callableBriefing, callableOpening, serializePrompt } from "./briefing.ts";
-import { geminiContent, shortcutNarration, storytelling, type Options, type Direct } from "./gemini.ts";
+import { geminiContent, shortcutNarration, storytelling, turnDuration, type Options, type Direct } from "./gemini.ts";
 
 const requestLimit = 6;
 const correctionLimit = 2;
@@ -256,6 +256,8 @@ level solution: the player confirmed. Explain exactly how to solve ONLY the prob
 Write to the player in one or two short sentences under 400 characters. No heading, labels, control instructions or roleplay actions.`;
 
 export function callable(settings: Settings): GameMaster {
+  const turnMs = turnDuration(settings);
+  const requestMs = settings.localAssistant ? turnMs : 17_000;
   // The server creates one master per move. A natural request spends one
   // or more interpretation calls before the separate writer.
   let hintDeadline: number | undefined;
@@ -263,7 +265,7 @@ export function callable(settings: Settings): GameMaster {
   return {
     ...shortcutNarration(settings),
     async writeHint(input) {
-      const deadline = hintDeadline ?? Date.now() + 25_000;
+      const deadline = hintDeadline ?? Date.now() + turnMs;
       hintDeadline = undefined;
       // JOURNAL reproduces the entire public hint history. Only the
       // bounded previous list should carry those older hints forward.
@@ -282,7 +284,7 @@ export function callable(settings: Settings): GameMaster {
       await settings.reserve();
       const start = Date.now();
       if (start >= deadline) throw new TurnError("model_timeout");
-      const signal = AbortSignal.timeout(Math.min(17_000, deadline - start));
+      const signal = AbortSignal.timeout(Math.min(requestMs, deadline - start));
       try {
         const turn = await completion(settings, body, signal, start, "hint");
         const parts = turn.parts.filter(p => !p.thought);
@@ -298,7 +300,7 @@ export function callable(settings: Settings): GameMaster {
       }
     },
     async converse({ text, briefing }, perform) {
-      const deadline = Date.now() + 25_000;
+      const deadline = Date.now() + turnMs;
       const prompt = callableOpening({ briefing, text }, settings.history);
       const exchanges: { turn: Content; call: Call; evidence: Evidence; duplicate?: Evidence; correction?: string }[] = [];
       const accepted = new Map<string, { signature: string; evidence: Evidence }>();
@@ -352,7 +354,7 @@ export function callable(settings: Settings): GameMaster {
         if (remaining <= 0) throw new TurnError("model_timeout");
         // Valid first responses can arrive after 14 s. Preserve roughly 8 s
         // for a follow-up or the one eligible retry within the same deadline.
-        const signal = AbortSignal.timeout(Math.min(17_000, remaining));
+        const signal = AbortSignal.timeout(Math.min(requestMs, remaining));
         let turn: Content;
         try {
           turn = await completion(settings, body, signal, start, "conversation");

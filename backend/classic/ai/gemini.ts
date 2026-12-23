@@ -26,6 +26,7 @@ const wholeReply =
 export type Direct = (body: string, signal: AbortSignal) => Promise<Response>;
 export interface Options {
   model?: Model;
+  localAssistant?: boolean;
   retryInterpretation?: boolean;
   presentation?: GameMaster["presentation"];
   onFallback?: () => void;
@@ -38,6 +39,11 @@ export interface Options {
     input: number;
     output: number;
   }) => void;
+}
+
+// A local author can answer several requests by hand in one turn.
+export function turnDuration(options: Options) {
+  return options.localAssistant ? 15 * 60_000 : 25_000;
 }
 
 // Check the same provider envelope for ordinary, hint and narration-only requests.
@@ -97,7 +103,7 @@ export function shortcutNarration(
   options: Options & { direct: Direct },
 ): Pick<GameMaster, "presentation" | "onFallback" | "narrate"> {
   const presentation = options.presentation ?? "guided";
-  const deadline = Date.now() + 25_000;
+  const deadline = Date.now() + turnDuration(options);
   return {
     presentation,
     onFallback: options.onFallback,
@@ -107,7 +113,7 @@ export function shortcutNarration(
       if (Date.now() >= deadline) throw new TurnError("model_timeout");
       await options.reserve();
       const start = Date.now();
-      const remaining = Math.min(7_000, deadline - start);
+      const remaining = options.localAssistant ? deadline - start : Math.min(7_000, deadline - start);
       if (remaining <= 0) throw new TurnError("model_timeout");
       const signal = AbortSignal.timeout(remaining);
       const narration =
