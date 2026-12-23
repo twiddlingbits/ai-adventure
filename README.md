@@ -19,13 +19,15 @@ Who decides what happens when the player tries something? In Classic, the author
 
 The Classic rules engine is a modern cousin of the [Micro Adventure Language](https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/micro-adventure-language) I wrote in high school. This time I had a few more decades of programming experience and a very smart AI to write the code.
 
-The author describes the rooms, objects and rules in a single [JSON file](authoring/classic/templates/starter.json). When you type “Unlock the gate with the brass key,” the AI translates your English into a call to the Classic engine. The engine checks whether you have the key and whether it fits, then updates the game. The AI tells you what happened. Classic adventures are text only.
+The author describes the rooms, objects and rules in a single [JSON file](authoring/classic/templates/starter.json). The AI translates what you type in English into one or more calls to the Classic engine. Say you type “Pick up the brass key, unlock the gate and go through.” The engine handles each action in order, applying the author’s rules as it goes. If the key doesn’t fit, you’re still on the same side of the gate. The AI tells you what happened. Classic adventures are text only.
 
 ### Thinking
 
 The author writes an [adventure module](adventures/thinking/catalog/telling-the-bees/module.md) in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
 
-The AI model is the Game Master. On each turn it reads the module, its instructions and a private notebook it keeps in plain text. There’s a little software wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for next time. The author decides how much room it has to improvise.
+The AI model is the Game Master. On each turn it reads the module, its instructions and a private notebook it keeps in plain text. There’s a little software wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for next time.
+
+What if you try to talk the guard into letting you through? The author might write, “The guard never opens the gate. The player must find the brass key.” Or the module might say, “The guard is desperate to get home before dark.” In that version, the Game Master can decide whether your offer to finish the guard’s shift is convincing.
 
 Thinking adventures can be text only or illustrated. In an illustrated adventure, you can click on objects in a scene or drag an item from your pack onto something you’d like to use it on.
 
@@ -52,11 +54,11 @@ npm ci
 npm run dev
 ```
 
-Open [the offline preview](http://127.0.0.1:5173/) to rehearse a recorded journey through *The Last Tram*. No API key is needed.
+Once the server starts, open the address it prints in your terminal (normally `http://127.0.0.1:5173/`). This runs a recorded journey through *The Last Tram* on your computer. No API key is needed.
 
 For a new game, run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To check a single draft, pass its source folder after `--`. Edit the source files and rebuild after changes.
 
-For free-form play, put `OPENAI_API_KEY` in `backend/.env`, run `npm run dev:adventures` and open [the local menu](http://127.0.0.1:5203/). OpenAI charges for these calls. Keep keys and saves private. See the [Classic](scripts/classic/README.md) and [Thinking](scripts/thinking/README.md) setup guides for costs and limits.
+For free-form play, put `OPENAI_API_KEY` in `backend/.env` and run `npm run dev:adventures`. Open the local menu at the address printed in your terminal (normally `http://127.0.0.1:5203/`). OpenAI charges for these calls. Keep keys and saves private. See the [Classic](scripts/classic/README.md) and [Thinking](scripts/thinking/README.md) setup guides for costs and limits.
 
 Run `npm run check` and `npm test` to check the code, build the website and run the offline tests. Run `npm run docs:build` to check the author guides. See the [architecture](docs/architecture/), [design decisions](docs/decisions/) and [build plans](docs/build-plans/). Some examples contain puzzle solutions.
 
