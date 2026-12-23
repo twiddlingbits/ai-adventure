@@ -1,5 +1,5 @@
 import "../shared/style.css";
-import { guestNotice, playerNames } from "../shared/player-name.js";
+import { playerNames } from "../shared/player-name.js";
 
 import type {
   GameView,
@@ -201,8 +201,7 @@ function render() {
     });
 }
 const sharedMenu = import.meta.env.PROD || location.pathname === "/classic";
-const withPlayerName = playerNames($(".header-right"), import.meta.env.PROD
-  ? guestNotice : sharedMenu ? "Your name and moves go to OpenAI during play." : "");
+const withPlayerName = playerNames($(".header-right"));
 function setBusy(value: boolean) {
   busy = value;
   input.disabled = value || !!pending;

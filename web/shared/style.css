@@ -1675,3 +1675,29 @@ dialog.player-prompt {
   .page footer { justify-content:center }
   .hosting-credit { flex-basis:100%; text-align:center }
 }
+
+.catalog .shelf-problem {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 20px;
+  margin:0 0 18px;
+  padding:12px 16px;
+  background:var(--paper);
+  color:var(--ink);
+  border-left:3px solid var(--accent);
+  font:normal 18px/1.45 var(--display);
+}
+.catalog .shelf-problem button {
+  min-height:40px;
+  padding:7px 16px;
+  color:#fffaf0;
+  background:#214638;
+  border:1px solid #214638;
+  border-radius:6px;
+  font:600 15px/1.35 system-ui,sans-serif;
+  cursor:pointer;
+}
+.catalog .shelf-problem button:hover {background:#315f4c}
+.catalog .shelf-problem button:disabled {cursor:wait}

@@ -56,5 +56,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [050 · Fresh portable items](050-classic-offstage.md) | Use explicit system endpoints and keep consequences in the story. |
 | [051 · World rules after travel](051-classic-step-resolution.md) | Use ordered stages, position tests and travel blockers for moving characters. |
 | [052 · Light, sight and travel](052-classic-visibility.md) | Let authors decide when to permit travel in darkness and check what the player can see. |
+| [053 · Hosted guest play](053-guest-play.md) | Allow same-origin guests, keep private game files and limit paid calls across workers. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

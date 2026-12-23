@@ -4,7 +4,7 @@ import { gameMaster } from "./game-master.mjs";
 import { choices } from "./model-choices.mjs";
 import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
 
-const cookie = "__Secure-thinking";
+const cookie = "__Host-thinking";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
@@ -53,7 +53,7 @@ function hostedModels(apiKey, baseUrl, reserve) {
 
 // The function entry point verifies the public host and request origin. Guest
 // identity comes only from a random server-issued cookie in this engine's scope.
-export function createThinkingHandler({stories, classicCovers, store, reserve, apiKey, baseUrl}) {
+export function createThinkingHandler({stories, classicCovers, store, newGuest = async () => true, reserve, apiKey, baseUrl}) {
   const provider = hostedModels(apiKey, baseUrl, reserve);
   const actions = browserActions(stories, provider);
   const view = row => actions.view(row.revision, row.game);
@@ -61,12 +61,13 @@ export function createThinkingHandler({stories, classicCovers, store, reserve, a
   async function open(token) {
     let row = token && await store.update(key(token), value => unchanged(value, value));
     if (!row) {
+      if (!await newGuest()) return json({error:"busy"}, 429);
       token = randomUUID();
       row = {revision:randomUUID(), game:null, receipts:[]};
       await store.update(key(token), () => ({value:row}));
     }
     return json({...view(row),classicCovers}, 200, {
-      "Set-Cookie": cookie+"="+token+"; Path=/api/thinking; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000",
+      "Set-Cookie": cookie+"="+token+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000",
     });
   }
 

@@ -8,6 +8,7 @@ import type { Store } from "./storage/index.ts";
 interface HostedClassic {
   adventures: Adventure[];
   store: Store<Session>;
+  newGuest?: () => Promise<boolean>;
   reserve: () => Promise<boolean>;
   apiKey: string;
   baseUrl?: string;
@@ -16,14 +17,14 @@ interface HostedClassic {
 
 // The production entry point supplies the approved catalog, trusted origin and
 // shared spending guard. None of those choices come from a player's request.
-export function createClassicHandler({ adventures, store, reserve, apiKey, baseUrl, origin }: HostedClassic) {
+export function createClassicHandler({ adventures, store, newGuest, reserve, apiKey, baseUrl, origin }: HostedClassic) {
   const direct = openAITransport(apiKey, baseUrl);
   return gameHandler({
     adventures,
     origin,
     mode: "live",
     provider: "openai",
-    publicGuests: { reserve },
+    publicGuests: { newGuest, reserve },
     store: {
       // Keep browser credentials out of durable storage. Reusing a cookie
       // from another engine or the private trial cannot select its data.

@@ -10,6 +10,7 @@ const client = join(projectRoot,"deploy/client");
 const server = join(projectRoot,"deploy/lib/adventures");
 const cards = {thinking:[],classic:[]};
 const rules = [];
+const modules = [];
 mkdirSync(join(client,"covers"),{recursive:true});
 for (const engine of Object.keys(cards)) {
   const seen = new Set();
@@ -19,6 +20,21 @@ for (const engine of Object.keys(cards)) {
     if (seen.has(id.toLowerCase())) throw Error("Duplicate catalog entry: "+id);
     seen.add(id.toLowerCase());
     if (entry.adventure) rules.push(entry.adventure);
+    else {
+      // Keep original files server-side. Only the current scene and earned
+      // handouts can resolve a picture through the guest API.
+      const {coverBytes, art, ...story} = entry;
+      const assets = [];
+      if (art) {
+        const dest = join(server, id);
+        mkdirSync(dest, {recursive:true});
+        for (const [file, {bytes, ...metadata}] of art.assets) {
+          writeFileSync(join(dest,file), bytes);
+          assets.push([file,metadata]);
+        }
+      }
+      modules.push(art ? {...story, art:{...art,assets}} : story);
+    }
     cards[engine].push({id,title,description:entry.adventure ? entry.adventure.menuDescription ?? premise : description,
       difficulty,duration,illustrated:!!entry.art,cover:entry.cover});
     if (entry.cover) writeFileSync(join(client,"covers",entry.cover),entry.coverBytes);
@@ -26,4 +42,5 @@ for (const engine of Object.keys(cards)) {
 }
 mkdirSync(server,{recursive:true});
 writeFileSync(join(server,"classic.json"),JSON.stringify(rules));
+writeFileSync(join(server,"thinking.json"),JSON.stringify({stories:modules, classicCovers:Object.fromEntries(cards.classic.map(c=>[c.id,c.cover]))}));
 writeFileSync(join(client,"catalog.json"),JSON.stringify(cards));

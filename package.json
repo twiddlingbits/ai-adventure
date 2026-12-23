@@ -30,13 +30,13 @@
     "@electric-sql/pglite": "0.5.8",
     "@electric-sql/pglite-socket": "0.2.11",
     "@types/pg": "8.23.1",
-    "re2js": "2.11.0",
     "turnzero": "0.60.53",
     "typescript": "^7.1.2",
     "tzdocs": "0.13.0",
     "vite": "^8.4.4"
   },
   "dependencies": {
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "re2js": "2.11.0"
   }
 }

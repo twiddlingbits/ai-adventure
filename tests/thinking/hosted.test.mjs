@@ -28,7 +28,7 @@ function setup(t, {store = memoryStore(), reserve = async () => true, answer = (
   async function open(cookie = "") {
     const response = await handle(new Request(path,{headers:{cookie}}));
     const set = response.headers.get("set-cookie");
-    assert.match(set,/^__Secure-thinking=[a-f0-9-]+; Path=\/api\/thinking; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000$/);
+    assert.match(set,/^__Host-thinking=[a-f0-9-]+; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000$/);
     assert.match(response.headers.get("cache-control"),/no-store/);
     return {cookie:set.split(";")[0], view:await response.json()};
   }

@@ -43,11 +43,11 @@ test("only intended API handlers are packaged as Turn Zero functions", async () 
     .filter((entry) => !entry.isDirectory())
     .map((entry) => relative(functions, resolve(entry.parentPath, entry.name)).split(sep).join("/"))
     .sort();
-  assert.deepEqual(routes, ["api/game.js", "api/health.js"]);
+  assert.deepEqual(routes, ["api/game.js", "api/health.js", "api/thinking.js"]);
 });
 
-test("Thinking modules, prompts and saves stay out of the hosted package", async () => {
-  for (const directory of ["client/", "lib/"]) {
+test("Thinking modules and prompts stay private and local saves are never shipped", async () => {
+  for (const directory of ["client/"]) {
     const files = await readdir(new URL(directory, deploy), {recursive:true});
     assert.ok(!files.some(f => /(?:^|[\\/])(?:thinking|test)(?:$|[\\/])|\.md$|\.jsonl$|\.sqlite$/i.test(f)));
   }
@@ -98,7 +98,13 @@ test("the hosted build contains only approved listings, covers and server-side C
   const paths = files
     .filter((f) => f.isFile())
     .map((f) => relative(fileURLToPath(definitions), resolve(f.parentPath, f.name)).split(sep).join("/"));
-  assert.deepEqual(paths, ["classic.json"]);
+  const {stories} = JSON.parse(await readFile(new URL("thinking.json", definitions), "utf8"));
+  assert.deepEqual(stories.map(s => s.id), ["dragon", "bees", "hollow"]);
+  const images = stories.flatMap(s => s.art.assets.map(([file]) => s.id + "/" + file));
+  assert.ok(images.length > 0);
+  assert.deepEqual(paths.sort(), ["classic.json", "thinking.json", ...images].sort());
+  const internal = await readdir(new URL("lib/", deploy), {recursive:true});
+  assert.ok(!internal.some(f => /\.jsonl$|\.sqlite$|\.env$|\.case\.json$|session-store|local-model/.test(f)));
   const rules = JSON.parse(await readFile(new URL("classic.json",definitions),"utf8"));
   assert.deepEqual(rules.map(a=>a.id),["the-hollow-that-answers","colossal-cave-original","colossal-cave-350"]);
   const client = new URL("client/", deploy);
@@ -127,7 +133,22 @@ test("the hosted build contains only approved listings, covers and server-side C
     if (f.isFile())
       assert.doesNotMatch(
         await readFile(resolve(f.parentPath, f.name), "utf8"),
-        /api\/thinking|Private directions|thinking\.mjs|One fare\. Two rings\.|the-last-tram|customs-shed|the red jewel is cut|night-ferry|toll-bridge|one dose\. lift a ton|bell-in-the-fog|the-night-post|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN|OPENAI_API_KEY|api\.openai\.com/i,
+        /LANTERN_OPENAI_TOKEN|Private directions|thinking\.mjs|One fare\. Two rings\.|the-last-tram|customs-shed|the red jewel is cut|night-ferry|toll-bridge|one dose\. lift a ton|bell-in-the-fog|the-night-post|answer the hollow|two short notes|pours from the loose|what could the humming slab hear|finish the two rings|brass token|signal box|TURNZERO_CLOUD_APP_TOKEN|OPENAI_API_KEY|api\.openai\.com/i,
       );
   }
+});
+
+test("compiled guest endpoints reject a foreign origin and protect undiscovered pictures", async () => {
+  const previous = process.env;
+  try {
+    process.env = {APP_ENVIRONMENT:"production",APP_PUBLIC_HOST:"example.test",APP_DATABASE_URL:"unused",
+      LANTERN_OPENAI_BASE:"https://gateway.invalid/v1",LANTERN_OPENAI_TOKEN:"unused"};
+    for (const route of ["game", "thinking"]) {
+      const {default: handler} = await import(new URL("functions/api/"+route+".js",deploy));
+      const path = "https://internal.test/api/"+route;
+      const r = await handler.fetch(new Request(path, {method:"POST",headers:{origin:"https://other.test"}}));
+      assert.equal(r.status,403);
+      if (route === "thinking") assert.equal((await handler.fetch(new Request(path+"?story=bees&file=kitchen.webp"))).status,404);
+    }
+  } finally { process.env = previous; }
 });

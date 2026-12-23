@@ -32,7 +32,7 @@ interface Settings {
   provider?: CatalogView["provider"];
   cookieSuffix?: "_tools" | "_openai";
   invitation?: string;
-  publicGuests?: { reserve: () => Promise<boolean> };
+  publicGuests?: { newGuest?: () => Promise<boolean>; reserve: () => Promise<boolean> };
   master: (reserve: () => Promise<void>, history: Turn[], diagnose: Diagnose) => GameMaster;
   maxCalls?: number;
   guestCallLimit?: number;
@@ -404,6 +404,7 @@ export function gameHandler(settings: Settings) {
             (!settings.invitation || body.invite !== settings.invitation)
           )
             throw new Failure(401, "A private tester invitation is required.");
+          if (settings.publicGuests?.newGuest && !await settings.publicGuests.newGuest()) throw busy();
           key = uuid();
           const guest = { runs: [], calls: 0, touched: now() };
           result = open(guest);

@@ -9,10 +9,10 @@ export function openAIModel(value: string): Model {
   return found;
 }
 
-export function openAITransport(key: string) {
+export function openAITransport(key: string, baseUrl = "https://api.openai.com/v1") {
   if (!key?.trim()) throw new Error("Missing backend OpenAI credential");
   return (body: string, signal: AbortSignal) =>
-    fetch("https://api.openai.com/v1/responses", {
+    fetch(baseUrl.replace(/\/$/, "") + "/responses", {
       method: "POST", signal, redirect: "error", body,
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
     });

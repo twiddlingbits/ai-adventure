@@ -1,5 +1,5 @@
 import { el, storyCard } from "/shared/story-card.js";
-import { guestNotice, playerNames } from "/shared/player-name.js";
+import { playerNames } from "/shared/player-name.js";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const $ = (s) => document.querySelector(s);
@@ -86,9 +86,8 @@ function renderCatalog() {
 
 // The Classic server supplies its own saved journeys. Selecting one opens its
 // client without touching the active Thinking session or its model preference.
-const withPlayerName = playerNames($('.catalog-tools'), hosted ? guestNotice : 'Your name and moves go to OpenAI during play.');
+const withPlayerName = playerNames($('.catalog-tools'));
 if (hosted) {
-  $('.catalog-intro').after(el('p','catalog-foot guest-notice',guestNotice));
   $('.fast-mode small').textContent = '2× site cost';
 }
 
@@ -100,6 +99,27 @@ async function publicCards(engine, list) {
   const title = engine === 'classic' ? 'Classic' : 'Thinking';
   list.replaceChildren(...cards.map(item => storyCard(item, title, false, null)));
   return Object.fromEntries(cards.map(item => [item.id, item.cover]));
+}
+
+function showUnavailable(engine, retry) {
+  const shelf = $('#' + engine + '-shelf');
+  const title = engine === 'classic' ? 'Classic' : 'Thinking';
+  const notice = el('div','shelf-problem');
+  const message = el('span','',title + ' adventures are temporarily unavailable.');
+  message.setAttribute('role','status');
+  const button = el('button','','Try again');
+  button.type = 'button';
+  button.setAttribute('aria-label','Try loading ' + title + ' adventures again');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'Trying…';
+    await retry();
+    shelf.querySelector('.shelf-problem button')?.focus();
+  });
+  notice.append(message,button);
+  shelf.querySelector('.shelf-problem')?.remove();
+  shelf.hidden = false;
+  shelf.querySelector('h2').after(notice);
 }
 
 async function loadClassic(covers) {
@@ -117,16 +137,15 @@ async function loadClassic(covers) {
     }
     if (!response.ok) throw Error('Classic unavailable');
     const {stories} = await response.json();
+    shelf.querySelector('.shelf-problem')?.remove();
     classicStories = stories.map(item=>({...item,cover:covers[item.id],description:item.premise}));
     renderClassic();
   } catch {
-    const retry = el('button','primary','Retry loading Classic');
-    retry.addEventListener('click',()=>loadClassic(covers));
+    showUnavailable('classic', () => loadClassic(covers));
     list.replaceChildren();
     if (hosted) {
       try { await publicCards('classic', list); } catch { /* Keep the retry control. */ }
     }
-    list.append(retry);
   }
 }
 function renderClassic() {
@@ -724,6 +743,7 @@ async function load({message = ''} = {}) {
     const response = await fetch('/api/thinking', {cache:'no-store', signal:AbortSignal.timeout(15000)});
     if (!response.ok) throw new Error('load');
     state = await response.json();
+    $('#thinking-shelf .shelf-problem')?.remove();
     if (libraryFilter) {
       catalogIds = state.catalogIds;
       libraryFilter.parentElement.hidden = !catalogIds;
@@ -744,11 +764,16 @@ async function load({message = ''} = {}) {
     status.textContent = state.incompatible ? 'The adventure has changed. Start a new journey to continue.' : message;
     if (pending && pending.revision !== state.revision) { keepPending(null); clearGestureDraft(); }
   } catch {
-    status.textContent = 'Thinking adventures are unavailable. Refresh to try again.';
+    if (inStory && state?.game) {
+      status.textContent = 'Couldn’t reload your adventure. Please try again.';
+      return;
+    }
+    status.textContent = '';
+    showUnavailable('thinking', () => load());
     if (hosted && !state) {
       let covers;
       try { covers = await publicCards('thinking', $('#catalog-list')); }
-      catch { $('#thinking-shelf').hidden = true; }
+      catch { /* Leave the retry button available. */ }
       void loadClassic(covers ?? {});
     }
   }

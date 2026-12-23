@@ -12,7 +12,6 @@
   .masthead .brand {font-size:0;gap:0}
 }
 
-.catalog .guest-notice { max-width:74ch; margin:0 auto 16px; text-align:center; text-wrap:balance }
 .library-filter { display:flex; align-items:center; gap:8px; margin-right:auto; color:var(--copy); font:13px/1.4 "Segoe UI",Arial,sans-serif }
 .library-filter select { cursor:pointer; border:1px solid var(--rule); border-radius:5px; background:var(--paper); color:var(--ink); padding:4px 8px; font:inherit; min-height:32px }
 @media(max-width:500px) {

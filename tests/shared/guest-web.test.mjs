@@ -26,10 +26,13 @@ test("the guest picker opens both engines and uses the hosted illustration route
   assert.match(menu.code, /\/classic\.html\?story=/);
   assert.match(menu.code, /\/api\/thinking\?/);
   assert.match(menu.code, /\/catalog\.json/);
+  assert.match(menu.code, /shelf-problem/);
+  assert.doesNotMatch(menu.code, /Refresh to try again/);
   assert.match(classic.code, /\/#adventures/);
   for (const { code } of [menu, classic]) {
     assert.match(code, /\/api\/game/);
-    assert.match(code, /OpenAI receives.*Turn Zero.*30 days/);
+    assert.doesNotMatch(code, /We cover the cost of play|guest-notice|Turn Zero keeps your guest save/);
+    assert.doesNotMatch(code, /story context go to OpenAI|Your name and moves go to OpenAI/);
   }
 });
 

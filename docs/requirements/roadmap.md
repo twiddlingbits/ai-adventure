@@ -9,6 +9,7 @@
 - **3E.24 · Classic.** [The two Cave games](../build-plans/03e24-roaming/RESULTS.md) exercise automatic transfers, patrols, pursuit, blocked retreats and contact after travel.
 - **3E.25 · Classic.** [Fresh items](../build-plans/03e25-offstage/PLAN.md) replace loss and consumption as separate item states. Undo covers forty meaningful commands.
 - **3E.26 · Classic.** [World rules after travel](../build-plans/03e26-resolved/PLAN.md) let authors describe moving characters, encounters and blocked retreats with the same rules used elsewhere.
+- **3E.28 · Classic.** [First match and Woods encounters](../build-plans/03e28-encounters/PLAN.md) give count tests an inclusive threshold and move encounters to the end of travel.
 - **3E.27 · Classic.** [Light, sight and movement](../build-plans/03e27-visibility/PLAN.md) separate illumination from personal sight and let authors choose when travel into darkness is safe.
 - **04A · Thinking.** The [private rescue experiment](../build-plans/04a-thinking-experiment/RESULTS.md) is complete. A short notebook worked on both models. A separate editing tool helped with a deliberately long record. This experiment does not authorize a release or the larger rescue.
 - **04B · Thinking.** [Incremental notebook edits](../build-plans/04b-incremental-notebook/RESULTS.md) worked across a second, longer story. Both local Thinking clients use them. Human Classic acceptance remains separate.

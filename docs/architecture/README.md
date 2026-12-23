@@ -9,6 +9,10 @@ The two modes share a player experience and a standard for how time passes. They
 | What can code verify? | Conditions, effects, state and endings | [Edit validity and session consistency](../../engine/thinking/), with fictional consequences judged in playtests |
 | How do I run it? | [Classic commands](../../scripts/classic/) | [Thinking commands](../../scripts/thinking/) |
 
+## Hosted guests
+
+[The guest boundary](../../backend/shared/guest.ts) checks the site origin and shares one PostgreSQL connection pool per worker. The browser holds separate host-only cookies. Only the approved catalog, public covers and page assets ship to the client. The server loads the JSON rules and Thinking modules privately, including the images unlocked in a particular save. See [guest play and operator limits](../decisions/053-guest-play.md).
+
 ## Where code belongs
 
 The [combined local preview](../../scripts/shared/adventure-menu.mjs) opens [built adventure folders](../../adventures/README.md). Each engine reads its own files. The server combines the [release catalog](../../adventures/catalog.json) with [local extras](../../adventures/local-menu.json). It identifies each entry by engine and story ID so two versions of one story can appear on different shelves. The picker receives public listings and covers. The server keeps gameplay files private and sends discovered pictures through the Thinking session. See [the folder decision](../decisions/047-adventure-folders.md).

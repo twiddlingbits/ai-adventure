@@ -1,14 +1,16 @@
-import { readFileSync } from "node:fs";
+import { guest, loadClassic } from "../../shared/guest.ts";
 import { gameHandler, type Session } from "../../classic/game-api.ts";
 import { defaultModel, openAIModels, openAITransport } from "../../shared/openai.ts";
 import { callable } from "../../classic/ai/callable.ts";
 import { postgresStore } from "../../classic/storage/postgres.ts";
 
+const adventures = loadClassic();
 let handle: ReturnType<typeof gameHandler> | undefined;
 
 export default {
   async fetch(request: Request) {
     if (new URL(request.url).pathname !== "/api/game") return new Response(null, { status: 404 });
+    if (process.env.APP_ENVIRONMENT === "production") return guest("classic", request, adventures);
     const {
       GAME_MASTER_PROVIDER = "openai",
       OPENAI_MODEL = defaultModel,
@@ -44,7 +46,7 @@ export default {
       return Response.json({ error: "Private testing is paused." }, { status: 503 });
     }
     handle ??= gameHandler({
-      adventures: JSON.parse(readFileSync(new URL("../../../adventures/classic.json", import.meta.url), "utf8")),
+      adventures,
       store: postgresStore<Session>(APP_DATABASE_URL),
       mode: "live",
       provider: openai ? "openai" : "turnzero",

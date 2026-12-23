@@ -3,9 +3,7 @@ const key = "adventure-player-name";
 const valid = name => typeof name === "string" && name.length <= 32 &&
   !/[\x00-\x1f\x7f\ud800-\udfff]/u.test(name);
 
-export const guestNotice = "We cover the cost of play. OpenAI receives your player name, moves and story context. Turn Zero keeps your guest save for 30 days after you last play. Use this browser and keep its cookies to resume.";
-
-export function playerNames(toolbar, providerNotice = "") {
+export function playerNames(toolbar) {
   let choice = null;
   const edit = document.createElement("button");
   edit.type = "button";
@@ -43,7 +41,6 @@ export function playerNames(toolbar, providerNotice = "") {
         <button type="submit" class="accept-name"></button>
       </form>`;
     const input = dialog.querySelector("input");
-    if (providerNotice) dialog.querySelector("#player-help").append(" " + providerNotice);
     input.value = choice ?? "";
     input.oninput = () => input.setCustomValidity("");
     dialog.querySelector(".accept-name").textContent = start ? "Begin the story" : "Save name";

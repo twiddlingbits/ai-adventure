@@ -7,10 +7,20 @@ export function postgresStore<T>(url: string): Store<T> & { close(): Promise<voi
     connectionString: url,
     max: 1,
     connectionTimeoutMillis: 3_000,
-    statement_timeout: 5_000,
+    // A transaction pooler can reject statement_timeout as a startup
+    // parameter. Bound the client wait and set the server limit in the transaction.
+    query_timeout: 5_000,
   });
   // The pool removes failed idle clients. Active query failures reach the caller.
   pool.on("error", () => {});
+
+  // Log only a fixed phase and a driver code, never credentials, queries or saves.
+  function report(phase: string, error: unknown): never {
+    const code = (error as {code?:unknown})?.code;
+    console.error("Game storage", phase,
+      typeof code === "string" && /^[A-Z0-9_]{4,32}$/.test(code) ? code : "unknown");
+    throw error;
+  }
 
   return {
     close: () => pool.end(),
@@ -21,12 +31,13 @@ export function postgresStore<T>(url: string): Store<T> & { close(): Promise<voi
         "DELETE FROM game_sessions WHERE session_key IN (" +
           "SELECT session_key FROM game_sessions WHERE expires_at <= clock_timestamp() " +
           "ORDER BY expires_at LIMIT 64 FOR UPDATE SKIP LOCKED)",
-      );
+      ).catch(error => report("cleanup", error));
 
-      const client = await pool.connect();
+      const client = await pool.connect().catch(error => report("connect", error));
       let discardClient = false;
       try {
         await client.query("BEGIN");
+        await client.query("SET LOCAL statement_timeout = '5s'");
 
         // Upsert acquires the row lock even when another worker is creating it.
         // The conflict update preserves the existing deadline.
@@ -62,7 +73,7 @@ export function postgresStore<T>(url: string): Store<T> & { close(): Promise<voi
         } catch {
           discardClient = true;
         }
-        throw error;
+        report("transaction", error);
       } finally {
         client.release(discardClient);
       }
