@@ -30,7 +30,7 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 ## Ask your writing assistant
 
-> First ask who will play and how hard I want the game to be. Help me choose where the challenge lies. Ask what the player wants and who else has something at stake. What would each person do if the player did nothing? Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the private notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Keep the playtest separate.
+> First ask who will play and how hard I want the game to be. Help me choose where the challenge lies. Ask what the player wants and who else has something at stake. What would each person do if the player did nothing? Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the private notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Save the playtest and expected consequences in `tests/playtest.md` beside the module.
 
 ## A complete module
 

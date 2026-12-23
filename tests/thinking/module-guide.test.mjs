@@ -1,4 +1,4 @@
-import { cases } from "./cases/bell-in-the-fog.mjs";
+import cases from "../../adventures/thinking/test/bell-in-the-fog/tests/normal.json" with { type: "json" };
 import { validScene } from "../../engine/thinking/session.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";

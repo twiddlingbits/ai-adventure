@@ -1,0 +1,34 @@
+{
+  "scene": {
+    "location": "Old orchard",
+    "image": "orchard.webp",
+    "description": "The pear branch is bare. The rusty bolt is within reach.",
+    "visibleObjects": [
+      {
+        "name": "Bolted orchard gate",
+        "image": "gate.webp"
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Basket holding the calm swarm",
+        "image": "basket-full.webp"
+      }
+    ],
+    "exits": [
+      {
+        "label": "West to the bee yard through the bolted gate",
+        "marker": "orchard-gate"
+      },
+      {
+        "label": "West under the hedge",
+        "marker": "badger-gap"
+      }
+    ]
+  },
+  "memory": "Player: old orchard, carrying the swarm in the catching basket. Gate: bolted. Badger gap known.",
+  "moves": [
+    "Pick up \"Bolted orchard gate\"",
+    "Unbolt the gate and walk through it into the bee yard."
+  ]
+}

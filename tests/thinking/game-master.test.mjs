@@ -8,7 +8,7 @@ import { gameMaster } from "../../backend/thinking/game-master.mjs";
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
 import { loadModule, openingForPlayer } from "../../backend/thinking/story-modules.mjs";
 import { verifiedTransport } from "../../backend/shared/meter.mjs";
-import { cases } from "./cases/bell-in-the-fog.mjs";
+import cases from "../../adventures/thinking/test/bell-in-the-fog/tests/normal.json" with { type: "json" };
 import { openAIModel } from "../../backend/shared/openai.ts";
 import { localModel, thinkingModel } from "../../backend/shared/local-model.mjs";
 

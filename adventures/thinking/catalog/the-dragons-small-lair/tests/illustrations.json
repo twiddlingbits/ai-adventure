@@ -1,0 +1,14 @@
+[
+  {"save": "path", "from": "start", "exit": "rocky-path", "image": "path.webp", "visible": "alert.webp"},
+  {"save": "floor", "from": "path", "exit": "down-to-hoard", "image": "stirring.webp"},
+  {"save": "sword", "from": "floor", "text": "Pick up \"Long sword\"", "image": "stirring.webp", "carrying": "sword.webp"},
+  {"save": "ledge", "from": "sword", "text": "Climb the path and continue up onto the ledge.", "image": "ledge.webp"},
+  {"save": "warned", "from": "ledge", "text": "Look around.", "image": "warning.webp"},
+  {"save": "air", "from": "warned", "text": "Leap at the dragon and stab it in the eye.", "image": "air.webp", "visible": "eye.webp"},
+  {"save": "paused", "from": "air", "text": "What am I carrying?", "image": "air.webp"},
+  {"from": "paused", "use": ["sword", "eye"], "image": "victory.webp", "outcome": "won"},
+  {"from": "air", "text": "Grab the purse below and then stab the eye.", "image": "caught.webp", "outcome": "lost"},
+  {"from": "air", "text": "Strike the dragon with the sword.", "image": "fire.webp", "outcome": "lost"},
+  {"from": "warned", "text": "Wait another moment.", "image": "fire.webp", "outcome": "lost"},
+  {"from": "sword", "text": "Thrust the sword at the dragon’s eye.", "image": "fire.webp", "outcome": "lost"}
+]

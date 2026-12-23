@@ -1,0 +1,7 @@
+[
+  ["Look around the kitchen.",null],
+  ["Examine Almanac", "last-entry.webp"],
+  ["Go via \"South to the bee yard\"",null],
+  ["Examine the painted hive",null],
+  ["Examine the straw hive", "low-view.webp"]
+]

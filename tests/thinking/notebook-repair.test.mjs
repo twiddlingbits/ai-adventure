@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { metered, verifiedTransport } from "../../backend/shared/meter.mjs";
 import { gameMaster } from "../../backend/thinking/game-master.mjs";
 import { loadModule, openingForPlayer, startingScene } from "../../backend/thinking/story-modules.mjs";
-import { delivery } from "./cases/the-night-post.mjs";
+import delivery from "../../adventures/thinking/test/the-night-post/tests/delivery.json" with { type: "json" };
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
 
 const story = loadModule("post");

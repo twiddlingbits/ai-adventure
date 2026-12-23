@@ -1,6 +1,9 @@
 // Synthetic games only. No paths, live saves or player input accepted.
-import { cases, followup, stress, cargoIntact } from "../../tests/thinking/cases/bell-in-the-fog.mjs";
-import { delivery, favor } from "../../tests/thinking/cases/the-night-post.mjs";
+import { stress, cargoIntact } from "../../tests/thinking/cases/notebook-stress.mjs";
+import cases from "../../adventures/thinking/test/bell-in-the-fog/tests/normal.json" with { type: "json" };
+import followup from "../../adventures/thinking/test/bell-in-the-fog/tests/followup.json" with { type: "json" };
+import favor from "../../adventures/thinking/test/bell-in-the-fog/tests/favor.json" with { type: "json" };
+import delivery from "../../adventures/thinking/test/the-night-post/tests/delivery.json" with { type: "json" };
 import { fresh, submit } from "../../engine/thinking/session.mjs";
 import { loadModule, startingScene } from "../../backend/thinking/story-modules.mjs";
 import { terminalModel } from "../../backend/thinking/terminal-model.mjs";

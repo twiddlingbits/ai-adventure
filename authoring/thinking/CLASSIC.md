@@ -30,7 +30,7 @@ Decide which details must be exact. An inscription, a password or the first soun
 
 ## Ask your writing assistant
 
-> First ask who will play and how hard I want the game to be. Help me decide what should be easy to find and what players must work out. Ask what the player must accomplish and which solutions count. Try to solve my puzzle a different way. If that would fail, ask what the player could see or hear that explains why. Then write a short Thinking module. In the private notes for each room, name the decisions the player must make. Describe a puzzle that spans rooms once. Keep your test commands in a separate note.
+> First ask who will play and how hard I want the game to be. Help me decide what should be easy to find and what players must work out. Ask what the player must accomplish and which solutions count. Try to solve my puzzle a different way. If that would fail, ask what the player could see or hear that explains why. Then write a short Thinking module. In the private notes for each room, name the decisions the player must make. Describe a puzzle that spans rooms once. Save the test commands and expected results in `tests/playtest.md` beside the module.
 
 ## A complete module
 

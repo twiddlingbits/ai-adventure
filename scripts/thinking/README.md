@@ -55,6 +55,20 @@ The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Eit
 
 The local server writes a private SQLite file and a disposable `review-<run>.jsonl` per journey beneath `.local-saves/thinking/`. Inspect a copy of a review file. Never open a second database client against the preview. A record includes story and module hash, request time, model, proposed changes, corrections, cost, final notebook, public scene, reply and outcome. The private history includes earlier branches after undo. There is no transcript download endpoint. A cookie can last 30 days. Local records remain on disk after it expires.
 
+## Where to edit a rehearsal
+
+Each adventure keeps synthetic moves and expected results in its own `tests/` folder. The shared scripts select cases explicitly. Adding a file never starts a paid run.
+
+| Adventure | Cases |
+| --- | --- |
+| [The Bell in the Fog](../../adventures/thinking/test/bell-in-the-fog/tests/) | `normal`, `followup` and `favor` (Moss lends a hat) |
+| [The Night Post](../../adventures/thinking/test/the-night-post/tests/) | `delivery` (the terminal `post` group) and `privacy` |
+| [Telling the Bees](../../adventures/thinking/catalog/telling-the-bees/tests/) | `smoker`, `discovery`, `pickup` and `use` |
+| [The Dragon’s Small Lair](../../adventures/thinking/catalog/the-dragons-small-lair/tests/) | `illustrations` (the `dragon` rehearsal) |
+| [The Hollow That Answers](../../adventures/thinking/catalog/the-hollow-that-answers/tests/) | `identity` and `illustrations` (the `hollow` rehearsal) |
+
+In `illustrations.json`, each step begins `from` the opening (`start`) or a position named earlier with `save`. Use `text` for a typed move, `exit` to follow a marker or `use` to combine two objects by their current public names. Fork a saved position to test another outcome. The generated notebook stress test and the ferry examples for the guides stay in [shared fixtures](../../tests/thinking/cases/).
+
 ## Reproduce the tests
 
 Use Node 24. `npm run test:thinking` runs offline without credentials. Live use requires the project's existing server key and private ledger. The following examples use paid OpenAI requests and print private synthetic notes. Keep that output outside Git. Do not feed human transcripts into an evaluation.
