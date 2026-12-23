@@ -135,8 +135,7 @@ function render() {
       ? "Recorded walkthrough. Press Enter or Send to play the next line."
       : "This rehearsal has left its recorded path. Start again to replay it.";
   }
-  $("#service").textContent =
-    game.mode === "local" ? "OFFLINE / RECORDED" : "LIVE SESSION";
+  $<HTMLElement>("#service").hidden = game.mode !== "local";
   $("#turn-count").textContent =
     "TURN " + String(game.offset + game.transcript.length).padStart(2, "0");
   historyIndex = game.transcript.length;
