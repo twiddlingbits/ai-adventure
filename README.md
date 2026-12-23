@@ -6,7 +6,7 @@
 
 **Thinking** uses an LLM to think, be creative, and be the Game Master. The adventure is described in an English-language file similar to any traditional RPG module.
 
-[Play on Take a Lantern](https://www.takealantern.com/) · [Write an adventure](authoring/README.md) · [Run it locally](#build-and-play-locally)
+[Play on Take a Lantern](https://www.takealantern.com/) · [Write an adventure](authoring/README.md)
 
 ## What’s in this repository?
 
