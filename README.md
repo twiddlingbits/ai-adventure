@@ -17,8 +17,6 @@
 
 ## How AI Adventure works
 
-Who decides what happens when the player tries something? In Classic, the author’s rules decide. In Thinking, the AI Game Master makes the call using the author’s adventure module.
-
 ### Classic
 
 The Classic rules engine is a modern cousin of the [Micro Adventure Language](https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/micro-adventure-language) I wrote in high school. This time I had a few more decades of programming experience and a very smart AI to write the code.
