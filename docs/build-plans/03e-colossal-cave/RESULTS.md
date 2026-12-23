@@ -49,3 +49,13 @@ Python option `--build` rebuilds with GNU Fortran. Compatibility changes cover p
 - In Woods, **release** acts on the cage at the snake. The egg chant works at the Giant Room inscription, SCORE through the lamp and QUIT in the repository. Opening instructions trade five points for 1,000 lamp units. Later hints lack the original counters and penalties.
 
 An independent blind reviewer reached the silver in each game. Both standalone builds, type checks, 727 offline tests including [eight cave checks](../../../tests/classic/colossal-cave.test.mjs), nine guide pages and all three opening estimates passed. No paid calls, preview changes or player save access.
+
+## Original Cave opening and browser playtest
+
+Commit `c793453` updates the Original adventure, its tests and the Classic authoring guide. The engine and the 350-point adventure are unchanged. This follow-up used a local browser with a live Game Master. The expedition returned all five treasures to the well house and confirmed on turn 67 that play continued. Crowther's game has no victory screen.
+
+The opening now asks about instructions before revealing the road. YES includes the credits and help lines. NO goes straight to the road. Both answers matched the supplied March Fortran program after folding whitespace. The offline comparison matched all 66 positions including the answer and 65 subsequent moves. The answer leaves the random sequence unchanged. The game still asks the Game Master to interpret an answer, so an arbitrary first input need not behave like the Fortran yes-or-no reader.
+
+The live test also found a refused magic word that worked on a later try. The updated guidance distinguishes the two spoken actions by first letter. A live retry reached Y2. Offline tests show both words work in either case with the intended action, and selecting the other action reproduces a refusal. The cause of that particular live refusal remains unconfirmed. A verb named for the word exposes the answer to the model. The engine also needs the player-sourced parameter to prevent a guessed word from succeeding.
+
+During some live moves the narrator timed out after the engine accepted travel. The move stood and a warning appeared in the story. The final opening formatting was checked offline with a simulated narrator attempting to append exits. Type checks, all 902 tests and the nine-page authoring build passed.
