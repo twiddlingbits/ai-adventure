@@ -10,7 +10,7 @@
 
 ## What’s in this repository?
 
-- The [Classic rules engine](engine/classic/), the [Thinking engine](engine/thinking/) and its [AI Game Master](backend/thinking/).
+- The [Classic](engine/classic/) and [Thinking](engine/thinking/) adventure engines.
 - [Authoring guides](authoring/README.md), sample adventures and tools to build and test your own games.
 - [Adventure games](adventures/README.md), including test games and a [published catalog](adventures/catalog.json). Two of the Classic games are rewrites of *Colossal Cave Adventure* from Fortran. Try [Will Crowther’s original](adventures/classic/catalog/colossal-cave-original/) or [Don Woods’s 350-point expansion](adventures/classic/catalog/colossal-cave-350/).
 - The [source code](web/) for [Take a Lantern](https://www.takealantern.com/), the website where you can play the published adventures.
