@@ -1,7 +1,7 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Each row is [synthetic history input, ...recorded operations]. A row with
 // only input must be handled by an exact engine shortcut. Wording not checked.
-import { operation } from "../../backend/classic/ai/callable.ts";
+import { operation } from "../../game-server/classic/ai/callable.ts";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { action, operations } from "../../tests/classic/engine/operations.ts";
 

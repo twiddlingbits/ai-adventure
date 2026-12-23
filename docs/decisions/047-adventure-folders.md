@@ -15,3 +15,5 @@ Build a private folder of playable files per engine and adventure ID. The combin
 The menu can display a Classic and a Thinking version of one story side by side. Each version owns its assets, even if both use the same cover. A cover change alone leaves an existing game compatible. Classic still checks its content version. Thinking checks module text and gameplay art.
 
 The public cover is independent of in-game image permissions. Neither building a draft nor listing it grants publication approval. Hosted deployment has a separate selection. Verify source and build equivalence, rebuilds, omitted material and collisions with [folder tests](../../tests/shared/adventure-folders.test.mjs). Verify the public cover and session-only pictures with [browser service tests](../../tests/thinking/illustrations.catalog.test.mjs).
+
+[056](056-package-interfaces.md) updates the folder layout and the public package boundary for three independent repositories.

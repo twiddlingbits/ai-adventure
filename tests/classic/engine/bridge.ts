@@ -3,7 +3,7 @@ import type { Adventure } from '../../../engine/classic/index.ts';
 import { conditionList } from '../../../engine/classic/format/adventure.ts';
 
 export function bridge(): Adventure {
-  return JSON.parse(readFileSync(new URL('../../../adventures/classic/test/toll-bridge/adventure.json', import.meta.url), 'utf8'));
+  return JSON.parse(readFileSync(new URL('../../../examples/classic/toll-bridge/adventure.json', import.meta.url), 'utf8'));
 }
 
 // A second valuable food changes who should choose the toll.

@@ -64,6 +64,22 @@ function validIllustratedExits(list, markers) {
   });
 }
 
+/**
+ * @typedef {{file: string, kind: string, markers?: string[]}} SceneImage
+ * @typedef {{name: string, image: string|null}} SceneObject
+ * @typedef {{location: string, description: string, objective: string, optionalObjectives: string[]}} SceneText
+ * @typedef {SceneText & ({inventory: string[], exits: string[]}|{image: string|null, inventory: SceneObject[], visibleObjects: SceneObject[], exits: {label: string, marker: string|null}[]})} Scene
+ * @typedef {"playing"|"won"|"lost"} Outcome
+ * @typedef {{memory: string, outcome: Outcome, scene: Scene|null}} Snapshot
+ * @typedef {{text: string, reply: string, handout?: string|null, newlySolved?: string[]}} Turn
+ * @typedef {Snapshot & {history: Turn[], ids: string[], checkpoints: (Snapshot & {length: number})[]}} Session
+ */
+
+/**
+ * @param {unknown} scene
+ * @param {SceneImage[]} [images]
+ * @returns {scene is Scene}
+ */
 export function validScene(scene, images = undefined) {
   const illustrated = images !== undefined;
   if (!plain(scene, illustrated ? illustratedKeys : sceneKeys)) return false;
@@ -102,6 +118,12 @@ function sameScene(left, right) {
 
 // The provider adapter checks these before attempting a correction. The session
 // checks them again at its trust boundary, including for offline responders.
+/**
+ * @param {unknown} value
+ * @param {string} field
+ * @param {SceneImage[]} [images]
+ * @returns {boolean}
+ */
 export function validEnvelope(value, field, images = undefined) {
   const keys = ['reply', field, 'outcome', 'scene'];
   if (images !== undefined) keys.push('handout');
@@ -116,11 +138,23 @@ export function validEnvelope(value, field, images = undefined) {
     (images === undefined || (Array.isArray(images) && validImage(value.handout, images, 'handout')));
 }
 
+/**
+ * @param {Scene|null} [scene]
+ * @param {SceneImage[]} [images]
+ * @returns {Session}
+ */
 export function fresh(scene = null, images = undefined) {
   if (scene !== null && !validScene(scene, images)) throw new Error('Invalid Thinking scene.');
   return { memory: '', history: [], outcome: 'playing', scene: structuredClone(scene), ids: [], checkpoints: [] };
 }
 
+/**
+ * @param {Session} session
+ * @param {{id:string, text:string}} request
+ * @param {(input: {memory:string, recent: Turn[], text:string, scene:Scene|null, puzzlesSolved?:string[]}) => unknown} respond
+ * @param {SceneImage[]} [images]
+ * @returns {Promise<Session>}
+ */
 export async function submit(session, request, respond, images = undefined) {
   if (!exact(request, ['id', 'text']) || !bounded(request.id, limits.id) || !bounded(request.text, limits.text))
     throw new Error('Invalid Thinking command.');
@@ -169,6 +203,7 @@ export async function submit(session, request, respond, images = undefined) {
   return next;
 }
 
+/** @param {Session} session @returns {Session} */
 export function undo(session) {
   const checkpoint = session.checkpoints.at(-1);
   if (!checkpoint) return session;

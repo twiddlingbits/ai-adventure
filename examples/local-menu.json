@@ -1,0 +1,17 @@
+{
+  "thinking": [
+    "examples/thinking/bell-in-the-fog",
+    "examples/thinking/the-night-post"
+  ],
+  "classic": [
+    "examples/classic/the-last-tram",
+    "examples/classic/toll-bridge",
+    "examples/classic/the-customs-shed",
+    "examples/classic/night-ferry",
+    "authoring/classic/templates",
+    "examples/classic/telling-the-bees",
+    "examples/classic/last-proof",
+    "examples/classic/one-heartbeat",
+    "examples/classic/paper-moon"
+  ]
+}

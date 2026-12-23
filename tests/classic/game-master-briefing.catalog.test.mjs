@@ -1,13 +1,13 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { testAdventure as story } from "../../backend/classic/tram.ts";
+import { testAdventure as story } from "../../game-server/classic/tram.ts";
 import { briefing, initialState, play } from "../../engine/classic/index.ts";
 import { action, operations } from "./engine/operations.ts";
 import { take, pay, twice } from "./tram-turns.mjs";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { shortcutNarration } from "../../backend/classic/ai/gemini.ts";
-import { interpretationBriefing, narrationBriefing, serializePrompt } from "../../backend/classic/ai/briefing.ts";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { shortcutNarration } from "../../game-server/classic/ai/gemini.ts";
+import { interpretationBriefing, narrationBriefing, serializePrompt } from "../../game-server/classic/ai/briefing.ts";
 
 const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 
@@ -574,7 +574,7 @@ test("a request for help cannot put later tiers in Gemini's prompt or authorize 
 });
 
 test("optional goals expose only public progress and fit the opening budget together", async () => {
-  const { default: bees } = await import("../../adventures/classic/test/telling-the-bees/adventure.json", { with: { type: "json" } });
+  const { default: bees } = await import("../../examples/classic/telling-the-bees/adventure.json", { with: { type: "json" } });
   const draft = structuredClone(bees);
   draft.objectives[0].text = "a".repeat(500);
   for (let i = 0; i < 8; i++) draft.objectives.push({

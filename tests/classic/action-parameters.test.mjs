@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { briefing, initialState, play, resolveProposal } from "../../engine/classic/index.ts";
 import { action } from "./engine/operations.ts";
-import { advance, fresh, rewind } from "../../backend/classic/playthrough.ts";
+import { advance, fresh, rewind } from "../../game-server/classic/playthrough.ts";
 import { recordedMaster, requestCharacterLimit } from "../../scripts/classic/replay.mjs";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
-import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
+import shed from "../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
 
 const call = (verb, targetId, parameters, extra = {}) =>
   ({ call: { name: "attempt_action", arguments: { verb, targetId, parameters, ...extra } } });

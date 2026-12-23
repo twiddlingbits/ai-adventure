@@ -1,9 +1,9 @@
-import { hasCatalog, catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
+import { hasCatalog, catalogJSON } from "../../../game-server/shared/adventure-folder.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import starter from '../../../authoring/classic/templates/starter.json' with { type: 'json' };
-import tram from '../../../adventures/classic/test/the-last-tram/adventure.json' with { type: 'json' };
-import cinema from '../../../adventures/classic/test/cat-cinema/adventure.json' with { type: 'json' };
+import tram from '../../../examples/classic/the-last-tram/adventure.json' with { type: 'json' };
+import cinema from '../../../examples/classic/cat-cinema/adventure.json' with { type: 'json' };
 import { initialState, play, type Adventure } from '../../../engine/classic/index.ts';
 import { action as op, operations } from './operations.ts';
 

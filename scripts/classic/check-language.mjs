@@ -1,7 +1,7 @@
-// Live synthetic tests only. Run with node --env-file=backend/.env scripts/classic/check-language.mjs wording
+// Live synthetic tests only. Run with node --env-file=game-server/.env scripts/classic/check-language.mjs wording
 import { languageCases, languageTurn } from "../../tests/classic/cases/language.mjs";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { localModel } from "../../backend/shared/local-model.mjs";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { localModel } from "../../game-server/providers/local-model.mjs";
 
 const samples = await languageCases(process.argv[2]);
 const meter = localModel(process.env, process.env.EVAL_MODEL);

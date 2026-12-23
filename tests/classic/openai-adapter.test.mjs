@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { testAdventure as tram } from "../../backend/classic/tram.ts";
+import shed from "../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { testAdventure as tram } from "../../game-server/classic/tram.ts";
 import { initialState, play } from "../../engine/classic/index.ts";
 
 const model = "gpt-6.1-terra";
@@ -128,7 +128,7 @@ test("a numbered choice uses one Responses JSON narration request without tools"
 });
 
 test("an explicit OpenAI selection cannot fall through to Vertex or accept another model", async () => {
-  const { localModel } = await import("../../backend/shared/local-model.mjs");
+  const { localModel } = await import("../../game-server/providers/local-model.mjs");
   for (const choice of ["", "other", "constructor"]) {
     assert.throws(() => localModel({}, choice), /Unsupported/);
   }
@@ -136,7 +136,7 @@ test("an explicit OpenAI selection cannot fall through to Vertex or accept anoth
 });
 
 test("Responses requests use a fixed host, reject redirects and share a metered allowance", async t => {
-  const { localModel } = await import("../../backend/shared/local-model.mjs");
+  const { localModel } = await import("../../game-server/providers/local-model.mjs");
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { join } = await import("node:path");
   const { tmpdir } = await import("node:os");
@@ -219,7 +219,7 @@ test("a Game Master name is optional, bounded and stays out of the tool vocabula
 });
 
 test("local live play selects Terra by default and Vertex only by explicit ID", async t => {
-  const { localModel } = await import("../../backend/shared/local-model.mjs");
+  const { localModel } = await import("../../game-server/providers/local-model.mjs");
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { join } = await import("node:path");
   const { tmpdir } = await import("node:os");

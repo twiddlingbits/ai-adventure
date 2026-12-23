@@ -11,7 +11,7 @@ function run(folder) {
 }
 
 test("the folder runner checks the browser demo and the three starter routes offline", () => {
-  const demo = run("adventures/classic/test/the-last-tram");
+  const demo = run("examples/classic/the-last-tram");
   assert.equal(demo.status, 0, demo.stderr);
   assert.match(demo.stdout, /Passed demo\.case\.json \(6 turns\)/);
   const starter = run("authoring/classic/templates");

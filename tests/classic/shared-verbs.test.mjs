@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { briefing, initialState, play, resolveProposal } from "../../engine/classic/index.ts";
 import { action, operations } from "./engine/operations.ts";
-import { fresh, advance, rewind } from "../../backend/classic/playthrough.ts";
+import { fresh, advance, rewind } from "../../game-server/classic/playthrough.ts";
 import { references } from "../../scripts/classic/references.mjs";
 import { twoOpenings } from "./cases/tool.mjs";
-import bees from "../../adventures/classic/test/telling-the-bees/adventure.json" with { type: "json" };
+import bees from "../../examples/classic/telling-the-bees/adventure.json" with { type: "json" };
 
 function withLid() {
   const a = twoOpenings();

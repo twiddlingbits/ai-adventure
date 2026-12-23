@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { briefing, initialState, play, resolveProposal, scene } from "../../engine/classic/index.ts";
-import { advance, fresh, restart, rewind, save, view } from "../../backend/classic/playthrough.ts";
+import { advance, fresh, restart, rewind, save, view } from "../../game-server/classic/playthrough.ts";
 import { replay } from "../../scripts/classic/replay.mjs";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { action, operations } from "./engine/operations.ts";

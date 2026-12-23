@@ -1,11 +1,11 @@
-import commands from "../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
+import commands from "../../examples/classic/the-last-tram/tests/commands.json" with { type: "json" };
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TurnError } from "../../backend/shared/failure.ts";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { testAdventure } from "../../backend/classic/tram.ts";
-import { gameHandler } from "../../backend/classic/game-api.ts";
-import { memoryStore } from "../../backend/classic/storage/index.ts";
+import { TurnError } from "../../game-server/shared/failure.ts";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { testAdventure } from "../../game-server/classic/tram.ts";
+import { gameHandler } from "../../game-server/classic/game-api.ts";
+import { memoryStore } from "../../game-server/storage/index.ts";
 import { action, operations } from "./engine/operations.ts";
 import { take as pickup, pay, ring as sound, boardTram, nine } from "./tram-turns.mjs";
 import { localDatabase } from "../../scripts/classic/local-database.mjs";

@@ -1,4 +1,4 @@
-import { catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../../game-server/shared/adventure-folder.mjs";
 import { caseTurns } from './case-turns.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ const routes = {
   echo: caseTurns('catalog/the-hollow-that-answers', 'echo'),
   notebook: caseTurns('catalog/the-hollow-that-answers', 'notebook'),
 };
-const tram: Adventure = data('adventures/classic/test/the-last-tram/adventure.json');
+const tram: Adventure = data('examples/classic/the-last-tram/adventure.json');
 const lit = [fixtureTurn('take lamp', op('take', 'lamp')), fixtureTurn('light lamp', op('light', 'lamp'))];
 const crossing = ['east', fixtureTurn('wait', op("wait")), 'east'];
 const vault = [...lit, 'east', ...crossing];

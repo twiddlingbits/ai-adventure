@@ -8,5 +8,5 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["web/classic"]
+  "include": ["player/classic"]
 }

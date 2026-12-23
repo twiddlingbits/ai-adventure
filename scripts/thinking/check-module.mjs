@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { illustrate } from "../../backend/thinking/illustrations.mjs";
-import { startingScene } from "../../backend/thinking/story-modules.mjs";
+import { illustrate } from "../../game-server/thinking/illustrations.mjs";
+import { startingScene } from "../../game-server/thinking/story-modules.mjs";
 
 if (![3,4].includes(process.argv.length)) {
   console.error("Usage: node scripts/thinking/check-module.mjs path/to/module.md [path/to/pictures]");

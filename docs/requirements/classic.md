@@ -33,7 +33,7 @@ Deliver interrupting warnings verbatim even if narration fails. An advisory can 
 
 ### What the Game Master knows
 
-Use the author’s voice and optional narrator name. A brief factual reply can be enough. Distinguish the narrator from the player and speaking characters. Remember who was addressed, respect what they know and answer follow-ups in character. In [The Night Ferry](../../adventures/classic/test/night-ferry/adventure.json), the ferryman can answer “Would you like a pear?” Only a successful payment releases the chain. Either the pear or bun will do. If both are held and the player just says “Pay,” ask which.
+Use the author’s voice and optional narrator name. A brief factual reply can be enough. Distinguish the narrator from the player and speaking characters. Remember who was addressed, respect what they know and answer follow-ups in character. In [The Night Ferry](../../examples/classic/night-ferry/adventure.json), the ferryman can answer “Would you like a pear?” Only a successful payment releases the chain. Either the pear or bun will do. If both are held and the player just says “Pay,” ask which.
 
 Keep the original instruction, opening context, ordered calls and public results. Include up to three recent exchanges as space allows. Refresh the available actions and current briefing after each ruling. A remembered drop tells us where the kite was left. Only current facts establish where it is now. A partial inventory cannot establish that the bag is empty. Keep private rules, answers, thresholds and unseen targets out of ordinary briefings, tools and errors.
 
@@ -105,7 +105,7 @@ Restart and check that the initial state returns. Then change the clue and count
 
 ### Telling the Bees
 
-In [Telling the Bees](../../adventures/classic/test/telling-the-bees/adventure.json), find the gap under the hedge. Calm the swarm with smoke or lemon balm. Return through the gate with the swarm in the basket and transfer it directly to the straw hive. Recover a mistaken deposit in the painted hive with the basket. Resume after two knocks with the door key and make the third. Once the bees are listening, “Talk to them” can convey the news of Tam’s death. A greeting or a different message cannot. The ending should make clear what the player told them and that they stayed.
+In [Telling the Bees](../../examples/classic/telling-the-bees/adventure.json), find the gap under the hedge. Calm the swarm with smoke or lemon balm. Return through the gate with the swarm in the basket and transfer it directly to the straw hive. Recover a mistaken deposit in the painted hive with the basket. Resume after two knocks with the door key and make the third. Once the bees are listening, “Talk to them” can convey the news of Tam’s death. A greeting or a different message cannot. The ending should make clear what the player told them and that they stayed.
 
 ## Classic acceptance
 
@@ -114,6 +114,6 @@ Keep [four kinds of evidence](../decisions/038-classic-acceptance.md) separate.
 1. **Rules and recovery.** Replay every built-in game offline after engine changes. Exercise wins, failed and interrupted orders, equivalent action forms, hidden information, malformed provider replies, retries, undo and restore. Compare the ruling, briefing, displayed facts and saved state. Test browser recovery on desktop and phone.
 2. **Live understanding and writing.** Use approved synthetic cases with the intended model. Compare paraphrases, typos, questions, false claims and unexpected methods from matching states. Review actual replies for continuity, voice, spoilers and false progress. Report failures even after recovery, alongside speed, calls and cost. Compare changes to instructions on matched cases. A scripted replay cannot establish how a model understood a sentence.
 3. **Independent creation.** A fresh creator using the guide and local tools must be able to build, test and revise a supported game without engine changes. Keep the accepted format stable during a review. Check the guides against implementation in both directions.
-4. **Human play.** Observe newcomers trying [Paper Moon](../../adventures/classic/test/paper-moon/adventure.json), the cave, Bees and the ferry without a walkthrough. Ask where a change was unclear, whether clues and risks felt fair, how recovery worked and whether they would play again.
+4. **Human play.** Observe newcomers trying [Paper Moon](../../examples/classic/paper-moon/adventure.json), the cave, Bees and the ferry without a walkthrough. Ask where a change was unclear, whether clues and risks felt fair, how recovery worked and whether they would play again.
 
 Investigate and resolve broken winning paths, unauthorized changes, leaked facts and unrecoverable saves before acceptance. The [recorded results](../build-plans/03e22-classic-acceptance/RESULTS.md) leave human acceptance and the decision to begin the larger Step 4 rescue to the project owner.

@@ -6,7 +6,7 @@ import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn 
 import type { Adventure, Evidence, GameMaster, GameState } from '../../../engine/classic/index.ts';
 
 const adventure: Adventure = JSON.parse(
-  readFileSync(new URL('../../../adventures/classic/test/the-last-tram/adventure.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../examples/classic/the-last-tram/adventure.json', import.meta.url), 'utf8'),
 );
 const route = [
   fixtureTurn('Fish the coin out from under the bench.', op("take", "token")),

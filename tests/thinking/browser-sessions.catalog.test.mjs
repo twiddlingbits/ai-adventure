@@ -5,13 +5,13 @@ import { once } from "node:events";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { browserModels } from "../../backend/thinking/browser-model.mjs";
-import { thinkingServer } from "../../backend/thinking/http.mjs";
-import { localGames } from "../../backend/thinking/session-store.mjs";
-import { pairedStories } from "../../backend/thinking/story-modules.mjs";
-import { gameMaster } from "../../backend/thinking/game-master.mjs";
+import { browserModels } from "../../game-server/thinking/browser-model.mjs";
+import { thinkingServer } from "../../game-server/thinking/http.mjs";
+import { localGames } from "../../game-server/thinking/session-store.mjs";
+import { pairedStories } from "../../game-server/thinking/story-modules.mjs";
+import { gameMaster } from "../../game-server/thinking/game-master.mjs";
 import { pairedCases } from "../shared/cases/paired-stories.mjs";
-import { metered } from "../../backend/shared/meter.mjs";
+import { metered } from "../../game-server/providers/meter.mjs";
 
 function folder(t) {
   const dir=mkdtempSync(join(tmpdir(),"adventure-web-"));
@@ -292,12 +292,12 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   const menu=await (await fetch(origin+"/")).text();
   assert.match(menu,/AI Adventure/);
   assert.doesNotMatch(menu,/HOW TO PLAY|↗|history\.html|about\.html|analytics\.js/i);
-  for(const file of ["/history.html","/about.html","/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/classic","/play.sqlite","/catalog/thinking/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
+  for(const file of ["/history.html","/about.html","/game-server/.env","/session-store.mjs","/game-server/thinking/game-master.md","/game-master.md","/shared/../game-server/thinking/game-master.md","/api/classic","/play.sqlite","/catalog/thinking/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 
 test("all paired moves use the same prose and ordered edits with the theatre example last",async()=>{
-  const expected=readFileSync("backend/thinking/game-master.md","utf8").replaceAll("\r\n","\n").trim();
+  const expected=readFileSync("game-server/thinking/game-master.md","utf8").replaceAll("\r\n","\n").trim();
   for(const {story,moves} of Object.values(pairedCases)){
     const module=stories.find(s=>s.id===story).module;
     const respond=gameMaster(module,"fake",json=>{

@@ -10,7 +10,7 @@ The [architecture rules](../../docs/architecture/) keep the engine usable in loc
 
 The `GameMaster.converse` callback receives the original input and a function that checks one public operation. An `inspect` read leaves the turn alone. Live and deterministic tests go through the same operation checks. The returned `Evidence` contains the current briefing, remaining limits and any mandatory stop. A transport failure before a ruling leaves the save untouched. After a ruling, the engine can return the confirmed steps with a factual reply. The caller checks its lease before committing.
 
-The [callable adapter](../../backend/classic/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../../tests/classic/cases/tool.mjs) use independent starting snapshots and expected states. See the [comparison](../../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
+The [callable adapter](../../game-server/classic/ai/callable.ts) handles OpenAI and Gemini exchanges with matching call IDs. The [synthetic trials](../../tests/classic/cases/tool.mjs) use independent starting snapshots and expected states. See the [comparison](../../docs/build-plans/03c1-callable-tools/RESULTS.md) for the reasons behind this choice.
 
 ## Adventure format
 

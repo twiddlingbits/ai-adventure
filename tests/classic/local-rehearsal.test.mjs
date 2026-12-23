@@ -1,11 +1,11 @@
-import { hasCatalog } from '../../backend/shared/adventure-folder.mjs';
+import { hasCatalog } from '../../game-server/shared/adventure-folder.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { gameHandler } from '../../backend/classic/game-api.ts';
-import { memoryStore } from '../../backend/classic/storage/index.ts';
+import { gameHandler } from '../../game-server/classic/game-api.ts';
+import { memoryStore } from '../../game-server/storage/index.ts';
 import { recordedMaster } from '../../scripts/classic/replay.mjs';
-import { privateStories } from '../../backend/classic/private-stories.ts';
-import demo from '../../adventures/classic/test/the-last-tram/tests/demo.case.json' with {type:'json'};
+import { privateStories } from '../../game-server/classic/private-stories.ts';
+import demo from '../../examples/classic/the-last-tram/tests/demo.case.json' with {type:'json'};
 import { localLiveStories, rehearsal, rehearsalStories } from '../../scripts/classic/local-stories.mjs';
 
 const origin = 'http://127.0.0.1:5173';

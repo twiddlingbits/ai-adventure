@@ -1,10 +1,10 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { briefing, initialState } from "../../engine/classic/index.ts";
 import { holds, resolve } from "../../engine/classic/core/game.ts";
-import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
-import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
+import tram from "../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
+import shed from "../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
 const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 
 const attempt = (a, s, verb, target, extra) => resolve(a, s, { kind: "action", verb, target, ...extra });

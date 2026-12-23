@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { testAdventure } from "../../backend/classic/tram.ts";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { testAdventure } from "../../game-server/classic/tram.ts";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { action, operations } from "./engine/operations.ts";
-import { TurnError } from "../../backend/shared/failure.ts";
+import { TurnError } from "../../game-server/shared/failure.ts";
 
 function master(direct, options = {}) {
   return callable({ direct, history: [], reserve: async () => {}, ...options });

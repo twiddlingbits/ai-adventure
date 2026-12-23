@@ -1,5 +1,5 @@
-import { browserModels } from "../../backend/thinking/browser-model.mjs";
-import { thinkingApp } from "../../backend/thinking/http.mjs";
+import { browserModels } from "../../game-server/thinking/browser-model.mjs";
+import { thinkingApp } from "../../game-server/thinking/http.mjs";
 
 // One loopback origin, separate API paths, cookies, stores and model settings.
 // This plugin is never part of the hosted build or the offline rehearsal.

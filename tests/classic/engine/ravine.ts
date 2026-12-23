@@ -1,4 +1,4 @@
-import tram from '../../../adventures/classic/test/the-last-tram/adventure.json' with { type: 'json' };
+import tram from '../../../examples/classic/the-last-tram/adventure.json' with { type: 'json' };
 import type { Adventure } from '../../../engine/classic/index.ts';
 
 // Keep destructive experiments out of the playable adventure.

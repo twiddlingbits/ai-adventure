@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { callable } from "../../backend/classic/ai/callable.ts";
+import { callable } from "../../game-server/classic/ai/callable.ts";
 import { initialState, play, briefing } from "../../engine/classic/index.ts";
 import { operations, action } from "./engine/operations.ts";
-import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
-import { TurnError } from "../../backend/shared/failure.ts";
+import tram from "../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
+import { TurnError } from "../../game-server/shared/failure.ts";
 
 const secret = "PRIVATE OUTLINE SENTINEL";
 const story = structuredClone(tram);

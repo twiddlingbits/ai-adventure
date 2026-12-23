@@ -1,7 +1,7 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fixtureStory } from "../../backend/thinking/story-modules.mjs";
+import { fixtureStory } from "../../game-server/thinking/story-modules.mjs";
 import { validScene } from "../../engine/thinking/session.mjs";
 const dragon = catalogJSON("thinking/the-dragons-small-lair/tests/illustrations.json");
 const hollow = catalogJSON("thinking/the-hollow-that-answers/tests/illustrations.json");

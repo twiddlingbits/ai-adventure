@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { memoryStore, SESSION_TTL_MS } from "../../backend/classic/storage/index.ts";
-import { createThinkingHandler } from "../../backend/thinking/hosted.mjs";
-import { fixtureStory } from "../../backend/thinking/story-modules.mjs";
+import { memoryStore, SESSION_TTL_MS } from "../../game-server/storage/index.ts";
+import { createThinkingHandler } from "../../game-server/thinking/hosted.mjs";
+import { fixtureStory } from "../../game-server/thinking/story-modules.mjs";
 
 const bees = fixtureStory("bees");
 const classicCovers = {cave:"cave.webp"};

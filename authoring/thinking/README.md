@@ -275,10 +275,10 @@ Say what happens to the rest of a command when a scene interrupts it. Try “jum
 
 ## Check the file and play it
 
-Create a folder such as `adventures/thinking/test/my-story/`. Save your story as `module.md` inside it. From the project folder, check your draft for free.
+Create a folder such as `examples/thinking/my-story/`. Save your story as `module.md` inside it. From the project folder, check your draft for free.
 
 ```sh
-node scripts/thinking/check-module.mjs adventures/thinking/test/my-story/module.md
+node scripts/thinking/check-module.mjs examples/thinking/my-story/module.md
 ```
 
 The free local check verifies the title, length, headings and starting panel. Only a playtest can tell you whether the adventure makes sense or gives away a secret.
@@ -289,13 +289,13 @@ Both estimates are optional. Use a [difficulty from the table](#how-hard-should-
 
 Choose a cover that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. If you omit the cover, the menu shows a lantern.
 
-Run `npm run build:adventure -- adventures/thinking/test/my-story` with your folder name. The build checks the story and creates a playable folder with the listing, module, cover and pictures named in the image list. Author notes and test cases stay in your source folder. The playable copy still contains private directions, so keep it on the server.
+Run `npm run build:adventure -- examples/thinking/my-story` with your folder name. The build checks the story and creates a playable folder with the listing, module, cover and pictures named in the image list. Author notes and test cases stay in your source folder. The playable copy still contains private directions, so keep it on the server.
 
-Add your source folder to the `thinking` list in `adventures/local-menu.json`. Run `npm run dev:adventures` to build and play the selected adventures locally. Live moves cost money and create a private local transcript. Use fictional details. After editing the module, restart the server and start a fresh game.
+Add your source folder to the `thinking` list in `examples/local-menu.json`. Run `npm run dev:adventures` to build and play the selected adventures locally. Live moves cost money and create a private local transcript. Use fictional details. After editing the module, restart the server and start a fresh game.
 
 ## Keep playtests beside your adventure
 
-Create a `tests/` folder next to `module.md`. For example, `adventures/thinking/test/my-story/tests/crossing.md` might list a blocked crossing, the clue a player should see, then a second attempt that succeeds. For an illustrated adventure, include which picture should appear and which secrets should stay hidden.
+Create a `tests/` folder next to `module.md`. For example, `examples/thinking/my-story/tests/crossing.md` might list a blocked crossing, the clue a player should see, then a second attempt that succeeds. For an illustrated adventure, include which picture should appear and which secrets should stay hidden.
 
 Use Markdown for a walkthrough or JSON for a scripted rehearsal. Keep only fictional examples here. Leave executable checks in the shared test tools and keep real transcripts and saves private. The build leaves `tests/` out of the playable copy, and the Game Master never sees the walkthrough. Adding a file alone does not run it.
 

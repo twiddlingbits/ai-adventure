@@ -1,4 +1,4 @@
-import { catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../../game-server/shared/adventure-folder.mjs";
 const hollow = catalogJSON("thinking/the-hollow-that-answers/tests/paired.json");
 const bees = catalogJSON("thinking/telling-the-bees/tests/paired.json");
 

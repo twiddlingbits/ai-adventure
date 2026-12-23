@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { initialState } from "../../engine/classic/index.ts";
 import { replay } from "../../scripts/classic/replay.mjs";
-import smoke from "../../adventures/classic/test/telling-the-bees/tests/smoke.case.json" with { type: "json" };
+import smoke from "../../examples/classic/telling-the-bees/tests/smoke.case.json" with { type: "json" };
 
 const archive = "docs/build-plans/03e1-classic-readiness/claude-review/mistakes/";
 

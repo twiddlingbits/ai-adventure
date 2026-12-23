@@ -3,7 +3,7 @@ import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { validateAdventure } from "../../engine/classic/format/adventure.ts";
 import { briefing, scene } from "../../engine/classic/index.ts";
-import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../../backend/classic/ai/briefing.ts";
+import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../../game-server/classic/ai/briefing.ts";
 import { recent, replay, requestCharacterLimit } from "./replay.mjs";
 import { references } from "./references.mjs";
 import { createHash } from "node:crypto";

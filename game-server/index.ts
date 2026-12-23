@@ -1,0 +1,10 @@
+// Public server entry. Database drivers live behind their own optional imports.
+export { createClassicHandler } from "./classic/hosted.ts";
+export { createThinkingHandler } from "./thinking/hosted.mjs";
+export { gameHandler as classicGameHandler, type Session as ClassicSession } from "./classic/game-api.ts";
+export { callable as createClassicGameMaster } from "./classic/ai/callable.ts";
+export { gameMaster as createThinkingGameMaster } from "./thinking/game-master.mjs";
+export { defaultModel, openAIModels, openAITransport } from "./providers/openai.ts";
+export { memoryStore, type Store } from "./storage/index.ts";
+export type { GameRequest, GameView, CatalogView } from "./classic/protocol.ts";
+export { createLocalGame } from "./local.mjs";

@@ -14,7 +14,7 @@ We replayed Terra’s recorded calls against format 25, updating the payment ver
 
 ## How to read the walkthrough
 
-This seven-move study shows how a live model handled the game. The browser demo uses a separate [six-move case](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/classic/test/the-last-tram/tests/demo.case.json) in the adventure’s `tests/` folder. Run `npm run test:adventure -- adventures/classic/test/the-last-tram` to check that case offline or `npm run dev` to step through it in your browser.
+This seven-move study shows how a live model handled the game. The browser demo uses a separate [six-move case](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/the-last-tram/tests/demo.case.json) in the adventure’s `tests/` folder. Run `npm run test:adventure -- examples/classic/the-last-tram` to check that case offline or `npm run dev` to step through it in your browser.
 
 You write the **adventure file**. The **engine** uses it to keep track of the world and decide what happens when the player tries something. **Terra** reads the player’s words, asks the engine to act when needed and turns the outcome into a reply.
 

@@ -6,8 +6,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {DatabaseSync} from "node:sqlite";
 import test from "node:test";
-import {localModel, thinkingModel} from "../../backend/shared/local-model.mjs";
-import {verifiedTransport} from "../../backend/shared/meter.mjs";
+import {localModel, thinkingModel} from "../../game-server/providers/local-model.mjs";
+import {verifiedTransport} from "../../game-server/providers/meter.mjs";
 
 const terra = "gpt-6.1-terra", astra = "gpt-6.3-astra";
 const env = {OPENAI_API_KEY:"test"};

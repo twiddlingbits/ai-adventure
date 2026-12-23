@@ -1,27 +1,27 @@
-import { hasCatalog, catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
+import { hasCatalog, catalogJSON } from "../../../game-server/shared/adventure-folder.mjs";
 // Grade synthetic live inputs against independently recorded operations.
 // Keep the operation fixtures out of the model's history.
 import starterPaths from "../../../authoring/classic/templates/tests/commands.json" with { type: "json" };
-import { operation } from "../../../backend/classic/ai/callable.ts";
+import { operation } from "../../../game-server/classic/ai/callable.ts";
 import { action } from "../engine/operations.ts";
 import {
   replay, lit, ledge, roost, takeToken, platform, east, wait, pay, ring, twice, board, rhythm,
 } from "../../../scripts/classic/eval-replay.mjs";
 import { isDeepStrictEqual } from "node:util";
-import shedPaths from "../../../adventures/classic/test/the-customs-shed/tests/commands.json" with { type: "json" };
+import shedPaths from "../../../examples/classic/the-customs-shed/tests/commands.json" with { type: "json" };
 import { customs } from "./shed.mjs";
 import { initialState } from "../../../engine/classic/index.ts";
-import bees from "../../../adventures/classic/test/telling-the-bees/adventure.json" with { type: "json" };
-import smoke from "../../../adventures/classic/test/telling-the-bees/tests/smoke.case.json" with { type: "json" };
-import ferry from "../../../adventures/classic/test/night-ferry/adventure.json" with { type: "json" };
-import ferryPaths from "../../../adventures/classic/test/night-ferry/tests/commands.json" with { type: "json" };
-import cinema from "../../../adventures/classic/test/cat-cinema/adventure.json" with { type: "json" };
-import screenings from "../../../adventures/classic/test/cat-cinema/tests/commands.json" with { type: "json" };
+import bees from "../../../examples/classic/telling-the-bees/adventure.json" with { type: "json" };
+import smoke from "../../../examples/classic/telling-the-bees/tests/smoke.case.json" with { type: "json" };
+import ferry from "../../../examples/classic/night-ferry/adventure.json" with { type: "json" };
+import ferryPaths from "../../../examples/classic/night-ferry/tests/commands.json" with { type: "json" };
+import cinema from "../../../examples/classic/cat-cinema/adventure.json" with { type: "json" };
+import screenings from "../../../examples/classic/cat-cinema/tests/commands.json" with { type: "json" };
 import starter from "../../../authoring/classic/templates/starter.json" with { type: "json" };
-import tram from "../../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
-import tramPaths from "../../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
+import tram from "../../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
+import tramPaths from "../../../examples/classic/the-last-tram/tests/commands.json" with { type: "json" };
 import { bridge, twoFoods, costlyDrink } from "../engine/bridge.ts";
-import paths from "../../../adventures/classic/test/toll-bridge/tests/commands.json" with { type: "json" };
+import paths from "../../../examples/classic/toll-bridge/tests/commands.json" with { type: "json" };
 
 import { ravine } from "../engine/ravine.ts";
 import { puzzle, exactRiddle, conceptRiddle } from "../engine/answers.ts";

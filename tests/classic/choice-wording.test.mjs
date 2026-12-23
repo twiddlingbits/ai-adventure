@@ -5,8 +5,8 @@ import { initialState, play, resolveProposal } from '../../engine/classic/index.
 import { action, operations } from './engine/operations.ts';
 import { recordedMaster } from '../../scripts/classic/replay.mjs';
 
-const bees = JSON.parse(readFileSync(new URL('../../adventures/classic/test/telling-the-bees/adventure.json', import.meta.url), 'utf8'));
-const tram = JSON.parse(readFileSync(new URL('../../adventures/classic/test/the-last-tram/adventure.json', import.meta.url), 'utf8'));
+const bees = JSON.parse(readFileSync(new URL('../../examples/classic/telling-the-bees/adventure.json', import.meta.url), 'utf8'));
+const tram = JSON.parse(readFileSync(new URL('../../examples/classic/the-last-tram/adventure.json', import.meta.url), 'utf8'));
 function ready(story) {
   const state = initialState(story);
   state.location = 'yard';

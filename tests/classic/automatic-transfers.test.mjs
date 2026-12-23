@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
+import tram from "../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { briefing, initialState, play, resolveProposal as resolve, scene } from "../../engine/classic/index.ts";
-import { advance, fresh, rewind } from "../../backend/classic/playthrough.ts";
+import { advance, fresh, rewind } from "../../game-server/classic/playthrough.ts";
 import { action, operations } from "./engine/operations.ts";
 import { replay } from "../../scripts/classic/replay.mjs";
 

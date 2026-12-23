@@ -1,4 +1,4 @@
-import { catalogJSON, catalogRoot } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON, catalogRoot } from "../../game-server/shared/adventure-folder.mjs";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { readFileSync, readdirSync } from "node:fs";
@@ -6,7 +6,7 @@ import test from "node:test";
 import { validateAdventure } from "../../engine/classic/format/adventure.ts";
 import { briefing, initialState, play, resolveProposal, scene } from "../../engine/classic/index.ts";
 import { replay } from "../../scripts/classic/replay.mjs";
-import { advance, fresh, rewind, view } from "../../backend/classic/playthrough.ts";
+import { advance, fresh, rewind, view } from "../../game-server/classic/playthrough.ts";
 import { action, playTurn, turn } from "./engine/operations.ts";
 
 const march = catalogJSON("classic/colossal-cave-original/adventure.json");

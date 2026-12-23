@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { memoryStore, SESSION_TTL_MS } from "../../backend/classic/storage/index.ts";
+import { memoryStore, SESSION_TTL_MS } from "../../game-server/storage/index.ts";
 
 test("serializes concurrent changes and isolates different keys", async () => {
   const store = memoryStore<number>();

@@ -11,10 +11,11 @@ You can play the published games on [Take a Lantern](https://www.takealantern.co
 ## What’s in this repository?
 
 - The [Classic](engine/classic/) and [Thinking](engine/thinking/) adventure engines.
-- [Adventure games](adventures/README.md), including test games and the [published catalog](https://github.com/twiddlingbits/ai-adventure-catalog) available separately for regression tests.
-  - The original and 350-point versions of *Colossal Cave Adventure* were each rewritten from Fortran as a single JSON adventure file for Classic.
-- [Authoring guides](authoring/README.md), sample adventures and tools to build and test your own games.
-- The reusable browser player. *Take a Lantern* builds its website separately using this toolkit and a reviewed catalog revision.
+- The [game server](game-server/) connects the engines to an AI model and saves each player’s progress. The [player](player/) displays the story and sends moves.
+- The [toolkit](toolkit/README.md) creates, checks, builds and runs adventures. It includes the [authoring guides](authoring/README.md).
+- [Example games](examples/README.md) exercise the engines. The [catalog](https://github.com/twiddlingbits/ai-adventure-catalog) holds the published games, including the original and 350-point editions of *Colossal Cave Adventure*, each rewritten from Fortran as a single Classic JSON file.
+
+The [Take a Lantern website](https://github.com/twiddlingbits/take-a-lantern) uses a published npm release and a reviewed catalog revision. It turns the Markdown guides from that release into web pages.
 
 ## How AI Adventure works
 
@@ -58,7 +59,7 @@ ai-adventure check
 ai-adventure test
 ```
 
-The toolkit is on [npm](https://www.npmjs.com/package/@twiddlingbits/ai-adventure). The earlier [0.3.0 archive](https://github.com/twiddlingbits/ai-adventure/releases/tag/v0.3.0) is also available on GitHub.
+The toolkit is on [npm](https://www.npmjs.com/package/@twiddlingbits/ai-adventure).
 
 **Choose your Game Master.** Run one of these commands in the adventure folder, then open the address printed in the terminal.
 
@@ -83,9 +84,13 @@ Open a pull request in the [community catalog](https://github.com/twiddlingbits/
 
 For a standalone draft, follow the generated `AGENTS.md` in the adventure folder. Run `ai-adventure guide --classic` or `ai-adventure guide --thinking` to find the installed documentation. The rest of this section is for developers working in a clone of this repository.
 
-Read [AGENTS.md](AGENTS.md) and the guide for the chosen engine, [Classic](authoring/classic/README.md) or [Thinking](authoring/thinking/README.md). Create one [source folder](adventures/README.md) in the engine’s test directory. Add the draft to the [local menu](adventures/local-menu.json). Keep it out of the public catalog until the author approves it.
+Read [AGENTS.md](AGENTS.md) and the guide for the chosen engine, [Classic](authoring/classic/README.md) or [Thinking](authoring/thinking/README.md). Create one [source folder](examples/README.md) in the engine’s test directory. Add the draft to the [local menu](examples/local-menu.json). Keep it out of the public catalog until the author approves it.
 
 Put the adventure’s walkthroughs, sample moves and expected results in a `tests/` folder alongside `adventure.json` or `module.md`. Use the shared [authoring tools](authoring/README.md#test-your-adventure) to check your work. Include a solution, a failed attempt and a way to recover. Keep real player transcripts private.
+
+### Ship your own app
+
+Run `ai-adventure build` in your adventure folder. For a desktop game, package the resulting folder with your app. The [Electron example](tests/electron/README.md) uses `createLocalGame` inside Electron and stores progress in PGlite without opening a network port. For a web app, keep that folder on the server and use the same game handlers with a hosted store. See the [package API](toolkit/README.md#use-the-package-in-an-app).
 
 ### Build and play locally
 
@@ -99,19 +104,19 @@ npm run dev
 
 `npm run dev` starts the local development server in test mode. Open the address printed in your terminal (normally `http://127.0.0.1:5173/`) and start *The Last Tram*. Press **Enter** or click **Send** to advance through six scripted moves.
 
-The Classic engine applies the adventure’s rules. The [walkthrough](adventures/classic/test/the-last-tram/tests/demo.case.json) supplies the player’s commands, engine calls and replies. The command box is read-only. This mode only runs *The Last Tram* and doesn’t accept an adventure path.
+The Classic engine applies the adventure’s rules. The [walkthrough](examples/classic/the-last-tram/tests/demo.case.json) supplies the player’s commands, engine calls and replies. The command box is read-only. This mode only runs *The Last Tram* and doesn’t accept an adventure path.
 
 To test your own Classic adventure offline, pass its source folder to the test runner. For example, this checks the same six moves and their expected results without starting a server.
 
 ```sh
-npm run test:adventure -- adventures/classic/test/the-last-tram
+npm run test:adventure -- examples/classic/the-last-tram
 ```
 
 The runner checks every `tests/*.case.json` in that folder. It can tell you whether the engine accepted the fare. You need live play to find out whether the model understood “Pay with the token.”
 
 #### Full development server with OpenAI
 
-The repository’s multi-adventure server reads `backend/.env`. The standalone toolkit above reads the individual adventure’s `.env`. To use OpenAI with the full server, add this line to `backend/.env`, replacing the placeholder with your own API key.
+The repository’s multi-adventure server reads `game-server/.env`. The standalone toolkit above reads the individual adventure’s `.env`. To use OpenAI with the full server, add this line to `game-server/.env`, replacing the placeholder with your own API key.
 
 ```dotenv
 OPENAI_API_KEY=your_openai_api_key_here
@@ -132,12 +137,12 @@ Open the address printed in your terminal (normally `http://127.0.0.1:5203/`) an
 Run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To build a single adventure, pass its source folder after `--`. For example, this builds *The Bell in the Fog*.
 
 ```sh
-npm run build:adventure -- adventures/thinking/test/bell-in-the-fog
+npm run build:adventure -- examples/thinking/bell-in-the-fog
 ```
 
 Edit the source files and rebuild after changes.
 
-Run `npm run check` and `npm test` to check the code, build the local player and run the offline tests. Run `npm run docs:build` to check the author guides. See the [architecture](docs/architecture/), [design decisions](docs/decisions/) and [build plans](docs/build-plans/). Some examples contain puzzle solutions.
+Run `npm run check` and `npm test` to check the code, build the local player and run the offline tests. Run `npm run docs:check` to check the author guides. See the [architecture](docs/architecture/), [design decisions](docs/decisions/) and [build plans](docs/build-plans/). Some examples contain puzzle solutions.
 
 #### Test with the published games
 
@@ -149,5 +154,9 @@ npm run test:all
 ```
 
 `npm test` includes the catalog when present. `npm run test:all` requires it. If your catalog lives elsewhere, set `AI_ADVENTURE_CATALOG` to its directory. Both commands read your local checkout without fetching or changing it. The website is a separate project.
+
+## Contributing and releases
+
+Open a pull request for engine, toolkit, player or example changes. Merging updates the source. The [release checklist](docs/development.md#npm-releases) pairs a published npm version with a GitHub Release from the same commit and a tested website dependency update.
 
 [MIT license](LICENSE)

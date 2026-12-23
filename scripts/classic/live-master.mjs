@@ -1,6 +1,6 @@
 // Only synthetic CLI checks import this helper. The meter is shared with live play.
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { localModel } from "../../backend/shared/local-model.mjs";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { localModel } from "../../game-server/providers/local-model.mjs";
 
 let meter;
 export function liveMaster(options) {

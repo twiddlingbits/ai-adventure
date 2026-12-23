@@ -9,3 +9,5 @@ Keep examples and synthetic engine tests with this repository. Keep each publish
 [055](055-independent-checkouts.md) replaces the engine's pinned checkout with an optional sibling clone. The website still pins its releases.
 
 This extends [042](042-repository-layout.md) and [047](047-adventure-folders.md). The [planned checks](../build-plans/06a-authoring-toolkit/PLAN.md) include an install outside the source checkout, both play modes, known winning routes, rejected submissions and reproducible releases.
+
+[056](056-package-interfaces.md) updates the folder layout and the public package boundary for three independent repositories.

@@ -1,13 +1,16 @@
+import { createLocalGame } from "../../game-server/local.mjs";
+import { pgliteStore } from "../../game-server/storage/pglite.ts";
+import { testGM } from "../electron/test-gm.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { gameHandler } from "../../backend/classic/game-api.ts";
-import { memoryStore } from "../../backend/classic/storage/index.ts";
-import { buildPlayer } from "../../scripts/toolkit/preview-build.mjs";
-import { startPreview } from "../../scripts/toolkit/preview.mjs";
+import { gameHandler } from "../../game-server/classic/game-api.ts";
+import { memoryStore } from "../../game-server/storage/index.ts";
+import { buildPlayer } from "../../toolkit/preview-build.mjs";
+import { startPreviewServer } from "../../toolkit/preview.mjs";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 
 const directory = mkdtempSync(join(tmpdir(), "adventure preview "));
@@ -65,7 +68,7 @@ test("Classic preview runs the draft privately, with one paid adapter call per r
     });
     return reply("The kite tugs at your hand.");
   };
-  const { url, close } = await startPreview(folder, { playerDir, send, assistant: false });
+  const { url, close } = await startPreviewServer(folder, { playerDir, send, assistant: false });
   t.after(close);
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
   const visit = browser(url);
@@ -118,7 +121,7 @@ test("Thinking preview protects the module, notebook and discoveries across sess
     return reply(JSON.stringify({ reply: "A chart!", edits: [{ append: secret }], outcome: "playing",
       scene: null, handout: "map.webp", newlySolved: [] }));
   };
-  const { url, close } = await startPreview(folder, { playerDir, send, assistant: true });
+  const { url, close } = await startPreviewServer(folder, { playerDir, send, assistant: true });
   t.after(close);
   const visit = browser(url), other = browser(url);
   const api = "/api/thinking", map = api + "?story=boat&file=map.webp";
@@ -171,4 +174,58 @@ test("only a loopback coding assistant can keep a Classic turn open past the pai
     initial.headers.get("set-cookie"));
   assert.equal(result.status, 200);
   assert.equal(now, 180_000);
+});
+
+test("desktop play uses the private protocol, keeps saves separate and survives restart", async () => {
+  const db = join(directory, "desktop saves");
+  const template = name => readFileSync(new URL("../../toolkit/templates/thinking/" + name, import.meta.url));
+  const games = {
+    classic: project({ "adventure.json": JSON.stringify(starter), "cover.webp": cover }),
+    thinking: project({ "module.md": template("module.md"), "listing.json": template("listing.json") }),
+  };
+  const origin = "adventure://game";
+  const handles = store => Object.entries(games).map(([mode, folder]) => {
+    const handle = createLocalGame(folder, { playerDir, send: testGM(mode), assistant: false, store });
+    return async (body, path = "/api/" + mode, status = 200) => {
+      const res = await handle(new Request(origin + path, body && {
+        method: "POST", body: JSON.stringify(body), headers: { origin, "content-type": "application/json" },
+      }));
+      assert.equal(res.status, status, path);
+      assert.equal(res.headers.has("set-cookie"), false);
+      return path === "/" ? res.text() : res.json();
+    };
+  });
+  const store = await pgliteStore(db);
+  try {
+    // A durable desktop profile must not inherit the CLI's 100-call lifetime.
+    for (let n = 0; n < 100; n++) assert.equal(await store.reserveCall(100), true);
+    const [classic, thinking] = handles(store);
+    assert.match(await classic(undefined, "/"), /Local game/);
+    assert.doesNotMatch(await thinking(undefined, "/"), /Progress lasts|Local preview|__GM/);
+    await thinking(undefined, "/module.md", 404);
+    await classic(undefined, "/adventure.json", 404);
+    const handle = createLocalGame(games.classic, { playerDir, send: testGM("classic") });
+    for (const req of [new Request("https://game/"), new Request(origin + "/", {headers: {origin: "https://elsewhere.test"}})])
+      assert.equal((await handle(req)).status, 403);
+    const { runId, revision } = await classic({ action: "start", storyId: starter.id });
+    const take = { action: "submit", requestId: randomUUID(), runId, revision, text: "take kite" };
+    const result = await classic(take);
+    assert.deepEqual(result.scene.inventory, ["Kite"]);
+    assert.deepEqual(await classic(take), result);
+    const start = await thinking({ id: randomUUID(), action: "start", revision: (await thinking()).revision, story: "the-waiting-boat" });
+    const turn = { id: randomUUID(), action: "move", text: "look", revision: start.revision };
+    const response = await thinking(turn);
+    assert.equal(response.game.history[0].reply, "The river glints.");
+    assert.deepEqual(await thinking(turn), response);
+  } finally {
+    await store.close();
+  }
+  const reopened = await pgliteStore(db);
+  try {
+    const [classic, thinking] = handles(reopened);
+    assert.ok((await classic({ action: "catalog" })).stories[0].saved);
+    assert.equal((await thinking()).game.history[0].reply, "The river glints.");
+  } finally {
+    await reopened.close();
+  }
 });

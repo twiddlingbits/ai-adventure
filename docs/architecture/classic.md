@@ -15,7 +15,7 @@ The engine must be able to play an adventure without the website, Turn Zero, a d
 | Component | Owns | Boundary |
 | --- | --- | --- |
 | Engine | Game state, legal actions, Game Master briefings and adventure validation | Never import the browser, hosting code, a provider SDK or a specific built-in adventure into the engine. |
-| Adventures | Story definitions, clues, conditions and consequences | The caller loads the selected story. [Test games and catalog games](../../adventures/) have separate folders and explicit server-side selection. Changing the required bell count and its clue changes only adventure data. |
+| Adventures | Story definitions, clues, conditions and consequences | The caller loads the selected story. [Test games and catalog games](../../examples/) have separate folders and explicit server-side selection. Changing the required bell count and its clue changes only adventure data. |
 | Backend | HTTP, access checks, persistence and calls to the AI provider | Pass the engine only the facts and services it needs. Keep HTTP and credentials here. |
 | Website | The prompt, transcript and player-visible state | Send intent and display confirmed results. Share only browser-safe contracts. Never bundle the full story or private state. |
 | Authoring | Creator guides, templates, validation and playtesting tools | Reuse the engine's format and behavior. Never depend on a player's hosted save. |
@@ -84,7 +84,7 @@ Use [callable tools](../decisions/009-live-tools.md) for all live free-form play
 
 **Tool validation.** [Decision 014](../decisions/014-tool-corrections.md) allows up to two argument corrections per turn. Use the current public tool contract to explain what failed before execution. Keep earlier rulings, remaining limits and one undo. Revalidate the next call normally. Never correct a game refusal, bypass a stop or expose a private rule.
 
-**Request limits.** The callable loop allows six requests and 25 seconds. Each serialized request must fit 60,000 characters. An interpretation or hint request gets at most 17 seconds. A narration-only shortcut gets at most seven seconds within its deadline. Where enabled, one timeout or truncation retry is possible before an accepted operation with at least seven seconds left. Retries and up to two argument corrections spend request slots. A server claim lasts 35 seconds. See [callable](../../backend/classic/ai/callable.ts), [shortcut narration](../../backend/classic/ai/gemini.ts) and [claim handling](../../backend/classic/game-api.ts).
+**Request limits.** The callable loop allows six requests and 25 seconds. Each serialized request must fit 60,000 characters. An interpretation or hint request gets at most 17 seconds. A narration-only shortcut gets at most seven seconds within its deadline. Where enabled, one timeout or truncation retry is possible before an accepted operation with at least seven seconds left. Retries and up to two argument corrections spend request slots. A server claim lasts 35 seconds. See [callable](../../game-server/classic/ai/callable.ts), [shortcut narration](../../game-server/classic/ai/gemini.ts) and [claim handling](../../game-server/classic/game-api.ts).
 
 ### A hint gets a separate model request
 
@@ -105,17 +105,17 @@ Verify each ruling, the context provided before and after it, the displayed repl
 [Decision 012](../decisions/012-route-conditions.md) applies the same principle to exits and payments. A route’s visibility and its passage checks answer separate questions. Derive both from the current state. Use current possession for recoverable transfers. For a spent fare use an explicit paid property and consume the item in the same ruling.
 
 - [Shared rules](../decisions/003-shared-rules.md) keep Classic adventures on the same checked operations. See [039](../decisions/039-thinking-experiment.md) for the Thinking trial. Replay a changed puzzle and renamed entities with the same engine.
-- [Playthrough state](../decisions/004-playthrough.md) governs what can happen. Verify state, response and receipt agree through retries, restart and undo. The [run record](../../backend/classic/playthrough.ts) keeps up to 20 undo points, 80 visible turns and 80 retry receipts. Five named saves compare names without regard to case. Restoring starts a branch without the previous undo history. A saved partial order retains its own linked undo point.
+- [Playthrough state](../decisions/004-playthrough.md) governs what can happen. Verify state, response and receipt agree through retries, restart and undo. The [run record](../../game-server/classic/playthrough.ts) keeps up to 20 undo points, 80 visible turns and 80 retry receipts. Five named saves compare names without regard to case. Restoring starts a branch without the previous undo history. A saved partial order retains its own linked undo point.
 - [Adventure data](../decisions/005-adventure-boundary.md) cannot grant permissions. Validate the definition and check the allowed games in each package. Preserve compatibility from the first customer release.
 
 ## The deployment package has its own layout
 
-The [authoring toolkit](../../scripts/toolkit/README.md) includes the runtime and browser player. The engine repository builds its local player in `dist/local/`. The separate Take a Lantern repository compiles that runtime with its own guest handlers, database adapter, templates and approved [catalog](https://github.com/twiddlingbits/ai-adventure-catalog/). It owns the Turn Zero manifest and deployment checks. Only route entries go under `functions/`. Game definitions, model instructions and service code stay in server-side `lib/`.
+The [authoring toolkit](../../toolkit/README.md) includes the runtime and browser player. The engine repository builds its local player in `dist/local/`. The separate Take a Lantern repository compiles that runtime with its own guest handlers, database adapter, templates and approved [catalog](https://github.com/twiddlingbits/ai-adventure-catalog/). It owns the Turn Zero manifest and deployment checks. Only route entries go under `functions/`. Game definitions, model instructions and service code stay in server-side `lib/`.
 
 Keep Classic engine and integration tests in [tests/classic](../../tests/classic/). The [shared suites](../../tests/shared/) cover boundaries between modes.
 
 ## Future mobile client
 
-Add `mobile/` alongside `web/` only when native development starts. Both consume the player-facing [turn contract](../../contracts/classic/game.ts) and the same backend. Keep requests and results plain JSON. A client in another language can implement the same protocol. Keep markup, cookies and device-specific behavior out of saved game state and engine code.
+Add `mobile/` alongside `player/` only when native development starts. Both consume the player-facing [turn contract](../../game-server/classic/protocol.ts) and the same backend. Keep requests and results plain JSON. A client in another language can implement the same protocol. Keep markup, cookies and device-specific behavior out of saved game state and engine code.
 
 The current HTTP endpoint enforces browser origin and session checks. Add a separately authenticated mobile transport when needed, with the same ownership and retry rules. Preserve browser protections. Plan API compatibility for older installed versions then. After linked saves exist, test a web-to-mobile handoff and stale submissions from both clients.

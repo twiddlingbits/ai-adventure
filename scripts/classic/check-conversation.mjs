@@ -1,9 +1,9 @@
 // Synthetic live dialogue check. Inspect the writing as well as the state.
 import assert from "node:assert/strict";
 import { initialState, play } from "../../engine/classic/index.ts";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { localModel } from "../../backend/shared/local-model.mjs";
-import commands from "../../adventures/classic/test/the-customs-shed/tests/commands.json" with { type: "json" };
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { localModel } from "../../game-server/providers/local-model.mjs";
+import commands from "../../examples/classic/the-customs-shed/tests/commands.json" with { type: "json" };
 import { customs } from "../../tests/classic/cases/shed.mjs";
 
 const meter = localModel(process.env, process.argv[2]);

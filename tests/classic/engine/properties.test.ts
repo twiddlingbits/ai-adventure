@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import shed from '../../../adventures/classic/test/the-customs-shed/adventure.json' with { type: 'json' };
+import shed from '../../../examples/classic/the-customs-shed/adventure.json' with { type: 'json' };
 import starter from '../../../authoring/classic/templates/starter.json' with { type: 'json' };
 import { briefing, initialState, resolveProposal, scene, type Adventure, type GameState } from '../../../engine/classic/index.ts';
 import { action } from './operations.ts';

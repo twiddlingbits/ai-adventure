@@ -1,4 +1,4 @@
-import shed from "../../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
+import shed from "../../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
 
 // One source of variations for live trials and deterministic replay.
 export function customs(variant = "ruby") {

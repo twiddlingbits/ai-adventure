@@ -1,8 +1,8 @@
 // Disposable author checks. Nothing here loads credentials or creates a provider transport.
 import { isDeepStrictEqual } from "node:util";
-import { callable, operation, requestCharacterLimit } from "../../backend/classic/ai/callable.ts";
-import { defaultModel } from "../../backend/shared/openai.ts";
-import { advance, fresh, restart, rewind, save } from "../../backend/classic/playthrough.ts";
+import { callable, operation, requestCharacterLimit } from "../../game-server/classic/ai/callable.ts";
+import { defaultModel } from "../../game-server/providers/openai.ts";
+import { advance, fresh, restart, rewind, save } from "../../game-server/classic/playthrough.ts";
 import { validateProposal } from "../../engine/classic/gm/contract.ts";
 import { finished, play, scene } from "../../engine/classic/index.ts";
 
@@ -52,6 +52,10 @@ function providerReply(reply, number, json, openai) {
   return Response.json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [part] } }] });
 }
 
+/**
+ * @param {object[]} replies
+ * @param {{history?: object[], provider?: string, report?: object, playerName?: string}} [options]
+ */
 export function recordedMaster(replies, {
   history = [], provider = "openai", report = {}, playerName,
 } = {}) {
@@ -207,6 +211,14 @@ export function recent(run) {
   }));
 }
 
+/**
+ * @param {import("../../engine/classic/index.ts").Adventure} story
+ * @param {{turns: object[], [key:string]: unknown}} file
+ * @param {{before?: (run:object, text:string|undefined, step:number)=>void,
+ *   after?: (turn:object)=>void,
+ *   onRequests?: (step:number, calls:{number:number, characters:number, sent:boolean}[])=>void,
+ *   rehearse?:boolean}} [options]
+ */
 export async function replay(story, file, { before, after, onRequests, rehearse = false } = {}) {
   fields(file, ["version", "revision", "provider", "turns", "seed"], "case");
   if (file.provider !== undefined && !["openai", "gemini"].includes(file.provider)) throw Error("Unknown case provider");

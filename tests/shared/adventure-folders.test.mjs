@@ -4,11 +4,11 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { once } from "node:events";
-import { thinkingServer } from "../../backend/thinking/http.mjs";
+import { thinkingServer } from "../../game-server/thinking/http.mjs";
 import { buildAdventure, buildMenu } from "../../scripts/shared/build-adventure.mjs";
-import { catalogRoot, hasCatalog, catalogFolders, localFolders, projectRoot } from "../../backend/shared/adventure-folder.mjs";
-import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
-import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
+import { catalogRoot, hasCatalog, catalogFolders, localFolders, projectRoot } from "../../game-server/shared/adventure-folder.mjs";
+import { readThinkingFolder } from "../../game-server/thinking/story-modules.mjs";
+import { readClassicFolder } from "../../game-server/classic/adventure-folder.mjs";
 
 function workspace(t) {
   const root = mkdtempSync(join(tmpdir(),"adventure-build-"));
@@ -25,7 +25,7 @@ test("a partially checked out catalog is an error even for local use", t => {
 
 test("a local menu with only drafts cannot be hidden by an old catalog filter", async t => {
   const dir = workspace(t);
-  const draft = readThinkingFolder(join(projectRoot, "adventures/thinking/test/bell-in-the-fog"));
+  const draft = readThinkingFolder(join(projectRoot, "examples/thinking/bell-in-the-fog"));
   const server = thinkingServer(dir, {name:"offline"}, [draft]);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -54,7 +54,7 @@ test("source folders keep walkthroughs and commands under tests, including off-m
   const sources = [join(projectRoot, "authoring/classic/templates")];
   for (const mode of ["classic", "thinking"]) {
     for (const tier of hasCatalog() ? ["catalog", "test"] : ["test"]) {
-      const root = tier === "catalog" ? join(catalogRoot, mode) : join(projectRoot, "adventures", mode, tier);
+      const root = tier === "catalog" ? join(catalogRoot, mode) : join(projectRoot, "examples", mode);
       for (const entry of readdirSync(root, {withFileTypes: true})) {
         if (entry.isDirectory()) sources.push(join(root, entry.name));
       }
@@ -95,7 +95,7 @@ test("every private menu entry runs from its own build with identical rules, pic
 test("a change of difficulty or play time updates the listing without changing a Thinking save",t=>{
   const root = workspace(t);
   const draft = join(root,"sample");
-  cpSync("adventures/thinking/test/bell-in-the-fog",draft,{recursive:true});
+  cpSync("examples/thinking/bell-in-the-fog",draft,{recursive:true});
   const previous = readThinkingFolder(draft);
   const listing = {id:previous.id,description:previous.description};
   const write = extra=>writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,...extra}));
@@ -145,6 +145,6 @@ test("a stray draft at a build destination survives a rebuild",t=>{
   mkdirSync(destination,{recursive:true});
   const file = join(destination,"module.md");
   writeFileSync(file,"unfinished story");
-  assert.throws(()=>buildAdventure("adventures/thinking/test/bell-in-the-fog",out),/listing.json/);
+  assert.throws(()=>buildAdventure("examples/thinking/bell-in-the-fog",out),/listing.json/);
   assert.equal(readFileSync(file,"utf8"),"unfinished story");
 });

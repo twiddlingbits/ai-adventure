@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { briefing, initialState, play, resolveProposal } from "../../engine/classic/index.ts";
-import { callableBriefing } from "../../backend/classic/ai/briefing.ts";
+import { callableBriefing } from "../../game-server/classic/ai/briefing.ts";
 import { recordedMaster, replay } from "../../scripts/classic/replay.mjs";
 import { references } from "../../scripts/classic/references.mjs";
 import { action, operations } from "./engine/operations.ts";

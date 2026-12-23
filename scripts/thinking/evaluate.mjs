@@ -1,12 +1,12 @@
 // Synthetic games only. No paths, live saves or player input accepted.
 import { stress, cargoIntact } from "../../tests/thinking/cases/notebook-stress.mjs";
-import cases from "../../adventures/thinking/test/bell-in-the-fog/tests/normal.json" with { type: "json" };
-import followup from "../../adventures/thinking/test/bell-in-the-fog/tests/followup.json" with { type: "json" };
-import favor from "../../adventures/thinking/test/bell-in-the-fog/tests/favor.json" with { type: "json" };
-import delivery from "../../adventures/thinking/test/the-night-post/tests/delivery.json" with { type: "json" };
+import cases from "../../examples/thinking/bell-in-the-fog/tests/normal.json" with { type: "json" };
+import followup from "../../examples/thinking/bell-in-the-fog/tests/followup.json" with { type: "json" };
+import favor from "../../examples/thinking/bell-in-the-fog/tests/favor.json" with { type: "json" };
+import delivery from "../../examples/thinking/the-night-post/tests/delivery.json" with { type: "json" };
 import { fresh, submit } from "../../engine/thinking/session.mjs";
-import { loadModule, startingScene } from "../../backend/thinking/story-modules.mjs";
-import { terminalModel } from "../../backend/thinking/terminal-model.mjs";
+import { loadModule, startingScene } from "../../game-server/thinking/story-modules.mjs";
+import { terminalModel } from "../../game-server/thinking/terminal-model.mjs";
 
 const [name, group, ...selection] = process.argv.slice(2);
 const pattern = { ...stress, memory: stress.memory.replace("Coil on ground.", "\nCoil: on ground\n") };

@@ -1,4 +1,4 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import { customs } from "./cases/shed.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -6,9 +6,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { gameHandler } from "../../backend/classic/game-api.ts";
-import { privateStories } from "../../backend/classic/private-stories.ts";
-import { memoryStore, SESSION_TTL_MS } from "../../backend/classic/storage/index.ts";
+import { gameHandler } from "../../game-server/classic/game-api.ts";
+import { privateStories } from "../../game-server/classic/private-stories.ts";
+import { memoryStore, SESSION_TTL_MS } from "../../game-server/storage/index.ts";
 import { localDatabase } from "../../scripts/classic/local-database.mjs";
 import { bridge } from "./engine/bridge.ts";
 import { ravine } from "./engine/ravine.ts";
@@ -16,8 +16,8 @@ import { flashlight, chest } from "./engine/lighting.ts";
 import { initialState } from "../../engine/classic/index.ts";
 import { action, operations } from "./engine/operations.ts";
 import { take, drop, pay, choice, ring, twice, boardTram } from "./tram-turns.mjs";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import proof from "../../adventures/classic/test/last-proof/adventure.json" with { type: "json" };
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import proof from "../../examples/classic/last-proof/adventure.json" with { type: "json" };
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { cavePaths } from "../../scripts/classic/eval-replay.mjs";
 const routes = catalogJSON("classic/the-hollow-that-answers/tests/commands.json");
@@ -516,8 +516,8 @@ test("reopening a migrated disk database restores both games, the two-sided shor
       "-e",
       `
     import { localDatabase } from "./scripts/classic/local-database.mjs";
-    import { gameHandler } from "./backend/classic/game-api.ts";
-    import { privateStories } from "./backend/classic/private-stories.ts";
+    import { gameHandler } from "./game-server/classic/game-api.ts";
+    import { privateStories } from "./game-server/classic/private-stories.ts";
     const db = await localDatabase(process.argv[1]);
     try {
       const origin = "https://test.example";

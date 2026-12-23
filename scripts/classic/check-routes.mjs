@@ -1,30 +1,30 @@
-import { hasCatalog, catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { hasCatalog, catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Synthetic routes only. Do not pass player logs to this runner.
 import starterPaths from "../../authoring/classic/templates/tests/commands.json" with { type: "json" };
 import { readFileSync } from "node:fs";
 import { play, initialState } from "../../engine/classic/index.ts";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { localModel } from "../../backend/shared/local-model.mjs";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { localModel } from "../../game-server/providers/local-model.mjs";
 
 function story(path, route, useCase = false) {
   const read = name => path.startsWith("catalog/")
     ? catalogJSON("classic/" + path.slice(8) + "/" + name + ".json")
-    : JSON.parse(readFileSync(new URL("../../adventures/classic/" + path + "/" + name + ".json", import.meta.url)));
+    : JSON.parse(readFileSync(new URL("../../examples/classic/" + path + "/" + name + ".json", import.meta.url)));
   const commands = useCase ? read("tests/" + route + ".case").turns.map(t => t.text) : read("tests/commands")[route];
   return { adventure: read("adventure"), commands };
 }
 const routes = {
-  paper: story("test/paper-moon", "win"),
-  lantern: story("test/paper-moon", "alternative"),
-  bees: story("test/telling-the-bees", "smoke", true),
-  ferry: story("test/night-ferry", "direct_bun"),
-  dragon: story("test/one-heartbeat", "win"),
-  shed: story("test/the-customs-shed", "ordered"),
-  cinema: story("test/cat-cinema", "direct"),
-  whale: story("test/last-proof", "print", true),
-  mouse: story("test/mouse-matinee", "win", true),
-  bridge: story("test/toll-bridge", "explicit"),
-  tram: story("test/the-last-tram", "nine"),
+  paper: story("paper-moon", "win"),
+  lantern: story("paper-moon", "alternative"),
+  bees: story("telling-the-bees", "smoke", true),
+  ferry: story("night-ferry", "direct_bun"),
+  dragon: story("one-heartbeat", "win"),
+  shed: story("the-customs-shed", "ordered"),
+  cinema: story("cat-cinema", "direct"),
+  whale: story("last-proof", "print", true),
+  mouse: story("mouse-matinee", "win", true),
+  bridge: story("toll-bridge", "explicit"),
+  tram: story("the-last-tram", "nine"),
   ...(hasCatalog() ? { cave: story("catalog/the-hollow-that-answers", "echo") } : {}),
   starter: { adventure: JSON.parse(readFileSync(new URL("../../authoring/classic/templates/starter.json", import.meta.url))),
     commands: starterPaths.direct },

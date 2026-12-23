@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { briefing, finished, initialState, play, resolveProposal, scene } from "../../engine/classic/index.ts";
-import { gameHandler } from "../../backend/classic/game-api.ts";
-import { memoryStore } from "../../backend/classic/storage/index.ts";
+import { gameHandler } from "../../game-server/classic/game-api.ts";
+import { memoryStore } from "../../game-server/storage/index.ts";
 import { recordedMaster, replay } from "../../scripts/classic/replay.mjs";
 import { action, operations } from "./engine/operations.ts";
 

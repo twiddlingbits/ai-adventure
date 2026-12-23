@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { briefing, initialState, play, resolveProposal, scene } from "../../engine/classic/index.ts";
-import { advance, fresh, rewind, view } from "../../backend/classic/playthrough.ts";
+import { advance, fresh, rewind, view } from "../../game-server/classic/playthrough.ts";
 import { references } from "../../scripts/classic/references.mjs";
 import { action, operations } from "./engine/operations.ts";
 

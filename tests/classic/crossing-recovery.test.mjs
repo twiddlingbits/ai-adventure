@@ -1,13 +1,13 @@
-import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
-import ferry from "../../adventures/classic/test/night-ferry/adventure.json" with { type: "json" };
+import tram from "../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
+import ferry from "../../examples/classic/night-ferry/adventure.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { gameHandler } from "../../backend/classic/game-api.ts";
-import { memoryStore } from "../../backend/classic/storage/index.ts";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { gameHandler } from "../../game-server/classic/game-api.ts";
+import { memoryStore } from "../../game-server/storage/index.ts";
 import { bridge } from "./engine/bridge.ts";
 import { localDatabase } from "../../scripts/classic/local-database.mjs";
 import { customs } from "./cases/shed.mjs";

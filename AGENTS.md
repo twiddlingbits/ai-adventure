@@ -9,6 +9,12 @@ When working on a classic-style adventure, check which engine it uses. The style
 
 Before planning or building, read the [requirements](docs/requirements/README.md), [architecture](docs/architecture/README.md), relevant [decisions](docs/decisions/README.md) and [build plan](docs/build-plans/README.md). Stay within the requested step. A request for a plan stops at the plan.
 
+## Changes and releases
+
+- Treat branches, pull requests and pushes to main as development. Merge tested changes without bumping the npm version on each merge. Never publish from a push. Keep test adventures and walkthroughs in `examples/`. Public story changes go to the separate catalog. Site-only changes go to Take a Lantern.
+- Follow the [release checklist](docs/development.md#npm-releases) when the owner requests a release. Ask for approval of the exact npm version, commit and digest before staging. The owner approves publication on npm.
+- Pair each verified npm release with an immutable `vX.Y.Z` Git tag and a GitHub Release at that exact commit. Update and test the website's published npm pin and lockfile as part of the same release. Keep its catalog revision independent. Production deployment needs owner authorization.
+
 ## Non-negotiable boundaries
 
 - All code must follow the [execution lifecycle](docs/architecture/execution-lifecycle.md). Read it before changing gameplay. Fix divergences in code and add regression coverage. **Only a person can approve changes to the spec**, including wording and examples. Show the proposed change and its effect on play separately and obtain explicit human approval before editing the spec or implementing different behavior.
@@ -18,7 +24,7 @@ Before planning or building, read the [requirements](docs/requirements/README.md
 ## Distribution
 
 - Author from the installed toolkit with `ai-adventure create`. For local play use `ai-adventure play --assistant` with an active assistant following the generated AGENTS.md, or put the author’s own `OPENAI_API_KEY` in the draft’s private `.env` for `ai-adventure play --openai`. Never ask for a key in chat. Keep credential files out of submissions.
-- An engine checkout and the installed toolkit each work independently. Keep test games in `adventures/<engine>/test/`. For all regressions, use a sibling [ai-adventure-catalog](https://github.com/twiddlingbits/ai-adventure-catalog/) checkout and run `npm run test:all`. Propose changes to published games there. The separate website owns the release lock, guest storage, branding and deployment.
+- An engine checkout and the installed toolkit each work independently. Keep test games in `examples/<engine>/`. For all regressions, use a sibling [ai-adventure-catalog](https://github.com/twiddlingbits/ai-adventure-catalog/) checkout and run `npm run test:all`. Propose changes to published games there. The separate website owns the release lock, guest storage, branding and deployment.
 - Ask the owner for explicit approval for each npm version before staging or publishing it. Follow [the release guide](docs/development.md#npm-releases). Keep the workflow manual and restricted to `@twiddlingbits/ai-adventure`.
 - Run `npm run toolkit:test` after distribution changes. It installs the packed artifact outside the checkout.
 

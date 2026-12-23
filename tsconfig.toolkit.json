@@ -2,17 +2,21 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
+    "declaration": true,
     "rootDir": ".",
     "outDir": "dist/npm",
     "rewriteRelativeImportExtensions": true,
     "noEmitOnError": true,
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
   "include": [
-    "scripts/toolkit/cli.mjs",
-    "scripts/toolkit/index.mjs",
+    "toolkit/cli.mjs",
+    "toolkit/index.mjs",
     "scripts/classic/try-adventure.mjs",
-    "backend/classic/hosted.ts",
-    "backend/thinking/hosted.mjs"
+    "game-server/index.ts",
+    "game-server/storage/postgres.ts",
+    "game-server/storage/pglite.ts",
+    "player/classic/main.ts",
+    "player/thinking/index.mjs"
   ]
 }

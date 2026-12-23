@@ -2,8 +2,8 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { stripVTControlCharacters } from "node:util";
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
-import { loadModule, openingForPlayer, startingScene } from "../../backend/thinking/story-modules.mjs";
-import { terminalModel } from "../../backend/thinking/terminal-model.mjs";
+import { loadModule, openingForPlayer, startingScene } from "../../game-server/thinking/story-modules.mjs";
+import { terminalModel } from "../../game-server/thinking/terminal-model.mjs";
 
 const [name, story = "bell", ...extra] = process.argv.slice(2);
 if (!["terra", "astra"].includes(name) || !["bell","post"].includes(story) || extra.length) {

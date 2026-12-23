@@ -1,9 +1,9 @@
 // Local synthetic evals only. No player transcripts, API payloads or auth in results.
 import { appendFileSync } from "node:fs";
 import { play, initialState } from "../../engine/classic/index.ts";
-import { callable } from "../../backend/classic/ai/callable.ts";
+import { callable } from "../../game-server/classic/ai/callable.ts";
 import { cases, games } from "../../tests/classic/cases/tool.mjs";
-import { localModel } from "../../backend/shared/local-model.mjs";
+import { localModel } from "../../game-server/providers/local-model.mjs";
 
 const [selection, variant = "tools", filter = ".*", model] = process.argv
   .slice(2)

@@ -53,8 +53,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  stage:
+  electron:
     needs: prepare
+    uses: ./.github/workflows/electron.yml
+    with:
+      artifact: npm-archive
+
+  stage:
+    needs: [prepare, electron]
     if: inputs.approved_sha256 != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -80,14 +86,5 @@ jobs:
           test "$APPROVED" = "$(sha256sum "${archive[0]}" | cut -d' ' -f1)"
           npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
       - name: Stage for the maintainer's approval on npm
-        env:
-          # Only the first version uses a short-lived token. Later releases use npm trusted publishing.
-          BOOTSTRAP_TOKEN: ${{ secrets.AI_ADVENTURE_NPM_STAGE_ONLY_TOKEN }}
         run: |
-          if [[ -n "$BOOTSTRAP_TOKEN" && -f twiddlingbits-ai-adventure-0.3.1.tgz ]]; then
-            printf '%s\n' '//registry.npmjs.org/:_authToken=${BOOTSTRAP_TOKEN}' > "$RUNNER_TEMP/npm-stage.npmrc"
-            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npm-stage.npmrc"
-          else
-            unset BOOTSTRAP_TOKEN
-          fi
           npm stage publish ./twiddlingbits-ai-adventure-*.tgz --registry=https://registry.npmjs.org/ --access public --ignore-scripts

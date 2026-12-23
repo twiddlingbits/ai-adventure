@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
-import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
+import shed from "../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
 import { briefing, initialState, play } from "../../engine/classic/index.ts";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../../backend/classic/ai/briefing.ts";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { callableOpening, promptCharacterLimit, PromptBudgetError } from "../../game-server/classic/ai/briefing.ts";
 import { recordedMaster } from "../../scripts/classic/replay.mjs";
 
 const privateMarker = "PRIVATE_DRAFT_MARKER";

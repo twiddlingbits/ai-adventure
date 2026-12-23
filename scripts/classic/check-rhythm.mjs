@@ -1,4 +1,4 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Synthetic requests only. Use the same vault with and without a discovered pattern.
 import { liveMaster } from "./live-master.mjs";
 import { play } from "../../engine/classic/index.ts";

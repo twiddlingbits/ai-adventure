@@ -62,7 +62,7 @@ For an engine checkout, use Node.js 24 and run `npm ci` at the repository root. 
 | What to check | Example |
 | --- | --- |
 | Replay every Classic case in a folder | `npm run test:adventure -- authoring/classic/templates` |
-| Check a game’s files and build a playable copy in either engine | `npm run build:adventure -- adventures/thinking/test/bell-in-the-fog` |
+| Check a game’s files and build a playable copy in either engine | `npm run build:adventure -- examples/thinking/bell-in-the-fog` |
 
 For **Classic**, replace the example folder with your own. The [shared runner](classic/README.md#test-the-draft-locally) reads each `tests/*.case.json` and checks its expectations against a fresh game. You can do this before adding a draft to the menu.
 

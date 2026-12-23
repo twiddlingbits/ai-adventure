@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { replay } from "../../scripts/classic/replay.mjs";
-import cat from "../../adventures/classic/test/cat-cinema/adventure.json" with { type: "json" };
-import mouse from "../../adventures/classic/test/mouse-matinee/adventure.json" with { type: "json" };
-import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
-import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
+import cat from "../../examples/classic/cat-cinema/adventure.json" with { type: "json" };
+import mouse from "../../examples/classic/mouse-matinee/adventure.json" with { type: "json" };
+import shed from "../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
+import tram from "../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
 
-const folder = "adventures/classic/test/mouse-matinee/";
+const folder = "examples/classic/mouse-matinee/";
 const route = name => JSON.parse(readFileSync(folder + "tests/" + name + ".case.json", "utf8"));
 const caseFile = (...turns) => ({ version: 1, turns });
 const step = (verb, targetId, rest) => ({ verb, ...(targetId && { targetId }), ...rest });

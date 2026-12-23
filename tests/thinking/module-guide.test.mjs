@@ -1,10 +1,10 @@
-import { hasCatalog } from "../../backend/shared/adventure-folder.mjs";
-import cases from "../../adventures/thinking/test/bell-in-the-fog/tests/normal.json" with { type: "json" };
+import { hasCatalog } from "../../game-server/shared/adventure-folder.mjs";
+import cases from "../../examples/thinking/bell-in-the-fog/tests/normal.json" with { type: "json" };
 import { validScene } from "../../engine/thinking/session.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { classicFerry, rpgFerry } from "./cases/guide-modules.mjs";
-import { loadModule, openingForPlayer, startingScene } from "../../backend/thinking/story-modules.mjs";
+import { loadModule, openingForPlayer, startingScene } from "../../game-server/thinking/story-modules.mjs";
 
 for (const [style, module] of [["classic", classicFerry], ["RPG", rpgFerry]]) {
   test("the " + style + " guide starts on the pier without leaking private directions", () => {

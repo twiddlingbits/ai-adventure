@@ -7,8 +7,8 @@ import { matchesChoice } from '../../../engine/classic/core/game.ts';
 import { bridge, costlyDrink, twoFoods } from './bridge.ts';
 
 const routes = {
-  explicit: caseTurns('test/toll-bridge', 'explicit'),
-  direct: caseTurns('test/toll-bridge', 'direct'),
+  explicit: caseTurns('toll-bridge', 'explicit'),
+  direct: caseTurns('toll-bridge', 'direct'),
 };
 const arrive = routes.explicit.slice(0, 3);
 const ready = [...arrive, fixtureTurn('take potion', op("take", "potion")), fixtureTurn('drink potion', op("drink", "potion"))];

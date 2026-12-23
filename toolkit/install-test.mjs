@@ -1,0 +1,144 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import manifest from "./package.json" with { type: "json" };
+
+const root = mkdtempSync(join(tmpdir(), "AI Adventure install "));
+const pkg = join(root, "node_modules", manifest.name);
+const bin = join(pkg, manifest.bin["ai-adventure"]);
+const archive = fileURLToPath(new URL("../dist/twiddlingbits-ai-adventure-" + manifest.version + ".tgz", import.meta.url));
+const options = { env: { ...process.env, AI_ADVENTURE_CATALOG: join(root,"not-present") }, cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
+const run = (cwd, ...args) => execFileSync(process.execPath, [bin, ...args], { ...options, cwd });
+
+async function preview(cwd, engine, paid) {
+  const child = spawn(process.execPath, [bin, "play", ...(paid ? ["--openai"] : [])],
+    { cwd, windowsHide: true, stdio: ["ignore", "pipe", "inherit"] });
+  const done = once(child, "exit");
+  try {
+    const lines = createInterface({ input: child.stdout });
+    const [line] = await Promise.race([once(lines, "line", { signal: AbortSignal.timeout(10000) }),
+      done.then(() => { throw Error("Preview exited before listening"); })]);
+    const origin = line.split(" ")[0];
+    assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+    const html = await (await fetch(origin)).text();
+    assert.match(html, paid ? /OpenAI · paid API/ : /Your coding assistant · no API key/);
+    assert.equal((await fetch(origin + "/.env")).status, 404);
+    const retired = await fetch(origin + "/api/game", {method: "POST", headers: {origin, "content-type": "application/json"}, body: '{"action":"catalog"}'});
+    assert.equal(retired.status, 404);
+    if (paid) return; // Startup only. No calls to a model provider.
+    let cookie = "";
+    const classic = engine === "classic";
+    async function request(body) {
+      const response = await fetch(origin + (classic ? "/api/classic" : "/api/thinking"), {
+        method: body ? "POST" : "GET", body: JSON.stringify(body),
+        headers: { origin, cookie, "content-type": "application/json" }, signal: AbortSignal.timeout(18000),
+      });
+      const set = response.headers.get("set-cookie");
+      if (set) cookie = set.split(";")[0];
+      if (response.status !== 200) throw Error(body.action + " failed " + await response.text());
+      return response.json();
+    }
+    const start = await request(classic ? { action: "start", storyId: engine } :
+      { id: randomUUID(), action: "start", revision: (await request()).revision, story: engine });
+    const result = request(classic ? { action: "submit", text: "take kite", requestId: randomUUID(),
+      revision: start.revision, runId: start.runId } :
+      { id: randomUUID(), action: "move", revision: start.revision, text: "look" });
+    result.catch(() => {});
+    async function answer(response) {
+      for (let i = 0; i < 30; i++) {
+        await delay(100);
+        const pending = JSON.parse(run(cwd, "gm", "next"));
+        if (!pending) continue;
+        const input = JSON.stringify({ id: pending.id, ...response });
+        assert.ok(JSON.parse(execFileSync(process.execPath, [bin, "gm", "reply"], { ...options, cwd, input })).accepted);
+        return;
+      }
+      throw Error("Missing assistant request");
+    }
+    if (classic) {
+      await answer({ tool: "attempt_action", args: { verb: "take", targetId: "kite" } });
+      await answer({ text: "You have the kite." });
+      assert.deepEqual((await result).scene.inventory, ["Kite"]);
+    } else {
+      await answer({ json: { reply: "The river glints.", edits: [], outcome: "playing",
+        scene: null } });
+      assert.equal((await result).game.history[0].reply, "The river glints.");
+    }
+  } finally {
+    child.kill();
+    await done;
+  }
+}
+
+try {
+  writeFileSync(join(root, "package.json"), '{"private":true}');
+  execFileSync(process.execPath, [process.env.npm_execpath, "install", "--no-fund", "--no-audit",
+    "--ignore-scripts", "--prefer-offline", archive], { ...options, timeout: 120000, stdio: "inherit" });
+  assert.ok(existsSync(join(root, "node_modules/.bin/ai-adventure")));
+  const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
+  assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^(?:adventures|catalog|ai-adventure-catalog)\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
+  assert.doesNotMatch(files, /^(?:src|backend|web|examples|tests|scripts\/toolkit)\/|(?<!\.d)\.m?ts$|analytics-us|manifest\.json/m);
+  assert.doesNotMatch(files, /^authoring\/.*\.html?$/im);
+  assert.ok(files.includes("authoring/README.md"));
+  for (const driver of ["pg", "@electric-sql/pglite"])
+    assert.ok(!existsSync(join(root, "node_modules", driver)), "Optional database driver " + driver);
+  execFileSync(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import { existsSync } from "node:fs";
+    const pkg = ${JSON.stringify(manifest.name)};
+    for (const [suffix, api] of Object.entries({
+      "": ["prepare", "buildAdventure", "startPreviewServer"],
+      "/classic": ["initialState", "resolveProposal"],
+      "/thinking": ["fresh", "submit", "undo"],
+      "/game-server": ["createLocalGame", "createClassicHandler", "createThinkingHandler"],
+      "/pglite": ["pgliteStore"]
+    })) {
+      const mod = await import(pkg + suffix);
+      for (const name of api) assert.equal(typeof mod[name], "function", name);
+      assert.ok(!("startPreview" in mod));
+    }
+    for (const suffix of ["/postgres", "/player/classic", "/player/thinking"])
+      assert.ok(existsSync(new URL(import.meta.resolve(pkg + suffix))), suffix);
+  `], options);
+  // The preparation checkout has TypeScript. Public archive verification
+  // deliberately has no development dependencies.
+  const compiler = fileURLToPath(new URL("../node_modules/typescript/bin/tsc", import.meta.url));
+  if (existsSync(compiler)) {
+    const fixture = new URL("../tests/shared/consumer.mts", import.meta.url);
+    writeFileSync(join(root, "consumer.mts"), readFileSync(fixture));
+    execFileSync(process.execPath, [compiler, "--strict", "--noEmit", "--module", "NodeNext",
+      "--target", "ES2023", "--typeRoots", join(compiler, "../../../@types"), "--types", "node", "consumer.mts"],
+      { ...options, stdio: "inherit" });
+  }
+  assert.equal(run(root, "--version").trim(), manifest.version);
+  for (const engine of ["classic", "thinking"]) {
+    const cwd = join(root, engine);
+    assert.ok(existsSync(run(root, "guide", "--" + engine).trim()));
+    run(root, "create", engine, "--" + engine);
+    const guide = readFileSync(join(cwd, "AGENTS.md"), "utf8");
+    assert.match(guide, /play --assistant/);
+    assert.match(guide, /play --openai/);
+    assert.match(run(cwd, "check"), new RegExp("Valid " + engine));
+    run(cwd, "test");
+    const missing = spawnSync(process.execPath, [bin, "play", "--openai"], { ...options, cwd, timeout: 5000 });
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /OPENAI_API_KEY/);
+    await preview(cwd, engine, false);
+    writeFileSync(join(cwd, ".env"), "OPENAI_API_KEY=sample-never-sent");
+    await preview(cwd, engine, true);
+    run(cwd, "build");
+    const output = join(root, "dist", engine, engine);
+    assert.ok(existsSync(join(output, engine === "classic" ? "adventure.json" : "module.md")));
+    assert.doesNotMatch(readdirSync(output).join(" "), /tests|AGENTS|\.env|\.ai-adventure/);
+    console.log(engine + " installed authoring, build, assistant turn and paid preview startup passed.");
+  }
+} finally {
+  rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+}

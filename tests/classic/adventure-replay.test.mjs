@@ -8,23 +8,23 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { replay, recordedMaster } from "../../scripts/classic/replay.mjs";
 import { briefing, play, scene } from "../../engine/classic/index.ts";
-import { view } from "../../backend/classic/playthrough.ts";
+import { view } from "../../game-server/classic/playthrough.ts";
 import { replay as evaluationSetup } from "../../scripts/classic/eval-replay.mjs";
 import kite from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import win from "../../authoring/classic/templates/tests/win.case.json" with { type: "json" };
-import bees from "../../adventures/classic/test/telling-the-bees/adventure.json" with { type: "json" };
-import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
-import paper from "../../adventures/classic/test/paper-moon/adventure.json" with { type: "json" };
+import bees from "../../examples/classic/telling-the-bees/adventure.json" with { type: "json" };
+import shed from "../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
+import paper from "../../examples/classic/paper-moon/adventure.json" with { type: "json" };
 
 for (const name of ["win", "alternative", "away", "star", "switch", "blocked", "discovery", "recovery"]) {
   test("Paper Moon · " + name, async () => {
-    const sample = JSON.parse(readFileSync("adventures/classic/test/paper-moon/tests/" + name + ".case.json", "utf8"));
+    const sample = JSON.parse(readFileSync("examples/classic/paper-moon/tests/" + name + ".case.json", "utf8"));
     const { run } = await replay(paper, sample);
     assert.equal(run.state.won, !["blocked", "discovery"].includes(name));
   });
 }
 
-const story = name => JSON.parse(readFileSync("adventures/classic/test/telling-the-bees/tests/" + name + ".case.json", "utf8"));
+const story = name => JSON.parse(readFileSync("examples/classic/telling-the-bees/tests/" + name + ".case.json", "utf8"));
 const call = (verb, targetId, item) => ({
   call: { name: "attempt_action", arguments: { verb, targetId, ...(item && { parameters: { item } }) } },
 });
@@ -108,7 +108,7 @@ test("closed containers disclose the same public facts whether empty or occupied
 });
 
 test("the independent print shop draft needs both ink and a straight paper guide", async () => {
-  const folder = "adventures/classic/test/last-proof/";
+  const folder = "examples/classic/last-proof/";
   const adventure = JSON.parse(readFileSync(folder + "adventure.json", "utf8"));
   const print = JSON.parse(readFileSync(folder + "tests/print.case.json", "utf8"));
   const old = structuredClone(print.turns.slice(0, 7));
@@ -221,7 +221,7 @@ test("the two solutions and emptying the wrong hive reach home on both adapters"
 });
 
 test("a second fare can be accepted without changing the ring or boarding rules", async () => {
-  const tram = JSON.parse(readFileSync("adventures/classic/test/the-last-tram/adventure.json", "utf8"));
+  const tram = JSON.parse(readFileSync("examples/classic/the-last-tram/adventure.json", "utf8"));
   tram.objects.push({ id: "pass", name: "Pass", portable: true, aliases: [],
     examination: "A round pass.", startingLocation: tram.startingLocation });
   const insert = tram.interactions.find(i => i.verb === "insert-fare");

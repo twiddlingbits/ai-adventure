@@ -1,8 +1,8 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { localFolders, projectRoot, sourceFile } from "../../backend/shared/adventure-folder.mjs";
-import { readThinkingFolder } from "../../backend/thinking/folder.mjs";
-import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
+import { localFolders, projectRoot, sourceFile } from "../../game-server/shared/adventure-folder.mjs";
+import { readThinkingFolder } from "../../game-server/thinking/folder.mjs";
+import { readClassicFolder } from "../../game-server/classic/adventure-folder.mjs";
 
 const output = join(projectRoot,"dist/adventures");
 

@@ -91,7 +91,7 @@ The engine checks for discoveries at the start and after each action, including 
 
 **Direction shortcuts depend on aliases.** A bare `east` or `e` works locally when that exact alias matches one current route and no visible object shares it. A route ID or interaction verb by itself does not create a shortcut. Matching ignores case. The six directions are north, south, east, west, up and down, plus their first letters. A phrase like “go east” goes to the Game Master. In darkness the engine can also handle a bare direction with no match, so it can explain limited visibility.
 
-In [The Night Ferry adventure](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/classic/test/night-ferry/adventure.json), the chart reveals the service steps. The gangway, on the other hand, is visible before payment. An attempted crossing explains the chain and stops the rest of the order.
+In [The Night Ferry adventure](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/night-ferry/adventure.json), the chart reveals the service steps. The gangway, on the other hand, is visible before payment. An attempted crossing explains the chain and stops the rest of the order.
 
 For a shared gate, give each side its own route and use the same blocking condition, for example `{"gate.open":false}`, on both routes. If only one side has a bolt, place the gate on that side and give it the alias `bolt`. Target the gate to change `gate.open`. Write the refusal from each side's point of view. Keep a hidden destination out of the route label and aliases until the route appears.
 

@@ -1,4 +1,4 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Synthetic turns only. Grade state and literal quotations automatically.
 // Read replies for meaning, specificity and variety using authoring/classic/PRINCIPLES.md.
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import { play } from "../../engine/classic/index.ts";
 import { action, operations } from "../../tests/classic/engine/operations.ts";
 import { replay, lit, ledge, roost, takeLamp, east, west, wait, rhythm } from "./eval-replay.mjs";
 import { liveMaster } from "./live-master.mjs";
-import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
+import tram from "../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
 
 const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 

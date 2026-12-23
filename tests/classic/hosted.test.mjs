@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
-import { createClassicHandler } from "../../backend/classic/hosted.ts";
-import { memoryStore } from "../../backend/classic/storage/index.ts";
-import { defaultModel } from "../../backend/shared/openai.ts";
+import { createClassicHandler } from "../../game-server/classic/hosted.ts";
+import { memoryStore } from "../../game-server/storage/index.ts";
+import { defaultModel } from "../../game-server/providers/openai.ts";
 
 const origin = "https://games.example";
 const apiKey = "private-test-key";

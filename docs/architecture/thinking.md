@@ -24,11 +24,11 @@ Keep Classic playable on its own. Two different ways to run a story don't requir
 
 ## What the model receives
 
-On each move the [adapter](../../backend/thinking/game-master.mjs) sends a single request with three messages. The order lets OpenAI reuse the work of reading the first two.
+On each move the [adapter](../../game-server/thinking/game-master.mjs) sends a single request with three messages. The order lets OpenAI reuse the work of reading the first two.
 
 | Message | Role | Contents | Changes |
 | --- | --- | --- | --- |
-| 1 | developer | [Game Master instructions](../../backend/thinking/game-master.md), including the JSON response contract | When the prompt changes |
+| 1 | developer | [Game Master instructions](../../game-server/thinking/game-master.md), including the JSON response contract | When the prompt changes |
 | 2 | user | `module`, the complete adventure including its private directions, plus `images` for illustrated play | When the adventure changes |
 | 3 | user | Optional `playerName`, `notebook`, `scene`, `recent` and `command` | Every move |
 | 4, only on correction | user | `correction` and `rejected` | One repair attempt |
@@ -39,7 +39,7 @@ The API format setting requests a JSON object. The developer message specifies t
 
 ## What the player can see
 
-The [module loader](../../backend/thinking/story-modules.mjs) reads the public opening and one marked starting scene in the [author's module](../../authoring/thinking/README.md). The scene is the only structured part of the story. The rest of the private directions stay on the server and travel to the Game Master. The model reads the author's choice of a classic text adventure or a natural RPG simulation as prose. Both styles use exactly the same engine.
+The [module loader](../../game-server/thinking/story-modules.mjs) reads the public opening and one marked starting scene in the [author's module](../../authoring/thinking/README.md). The scene is the only structured part of the story. The rest of the private directions stay on the server and travel to the Game Master. The model reads the author's choice of a classic text adventure or a natural RPG simulation as prose. Both styles use exactly the same engine.
 
 After the opening, the model proposes either a complete public scene or `null` to retain the current one. It describes what the player knows after the last resolved step. This costs no extra tool call. The display is a summary. The model uses the notebook for private facts and corrections. No code infers the contents of a parcel or eligibility for a reward.
 
@@ -47,7 +47,7 @@ The [session](../../engine/thinking/session.mjs) accepts six fields for text pla
 
 ### Illustrated browser play
 
-For an illustrated story, [the loader](../../backend/thinking/illustrations.mjs) checks the author’s folder at startup and hashes the manifest and pictures with the module. The cached request includes filenames, picture types, private selection guidance and the names of the exit markers for each scene. The model sees no image bytes. The browser receives the selected pictures’ references, public text alternatives and applicable markers. Players can switch to an available reverse view locally. Journal and Storybook share one rendering path.
+For an illustrated story, [the loader](../../game-server/thinking/illustrations.mjs) checks the author’s folder at startup and hashes the manifest and pictures with the module. The cached request includes filenames, picture types, private selection guidance and the names of the exit markers for each scene. The model sees no image bytes. The browser receives the selected pictures’ references, public text alternatives and applicable markers. Players can switch to an available reverse view locally. Journal and Storybook share one rendering path.
 
 - The opening uses the authored scene plus the initial picture choices. A full replacement scene adds `image` and `visibleObjects`. Its inventory and visible objects use `{name,image}`. A null picture leaves a named item. An unchanged scene can still accompany a `handout` on the move.
 - The adapter checks both the kind and the exact name before accepting the entire response. An invalid selection can trigger the ordinary private repair. A valid but premature revelation is a playtest failure the validator cannot recognize.
@@ -107,7 +107,7 @@ The model supplies data. It cannot run code. A search must match one nonempty pa
 
 A batch holds at most 12 edits. Lengths count UTF-16 units. A pattern can use 240. An append, literal search, replacement template or expanded replacement can use 1,000 each. Every intermediate notebook must fit 4,000. Only the completed batch trims outer whitespace. An untouched notebook can be empty. A changed notebook must end nonblank and contain complete Unicode characters. This catches an accidental deletion of the entire record. An empty edit list preserves the previous notebook. The 4,000-unit limit bounds how much context we resend. The [paired runs](../build-plans/04c-thinking-web/RESULTS.md) peaked at 785 units, so they tell us little about the needs of a long game.
 
-**When an edit or scene fails validation**, discard the whole draft. [The adapter](../../backend/thinking/game-master.mjs) sends the original request again with the rejected proposal, a short reason and, for edit errors, the edit number starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
+**When an edit or scene fails validation**, discard the whole draft. [The adapter](../../game-server/thinking/game-master.mjs) sends the original request again with the rejected proposal, a short reason and, for edit errors, the edit number starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
 
 ## When to add a tool
 
@@ -115,9 +115,9 @@ First ask whether the module makes intent clear and whether the model saw the ri
 
 ## Browser rehearsal
 
-[The Thinking interface](../../scripts/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, current scene, moves, replies, outcome and recovery controls. The inventory comes directly from the public scene. The [Markdown instructions](../../backend/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
+[The Thinking interface](../../scripts/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, current scene, moves, replies, outcome and recovery controls. The inventory comes directly from the public scene. The [Markdown instructions](../../game-server/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
 
-The local server offers [three Game Master choices](../../backend/thinking/browser-model.mjs). The browser remembers the model and a separate Fast mode preference. The server records both, includes them in the retry fingerprint and applies them to every request for that move. Switching requires no model call and leaves the saved game intact. All choices share one play allowance. The [meter](../../backend/shared/local-model.mjs) reserves the requested rate and settles the returned tier, including a downgrade to Standard. See [decision 046](../decisions/046-thinking-browser-moves.md).
+The local server offers [three Game Master choices](../../game-server/thinking/browser-model.mjs). The browser remembers the model and a separate Fast mode preference. The server records both, includes them in the retry fingerprint and applies them to every request for that move. Switching requires no model call and leaves the saved game intact. All choices share one play allowance. The [meter](../../game-server/providers/local-model.mjs) reserves the requested rate and settles the returned tier, including a downgrade to Standard. See [decision 046](../decisions/046-thinking-browser-moves.md).
 
 When the player starts a first game, the local menu asks for an optional nickname. It remembers the choice in this browser for both engines. A new game takes a copy. Changing the preference leaves existing saves alone. Thinking sends the optional `playerName` with the current command, outside the shared prompt cache.
 

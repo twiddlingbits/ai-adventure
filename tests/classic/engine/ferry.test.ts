@@ -6,14 +6,14 @@ import { briefing, initialState, play, scene, type Adventure } from '../../../en
 import { action as op, operations, playTurn, turn as fixtureTurn, type TestTurn } from './operations.ts';
 import { holds } from '../../../engine/classic/core/game.ts';
 
-const load = (file: string) => JSON.parse(readFileSync(new URL('../../../adventures/classic/test/night-ferry/' + file + '.json', import.meta.url), 'utf8'));
+const load = (file: string) => JSON.parse(readFileSync(new URL('../../../examples/classic/night-ferry/' + file + '.json', import.meta.url), 'utf8'));
 const paths = {
-  direct_pear: caseTurns('test/night-ferry', 'direct_pear'),
-  direct_bun: caseTurns('test/night-ferry', 'direct_bun'),
-  discovery_return: caseTurns('test/night-ferry', 'discovery_return'),
-  ambiguous: caseTurns('test/night-ferry', 'ambiguous'),
-  repeat_payment: caseTurns('test/night-ferry', 'repeat_payment'),
-  blocked: caseTurns('test/night-ferry', 'blocked'),
+  direct_pear: caseTurns('night-ferry', 'direct_pear'),
+  direct_bun: caseTurns('night-ferry', 'direct_bun'),
+  discovery_return: caseTurns('night-ferry', 'discovery_return'),
+  ambiguous: caseTurns('night-ferry', 'ambiguous'),
+  repeat_payment: caseTurns('night-ferry', 'repeat_payment'),
+  blocked: caseTurns('night-ferry', 'blocked'),
 };
 const ferry: Adventure = load('adventure');
 

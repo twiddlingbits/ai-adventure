@@ -1,4 +1,4 @@
-import seed from "../../../adventures/thinking/test/bell-in-the-fog/tests/stress.json" with { type: "json" };
+import seed from "../../../examples/thinking/bell-in-the-fog/tests/stress.json" with { type: "json" };
 
 // Long, largely incompressible private record, to stress replacement separately
 // from normal play. Each reference is an independent persistent fact.

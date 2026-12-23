@@ -6,16 +6,16 @@ import { join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
-import { callable } from "../../backend/classic/ai/callable.ts";
-import { defaultModel } from "../../backend/shared/openai.ts";
-import { gameMaster } from "../../backend/thinking/game-master.mjs";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import { defaultModel } from "../../game-server/providers/openai.ts";
+import { gameMaster } from "../../game-server/thinking/game-master.mjs";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
-import { assistantBridge } from "../../scripts/toolkit/assistant.mjs";
+import { assistantBridge } from "../../toolkit/assistant.mjs";
 
 // Use a different process for the coding assistant, just as in the CLI.
 const cli = `
-  import { assistantCommand } from "./scripts/toolkit/assistant.mjs";
+  import { assistantCommand } from "./toolkit/assistant.mjs";
   await assistantCommand(process.argv[1], process.argv.slice(2));
 `;
 function preview(t) {

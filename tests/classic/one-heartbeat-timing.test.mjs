@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import dragon from "../../adventures/classic/test/one-heartbeat/adventure.json" with { type: "json" };
+import dragon from "../../examples/classic/one-heartbeat/adventure.json" with { type: "json" };
 import { briefing, initialState, play, resolveProposal } from "../../engine/classic/index.ts";
 import { action, operations } from "./engine/operations.ts";
-import { fresh, advance, rewind } from "../../backend/classic/playthrough.ts";
+import { fresh, advance, rewind } from "../../game-server/classic/playthrough.ts";
 
 const climb = action("move", "climb");
 const up = action("move", "up");

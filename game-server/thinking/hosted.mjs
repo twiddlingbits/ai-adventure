@@ -1,0 +1,159 @@
+import { randomUUID } from "node:crypto";
+import { openAITransport } from "../providers/openai.ts";
+import { gameMaster } from "./game-master.mjs";
+import { choices } from "./model-choices.mjs";
+import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
+
+const cookie = "__Host-thinking";
+const headers = {
+  "Cache-Control": "private, no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Cross-Origin-Resource-Policy": "same-origin",
+};
+const json = (data, status = 200, extra) => Response.json(data, { status, headers: { ...headers, ...extra } });
+const key = token => "thinking-" + digest(token);
+const unchanged = (value, result) => ({ value, result });
+
+async function payload(request) {
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json" ||
+      !request.body) return;
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of request.body) {
+    size += chunk.length;
+    if (size > 8192) return;
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(Buffer.concat(chunks)));
+  } catch {
+    return;
+  }
+}
+
+class BudgetDenied extends Error {}
+
+function hostedModels(apiKey, baseUrl, reserve) {
+  return {
+    name: "astra",
+    models: choices.map(({id,label}) => ({id,label})),
+    respond(story, _audit, id, fast, playerName) {
+      const {model,effort} = choices.find(c => c.id === id);
+      const transport = openAITransport(apiKey, baseUrl);
+      const send = async (body, signal) => {
+        // The Game Master can ask for one correction. Both requests require a
+        // reservation even though only one turn can reach the saved game.
+        if (await reserve() !== true) throw new BudgetDenied();
+        return transport(body, signal);
+      };
+      return gameMaster(story.module, model, send, {effort, fast, playerName, images:story.art?.images});
+    },
+  };
+}
+
+// The function entry point verifies the public host and request origin. Guest
+// identity comes only from a random server-issued cookie in this engine's scope.
+/**
+ * @param {{stories: object[], classicCovers?: Record<string, string|null>, store: import("../storage/index.ts").Store<any>,
+ *  newGuest?: () => Promise<boolean>, reserve: () => Promise<boolean>, apiKey: string, baseUrl?: string}} options
+ * @returns {(request: Request) => Promise<Response>}
+ */
+export function createThinkingHandler({stories, classicCovers, store, newGuest = async () => true, reserve, apiKey, baseUrl}) {
+  return thinkingHandler({ stories, classicCovers, store, newGuest, provider: hostedModels(apiKey, baseUrl, reserve) });
+}
+
+// Both the embedded game and the website use the same receipts and save protocol.
+export function thinkingHandler({stories, classicCovers, store, newGuest = async () => true, provider, leaseMs = 150000}) {
+  const actions = browserActions(stories, provider);
+  const view = row => actions.view(row.revision, row.game);
+
+  async function open(token) {
+    let row = token && await store.update(key(token), value => unchanged(value, value));
+    if (!row) {
+      if (!await newGuest()) return json({error:"busy"}, 429);
+      token = randomUUID();
+      row = {revision:randomUUID(), game:null, receipts:[]};
+      await store.update(key(token), () => ({value:row}));
+    }
+    return json({...view(row),classicCovers}, 200, {
+      "Set-Cookie": cookie+"="+token+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000",
+    });
+  }
+
+  async function picture(token, query) {
+    const id = query.get("story"), file = query.get("file");
+    if (token && query.size === 2 && id && file) {
+      const bytes = await store.update(key(token), value =>
+        unchanged(value, actions.picture(value?.game, id, file)));
+      if (bytes) return new Response(bytes, {headers:{...headers, "Content-Type":"image/webp"}});
+    }
+    return json({error:"invalid"}, 404);
+  }
+
+  async function act(owner, p) {
+    const hash = fingerprint(p);
+    const claim = randomUUID();
+    function accept(row, command, state) {
+      const {story,playerName} = command;
+      const value = {
+        revision: randomUUID(),
+        game: {id:story.id, hash:story.hash, playerName, state},
+        // Undo must not undo a receipt. Older retries still fail the revision check.
+        receipts: [...row.receipts.slice(-127), {id:p.id, hash}],
+      };
+      return {value, result:view(value)};
+    }
+
+    const result = await store.update(owner, row => {
+      const reject = error => unchanged(row, {error});
+      if (!row) return reject("expired");
+      const receipt = row.receipts.find(r => r.id === p.id);
+      if (receipt) return receipt.hash === hash ? unchanged(row, view(row)) : reject("invalid");
+      if (row.revision !== p.revision) return reject("stale");
+      if (row.untilMs > Date.now()) return reject("busy");
+      const command = actions.prepare(row.game,p);
+      if (command.error) return reject(command.error);
+      if (p.action !== "move") return accept(row, command, actions.play(p,command));
+      if (command.state.ids.includes(p.id)) return reject("invalid");
+      // Release the DB transaction for the two possible 45 second calls.
+      return {value:{...row, claim, untilMs:Date.now()+leaseMs}, result:{command}};
+    });
+    if (!result.command) return result;
+
+    const {command} = result;
+    try {
+      const state = await actions.play(p,command);
+      return await store.update(owner, row => row?.claim === claim
+        ? accept(row,command,state) : unchanged(row,{error:"stale"}));
+    } catch (error) {
+      // Never clear a replacement worker's claim. If a save succeeded but its
+      // acknowledgement was lost, return the existing receipt instead.
+      return store.update(owner, row => {
+        if (row?.claim !== claim) return unchanged(row, row?.receipts.some(r => r.id === p.id && r.hash === hash)
+          ? view(row) : {error:"stale"});
+        const {claim:expired, untilMs, ...value} = row;
+        return {value, result:{error:error instanceof BudgetDenied ? "budget" : "failed"}};
+      });
+    }
+  }
+
+  return async request => {
+    try {
+      const url = new URL(request.url);
+      if (url.pathname !== "/api/thinking") return json({error:"invalid"}, 404);
+      const raw = request.headers.get("cookie")?.split(/;\s*/).find(c => c.startsWith(cookie+"="));
+      const value = raw?.slice(cookie.length+1);
+      const token = uuid(value) ? value : null;
+      if (request.method === "GET")
+        return await (url.search ? picture(token, url.searchParams) : open(token));
+      if (request.method !== "POST") return json({error:"invalid"}, 405, {Allow:"GET, POST"});
+      if (!token) return json({error:"expired"}, 409);
+      const p = await payload(request);
+      if (url.search || !valid(p,provider.models)) return json({error:"invalid"}, 400);
+      const result = await act(key(token),p);
+      return json(result, result.error ? 409 : 200);
+    } catch {
+      return json({error:"unknown"}, 503);
+    }
+  };
+}

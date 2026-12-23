@@ -1,0 +1,55 @@
+name: Play both starters in Electron
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  electron:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/electron
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install the package into a fresh app and play both built games
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $runtime = Join-Path $env:RUNNER_TEMP 'Desktop game'
+          $archive = Join-Path $env:RUNNER_TEMP electron.zip
+          Invoke-WebRequest https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3') {
+            throw 'Unexpected Electron download'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $runtime
+          $app = Join-Path $runtime 'resources/app'
+          $package = (Get-Item dist/*.tgz).FullName
+          Copy-Item -LiteralPath tests/electron -Destination $app -Recurse
+          Set-Location -LiteralPath $env:RUNNER_TEMP
+          npm install --prefix $app --ignore-scripts --no-save --no-fund --no-audit $package '@electric-sql/pglite@0.5.8'
+          $cli = Join-Path $app 'node_modules/.bin/ai-adventure.cmd'
+          foreach ($mode in 'classic','thinking') {
+            & $cli create $mode "--$mode"
+            & $cli build $mode --out (Join-Path $app games)
+          }
+          Rename-Item -LiteralPath (Join-Path $runtime electron.exe) -NewName AdventureTest.exe
+          $env:ADVENTURE_RESULT = Join-Path $env:RUNNER_TEMP 'desktop-result.txt'
+          $run = Start-Process -FilePath (Join-Path $runtime AdventureTest.exe) -WindowStyle Hidden -Wait -PassThru
+          Get-Content -LiteralPath $env:ADVENTURE_RESULT
+          if ($run.ExitCode -ne 0) { throw "Electron exited with $($run.ExitCode)" }
+          if ((Get-Content -LiteralPath $env:ADVENTURE_RESULT -Tail 1) -ne 'Both games passed') {
+            throw 'The desktop test did not complete'
+          }

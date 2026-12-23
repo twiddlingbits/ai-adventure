@@ -1,4 +1,4 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Synthetic positions. Use a partly filled lamp to test real thresholds without
 // sending a long walk or a player's saved game to a provider.
 import assert from "node:assert/strict";

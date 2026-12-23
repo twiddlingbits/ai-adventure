@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { briefing, initialState, play, resolveProposal } from "../../engine/classic/index.ts";
 import { action, operations } from "./engine/operations.ts";
-import { fresh, advance, rewind } from "../../backend/classic/playthrough.ts";
+import { fresh, advance, rewind } from "../../game-server/classic/playthrough.ts";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
-import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
+import shed from "../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
 
 const set = (property, value) => ({ type: "set", property, value });
 const command = (verb, targetId, fields) => ({

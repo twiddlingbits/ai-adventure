@@ -1,12 +1,12 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Opt-in synthetic evaluation. Review the player replies for relevance and spoilers.
 import assert from "node:assert/strict";
 import { play } from "../../engine/classic/index.ts";
 import { action } from "../../tests/classic/engine/operations.ts";
 import { replay, ledge, east, roost, wait, shout, platform, pay, ring } from "./eval-replay.mjs";
-import { localModel } from "../../backend/shared/local-model.mjs";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
+import { localModel } from "../../game-server/providers/local-model.mjs";
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import tram from "../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
 import kite from "../../authoring/classic/templates/starter.json" with { type: "json" };
 
 const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");

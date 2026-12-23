@@ -1,15 +1,15 @@
-import { hasCatalog, catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
+import { hasCatalog, catalogJSON } from "../../../game-server/shared/adventure-folder.mjs";
 // Synthetic choices. Keep the expected calls and the rest of the solution out of history.
 import { isDeepStrictEqual } from "node:util";
 import { play } from "../../../engine/classic/index.ts";
 import { action } from "../engine/operations.ts";
-import { operation } from "../../../backend/classic/ai/callable.ts";
+import { operation } from "../../../game-server/classic/ai/callable.ts";
 import { replay, ledge, west, takeToken, platform, pay, ring, twice } from "../../../scripts/classic/eval-replay.mjs";
-import shed from "../../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
-import bees from "../../../adventures/classic/test/telling-the-bees/adventure.json" with { type: "json" };
-import smoke from "../../../adventures/classic/test/telling-the-bees/tests/smoke.case.json" with { type: "json" };
-import ferry from "../../../adventures/classic/test/night-ferry/adventure.json" with { type: "json" };
-import tram from "../../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
+import shed from "../../../examples/classic/the-customs-shed/adventure.json" with { type: "json" };
+import bees from "../../../examples/classic/telling-the-bees/adventure.json" with { type: "json" };
+import smoke from "../../../examples/classic/telling-the-bees/tests/smoke.case.json" with { type: "json" };
+import ferry from "../../../examples/classic/night-ferry/adventure.json" with { type: "json" };
+import tram from "../../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
 import kite from "../../../authoring/classic/templates/starter.json" with { type: "json" };
 
 const cave = hasCatalog() ? catalogJSON("classic/the-hollow-that-answers/adventure.json") : undefined;

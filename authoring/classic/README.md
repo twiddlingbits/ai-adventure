@@ -75,9 +75,9 @@ When reading a rule, look at the braces. An `if` controls the entire rule, inclu
 
 When the world moves items on its own, use an [automatic transfer](FORMAT.md#automatic-transfers). Give a thief a list of treasures with `objectIds`. Use `all: true` to move every portable item from several rooms when they join. To recall a single item wherever the player dropped it, use `"from": {"system": "anyRoom"}`.
 
-Keep your `adventure.json`, a `tests/` subfolder and your notes together. For the menu, you can add a wide `cover.webp` showing the setting without giving away a solution. Run `npm run build:adventure -- adventures/classic/test/my-story` with your folder name to check the draft and create a playable copy. The copy includes the rules and cover. It leaves test cases and notes behind.
+Keep your `adventure.json`, a `tests/` subfolder and your notes together. For the menu, you can add a wide `cover.webp` showing the setting without giving away a solution. Run `npm run build:adventure -- examples/classic/my-story` with your folder name to check the draft and create a playable copy. The copy includes the rules and cover. It leaves test cases and notes behind.
 
-For a local live playtest, add the folder path to the `classic` list in `adventures/local-menu.json` and restart `npm run dev:adventures`. This lists the game locally. Live play requires a configured model and incurs usage costs.
+For a local live playtest, add the folder path to the `classic` list in `examples/local-menu.json` and restart `npm run dev:adventures`. This lists the game locally. Live play requires a configured model and incurs usage costs.
 
 ## Test the draft locally
 
@@ -89,12 +89,12 @@ Run these examples from the project root with Node 24 after `npm ci`. Replace th
 
 ```sh
 npm run test:adventure -- authoring/classic/templates
-npm run test:adventure -- adventures/classic/test/the-last-tram
+npm run test:adventure -- examples/classic/the-last-tram
 ```
 
 The shared runner reads the rules and plays each `*.case.json` directly inside `tests/` in filename order. Each case starts with a fresh game. A failure identifies the file and, for a move, the step. A pass means the recorded actions ran and the stated expectations held. To prove a win, check `"won": true` inside `expect.state`.
 
-Use `steps` to check mechanics or `replies` to supply recorded calls and narration. The [six-move Tram demo](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/classic/test/the-last-tram/tests/demo.case.json) uses `replies`. The browser command `npm run dev` plays that same file. For your own game, write JSON data and reuse the runner. No JavaScript goes in the adventure. Optional `tests/commands.json` files contain sample player inputs for separate playtests. The offline runner skips those files.
+Use `steps` to check mechanics or `replies` to supply recorded calls and narration. The [six-move Tram demo](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/the-last-tram/tests/demo.case.json) uses `replies`. The browser command `npm run dev` plays that same file. For your own game, write JSON data and reuse the runner. No JavaScript goes in the adventure. Optional `tests/commands.json` files contain sample player inputs for separate playtests. The offline runner skips those files.
 
 ### Inspect one case
 
@@ -122,7 +122,7 @@ The final summary is written for the player. It shows location names and a list 
 }
 ```
 
-In [A Whale in Blue](https://github.com/twiddlingbits/ai-adventure/tree/main/adventures/classic/test/last-proof), for a location named “Print Shop” with ID `shop`, check `"location": "shop"`. To check an item, look under `positions` using its ID. A held item has `kind` equal to `held`. Check just the facts that matter to the puzzle.
+In [A Whale in Blue](https://github.com/twiddlingbits/ai-adventure/tree/main/examples/classic/last-proof), for a location named “Print Shop” with ID `shop`, check `"location": "shop"`. To check an item, look under `positions` using its ID. A held item has `kind` equal to `held`. Check just the facts that matter to the puzzle.
 
 ### Read a failed check
 
@@ -146,15 +146,15 @@ A case entry can also test a control without advancing time. Use `{"control":"un
 
 ### Try an adventure with two solutions
 
-[Telling the Bees](https://github.com/twiddlingbits/ai-adventure/tree/main/adventures/classic/test/telling-the-bees) adds a hidden route, two ways to gather a swarm and a mistake the player can recover from. The three cases use the same adventure file. Run them from the project directory.
+[Telling the Bees](https://github.com/twiddlingbits/ai-adventure/tree/main/examples/classic/telling-the-bees) adds a hidden route, two ways to gather a swarm and a mistake the player can recover from. The three cases use the same adventure file. Run them from the project directory.
 
 ```sh
-node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/tests/smoke.case.json --check-live
-node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/tests/balm.case.json
-node scripts/classic/try-adventure.mjs adventures/classic/test/telling-the-bees/adventure.json --case adventures/classic/test/telling-the-bees/tests/wrong-hive.case.json
+node scripts/classic/try-adventure.mjs examples/classic/telling-the-bees/adventure.json --case examples/classic/telling-the-bees/tests/smoke.case.json --check-live
+node scripts/classic/try-adventure.mjs examples/classic/telling-the-bees/adventure.json --case examples/classic/telling-the-bees/tests/balm.case.json
+node scripts/classic/try-adventure.mjs examples/classic/telling-the-bees/adventure.json --case examples/classic/telling-the-bees/tests/wrong-hive.case.json
 ```
 
-Each path should win. The swarm travels inside the carried basket. Examine the basket before and after gathering it, then drop and recover the loaded basket. Check that both hive deposits and recovery from the painted hive preserve the swarm’s position. `carrying` tests direct possession, so check the basket and its contents separately. In the smoke case, find the `unbolt gate` turn. Its case checks both that the action succeeded and that `state.properties["gate.open"]` became `true`, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/classic/test/night-ferry/adventure.json).
+Each path should win. The swarm travels inside the carried basket. Examine the basket before and after gathering it, then drop and recover the loaded basket. Check that both hive deposits and recovery from the painted hive preserve the swarm’s position. `carrying` tests direct possession, so check the basket and its contents separately. In the smoke case, find the `unbolt gate` turn. Its case checks both that the action succeeded and that `state.properties["gate.open"]` became `true`, so if you change the rule the runner can identify the first disagreement. In the third case, notice how emptying one hive makes it possible to try the other. For a shorter example of two items that can pay the same toll, see [The Night Ferry](https://github.com/twiddlingbits/ai-adventure/blob/main/examples/classic/night-ferry/adventure.json).
 
 **Test the consequence.** An action can succeed without delivering what the player expected. Reaching the garden without the kite and never leaving the dunes both give `won: false`. The [visit case](templates/tests/visit.case.json) also checks that the player is in the garden and the kite is still on the dunes. See [how to write a test case](FORMAT.md#how-to-write-a-test-case) for shortcuts, reply types and assertions.
 
@@ -194,7 +194,7 @@ Suppose you want the [last tram](TRAM.md) to arrive after three paid rings. Ask 
 The bell records its count in `bell.ringCount`. Your assistant can look it up in the original game with this local command.
 
 ```sh
-node scripts/classic/try-adventure.mjs adventures/classic/test/the-last-tram/adventure.json --references bell.ringCount
+node scripts/classic/try-adventure.mjs examples/classic/the-last-tram/adventure.json --references bell.ringCount
 ```
 
 The [reference report](FORMAT.md#review-a-change-by-id) separates direct links from related material to reread. The boarding rule checks the property directly. It can stay as written. The inscription never names the property, but “One fare. Two rings.” would now mislead the player. Update the objective’s private `gmSolution` outline too. Check gentle and stronger help and the offered solution immediately after paying, after one ring and after two, both with and without reading the inscription. Offline recorded replay does not synthesize live hints. Try boarding after two rings, ring once more and confirm that boarding works.

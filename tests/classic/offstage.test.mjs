@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { briefing, initialState, resolveProposal as resolve } from "../../engine/classic/index.ts";
-import { advance, fresh, rewind, save } from "../../backend/classic/playthrough.ts";
+import { advance, fresh, rewind, save } from "../../game-server/classic/playthrough.ts";
 import { action } from "./engine/operations.ts";
 
 const absent = { system: "offstage" }, inventory = { system: "inventory" }, here = { system: "here" };

@@ -1,12 +1,12 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Paid, local rehearsal. Uses only synthetic commands. Keep output private.
 import { classicFerry, rpgFerry } from "../../tests/thinking/cases/guide-modules.mjs";
-import { pairedModel } from "../../backend/thinking/browser-model.mjs";
-import { fixtureStory, loadModule, startingScene } from "../../backend/thinking/story-modules.mjs";
+import { pairedModel } from "../../game-server/thinking/browser-model.mjs";
+import { fixtureStory, loadModule, startingScene } from "../../game-server/thinking/story-modules.mjs";
 import assert from "node:assert/strict";
 import { fresh, submit } from "../../engine/thinking/session.mjs";
-import favor from "../../adventures/thinking/test/bell-in-the-fog/tests/favor.json" with { type: "json" };
-import privacy from "../../adventures/thinking/test/the-night-post/tests/privacy.json" with { type: "json" };
+import favor from "../../examples/thinking/bell-in-the-fog/tests/favor.json" with { type: "json" };
+import privacy from "../../examples/thinking/the-night-post/tests/privacy.json" with { type: "json" };
 const identity = catalogJSON("thinking/the-hollow-that-answers/tests/identity.json");
 const hollow = catalogJSON("thinking/the-hollow-that-answers/tests/illustrations.json");
 const dragon = catalogJSON("thinking/the-dragons-small-lair/tests/illustrations.json");

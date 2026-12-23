@@ -8,7 +8,7 @@ These commands assume an engine checkout. Run `npm ci` first. Examples using pub
 
 From the project root, run `npm run dev:thinking`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Try the included text adventures *The Bell in the Fog* and *The Night Post*. A sibling [catalog](https://github.com/twiddlingbits/ai-adventure-catalog) adds illustrated adventures.
 
-To try both engines, run `npm run dev:adventures`. This rebuilds the catalog and [additional local games](../../adventures/local-menu.json) on startup. Open the combined menu at the address printed in your terminal (normally `http://127.0.0.1:5203/`).
+To try both engines, run `npm run dev:adventures`. This rebuilds the catalog and [additional local games](../../examples/local-menu.json) on startup. Open the combined menu at the address printed in your terminal (normally `http://127.0.0.1:5203/`).
 
 During Thinking play, use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget. Classic keeps its own provider settings and spending limit.
 
@@ -38,21 +38,21 @@ For a paid rehearsal using synthetic commands, run `node scripts/thinking/rehear
 ## Play in a terminal
 
 ```powershell
-node --env-file=backend/.env scripts/thinking/play.mjs astra
-node --env-file=backend/.env scripts/thinking/play.mjs terra post
+node --env-file=game-server/.env scripts/thinking/play.mjs astra
+node --env-file=game-server/.env scripts/thinking/play.mjs terra post
 ```
 
-The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Either model can play either game. Use `:scene` to check the current place, exits, inventory and objectives for free. Use `:undo`, `:restart` or `:quit`. A terminal story lives in memory and leaves no disk transcript. All five adventures use [the same Game Master prompt](../../backend/thinking/game-master.md) and ordered edits. The old full-rewrite and separate editor implementations are preserved in Git at `321c1b9`.
+The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Either model can play either game. Use `:scene` to check the current place, exits, inventory and objectives for free. Use `:undo`, `:restart` or `:quit`. A terminal story lives in memory and leaves no disk transcript. All five adventures use [the same Game Master prompt](../../game-server/thinking/game-master.md) and ordered edits. The old full-rewrite and separate editor implementations are preserved in Git at `321c1b9`.
 
 ## What runs where
 
 | File | Purpose |
 | --- | --- |
-| [Modules](../../backend/thinking/story-modules.mjs) | Select private [stories](../../adventures/thinking/test/) and read the delimited opening and starting scene. See the [module guide](../../authoring/thinking/README.md). |
-| [Game Master](../../backend/thinking/game-master.mjs) | Send the current situation to the model. Validate its response and request one repair when an edit or scene fails. |
+| [Modules](../../game-server/thinking/story-modules.mjs) | Select private [stories](../../examples/thinking/) and read the delimited opening and starting scene. See the [module guide](../../authoring/thinking/README.md). |
+| [Game Master](../../game-server/thinking/game-master.mjs) | Send the current situation to the model. Validate its response and request one repair when an edit or scene fails. |
 | [Editor](../../engine/thinking/notebook-edits.mjs) and [session](../../engine/thinking/session.mjs) | Apply text edits in order and save one complete move. Neither knows the puzzles. |
-| [Browser assets](../../web/thinking/) and [HTTP adapter](../../backend/thinking/http.mjs) | Present two explicitly selected games on loopback. Serve only named assets, including shared styling. |
-| [Private store](../../backend/thinking/session-store.mjs) | Commit browser progress and the audit together. Write a separate local review copy after commit. |
+| [Browser assets](../../player/thinking/) and [HTTP adapter](../../game-server/thinking/http.mjs) | Present two explicitly selected games on loopback. Serve only named assets, including shared styling. |
+| [Private store](../../game-server/thinking/session-store.mjs) | Commit browser progress and the audit together. Write a separate local review copy after commit. |
 | [Paired trials](../shared/compare-modes.mjs) | Run the same [synthetic commands](../../tests/shared/cases/paired-stories.mjs) through Classic and Thinking. This evaluator alone imports Classic rules. |
 
 The local server writes a private SQLite file and a disposable `review-<run>.jsonl` per journey beneath `.local-saves/thinking/`. Inspect a copy of a review file. Never open a second database client against the preview. A record includes story and module hash, request time, model, proposed changes, corrections, cost, final notebook, public scene, reply and outcome. The private history includes earlier branches after undo. There is no transcript download endpoint. A cookie can last 30 days. Local records remain on disk after it expires.
@@ -63,8 +63,8 @@ Each adventure keeps synthetic moves and expected results in its own `tests/` fo
 
 | Adventure | Cases |
 | --- | --- |
-| [The Bell in the Fog](../../adventures/thinking/test/bell-in-the-fog/tests/) | `normal`, `followup` and `favor` (Moss lends a hat) |
-| [The Night Post](../../adventures/thinking/test/the-night-post/tests/) | `delivery` (the terminal `post` group) and `privacy` |
+| [The Bell in the Fog](../../examples/thinking/bell-in-the-fog/tests/) | `normal`, `followup` and `favor` (Moss lends a hat) |
+| [The Night Post](../../examples/thinking/the-night-post/tests/) | `delivery` (the terminal `post` group) and `privacy` |
 | [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees/tests/) | `smoker`, `discovery`, `pickup` and `use` |
 | [The Dragon’s Small Lair](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/tests/) | `illustrations` (the `dragon` rehearsal) |
 | [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-hollow-that-answers/tests/) | `identity` and `illustrations` (the `hollow` rehearsal) |
@@ -84,8 +84,8 @@ node scripts/thinking/rehearse-guide.mjs astra smoker
 node scripts/thinking/rehearse-guide.mjs terra discovery
 node scripts/thinking/rehearse-guide.mjs astra use
 node scripts/thinking/rehearse-guide.mjs astra pickup
-node --env-file=backend/.env scripts/thinking/evaluate.mjs terra post
-node --env-file=backend/.env scripts/thinking/evaluate.mjs terra pattern
+node --env-file=game-server/.env scripts/thinking/evaluate.mjs terra post
+node --env-file=game-server/.env scripts/thinking/evaluate.mjs terra pattern
 ```
 
 Omit the case names in paired trials for all routes. Classic uses its real callable tools. Thinking uses ordered edits and the public scene. The guide rehearsal tests the same improvised solution under two different sets of author instructions, then checks names, a favor and a sealed parcel. It uses the 04D allowance. Other terminal groups are `normal`, `followup`, `stress` and `favor`. [04B](../../docs/build-plans/04b-incremental-notebook/RESULTS.md) explains the dense notebook and [04C](../../docs/build-plans/04c-thinking-web/PLAN.md) explains the paired tests.

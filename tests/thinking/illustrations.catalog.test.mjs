@@ -1,4 +1,4 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -6,11 +6,11 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { thinkingServer } from "../../backend/thinking/http.mjs";
-import { browserStories, pairedStories } from "../../backend/thinking/story-modules.mjs";
-import { illustrate, pictureExitMarkers, pictureObjectTargets, reverseView } from "../../backend/thinking/illustrations.mjs";
-import { gameMaster } from "../../backend/thinking/game-master.mjs";
-import { localGames } from "../../backend/thinking/session-store.mjs";
+import { thinkingServer } from "../../game-server/thinking/http.mjs";
+import { browserStories, pairedStories } from "../../game-server/thinking/story-modules.mjs";
+import { illustrate, pictureExitMarkers, pictureObjectTargets, reverseView } from "../../game-server/thinking/illustrations.mjs";
+import { gameMaster } from "../../game-server/thinking/game-master.mjs";
+import { localGames } from "../../game-server/thinking/session-store.mjs";
 
 const stories = browserStories();
 const bees = stories.find(s=>s.id==="bees");

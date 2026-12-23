@@ -1,12 +1,12 @@
 import { createServer } from "vite";
 import { Readable } from "node:stream";
 import { localLiveStories, rehearsal, rehearsalStories } from "./local-stories.mjs";
-import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
-import { gameHandler } from "../../backend/classic/game-api.ts";
+import { readClassicFolder } from "../../game-server/classic/adventure-folder.mjs";
+import { gameHandler } from "../../game-server/classic/game-api.ts";
 import { localDatabase } from "./local-database.mjs";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
-import { callable } from "../../backend/classic/ai/callable.ts";
+import { callable } from "../../game-server/classic/ai/callable.ts";
 
 function health(request) {
   if (!["GET", "HEAD"].includes(request.method))
@@ -25,7 +25,7 @@ if (gemini && openai) throw Error("Select one live provider.");
 const direct = openai || gemini;
 async function prepareMenu() {
   const {buildMenu} = await import("../shared/build-adventure.mjs");
-  const {readThinkingFolder} = await import("../../backend/thinking/story-modules.mjs");
+  const {readThinkingFolder} = await import("../../game-server/thinking/story-modules.mjs");
   const folders = buildMenu();
   return {thinking:folders.thinking.map(dir=>readThinkingFolder(dir)), classic:folders.classic.map(readClassicFolder)};
 }
@@ -33,11 +33,11 @@ const menu = combined ? await prepareMenu() : null;
 const adventures = menu ? menu.classic.map(item=>item.adventure) : direct ? localLiveStories() : rehearsalStories;
 const { recordedMaster } = direct ? {} : await import("./replay.mjs");
 // Read a server-only file explicitly. Never put the key in Vite's environment.
-const env = direct ? parseEnv(readFileSync(new URL("../../backend/.env", import.meta.url), "utf8")) : {};
+const env = direct ? parseEnv(readFileSync(new URL("../../game-server/.env", import.meta.url), "utf8")) : {};
 const model = gemini ? "gemini-3.8-flash" : undefined;
 const limitFlag = process.argv.find(arg => arg.startsWith("--openai-limit="));
 const openAILimit = limitFlag ? Number(limitFlag.slice("--openai-limit=".length)) : undefined;
-const meter = direct ? (await import("../../backend/shared/local-model.mjs")).localModel({ ...env, OPENAI_MODEL: process.env.OPENAI_MODEL ?? env.OPENAI_MODEL }, model, ".local-saves", openAILimit) : undefined;
+const meter = direct ? (await import("../../game-server/providers/local-model.mjs")).localModel({ ...env, OPENAI_MODEL: process.env.OPENAI_MODEL ?? env.OPENAI_MODEL }, model, ".local-saves", openAILimit) : undefined;
 if (!direct) console.log("Offline developer rehearsal. Recorded case only. Wording not checked.");
 if (meter)
   console.log("Private " + meter.name + " play. Local $" + meter.limit + " ledger, USD used:", meter.total());

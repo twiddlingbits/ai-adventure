@@ -1,13 +1,13 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { references } from "../../scripts/classic/references.mjs";
 
-const tramFile = "adventures/classic/test/the-last-tram/adventure.json";
+const tramFile = "examples/classic/the-last-tram/adventure.json";
 const read = file => JSON.parse(readFileSync(file, "utf8"));
-const bees = read("adventures/classic/test/telling-the-bees/adventure.json");
+const bees = read("examples/classic/telling-the-bees/adventure.json");
 const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 const lookup = (story, id) => references(story, id).matches[0];
 
@@ -139,14 +139,14 @@ test("link an outline by its objective conditions only, even when its prose matc
 
 test("distinguish list items and specific placements", () => {
   assert.ok(lookup(cave, "stonewings").references.includes("encounter.objectId"));
-  const press = read("adventures/classic/test/last-proof/adventure.json");
+  const press = read("examples/classic/last-proof/adventure.json");
   assert.ok(lookup(press, "press.spoiled").references.includes("interactions[2].blockers[1].effect.property"));
-  const ferry = read("adventures/classic/test/night-ferry/adventure.json");
+  const ferry = read("examples/classic/night-ferry/adventure.json");
   assert.deepEqual(lookup(ferry, "bun").references, [
     "objects[2].descriptions[0].if.unmoved", "interactions[0].parameters.item.inferFromInventory[1]",
     'interactions[0].blockers[1].if["parameters.item"].notIn[1]',
   ]);
-  const bridge = read("adventures/classic/test/toll-bridge/adventure.json");
+  const bridge = read("examples/classic/toll-bridge/adventure.json");
   assert.ok(lookup(bridge, "dog.fed").references.includes('locations[0].routes[0].visibleIf["dog.fed"]'));
   assert.ok(lookup(bridge, "meat").references.includes("interactions[0].parameters.item.inferFromInventory[0]"));
 });
@@ -219,7 +219,7 @@ test("a change report follows reveal, visibility and completion conditions", () 
 });
 
 test("property reports distinguish player effects from object writes and include position parents", () => {
-  const bridge = read("adventures/classic/test/toll-bridge/adventure.json");
+  const bridge = read("examples/classic/toll-bridge/adventure.json");
   const strength = lookup(bridge, "player.strength");
   assert.equal(strength.definition, "player.properties.strength");
   assert.ok(strength.references.some(ref => ref.includes(".take.blockers")));

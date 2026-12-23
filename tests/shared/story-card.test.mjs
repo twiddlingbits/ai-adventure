@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classicReplayToken, journeyAction, storyCard } from "../../web/shared/story-card.js";
+import { classicReplayToken, journeyAction, storyCard } from "../../player/shared/story-card.js";
 
 test("Thinking offers a fresh start only for a victory in this story", () => {
   const story = {id: "dragon"};

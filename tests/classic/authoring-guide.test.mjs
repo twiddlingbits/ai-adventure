@@ -1,11 +1,11 @@
-import { hasCatalog, catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { hasCatalog, catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { resolve } from "../../engine/classic/core/game.ts";
-import { callable, operation } from "../../backend/classic/ai/callable.ts";
+import { callable, operation } from "../../game-server/classic/ai/callable.ts";
 import { replay } from "../../scripts/classic/replay.mjs";
 
 const snippets = (file) =>
@@ -29,7 +29,7 @@ test("the three guide routes win, leave a way back and recover", () => {
 });
 
 test("the published reference command separates tram rules from nearby clues", () => {
-  const args = ["scripts/classic/try-adventure.mjs", "adventures/classic/test/the-last-tram/adventure.json", "--references", "bell.ringCount"];
+  const args = ["scripts/classic/try-adventure.mjs", "examples/classic/the-last-tram/adventure.json", "--references", "bell.ringCount"];
   assert.ok(readFileSync("authoring/classic/README.md", "utf8").includes("node " + args.join(" ")));
   const report = JSON.parse(execFileSync(process.execPath, args, { encoding: "utf8" }));
   const [counter] = report.matches;
@@ -101,7 +101,7 @@ test("the guide's throw checks possession before removing the item and optionall
 });
 
 test("the bee cases detect a successful action that left the gate shut", async () => {
-  const folder = "adventures/classic/test/telling-the-bees/";
+  const folder = "examples/classic/telling-the-bees/";
   const read = name => JSON.parse(readFileSync(folder + name + ".json", "utf8"));
   const story = read("adventure");
   story.objects.find(o => o.id === "gate").properties.rattled = false;
@@ -140,16 +140,16 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
     const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
     assert.deepEqual(reference.find(entry => entry.objectives)?.objectives, withoutOutlines(cave.objectives));
   }
-  const bridge = JSON.parse(readFileSync("adventures/classic/test/toll-bridge/adventure.json", "utf8"));
+  const bridge = JSON.parse(readFileSync("examples/classic/toll-bridge/adventure.json", "utf8"));
   assert.deepEqual(reference.find(entry => entry.player)?.player, bridge.player);
-  const story = JSON.parse(readFileSync("adventures/classic/test/the-last-tram/adventure.json", "utf8"));
+  const story = JSON.parse(readFileSync("examples/classic/the-last-tram/adventure.json", "utf8"));
   const positions = reference.find(entry => entry.locations?.some(l => l.parentLocation)).locations;
   assert.deepEqual(positions[0].routes, story.locations[0].routes);
   assert.deepEqual(positions[1], story.locations.find(l => l.id === "bench-seat"));
 });
 
 test("both documented target lists come from the callable schema at that exact step", async () => {
-  const story = JSON.parse(readFileSync("adventures/classic/test/the-customs-shed/adventure.json", "utf8"));
+  const story = JSON.parse(readFileSync("examples/classic/the-customs-shed/adventure.json", "utf8"));
   const excerpts = snippets("authoring/classic/ENGINE.md").filter((clip) => clip.targetId?.enum);
   const targets = [];
   await play(story, initialState(story), "Open the chest", callable({
@@ -169,7 +169,7 @@ test("both documented target lists come from the callable schema at that exact s
 });
 
 test("the published tram playtest replays offline with the recorded Terra calls", async () => {
-  const story = JSON.parse(readFileSync("adventures/classic/test/the-last-tram/adventure.json", "utf8"));
+  const story = JSON.parse(readFileSync("examples/classic/the-last-tram/adventure.json", "utf8"));
   const { model, moves } = JSON.parse(readFileSync("authoring/classic/examples/tram.json", "utf8"));
   const excerpts = snippets("authoring/classic/TRAM.md");
   let cursor = 0;
@@ -249,7 +249,7 @@ test("the published tram playtest replays offline with the recorded Terra calls"
 });
 
 test("the independent cinema draft supports a direct win, a wrong code, a retry and undo", () => {
-  const root = "adventures/classic/test/cat-cinema/";
+  const root = "examples/classic/cat-cinema/";
   const run = name => execFileSync(process.execPath,
     ["scripts/classic/try-adventure.mjs", root + "adventure.json", "--trace", "--case", root + "tests/" + name + ".case.json"], { encoding: "utf8" });
   const direct = run("direct");
@@ -268,7 +268,7 @@ test("the independent cinema draft supports a direct win, a wrong code, a retry 
 });
 
 test("the independent Mouse Matinee trial wins with the revised puzzle and blocks the original route", async () => {
-  const read = name => JSON.parse(readFileSync("adventures/classic/test/mouse-matinee/" + name + ".json", "utf8"));
+  const read = name => JSON.parse(readFileSync("examples/classic/mouse-matinee/" + name + ".json", "utf8"));
   const story = read("adventure");
   for (const [route, won] of [["win.case", true], ["old-route.case", false]]) {
     const { run } = await replay(story, read("tests/" + route));

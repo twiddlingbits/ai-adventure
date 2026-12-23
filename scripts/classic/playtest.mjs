@@ -1,11 +1,11 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Explicit opt-in. Synthetic play only, never replay player transcripts.
 import { liveMaster } from "./live-master.mjs";
 import assert from "node:assert/strict";
 import { initialState, play, scene } from "../../engine/classic/index.ts";
 import { replay, cavePaths } from "./eval-replay.mjs";
-import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
-import commands from "../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
+import tram from "../../examples/classic/the-last-tram/adventure.json" with { type: "json" };
+import commands from "../../examples/classic/the-last-tram/tests/commands.json" with { type: "json" };
 
 const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 const caveRoutes = catalogJSON("classic/the-hollow-that-answers/tests/commands.json");

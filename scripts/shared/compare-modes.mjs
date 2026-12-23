@@ -1,13 +1,13 @@
-import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
+import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // The same synthetic player commands, each with a fresh state. No test key in the model input.
 import { pairedCases } from "../../tests/shared/cases/paired-stories.mjs";
-import { pairedModel } from "../../backend/thinking/browser-model.mjs";
-import { pairedStories } from "../../backend/thinking/story-modules.mjs";
+import { pairedModel } from "../../game-server/thinking/browser-model.mjs";
+import { pairedStories } from "../../game-server/thinking/story-modules.mjs";
 import { fresh, submit } from "../../engine/thinking/session.mjs";
-import { verifiedTransport } from "../../backend/shared/meter.mjs";
+import { verifiedTransport } from "../../game-server/providers/meter.mjs";
 import { initialState, play } from "../../engine/classic/index.ts";
-import { callable } from "../../backend/classic/ai/callable.ts";
-import bees from "../../adventures/classic/test/telling-the-bees/adventure.json" with {type:"json"};
+import { callable } from "../../game-server/classic/ai/callable.ts";
+import bees from "../../examples/classic/telling-the-bees/adventure.json" with {type:"json"};
 const hollow = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 
 const [name, mode, ...keys] = process.argv.slice(2);

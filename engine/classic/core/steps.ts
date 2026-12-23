@@ -141,7 +141,7 @@ export function resolveSteps(a: Adventure, state: GameState, verb: string, compa
     // contributes no property writes, character moves, messages or draws.
     const groups = selected.map(({ effects }) => effects.filter((e): e is AutoEffect => !fixtureMove(e)));
     const plan = planTransfers(a, state, groups, c => holds(a, state, c));
-    let positions = plan.positions;
+    let positions: GameState['positions'] | undefined = plan.positions;
     const writes: GameState['properties'] = {};
     previous = undefined;
     for (const [i, { self, rule, effects }] of selected.entries()) {

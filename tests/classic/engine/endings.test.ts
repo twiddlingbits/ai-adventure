@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import kite from '../../../authoring/classic/templates/starter.json' with { type: 'json' };
-import tram from '../../../adventures/classic/test/the-last-tram/adventure.json' with { type: 'json' };
+import tram from '../../../examples/classic/the-last-tram/adventure.json' with { type: 'json' };
 import { briefing, initialState, play, resolveProposal, type Adventure } from '../../../engine/classic/index.ts';
 import { action, operations } from './operations.ts';
 
