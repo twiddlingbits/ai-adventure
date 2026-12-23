@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import march from "../../adventures/classic/catalog/colossal-cave-original/adventure.json" with { type: "json" };
-import marchTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/expedition.case.json" with { type: "json" };
-import birdTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/bird.case.json" with { type: "json" };
-import detoursTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/detours.case.json" with { type: "json" };
-import locksTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/locks.case.json" with { type: "json" };
-import suppliesTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/supplies.case.json" with { type: "json" };
-import marchMoves from "../../adventures/classic/catalog/colossal-cave-original/tests/movement.json" with { type: "json" };
-import woods from "../../adventures/classic/catalog/colossal-cave-350/adventure.json" with { type: "json" };
-import woodsMoves from "../../adventures/classic/catalog/colossal-cave-350/tests/movement.json" with { type: "json" };
-import woodsTrip from "../../adventures/classic/catalog/colossal-cave-350/tests/expedition.case.json" with { type: "json" };
-import grandmaster from "../../adventures/classic/catalog/colossal-cave-350/tests/grandmaster.case.json" with { type: "json" };
-import raid from "../../adventures/classic/catalog/colossal-cave-350/tests/raid.case.json" with { type: "json" };
+import march from "../../catalog/classic/colossal-cave-original/adventure.json" with { type: "json" };
+import marchTrip from "../../catalog/classic/colossal-cave-original/tests/expedition.case.json" with { type: "json" };
+import birdTrip from "../../catalog/classic/colossal-cave-original/tests/bird.case.json" with { type: "json" };
+import detoursTrip from "../../catalog/classic/colossal-cave-original/tests/detours.case.json" with { type: "json" };
+import locksTrip from "../../catalog/classic/colossal-cave-original/tests/locks.case.json" with { type: "json" };
+import suppliesTrip from "../../catalog/classic/colossal-cave-original/tests/supplies.case.json" with { type: "json" };
+import marchMoves from "../../catalog/classic/colossal-cave-original/tests/movement.json" with { type: "json" };
+import woods from "../../catalog/classic/colossal-cave-350/adventure.json" with { type: "json" };
+import woodsMoves from "../../catalog/classic/colossal-cave-350/tests/movement.json" with { type: "json" };
+import woodsTrip from "../../catalog/classic/colossal-cave-350/tests/expedition.case.json" with { type: "json" };
+import grandmaster from "../../catalog/classic/colossal-cave-350/tests/grandmaster.case.json" with { type: "json" };
+import raid from "../../catalog/classic/colossal-cave-350/tests/raid.case.json" with { type: "json" };
 import { validateAdventure } from "../../engine/classic/format/adventure.ts";
 import { briefing, initialState, play, resolveProposal, scene } from "../../engine/classic/index.ts";
 import { replay } from "../../scripts/classic/replay.mjs";
@@ -134,7 +134,7 @@ test("March movement table matches 320 fixed destinations from 68 reachable room
   assert.equal(checked, 320);
 });
 
-const woodsCases = new URL("../../adventures/classic/catalog/colossal-cave-350/tests/", import.meta.url);
+const woodsCases = new URL("../../catalog/classic/colossal-cave-350/tests/", import.meta.url);
 for (const name of readdirSync(woodsCases)) {
   if (!name.endsWith(".case.json") || ["grandmaster.case.json", "expedition.case.json", "raid.case.json"].includes(name)) continue;
   test("Woods alternate route · " + name, async () => {

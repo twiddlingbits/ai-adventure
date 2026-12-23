@@ -11,7 +11,7 @@ import { flashlight, chest } from './lighting.ts';
 function data(path: string) {
   return JSON.parse(readFileSync(new URL('../../../' + path, import.meta.url), 'utf8'));
 }
-const folder = 'adventures/classic/catalog/the-hollow-that-answers/';
+const folder = 'catalog/classic/the-hollow-that-answers/';
 const cave: Adventure = data(folder + 'adventure.json');
 const routes = {
   echo: caseTurns('catalog/the-hollow-that-answers', 'echo'),

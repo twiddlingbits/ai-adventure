@@ -87,7 +87,7 @@ Endings decide victory, defeat or a voluntary quit. Select the first matching en
 
 ### The Hollow That Answers
 
-The [Classic expedition](../../adventures/classic/catalog/the-hollow-that-answers/adventure.json) should take about 10–15 minutes on a first visit. Make the cost of one more treasure a real decision. Announce the silver cricket bonus in the premise and warn about fuel before the detour.
+The [Classic expedition](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/classic/the-hollow-that-answers/adventure.json) should take about 10–15 minutes on a first visit. Make the cost of one more treasure a real decision. Announce the silver cricket bonus in the premise and warn about fuel before the detour.
 
 1. Start at the survey hut with a lamp available, its built-in striker visible and 20 units of oil. Show the fuel gauge. Warn at four and one without interrupting. Allow repeated refills at the hut and a single flask worth up to six units on Drip ledge. In darkness allow recovery by touch or a return along a traveled path. Never reveal an unseen exit.
 2. Reach the roost from the ledge. A rustle interrupts the order. Waiting quietly gives cover for the next non-wait step. A look spends it. A whistle, shout or pebble aimed down the south tunnel can draw the stonewings to the fossil pool. Let players hear the stronger echo there before a hint. A shout from the ledge dies at the bend. Follow the flock’s actual position.

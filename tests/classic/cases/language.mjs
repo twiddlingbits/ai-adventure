@@ -9,7 +9,7 @@ import bees from "../../../adventures/classic/test/telling-the-bees/adventure.js
 import smoke from "../../../adventures/classic/test/telling-the-bees/tests/smoke.case.json" with { type: "json" };
 import ferry from "../../../adventures/classic/test/night-ferry/adventure.json" with { type: "json" };
 import tram from "../../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
-import cave from "../../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
+import cave from "../../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 import kite from "../../../authoring/classic/templates/starter.json" with { type: "json" };
 
 const returnTrip = smoke.turns.slice(0, smoke.turns.findIndex(t => t.replies?.[0]?.call?.arguments.verb === "put"))

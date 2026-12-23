@@ -700,7 +700,7 @@ function render() {
   syncModel();
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
-  document.title = story.hidden ? catalogTitle : $('#illustrated-title').textContent + (preview ? ' · Local preview' : ' · Take a Lantern');
+  document.title = story.hidden ? catalogTitle : $('#illustrated-title').textContent + (preview ? ' · Local preview' : ' · ' + catalogTitle.split(/ [·|] /)[0]);
   masterBar.hidden = preview || story.hidden;
   if (!catalog.hidden) renderCatalog();
   if (story.hidden) document.body.dataset.illustrationTheme = '';

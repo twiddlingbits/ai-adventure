@@ -1,10 +1,12 @@
 # Play a Thinking adventure
 
+These commands assume an engine checkout. Run `git submodule update --init catalog` and `npm ci` first. For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
+
 **You can try any idea you can describe.** The Game Master reads a short adventure and remembers what you changed in a private notebook. Classic uses checked game actions. Thinking lets the model judge the consequences and write down what changed.
 
 ## Play in the browser
 
-From the project root, run `npm run dev:thinking`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Choose an illustrated adventure from the [catalog](../../adventures/catalog.json) or try the text-only stories *The Bell in the Fog* and *The Night Post*.
+From the project root, run `npm run dev:thinking`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Choose an illustrated adventure from the [catalog](../../catalog/catalog.json) or try the text-only stories *The Bell in the Fog* and *The Night Post*.
 
 To try both engines, run `npm run dev:adventures`. This rebuilds the catalog and [additional local games](../../adventures/local-menu.json) on startup. Open the combined menu at the address printed in your terminal (normally `http://127.0.0.1:5203/`).
 
@@ -21,11 +23,11 @@ A new browser starts with Astra. To change the initial choice, run `npm run dev:
 
 ### Pictures in The Dragon’s Small Lair
 
-The [module](../../adventures/thinking/catalog/the-dragons-small-lair/module.md) and [picture list](../../adventures/thinking/catalog/the-dragons-small-lair/images/images.json) contain spoilers. Try the game first. To check the timed choices with a model, run `node scripts/thinking/rehearse-guide.mjs terra dragon` or replace `terra` with `astra`. Both use paid standard service and synthetic commands. Keep the output private.
+The [module](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/the-dragons-small-lair/module.md) and [picture list](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/the-dragons-small-lair/images/images.json) contain spoilers. Try the game first. To check the timed choices with a model, run `node scripts/thinking/rehearse-guide.mjs terra dragon` or replace `terra` with `astra`. Both use paid standard service and synthetic commands. Keep the output private.
 
 ### Pictures in Telling the Bees
 
-The [picture folder](../../adventures/thinking/catalog/telling-the-bees/images/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
+The [picture folder](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees/images/) supplies the opening view, gate and orchard variants, objects and discoveries. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
 
 To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/thinking/README.md#illustrate-your-adventure). Terminal games and paired text trials use the six-field starting scene alone. The browser keeps the story, controls and scene in the same places for text-only adventures and gives the space above the transcript back to the story.
 
@@ -63,9 +65,9 @@ Each adventure keeps synthetic moves and expected results in its own `tests/` fo
 | --- | --- |
 | [The Bell in the Fog](../../adventures/thinking/test/bell-in-the-fog/tests/) | `normal`, `followup` and `favor` (Moss lends a hat) |
 | [The Night Post](../../adventures/thinking/test/the-night-post/tests/) | `delivery` (the terminal `post` group) and `privacy` |
-| [Telling the Bees](../../adventures/thinking/catalog/telling-the-bees/tests/) | `smoker`, `discovery`, `pickup` and `use` |
-| [The Dragon’s Small Lair](../../adventures/thinking/catalog/the-dragons-small-lair/tests/) | `illustrations` (the `dragon` rehearsal) |
-| [The Hollow That Answers](../../adventures/thinking/catalog/the-hollow-that-answers/tests/) | `identity` and `illustrations` (the `hollow` rehearsal) |
+| [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees/tests/) | `smoker`, `discovery`, `pickup` and `use` |
+| [The Dragon’s Small Lair](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/tests/) | `illustrations` (the `dragon` rehearsal) |
+| [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-hollow-that-answers/tests/) | `identity` and `illustrations` (the `hollow` rehearsal) |
 
 In `illustrations.json`, each step begins `from` the opening (`start`) or a position named earlier with `save`. Use `text` for a typed move, `exit` to follow a marker or `use` to combine two objects by their current public names. Fork a saved position to test another outcome. The generated notebook stress test and the ferry examples for the guides stay in [shared fixtures](../../tests/thinking/cases/).
 

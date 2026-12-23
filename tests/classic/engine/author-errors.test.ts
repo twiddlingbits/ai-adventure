@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import starter from '../../../authoring/classic/templates/starter.json' with { type: 'json' };
 import tram from '../../../adventures/classic/test/the-last-tram/adventure.json' with { type: 'json' };
-import cave from '../../../adventures/classic/catalog/the-hollow-that-answers/adventure.json' with { type: 'json' };
+import cave from '../../../catalog/classic/the-hollow-that-answers/adventure.json' with { type: 'json' };
 import cinema from '../../../adventures/classic/test/cat-cinema/adventure.json' with { type: 'json' };
 import { initialState, play, type Adventure } from '../../../engine/classic/index.ts';
 import { action as op, operations } from './operations.ts';

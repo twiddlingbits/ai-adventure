@@ -5,7 +5,7 @@ import { action } from "../../tests/classic/engine/operations.ts";
 import { replay, ledge, east, roost, wait, shout, platform, pay, ring } from "./eval-replay.mjs";
 import { localModel } from "../../backend/shared/local-model.mjs";
 import { callable } from "../../backend/classic/ai/callable.ts";
-import cave from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
+import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 import kite from "../../authoring/classic/templates/starter.json" with { type: "json" };
 

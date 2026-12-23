@@ -7,7 +7,7 @@ import { references } from "../../scripts/classic/references.mjs";
 const tramFile = "adventures/classic/test/the-last-tram/adventure.json";
 const read = file => JSON.parse(readFileSync(file, "utf8"));
 const bees = read("adventures/classic/test/telling-the-bees/adventure.json");
-const cave = read("adventures/classic/catalog/the-hollow-that-answers/adventure.json");
+const cave = read("catalog/classic/the-hollow-that-answers/adventure.json");
 const lookup = (story, id) => references(story, id).matches[0];
 
 test("a location detail can refer to a fixture independently of its condition", () => {

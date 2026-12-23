@@ -6,13 +6,13 @@ import assert from "node:assert/strict";
 import { fresh, submit } from "../../engine/thinking/session.mjs";
 import favor from "../../adventures/thinking/test/bell-in-the-fog/tests/favor.json" with { type: "json" };
 import privacy from "../../adventures/thinking/test/the-night-post/tests/privacy.json" with { type: "json" };
-import identity from "../../adventures/thinking/catalog/the-hollow-that-answers/tests/identity.json" with { type: "json" };
-import hollow from "../../adventures/thinking/catalog/the-hollow-that-answers/tests/illustrations.json" with { type: "json" };
-import dragon from "../../adventures/thinking/catalog/the-dragons-small-lair/tests/illustrations.json" with { type: "json" };
-import pickup from "../../adventures/thinking/catalog/telling-the-bees/tests/pickup.json" with { type: "json" };
-import useSteps from "../../adventures/thinking/catalog/telling-the-bees/tests/use.json" with { type: "json" };
-import discovery from "../../adventures/thinking/catalog/telling-the-bees/tests/discovery.json" with { type: "json" };
-import smoker from "../../adventures/thinking/catalog/telling-the-bees/tests/smoker.json" with { type: "json" };
+import identity from "../../catalog/thinking/the-hollow-that-answers/tests/identity.json" with { type: "json" };
+import hollow from "../../catalog/thinking/the-hollow-that-answers/tests/illustrations.json" with { type: "json" };
+import dragon from "../../catalog/thinking/the-dragons-small-lair/tests/illustrations.json" with { type: "json" };
+import pickup from "../../catalog/thinking/telling-the-bees/tests/pickup.json" with { type: "json" };
+import useSteps from "../../catalog/thinking/telling-the-bees/tests/use.json" with { type: "json" };
+import discovery from "../../catalog/thinking/telling-the-bees/tests/discovery.json" with { type: "json" };
+import smoker from "../../catalog/thinking/telling-the-bees/tests/smoker.json" with { type: "json" };
 
 const [name, only, ...extra] = process.argv.slice(2);
 if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use","pickup","dragon","hollow"].includes(only))

@@ -19,7 +19,7 @@ import { callable } from "../../backend/classic/ai/callable.ts";
 import proof from "../../adventures/classic/test/last-proof/adventure.json" with { type: "json" };
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { cavePaths } from "../../scripts/classic/eval-replay.mjs";
-import routes from "../../adventures/classic/catalog/the-hollow-that-answers/tests/commands.json" with { type: "json" };
+import routes from "../../catalog/classic/the-hollow-that-answers/tests/commands.json" with { type: "json" };
 
 const tram = "the-last-tram",
   cave = "the-hollow-that-answers";

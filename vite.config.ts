@@ -6,9 +6,9 @@ import { defineConfig, normalizePath } from "vite";
 export default defineConfig(({ command }) => {
   if (command === "serve") return {
     root: "web/classic",
-    publicDir: "../shared/public",
+    publicDir: false,
     server: { fs: { allow: [".", "../shared", "../../node_modules"] } },
-    build: { outDir: "../../deploy/client" },
+    build: { outDir: "../../dist/local" },
   };
 
   // Build both clients from the same templates the local server uses.
@@ -16,14 +16,14 @@ export default defineConfig(({ command }) => {
   const classic = normalizePath(resolve("web/classic.html"));
   return {
     root: "web",
-    publicDir: "shared/public",
+    publicDir: false,
     build: {
-      outDir: "../deploy/client",
+      outDir: "../dist/local",
       emptyOutDir: true,
       rolldownOptions: { input: [menu, classic] },
     },
     plugins: [{
-      name: "guest-pages",
+      name: "local-pages",
       enforce: "pre",
       resolveId(id) {
         if (id === menu || id === classic) return id;
@@ -32,7 +32,6 @@ export default defineConfig(({ command }) => {
         if (id !== menu && id !== classic) return;
         const mode = id === menu ? "thinking" : "classic";
         return readFileSync(`web/${mode}/index.html`, "utf8")
-          .replace(/<!-- local only -->[\s\S]*?<!-- end local -->/g, "")
           .replace('src="/main.', `src="/${mode}/main.`)
           .replace('href="/style.css"', 'href="/thinking/style.css"');
       },

@@ -684,7 +684,7 @@ dialog p {
   text-shadow: 0 1px 9px #060d0a, 0 2px 4px #060d0a;
   letter-spacing: -.035em;
   background: linear-gradient(transparent 45%, #061c1a4a 61%, #061c1add),
-    url("/adventure.webp") center / cover no-repeat;
+    var(--menu-art, linear-gradient(120deg, #26372e, #654934)) center / cover no-repeat;
 }
 .page:has(#catalog:not([hidden])) .brand-mark { display: none }
 .page:has(#catalog:not([hidden])) .brand-word { display: block }

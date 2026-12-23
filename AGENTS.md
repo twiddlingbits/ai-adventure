@@ -15,6 +15,12 @@ Before planning or building, read the [requirements](docs/requirements/README.md
 - Keep the engine independent of stories, services and clients. Edit source files only. Keep secrets and hidden rules server-side. Never publish test games, auto-publish drafts or deploy without authorization.
 - Keep raw transcripts private. Query only disposable copies of saves. Never connect a second client to the running preview database.
 
+## Distribution
+
+- Author from the installed toolkit with `ai-adventure create`. For local play use `ai-adventure play --assistant` with an active assistant following the generated AGENTS.md, or put the author’s own `OPENAI_API_KEY` in the draft’s private `.env` for `ai-adventure play --openai`. Never ask for a key in chat. Keep credential files out of submissions.
+- In an engine checkout, run `git submodule update --init catalog` after cloning or updating. `catalog/` pins the separate [public catalog](https://github.com/twiddlingbits/ai-adventure-catalog/). Keep test games in `adventures/<engine>/test/`. Propose catalog changes in the catalog repository by pull request and update the engine pin after regression testing. The separate website owns guest storage, branding and deployment.
+- Run `npm run toolkit:test` after distribution changes. It installs the packed artifact outside the checkout.
+
 ## Working on a task
 
 Follow the [development workflow](docs/development.md). Use the relevant sections below.

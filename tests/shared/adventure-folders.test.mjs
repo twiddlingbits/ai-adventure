@@ -29,7 +29,7 @@ test("source folders keep walkthroughs and commands under tests, including off-m
   const sources = [join(projectRoot, "authoring/classic/templates")];
   for (const mode of ["classic", "thinking"]) {
     for (const tier of ["catalog", "test"]) {
-      const root = join(projectRoot, "adventures", mode, tier);
+      const root = tier === "catalog" ? join(projectRoot, "catalog", mode) : join(projectRoot, "adventures", mode, tier);
       for (const entry of readdirSync(root, {withFileTypes: true})) {
         if (entry.isDirectory()) sources.push(join(root, entry.name));
       }
@@ -89,7 +89,7 @@ test("a folder can travel without the menu, unused art, test cases or author not
   const root = workspace(t);
   const draft = join(root,"scratch");
   const out = join(root,"out");
-  cpSync("adventures/thinking/catalog/the-dragons-small-lair",draft,{recursive:true});
+  cpSync("catalog/thinking/the-dragons-small-lair",draft,{recursive:true});
   mkdirSync(join(draft,"tests"),{recursive:true});
   for (const file of ["walkthrough.md","tests/win.case.json","tests/commands.json","images/secret.webp",".env"])
     writeFileSync(join(draft,file),"private planning");
@@ -120,6 +120,6 @@ test("a stray draft at a build destination survives a rebuild",t=>{
   mkdirSync(destination,{recursive:true});
   const file = join(destination,"module.md");
   writeFileSync(file,"unfinished story");
-  assert.throws(()=>buildAdventure("adventures/thinking/catalog/the-dragons-small-lair",out),/listing.json/);
+  assert.throws(()=>buildAdventure("catalog/thinking/the-dragons-small-lair",out),/listing.json/);
   assert.equal(readFileSync(file,"utf8"),"unfinished story");
 });

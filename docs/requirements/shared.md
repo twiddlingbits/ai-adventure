@@ -118,7 +118,7 @@ Preserve the same rules, visible facts and side effects across paths. Measure ty
 
 Use the requested step as the scope. Later examples explain the destination. For each playable milestone, pair repeatable tests of winning, failure, retries and recovery with a newcomer playtest. Run paid trials within the approved limit. Record any outstanding human acceptance separately.
 
-**Separate test games from catalog games.** In each [adventure directory](../../adventures/README.md), keep development games under `adventures/<mode>/test/` and games intended for release under `adventures/<mode>/catalog/`. Select games explicitly on the server. Public builds must exclude test definitions, including from direct starts by ID. A draft in the catalog folder still needs approval for release. Private imports remain separate.
+**Separate test games from catalog games.** In each [adventure directory](../../adventures/README.md), keep development games under `adventures/<mode>/test/` and games intended for release under `catalog/<mode>/`. Select games explicitly on the server. Public builds must exclude test definitions, including from direct starts by ID. A draft in the catalog folder still needs approval for release. Private imports remain separate.
 
 **Every adventure becomes a regression test.** Each built-in game contributes a repeatable winning playthrough, important failed attempts and recovery cases to the offline suite. Run the full suite after every engine change. Replay player commands against the current adventure files and check the resulting state, visible clues and outcomes. Preserve exact puzzle text where required and allow the Game Master's wording to vary.
 

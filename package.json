@@ -18,8 +18,8 @@
     "dev:openai": "node scripts/classic/serve.mjs --openai",
     "dev:tools": "node scripts/classic/serve.mjs --tools",
     "eval:tools": "node --env-file=backend/.env scripts/classic/compare-tools.mjs",
-    "check": "tsc --noEmit && tsc -p tsconfig.functions.json --noEmit",
-    "build": "tsc --noEmit && node scripts/classic/package.mjs && vite build && node scripts/shared/package-catalog.mjs",
+    "check": "tsc --noEmit && tsc -p tsconfig.runtime.json --noEmit",
+    "build": "npm run check && vite build",
     "build:adventure": "node scripts/shared/build-adventure.mjs",
     "preview": "vite preview",
     "test": "npm run build && node --test \"tests/**/*.test.mjs\" \"tests/**/*.test.ts\"",
@@ -33,7 +33,6 @@
     "@electric-sql/pglite": "0.5.8",
     "@electric-sql/pglite-socket": "0.2.11",
     "@types/pg": "8.23.1",
-    "turnzero": "0.60.53",
     "typescript": "^7.1.2",
     "tzdocs": "0.13.0",
     "vite": "^8.4.4"

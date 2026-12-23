@@ -90,6 +90,7 @@ try {
   for (const suffix of ["", "/classic", "/thinking"]) {
     execFileSync(process.execPath, ["--input-type=module","-e", "await import('" + manifest.name + suffix + "')"], options);
   }
+  assert.equal(run(root, "--version").trim(), manifest.version);
   for (const engine of ["classic", "thinking"]) {
     const cwd = join(root, engine);
     assert.ok(existsSync(run(root, "guide", "--" + engine).trim()));

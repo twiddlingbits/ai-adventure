@@ -69,7 +69,7 @@ Use the filename as the only picture reference. Choose pictures in the ordinary 
 
 The player can inspect a handout again from the turn that revealed it. Supply equivalent evidence to a reader who cannot see the image. Inspection, enlarging or retrying a failed image never spends a move. Serve only the pictures available to that session. Undo, reload and retry must preserve the right discoveries and remove withdrawn ones. Evaluate whether the model shows a real clue too early as well as whether the server refuses unknown files.
 
-Prove it in [Telling the Bees](../../adventures/thinking/catalog/telling-the-bees/module.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md) and the [build plan](../build-plans/04g1-illustrated-thinking/PLAN.md).
+Prove it in [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/telling-the-bees/module.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md) and the [build plan](../build-plans/04g1-illustrated-thinking/PLAN.md).
 
 ## Longer stories and harder tests
 

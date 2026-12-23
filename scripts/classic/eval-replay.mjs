@@ -1,8 +1,8 @@
 // Each row is [synthetic history input, ...recorded operations]. A row with
 // only input must be handled by an exact engine shortcut. Wording not checked.
-import echo from "../../adventures/classic/catalog/the-hollow-that-answers/tests/echo.case.json" with { type: "json" };
-import notebook from "../../adventures/classic/catalog/the-hollow-that-answers/tests/notebook.case.json" with { type: "json" };
-import treasures from "../../adventures/classic/catalog/the-hollow-that-answers/tests/treasures.case.json" with { type: "json" };
+import echo from "../../catalog/classic/the-hollow-that-answers/tests/echo.case.json" with { type: "json" };
+import notebook from "../../catalog/classic/the-hollow-that-answers/tests/notebook.case.json" with { type: "json" };
+import treasures from "../../catalog/classic/the-hollow-that-answers/tests/treasures.case.json" with { type: "json" };
 import { operation } from "../../backend/classic/ai/callable.ts";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { action, operations } from "../../tests/classic/engine/operations.ts";

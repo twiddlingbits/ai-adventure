@@ -1,5 +1,5 @@
 node_modules/
-deploy/client/
+deploy/
 dist/
 .env*
 !.env.example
@@ -9,7 +9,3 @@ dist/
 .ai-adventure/
 .turnzero/
 .tzteam/
-deploy/functions/
-deploy/lib/
-deploy/package.json
-deploy/migrations/

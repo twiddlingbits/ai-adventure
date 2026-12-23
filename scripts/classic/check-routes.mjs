@@ -6,7 +6,8 @@ import { callable } from "../../backend/classic/ai/callable.ts";
 import { localModel } from "../../backend/shared/local-model.mjs";
 
 function story(path, route, useCase = false) {
-  const read = name => JSON.parse(readFileSync(new URL("../../adventures/classic/" + path + "/" + name + ".json", import.meta.url)));
+  const dir = path.startsWith("catalog/") ? "catalog/classic/" + path.slice(8) : "adventures/classic/" + path;
+  const read = name => JSON.parse(readFileSync(new URL("../../" + dir + "/" + name + ".json", import.meta.url)));
   const commands = useCase ? read("tests/" + route + ".case").turns.map(t => t.text) : read("tests/commands")[route];
   return { adventure: read("adventure"), commands };
 }

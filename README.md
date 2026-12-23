@@ -11,10 +11,10 @@ You can play the published games on [Take a Lantern](https://www.takealantern.co
 ## What’s in this repository?
 
 - The [Classic](engine/classic/) and [Thinking](engine/thinking/) adventure engines.
-- [Adventure games](adventures/README.md), including test games and a [published catalog](adventures/catalog.json).
+- [Adventure games](adventures/README.md), including test games and the [published catalog](https://github.com/twiddlingbits/ai-adventure-catalog) pinned for regression tests.
   - The original and 350-point versions of *Colossal Cave Adventure* were each rewritten from Fortran as a single JSON adventure file for Classic.
 - [Authoring guides](authoring/README.md), sample adventures and tools to build and test your own games.
-- The source code for the *Take a Lantern* website.
+- The reusable browser player. *Take a Lantern* builds its website separately using this toolkit and a reviewed catalog revision.
 
 ## How AI Adventure works
 
@@ -26,7 +26,7 @@ The author describes the rooms, objects and rules in a single [JSON file](author
 
 ### Thinking
 
-The author writes an [adventure module](adventures/thinking/catalog/telling-the-bees/module.md) in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
+The author writes an [adventure module](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/telling-the-bees/module.md) in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
 
 The AI model is the Game Master. On each turn, it reads the module, its instructions and a private notebook it keeps in plain text. There’s a harness wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for the next turn.
 
@@ -51,7 +51,7 @@ Point your assistant at this repository and try a prompt like this.
 Install Node.js 24 or newer. Run these commands in a terminal to install the toolkit and start a Thinking adventure. For Classic, replace `--thinking` with `--classic`.
 
 ```sh
-npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.2.0/twiddlingbits-ai-adventure-0.2.0.tgz
+npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.2.1/twiddlingbits-ai-adventure-0.2.1.tgz
 ai-adventure create lighthouse --thinking
 cd lighthouse
 ai-adventure check
@@ -73,6 +73,10 @@ The assistant needs terminal access and an active session. Its usual usage limit
 
 Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
 
+## Submit an adventure
+
+Open a pull request in the [community catalog](https://github.com/twiddlingbits/ai-adventure-catalog). Include the game’s source folder, art and tests, and add it to `catalog.json`. Leave out local instructions, keys, saves and builds. Submissions are public, including solutions. A maintainer reviews and playtests each story before release.
+
 ## For your AI
 
 For a standalone draft, follow the generated `AGENTS.md` in the adventure folder. Run `ai-adventure guide --classic` or `ai-adventure guide --thinking` to find the installed documentation. The rest of this section is for developers working in a clone of this repository.
@@ -83,7 +87,7 @@ Put the adventure’s walkthroughs, sample moves and expected results in a `test
 
 ### Build and play locally
 
-Install Node.js 24, then run `npm ci` from the repository root.
+Install Node.js 24 or newer. Run `git submodule update --init catalog` after cloning or pulling the engine, then `npm ci`. The submodule pins a tested revision of the separate catalog. Standalone authors only need the toolkit above.
 
 #### Offline test mode · No API key required
 
@@ -126,11 +130,11 @@ Open the address printed in your terminal (normally `http://127.0.0.1:5203/`) an
 Run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To build a single adventure, pass its source folder after `--`. For example, this builds *Telling the Bees*.
 
 ```sh
-npm run build:adventure -- adventures/thinking/catalog/telling-the-bees
+npm run build:adventure -- catalog/thinking/telling-the-bees
 ```
 
 Edit the source files and rebuild after changes.
 
-Run `npm run check` and `npm test` to check the code, build the website and run the offline tests. Run `npm run docs:build` to check the author guides. See the [architecture](docs/architecture/), [design decisions](docs/decisions/) and [build plans](docs/build-plans/). Some examples contain puzzle solutions.
+Run `npm run check` and `npm test` to check the code, build the local player and run the offline tests. Run `npm run docs:build` to check the author guides. See the [architecture](docs/architecture/), [design decisions](docs/decisions/) and [build plans](docs/build-plans/). Some examples contain puzzle solutions.
 
 [MIT license](LICENSE)

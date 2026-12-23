@@ -3,11 +3,11 @@
   "compilerOptions": {
     "noEmit": false,
     "rootDir": ".",
-    "outDir": "deploy/lib",
+    "outDir": "dist/runtime",
     "resolveJsonModule": true,
     "rewriteRelativeImportExtensions": true,
     "noEmitOnError": true,
     "types": ["node"]
   },
-  "include": ["backend/functions/**/*.ts", "backend/classic/ai/*.ts"]
+  "include": ["backend/classic/**/*.ts", "backend/thinking/hosted.mjs"]
 }

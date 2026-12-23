@@ -1,4 +1,6 @@
 import "../shared/style.css";
+const initialTitle = document.title;
+const siteName = initialTitle.split(/ [·|] /)[0];
 import { playerNames } from "../shared/player-name.js";
 import { journeyAction, classicReplayToken } from "../shared/story-card.js";
 
@@ -147,7 +149,7 @@ function render() {
   // A bookmark can restore another randomized opening within the same run.
   if (transcript.getAttribute("data-run") !== game.runId ||
       transcript.querySelector(".opening-text")?.textContent !== game.opening) {
-    document.title = game.title + (preview ? " · Local preview" : " · Take a Lantern");
+    document.title = game.title + (preview ? " · Local preview" : " · " + siteName);
     const title = game.title.split(" ");
     const last = document.createElement("em");
     last.textContent = title.pop()!;
@@ -557,7 +559,7 @@ document
 function renderCatalog() {
   if (!catalog) return;
   catalogView.hidden = false;
-  document.title = preview ? "Local preview" : "Take a Lantern · Adventure's Next level";
+  document.title = preview ? "Local preview" : initialTitle;
   storyView.hidden = true;
   document.body.dataset.theme = "";
   $("#catalog-status").textContent = "";

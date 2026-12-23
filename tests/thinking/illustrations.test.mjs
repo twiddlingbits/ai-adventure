@@ -63,7 +63,7 @@ test("the picture guide pairs the quay's two inventory names with its opening pi
 
 test("the manifest identifies each picture once and invalid references fail before play",t=>{
   const dir = folder(t);
-  const catalog = JSON.parse(readFileSync("adventures/thinking/catalog/telling-the-bees/images/images.json","utf8"));
+  const catalog = JSON.parse(readFileSync("catalog/thinking/telling-the-bees/images/images.json","utf8"));
   function read(change) {
     const copy = structuredClone(catalog);
     change(copy);

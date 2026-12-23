@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fixtureStory } from "../../backend/thinking/story-modules.mjs";
 import { validScene } from "../../engine/thinking/session.mjs";
-import dragon from "../../adventures/thinking/catalog/the-dragons-small-lair/tests/illustrations.json" with { type: "json" };
-import hollow from "../../adventures/thinking/catalog/the-hollow-that-answers/tests/illustrations.json" with { type: "json" };
-import discovery from "../../adventures/thinking/catalog/telling-the-bees/tests/discovery.json" with { type: "json" };
-import pickup from "../../adventures/thinking/catalog/telling-the-bees/tests/pickup.json" with { type: "json" };
-import smoker from "../../adventures/thinking/catalog/telling-the-bees/tests/smoker.json" with { type: "json" };
-import use from "../../adventures/thinking/catalog/telling-the-bees/tests/use.json" with { type: "json" };
+import dragon from "../../catalog/thinking/the-dragons-small-lair/tests/illustrations.json" with { type: "json" };
+import hollow from "../../catalog/thinking/the-hollow-that-answers/tests/illustrations.json" with { type: "json" };
+import discovery from "../../catalog/thinking/telling-the-bees/tests/discovery.json" with { type: "json" };
+import pickup from "../../catalog/thinking/telling-the-bees/tests/pickup.json" with { type: "json" };
+import smoker from "../../catalog/thinking/telling-the-bees/tests/smoker.json" with { type: "json" };
+import use from "../../catalog/thinking/telling-the-bees/tests/use.json" with { type: "json" };
 
 // Catch stale references before paying to rehearse moves with a model.
 for (const [key, steps] of [["dragon", dragon], ["hollow", hollow]]) {

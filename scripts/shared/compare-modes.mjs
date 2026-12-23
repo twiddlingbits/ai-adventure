@@ -7,7 +7,7 @@ import { verifiedTransport } from "../../backend/shared/meter.mjs";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { callable } from "../../backend/classic/ai/callable.ts";
 import bees from "../../adventures/classic/test/telling-the-bees/adventure.json" with {type:"json"};
-import hollow from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with {type:"json"};
+import hollow from "../../catalog/classic/the-hollow-that-answers/adventure.json" with {type:"json"};
 
 const [name, mode, ...keys] = process.argv.slice(2);
 const cacheEval = mode === "thinking" && keys[0] === "--cache-eval";

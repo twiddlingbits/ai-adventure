@@ -5,7 +5,7 @@ import { play } from "../../engine/classic/index.ts";
 import { action, operations } from "../../tests/classic/engine/operations.ts";
 import { replay, ledge, west, wait } from "./eval-replay.mjs";
 import { liveMaster } from "./live-master.mjs";
-import cave from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
+import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 
 const live = process.argv.includes("--live");
 

@@ -7,7 +7,7 @@ import {
   platform, takeToken, pay, ring, twice, board,
 } from "./eval-replay.mjs";
 import { liveMaster } from "./live-master.mjs";
-import cave from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
+import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 
 const east = ["east", action("move", "east")];

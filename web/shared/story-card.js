@@ -22,7 +22,7 @@ export function storyCard(item,mode,resume,open) {
   const card = el('article','story-card');
   card.dataset.theme = item.id;
   const cover = item.cover ? '/covers/' + encodeURIComponent(item.cover)
-    : import.meta.env?.MODE === 'toolkit' ? null : '/take-a-lantern.svg';
+    : import.meta.env?.MODE === 'toolkit' ? null : new URL('../shared/lantern.svg', import.meta.url).href;
   if (cover) {
     const image = el('img','card-art');
     image.alt = '';

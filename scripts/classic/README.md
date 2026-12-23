@@ -1,5 +1,7 @@
 # Play a Classic adventure
 
+These commands assume an engine checkout. Run `git submodule update --init catalog` and `npm ci` first. For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
+
 You only need Node.js 24 and npm to run and build AI Adventure locally.
 
 ```sh
@@ -48,4 +50,4 @@ For offline scenario checks, run `node scripts/classic/check-orders.mjs` with no
 
 The individual live checks default to Terra. Set `EVAL_MODEL=gemini-3.8-flash` for the legacy playtest and puzzle check scripts to select Vertex. Metered checks use `node --env-file=backend/.env` before the script path. For example, run `node --env-file=backend/.env scripts/classic/playtest.mjs direct` for the tram or replace `direct` with `treasures` for the cave. Use `scripts/classic/check-orders.mjs` with `singles`, `orders`, `meaning` or `expedition`. Resource and discovery checks take `--live`. The hint and rhythm checks use live calls. Review replies for fairness, continuity, repetition and spoilers alongside the state checks.
 
-`npm ci` also installs the [Turn Zero CLI](https://turnzero.ai/cloud/concepts/turnzero-command/) at the project's pinned version. After a build, use `npm exec -- turnzero hash --path deploy` to inspect the local package without uploading it. No global installation is needed. Review CLI updates alongside the lockfile.
+The engine’s local build goes to `dist/local/`. The private Take a Lantern project handles Turn Zero packaging and publication.

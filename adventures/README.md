@@ -1,16 +1,16 @@
 # Adventures
 
-**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The [catalog](catalog.json) lists approved folder names under each engine’s catalog directory. The [local menu](local-menu.json) adds test games and templates using paths relative to the repository root. Each list controls display order. Add drafts only to the local menu.
+**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The [catalog](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/catalog.json) lists approved folder names under each engine’s catalog directory. The [local menu](local-menu.json) adds test games and templates using paths relative to the repository root. Each list controls display order. Add drafts only to the local menu.
 
 ## What goes in the folder
 
 | File | Purpose |
 | --- | --- |
 | `adventure.json` | Classic rules and menu information. See [Classic Dragon](classic/test/one-heartbeat/). |
-| `module.md` and `listing.json` | Thinking story and public menu information. The title comes from the first heading. See [Thinking Dragon](thinking/catalog/the-dragons-small-lair/). |
+| `module.md` and `listing.json` | Thinking story and public menu information. The title comes from the first heading. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
 | `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
-| `tests/` | Walkthroughs, sample commands and expected results. See the [Tram demo](classic/test/the-last-tram/tests/demo.case.json) and the [Dragon picture checks](thinking/catalog/the-dragons-small-lair/tests/illustrations.json). |
+| `tests/` | Walkthroughs, sample commands and expected results. See the [Tram demo](classic/test/the-last-tram/tests/demo.case.json) and the [Dragon picture checks](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/the-dragons-small-lair/tests/illustrations.json). |
 
 For both engines, supply optional `difficulty` and `duration` in the file with the menu information. Use `Easy`, `Moderate`, `Hard` or `Expert` and a short estimate such as `10–20 min`. The menu detects whether the game uses illustrations. The cover does not affect that label.
 
@@ -27,7 +27,7 @@ Run `npm run dev:adventures` to rebuild the menu and start the local server. Ope
 For a free file check, run `npm run build:adventure` to build the whole menu or pass one source folder, even if it is absent from the menu.
 
 ```sh
-npm run build:adventure -- adventures/thinking/catalog/the-dragons-small-lair
+npm run build:adventure -- catalog/thinking/the-dragons-small-lair
 npm run build:adventure -- adventures/classic/test/one-heartbeat
 ```
 
@@ -41,10 +41,10 @@ You can share a copy of a built folder with another author. It runs with the sam
 | --- | --- | --- |
 | [classic/test/](classic/test/) | Complete games built to exercise the engine, including [The Last Tram](classic/test/the-last-tram/adventure.json), [The Toll Bridge](classic/test/toll-bridge/adventure.json), [The Customs Shed](classic/test/the-customs-shed/adventure.json), [One Night at the Cat Cinema](classic/test/cat-cinema/adventure.json), [Telling the Bees](classic/test/telling-the-bees/adventure.json), [A Whale in Blue](classic/test/last-proof/adventure.json), [The Mouse Matinee](classic/test/mouse-matinee/NOTES.md) and [The Dragon's Small Lair](classic/test/one-heartbeat/adventure.json) | Local play and automated tests |
 | [thinking/test/](thinking/test/) | [The Bell in the Fog](thinking/test/bell-in-the-fog/) and [The Night Post](thinking/test/the-night-post/) | Local play and [Thinking rehearsals](../scripts/thinking/) |
-| [thinking/catalog/](thinking/catalog/) | [The Dragon’s Small Lair](thinking/catalog/the-dragons-small-lair/), [Telling the Bees](thinking/catalog/telling-the-bees/) and [The Hollow That Answers](thinking/catalog/the-hollow-that-answers/) | Local play and public listings |
-| [classic/catalog/](classic/catalog/) | [The Hollow That Answers](classic/catalog/the-hollow-that-answers/adventure.json) and two text-only editions of Colossal Cave Adventure, [Original](classic/catalog/colossal-cave-original/) and [350 points](classic/catalog/colossal-cave-350/) | Development while in progress. Public play only after explicit selection and release review |
+| [catalog/thinking/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/) | [The Dragon’s Small Lair](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/), [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees/) and [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-hollow-that-answers/) | Local play and public listings |
+| [catalog/classic/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/) | [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/classic/the-hollow-that-answers/adventure.json) and two text-only editions of Colossal Cave Adventure, [Original](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/colossal-cave-original/) and [350 points](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/colossal-cave-350/) | Development while in progress. Public play only after explicit selection and release review |
 
-The [public build](../scripts/shared/package-catalog.mjs) reads only the catalog. It sends browsers the titles, descriptions, covers and other card details. The server keeps the selected Classic rules and Thinking modules private. Test games, rehearsal material and saves stay out of the deployment. Changing the local filter only changes which cards you see.
+The separate Take a Lantern website builds a reviewed catalog revision. The engine reads the `catalog/` submodule for tests and local play. Run `git submodule update --init catalog` after cloning. Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
 
 Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 

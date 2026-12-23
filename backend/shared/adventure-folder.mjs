@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 export const projectRoot = fileURLToPath(new URL("../../",import.meta.url));
 
 // Catalog names are single directories. A release can never name a test path.
-export function catalogFolders(engine, selection = JSON.parse(sourceFile(join(projectRoot,"adventures"),"catalog.json"))) {
+export function catalogFolders(engine, selection = JSON.parse(sourceFile(join(projectRoot,"catalog"),"catalog.json"))) {
   if (!["thinking","classic"].includes(engine)) throw Error("Unknown engine");
-  const folders = join(projectRoot,"adventures",engine,"catalog");
+  const folders = join(projectRoot,"catalog",engine);
   return selection[engine].map(name => {
     if (typeof name !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(name))
       throw Error("Invalid catalog folder name");

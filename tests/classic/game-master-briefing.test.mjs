@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { testAdventure as story } from "../../backend/classic/tram.ts";
-import cave from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
+import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 import { briefing, initialState, play } from "../../engine/classic/index.ts";
 import { action, operations } from "./engine/operations.ts";
 import { take, pay, twice } from "./tram-turns.mjs";

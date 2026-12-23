@@ -7,7 +7,14 @@ import { localDatabase } from "./local-database.mjs";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { callable } from "../../backend/classic/ai/callable.ts";
-import health from "../../backend/functions/api/health.ts";
+
+function health(request) {
+  if (!["GET", "HEAD"].includes(request.method))
+    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  return new Response(request.method === "HEAD" ? null : JSON.stringify({ status: "ok" }), {
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
 
 // The default is always offline, even in a shell with a gateway credential.
 const gemini = process.argv.includes("--gemini");
@@ -88,7 +95,7 @@ const server = await createServer({
                     })
                   : rehearsal.master(recordedMaster, history),
             });
-            const result = req.url === "/api/game" ? await handler(request) : await health.fetch(request);
+            const result = req.url === "/api/game" ? await handler(request) : health(request);
             let body = Buffer.from(await result.arrayBuffer());
             if (!meter && req.url === "/api/game" && result.ok) {
               const data = JSON.parse(body.toString());

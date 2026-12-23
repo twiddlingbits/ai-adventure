@@ -110,16 +110,7 @@ Verify each ruling, the context provided before and after it, the displayed repl
 
 ## The deployment package has its own layout
 
-Run builds from the repository root. [Turn Zero's function routing](https://turnzero.ai/cloud/guides/deploy-functions/) makes every file under the deployment's `functions/` significant. Keep route handlers separate from shared code.
-
-| Source | Packaged destination | When |
-| --- | --- | --- |
-| `web/classic/` | `deploy/client/` | Classic Vite entry only. The local [Thinking interface](../../scripts/thinking/) stays outside this package. |
-| `backend/functions/` | `deploy/functions/` | Starter |
-| `engine/classic/`, selected adventure definitions and backend helpers | `deploy/lib/engine/`, `deploy/lib/adventures/` and `deploy/lib/backend/` | As introduced from Step 1 |
-| `backend/classic/migrations/` | `deploy/migrations/` | When hosted storage is introduced |
-
-Keep `deploy/manifest.json` under version control. Keep generated output out of Git. Verify that packaged imports resolve and the [packaging checks](../../tests/shared/packaging.test.mjs) list exactly the intended routes. Never copy the entire source tree into a release.
+The [authoring toolkit](../../scripts/toolkit/README.md) includes the runtime and browser player. The engine repository builds its local player in `dist/local/`. The separate Take a Lantern repository compiles that runtime with its own guest handlers, database adapter, templates and approved [catalog](https://github.com/twiddlingbits/ai-adventure-catalog/). It owns the Turn Zero manifest and deployment checks. Only route entries go under `functions/`. Game definitions, model instructions and service code stay in server-side `lib/`.
 
 Keep Classic engine and integration tests in [tests/classic](../../tests/classic/). The [shared suites](../../tests/shared/) cover boundaries between modes.
 

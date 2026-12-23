@@ -913,7 +913,7 @@ test("a failed grab, the landing and the dragon's response reach the model in or
 
 test("a three-action order burns three measures, even with a repeated tool receipt", async () => {
   const { ledge, replay } = await import("../../scripts/classic/eval-replay.mjs");
-  const { default: cave } = await import("../../adventures/classic/catalog/the-hollow-that-answers/adventure.json", { with: { type: "json" } });
+  const { default: cave } = await import("../../catalog/classic/the-hollow-that-answers/adventure.json", { with: { type: "json" } });
   const { state } = await replay(cave, ledge);
   const look = action("look", undefined, {}, "repeat");
   const f = fixture(look, look, action("take", "flask"), action("move", "west"), "You look, take the flask and return to the hut.");

@@ -3,7 +3,7 @@
 Write a Classic puzzle in JSON or a Thinking adventure module in English. Play either in a browser with your coding assistant as Game Master or with paid OpenAI API calls. Use Node.js 24 or newer.
 
 ```sh
-npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.2.0/twiddlingbits-ai-adventure-0.2.0.tgz
+npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.2.1/twiddlingbits-ai-adventure-0.2.1.tgz
 ai-adventure create river-crossing --thinking
 cd river-crossing
 ai-adventure check

@@ -50,9 +50,6 @@ export async function buildPlayer(targetDir) {
       load(id) {
         if (id === menu) return playerPage("thinking");
         if (id === classic) return playerPage("classic");
-        // The site's panoramic banner and public assets aren't in this build.
-        if (id === normalizePath(join(web, "shared/style.css")))
-          return readFileSync(id, "utf8").replace('url("/adventure.webp")', "none");
       },
     }],
   });

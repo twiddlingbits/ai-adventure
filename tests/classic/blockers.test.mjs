@@ -4,7 +4,7 @@ import { briefing, initialState } from "../../engine/classic/index.ts";
 import { holds, resolve } from "../../engine/classic/core/game.ts";
 import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 import shed from "../../adventures/classic/test/the-customs-shed/adventure.json" with { type: "json" };
-import cave from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
+import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 
 const attempt = (a, s, verb, target, extra) => resolve(a, s, { kind: "action", verb, target, ...extra });
 

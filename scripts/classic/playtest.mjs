@@ -3,8 +3,8 @@ import { liveMaster } from "./live-master.mjs";
 import assert from "node:assert/strict";
 import { initialState, play, scene } from "../../engine/classic/index.ts";
 import { replay, cavePaths } from "./eval-replay.mjs";
-import cave from "../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
-import caveRoutes from "../../adventures/classic/catalog/the-hollow-that-answers/tests/commands.json" with { type: "json" };
+import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
+import caveRoutes from "../../catalog/classic/the-hollow-that-answers/tests/commands.json" with { type: "json" };
 import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 import commands from "../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
 

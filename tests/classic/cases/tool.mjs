@@ -19,8 +19,8 @@ import screenings from "../../../adventures/classic/test/cat-cinema/tests/comman
 import starter from "../../../authoring/classic/templates/starter.json" with { type: "json" };
 import tram from "../../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 import tramPaths from "../../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
-import cave from "../../../adventures/classic/catalog/the-hollow-that-answers/adventure.json" with { type: "json" };
-import cavePaths from "../../../adventures/classic/catalog/the-hollow-that-answers/tests/commands.json" with { type: "json" };
+import cave from "../../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
+import cavePaths from "../../../catalog/classic/the-hollow-that-answers/tests/commands.json" with { type: "json" };
 import { bridge, twoFoods, costlyDrink } from "../engine/bridge.ts";
 import paths from "../../../adventures/classic/test/toll-bridge/tests/commands.json" with { type: "json" };
 

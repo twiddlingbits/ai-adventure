@@ -1179,7 +1179,7 @@ Test a first and repeated request, confirmation and cancellation, a new question
 
 ### A guarded passage
 
-An optional top-level `encounter` defines one threat. With no record there is no threat. Create a free-standing, nonportable `guard` fixture at a top-level location and use its ID here. Its actual position determines where the crossing is dangerous. The [cave adventure](https://github.com/twiddlingbits/ai-adventure/blob/main/adventures/classic/catalog/the-hollow-that-answers/adventure.json) uses this mechanic for the stonewings.
+An optional top-level `encounter` defines one threat. With no record there is no threat. Create a free-standing, nonportable `guard` fixture at a top-level location and use its ID here. Its actual position determines where the crossing is dangerous. The [cave adventure](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/classic/the-hollow-that-answers/adventure.json) uses this mechanic for the stonewings.
 
 ```json
 {

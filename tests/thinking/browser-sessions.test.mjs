@@ -287,24 +287,12 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.equal(after.game.history[0].reply,"By the stove.");
   assert.doesNotMatch(JSON.stringify(after),/SUPERSECRET|edits|Private directions/);
   assert.equal((await (await fetch(path)).json()).game,null);
-  for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/shared/lantern.svg","/bees.svg","/adventure.webp","/pages.css","/take-a-lantern.svg","/bedquilt.jpg","/dragon-coin.jpg","/germany-1942.jpg","/space-hunt.jpg"])
+  for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/shared/lantern.svg","/bees.svg"])
     assert.equal((await fetch(origin+file)).status,200);
   const menu=await (await fetch(origin+"/")).text();
-  assert.match(menu,/href="\/history.html"/);
-  assert.match(menu,/href="\/about.html"/);
-  assert.match(menu,/Adventure's Next level/);
-  const about=await (await fetch(origin+"/about.html")).text();
-  assert.match(about,/Anthony Wood/);
-  assert.match(about,/href="\/history.html"/);
-  assert.match(about,/twiddlingbits\/ai-adventure/);
-  assert.doesNotMatch(menu,/HOW TO PLAY|↗/i);
-  const history=await (await fetch(origin+"/history.html")).text();
-  assert.match(history,/Dungeons &amp; Dragons/);
-  assert.match(history,/Pirate Adventure/);
-  assert.match(history,/href="#today"[^>]*>.*Take a Lantern/);
-  assert.match(history,/<h3>Take a Lantern<\/h3>/);
-  for(const [,id] of history.matchAll(/href="#([\w-]+)"/g)) assert.ok(history.includes('id="'+id+'"'));
-  for(const file of ["/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/adventures/thinking/catalog/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
+  assert.match(menu,/AI Adventure/);
+  assert.doesNotMatch(menu,/HOW TO PLAY|↗|history\.html|about\.html|analytics\.js/i);
+  for(const file of ["/history.html","/about.html","/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/catalog/thinking/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 
