@@ -1,13 +1,33 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const projectRoot = fileURLToPath(new URL("../../",import.meta.url));
 
+// Local development only. A missing sibling is fine, a broken checkout is not.
+export const catalogRoot = resolve(process.env.AI_ADVENTURE_CATALOG || join(projectRoot, "..", "ai-adventure-catalog"));
+
+export function hasCatalog(directory = catalogRoot) {
+  const info = lstatSync(directory, {throwIfNoEntry:false});
+  if (!info && !process.env.AI_ADVENTURE_CATALOG) return false;
+  if (!info?.isDirectory() || !lstatSync(join(directory,"catalog.json"), {throwIfNoEntry:false})?.isFile())
+    throw Error("Expected an ai-adventure-catalog checkout with catalog.json at " + directory);
+  return true;
+}
+
+export function catalogJSON(file) {
+  if (!hasCatalog()) throw Error("Clone ai-adventure-catalog beside the engine to run this check.");
+  return JSON.parse(sourceFile(catalogRoot, file));
+}
+
 // Catalog names are single directories. A release can never name a test path.
-export function catalogFolders(engine, selection = JSON.parse(sourceFile(join(projectRoot,"catalog"),"catalog.json"))) {
+export function catalogFolders(engine, selection) {
   if (!["thinking","classic"].includes(engine)) throw Error("Unknown engine");
-  const folders = join(projectRoot,"catalog",engine);
+  if (selection === undefined) {
+    if (!hasCatalog()) return [];
+    selection = catalogJSON("catalog.json");
+  }
+  const folders = join(catalogRoot,engine);
   return selection[engine].map(name => {
     if (typeof name !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(name))
       throw Error("Invalid catalog folder name");

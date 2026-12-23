@@ -1,6 +1,6 @@
 # Play a Classic adventure
 
-These commands assume an engine checkout. Run `git submodule update --init catalog` and `npm ci` first. For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
+These commands assume an engine checkout. Run `npm ci` first. Examples using published games also need a [separate catalog checkout](../../README.md#test-with-the-published-games). For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
 
 You only need Node.js 24 and npm to run and build AI Adventure locally.
 

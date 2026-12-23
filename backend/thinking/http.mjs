@@ -39,7 +39,8 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
     classic: selected("classic","adventure.json",classicIds),
   };
   const hasTests = published.thinking.length < thinkingIds.length || published.classic.length < classicIds.length;
-  const catalogIds = hasTests ? published : undefined;
+  const hasPublished = published.thinking.length + published.classic.length > 0;
+  const catalogIds = hasTests && hasPublished ? published : undefined;
   const covers = new Map();
   for (const {cover,coverBytes} of [...stories,...(classic ?? [])]) {
     if (cover && coverBytes) covers.set("/covers/"+cover,coverBytes);

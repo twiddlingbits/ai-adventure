@@ -1,11 +1,13 @@
+import { hasCatalog, catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import starter from '../../../authoring/classic/templates/starter.json' with { type: 'json' };
 import tram from '../../../adventures/classic/test/the-last-tram/adventure.json' with { type: 'json' };
-import cave from '../../../catalog/classic/the-hollow-that-answers/adventure.json' with { type: 'json' };
 import cinema from '../../../adventures/classic/test/cat-cinema/adventure.json' with { type: 'json' };
 import { initialState, play, type Adventure } from '../../../engine/classic/index.ts';
 import { action as op, operations } from './operations.ts';
+
+const cave = hasCatalog() ? catalogJSON("classic/the-hollow-that-answers/adventure.json") : undefined;
 
 function malformed(
   source: object,
@@ -54,7 +56,8 @@ test('a cue is a single detail with its own text and condition paths', () => {
   }, /objects\.bell\.cue\.if\[0\]: expected one test/);
 });
 
-test('missing and malformed effects identify the interaction before dependent references', () => {
+test('missing and malformed effects identify the interaction before dependent references', t => {
+  if (!cave) return t.skip("Requires the catalog checkout");
   const perform = (draft: Adventure) => draft.interactions.find(({ verb }) => verb === 'perform')!;
   const cases: [(draft: Adventure) => void, RegExp][] = [
     [(draft) => { Reflect.deleteProperty(perform(draft), 'effect'); }, /interactions\.perform\.effect:/],
@@ -91,7 +94,8 @@ test('references, unknown fields and non-list values point to the faulty author 
     /interactions: expected a list written as a JSON array/);
 });
 
-test('a missing discovery effect points to its declaration before dependent conditions', () => {
+test('a missing discovery effect points to its declaration before dependent conditions', t => {
+  if (!cave) return t.skip("Requires the catalog checkout");
   for (const verb of ['call', 'backlight'])
     malformed(cave, (draft) => { Reflect.deleteProperty(draft.interactions.find((i) => i.verb === verb)!, 'effect'); },
       new RegExp('interactions[.]' + verb + '[.]effect:'));

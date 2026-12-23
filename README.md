@@ -11,7 +11,7 @@ You can play the published games on [Take a Lantern](https://www.takealantern.co
 ## What’s in this repository?
 
 - The [Classic](engine/classic/) and [Thinking](engine/thinking/) adventure engines.
-- [Adventure games](adventures/README.md), including test games and the [published catalog](https://github.com/twiddlingbits/ai-adventure-catalog) pinned for regression tests.
+- [Adventure games](adventures/README.md), including test games and the [published catalog](https://github.com/twiddlingbits/ai-adventure-catalog) available separately for regression tests.
   - The original and 350-point versions of *Colossal Cave Adventure* were each rewritten from Fortran as a single JSON adventure file for Classic.
 - [Authoring guides](authoring/README.md), sample adventures and tools to build and test your own games.
 - The reusable browser player. *Take a Lantern* builds its website separately using this toolkit and a reviewed catalog revision.
@@ -87,7 +87,7 @@ Put the adventure’s walkthroughs, sample moves and expected results in a `test
 
 ### Build and play locally
 
-Install Node.js 24 or newer. Run `git submodule update --init catalog` after cloning or pulling the engine, then `npm ci`. The submodule pins a tested revision of the separate catalog. Standalone authors only need the toolkit above.
+Install Node.js 24 or newer and run `npm ci` in this repository. The engine, its test games and the authoring tools work on their own.
 
 #### Offline test mode · No API key required
 
@@ -127,14 +127,25 @@ Open the address printed in your terminal (normally `http://127.0.0.1:5203/`) an
 
 #### Build and test adventures
 
-Run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To build a single adventure, pass its source folder after `--`. For example, this builds *Telling the Bees*.
+Run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To build a single adventure, pass its source folder after `--`. For example, this builds *The Bell in the Fog*.
 
 ```sh
-npm run build:adventure -- catalog/thinking/telling-the-bees
+npm run build:adventure -- adventures/thinking/test/bell-in-the-fog
 ```
 
 Edit the source files and rebuild after changes.
 
 Run `npm run check` and `npm test` to check the code, build the local player and run the offline tests. Run `npm run docs:build` to check the author guides. See the [architecture](docs/architecture/), [design decisions](docs/decisions/) and [build plans](docs/build-plans/). Some examples contain puzzle solutions.
+
+#### Test with the published games
+
+Clone the [catalog](https://github.com/twiddlingbits/ai-adventure-catalog) beside the engine to include the published games in the local menu and regression tests. Run these commands from the engine folder.
+
+```sh
+git clone https://github.com/twiddlingbits/ai-adventure-catalog.git ../ai-adventure-catalog
+npm run test:all
+```
+
+`npm test` includes the catalog when present. `npm run test:all` requires it. If your catalog lives elsewhere, set `AI_ADVENTURE_CATALOG` to its directory. Both commands read your local checkout without fetching or changing it. The website is a separate project.
 
 [MIT license](LICENSE)

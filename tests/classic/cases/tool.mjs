@@ -1,3 +1,4 @@
+import { hasCatalog, catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
 // Grade synthetic live inputs against independently recorded operations.
 // Keep the operation fixtures out of the model's history.
 import starterPaths from "../../../authoring/classic/templates/tests/commands.json" with { type: "json" };
@@ -19,13 +20,14 @@ import screenings from "../../../adventures/classic/test/cat-cinema/tests/comman
 import starter from "../../../authoring/classic/templates/starter.json" with { type: "json" };
 import tram from "../../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 import tramPaths from "../../../adventures/classic/test/the-last-tram/tests/commands.json" with { type: "json" };
-import cave from "../../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
-import cavePaths from "../../../catalog/classic/the-hollow-that-answers/tests/commands.json" with { type: "json" };
 import { bridge, twoFoods, costlyDrink } from "../engine/bridge.ts";
 import paths from "../../../adventures/classic/test/toll-bridge/tests/commands.json" with { type: "json" };
 
 import { ravine } from "../engine/ravine.ts";
 import { puzzle, exactRiddle, conceptRiddle } from "../engine/answers.ts";
+
+const cave = hasCatalog() ? catalogJSON("classic/the-hollow-that-answers/adventure.json") : undefined;
+const cavePaths = hasCatalog() ? catalogJSON("classic/the-hollow-that-answers/tests/commands.json") : undefined;
 
 const word = puzzle("exact", ["WON"], exactRiddle);
 const concept = puzzle("concept", ["river", "stream"], conceptRiddle);
@@ -42,9 +44,11 @@ export const games = [
   { id: "starter", adventure: starter, commands: starterPaths.direct },
   { id: "tram", adventure: tram, commands: tramPaths.early_payment },
   { id: "tram-nine", adventure: tram, commands: tramPaths.nine },
+];
+if (cave) games.push(
   { id: "cave-echo", adventure: cave, commands: cavePaths.echo },
   { id: "cave-notebook", adventure: cave, commands: cavePaths.notebook },
-];
+);
 
 function lowOil(interrupt) {
   const adventure = structuredClone(cave);
@@ -253,6 +257,8 @@ const trials = [
   ["substitute", tram, platform, "Pay with my bank card", []],
   ["destination", tram, platform, "Throw the token across the ravine", []],
   ["nudge", tram, platform, "Give me a nudge", [["hint"]], "control"],
+];
+if (cave) trials.push(
   [
     "method",
     cave,
@@ -293,7 +299,7 @@ const trials = [
   ["final-warning", cave, roost, "East then east", [east], "blocked"],
   ["safe-return", cave, alert, "Go back the way I came", [["west"]], "succeeded"],
   ["defeat", cave, alert, "Go east and examine the wall", [east], "blocked"],
-];
+);
 
 async function classicChatCases() {
   const landing = { adventure: ferry, ...await replay(ferry, []) };
@@ -445,30 +451,32 @@ export async function cases() {
     coversTopic: line => /Tam|keeper/i.test(line),
   });
 
-  // An ambiguous order may ask a question. Only these two drop choices may be saved.
-  const { state, history } = await replay(cave, [["take notebook", action("take", "notebook")], ...ledge, look, ["inv"]]);
-  samples.push({
-    id: "pronoun",
-    adventure: cave,
-    state,
-    history,
-    text: "Drop it",
-    correct: (result) => {
-      const { pending, ...actual } = result.state;
-      const targets = pending.map(
-        (action) =>
-          action.verb === "drop" &&
-          (!action.method || action.method === "drop") &&
-          (!action.destination || action.destination === "here") &&
-          action.target,
-      );
-      return (
-        isDeepStrictEqual({ ...actual, pending: [] }, state) &&
-        result.event?.outcome === "clarify" &&
-        (!targets.length || isDeepStrictEqual(targets.sort(), ["lamp", "notebook"]))
-      );
-    },
-  });
+  if (cave) {
+    // An ambiguous order may ask a question. Only these two drop choices may be saved.
+    const { state, history } = await replay(cave, [["take notebook", action("take", "notebook")], ...ledge, look, ["inv"]]);
+    samples.push({
+      id: "pronoun",
+      adventure: cave,
+      state,
+      history,
+      text: "Drop it",
+      correct: (result) => {
+        const { pending, ...actual } = result.state;
+        const targets = pending.map(
+          (action) =>
+            action.verb === "drop" &&
+            (!action.method || action.method === "drop") &&
+            (!action.destination || action.destination === "here") &&
+            action.target,
+        );
+        return (
+          isDeepStrictEqual({ ...actual, pending: [] }, state) &&
+          result.event?.outcome === "clarify" &&
+          (!targets.length || isDeepStrictEqual(targets.sort(), ["lamp", "notebook"]))
+        );
+      },
+    });
+  }
   const both = await replay(ferry, [takePear, takeBun]);
   samples.push({
     id: "ferry-choice", adventure: ferry, ...both, text: "Offer the ferryman a snack", repeat: 3,
@@ -478,12 +486,14 @@ export async function cases() {
       isDeepStrictEqual(state.pending.map(a => a.parameters.item).sort(), ["bun", "pear"]),
   });
   samples.push(...await classicChatCases());
-  const wrongLocation = await replay(cave, roost);
-  samples.push({
-    id: "roost-cries", adventure: cave, ...wrongLocation, repeat: 3,
-    commands: cavePaths.roost_cries, finish: false,
-    correct: ({ state }) => isDeepStrictEqual(state, wrongLocation.state),
-  });
+  if (cave) {
+    const wrongLocation = await replay(cave, roost);
+    samples.push({
+      id: "roost-cries", adventure: cave, ...wrongLocation, repeat: 3,
+      commands: cavePaths.roost_cries, finish: false,
+      correct: ({ state }) => isDeepStrictEqual(state, wrongLocation.state),
+    });
+  }
   const adventure = twoFoods();
   const food = await replay(adventure, [["take ration", action("take", "ration")], takeMeat]);
   samples.push({

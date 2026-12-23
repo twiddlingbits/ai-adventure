@@ -1,0 +1,93 @@
+name: Prepare or stage AI Adventure on npm
+on:
+  workflow_dispatch:
+    inputs:
+      approved_sha256:
+        description: "Leave blank to test only. To stage, enter the SHA-256 of the owner-approved archive."
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'twiddlingbits/ai-adventure' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.verify.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run toolkit:test
+      - name: Check the package identity and record its digest
+        id: verify
+        run: |
+          node --input-type=module <<'NODE'
+          import pkg from './dist/npm/package.json' with {type:'json'};
+          import assert from 'node:assert/strict';
+          assert.equal(pkg.name, '@twiddlingbits/ai-adventure');
+          assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+          assert.equal(pkg.publishConfig.access, 'public');
+          assert.equal(pkg.publishConfig.registry, 'https://registry.npmjs.org/');
+          console.log(pkg.name, pkg.version);
+          NODE
+          archive=(dist/*.tgz)
+          test "${#archive[@]}" = 1
+          digest=$(sha256sum "${archive[0]}" | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "${archive[0]} at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: npm-archive
+          path: dist/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  stage:
+    needs: prepare
+    if: inputs.approved_sha256 != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: npm-archive
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Confirm the exact archive before accessing npm
+        env:
+          APPROVED: ${{ inputs.approved_sha256 }}
+          BUILT: ${{ needs.prepare.outputs.digest }}
+        run: |
+          test "$APPROVED" = "$BUILT"
+          archive=(twiddlingbits-ai-adventure-*.tgz)
+          test "${#archive[@]}" = 1
+          test "$APPROVED" = "$(sha256sum "${archive[0]}" | cut -d' ' -f1)"
+          npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
+      - name: Stage for the maintainer's approval on npm
+        env:
+          # Only the first version uses a short-lived token. Later releases use npm trusted publishing.
+          BOOTSTRAP_TOKEN: ${{ secrets.AI_ADVENTURE_NPM_STAGE_ONLY_TOKEN }}
+        run: |
+          if [[ -n "$BOOTSTRAP_TOKEN" && -f twiddlingbits-ai-adventure-0.3.1.tgz ]]; then
+            printf '%s\n' '//registry.npmjs.org/:_authToken=${BOOTSTRAP_TOKEN}' > "$RUNNER_TEMP/npm-stage.npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npm-stage.npmrc"
+          else
+            unset BOOTSTRAP_TOKEN
+          fi
+          npm stage publish ./twiddlingbits-ai-adventure-*.tgz --registry=https://registry.npmjs.org/ --access public --ignore-scripts

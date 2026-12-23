@@ -63,6 +63,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06 | Return to the village | Proposed | |
 | 05S | Search visibility | Audited | [Plan](05s-search/PLAN.md) · [Results](05s-search/RESULTS.md) |
 | 06A | Standalone authoring and catalog releases | Complete | [Plan](06a-authoring-toolkit/PLAN.md) · [Results](06a-authoring-toolkit/RESULTS.md) |
+| 06B | Independent checkouts and npm distribution | In progress | [Plan](06b-independent-checkouts/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

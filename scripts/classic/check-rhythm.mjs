@@ -1,9 +1,10 @@
+import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 // Synthetic requests only. Use the same vault with and without a discovered pattern.
 import { liveMaster } from "./live-master.mjs";
 import { play } from "../../engine/classic/index.ts";
 import { replay, cavePaths, roost, wait, east } from "./eval-replay.mjs";
-import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
-import routes from "../../catalog/classic/the-hollow-that-answers/tests/commands.json" with { type: "json" };
+const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
+const routes = catalogJSON("classic/the-hollow-that-answers/tests/commands.json");
 
 const cases = [
   ["echo", routes.echo[7], true],

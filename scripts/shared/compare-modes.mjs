@@ -1,3 +1,4 @@
+import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 // The same synthetic player commands, each with a fresh state. No test key in the model input.
 import { pairedCases } from "../../tests/shared/cases/paired-stories.mjs";
 import { pairedModel } from "../../backend/thinking/browser-model.mjs";
@@ -7,7 +8,7 @@ import { verifiedTransport } from "../../backend/shared/meter.mjs";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { callable } from "../../backend/classic/ai/callable.ts";
 import bees from "../../adventures/classic/test/telling-the-bees/adventure.json" with {type:"json"};
-import hollow from "../../catalog/classic/the-hollow-that-answers/adventure.json" with {type:"json"};
+const hollow = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 
 const [name, mode, ...keys] = process.argv.slice(2);
 const cacheEval = mode === "thinking" && keys[0] === "--cache-eval";

@@ -1,3 +1,4 @@
+import { hasCatalog, catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 // Synthetic routes only. Do not pass player logs to this runner.
 import starterPaths from "../../authoring/classic/templates/tests/commands.json" with { type: "json" };
 import { readFileSync } from "node:fs";
@@ -6,8 +7,9 @@ import { callable } from "../../backend/classic/ai/callable.ts";
 import { localModel } from "../../backend/shared/local-model.mjs";
 
 function story(path, route, useCase = false) {
-  const dir = path.startsWith("catalog/") ? "catalog/classic/" + path.slice(8) : "adventures/classic/" + path;
-  const read = name => JSON.parse(readFileSync(new URL("../../" + dir + "/" + name + ".json", import.meta.url)));
+  const read = name => path.startsWith("catalog/")
+    ? catalogJSON("classic/" + path.slice(8) + "/" + name + ".json")
+    : JSON.parse(readFileSync(new URL("../../adventures/classic/" + path + "/" + name + ".json", import.meta.url)));
   const commands = useCase ? read("tests/" + route + ".case").turns.map(t => t.text) : read("tests/commands")[route];
   return { adventure: read("adventure"), commands };
 }
@@ -23,7 +25,7 @@ const routes = {
   mouse: story("test/mouse-matinee", "win", true),
   bridge: story("test/toll-bridge", "explicit"),
   tram: story("test/the-last-tram", "nine"),
-  cave: story("catalog/the-hollow-that-answers", "echo"),
+  ...(hasCatalog() ? { cave: story("catalog/the-hollow-that-answers", "echo") } : {}),
   starter: { adventure: JSON.parse(readFileSync(new URL("../../authoring/classic/templates/starter.json", import.meta.url))),
     commands: starterPaths.direct },
 };

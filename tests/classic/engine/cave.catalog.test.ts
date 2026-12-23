@@ -1,3 +1,4 @@
+import { catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
 import { caseTurns } from './case-turns.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,8 +12,7 @@ import { flashlight, chest } from './lighting.ts';
 function data(path: string) {
   return JSON.parse(readFileSync(new URL('../../../' + path, import.meta.url), 'utf8'));
 }
-const folder = 'catalog/classic/the-hollow-that-answers/';
-const cave: Adventure = data(folder + 'adventure.json');
+const cave: Adventure = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 const routes = {
   echo: caseTurns('catalog/the-hollow-that-answers', 'echo'),
   notebook: caseTurns('catalog/the-hollow-that-answers', 'notebook'),

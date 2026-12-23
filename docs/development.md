@@ -5,7 +5,7 @@ Use this guide with the [project instructions](../AGENTS.md).
 ## Keep the architecture and history intact
 
 - Keep each mode in `engine/` usable without the website, Turn Zero, a network connection or a live model. The backend supplies external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
-- Use `<area>/classic/` and `<area>/thinking/` for mode-specific files and `<area>/shared/` for common work. Keep test games under `adventures/<mode>/test/` and games intended for the website under `catalog/<mode>/`. Use `git submodule update --init catalog` to load the reviewed revision. Submit game changes to the separate catalog repository. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
+- Use `<area>/classic/` and `<area>/thinking/` for mode-specific files and `<area>/shared/` for common work. Keep test games under `adventures/<mode>/test/` and published games under `../ai-adventure-catalog/<mode>/`. Run `npm run test:all` with that checkout before a release. Name suites that require it `*.catalog.test.mjs` or `*.catalog.test.ts`. Keep other tests runnable with the engine alone. Submit game changes to the separate catalog repository. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
 - A story’s walkthroughs, test commands and expected results travel in its source folder under `tests/`. Move them with the game when promoting it. Keep reusable runners under `scripts/` and repository checks and tiny synthetic fixtures under the top-level `tests/`. Use the [authoring toolkit](../authoring/README.md#test-your-adventure) to replay a draft without adding it to a menu. Never load executable test code from an adventure folder.
 - Keep player-facing code in `web/`, reusable service adapters in `backend/` and production handlers in the website repository. Keep hidden rules and secrets out of the client bundle. Edit source files, never generated deployment output.
 - Keep `contracts/` limited to the public protocol. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
@@ -14,6 +14,16 @@ Use this guide with the [project instructions](../AGENTS.md).
 - Run `npm run check` and `npm test` after source or build changes. Keep offline playthroughs for every built-in adventure in `npm test`, using local substitutes for external services. Replay earlier games after every engine change. When rewriting an adventure, compare its scenarios before and after the rewrite and document intentional behavior changes.
 
 When reviewing a local playtest, keep the running save database under the sole control of the preview. Use a private, disposable copy for transcript queries. Never connect a second SQL client to the active PGlite socket. Keep raw transcripts out of logs, tests and Git.
+
+## npm releases
+
+Ask the owner before every release, including the first stage. Give the version, tested commit, archive digest and changes. Approval for one version does not cover the next. Never send a package to the registry as part of a push, pull request or test run.
+
+1. Update the version in `scripts/toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:build`. Review the archive for unexpected files and verify both authoring modes.
+2. Run the [manual workflow](../.github/workflows/npm-stage.yml) on main with the digest blank. This tests the engine alone and prepares the npm archive. Review its contents and SHA-256. Verify the package is `@twiddlingbits/ai-adventure`.
+3. With the owner's explicit approval, run the workflow again on the same commit with the approved digest. Only the repository owner's run may stage. The workflow checks the digest again. The owner reviews and approves the staged version on npm with two-factor authentication. Check the public version, integrity and clean install before reporting success.
+
+The first version uses a short-lived personal stage-only token in the repository's Actions secrets. Subsequent releases use an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for GitHub user `twiddlingbits`, repository `ai-adventure`, workflow `npm-stage.yml`, with stage-only permissions. Keep direct publishing and tag management disabled. Remove the bootstrap credential once the transition is verified. The website has a separate release process.
 
 ## Keep the authoring principles current
 

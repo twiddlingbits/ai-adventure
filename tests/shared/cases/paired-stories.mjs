@@ -1,5 +1,6 @@
-import hollow from "../../../catalog/thinking/the-hollow-that-answers/tests/paired.json" with { type: "json" };
-import bees from "../../../catalog/thinking/telling-the-bees/tests/paired.json" with { type: "json" };
+import { catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
+const hollow = catalogJSON("thinking/the-hollow-that-answers/tests/paired.json");
+const bees = catalogJSON("thinking/telling-the-bees/tests/paired.json");
 
 // Preserve the comparison order. Only the moves go to the Game Master.
 const order = ["rattle", "silence", "decoy", "wind", "blocked", "custody", "hollow", "bees", "oil", "balm"];

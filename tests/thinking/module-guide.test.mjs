@@ -1,3 +1,4 @@
+import { hasCatalog } from "../../backend/shared/adventure-folder.mjs";
 import cases from "../../adventures/thinking/test/bell-in-the-fog/tests/normal.json" with { type: "json" };
 import { validScene } from "../../engine/thinking/session.mjs";
 import { test } from "node:test";
@@ -18,7 +19,9 @@ for (const [style, module] of [["classic", classicFerry], ["RPG", rpgFerry]]) {
 }
 
 test("every local story starts with a public scene", () => {
-  for (const story of ["bell", "post", "bees", "hollow", "dragon"]) {
+  const ids = ["bell", "post"];
+  if (hasCatalog()) ids.push("bees", "hollow", "dragon");
+  for (const story of ids) {
     const source = loadModule(story);
     assert.equal(startingScene(source.replaceAll("\n","\r\n")).inventory.length, 0);
     assert.doesNotMatch(openingForPlayer(source), /Private directions|Starting scene/);

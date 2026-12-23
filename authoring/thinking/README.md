@@ -253,10 +253,10 @@ The browser offers **Turn around** when exactly one reverse picture fits and all
 
 Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep `images.json` within 64 KiB, each WebP within 4 MiB and all pictures together within 24 MiB.
 
-Run the free check with both paths. This example checks the illustrated version of *Telling the Bees*.
+Run the free check with both paths. This example uses *Telling the Bees* from a separate `ai-adventure-catalog` clone beside the engine. For your own adventure, substitute your module and image folder.
 
 ```sh
-node scripts/thinking/check-module.mjs catalog/thinking/telling-the-bees/module.md catalog/thinking/telling-the-bees/images
+node scripts/thinking/check-module.mjs ../ai-adventure-catalog/thinking/telling-the-bees/module.md ../ai-adventure-catalog/thinking/telling-the-bees/images
 ```
 
 The browser finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and opening references. Open each picture to see what it actually shows.

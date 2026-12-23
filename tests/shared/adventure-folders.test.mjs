@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { once } from "node:events";
+import { thinkingServer } from "../../backend/thinking/http.mjs";
 import { buildAdventure, buildMenu } from "../../scripts/shared/build-adventure.mjs";
-import { catalogFolders, localFolders, projectRoot } from "../../backend/shared/adventure-folder.mjs";
+import { catalogRoot, hasCatalog, catalogFolders, localFolders, projectRoot } from "../../backend/shared/adventure-folder.mjs";
 import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
 import { readClassicFolder } from "../../backend/classic/adventure-folder.mjs";
 
@@ -14,13 +16,36 @@ function workspace(t) {
   return root;
 }
 
+test("a partially checked out catalog is an error even for local use", t => {
+  const dir = workspace(t);
+  assert.throws(() => hasCatalog(dir), /catalog.json/);
+  writeFileSync(join(dir, "catalog.json"), "{}");
+  assert.equal(hasCatalog(dir), true);
+});
+
+test("a local menu with only drafts cannot be hidden by an old catalog filter", async t => {
+  const dir = workspace(t);
+  const draft = readThinkingFolder(join(projectRoot, "adventures/thinking/test/bell-in-the-fog"));
+  const server = thinkingServer(dir, {name:"offline"}, [draft]);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/thinking");
+    const data = await response.json();
+    assert.deepEqual(data.stories.map(story => story.id), ["bell"]);
+    assert.equal(data.catalogIds, undefined);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test("the release list only accepts folder names under the corresponding catalog",()=>{
   for (const engine of ["thinking","classic"]) {
     for (const name of ["../test", "..\\test", "test/draft", "draft/module.md", ".", "", null]) {
       assert.throws(()=>catalogFolders(engine,{[engine]:[name]}),/Invalid catalog folder name/);
     }
     const catalog = catalogFolders(engine);
-    assert.ok(catalog.length > 0);
+    assert.equal(catalog.length > 0, hasCatalog());
     assert.deepEqual(localFolders(engine).slice(0,catalog.length),catalog);
   }
 });
@@ -28,8 +53,8 @@ test("the release list only accepts folder names under the corresponding catalog
 test("source folders keep walkthroughs and commands under tests, including off-menu examples",()=>{
   const sources = [join(projectRoot, "authoring/classic/templates")];
   for (const mode of ["classic", "thinking"]) {
-    for (const tier of ["catalog", "test"]) {
-      const root = tier === "catalog" ? join(projectRoot, "catalog", mode) : join(projectRoot, "adventures", mode, tier);
+    for (const tier of hasCatalog() ? ["catalog", "test"] : ["test"]) {
+      const root = tier === "catalog" ? join(catalogRoot, mode) : join(projectRoot, "adventures", mode, tier);
       for (const entry of readdirSync(root, {withFileTypes: true})) {
         if (entry.isDirectory()) sources.push(join(root, entry.name));
       }
@@ -85,11 +110,11 @@ test("a change of difficulty or play time updates the listing without changing a
   assert.throws(()=>readThinkingFolder(draft),/duration/);
 });
 
-test("a folder can travel without the menu, unused art, test cases or author notes",t=>{
+test("a folder can travel without the menu, unused art, test cases or author notes",{skip:!hasCatalog()},t=>{
   const root = workspace(t);
   const draft = join(root,"scratch");
   const out = join(root,"out");
-  cpSync("catalog/thinking/the-dragons-small-lair",draft,{recursive:true});
+  cpSync(join(catalogRoot,"thinking/the-dragons-small-lair"),draft,{recursive:true});
   mkdirSync(join(draft,"tests"),{recursive:true});
   for (const file of ["walkthrough.md","tests/win.case.json","tests/commands.json","images/secret.webp",".env"])
     writeFileSync(join(draft,file),"private planning");
@@ -116,10 +141,10 @@ test("a folder can travel without the menu, unused art, test cases or author not
 
 test("a stray draft at a build destination survives a rebuild",t=>{
   const out = workspace(t);
-  const destination = join(out,"thinking","dragon");
+  const destination = join(out,"thinking","bell");
   mkdirSync(destination,{recursive:true});
   const file = join(destination,"module.md");
   writeFileSync(file,"unfinished story");
-  assert.throws(()=>buildAdventure("catalog/thinking/the-dragons-small-lair",out),/listing.json/);
+  assert.throws(()=>buildAdventure("adventures/thinking/test/bell-in-the-fog",out),/listing.json/);
   assert.equal(readFileSync(file,"utf8"),"unfinished story");
 });

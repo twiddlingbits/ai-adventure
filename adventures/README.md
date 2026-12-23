@@ -16,7 +16,7 @@ For both engines, supply optional `difficulty` and `duration` in the file with t
 
 ## Test an adventure
 
-The singular `test/` directory holds whole games for development. The plural `tests/` directory belongs to one adventure, including games in `catalog/`. Move it with the source when you promote or share the adventure. The build omits it.
+The singular `test/` directory holds whole games for development. The plural `tests/` directory belongs to one adventure, including games in the public catalog. Move it with the source when you promote or share the adventure. The build omits it.
 
 Run `npm run test:adventure -- adventures/classic/test/the-last-tram` to check all the Classic cases in that source folder offline. For Thinking, keep the scenarios and expected consequences next to the module and follow the [rehearsal guide](../authoring/thinking/README.md). Shared tools live in [scripts](../scripts/). Keep executable checks and reusable fixtures in the [repository test suite](../tests/).
 
@@ -27,7 +27,7 @@ Run `npm run dev:adventures` to rebuild the menu and start the local server. Ope
 For a free file check, run `npm run build:adventure` to build the whole menu or pass one source folder, even if it is absent from the menu.
 
 ```sh
-npm run build:adventure -- catalog/thinking/the-dragons-small-lair
+npm run build:adventure -- adventures/thinking/test/bell-in-the-fog
 npm run build:adventure -- adventures/classic/test/one-heartbeat
 ```
 
@@ -41,10 +41,10 @@ You can share a copy of a built folder with another author. It runs with the sam
 | --- | --- | --- |
 | [classic/test/](classic/test/) | Complete games built to exercise the engine, including [The Last Tram](classic/test/the-last-tram/adventure.json), [The Toll Bridge](classic/test/toll-bridge/adventure.json), [The Customs Shed](classic/test/the-customs-shed/adventure.json), [One Night at the Cat Cinema](classic/test/cat-cinema/adventure.json), [Telling the Bees](classic/test/telling-the-bees/adventure.json), [A Whale in Blue](classic/test/last-proof/adventure.json), [The Mouse Matinee](classic/test/mouse-matinee/NOTES.md) and [The Dragon's Small Lair](classic/test/one-heartbeat/adventure.json) | Local play and automated tests |
 | [thinking/test/](thinking/test/) | [The Bell in the Fog](thinking/test/bell-in-the-fog/) and [The Night Post](thinking/test/the-night-post/) | Local play and [Thinking rehearsals](../scripts/thinking/) |
-| [catalog/thinking/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/) | [The Dragon’s Small Lair](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/), [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees/) and [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-hollow-that-answers/) | Local play and public listings |
-| [catalog/classic/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/) | [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/classic/the-hollow-that-answers/adventure.json) and two text-only editions of Colossal Cave Adventure, [Original](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/colossal-cave-original/) and [350 points](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/colossal-cave-350/) | Development while in progress. Public play only after explicit selection and release review |
+| [ai-adventure-catalog/thinking/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/) | [The Dragon’s Small Lair](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/), [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees/) and [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-hollow-that-answers/) | Local play and public listings |
+| [ai-adventure-catalog/classic/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/) | [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/classic/the-hollow-that-answers/adventure.json) and two text-only editions of Colossal Cave Adventure, [Original](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/colossal-cave-original/) and [350 points](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/colossal-cave-350/) | Development while in progress. Public play only after explicit selection and release review |
 
-The separate Take a Lantern website builds a reviewed catalog revision. The engine reads the `catalog/` submodule for tests and local play. Run `git submodule update --init catalog` after cloning. Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
+The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a sibling `ai-adventure-catalog` clone for local testing. See [how to test with published games](../README.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
 
 Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 

@@ -14,7 +14,7 @@ const root = mkdtempSync(join(tmpdir(), "AI Adventure install "));
 const pkg = join(root, "node_modules", manifest.name);
 const bin = join(pkg, manifest.bin["ai-adventure"]);
 const archive = fileURLToPath(new URL("../../dist/twiddlingbits-ai-adventure-" + manifest.version + ".tgz", import.meta.url));
-const options = { cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
+const options = { env: { ...process.env, AI_ADVENTURE_CATALOG: join(root,"not-present") }, cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
 const run = (cwd, ...args) => execFileSync(process.execPath, [bin, ...args], { ...options, cwd });
 
 async function preview(cwd, engine, paid) {
@@ -83,7 +83,7 @@ try {
     "--ignore-scripts", "--prefer-offline", archive], { ...options, timeout: 120000, stdio: "inherit" });
   assert.ok(existsSync(join(root, "node_modules/.bin/ai-adventure")));
   const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
-  assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^adventures\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
+  assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^(?:adventures|catalog|ai-adventure-catalog)\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
   for (const path of ["backend/classic/hosted.ts", "backend/thinking/hosted.mjs", "backend/thinking/game-master.md",
     "engine/classic/index.ts", "engine/thinking/session.mjs", "web/classic/main.ts", "web/thinking/main.mjs"]) {
     assert.deepEqual(readFileSync(join(pkg, "src", path)), readFileSync(new URL("../../" + path, import.meta.url)));

@@ -1,3 +1,4 @@
+import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 import { customs } from "./cases/shed.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -19,7 +20,7 @@ import { callable } from "../../backend/classic/ai/callable.ts";
 import proof from "../../adventures/classic/test/last-proof/adventure.json" with { type: "json" };
 import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 import { cavePaths } from "../../scripts/classic/eval-replay.mjs";
-import routes from "../../catalog/classic/the-hollow-that-answers/tests/commands.json" with { type: "json" };
+const routes = catalogJSON("classic/the-hollow-that-answers/tests/commands.json");
 
 const tram = "the-last-tram",
   cave = "the-hollow-that-answers";

@@ -1,3 +1,4 @@
+import { hasCatalog } from '../../backend/shared/adventure-folder.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { gameHandler } from '../../backend/classic/game-api.ts';
@@ -78,8 +79,10 @@ test('local playtest drafts start independently and stay out of offline and host
     adventures:localLiveStories(), master:() => { throw Error('no model expected'); }});
   const {stories} = await client(handler).send({action:'catalog'});
   const hollow = stories.find(s=>s.id==='the-hollow-that-answers');
-  assert.equal(hollow.difficulty,'Hard');
-  assert.equal(hollow.duration,'10–15 min');
+  if (hasCatalog()) {
+    assert.equal(hollow.difficulty,'Hard');
+    assert.equal(hollow.duration,'10–15 min');
+  } else assert.equal(hollow,undefined);
   assert.ok(stories.every(s=>s.difficulty && s.duration && !s.gmVoice));
   for (const storyId of ['telling-the-bees','last-proof','one-heartbeat','paper-moon']) {
     assert.equal(privateStories.some(s => s.id === storyId), false);

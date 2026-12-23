@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { localFolders, projectRoot } from "../shared/adventure-folder.mjs";
+import { catalogRoot, localFolders, projectRoot } from "../shared/adventure-folder.mjs";
 import { readThinkingFolder, readModule } from "./folder.mjs";
 export { readThinkingFolder, openingForPlayer, startingScene } from "./folder.mjs";
 
@@ -8,7 +8,8 @@ function folderFor(id) {
   const fixtures = {bell:"bell-in-the-fog",post:"the-night-post",bees:"telling-the-bees",
     hollow:"the-hollow-that-answers",dragon:"the-dragons-small-lair"};
   if (!Object.hasOwn(fixtures,id)) throw Error("Unknown story");
-  return join(projectRoot,id==="bell" || id==="post" ? "adventures/thinking/test" : "catalog/thinking",fixtures[id]);
+  const base = id==="bell" || id==="post" ? join(projectRoot, "adventures/thinking/test") : join(catalogRoot,"thinking");
+  return join(base,fixtures[id]);
 }
 
 export function loadModule(id) {

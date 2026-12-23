@@ -1,3 +1,4 @@
+import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 // Opt-in synthetic evaluation. Review the player replies for relevance and spoilers.
 import assert from "node:assert/strict";
 import { play } from "../../engine/classic/index.ts";
@@ -5,9 +6,10 @@ import { action } from "../../tests/classic/engine/operations.ts";
 import { replay, ledge, east, roost, wait, shout, platform, pay, ring } from "./eval-replay.mjs";
 import { localModel } from "../../backend/shared/local-model.mjs";
 import { callable } from "../../backend/classic/ai/callable.ts";
-import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
 import kite from "../../authoring/classic/templates/starter.json" with { type: "json" };
+
+const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 
 const cases = [
   ["unread", tram, [...platform, pay], ["I'm stuck. Could I have a hint?", "hint", "hint solution"]],

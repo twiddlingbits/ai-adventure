@@ -22,12 +22,13 @@
     "build": "npm run check && vite build",
     "build:adventure": "node scripts/shared/build-adventure.mjs",
     "preview": "vite preview",
-    "test": "npm run build && node --test \"tests/**/*.test.mjs\" \"tests/**/*.test.ts\"",
+    "test": "npm run build && node scripts/shared/run-tests.mjs",
+    "test:all": "npm run build && node scripts/shared/run-tests.mjs --require-catalog",
     "test:adventure": "node scripts/classic/try-adventure.mjs --tests",
     "dev:classic": "node scripts/classic/serve.mjs",
-    "test:classic": "node --test tests/classic/*.test.mjs tests/classic/*.test.ts tests/classic/engine/*.test.ts",
-    "test:thinking": "node --test tests/thinking/*.test.mjs",
-    "test:shared": "npm run build && node --test tests/shared/*.test.mjs"
+    "test:classic": "node scripts/shared/run-tests.mjs classic",
+    "test:thinking": "node scripts/shared/run-tests.mjs thinking",
+    "test:shared": "npm run build && node scripts/shared/run-tests.mjs shared"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

@@ -1,12 +1,12 @@
 # Play a Thinking adventure
 
-These commands assume an engine checkout. Run `git submodule update --init catalog` and `npm ci` first. For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
+These commands assume an engine checkout. Run `npm ci` first. Examples using published games also need a [separate catalog checkout](../../README.md#test-with-the-published-games). For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
 
 **You can try any idea you can describe.** The Game Master reads a short adventure and remembers what you changed in a private notebook. Classic uses checked game actions. Thinking lets the model judge the consequences and write down what changed.
 
 ## Play in the browser
 
-From the project root, run `npm run dev:thinking`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Choose an illustrated adventure from the [catalog](../../catalog/catalog.json) or try the text-only stories *The Bell in the Fog* and *The Night Post*.
+From the project root, run `npm run dev:thinking`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Try the included text adventures *The Bell in the Fog* and *The Night Post*. A sibling [catalog](https://github.com/twiddlingbits/ai-adventure-catalog) adds illustrated adventures.
 
 To try both engines, run `npm run dev:adventures`. This rebuilds the catalog and [additional local games](../../adventures/local-menu.json) on startup. Open the combined menu at the address printed in your terminal (normally `http://127.0.0.1:5203/`).
 

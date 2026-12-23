@@ -1,13 +1,13 @@
+import { hasCatalog, catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import starter from '../../../authoring/classic/templates/starter.json' with { type: 'json' };
 import tramData from '../../../adventures/classic/test/the-last-tram/adventure.json' with { type: 'json' };
-import caveData from '../../../catalog/classic/the-hollow-that-answers/adventure.json' with { type: 'json' };
 import { briefing, initialState, maxActions, play, resolveProposal, type Adventure, type Evidence, type GameState } from '../../../engine/classic/index.ts';
 import { action, operations, playTurn, turn, type TestTurn } from './operations.ts';
 
 const tram = tramData as Adventure;
-const cave = caveData as Adventure;
+const cave = hasCatalog() ? catalogJSON("classic/the-hollow-that-answers/adventure.json") as Adventure : undefined;
 async function run(adventure: Adventure, steps: TestTurn[], state = initialState(adventure)) {
   for (const step of steps) state = (await playTurn(adventure, state, step)).state;
   return state;
@@ -166,7 +166,8 @@ test('the operation limit and malformed operations cannot silently extend an ord
   }
 });
 
-test('fallback retains discoveries in order and preserves every verbatim clue', async () => {
+test('fallback retains discoveries in order and preserves every verbatim clue', async t => {
+  if (!cave) return t.skip("Requires the catalog checkout");
   const ledge = await run(cave, [...lit, turn('take notebook', action('take', 'notebook')), 'east']);
   const backlight = action('backlight', 'notebook');
   const echo = action('call', 'drip');
@@ -197,7 +198,8 @@ test('fallback retains discoveries in order and preserves every verbatim clue', 
   }
 });
 
-test('an explicit performance can reveal the stone and a missing rhythm stops for a reply', async () => {
+test('an explicit performance can reveal the stone and a missing rhythm stops for a reply', async t => {
+  if (!cave) return t.skip("Requires the catalog checkout");
   const vault = await run(cave, [...lit, 'east', 'east', wait, 'east']);
   const performed = await play(cave, vault, 'Tap short, short, long and take the stone', operations(
     action('perform', 'slab', { parameters: { beats: ['short', 'short', 'long'] } }), action('take', 'stone'),
@@ -211,7 +213,8 @@ test('an explicit performance can reveal the stone and a missing rhythm stops fo
   assert.equal(pending.state.attempts, undefined);
 });
 
-test('partial movement reports confirmed progress and the current resource reading', async () => {
+test('partial movement reports confirmed progress and the current resource reading', async t => {
+  if (!cave) return t.skip("Requires the catalog checkout");
   const a = structuredClone(cave);
   const fuel = a.objects.find(({ id }) => id === 'lamp')!.properties!.fuel;
   assert.ok(typeof fuel === 'object' && fuel !== null);

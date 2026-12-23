@@ -1,3 +1,4 @@
+import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -63,7 +64,7 @@ test("the picture guide pairs the quay's two inventory names with its opening pi
 
 test("the manifest identifies each picture once and invalid references fail before play",t=>{
   const dir = folder(t);
-  const catalog = JSON.parse(readFileSync("catalog/thinking/telling-the-bees/images/images.json","utf8"));
+  const catalog = catalogJSON("thinking/telling-the-bees/images/images.json");
   function read(change) {
     const copy = structuredClone(catalog);
     change(copy);

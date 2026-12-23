@@ -1,3 +1,4 @@
+import { catalogJSON, hasCatalog } from "../../backend/shared/adventure-folder.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { callable } from "../../backend/classic/ai/callable.ts";
@@ -741,7 +742,7 @@ test("same ID returns its receipt once, distinct calls repeat, changed arguments
     assert.equal(turn.state.location, "platform");
   }
 });
-test("blocked attempts, darkness, loss and interrupting warnings stop writes, advisory allows travel", async () => {
+test("blocked attempts, darkness, loss and interrupting warnings stop writes, advisory allows travel", {skip:!hasCatalog()}, async () => {
   const samples = await cases();
   for (const id of ["interrupt", "advisory", "blocked", "defeat", "darkness"]) {
     const c = samples.find((s) => s.id === id);
@@ -911,9 +912,9 @@ test("a failed grab, the landing and the dragon's response reach the model in or
   assert.equal(failed.reply, wire.observations.join(" "));
 });
 
-test("a three-action order burns three measures, even with a repeated tool receipt", async () => {
+test("a three-action order burns three measures, even with a repeated tool receipt", {skip:!hasCatalog()}, async () => {
   const { ledge, replay } = await import("../../scripts/classic/eval-replay.mjs");
-  const { default: cave } = await import("../../catalog/classic/the-hollow-that-answers/adventure.json", { with: { type: "json" } });
+  const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
   const { state } = await replay(cave, ledge);
   const look = action("look", undefined, {}, "repeat");
   const f = fixture(look, look, action("take", "flask"), action("move", "west"), "You look, take the flask and return to the hut.");

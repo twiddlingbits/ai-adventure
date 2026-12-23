@@ -1,3 +1,4 @@
+import { hasCatalog, catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -135,8 +136,10 @@ test("guide examples parse as JSON and starter excerpts reflect the actual file"
   assert.deepEqual(example.endings, garden.endings);
   const reference = snippets("authoring/classic/FORMAT.md");
   assert.ok(reference.length >= 6);
-  const cave = JSON.parse(readFileSync("catalog/classic/the-hollow-that-answers/adventure.json", "utf8"));
-  assert.deepEqual(reference.find(entry => entry.objectives)?.objectives, withoutOutlines(cave.objectives));
+  if (hasCatalog()) {
+    const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
+    assert.deepEqual(reference.find(entry => entry.objectives)?.objectives, withoutOutlines(cave.objectives));
+  }
   const bridge = JSON.parse(readFileSync("adventures/classic/test/toll-bridge/adventure.json", "utf8"));
   assert.deepEqual(reference.find(entry => entry.player)?.player, bridge.player);
   const story = JSON.parse(readFileSync("adventures/classic/test/the-last-tram/adventure.json", "utf8"));

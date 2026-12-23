@@ -6,4 +6,6 @@ Use one npm distribution with a command for creating, checking, testing, buildin
 
 Keep examples and synthetic engine tests with this repository. Keep each published story and its walkthroughs together in the catalog. Use one pinned catalog revision to test the engines. Let the website consume an installed toolkit and a reviewed catalog revision. Build the public menu separately from the private gameplay files. Keep site branding, analytics, deployment identity and hosted credentials outside the author distribution.
 
+[055](055-independent-checkouts.md) replaces the engine's pinned checkout with an optional sibling clone. The website still pins its releases.
+
 This extends [042](042-repository-layout.md) and [047](047-adventure-folders.md). The [planned checks](../build-plans/06a-authoring-toolkit/PLAN.md) include an install outside the source checkout, both play modes, known winning routes, rejected submissions and reproducible releases.

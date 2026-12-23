@@ -14,12 +14,14 @@ AI Adventure lets you work with an AI assistant to turn a story idea into a play
 Install Node.js 24 or newer. Run these commands in a terminal to install the toolkit and start a Thinking adventure. For Classic, replace `--thinking` with `--classic`.
 
 ```sh
-npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.3.0/twiddlingbits-ai-adventure-0.3.0.tgz
+npm install --global @twiddlingbits/ai-adventure
 ai-adventure create lighthouse --thinking
 cd lighthouse
 ai-adventure check
 ai-adventure test
 ```
+
+You can also install a [GitHub release](https://github.com/twiddlingbits/ai-adventure/releases) by passing its `.tgz` URL to `npm install --global`.
 
 **Choose your Game Master.** Run one of these commands in the adventure folder, then open the address printed in the terminal.
 
@@ -55,12 +57,12 @@ In [Thinking](thinking/README.md), you describe the adventure in Markdown. The A
 
 Keep a `tests/` folder beside your story file. Save a solution, an approach that should fail and a way to recover. Write the result you expect before testing. When you copy the source, those examples go with it. The game build leaves them behind.
 
-For an engine checkout, use Node.js 24 and run `git submodule update --init catalog` and `npm ci` at the repository root. You and your coding assistant can then use these commands without a model key.
+For an engine checkout, use Node.js 24 and run `npm ci` at the repository root. You and your coding assistant can then use these commands without a model key.
 
 | What to check | Example |
 | --- | --- |
 | Replay every Classic case in a folder | `npm run test:adventure -- authoring/classic/templates` |
-| Check a game’s files and build a playable copy in either engine | `npm run build:adventure -- catalog/thinking/the-dragons-small-lair` |
+| Check a game’s files and build a playable copy in either engine | `npm run build:adventure -- adventures/thinking/test/bell-in-the-fog` |
 
 For **Classic**, replace the example folder with your own. The [shared runner](classic/README.md#test-the-draft-locally) reads each `tests/*.case.json` and checks its expectations against a fresh game. You can do this before adding a draft to the menu.
 

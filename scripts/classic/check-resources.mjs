@@ -1,3 +1,4 @@
+import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 // Synthetic positions. Use a partly filled lamp to test real thresholds without
 // sending a long walk or a player's saved game to a provider.
 import assert from "node:assert/strict";
@@ -5,7 +6,7 @@ import { play } from "../../engine/classic/index.ts";
 import { action, operations } from "../../tests/classic/engine/operations.ts";
 import { replay, ledge, west, wait } from "./eval-replay.mjs";
 import { liveMaster } from "./live-master.mjs";
-import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
+const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 
 const live = process.argv.includes("--live");
 

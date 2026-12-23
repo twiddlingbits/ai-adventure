@@ -1,8 +1,6 @@
+import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 // Each row is [synthetic history input, ...recorded operations]. A row with
 // only input must be handled by an exact engine shortcut. Wording not checked.
-import echo from "../../catalog/classic/the-hollow-that-answers/tests/echo.case.json" with { type: "json" };
-import notebook from "../../catalog/classic/the-hollow-that-answers/tests/notebook.case.json" with { type: "json" };
-import treasures from "../../catalog/classic/the-hollow-that-answers/tests/treasures.case.json" with { type: "json" };
 import { operation } from "../../backend/classic/ai/callable.ts";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { action, operations } from "../../tests/classic/engine/operations.ts";
@@ -49,9 +47,14 @@ export const board = ["board", action("board", "tram")];
 
 // Bare directions keep using the player shortcut. Recorded actions supply the
 // independent reference for live playtests, rhythm checks and saved routes.
-function path({ turns }) {
+function path(name) {
+  const { turns } = catalogJSON("classic/the-hollow-that-answers/tests/" + name + ".case.json");
   return turns.map(({ text, steps = [] }) => [text,
     ...steps.map(args => operation({ name: "attempt_action", args })),
   ]);
 }
-export const cavePaths = { echo: path(echo), notebook: path(notebook), treasures: path(treasures) };
+export const cavePaths = {
+  get echo() { return path("echo"); },
+  get notebook() { return path("notebook"); },
+  get treasures() { return path("treasures"); },
+};

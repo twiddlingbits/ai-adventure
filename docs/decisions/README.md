@@ -58,5 +58,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [052 · Light, sight and travel](052-classic-visibility.md) | Let authors decide when to permit travel in darkness and check what the player can see. |
 | [053 · Hosted guest play](053-guest-play.md) | Allow same-origin guests, keep private game files and limit paid calls across workers. |
 | [054 · Author distribution](054-author-distribution.md) | Package the reusable engines and player separately from approved releases and site operations. |
+| [055 · Independent checkouts](055-independent-checkouts.md) | Read published games from an optional sibling clone during engine development. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

@@ -1,3 +1,4 @@
+import { catalogJSON } from "../../backend/shared/adventure-folder.mjs";
 // Compare each compound order with separately resolved reference steps.
 import assert from "node:assert/strict";
 import { play } from "../../engine/classic/index.ts";
@@ -7,8 +8,9 @@ import {
   platform, takeToken, pay, ring, twice, board,
 } from "./eval-replay.mjs";
 import { liveMaster } from "./live-master.mjs";
-import cave from "../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 import tram from "../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
+
+const cave = catalogJSON("classic/the-hollow-that-answers/adventure.json");
 
 const east = ["east", action("move", "east")];
 const west = ["west", action("move", "west")];

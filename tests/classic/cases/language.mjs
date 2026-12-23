@@ -1,3 +1,4 @@
+import { hasCatalog, catalogJSON } from "../../../backend/shared/adventure-folder.mjs";
 // Synthetic choices. Keep the expected calls and the rest of the solution out of history.
 import { isDeepStrictEqual } from "node:util";
 import { play } from "../../../engine/classic/index.ts";
@@ -9,8 +10,9 @@ import bees from "../../../adventures/classic/test/telling-the-bees/adventure.js
 import smoke from "../../../adventures/classic/test/telling-the-bees/tests/smoke.case.json" with { type: "json" };
 import ferry from "../../../adventures/classic/test/night-ferry/adventure.json" with { type: "json" };
 import tram from "../../../adventures/classic/test/the-last-tram/adventure.json" with { type: "json" };
-import cave from "../../../catalog/classic/the-hollow-that-answers/adventure.json" with { type: "json" };
 import kite from "../../../authoring/classic/templates/starter.json" with { type: "json" };
+
+const cave = hasCatalog() ? catalogJSON("classic/the-hollow-that-answers/adventure.json") : undefined;
 
 const returnTrip = smoke.turns.slice(0, smoke.turns.findIndex(t => t.replies?.[0]?.call?.arguments.verb === "put"))
   .map(t => [t.text, ...(t.replies ?? []).filter(r => r.call)
@@ -22,9 +24,11 @@ const knock = action("knock", "straw-hive", { parameters: { count: 3 } });
 const heard = [...housed, ["knock three times", knock]];
 const paid = [...platform, pay];
 const rows = [
-  ["flask", cave, oils, "Refill the lamp from the flask", action("pour","flask")],
-  ["long", cave, oils, "Tip the contents of the small oil bottle into my light", action("pour","flask")],
-  ["drum", cave, oils, "Top up my light from the big drum", action("refill","reservoir")],
+  ...(cave ? [
+    ["flask", cave, oils, "Refill the lamp from the flask", action("pour","flask")],
+    ["long", cave, oils, "Tip the contents of the small oil bottle into my light", action("pour","flask")],
+    ["drum", cave, oils, "Top up my light from the big drum", action("refill","reservoir")],
+  ] : []),
   ["typo", kite, [], "slied the boalt", action("open","gate")],
   ["compound", kite, [], "Unfasten the gate and head through it", action("open","gate"), action("move","south")],
   ["straw", bees, returnTrip, "Put the bees into the straw hive", house("straw-hive")],
