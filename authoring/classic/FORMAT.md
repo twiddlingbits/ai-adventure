@@ -579,7 +579,7 @@ An interaction gives the player a new action with a rule for what happens. Six v
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `verb`, `targetId` | Required verb and optional object ID | Rules identify the action by its verb and apply it to the target object. The Game Master sends the same fields in a tool call. | `"verb":"unbolt", "targetId":"gate"` |
-| `gmActionMeaning` | Required text | The Game Master sees this as `meaning` when the target is in reach. Describe which player requests fit the action. Leave the solution out. | `"gmActionMeaning":"Play a sequence of short and long beats on the cue drum."` |
+| `gmActionMeaning` | Required text | The Game Master sees this as `meaning` when the target is in reach. Describe which player requests fit the action. Keep private answers out of the meaning. A [named spell](#spoken-words) discloses its name to the model. | `"gmActionMeaning":"Play a sequence of short and long beats on the cue drum."` |
 | `blockers`, `effect` or `effects` | Optional blocker list and one effect record or grouped effects unless an [ending](#endings) always follows this interaction | Rules test blockers in order before applying changes. Omit `blockers` when there are no extra checks. Do not mix `effect` and `effects`. | `"effect":{"type":"set","property":"open","value":true}, "onSuccess":"The bolt slides back."` |
 
 **What if there is no object?** Omit `targetId` from both the definition and the tool call. Keep the verb unique across the adventure. For example, when the player says “I shout for help”, the Game Master calls `attempt_action` with `{"verb":"shout"}`. Declare `world.called` as false first.
@@ -594,7 +594,7 @@ An interaction gives the player a new action with a rule for what happens. Six v
 }
 ```
 
-This action is available even in darkness. Qualify the property name and use blockers for any prerequisites. If the puzzle is learning a magic word, use a neutral verb like `chant`, require a [spoken input](#action-parameters-and-puzzle-answers) and check the literal word privately. Never print the answer in the verb or the meaning. An absent object on an ordinary targeted action does not turn it into a targetless action.
+This action is available even in darkness. Qualify the property name and use blockers for any prerequisites. See [Spoken words](#spoken-words) for passwords and spells. An absent object on an ordinary targeted action does not turn it into a targetless action.
 
 **Who reads each line?** In *Telling the Bees*, the same `put` verb targets either `straw-hive` or `painted-hive`, with `swarm` as the item. A request for “the hive” can leave two public options. The engine distinguishes those options using their public targets and asks which the player means. The player can answer by name or number. If options cannot be distinguished safely, the engine asks for a more specific action. It does not use hidden facts or Game Master instructions as choice labels.
 
@@ -616,7 +616,7 @@ These fragments share a verb. Give each its own `gmActionMeaning` and effect.
 {"verb":"open","targetId":"chest"}
 ```
 
-Interactions use `gmActionMeaning` to explain intent and have no aliases. Object and route aliases remain available. Keep secret targets, numbers and answers out of public aliases and meanings. Distinct public objects, items or parameters help the player choose.
+Interactions use `gmActionMeaning` to explain intent and have no aliases. Object and route aliases remain available. Keep secret targets, numbers and answers out of aliases, verb names and meanings. Use a neutral verb when the model must not know the answer. Distinct public objects, items or parameters help the player choose.
 
 Each effect needs a `type` string. Use `onSuccess` beside `effect` or `effects` for transfers, assignments, adjustments and movement. Omit it for `discover` and for an interaction whose only result is an ending. Those supply their own text and reject `onSuccess`. Use a short sentence for a fixed result or [choose one of several results](#conditional-action-results). The rules apply the effect and the player and Game Master receive its public result. The table covers the common effects. Integer properties, puzzles, automatic changes and movement have their own sections below.
 
@@ -975,6 +975,35 @@ If the action is blocked, the clock keeps its old time. The next action has its 
 Try “3:15 PM”, a missing hour, an out-of-range value and undo. After success, check `clock.hour` is `15`. On a later call, confirm that the hour must be supplied again. Undo restores the earlier clock properties. Both hands change together only after validation. `value` and `valueFrom` are alternatives, not expressions. Keep exact clues in discoveries and test the model's actual interpretation separately from recorded calls.
 
 **Moving from format 13.** Apply these changes and then [update objectives for format 15](#objectives). Move literal `answer` and ordered `sequence` rules into typed parameters and private blockers. Move unclear text to the required parameter's `missing` and wrong text to the blocker. Nest model calls under `parameters` instead of top-level `answer`, `beats` or `count`. Counted increments get the standard count automatically. Replay the winning path, wrong and missing attempts, ambiguity and undo.
+
+### Spoken words
+
+The Game Master sees every offered verb and its meaning. Use a neutral verb like `chant` when the answer must stay hidden from the model. If the model can know the words, one verb per word makes it easier to choose between several spells in the same room. Put the spell names and their effects in the adventure.
+
+In the original Cave, `PLUGH` and `say PLUGH` both call `{"verb":"plugh","parameters":{"word":"PLUGH"}}`. Here is the interaction from that adventure.
+
+```json
+{
+  "verb": "plugh",
+  "gmActionMeaning": "The player explicitly says PLUGH in this move, alone or in a command. Never supply the word, suggest it, or act on a question about it.",
+  "parameters": {
+    "word": {
+      "type": "string", "required": true, "source": "player",
+      "gmInputGuidance": "Copy the word or phrase exactly as the player said it."
+    }
+  },
+  "blockers": [
+    {"if": [{"notAt": "r3"}, {"notAt": "r33"}], "text": "NOTHING HAPPENS."},
+    {"if": {"parameters.word": {"!=": "plugh"}}, "text": "NOTHING HAPPENS."}
+  ],
+  "effect": {"type": "set", "property": "world.spell", "value": 2},
+  "onSuccess": "OK"
+}
+```
+
+The first blocker restricts the spell to the well house and Y2. The second checks the word. The adventure's `world.onTurnStepEnd` rules use `world.spell` to move the player to the other end. The `xyzzy` interaction uses value 1 and connects the well house to the debris room.
+
+Keep `source: "player"` even with a named verb. It requires the supplied word to appear in this move. The Game Master still judges intent. Test “say the magic word” after a successful trip. It should ask which word, even if the previous turn contained the answer. “What does PLUGH mean?” should leave the player in place.
 
 ### Light and automatic changes
 

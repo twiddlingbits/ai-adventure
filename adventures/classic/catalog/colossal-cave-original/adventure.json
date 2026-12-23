@@ -1,7 +1,7 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-original",
-  "contentVersion": 8,
+  "contentVersion": 9,
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
@@ -15,7 +15,7 @@
     "onPropertyChange": [{"if": [{"player.snake": {"becomes": false}}], "text": "THE LITTLE BIRD ATTACKS THE GREEN SNAKE, AND IN AN ASTOUNDING FLURRY DRIVES THE SNAKE AWAY."}]
   },
   "world": {
-    "properties": {"passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}, "encounter": false, "hunting": false, "advancing": false, "axeChance": false, "enteredHall": false},
+    "properties": {"passage": {"initial": 0, "max": 19}, "spell": {"initial": 0, "max": 2}, "encounter": false, "hunting": false, "advancing": false, "axeChance": false, "enteredHall": false, "knives": {"initial": 0, "max": 3}, "hits": {"initial": 0, "max": 3}},
     "onTurnStepEnd": [
       {"if": {"notAt": "welcome"}, "effect": {"type": "set", "property": "world.passage", "value": {"rnd": [0, 19]}}},
       {"effect": {"type": "set", "property": "world.spell", "value": 0}},
@@ -40,8 +40,8 @@
       "march": ["r36", "r28", "r19", "r30", "r62", "r60", "r41", "r27", "r17", "r15", "r19", "r28", "r36"],
       "pursuit": [
         "r15", "r17", "r18", "r19", "r27", "r28", "r29", "r30", "r33", "r34", "r35", "r36",
-        "r37", "r38", "r39", "r41", "r42", "r43", "r44", "r45", "r46", "r47", "r48", "r49",
-        "r50", "r51", "r52", "r53", "r54", "r55", "r56", "r57", "r58", "r60", "r61", "r62",
+        "r37", "r38", "r39", "r40", "r41", "r42", "r43", "r44", "r45", "r46", "r47", "r48", "r49",
+        "r50", "r51", "r52", "r53", "r54", "r55", "r56", "r57", "r58", "r59", "r60", "r61", "r62",
         "r63", "r64", "r65", "r66", "r67", "r68", "r69", "r70", "r71", "r72", "r73", "r74",
         "r75", "r76", "r77", "r78"
       ]
@@ -56,9 +56,24 @@
     ],
     "onStepResolved": [
       {
+        "if": {"bird.dead": true},
+        "effect": {"type": "moveObjects", "objectIds": ["bird"], "from": [{"system": "inventory"}, {"system": "here"}], "to": {"system": "offstage"}}
+      },
+      {
+        "if": {"food.eaten": true},
+        "effect": {"type": "moveObjects", "objectIds": ["food"], "from": [{"system": "inventory"}, {"system": "here"}], "to": {"system": "offstage"}}
+      },
+      {
+        "if": [{"at": "r19"}, {"player.snake": true}, {"reachable": "bird"}, {"notCarrying": "bird"}],
+        "effects": [
+          {"type": "set", "property": "player.snake", "value": false},
+          {"type": "moveObject", "objectId": "snake", "to": {"system": "offstage"}}
+        ]
+      },
+      {
         "firstMatch": [
           {
-            "if": [{"world.hunting": true}, {"system.action": {"in": ["move", "look", "say", "invoke", "attack"]}}],
+            "if": [{"world.hunting": true}, {"system.action": {"in": ["move", "look", "xyzzy", "plugh", "attack"]}}],
             "effect": {"type": "set", "property": "world.advancing", "value": true}
           },
           {"effect": {"type": "set", "property": "world.advancing", "value": false}}
@@ -120,16 +135,14 @@
       {
         "if": {"world.advancing": true},
         "firstMatch": [
-          {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 2}},
-            "text": "THE DWARVES THROW KNIVES AT YOU!",
-            "interrupt": true
-          },
-          {
-            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 1}},
-            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!",
-            "interrupt": true
-          },
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.throw": {"<=": 20}}, "atLeast": 3}}, "effect": {"type": "set", "property": "world.hits", "value": 3}},
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.throw": {"<=": 20}}, "atLeast": 2}}, "effect": {"type": "set", "property": "world.hits", "value": 2}},
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.throw": {"<=": 20}}, "atLeast": 1}}, "effect": {"type": "set", "property": "world.hits", "value": 1}}
+        ]
+      },
+      {
+        "if": {"world.advancing": true},
+        "firstMatch": [
           {
             "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "atLeast": 3}},
             "text": "THERE ARE 3 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
@@ -142,6 +155,37 @@
             "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.location": {"system": "here"}}, "atLeast": 1}},
             "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"
           }
+        ]
+      },
+      {
+        "if": {"world.advancing": true},
+        "firstMatch": [
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 3}},
+            "effect": {"type": "set", "property": "world.knives", "value": 3},
+            "text": "3 OF THEM THROW KNIVES AT YOU!",
+            "interrupt": true
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 2}},
+            "effect": {"type": "set", "property": "world.knives", "value": 2},
+            "text": "2 OF THEM THROW KNIVES AT YOU!",
+            "interrupt": true
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3"], "if": {"self.alreadyHere": true}, "atLeast": 1}},
+            "effect": {"type": "set", "property": "world.knives", "value": 1},
+            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!",
+            "interrupt": true
+          },
+          {"effect": {"type": "set", "property": "world.knives", "value": 0}}
+        ]
+      },
+      {
+        "if": [{"world.advancing": true}, {"world.hits": 0}],
+        "firstMatch": [
+          {"if": {"world.knives": {">=": 2}}, "text": "NONE OF THEM HIT YOU!"},
+          {"if": {"world.knives": 1}, "text": "IT MISSES!"}
         ]
       }
     ],
@@ -209,8 +253,7 @@
       "targetId": "bird",
       "gmActionMeaning": "Free or drop the bird.",
       "onSuccess": "OK",
-      "blockers": [{"if": {"notAt": "r19"}, "text": "NOTHING HAPPENS."}, {"if": {"player.snake": false}, "text": "NOTHING HAPPENS."}],
-      "effects": [{"type": "moveObject", "objectId": "bird", "to": {"location": "r19"}}, {"type": "moveObject", "objectId": "snake", "to": {"location": "r20"}}]
+      "effect": {"type": "moveObject", "objectId": "bird", "to": {"system": "here"}}
     },
     {
       "verb": "attack",
@@ -223,7 +266,7 @@
       "verb": "attack",
       "targetId": "bird",
       "gmActionMeaning": "Kill the bird.",
-      "effect": {"type": "moveObject", "objectId": "bird", "to": {"system": "offstage"}},
+      "effect": {"type": "set", "property": "dead", "value": true},
       "onSuccess": "THE LITTLE BIRD IS NOW DEAD. ITS BODY DISAPPEARS."
     },
     {
@@ -233,7 +276,7 @@
       "effect": {"type": "set", "property": "player.bridge", "value": true},
       "onSuccess": "A CRYSTAL BRIDGE NOW SPANS THE FISSURE."
     },
-    {"verb": "eat", "targetId": "food", "gmActionMeaning": "Eat the food.", "effect": {"type": "moveObject", "objectId": "food", "to": {"system": "offstage"}}, "onSuccess": "EATEN!"},
+    {"verb": "eat", "targetId": "food", "gmActionMeaning": "Eat the food.", "effect": {"type": "set", "property": "eaten", "value": true}, "onSuccess": "EATEN!"},
     {
       "verb": "drink",
       "targetId": "bottle",
@@ -251,16 +294,16 @@
       "blockers": [{"if": {"player.water": 1}, "text": "YOU CAN'T POUR THAT."}]
     },
     {
-      "verb": "say",
-      "gmActionMeaning": "Speak a word, including one typed alone. Choose this verb by its FIRST letter (S T U V W X Y Z).",
+      "verb": "xyzzy",
+      "gmActionMeaning": "The player explicitly says XYZZY in this move, alone or in a command. Never supply the word, suggest it, or act on a question about it.",
       "effect": {"type": "set", "property": "world.spell", "value": 1},
       "onSuccess": "OK",
       "blockers": [{"if": [{"notAt": "r3"}, {"notAt": "r11"}], "text": "NOTHING HAPPENS."}, {"if": {"parameters.word": {"!=": "xyzzy"}}, "text": "NOTHING HAPPENS."}],
       "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
     },
     {
-      "verb": "invoke",
-      "gmActionMeaning": "Speak a word, including one typed alone. Choose this verb by its FIRST letter (A B C D E F G H I J K L M N O P Q R).",
+      "verb": "plugh",
+      "gmActionMeaning": "The player explicitly says PLUGH in this move, alone or in a command. Never supply the word, suggest it, or act on a question about it.",
       "effect": {"type": "set", "property": "world.spell", "value": 2},
       "onSuccess": "OK",
       "blockers": [{"if": [{"notAt": "r3"}, {"notAt": "r33"}], "text": "NOTHING HAPPENS."}, {"if": {"parameters.word": {"!=": "plugh"}}, "text": "NOTHING HAPPENS."}],
@@ -304,7 +347,10 @@
     {"if": {"player.fell": true}, "outcome": "lose", "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"},
     {"if": {"at": "r20"}, "outcome": "lose", "text": "YOU ARE AT THE BOTTOM OF THE PIT WITH A BROKEN NECK."},
     {"if": {"at": "r21"}, "outcome": "lose", "text": "YOU DIDN'T MAKE IT"},
-    {"if": {"anyOf": [{"dwarf1.throw": {"<=": 20}}, {"dwarf2.throw": {"<=": 20}}, {"dwarf3.throw": {"<=": 20}}]}, "outcome": "lose", "text": "IT GETS YOU!"}
+    {"if": {"world.hits": 3}, "outcome": "lose", "text": "3 OF THEM GET YOU."},
+    {"if": {"world.hits": 2}, "outcome": "lose", "text": "2 OF THEM GET YOU."},
+    {"if": [{"world.hits": 1}, {"world.knives": {">=": 2}}], "outcome": "lose", "text": "HE GETS YOU!"},
+    {"if": {"world.hits": 1}, "outcome": "lose", "text": "IT GETS YOU!"}
   ],
   "objectives": [
     {
@@ -665,7 +711,6 @@
       ],
       "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}],
-      "onTurnStepEnd": [{"effect": {"type": "set", "property": "player.snake", "value": false}, "if": [{"at": "r19"}, {"reachable": "bird"}, {"notCarrying": "bird"}]}],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN HALL OF MT KING.”"
     },
     {
@@ -694,8 +739,7 @@
           "id": "north",
           "label": "North",
           "aliases": ["north", "n"],
-          "to": "r41",
-          "gmNarrationGuidance": "YOU HAVE CRAWLED THROUGH A VERY LOW WIDE PASSAGE PARALLEL TO AND NORTH OF THE HALL OF MISTS."
+          "to": "r40"
         },
         {"id": "west", "label": "West", "aliases": ["west", "w"], "to": "r41"}
       ],
@@ -815,6 +859,16 @@
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE N DUSTY ROCK ROOM.”"
     },
     {
+      "id": "r40",
+      "name": "Low wide passage",
+      "description": "YOU HAVE CRAWLED THROUGH A VERY LOW WIDE PASSAGE PARALLEL TO AND NORTH OF THE HALL OF MISTS.",
+      "routes": [
+        {"id": "continue", "label": "Continue crawling", "aliases": ["west", "w", "continue", "crawl", "forward", "onward", "out", "exit", "leave", "north", "n", "south", "s", "east", "e", "up", "u", "down", "d"], "to": "r41"}
+      ],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
       "id": "r41",
       "name": "West end of Hall of Mists",
       "description": "YOU ARE AT THE WEST END OF HALL OF MISTS. A LOW WIDE CRAWL CONTINUES WEST AND ANOTHER GOES NORTH. TO THE SOUTH IS A LITTLE PASSAGE 6 FEET OFF THE FLOOR.",
@@ -825,8 +879,7 @@
           "id": "north",
           "label": "North",
           "aliases": ["north", "n"],
-          "to": "r27",
-          "gmNarrationGuidance": "YOU HAVE CRAWLED THROUGH A VERY LOW WIDE PASSAGE PARALLEL TO AND NORTH OF THE HALL OF MISTS."
+          "to": "r59"
         },
         {"id": "west", "label": "West", "aliases": ["west", "w", "crawl"], "to": "r60"}
       ],
@@ -1013,6 +1066,16 @@
       "name": "Dead end",
       "description": "DEAD END",
       "routes": [{"id": "west", "label": "West", "aliases": ["west", "w", "out", "outside", "outsi", "exit", "leave"], "to": "r57"}],
+      "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
+      "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
+    },
+    {
+      "id": "r59",
+      "name": "Low wide passage",
+      "description": "YOU HAVE CRAWLED THROUGH A VERY LOW WIDE PASSAGE PARALLEL TO AND NORTH OF THE HALL OF MISTS.",
+      "routes": [
+        {"id": "continue", "label": "Continue crawling", "aliases": ["east", "e", "continue", "crawl", "forward", "onward", "out", "exit", "leave", "north", "n", "south", "s", "west", "w", "up", "u", "down", "d"], "to": "r27"}
+      ],
       "details": [{"if": {"anyOf": [{"player.lamp": false}, {"notReachable": "lamp"}]}, "text": "IT IS NOW PITCH BLACK. IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT."}],
       "onEnter": [{"effect": {"type": "set", "property": "player.fell", "value": true}, "if": {"player.risk": true}, "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"}]
     },
@@ -1301,6 +1364,7 @@
     },
     {
       "id": "bird",
+      "properties": {"dead": false},
       "startingLocation": "r13",
       "name": "Little bird",
       "aliases": ["bird"],
@@ -1332,6 +1396,7 @@
     },
     {
       "id": "food",
+      "properties": {"eaten": false},
       "startingLocation": "r3",
       "name": "Food",
       "aliases": ["rations"],

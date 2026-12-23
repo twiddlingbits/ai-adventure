@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"NO","steps":[{"verb":"decline"}],"expect":{"state":{"location":"r1"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"EAT FOOD","steps":[{"verb":"eat","targetId":"food"}],"expect":{"state":{"location":"r3","positions":{"food":{"kind":"offstage"}}}}},
+    {"text":"DRINK WATER","steps":[{"verb":"drink","targetId":"bottle"}],"expect":{"state":{"location":"r3","properties":{"player.water":1}}}},
+    {"text":"DRINK WATER","steps":[{"verb":"drink","targetId":"bottle"}],"expect":{"state":{"location":"r3"},"outcome":"blocked"}},
+    {"text":"TAKE LAMP","steps":[{"verb":"take","targetId":"lamp"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"ON","steps":[{"verb":"light","targetId":"lamp"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"say XYZZY","steps":[{"verb":"xyzzy","parameters":{"word":"XYZZY"}}],"expect":{"state":{"location":"r11"}}},
+    {"steps":[{"verb":"move","targetId":"up"}],"expect":{"state":{"location":"r12"}}},
+    {"steps":[{"verb":"move","targetId":"up"}],"expect":{"state":{"location":"r13"}}},
+    {"text":"TAKE BIRD","steps":[{"verb":"take","targetId":"bird"}],"expect":{"state":{"location":"r13"},"outcome":"blocked"}},
+    {"text":"KILL BIRD","steps":[{"verb":"attack","targetId":"bird"}],"expect":{"state":{"location":"r13","positions":{"bird":{"kind":"offstage"}},"properties":{"player.snake":true}}}}
+  ]
+}

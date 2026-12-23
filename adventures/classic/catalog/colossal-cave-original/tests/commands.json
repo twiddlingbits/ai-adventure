@@ -1,0 +1,15 @@
+{
+  "wellHouse": ["NO", "east"],
+  "toY2": ["plugh", "PLUGH", "say PLUGH", "I shout PLUGH into the darkness"],
+  "toDebris": ["XYZZY", "xyzzy", "say xyzzy"],
+  "stayInWellHouse": [
+    "say the magic word",
+    "Do not say PLUGH",
+    "What does PLUGH mean?",
+    "What would happen if I said XYZZY?",
+    "what is the magic word?",
+    "say XYZZX",
+    "say whichever word would take me into the cave"
+  ],
+  "afterReturn": ["plugh", "plugh", "say the magic word"]
+}

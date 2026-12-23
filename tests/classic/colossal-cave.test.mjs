@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import march from "../../adventures/classic/catalog/colossal-cave-original/adventure.json" with { type: "json" };
 import marchTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/expedition.case.json" with { type: "json" };
+import birdTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/bird.case.json" with { type: "json" };
+import detoursTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/detours.case.json" with { type: "json" };
+import locksTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/locks.case.json" with { type: "json" };
+import suppliesTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/supplies.case.json" with { type: "json" };
+import marchMoves from "../../adventures/classic/catalog/colossal-cave-original/tests/movement.json" with { type: "json" };
 import woods from "../../adventures/classic/catalog/colossal-cave-350/adventure.json" with { type: "json" };
 import woodsTrip from "../../adventures/classic/catalog/colossal-cave-350/tests/expedition.case.json" with { type: "json" };
 import grandmaster from "../../adventures/classic/catalog/colossal-cave-350/tests/grandmaster.case.json" with { type: "json" };
@@ -64,18 +69,73 @@ test("Crowther asks first, then gives instructions only for YES before describin
   }
 });
 
-test("the Well house accepts either case of each word and only the matching destination", () => {
+test("Crowther's magic words require the player to supply the selected word in this move", () => {
   const house = follow(march, roadStart(march), ["move", "east"]);
-  for (const [verb, word, destination] of [["invoke", "plugh", "r33"], ["say", "xyzzy", "r11"]]) {
-    const mismatch = act(march, house, ...spoken(verb === "invoke" ? "say" : "invoke", word));
+  const actions = briefing(march, house).actions;
+  for (const [verb, destination] of [["plugh", "r33"], ["xyzzy", "r11"]]) {
+    assert.ok(actions.some(a => a.verb === verb && a.targetless && a.parameters.word.source === "player"));
+    const other = verb === "plugh" ? "xyzzy" : "plugh";
+    const mismatch = act(march, house, ...spoken(verb, other));
     assert.equal(mismatch.outcome, "blocked");
     assert.equal(mismatch.state.location, "r3");
-    for (const input of [word, word.toUpperCase()]) {
-      const away = follow(march, house, spoken(verb, input));
+    // Even if the model guesses a valid tool call, the player must supply the word.
+    for (const input of ["say the magic word", "say " + verb + "x"]) {
+      const guess = act(march, house, verb, undefined, {word: verb}, input);
+      assert.equal(guess.outcome, "clarify");
+      assert.ok(!guess.tookStep);
+      assert.equal(guess.state.location, "r3");
+    }
+    for (const word of [verb, verb.toUpperCase()]) {
+      const away = follow(march, house, spoken(verb, word));
       assert.equal(away.location, destination);
-      assert.equal(follow(march, away, spoken(verb, input)).location, "r3");
+      const back = act(march, away, verb, undefined, {word}, "say " + word);
+      assert.equal(back.state.location, "r3");
     }
   }
+});
+
+for (const [name, trip] of Object.entries({ bird: birdTrip, detours: detoursTrip, locks: locksTrip, supplies: suppliesTrip })) {
+  test("Crowther alternate route · " + name, async () => {
+    await replay(march, trip);
+  });
+}
+
+test("March movement table matches 320 fixed destinations from 68 reachable rooms", () => {
+  // Five-letter vocabulary from the reference run. Only the setup actions need a
+  // translation. Resolve movement through the currently offered route aliases.
+  const orders = {
+    NO: ["decline"], ON: ["light", "lamp"], "TAKE LAMP": ["take", "lamp"],
+    "TAKE KEYS": ["take", "keys"], "OPEN GRATE": ["unlock", "grate"],
+    "TAKE CAGE": ["take", "cage"], "TAKE BIRD": ["take", "bird"],
+    "DROP BIRD": ["drop", "bird"], "STRIKE FISSURE": ["strike", "fissure"],
+    PLUGH: spoken("plugh", "PLUGH"), XYZZY: spoken("xyzzy", "XYZZY")
+  };
+  function step(state, word) {
+    if (orders[word]) return follow(march, state, orders[word]);
+    const matches = briefing(march, state).routes.filter(r => r.aliases.includes(word.toLowerCase()));
+    assert.equal(matches.length, 1, state.location + " " + word);
+    return act(march, state, "move", matches[0].id).state;
+  }
+
+  let checked = 0;
+  for (const {from, seed, via, exits} of marchMoves) {
+    const start = via.reduce(step, initialState(march, undefined, seed));
+    assert.equal(start.location, from, via.join(" "));
+    assert.ok(!start.lost);
+    for (const [word, expected] of Object.entries(exits)) {
+      const result = step(start, word);
+      assert.equal(result.lost ? "death" : result.location, expected, from + " " + word);
+      checked++;
+    }
+  }
+  assert.equal(new Set(marchMoves.map(m => m.from)).size, 68);
+  assert.equal(checked, 320);
+});
+
+test("Crowther lets you eat carried food", () => {
+  const house = follow(march, roadStart(march), ["move", "east"], ["take", "food"]);
+  const fed = follow(march, house, ["eat", "food"]);
+  assert.equal(fed.positions.food.kind, "offstage");
 });
 
 function deposited(state, ...items) {
@@ -115,22 +175,25 @@ test("the original Well House separates what is in sight from what the player ca
 });
 
 for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
-  test(game.id + " keeps the well house secrets and requires the player to supply a word", () => {
+  test(game.id + " checks attempts and reveals the inscription in the lit debris room", () => {
     validateAdventure(game);
     const house = follow(game, roadStart(game), ["move", "east"]);
-    assert.doesNotMatch(JSON.stringify(briefing(game, house)), /xyzzy|plugh|plover|fee fie/i);
-    const invented = act(game, house, "say", undefined, {word: "XYZZY"}, "say a word");
+    if (game === woods) assert.doesNotMatch(JSON.stringify(briefing(game, house)), /xyzzy|plugh|plover|fee fie/i);
+    assert.doesNotMatch(JSON.stringify(scene(game, house)), /xyzzy|plugh|plover|fee fie/i);
+    const verb = game === march ? "xyzzy" : "say";
+    const invented = act(game, house, verb, undefined, {word: "XYZZY"}, "say a word");
     assert.ok(!invented.tookStep);
     assert.equal(invented.state.location, "r3");
-    const wrong = act(game, house, ...spoken("say", "XYZZX"));
+    const wrong = act(game, house, ...spoken(verb, "XYZZX"));
     assert.equal(wrong.outcome, "blocked");
     assert.equal(wrong.tookStep, true);
     assert.equal(wrong.state.location, "r3");
-    const cave = follow(game, house, ["take", "lamp"], ["light", "lamp"], spoken("say", "XYZZY"));
+    const spell = spoken(verb, "XYZZY");
+    const cave = follow(game, house, ["take", "lamp"], ["light", "lamp"], spell);
     assert.equal(cave.location, "r11");
     assert.match(scene(game, cave).description, /XYZZY/);
-    assert.equal(follow(game, cave, spoken("say", "XYZZY")).location, "r3");
-    assert.equal(act(game, roadStart(game), ...spoken("say", "XYZZY")).outcome, "blocked");
+    assert.equal(follow(game, cave, spell).location, "r3");
+    assert.equal(act(game, roadStart(game), ...spell).outcome, "blocked");
   });
 
   test(game.id + " keeps the forest roll fixed through inspections and replay", () => {
@@ -163,7 +226,13 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
     const above = follow(game, locked, ["unlock", "grate-below"], ["move", back]);
     assert.match(scene(game, above).description, /THE GRATE IS OPEN/);
     assert.equal(after(18).positions.bird.kind, "initial");
-    if (game === march) assert.ok(scene(game, after(24)).locationItems.includes("Green snake"));
+    if (game === march) {
+      assert.ok(scene(game, after(24)).locationItems.includes("Green snake"));
+      const killed = follow(game, after(24), ["attack", "bird"]);
+      assert.equal(killed.positions.bird.kind, "offstage");
+      assert.equal(killed.properties["player.snake"], true);
+      assert.equal(act(game, killed, "move", "north").outcome, "blocked");
+    }
     assert.equal(after(24).properties["player.snake"], true);
     assert.equal(after(25).properties["player.snake"], false);
     if (game === march) assert.ok(!scene(game, after(25)).locationItems.includes("Green snake"));
@@ -178,7 +247,8 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
     const laden = follow(game, after(22), ["move", "south"], ["take", "gold"], ["move", "north"]);
     assert.match(act(game, laden, "move", "up").reply, /UNCLIMBABLE/);
     const pit = follow(game, laden, ["move", "y2"], ["move", "down"],
-      spoken("invoke", "PLUGH"), spoken("say", "XYZZY"), ["move", "pit"]);
+      spoken(game === march ? "plugh" : "invoke", "PLUGH"),
+      spoken(game === march ? "xyzzy" : "say", "XYZZY"), ["move", "pit"]);
     assert.equal(act(game, pit, "move", "down").state.lost, true);
     if (game === march) {
       assert.equal(caught.state.positions.bird.kind, "held");
@@ -211,7 +281,7 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
 
 test("the March darkness risk can cause a fall and replaying the same move preserves the result", () => {
   for (const [seed, fell] of [[0, false], [5, true]]) {
-    const debris = follow(march, roadStart(march, seed), ["move", "east"], spoken("say", "XYZZY"));
+    const debris = follow(march, roadStart(march, seed), ["move", "east"], spoken("xyzzy", "XYZZY"));
     const step = () => act(march, debris, "move", "up").state;
     const result = step();
     assert.equal(result.properties["player.risk"], fell);
@@ -329,7 +399,7 @@ function looks(game, state, count) {
 
 function hall(seed) {
   return follow(march, roadStart(march, seed), ["move", "east"], ["take", "lamp"],
-    ["light", "lamp"], spoken("say", "XYZZY"), ["move", "pit"], ["move", "down2"]);
+    ["light", "lamp"], spoken("xyzzy", "XYZZY"), ["move", "pit"], ["move", "down2"]);
 }
 
 test("March staggers the patrol, blocks a retreat and lets the player attack bare-handed", () => {
@@ -352,7 +422,7 @@ test("March staggers the patrol, blocks a retreat and lets the player attack bar
   const blocked = act(march, contact, "move", "west");
   assert.equal(blocked.outcome, "blocked");
   assert.equal(blocked.state.location, "r15");
-  assert.match(blocked.reply, /KNIFE BLOCKS YOUR WAY.*KNIFE IS THROWN/);
+  assert.match(blocked.reply, /KNIFE BLOCKS YOUR WAY.*THREATENING LITTLE DWARF.*KNIFE IS THROWN AT YOU! IT MISSES!/);
   const attack = act(march, contact, "attack", "dwarf1");
   assert.match(attack.reply, /KILLED A LITTLE DWARF/);
   assert.doesNotMatch(attack.reply, /KNIFE IS THROWN/);
@@ -371,12 +441,25 @@ test("March rolls only for dwarves already here, including separate rolls for tw
   assert.ok(state.properties["dwarf1.throw"] <= 200);
   assert.equal(state.properties["dwarf2.throw"], 201);
   const volley = act(march, state, "look");
-  assert.match(volley.reply, /THROW KNIVES/);
+  assert.match(volley.reply, /2 THREATENING LITTLE DWARVES.*2 OF THEM THROW KNIVES AT YOU! HE GETS YOU!/);
   const rolls = ["dwarf1.throw", "dwarf2.throw"].map(key => volley.state.properties[key]);
   assert.ok(rolls.every(n => n >= 1 && n <= 200));
   assert.ok(rolls.some(n => n <= 20));
   assert.equal(volley.state.lost, true);
   assert.deepEqual(act(march, state, "look").state, volley.state);
+});
+
+test("March distinguishes a missed volley from two and three simultaneous hits", () => {
+  for (const [seed, steps, hits] of [[529, 20, 2], [2099, 76, 3]]) {
+    const miss = act(march, looks(march, hall(seed), steps - 1), "look");
+    assert.match(miss.reply, /3 OF THEM THROW KNIVES AT YOU! NONE OF THEM HIT YOU!/);
+    assert.ok(!miss.state.lost);
+    const hit = act(march, miss.state, "look");
+    const struck = ["dwarf1", "dwarf2", "dwarf3"].filter(id => hit.state.properties[id + ".throw"] <= 20);
+    assert.equal(struck.length, hits);
+    assert.ok(hit.reply.endsWith("3 OF THEM THROW KNIVES AT YOU! " + hits + " OF THEM GET YOU."));
+    assert.equal(hit.state.lost, true);
+  }
 });
 
 const woodsActors = ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5", "shadow"];

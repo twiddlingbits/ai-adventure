@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "seed": 1,
+  "turns": [
+    {"text":"NO","steps":[{"verb":"decline"}],"expect":{"state":{"location":"r1"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"TAKE LAMP","steps":[{"verb":"take","targetId":"lamp"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"ON","steps":[{"verb":"light","targetId":"lamp"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"XYZZY","steps":[{"verb":"xyzzy","parameters":{"word":"XYZZY"}}],"expect":{"state":{"location":"r11"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r10"}}},
+    {"text":"TAKE CAGE","steps":[{"verb":"take","targetId":"cage"}],"expect":{"state":{"location":"r10"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r11"}}},
+    {"steps":[{"verb":"move","targetId":"up"}],"expect":{"state":{"location":"r12"}}},
+    {"steps":[{"verb":"move","targetId":"up"}],"expect":{"state":{"location":"r13"}}},
+    {"text":"TAKE BIRD","steps":[{"verb":"take","targetId":"bird"}],"expect":{"state":{"location":"r13","positions":{"bird":{"kind":"held"}}}}},
+    {"text":"RELEASE BIRD","steps":[{"verb":"release","targetId":"bird"}],"expect":{"state":{"location":"r13","positions":{"bird":{"kind":"floor","location":"r13"}},"properties":{"player.snake":true}}}},
+    {"text":"TAKE BIRD","steps":[{"verb":"take","targetId":"bird"}],"expect":{"state":{"location":"r13","positions":{"bird":{"kind":"held"}}}}},
+    {"text":"PIT","steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r14"}}},
+    {"steps":[{"verb":"move","targetId":"down2"}],"expect":{"state":{"location":"r15"}}},
+    {"steps":[{"verb":"move","targetId":"down"}],"expect":{"state":{"location":"r19"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r19"},"outcome":"blocked"}},
+    {"steps":[{"verb":"move","targetId":"south"}],"expect":{"state":{"location":"r19"},"outcome":"blocked"}},
+    {"steps":[{"verb":"move","targetId":"north"}],"expect":{"state":{"location":"r19"},"outcome":"blocked"}},
+    {"text":"RELEASE BIRD","steps":[{"verb":"release","targetId":"bird"}],"expect":{"state":{"location":"r19","properties":{"player.snake":false},"positions":{"snake":{"kind":"offstage"},"bird":{"kind":"floor","location":"r19"}}}}},
+    {"steps":[{"verb":"move","targetId":"south"}],"expect":{"state":{"location":"r29"}}},
+    {"steps":[{"verb":"move","targetId":"north"}],"expect":{"state":{"location":"r19"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r30"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r19"}}},
+    {"steps":[{"verb":"move","targetId":"north"}],"expect":{"state":{"location":"r28"}}}
+  ]
+}

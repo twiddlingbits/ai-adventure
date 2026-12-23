@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "turns": [
+    {"text":"NO","steps":[{"verb":"decline"}],"expect":{"state":{"location":"r1"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"TAKE LAMP","steps":[{"verb":"take","targetId":"lamp"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"ON","steps":[{"verb":"light","targetId":"lamp"}],"expect":{"state":{"location":"r3"}}},
+    {"text":"XYZZY","steps":[{"verb":"xyzzy","parameters":{"word":"XYZZY"}}],"expect":{"state":{"location":"r11"}}},
+    {"text":"PIT","steps":[{"verb":"move","targetId":"pit"}],"expect":{"state":{"location":"r14"}}},
+    {"steps":[{"verb":"move","targetId":"down2"}],"expect":{"state":{"location":"r15"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r17"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r17"},"outcome":"blocked"}},
+    {"text":"STRIKE FISSURE","steps":[{"verb":"strike","targetId":"fissure"}],"expect":{"state":{"location":"r17"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r27"}}},
+    {"steps":[{"verb":"move","targetId":"north"}],"expect":{"state":{"location":"r40"}}},
+    {"steps":[{"verb":"move","targetId":"continue"}],"expect":{"state":{"location":"r41"}}},
+    {"steps":[{"verb":"move","targetId":"north"}],"expect":{"state":{"location":"r59"}}},
+    {"steps":[{"verb":"move","targetId":"continue"}],"expect":{"state":{"location":"r27"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r41"}}},
+    {"steps":[{"verb":"move","targetId":"south"}],"expect":{"state":{"location":"r42"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r43"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r45"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r46"}}},
+    {"text":"OUT","steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r45"}}},
+    {"steps":[{"verb":"move","targetId":"north"}],"expect":{"state":{"location":"r43"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r42"}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"r41"}}},
+    {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r27"}}}
+  ]
+}
