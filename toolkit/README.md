@@ -7,19 +7,8 @@ AI Adventure is an open-source toolkit with two game engines for writing and run
 Open a folder in a desktop AI assistant that can edit files and run terminal commands. With [Node.js 24 or newer](https://nodejs.org/) installed, paste this prompt.
 
 ```text
-Install AI Adventure from npm and create the sample adventure The Waiting Boat.
-Run these commands in order and stop if any command fails.
-
-npm install --global @twiddlingbits/ai-adventure
-ai-adventure create river-crossing --thinking
-cd river-crossing
-ai-adventure check
-ai-adventure test
-ai-adventure play --assistant
-
-Keep the preview running. Open the printed URL in my browser or give me the link.
-In a second terminal in river-crossing, read AGENTS.md and follow its Game Master
-instructions. Keep answering my moves until I stop. Don't reveal any solutions.
+Use this guide to run The Waiting Boat locally and be my Game Master.
+https://raw.githubusercontent.com/twiddlingbits/ai-adventure/main/toolkit/README.md
 ```
 
 **The Waiting Boat** is one of the sample adventures included in the npm package for playtesting. The last boat is leaving, and the bell rope hangs just out of reach. How will you signal the ferryman?
@@ -28,16 +17,29 @@ You now have your own copy. Ask your assistant to change the opening in `module.
 
 [Play more adventures](https://www.takealantern.com/) · [Authoring guides](https://github.com/twiddlingbits/ai-adventure/tree/main/authoring) · [GitHub releases](https://github.com/twiddlingbits/ai-adventure/releases) · [npm versions](https://www.npmjs.com/package/@twiddlingbits/ai-adventure?activeTab=versions)
 
+## Setup instructions for the desktop AI assistant
+
+Use a terminal in the author’s workspace. Check that Node.js 24 or newer is available. Choose a new folder name if `river-crossing` already exists. Run these commands in order, stopping if one fails.
+
+```sh
+npm install --global @twiddlingbits/ai-adventure
+ai-adventure create river-crossing --thinking
+cd river-crossing
+ai-adventure check
+ai-adventure test
+ai-adventure play --assistant
+```
+
+1. Leave the preview running. Open the local URL it prints in the player’s browser or give them the link.
+2. In a second terminal, enter the adventure folder and read its generated `AGENTS.md`. Follow the Game Master instructions there. Use `ai-adventure gm next --wait` to receive requests and `ai-adventure gm reply` to answer them.
+3. Keep answering moves until the player stops. Keep solutions and private game notes out of chat. Stop the preview with Ctrl+C when the session ends. Local saves are temporary.
+
+**Running the commands yourself?** The global install makes `ai-adventure` available directly if npm’s executable directory is on your PATH. After starting the preview, ask your assistant to follow steps 2 and 3.
+
 ## Choose a Game Master for local testing
 
 - **Your desktop AI assistant** uses its existing session and service limits. No separate API key is needed. Keep the assistant active while you play. It follows the generated `AGENTS.md` to read and answer each move.
 - **Your own OpenAI API key** lets the preview run without an active assistant. Put `OPENAI_API_KEY=your-key-here` in a private `.env` file beside the story. Enter the key locally and keep it out of chat and Git. Run `ai-adventure play --openai`. OpenAI bills you for requests, which include moves and story context. Each preview process allows up to 100 requests. A move can use several.
-
-### Run the commands yourself
-
-Copy the six commands from the prompt into your terminal. The global install adds the `ai-adventure` command to npm’s executable directory. With that directory on your PATH, you can run it directly.
-
-Open the printed address. Ask your assistant to follow `AGENTS.md` in `river-crossing` and run the Game Master loop in a second terminal. It uses `ai-adventure gm next --wait` and `ai-adventure gm reply`. Press Ctrl+C to stop the preview. Local saves are temporary.
 
 ## Write your own interactive fiction
 
