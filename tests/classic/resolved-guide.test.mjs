@@ -55,7 +55,7 @@ test("a travel restriction applies to loops, sublocations and the availability o
   a.locations.push({ id: "crest", name: "Crest", parentLocation: "dunes", description: "High sand.", routes: [] });
   for (const to of ["dunes", "crest"]) a.locations[0].routes.push({ id: to, to, label: to, aliases: [] });
   a.interactions.push({ verb: "fly", gmActionMeaning: "Fly to the garden.", effect: { type: "movePlayer", to: "garden" }, onSuccess: "Whoosh." });
-  a.world = { travelBlockers: [{ if: { "gate.open": false }, text: "A storm pins you down." }] };
+  a.world = { onMoveAttempt: [{ if: { "gate.open": false }, result: "blocked", text: "A storm pins you down." }] };
   const s = initialState(a);
   assert.equal(briefing(a, s).actions.find(x => x.verb === "fly").available, false);
   for (const request of [action("move", "dunes"), action("move", "crest"), action("fly")]) {

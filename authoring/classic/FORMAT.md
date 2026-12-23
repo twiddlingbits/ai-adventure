@@ -345,12 +345,10 @@ For a first example, add this guard to the starter game's `objects` and put the 
     "onStepResolved": [
       {
         "if": {"system.action":{"in":["move","wait"]}},
-        "rules": [{
-          "effects": [
-            {"type":"moveObject","objectId":"guard","to":{"sequence":"rounds","index":"guard.stop"}},
-            {"type":"increment","property":"guard.stop","amount":1}
-          ]
-        }]
+        "effects": [
+          {"type":"moveObject","objectId":"guard","to":{"sequence":"rounds","index":"guard.stop"}},
+          {"type":"increment","property":"guard.stop","amount":1}
+        ]
       },
       {
         "if": [{"system.action":{"in":["move","wait"]}},{"guard.location":{"system":"here"}}],
@@ -364,9 +362,9 @@ For a first example, add this guard to the starter game's `objects` and put the 
         ]
       }
     ],
-    "travelBlockers": [{
+    "onMoveAttempt": [{
       "if":[{"guard.location":{"system":"here"}},{"guard.previousLocation":{"system":"destination"}}],
-      "text":"The guard bars the way back."
+      "result":"blocked", "text":"The guard bars the way back."
     }]
   }
 }
@@ -374,7 +372,7 @@ For a first example, add this guard to the starter game's `objects` and put the 
 
 Open the gate and wait. The guard arrives at the dunes. Go south and the guard follows you into the garden. Try to go north. The guard blocks the retreat and gets a chance to spot you. Undo and repeat the blocked step. The same roll comes back. Waiting another step takes the guard out of play.
 
-**How the rules run.** After travel and entry, run the stages in file order. Each stage has an optional `if` and a nonempty list of `rules`. Choose the first matching rule. A rule can give `text`, set `interrupt:true` with text, or apply one `effect` or several `effects` together. Ordinary property changes, random assignments and automatic item transfers work here. A failed transfer cancels its group. The next stage sees the result. No stage moves the player or starts a second step. Reactions and endings run once after the last stage.
+**How the rules run.** After travel and entry, run the stages in file order. Give each stage an optional `if`. For one result, put the effect or message directly on the stage, as in the guard's walk. For alternatives, use `rules` and choose the first match for each subject. A match ends that choice only. Use separate stages if both updates should run or if the second needs to see the first. A rule can give `text`, set `interrupt:true` with text, or apply one `effect` or several `effects` together. Ordinary property changes, random assignments and automatic item transfers work here. A failed transfer cancels its group. The next stage sees the result. No stage moves the player or starts a second step. Reactions and endings run once after the last stage.
 
 **Sharing a rule.** A stage can name `"forEach":["guard","deputy"]`. Run the first match separately for each listed fixture against the same starting facts. Use `self` for the object ID and `self.stop` for its property. Each subject can move itself and write its own properties. All changes in that stage take effect together. Put a theft or a shared message in a separate stage without `forEach`. To describe several arrivals once, test `{"count":{"objects":["guard","deputy"],"if":{"self.location":{"system":"here"}},"min":2}}` before the one-person alternative. A count can't contain another count.
 
@@ -386,7 +384,9 @@ Open the gate and wait. The guard arrives at the dunes. Go south and the guard f
 - For wandering, use `"to":{"neighbor":"courtyard","avoid":"self.previousLocation"}` inside a shared rule. Put the permitted rooms in `world.lists.courtyard`. The engine takes distinct destinations from the room's outgoing routes, skipping the current room. Player-only obstacles don't restrict that list. An optional `"routes":{"dunes":["garden"]}` inside `to` replaces the candidates at the dunes before filtering. An empty row means stay put. Avoid is optional. If the avoided room is the only way out, take it. Roll only when a choice remains. Keep neighbor moves and portable transfers in separate stages.
 - An optional `initiallyHidden:true` on a fixture with a starting room keeps its starting position private until its first appearance. This lets a wanderer choose its first neighbor unseen.
 
-**Blocking an exit.** World travel blockers run in file order after ordinary blockers, before the player leaves. They can also use `forEach` and compare positions with `{"system":"destination"}`. A block refuses the requested trip and spends a step. Automatic travel still works. Use `system.action` in the later step rules only.
+**Deciding whether a player can travel.** Use `world.onMoveAttempt` for a requested route or an action such as teleporting. After ordinary blockers, the engine reads the starting facts and takes the first matching result in file order. A rule can use `forEach` and compare positions with `{"system":"destination"}`. Give a blocked result a message. Use `{"result":"allowed"}` for an exception before a broader refusal. No match permits the trip. An allowance cannot bypass a locked gate or reveal a hidden path. A refusal spends a step. Automatic travel can still happen.
+
+The check cannot roll dice or change state. In the later `onStepResolved` stages, test `system.action` for the verb or `{"system.traveled":true}` for a completed crossing. A loop counts, as does automatic relocation. A blocked attempt alone leaves a travel counter unchanged. Put any counter updates in these later stages. An `interrupt` ends the remaining actions in a command once this step finishes. It leaves the other subjects and stages in this step free to run.
 
 ### A place that changes while you are away
 
@@ -441,7 +441,7 @@ Try “look, take the wrench and wait” on the bridge. Three steps cost three u
 
 ### A player and their properties
 
-An optional top-level `player` record can have `description`, typed `properties`, `status`, `onTurnStart`, `onTurnStepEnd`, `onTurnEnd` and `onPropertyChange`. It is not an object, a target or an inventory item. The player's name belongs to the session. The public description and the first matching status appear in the scene and Game Master facts, even in darkness. Private property values and rules are not sent wholesale. Gauges, automatic changes, bounds and comparisons use the same rules as object properties.
+An optional top-level `player` record can have `description`, typed `properties`, `canSeeInDarkIf`, `status`, `onTurnStart`, `onTurnStepEnd`, `onTurnEnd` and `onPropertyChange`. It is not an object, a target or an inventory item. The player's name belongs to the session. The public description and the first matching status appear in the scene and Game Master facts, even in darkness. Private property values and rules are not sent wholesale. Gauges, automatic changes, bounds and comparisons use the same rules as object properties.
 
 ```json
 {
@@ -495,7 +495,7 @@ Use a condition object for one check, such as `"if":{"gate.open":false}`. For se
 | `unmoved` / `moved` | The item has never left its original placement / has moved at least once. These tests require a portable object with `startingLocation`. | `{"unmoved":"token"}`, `{"moved":"token"}` |
 | `offstage` / `notOffstage` | No copy of this portable item is in play / one exists somewhere in the world. | `{"offstage":"token"}`, `{"notOffstage":"token"}` |
 | `at` / `notAt` | The player is at / is not at the named location. A parent check includes its positions, while a position check is exact. | `{"at":"garden"}`, `{"notAt":"garden"}` |
-| `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a container need light and access: an open lid for an openable container, or an accessible lidless container. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
+| `reachable` / `notReachable` | Can the player physically handle the object? Carried items count. In darkness, a loose object needs a `touch` description. Items inside a container need sight and access: an open lid for an openable container, or an accessible lidless container. | `{"reachable":"bell"}`, `{"notReachable":"bell"}` |
 | `item` with `inside` / `notInside` | The item is inside / is not inside the named container or recipient. Declare that placement initially or allow it through a matching transfer. | `{"item":"cell","inside":"radio"}`, `{"item":"cell","notInside":"radio"}` |
 | `known` / `notKnown` | Evidence has been discovered / has not been discovered. Use the object ID or prefix a discovery interaction verb with `action:`, as in `action:listen`. | `{"known":"chart"}`, `{"notKnown":"chart"}` |
 | Integer equality | The integer property equals the specified nonnegative safe integer. | `{"bell.ringCount":1}` or `{"bell.ringCount":{"==":1}}` |
@@ -969,8 +969,15 @@ A property can track lamp fuel, a fuse or water in a boat. A gauge needs both `m
 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
-| Location `dark` | Optional text, always lit if omitted | Player and Game Master get this description instead of the ordinary view when no local light shines. | `"dark":"Water drips somewhere ahead."` |
+| Location `dark` | Optional text, always lit if omitted | Player and Game Master get this description instead of the ordinary view when the player cannot see. | `"dark":"Water drips somewhere ahead."` |
 | Object `touch`, `givesLightIf` | Optional text and condition or list. No tactile access or light by default. | Player can find a local touchable object in darkness. Rules let a local light source shine when all conditions hold. Omit reach conditions because reach can depend on light. | `"touch":"A rough rope brushes your hand.", "givesLightIf":{"lamp.on":true}` |
+| Player `canSeeInDarkIf` | Optional condition. By default the player needs light. | This grants sight without illuminating the room. Use property or inventory checks that do not depend on sight or reach. | `"canSeeInDarkIf":{"anyOf":[{"player.potion":{">":0}},{"carrying":"glasses"}]}` |
+
+In the example either the potion timer or carrying the glasses grants sight. To require wearing them, test a property such as `glasses.worn` and clear it on removal or drop. If the potion wears off while the glasses work, the player can continue. Losing sight stops the rest of a multi-action order. An explicit warning can interrupt even when the player can still see.
+
+In [world rules](#world-rules-after-movement), test `system.hasLight` for illumination or `system.canSee` for the player's sight. During `onMoveAttempt` use `system.destinationDark` for an unlit destination or `system.canSeeDestination` for sight there. Both project the starting facts, including a carried lamp. A lamp left on the floor stays behind. Timers and arrival effects can change the actual view later.
+
+Without this hook the player needs sight at both ends of a new route and can retrace traveled paths in darkness. Adding the hook puts that policy in the author's hands, even when no rule matches. A known route is still required in darkness. A refusal there gives a generic explanation to keep unseen obstacles private.
 
 This lamp uses one unit of fuel per resolved action if it is lit **after the action**. It burns even in the hut or when left behind. At zero, the flame goes out wherever the lamp is. Only a lamp within reach after travel delivers its exact warning and interrupts the order. If the scene goes dark, that also stops the order, even if the warning was out of reach. Its label supplies the fuel gauge when the lamp is visible.
 
@@ -1074,7 +1081,7 @@ Each rule in a nonempty `onPropertyChange` list needs at least one `becomes` tes
 
 Give a rule text, a local Boolean `set`, or both. Every matching rule runs once. All see the same facts before any reaction writes. A rule cannot write its own trigger, and two rules that could run together cannot write the same Boolean. Reactions never trigger more reactions. A remote switch still changes. A player or reachable object can deliver its message or interruption. A location can do so only when the player is there, including in a child position. Timing messages use the player’s position during their phase. Reactions use the position after travel. A local alarm can report a distant danger. A location’s labeled gauge is public only there. To stop the next action, include text and `interrupt:true`. An interrupting warning reaches the player verbatim. The Game Master can still rephrase an automatic move, such as landing after a jump. Endings see the resulting state and take priority over the interruption.
 
-Try lighting with empty fuel, switching on and off, a blocked attempt, a look, a full refill, a near-full pour, leaving the lamp stored, undo and restore. Check that no flask is spent when the lamp is full, that a remote warning is not heard, and that reaching zero turns the lamp off before describing the destination. A lost light can stop the remaining order. Carried objects and previously traveled routes can remain usable in darkness.
+Try lighting with empty fuel, switching on and off, a blocked attempt, a look, a full refill, a near-full pour, leaving the lamp stored, undo and restore. Check that no flask is spent when the lamp is full, that a remote warning is not heard, and that reaching zero turns the lamp off before describing the destination. Losing the last means of sight stops the remaining order. Carried objects and previously traveled routes can remain usable in darkness.
 
 **Moving from format 12.** Apply these changes before updating action parameters. Move each old supply into an integer property with its initial value, maximum and label. Replace `refill` with fixed increments and explicit reach, full and one-use blockers. Replace warnings and the empty switch with `onPropertyChange`, and spending with `onTurnStepEnd`. Test the old winning path, failures, warnings and recovery, then follow the [format 14 migration](#action-parameters-and-puzzle-answers).
 

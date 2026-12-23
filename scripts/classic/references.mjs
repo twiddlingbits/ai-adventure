@@ -1,6 +1,6 @@
 // Local author reports can contain puzzle answers. Never add these to a briefing.
 import { propertyPath } from "../../engine/classic/format/properties.ts";
-import { bindSelf, stepPosition } from "../../engine/classic/format/steps.ts";
+import { bindSelf, isStepFlag, stepPosition } from "../../engine/classic/format/steps.ts";
 import { caught, discoveryKey, interactionRef, readCondition, validateAdventure } from "../../engine/classic/format/adventure.ts";
 
 const fields = {
@@ -39,6 +39,7 @@ function scan(value, path, link, condition = false, parameters = value.parameter
     }
     const { kind, field, item, id } = readCondition(value);
     const expected = value[field];
+    if (isStepFlag(field)) return;
     if (field === "system.action" || field === "system.here") {
       const op = expected?.in ? "in" : expected?.notIn ? "notIn" : undefined;
       if (op) {
@@ -94,7 +95,7 @@ function scan(value, path, link, condition = false, parameters = value.parameter
         if (key === "objectId" || key === "index") bound(kind, entry, here);
         else if (key !== "after" || entry !== caught) link(kind, entry, here);
       } else if (typeof entry === "object") {
-        scan(entry, here, link, ["if", "visibleIf", "revealIf", "completedIf", "givesLightIf", "noisy"].includes(key), parameters, bound);
+        scan(entry, here, link, ["if", "visibleIf", "revealIf", "completedIf", "givesLightIf", "canSeeInDarkIf", "noisy"].includes(key), parameters, bound);
       }
     };
     if (Array.isArray(child)) child.forEach((entry, i) => each(entry, field + "[" + i + "]"));
@@ -110,12 +111,12 @@ function index(story) {
   add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
   for (const id of ["world", "player"]) {
     if (!story[id]) continue;
-    const { lists, onStepResolved, travelBlockers, ...owner } = story[id];
+    const { lists, onStepResolved, onMoveAttempt, ...owner } = story[id];
     add(id, id, { ...owner, id });
     for (const [name, rooms] of Object.entries(lists ?? {}))
       add("list", "world.lists." + name, { id: name, rooms });
     onStepResolved?.forEach((stage, i) => add("stage", "world.onStepResolved[" + i + "]", stage));
-    travelBlockers?.forEach((rule, i) => add("travelBlocker", "world.travelBlockers[" + i + "]", rule));
+    onMoveAttempt?.forEach((rule, i) => add("moveAttempt", "world.onMoveAttempt[" + i + "]", rule));
     for (const name of Object.keys(story[id].properties ?? {}))
       add("property", id + ".properties." + name, { id: id + "." + name });
   }
@@ -192,7 +193,7 @@ function index(story) {
 
 function nearby(record) {
   // Expand a second step through puzzle mechanics only. Never follow exits across the map.
-  const mechanics = ["world", "player", "object", "property", "interaction", "list", "stage", "travelBlocker"];
+  const mechanics = ["world", "player", "object", "property", "interaction", "list", "stage", "moveAttempt"];
   const seen = new Set([record, ...record.neighbors]);
   if (!mechanics.includes(record.kind)) return seen;
   for (const source of record.neighbors) {

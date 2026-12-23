@@ -5,6 +5,7 @@ import { standard, type Adventure } from '../format/adventure.ts';
 export const maxActions = 5;
 
 export interface Scene {
+  canSee: boolean;
   location: string;
   description: string;
   exits: string[];

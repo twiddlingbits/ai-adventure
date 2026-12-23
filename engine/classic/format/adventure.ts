@@ -2,7 +2,7 @@ import { check, record, fields, text, list, integer, id } from './validation.ts'
 import { isId, isParameterTest, parametersFor, validInput, type Parameter, type Parameters, type ParameterValue } from './parameters.ts';
 import { comparisons, propertyPath, writes, type Value, type SetValue, type BooleanAssignment, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, depositsInto, playInteractions } from './containers.ts';
-import { checkBatch, checkSteps, worldTransfers, type AutoEffect, type AutoMove, type Batch, type Stage, type TravelBlocker } from './steps.ts';
+import { checkBatch, checkSteps, isStepFlag, worldTransfers, type AutoEffect, type AutoMove, type Batch, type MoveAttempt, type Stage } from './steps.ts';
 import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
@@ -106,7 +106,7 @@ export interface World extends PlaceTiming {
   onTurnStepEnd?: WorldStepRule[];
   lists?: Record<string, string[]>;
   onStepResolved?: Stage[];
-  travelBlockers?: TravelBlocker[];
+  onMoveAttempt?: MoveAttempt[];
 }
 
 export interface Location extends PlaceTiming {
@@ -155,6 +155,7 @@ interface OwnerTimingRule {
 
 export interface Player extends PropertyOwner {
   description?: string;
+  canSeeInDarkIf?: Conditions;
 }
 
 export interface AdventureObject extends Named, PropertyOwner {
@@ -586,7 +587,7 @@ export function validateAdventure(a: Adventure) {
     if (location) return declaredProperty(location, 'locations.' + owner, name, path);
     check(false, path, 'unknown property owner' + reference(owner));
   }
-  function checkPropertyDeclarations(owner: PropertyDeclarations, path: string) {
+  function checkPropertyDeclarations(owner: PropertyDeclarations & { id?: string }, path: string) {
     if (!('properties' in owner)) return;
     const here = path + '.properties';
     check(Object.hasOwn(owner, 'properties'), here, 'expected own property declarations');
@@ -596,6 +597,7 @@ export function validateAdventure(a: Adventure) {
     for (const key of Object.getOwnPropertyNames(properties)) {
       propertyName(key, here + '.' + key);
       check(path !== 'player' || key !== 'carriedCount', here + '.' + key, 'reserved for the direct inventory count');
+      check(owner.id !== 'system' || !isStepFlag('system.' + key), here + '.' + key, 'reserved for a read-only step condition');
       const declaration = Object.getOwnPropertyDescriptor(properties, key);
       check(declaration?.enumerable, here + '.' + key, 'expected an enumerable property');
       const value = declaration.value;
@@ -621,11 +623,11 @@ export function validateAdventure(a: Adventure) {
     }
   }
   if (a.world !== undefined) {
-    fields(a.world, 'world', 'properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange lists onStepResolved travelBlockers');
+    fields(a.world, 'world', 'properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange lists onStepResolved onMoveAttempt');
     checkPropertyDeclarations(a.world, 'world');
   }
   if (a.player !== undefined) {
-    fields(a.player, 'player', 'description properties status onTurnStart onTurnStepEnd onTurnEnd onPropertyChange');
+    fields(a.player, 'player', 'description properties status canSeeInDarkIf onTurnStart onTurnStepEnd onTurnEnd onPropertyChange');
     if (a.player.description !== undefined) text(a.player.description, 'player.description');
     checkPropertyDeclarations(a.player, 'player');
   }
@@ -695,8 +697,8 @@ export function validateAdventure(a: Adventure) {
   const clueChecks: { clue: string; path: string }[] = [];
   const initialChecks: { item: AdventureObject; path: string }[] = [];
   const placements: { item: string; container: string; path: string }[] = [];
-  type ConditionScope = { writer?: Interaction | string; action?: Interaction; light?: boolean };
-  function condition(c: Condition, path: string, { writer, action, light }: ConditionScope) {
+  type ConditionScope = { writer?: Interaction | string; action?: Interaction; visibility?: boolean };
+  function condition(c: Condition, path: string, { writer, action, visibility }: ConditionScope) {
     const entry = record(c, path);
     const keys = Object.keys(entry);
     const direct = 'write a property check such as {"gate.open":false}';
@@ -767,7 +769,7 @@ export function validateAdventure(a: Adventure) {
         break;
       case 'at': check(locations.has(id), here, 'unknown location' + reference(id)); break;
       case 'reachable':
-        check(!light, here, 'light must not depend on visibility through reachable or notReachable');
+        check(!visibility, here, 'light and sight must not depend on visibility through reachable or notReachable');
         objectAt(id, here);
         break;
       case 'known': clueChecks.push({ clue: id, path: here }); break;
@@ -1134,6 +1136,8 @@ export function validateAdventure(a: Adventure) {
   if (a.player !== undefined) {
     checkOwnerTiming(a.player, 'player', 'player');
     checkPropertyChanges(a.player, 'player', 'player');
+    if (a.player.canSeeInDarkIf !== undefined)
+      conditions(a.player.canSeeInDarkIf, 'player.canSeeInDarkIf', { visibility: true });
     if (a.player.status !== undefined) details(a.player.status, 'player.status');
   }
   for (const obj of objects.values()) {
@@ -1141,7 +1145,7 @@ export function validateAdventure(a: Adventure) {
     validateNarrationGuidance(obj, path);
     checkOwnerTiming(obj, obj.id, path);
     checkPropertyChanges(obj, obj.id, path);
-    if (obj.givesLightIf !== undefined) conditions(obj.givesLightIf, path + '.givesLightIf', { light: true });
+    if (obj.givesLightIf !== undefined) conditions(obj.givesLightIf, path + '.givesLightIf', { visibility: true });
     if (obj.take !== undefined) {
       fields(obj.take, path + '.take', 'into blockers');
       check(obj.take.into !== undefined || obj.take.blockers !== undefined, path + '.take', 'expected into or blockers');

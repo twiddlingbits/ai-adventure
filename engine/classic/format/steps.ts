@@ -31,7 +31,15 @@ export interface FixtureMove {
 export type StepEffect = AutoEffect | FixtureMove;
 type Membership<T> = { in: T } | { notIn: T };
 type Position = { system: 'here' | 'offstage' | 'destination' };
+const stepFlags = ['system.hasLight', 'system.canSee', 'system.destinationDark', 'system.canSeeDestination', 'system.traveled'] as const;
+type StepFlag = typeof stepFlags[number];
+
+export function isStepFlag(field: string): field is StepFlag {
+  return stepFlags.some(flag => field === flag);
+}
+
 export type StepCondition = Condition
+  | { [K in StepFlag]: Record<K, boolean> }[StepFlag]
   | { 'system.action': Membership<string[]> }
   | { 'system.here': Membership<string> }
   | Record<`${string}.location`, Position>
@@ -46,17 +54,27 @@ export type StepRule = {
   interrupt?: boolean;
 } & ({ effect?: StepEffect; effects?: never } | { effect?: never; effects: StepEffect[] });
 
-export interface Stage {
+type StepFilter = {
   forEach?: string[];
   if?: StepConditions;
-  rules: StepRule[];
+};
+
+export type Stage = StepFilter & (
+  | { rules: StepRule[]; effect?: never; effects?: never; text?: never; interrupt?: never }
+  | (StepRule & { rules?: never })
+);
+
+// The stage filter runs once per subject before its alternatives are tested.
+export function stageRules(stage: Stage): StepRule[] {
+  if (stage.rules !== undefined) return stage.rules;
+  const { forEach, if: guard, ...rule } = stage;
+  return [rule];
 }
 
-export interface TravelBlocker {
-  forEach?: string[];
-  if: StepConditions;
-  text: string;
-}
+export type MoveAttempt = StepFilter & (
+  | { result: 'blocked'; text: string }
+  | { result: 'allowed'; text?: never }
+);
 
 export function bindSelf(value: string, self?: string): string {
   return self && (value === 'self' || value.startsWith('self.')) ? self + value.slice(4) : value;
@@ -186,6 +204,13 @@ export function checkSteps(world: World, locations: Location[], checks: StepChec
         for (const id of ids) guard(count.if, key + '.if', travel, id);
         return;
       }
+      if (entries.length === 1 && isStepFlag(field)) {
+        if (field === 'system.traveled') check(!travel, key, 'requires onStepResolved');
+        if (field === 'system.destinationDark' || field === 'system.canSeeDestination')
+          check(travel, key, 'requires onMoveAttempt');
+        check(typeof expected === 'boolean', key, 'expected boolean');
+        return;
+      }
       if (entries.length === 1 && (field === 'system.action' || field === 'system.here')) {
         fields(expected, key, 'in notIn');
         const tests = Object.entries(expected);
@@ -308,15 +333,17 @@ export function checkSteps(world: World, locations: Location[], checks: StepChec
     check(!neighbor || !transfer, path, 'put neighbor moves and portable transfers in separate stages');
   }
 
-  if (world.travelBlockers !== undefined) {
-    const entries = list(world.travelBlockers, 'world.travelBlockers');
-    check(entries.length, 'world.travelBlockers', 'expected at least one travel blocker');
+  if (world.onMoveAttempt !== undefined) {
+    const entries = list(world.onMoveAttempt, 'world.onMoveAttempt');
+    check(entries.length, 'world.onMoveAttempt', 'expected at least one move rule');
     entries.forEach((entry, i) => {
-      const here = 'world.travelBlockers[' + i + ']';
-      fields(entry, here, 'forEach if text');
-      text(entry.text, here + '.text');
+      const here = 'world.onMoveAttempt[' + i + ']';
+      fields(entry, here, 'forEach if result text');
+      check(entry.result === 'blocked' || entry.result === 'allowed', here + '.result', 'expected blocked or allowed');
+      if (entry.result === 'blocked') text(entry.text, here + '.text');
+      else check(!('text' in entry), here + '.text', 'only a blocked move can have text');
       const ids = entry.forEach === undefined ? [undefined] : subjects(entry.forEach, here + '.forEach');
-      for (const self of ids) guard(entry.if, here + '.if', true, self);
+      if (entry.if !== undefined) for (const self of ids) guard(entry.if, here + '.if', true, self);
     });
   }
   if (world.onStepResolved !== undefined) {
@@ -324,12 +351,15 @@ export function checkSteps(world: World, locations: Location[], checks: StepChec
     check(stages.length, 'world.onStepResolved', 'expected at least one stage');
     stages.forEach((stage, i) => {
       const here = 'world.onStepResolved[' + i + ']';
-      fields(stage, here, 'forEach if rules');
+      record(stage, here);
+      const explicit = stage.rules !== undefined;
+      fields(stage, here, explicit ? 'forEach if rules' : 'forEach if effect effects text interrupt');
       const ids = stage.forEach === undefined ? [undefined] : subjects(stage.forEach, here + '.forEach');
-      check(list(stage.rules, here + '.rules').length, here + '.rules', 'expected at least one rule');
+      const rules = stageRules(stage);
+      if (explicit) check(list(rules, here + '.rules').length, here + '.rules', 'expected at least one rule');
       for (const self of ids) {
         if (stage.if !== undefined) guard(stage.if, here + '.if', false, self);
-        stage.rules.forEach((entry, j) => rule(entry, here + '.rules[' + j + ']', self));
+        rules.forEach((entry, j) => rule(entry, explicit ? here + '.rules[' + j + ']' : here, self));
       }
     });
   }

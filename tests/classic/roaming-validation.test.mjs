@@ -50,10 +50,10 @@ function draft() {
         { text: "A guard nods." },
       ] },
     ],
-    travelBlockers: [{ forEach: ["guard", "deputy"], if: [
+    onMoveAttempt: [{ forEach: ["guard", "deputy"], if: [
       { "self.location": here },
       { anyOf: [{ "self.previousLocation": { system: "destination" } }, { "scout.location": { system: "destination" } }] },
-    ], text: "No escape." }],
+    ], result: "blocked", text: "No escape." }],
   };
   return a;
 }
@@ -89,7 +89,7 @@ test("routes and assignments independently enable seeded play without changing t
   assert.equal(validateAdventure(a).usesRandom, false, "out-of-area exits cannot require a draw");
 });
 
-test("world stages and travel blockers require well-formed lists, rules and fixtures", () => {
+test("world stages and move checks require well-formed lists, rules and fixtures", () => {
   rejects([
     ["world.roaming", a => a.world.roaming = []],
     ["world.onStepResolved", a => a.world.onStepResolved = {}],
@@ -107,12 +107,12 @@ test("world stages and travel blockers require well-formed lists, rules and fixt
     ["objects.kite.initiallyHidden", a => a.objects[0].initiallyHidden = true],
     ["objects.gate.initiallyHidden", a => a.objects[1].initiallyHidden = true],
     ["objects.deputy", (_, g) => g.forEach = ["guard"]],
-    ["travelBlockers", a => a.world.travelBlockers = []],
-    ["travelBlockers[0].forEach", a => a.world.travelBlockers[0].forEach = ["kite"]],
-    ["travelBlockers[0].text", a => delete a.world.travelBlockers[0].text],
-    ["travelBlockers[0].if", a => a.world.travelBlockers[0].if = []],
-    ["travelBlockers[0].effect", a => a.world.travelBlockers[0].effect = set("alert", true)],
-    ["travelBlockers[0].if", a => a.world.travelBlockers[0].if = { "system.action": { in: ["move"] } }],
+    ["onMoveAttempt", a => a.world.onMoveAttempt = []],
+    ["onMoveAttempt[0].forEach", a => a.world.onMoveAttempt[0].forEach = ["kite"]],
+    ["onMoveAttempt[0].text", a => delete a.world.onMoveAttempt[0].text],
+    ["onMoveAttempt[0].if", a => a.world.onMoveAttempt[0].if = []],
+    ["onMoveAttempt[0].effect", a => a.world.onMoveAttempt[0].effect = set("alert", true)],
+    ["onMoveAttempt[0].if", a => a.world.onMoveAttempt[0].if = { "system.action": { in: ["move"] } }],
     ["onStepResolved[0].if", (_, g) => g.if = { "self.location": { system: "destination" } }],
   ]);
 });
@@ -292,8 +292,8 @@ test("author reports link stage guards, subjects, positions, lists, verbs and tr
   has("dunes", to + 'routes["if"][0]');
   has("town", 'world.onStepResolved[2].if["system.here"].in');
   has("deputy.roll", "world.onStepResolved[2].rules[0].effect.property");
-  has("deputy", 'world.travelBlockers[0].if[1].anyOf[0]["self.previousLocation"]');
-  has("scout", 'world.travelBlockers[0].if[1].anyOf[1]["scout.location"]');
+  has("deputy", 'world.onMoveAttempt[0].if[1].anyOf[0]["self.previousLocation"]');
+  has("scout", 'world.onMoveAttempt[0].if[1].anyOf[1]["scout.location"]');
   const message = "world.onStepResolved[3].rules[0].";
   has("guard", message + "if.count.objects[0]");
   has("deputy.roll", message + 'if.count.if[1]["self.roll"]');

@@ -139,6 +139,8 @@ In the cave examples below, the player explores by lamplight with a limited supp
 
 For this test, set up the ledge with the lamp lit and five measures of oil. Try “take the flask and go east.” Did the player reach the roost with three left? Make the four-unit warning interrupt and repeat. The player should still be on the ledge holding the flask, with four left. Listen for a natural account of where play stopped. Check that the fallback describes the interrupted move and remaining oil if narration is unavailable, then undo each order.
 
+**Test a crossing in both orders.** Take an unlit lamp into a dark room and light it there. Then light it first and cross. The destinations can agree even though the player learned different things and spent different amounts of fuel. Repeat without the lamp. A shortcut may have no obvious path back. Check what the player can still do by touch, by memory and with Undo.
+
 **Test what the player remembers.** See a passage by lamplight, extinguish the lamp and ask about it later. A remembered passage can be too dark to follow. Compare arriving in darkness without ever seeing it. The storyteller should describe the limits of sight without inventing a solid wall. Try retracing the way back as a third case.
 
 **Make a failed attempt matter without punishing curiosity.** A crooked press can spoil a sheet when pulled and explain what went wrong. Looking at it should not spend paper. Test inspection, the failed pull, a corrected pull, undo and retry. The failed pull stops the order and counts its consequence once.

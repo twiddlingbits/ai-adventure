@@ -1,7 +1,7 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-original",
-  "contentVersion": 5,
+  "contentVersion": 6,
   "title": "Colossal Cave Adventure — Original",
   "mode": "Classic",
   "difficulty": "Hard",
@@ -47,10 +47,11 @@
         "r75", "r76", "r77", "r78"
       ]
     },
-    "travelBlockers": [
+    "onMoveAttempt": [
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3"],
         "if": [{"self.following": true}, {"self.alreadyHere": false}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "destination"}}],
+        "result": "blocked",
         "text": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY."
       }
     ],

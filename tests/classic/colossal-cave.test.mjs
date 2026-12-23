@@ -9,6 +9,8 @@ import raid from "../../adventures/classic/catalog/colossal-cave-350/raid.case.j
 import { validateAdventure } from "../../engine/classic/format/adventure.ts";
 import { briefing, initialState, resolveProposal, scene } from "../../engine/classic/index.ts";
 import { replay } from "../../scripts/classic/replay.mjs";
+import { advance, fresh, rewind } from "../../backend/classic/playthrough.ts";
+import { action, playTurn, turn } from "./engine/operations.ts";
 
 // Branch only from positions obtained by playing. Use the same checked actions as the GM.
 function act(game, state, verb, target, parameters, text = "") {
@@ -124,6 +126,13 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
       deposited(run.state, "gold", "jewelry", "coins");
       assert.equal(run.state.score, undefined);
     } else {
+      const dark = briefing(woods, after(13));
+      assert.equal(scene(woods, after(13)).canSee, false);
+      assert.deepEqual(dark.routes.map(route => route.id), ["east"]);
+      assert.doesNotMatch(JSON.stringify(dark), /XYZZY|black rod|wasDark/i);
+      assert.equal(scene(woods, after(14)).canSee, true);
+      const lampFirst = follow(woods, after(12), ["light", "lamp"], ["move", "west"]);
+      assert.equal(after(14).random, lampFirst.random);
       assert.equal(caught.outcome, "blocked");
       assert.deepEqual(after(20).positions.bird, { kind: "inside", container: "cage" });
       checkScore(run.state, 81, "Novice Class Adventurer");
@@ -147,6 +156,58 @@ test("the March darkness risk can cause a fall and replaying the same move prese
     assert.equal(!!result.lost, fell);
     assert.deepEqual(step(), result);
   }
+});
+
+function litDebrisRoom(seed) {
+  return follow(woods, initialState(woods, undefined, seed), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], spoken("say", "XYZZY"));
+}
+
+test("Woods rolls for a fall only when traveling from darkness into darkness", () => {
+  // The next fall draws straddle the 35% threshold.
+  for (const [seed, fell] of [[75, true], [66, false]]) {
+    const lit = litDebrisRoom(seed);
+    const dark = follow(woods, lit, ["extinguish", "lamp"]);
+    const litTrip = follow(woods, lit, ["wait"], ["move", "up"]);
+    for (const order of [["look"], ["light", "lamp"], ["move", "east"]]) {
+      const safe = follow(woods, dark, order);
+      assert.ok(!safe.lost);
+      assert.equal(safe.random, litTrip.random);
+    }
+    const crossing = act(woods, dark, "move", "up");
+    assert.equal(crossing.state.location, "r12");
+    assert.equal(!!crossing.state.lost, fell);
+    assert.notEqual(crossing.state.random, litTrip.random);
+    if (fell) assert.match(crossing.reply, /FELL INTO A PIT/);
+    assert.deepEqual(act(woods, dark, "move", "up").state, crossing.state);
+  }
+});
+
+test("Undo recovers a traveler without a lamp when a cave shortcut has no clear reverse", async () => {
+  const start = fresh(woods, "Traveler", 0);
+  const grate = follow(woods, start.state, ["move", "east"], ["take", "keys"], ["move", "west"],
+    ["move", "south"], ["move", "south"], ["move", "south"], ["unlock", "grate"], ["move", "down"]);
+  const passage = follow(woods, grate, ["move", "west"]);
+  for (const [state, target] of [[grate, "pit"], [grate, "debris"], [passage, "pit"]]) {
+    const step = await playTurn(woods, state, turn(target, action("move", target)));
+    assert.equal(step.event.outcome, "succeeded");
+    assert.equal(scene(woods, step.state).canSee, false);
+    assert.deepEqual(briefing(woods, step.state).routes, []);
+    const run = advance(woods, { ...start, state }, { text: target }, step);
+    const back = rewind(woods, run, { action: "undo" });
+    assert.deepEqual(back.state, state);
+    assert.equal(scene(woods, back.state).canSee, true);
+  }
+  const dark = follow(woods, passage, ["move", "west"]);
+  assert.equal(follow(woods, dark, ["move", "east"]).location, "r10");
+});
+
+test("the first move after Woods's lamp runs out already starts in darkness", () => {
+  const lit = litDebrisRoom(1);
+  const empty = follow(woods, lit, ...Array(lit.properties["player.fuel"]).fill(["wait"]));
+  assert.equal(scene(woods, empty).canSee, false);
+  assert.ok(!empty.lost);
+  assert.match(act(woods, empty, "move", "up").reply, /FELL INTO A PIT/);
 });
 
 test("a caged bird can still attack with the rod present, including from a dropped cage", async () => {

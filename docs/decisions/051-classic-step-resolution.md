@@ -1,5 +1,7 @@
 # 051 · World rules after travel
 
+[052](052-classic-visibility.md) supersedes the travel blocker syntax and adds a short form for a single result. The ordering of stages is unchanged.
+
 ## Context
 
 The two Cave editions need to distinguish a dwarf that just arrived from one that has had time to aim. A pirate can steal if the player waits in the same room. An entry event misses that case. A check before travel can inspect the wrong room.

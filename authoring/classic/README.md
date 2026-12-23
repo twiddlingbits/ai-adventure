@@ -115,6 +115,8 @@ The first mismatch is the unoffered target. Compare it with the offered IDs, cor
 
 Add `--trace` to inspect each request, the recorded replies and the result. A trace can reveal answers. Add `--check-live` for a local estimate of whether the opening briefing fits. A long sequence may still exceed the request limit later in the turn.
 
+For a dark passage, try entering with a lamp, without it and with a second way to see. Check [what the player remembers](FORMAT.md#light-and-automatic-changes) when the light fails and what Undo restores.
+
 For a game with random draws, put a nonnegative integer such as `"seed":23` at the top of the case file alongside `version` and `turns`. The offline runner uses the same seed on restart and defaults to zero. Try several seeds. Check whether the game stays fair if a [patrol](FORMAT.md#world-rules-after-movement) finds the player much earlier.
 
 A case entry can also test a control without advancing time. Use `{"control":"undo"}` to rewind one decision, `{"control":"restoreStart"}` for the original opening or `{"control":"restart"}` for a fresh game. Give `save` and `restore` the same `slot` name to try a named save.

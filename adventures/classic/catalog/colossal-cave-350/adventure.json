@@ -1,7 +1,7 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-350",
-  "contentVersion": 5,
+  "contentVersion": 6,
   "title": "Colossal Cave Adventure — 350 points",
   "mode": "Classic",
   "difficulty": "Expert",
@@ -99,6 +99,8 @@
   "world": {
     "properties": {
       "opening": true,
+      "wasDark": false,
+      "fell": false,
       "passage": {"initial": 0, "max": 19},
       "spell": {"initial": 0, "max": 2},
       "witsEnd": {"initial": 0, "max": 19},
@@ -359,10 +361,11 @@
         "r116", "r122", "r123", "r124", "r125", "r126", "r127", "r128", "r129", "r130"
       ]
     },
-    "travelBlockers": [
+    "onMoveAttempt": [
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
         "if": [{"self.following": true}, {"self.alreadyHere": false}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "destination"}}],
+        "result": "blocked",
         "text": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY."
       }
     ],
@@ -785,6 +788,16 @@
             "interrupt": true
           },
           {"if": [{"notAt": "r114"}, {"world.rustling": true}], "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU."}
+        ]
+      },
+      {
+        "if": [{"system.traveled": true}, {"world.wasDark": true}, {"system.hasLight": false}],
+        "effect": {"type": "set", "property": "world.fell", "value": {"brnd": 35}}
+      },
+      {
+        "rules": [
+          {"if": {"system.hasLight": false}, "effect": {"type": "set", "property": "world.wasDark", "value": true}},
+          {"effect": {"type": "set", "property": "world.wasDark", "value": false}}
         ]
       }
     ]
@@ -1661,6 +1674,11 @@
       ],
       "outcome": "lose",
       "text": "IT GETS YOU!"
+    },
+    {
+      "if": {"world.fell": true},
+      "outcome": "lose",
+      "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"
     },
     {
       "if": [{"player.fuel": 0}, {"anyOf": [{"at": "r1"}, {"at": "r2"}, {"at": "r3"}, {"at": "r4"}, {"at": "r5"}, {"at": "r6"}, {"at": "r7"}, {"at": "r8"}]}],
@@ -4103,7 +4121,7 @@
       "portable": true,
       "descriptions": [{"if": {"player.lamp": true}, "text": "THERE IS A LAMP SHINING NEARBY."}, {"text": "THERE IS A SHINY BRASS LAMP NEARBY."}],
       "touch": "YOU CAN FEEL THE BRASS LAMP.",
-      "givesLightIf": {"player.lamp": true},
+      "givesLightIf": [{"player.lamp": true}, {"player.fuel": {">": 0}}],
       "inventoryDescription": [{"if": {"player.lamp": true}, "text": "ON"}, {"text": "OFF"}],
       "take": {
         "blockers": [

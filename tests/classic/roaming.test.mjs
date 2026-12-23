@@ -75,9 +75,9 @@ function watch(stops, ...guards) {
         effects: [place(here), set("self.following", true)] },
     ] },
   );
-  a.world.travelBlockers = [{ forEach,
+  a.world.onMoveAttempt = [{ forEach,
     if: [{ "world.awake": true }, { "self.following": true }, present, { "self.previousLocation": { system: "destination" } }],
-    text: "A spear bars the way." }];
+    result: "blocked", text: "A spear bars the way." }];
   return a;
 }
 

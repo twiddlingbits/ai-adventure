@@ -1,7 +1,6 @@
 import { type StepComparison, commitPlacements, planTransfers, depositObstacle, contentsCount, placementFor } from './transfers.ts';
 import { pickupTriggersRule, resolveSteps, travelBlock } from './steps.ts';
-import { bindSelf } from '../format/steps.ts';
-import type { AutoEffect } from '../format/steps.ts';
+import { bindSelf, stageRules, type AutoEffect } from '../format/steps.ts';
 import { at, exits, place, room, routeOwner, surroundings } from './locations.ts';
 import { adjusted, initial, declaration, propertyPath, matchesProperty, writes, type Value } from '../format/properties.ts';
 import { playInteractions, type PlayInteraction } from '../format/containers.ts';
@@ -169,7 +168,7 @@ export function prepareTurn(a: Adventure, before: GameState, completed = false) 
     if (ending) {
       state.pending = [];
       observations.push(ending.text);
-    } else if (completed && lit(a, state) !== lit(a, previous)) observations.push(...project(a, state).observations);
+    } else if (completed && canSee(a, state) !== canSee(a, previous)) observations.push(...project(a, state).observations);
     rememberObjectives(a, state);
     if (ending) break;
   }
@@ -236,8 +235,14 @@ function illuminates(a: Adventure, s: GameState, o: AdventureObject) {
     holds(a, s, o.givesLightIf);
 }
 
-function lit(a: Adventure, s: GameState): boolean {
+export function hasLight(a: Adventure, s: GameState): boolean {
   return !place(a, room(a, s.location)).dark || a.objects.some((o) => illuminates(a, s, o));
+}
+
+// Sight belongs to the observer. Nothing about night vision changes the room.
+export function canSee(a: Adventure, s: GameState): boolean {
+  const condition = a.player?.canSeeInDarkIf;
+  return hasLight(a, s) || (!!condition && holds(a, s, condition));
 }
 
 function containerOf(a: Adventure, s: GameState, id: string) {
@@ -248,7 +253,7 @@ function containerOf(a: Adventure, s: GameState, id: string) {
 
 function canSeeContents(a: Adventure, s: GameState, container: AdventureObject) {
   return container.container !== undefined && container.container.access !== 'depositOnly' &&
-    present(a, s, container.id) && lit(a, s) &&
+    present(a, s, container.id) && canSee(a, s) &&
     (container.container.access === 'always' || container.container.reveal === 'always' ||
       s.properties[`${container.id}.open`] === true);
 }
@@ -262,7 +267,7 @@ function withinReach(a: Adventure, s: GameState, id: string) {
 function canReachContents(a: Adventure, s: GameState, container: AdventureObject) {
   const access = container.container && (container.container.access ?? 'open');
   return (access === 'always' || (access === 'open' && s.properties[`${container.id}.open`] === true)) &&
-    withinReach(a, s, container.id) && lit(a, s);
+    withinReach(a, s, container.id) && canSee(a, s);
 }
 
 function reachable(a: Adventure, s: GameState, id: string) {
@@ -270,7 +275,7 @@ function reachable(a: Adventure, s: GameState, id: string) {
   if (container) return canReachContents(a, s, container);
   return (
     withinReach(a, s, id) &&
-    (lit(a, s) || s.positions[id].kind === 'held' || !!a.objects.find((o) => o.id === id)?.touch)
+    (canSee(a, s) || s.positions[id].kind === 'held' || !!a.objects.find((o) => o.id === id)?.touch)
   );
 }
 
@@ -280,7 +285,7 @@ function inScope(a: Adventure, s: GameState, action: Interaction) {
 
 function addressable(a: Adventure, s: GameState, id: string) {
   const container = containerOf(a, s, id);
-  return container ? canSeeContents(a, s, container) : lit(a, s) ? present(a, s, id) : reachable(a, s, id);
+  return container ? canSeeContents(a, s, container) : canSee(a, s) ? present(a, s, id) : reachable(a, s, id);
 }
 
 function hiddenContents(a: Adventure, s: GameState, id: string | undefined) {
@@ -320,7 +325,7 @@ function contentsDescription(a: Adventure, s: GameState, container: AdventureObj
 
 // Only displayed exits and passages actually traveled become player knowledge.
 export function rememberExits(a: Adventure, state: GameState): GameState {
-  if (!place(a, room(a, state.location)).dark || !lit(a, state)) return state;
+  if (!place(a, room(a, state.location)).dark || !canSee(a, state)) return state;
   const paths = { ...state.paths };
   for (const route of routes(a, state)) {
     const owner = routeOwner(a, state.location, route);
@@ -346,7 +351,7 @@ function knowledge(a: Adventure, s: GameState, route: Route) {
 }
 
 function routes(a: Adventure, s: GameState) {
-  const visible = lit(a, s);
+  const visible = canSee(a, s);
   return exits(a, s.location).filter(
     r => (!r.visibleIf || holds(a, s, r.visibleIf)) && (visible || knowledge(a, s, r)),
   );
@@ -365,8 +370,10 @@ function routeObstacle(a: Adventure, s: GameState, route: Route) {
   return firstBlocker(a, s, route.blockers)?.text ?? travelBlock(a, s, route.to);
 }
 
-function needsLight(a: Adventure, s: GameState, route: Route) {
-  return knowledge(a, s, route) !== 'traveled' && (!lit(a, s) || !lit(a, { ...s, location: route.to }));
+function needsSight(a: Adventure, s: GameState, route: Route) {
+  // A world with a movement hook supplies its own darkness policy.
+  return !a.world?.onMoveAttempt && knowledge(a, s, route) !== 'traveled' &&
+    (!canSee(a, s) || !canSee(a, { ...s, location: route.to }));
 }
 
 export function holds(a: Adventure, s: GameState, checks: Conditions) {
@@ -448,13 +455,13 @@ export function changedReadings(a: Adventure, before: GameState, after: GameStat
     const reading = gauge(owner, after);
     if (!reading || gauge(owner, before) === reading) return [];
     if (!('name' in owner)) return [reading + '.'];
-    if ('routes' in owner) return lit(a, after) ? [owner.name + ' · ' + reading + '.'] : [];
+    if ('routes' in owner) return canSee(a, after) ? [owner.name + ' · ' + reading + '.'] : [];
     return reachable(a, after, owner.id) ? ['The ' + owner.name.toLowerCase() + ' now reads ' + reading + '.'] : [];
   });
 }
 
 function status(a: Adventure, s: GameState, o: AdventureObject) {
-  const detail = lit(a, s) ? details(a, s, o.status)[0] : o.touch;
+  const detail = canSee(a, s) ? details(a, s, o.status)[0] : o.touch;
   const remaining = gauge(o, s);
   const container = containerOf(a, s, o.id);
   const barrier = container && canSeeContents(a, s, container) && !canReachContents(a, s, container);
@@ -646,7 +653,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   const layers = surroundings(a, s.location);
   const inventory: string[] = [];
   const scenery: string[] = [];
-  const light = lit(a, s);
+  const visible = canSee(a, s);
   for (const o of a.objects) {
     const position = s.positions[o.id];
     if (position.kind === 'inside' || !addressable(a, s, o.id)) continue;
@@ -662,7 +669,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     // A drop belongs to its exact position, including when felt in darkness.
     const drop = position.kind === 'floor' ? place(a, position.location) : undefined;
     const placement = drop && (drop.parentLocation || drop.id !== s.location) ? drop.name : undefined;
-    if (!light) {
+    if (!visible) {
       if (o.touch) scenery.push(placement ? placement + ' · ' + o.name + '.'
         : drop ? 'You can feel the ' + o.name.toLowerCase() + ' at your feet.' : o.touch);
       continue;
@@ -679,7 +686,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
     if (contents) scenery.push(contents);
   }
   const afterWin = s.won && (layers[1]?.afterWin ?? layers[0].afterWin);
-  const view = !light ? scenery : afterWin ? [afterWin] : [
+  const view = !visible ? scenery : afterWin ? [afterWin] : [
     ...layers.map(location => gauge(location, s)).filter(Boolean).map(reading => reading + '.'),
     ...layers.flatMap(location => details(a, s, location.details)),
     ...scenery,
@@ -688,7 +695,7 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   const globalReading = a.world && gauge({ id: 'world', properties: a.world.properties }, s);
   const personal = a.player && [a.player.description, details(a, s, a.player.status)[0], gauge({ id: 'player', properties: a.player.properties }, s)];
   const observations = [
-    ...(light ? layers.map(location => location.description) : [layers[0].dark]),
+    ...(visible ? layers.map(location => location.description) : [layers[0].dark]),
     globalReading && globalReading + '.',
     ...(personal ?? []), ...view,
   ].filter((fact): fact is string => !!fact);
@@ -696,16 +703,17 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
   if (back) observations.push(`The way you came in · ${back.label}.`);
   if (includeSignals) observations.push(...signals(a, s).map(wording));
   const scene: Scene = {
+    canSee: visible,
     location: layers.map(location => location.name).join(' · '),
     description: s.lossText ?? s.quitText ?? observations.join(' '),
     exits: s.lost || s.quit
       ? []
       : routes(a, s).map((route) =>
-          light && routeObstacle(a, s, route)
+          visible && routeObstacle(a, s, route)
             ? route.label + ' (blocked)'
             : route === back
             ? route.label + ' · way back'
-            : !light && needsLight(a, s, route)
+            : !visible && needsSight(a, s, route)
               ? route.label + ' (remembered)'
               : route.label,
         ),
@@ -779,7 +787,7 @@ function blocked(a: Adventure, s: GameState, action: PlayInteraction, inputs?: A
   const travel = (action.effects ?? [action.effect]).find(change => change?.type === 'movePlayer');
   if (travel && travel.to !== s.location) {
     const block = travelBlock(a, s, travel.to);
-    if (block) return { reason: lit(a, s) ? block : 'The way is blocked.' };
+    if (block) return { reason: block };
   }
 }
 
@@ -960,7 +968,7 @@ function observedCount(a: Adventure, s: GameState, action: Interaction) {
   if (a.locations.some(l => l.onEnter?.some(writesCount) || l.routes.some(r => r.blockers?.some(writesCount))) ||
       a.objects.some(o => o.take?.blockers?.some(writesCount)) ||
       a.interactions.some(other => (other !== action && writes(other, key)) || other.blockers?.some(writesCount)) ||
-      a.world?.onStepResolved?.some(stage => stage.rules.some(rule =>
+      a.world?.onStepResolved?.some(stage => stageRules(stage).some(rule =>
         (rule.effects ?? [rule.effect]).some(e => e && 'property' in e && (stage.forEach ?? [undefined]).some(id =>
           propertyPath('world', bindSelf(e.property, id)) === key)))) ||
       allOwners(a).some(owner => timingPhases.some(phase =>
@@ -1025,7 +1033,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     });
   return {
     premise: a.premise,
-    ...(!lit(a, s) && { dark: true }),
+    ...(!canSee(a, s) && { dark: true }),
     voice: a.gmVoice,
     gameMasterName: a.gameMasterName,
     mode: a.mode,
@@ -1036,7 +1044,7 @@ export function briefing(a: Adventure, s: GameState): Briefing {
     visit: s.visits[s.location],
     routes: routes(a, s).map((route) => {
       const { id, label, aliases, to } = route;
-      const blocked = lit(a, s) && routeObstacle(a, s, route);
+      const blocked = canSee(a, s) && routeObstacle(a, s, route);
       return { id, label, aliases: [...aliases],
         ...(blocked && { blocked }),
         ...(room(a, to) === s.encounter?.from && { wayBack: true }),
@@ -1182,13 +1190,13 @@ export function resolve(
     if (takenRoute) state.paths = rememberTravel(a, previous.location, takenRoute, state);
     const arrived = previous.location !== state.location;
     if (arrived) collect(enter(a, previous, state), false);
-    if (step) collect(resolveSteps(a, state, verb!, comparison), false);
+    if (step) collect(resolveSteps(a, state, verb!, comparison, !!takenRoute || arrived), false);
     const reactions = reactToProperties(a, comparison, state);
     collect(reactions, false);
     collect(encounter, true);
     collect(afterStep(a, previous, state, step, outcome === 'succeeded' && !forced ? verb : undefined), true);
-    const wasLit = lit(a, previous);
-    const light = lit(a, state);
+    const couldSee = canSee(a, previous);
+    const visible = canSee(a, state);
     const examinedCopyGone = verb === 'examine' && target &&
       (comparison.removed?.has(target.id) || !addressable(a, state, target.id));
     const observations = typeof facts === 'function' ? facts(forced || examinedCopyGone ? previous : state) : typeof facts === 'string' ? [facts] : facts;
@@ -1210,8 +1218,8 @@ export function resolve(
     // Losing a light source and losing visibility are different events.
     const layers = surroundings(a, state.location);
     if (
-      light &&
       layers[0].dark &&
+      hasLight(a, state) &&
       a.objects.some(
         (o) => illuminates(a, previous, o) && present(a, state, o.id) && !illuminates(a, state, o),
       )
@@ -1223,7 +1231,7 @@ export function resolve(
     const information = notices.filter((notice) => !observations.includes(notice));
     const subject = action ? a.objects.find((o) => o.id === action.targetId) : seen;
     const traveled = !!takenRoute;
-    if (!finished(state) && (traveled || (arrived && !(forced && local?.interrupt)) || (verb !== 'look' && wasLit !== light))) {
+    if (!finished(state) && (traveled || (arrived && !(forced && local?.interrupt)) || (verb !== 'look' && couldSee !== visible))) {
       observations.push(...project(a, state, false).observations);
     } else if (
       subject?.container && outcome === 'succeeded' && previous.properties[`${subject.id}.open`] !== state.properties[`${subject.id}.open`]
@@ -1233,10 +1241,10 @@ export function resolve(
     }
     const relevant =
       subject && (!target || subject.id === target.id) && addressable(a, state, subject.id) && state.location === s.location;
-    const guidance = !light
+    const guidance = !visible
       ? []
       : [...layers.map(location => location.gmNarrationGuidance), relevant && subject.gmNarrationGuidance,
-          (relevant || !action?.targetId || (arrived && outcome === 'succeeded' && wasLit && nearby)) && action?.gmNarrationGuidance,
+          (relevant || !action?.targetId || (arrived && outcome === 'succeeded' && couldSee && nearby)) && action?.gmNarrationGuidance,
           ...(local?.guidance ?? []), takenRoute?.gmNarrationGuidance].filter(
           (note): note is string => Boolean(note),
         );
@@ -1248,7 +1256,7 @@ export function resolve(
       warnings,
       ...(information.length && { notices: information }),
       ...(step && { tookStep: true }),
-      interrupted: !!local?.interrupt || warnings.length > 0 || (wasLit && !light),
+      interrupted: !!local?.interrupt || warnings.length > 0 || (couldSee && !visible),
       outcome,
       observations: ending ? [...observations, ending.text] : observations,
       guidance,
@@ -1274,7 +1282,7 @@ export function resolve(
   const noAction = (fallback: string) => answer('no_action', [], undefined, { fallback });
 
   function examine(object: AdventureObject) {
-    if (!lit(a, s)) return answer('observed', after => [status(a, after, object) ?? 'It is too dark to see any detail.']);
+    if (!canSee(a, s)) return answer('observed', after => [status(a, after, object) ?? 'It is too dark to see any detail.']);
     const cue = object.cue && !s.cues.includes(object.id) && details(a, s, [object.cue])[0];
     const entries = object.discovery ?? [];
     const learned = entries.length > 0 && !s.clues.includes(object.id);
@@ -1370,7 +1378,7 @@ export function resolve(
       }
       if (target && !seen) return answer('blocked', 'You cannot see that from here.');
       // A read-only question must never grant a discovery, change focus or use a step.
-      if (nearby && !lit(a, s))
+      if (nearby && !canSee(a, s))
         return answer(
           'observed',
           proposal.topic === 'visibility'
@@ -1429,17 +1437,17 @@ export function resolve(
       if (!route)
         return answer(
           'blocked',
-          lit(a, s) ? 'There is no visible exit that way.' : "It's too dark to find your way in that direction.",
+          canSee(a, s) ? 'There is no visible exit that way.' : "It's too dark to find your way in that direction.",
         );
-      if (!lit(a, s) && needsLight(a, s, route))
+      if (!canSee(a, s) && needsSight(a, s, route))
         return answer(
           'blocked',
           `You remember the passage leading ${route.label.toLowerCase()}, but it's too dark to find your footing.`,
         );
       const obstacle = firstBlocker(a, s, route.blockers);
-      if (obstacle) return answer('blocked', lit(a, s) ? obstacle.text : 'The way is blocked.', undefined,
-        { consequence: needsLight(a, s, route) ? undefined : obstacle.effect });
-      if (needsLight(a, s, route)) return answer('blocked', "It's too dark to explore that way without a light.");
+      if (obstacle) return answer('blocked', canSee(a, s) ? obstacle.text : 'The way is blocked.', undefined,
+        { consequence: needsSight(a, s, route) ? undefined : obstacle.effect });
+      if (needsSight(a, s, route)) return answer('blocked', "It's too dark to explore that way without a light.");
       const active = s.encounter;
       if (active && inDanger(a, s) && room(a, route.to) !== room(a, s.location)) {
         const e = a.encounter!;
@@ -1459,7 +1467,7 @@ export function resolve(
         }
       }
       const block = travelBlock(a, s, route.to);
-      if (block) return answer('blocked', lit(a, s) ? block : 'The way is blocked.');
+      if (block) return answer('blocked', block);
       return answer('succeeded', [], undefined, { route });
     }
     case 'take': {

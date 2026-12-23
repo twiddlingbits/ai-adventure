@@ -35,8 +35,8 @@ function patrol(a, id, stops, verbs = ["move", "wait", "look"]) {
   (a.world.lists ??= {})[sequence] = stops;
   (a.world.onStepResolved ??= []).push({
     forEach: [id], if: { "system.action": { in: verbs } },
-    rules: [{ effects: [place("self", { sequence, index: "self.step" }),
-      { type: "increment", property: "self.step", amount: 1 }] }],
+    effects: [place("self", { sequence, index: "self.step" }),
+      { type: "increment", property: "self.step", amount: 1 }],
   });
 }
 
@@ -193,10 +193,10 @@ test("offline cases accept a repeatable seed, default to zero and reject invalid
 test("a guard can block a route or spell without spending a charge, while automatic travel still works", () => {
   const a = draft();
   patrol(a, "guard", ["garden", "dunes", "garden"]);
-  a.world.travelBlockers = [
+  a.world.onMoveAttempt = [
     { if: [{ "guard.location": here }, { "guard.previousLocation": { system: "destination" } }],
-      text: "The guard bars your retreat." },
-    { if: { "guard.location": here }, text: "Another obstacle." },
+      result: "blocked", text: "The guard bars your retreat." },
+    { if: { "guard.location": here }, result: "blocked", text: "Another obstacle." },
   ];
   a.interactions.push({verb:"chant",gmActionMeaning:"Say the spell.",
     effects:[set("world.roll",{rnd:[1,6]}),{type:"movePlayer",to:"garden"}],onSuccess:"Gone."});
@@ -225,9 +225,12 @@ test("a guard can block a route or spell without spending a charge, while automa
   assert.doesNotMatch(bolt.reply, /bars your retreat/);
   delete a.locations[0].routes[0].blockers;
   a.locations[0].dark = "Pitch dark.";
-  const dark = resolve(a,{...s,paths:{dunes:{south:"traveled"}}},south);
-  assert.equal(dark.outcome,"blocked");
-  assert.doesNotMatch(dark.reply,/guard|retreat/);
+  for (const attempt of [south, action("chant")]) {
+    const dark = resolve(a, { ...s, paths: { dunes: { south: "traveled" } } }, attempt);
+    assert.equal(dark.outcome, "blocked");
+    assert.match(dark.reply, /way is blocked/);
+    assert.doesNotMatch(dark.reply, /guard|retreat/);
+  }
 });
 
 test("a thrown die belongs only to a surviving stationary member, and undo and replay preserve it", async () => {

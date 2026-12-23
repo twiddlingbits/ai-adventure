@@ -46,6 +46,7 @@ export interface GameView {
   // Count of active turns before the retained transcript window.
   offset: number;
   scene: {
+    canSee: boolean;
     location: string;
     description: string;
     exits: string[];

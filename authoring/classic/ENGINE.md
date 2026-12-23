@@ -119,14 +119,15 @@ For “go east and take the key” the Game Master requests travel first. The en
 
 | Phase | What the engine does |
 | --- | --- |
-| Step start | Remember the origin and initial facts. Check the action and any blockers. |
+| Step start | Remember the origin and initial facts. Check the action and ordinary blockers, then `world.onMoveAttempt` for requested travel. |
 | Action | Apply its effects or the blocking consequence. Reserve a successful move. |
 | `onTurnStepEnd` | Check eligible world, location, object and player rules against the same post-action facts at the origin. Apply changes together. A remote location can change silently. |
 | Travel and `onEnter` | Select a world move before a local one. Requested travel wins by default. [An explicit override](FORMAT.md#shared-rules-and-chance) replaces it. Move once and process newly entered places, parent first. |
-| `onPropertyChange` | Compare the starting values with the values after entry. Apply reactions once, resolve encounter signals and select the successful action’s result. Then check endings. |
+| `world.onStepResolved` | Run [ordered stages](FORMAT.md#world-rules-after-movement) at the final position, even after a refusal or a wait. |
+| `onPropertyChange` | Compare the starting values with the values after the last stage. Apply reactions once, resolve encounter signals and select the successful action’s result. Then check endings. |
 | Tool result | Report the outcome and the new scene. The Game Master can request the key only if the order can continue and the key is available here. |
 
-A refusal, a request for clarification, an interruption, loss of light, an ending or an execution limit stops the rest of the order. Skipped actions never carry over. Otherwise the next step starts with the updated facts. A bare unambiguous `east` follows the same travel rules without asking a model to interpret it. A victory can still receive narration.
+A refusal, a request for clarification, an interruption, loss of sight, an ending or an execution limit stops the rest of the order. Skipped actions never carry over. Otherwise the next step starts with the updated facts. A bare unambiguous `east` follows the same travel rules without asking a model to interpret it. A victory can still receive narration.
 
 Before the first command, the engine places the player without triggering entry. It runs `onTurnStart`, resolves reactions and checks endings even if nothing changed. After a command with at least one step, including an interrupted command, it runs `onTurnEnd` once and prepares the next turn with `onTurnStart`. Each phase gets its own reactions and ending check. An ending skips all remaining phases. The engine withdraws choices that no longer apply before asking for input. See [the timing examples](FORMAT.md#before-the-next-prompt).
 
