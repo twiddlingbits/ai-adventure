@@ -1,14 +1,21 @@
 # AI Adventure
 
-**AI Adventure is an open-source adventure authoring system reworked to use a large language model (LLM) to play adventures.**
+AI Adventure is an open-source toolkit with two game engines for writing and running text adventures and illustrated RPGs. Work with a desktop AI assistant to design the world, write puzzles and test your story. Players describe what they want to try in their own words, and an AI Game Master narrates what happens next.
 
-**Classic** implements a rules engine that can run virtually any text adventure described in a JSON file (and uses an LLM as a fancy parser).
+Play your game locally, publish it on your own website or [submit it for publication](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure) on [Take a Lantern](https://www.takealantern.com/). You can also [package it as a desktop app with Electron](toolkit/README.md#use-the-package-in-an-app) or build a mobile app that connects to your hosted game server.
 
-**Thinking** uses an LLM to think, be creative, and be the Game Master. The adventure is described in an English-language file similar to any traditional RPG module. Thinking also supports illustrations and lets players mix point-and-click play with typed instructions.
+## Play a sample with one prompt
 
-**Using a desktop AI assistant?** [Play a sample with one prompt](toolkit/README.md#play-a-sample-with-one-prompt), [write your own adventure](authoring/README.md) or [add the toolkit to an existing project](toolkit/README.md#use-the-toolkit-in-an-existing-project). To develop the engine itself, start with [AGENTS.md](AGENTS.md).
+Open a folder in a desktop AI assistant that can edit files and run terminal commands. With [Node.js 24 or newer](https://nodejs.org/) installed, paste this prompt.
 
-You can play the published games on [Take a Lantern](https://www.takealantern.com/).
+```text
+Use this guide to run The Waiting Boat locally and be my Game Master.
+https://raw.githubusercontent.com/twiddlingbits/ai-adventure/main/toolkit/README.md
+```
+
+**The Waiting Boat** is one of the sample adventures included in the npm package for playtesting. The last boat is leaving, and the bell rope hangs just out of reach. How will you signal the ferryman?
+
+[Play in your browser](https://www.takealantern.com/) · [Write your own adventure](authoring/README.md) · [Use the toolkit in an existing project](toolkit/README.md#use-the-toolkit-in-an-existing-project) · [Develop the engine](AGENTS.md)
 
 ## What’s in this repository?
 
