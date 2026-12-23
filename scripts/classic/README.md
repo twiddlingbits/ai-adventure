@@ -7,7 +7,7 @@ npm ci
 npm run dev:classic
 ```
 
-Open [the local rehearsal](http://127.0.0.1:5173/) for developer browser checks. Use `node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/win.case.json` for a deterministic walkthrough. See [local testing](../../authoring/classic/README.md#test-the-draft-locally). Free-form English play requires explicit live selection.
+For the offline rehearsal, open the address printed in your terminal (normally `http://127.0.0.1:5173/`). Use `node scripts/classic/try-adventure.mjs authoring/classic/templates/starter.json --case authoring/classic/templates/win.case.json` for a deterministic walkthrough. See [local testing](../../authoring/classic/README.md#test-the-draft-locally). Free-form English play requires explicit live selection.
 
 Try several actions together, such as `take the lamp and light it`. An ordinary fuel warning lets you continue. An obstacle, darkness or an interrupting warning gives you the next decision. In danger, `retreat` tries the way you came in. Use `goals` to review the main objective and any visible optional ones. The journal also shows which optional goals are complete. Use `undo` up to 40 times to revisit choices. A whole order takes one undo. `save` opens a dialog for up to five named saves per adventure and guest, each up to 32 characters. `restore` offers your bookmarks and the starting point. `restart` keeps named saves for this story version. `quit` returns home with your game intact.
 
@@ -17,11 +17,11 @@ Run commands from the repository root. Use `npm run check` for type checks and `
 
 ## Optional live testing
 
-For [OpenAI play](http://127.0.0.1:5176/), put the restricted Responses credential in the ignored `backend/.env` as `OPENAI_API_KEY`. Run `npm run dev:live` (aliases `dev:tools` and `dev:openai`). GPT-6.1 Terra is the default for live play and evaluations. Plain `npm run dev` stays offline. Set `OPENAI_MODEL` to `gpt-6-luna` or `gpt-5.4-mini` to try another model. The backend sends the same player data as for Gemini. Each provider has its own local save directory and cookie. Switching providers never forwards earlier games.
+For live play with OpenAI, put the restricted Responses credential in the ignored `backend/.env` as `OPENAI_API_KEY`. Run `npm run dev:live` (aliases `dev:tools` and `dev:openai`) and open the address printed in your terminal (normally `http://127.0.0.1:5176/`). GPT-6.1 Terra is the default for live play and evaluations. Plain `npm run dev` stays offline. Set `OPENAI_MODEL` to `gpt-6-luna` or `gpt-5.4-mini` to try another model. The backend sends the same player data as for Gemini. Each provider has its own local save directory and cookie. Switching providers never forwards earlier games.
 
 Live play checks ordered actions one step at a time. Up to five tool calls fit before the last reply. A lookup, retry, interruption or timeout can shorten the move. Undo rewinds that entire move.
 
-With the settings below in the ignored `backend/.env`, run `npm run dev:gemini` and open [the local Gemini game](http://127.0.0.1:5175/). Try “slide the bolt and go south” in The Kite Line. The Toll Bridge tests implied pickups, ambiguous offers and strength. The server sends player input, scene facts and recent dialogue directly to Google Cloud. Keep this private test on loopback.
+With the settings below in the ignored `backend/.env`, run `npm run dev:gemini` and open the address printed in your terminal (normally `http://127.0.0.1:5175/`). Try “slide the bolt and go south” in The Kite Line. The Toll Bridge tests implied pickups, ambiguous offers and strength. The server sends player input, scene facts and recent dialogue directly to Google Cloud. Keep this private test on loopback.
 
 Use a backend-only `GEMINI_API_KEY` restricted to the Vertex AI endpoint and its `GOOGLE_CLOUD_PROJECT`. Set `GOOGLE_CLOUD_LOCATION=global`, `GEMINI_MODEL=gemini-3.8-flash`, `VERTEX_AI_LLM_REQUEST_TYPE=shared` and `VERTEX_AI_LLM_SHARED_REQUEST_TYPE=priority`. Google can serve a request at standard priority. No key belongs in the browser, in a Vite variable or in Git.
 

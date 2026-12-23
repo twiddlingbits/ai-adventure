@@ -4,7 +4,9 @@
 
 ## Play in the browser
 
-From the project root, run `npm run dev:thinking` and open [the Thinking picker](http://127.0.0.1:5188/). Choose an illustrated adventure from the [catalog](../../adventures/catalog.json) or try the text-only stories *The Bell in the Fog* and *The Night Post*. To try both engines, run `npm run dev:adventures` and open [all local adventures](http://127.0.0.1:5203/). This rebuilds the catalog and [additional local games](../../adventures/local-menu.json) on startup.
+From the project root, run `npm run dev:thinking`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Choose an illustrated adventure from the [catalog](../../adventures/catalog.json) or try the text-only stories *The Bell in the Fog* and *The Night Post*.
+
+To try both engines, run `npm run dev:adventures`. This rebuilds the catalog and [additional local games](../../adventures/local-menu.json) on startup. Open the combined menu at the address printed in your terminal (normally `http://127.0.0.1:5203/`).
 
 During Thinking play, use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget. Classic keeps its own provider settings and spending limit.
 

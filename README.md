@@ -1,6 +1,10 @@
 # AI Adventure
 
-**AI Adventure is an open source adventure authoring system with two game engines, Classic and Thinking.** You write the world and its puzzles. Players tell the Game Master what they want to try in their own words.
+**AI Adventure is an open source adventure authoring system with two game engines, Classic and Thinking.**
+
+**Classic** implements a rules engine that can implement virtually any text adventure as a JSON adventure file (and uses an LLM as a fancy parser).
+
+**Thinking** uses an LLM to think, be creative, and be the Game Master. The adventure is described in an English-language file similar to any traditional RPG module.
 
 [Play on Take a Lantern](https://www.takealantern.com/) · [Write an adventure](authoring/README.md) · [Run it locally](#build-and-play-locally)
 

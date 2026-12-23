@@ -15,7 +15,7 @@ For both engines, supply optional `difficulty` and `duration` in the file with t
 
 ## Build and play
 
-Run `npm run dev:adventures` to rebuild the menu and run the results at [the local picker](http://127.0.0.1:5203/). The local picker starts with **Test + catalog**. Use **Local preview** above the banner to see just **Test** or **Catalog**. The tab remembers your selection. Restart the server after editing a story. The separate development commands still read source directly. For setup and paid play see the [project README](../README.md).
+Run `npm run dev:adventures` to rebuild the menu and start the local server. Open the address printed in your terminal (normally `http://127.0.0.1:5203/`). The menu starts with **Test + catalog**. Use **Local preview** above the banner to see just **Test** or **Catalog**. The tab remembers your selection. Restart the server after editing a story. The separate development commands still read source directly. For setup and paid play see the [project README](../README.md).
 
 For a free file check, run `npm run build:adventure` to build the whole menu or pass one source folder, even if it is absent from the menu.
 
