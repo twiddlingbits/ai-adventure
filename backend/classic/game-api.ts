@@ -31,6 +31,7 @@ interface Settings {
   mode: "local" | "live";
   provider?: CatalogView["provider"];
   cookieSuffix?: "_tools" | "_openai";
+  localAssistant?: boolean;
   invitation?: string;
   publicGuests?: { newGuest?: () => Promise<boolean>; reserve: () => Promise<boolean> };
   master: (reserve: () => Promise<void>, history: Turn[], diagnose: Diagnose) => GameMaster;
@@ -168,7 +169,8 @@ async function submit(settings: Settings, key: string, command: Command) {
     }
     if (run.pending && run.pending.expires > now()) throw busy();
     if (finished(run.state)) return send(run);
-    run.pending = { lease, expires: now() + 35_000 };
+    // A coding assistant may need several interactive exchanges for one turn.
+    run.pending = { lease, expires: now() + (settings.localAssistant ? 16 * 60_000 : 35_000) };
     const history = run.history.slice(-3).map(({ input, reply, event }) => ({
       input, reply, ...(event?.drops && { drops: event.drops }),
     }));
@@ -310,6 +312,7 @@ export function gameHandler(settings: Settings) {
     : "adventure_guest_" + settings.mode + (settings.cookieSuffix ?? "");
   // Only the local development server binds to IPv4 loopback. Hosted origins use HTTPS.
   const loopback = /^http:\/\/127\.0\.0\.1:\d+$/.test(settings.origin);
+  if (settings.localAssistant && !loopback) throw new Error("Assistant play requires loopback.");
   return async (request: Request): Promise<Response> => {
     const started = Date.now();
     const headers = new Headers({ "Cache-Control": "no-store" });

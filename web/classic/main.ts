@@ -8,6 +8,8 @@ import type {
   CatalogView,
 } from "../../contracts/classic/game.ts";
 type Game = GameView & { rehearsalNext?: string | null };
+const preview = import.meta.env.MODE === "toolkit";
+const assistant = preview && document.documentElement.dataset.gm === "assistant";
 const $ = <T extends Element>(selector: string) =>
   document.querySelector<T>(selector)!;
 const transcript = $("#transcript"),
@@ -57,7 +59,7 @@ function turnRow(index: number, command: string, reply: HTMLElement) {
 // and the saved transcript remains the sole source of confirmed turns.
 function showMove(request: Request) {
   if (request.action !== "submit" || !request.text) return;
-  const reply = paragraph("reply thinking", "The Game Master is thinking");
+  const reply = paragraph("reply thinking", assistant ? "Waiting for your coding assistant" : "The Game Master is thinking");
   const dots = document.createElement("span");
   dots.className = "thinking-dots";
   dots.setAttribute("aria-hidden", "true");
@@ -145,7 +147,7 @@ function render() {
   // A bookmark can restore another randomized opening within the same run.
   if (transcript.getAttribute("data-run") !== game.runId ||
       transcript.querySelector(".opening-text")?.textContent !== game.opening) {
-    document.title = game.title + " · Take a Lantern";
+    document.title = game.title + (preview ? " · Local preview" : " · Take a Lantern");
     const title = game.title.split(" ");
     const last = document.createElement("em");
     last.textContent = title.pop()!;
@@ -248,7 +250,7 @@ async function dispatch(request: Request) {
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
-      signal: AbortSignal.timeout(34_000),
+      signal: AbortSignal.timeout(assistant ? 16 * 60_000 : 34_000),
     });
     const data = (await response.json()) as Game & {
       error?: string;
@@ -555,12 +557,12 @@ document
 function renderCatalog() {
   if (!catalog) return;
   catalogView.hidden = false;
-  document.title = "Take a Lantern · Adventure's Next level";
+  document.title = preview ? "Local preview" : "Take a Lantern · Adventure's Next level";
   storyView.hidden = true;
   document.body.dataset.theme = "";
   $("#catalog-status").textContent = "";
   $<HTMLButtonElement>("#catalog-retry").hidden = true;
-  $("#disclosure").textContent =
+  if (!preview) $("#disclosure").textContent =
     catalog.mode === "live"
       ? "Your name, moves, recent turns and relevant scene context are sent to " +
         (catalog.provider === "openai" ? "OpenAI." :
@@ -763,5 +765,5 @@ async function openSelected(storyId: string) {
   withPlayerName(start, home);
 }
 if (selected) void openSelected(selected);
-else if (import.meta.env.PROD && !new URLSearchParams(location.search).has("preview")) location.replace("/#adventures");
+else if (import.meta.env.PROD && (preview || !new URLSearchParams(location.search).has("preview"))) location.replace("/#adventures");
 else void dispatch({ action: "catalog" });

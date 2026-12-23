@@ -21,10 +21,15 @@ export function classicReplayToken(item) {
 export function storyCard(item,mode,resume,open) {
   const card = el('article','story-card');
   card.dataset.theme = item.id;
-  const image = el('img','card-art');
-  image.alt = '';
-  image.loading = 'lazy';
-  image.src = item.cover ? '/covers/' + encodeURIComponent(item.cover) : '/take-a-lantern.svg';
+  const cover = item.cover ? '/covers/' + encodeURIComponent(item.cover)
+    : import.meta.env?.MODE === 'toolkit' ? null : '/take-a-lantern.svg';
+  if (cover) {
+    const image = el('img','card-art');
+    image.alt = '';
+    image.loading = import.meta.env?.MODE === 'toolkit' ? 'eager' : 'lazy';
+    image.src = cover;
+    card.append(image);
+  }
   const copy = el('div','card-copy');
   copy.append(el('p','card-kicker','A ' + mode + ' adventure'),el('h3','',item.title));
   const details = [item.difficulty,item.duration,item.illustrated ? 'Illustrated' : 'Text only'];
@@ -39,6 +44,6 @@ export function storyCard(item,mode,resume,open) {
     start.addEventListener('click',open);
     copy.append(start);
   }
-  card.append(image,copy);
+  card.append(copy);
   return card;
 }

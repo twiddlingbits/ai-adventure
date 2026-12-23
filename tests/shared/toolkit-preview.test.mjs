@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { gameHandler } from "../../backend/classic/game-api.ts";
+import { memoryStore } from "../../backend/classic/storage/index.ts";
+import { buildPlayer } from "../../scripts/toolkit/preview-build.mjs";
+import { startPreview } from "../../scripts/toolkit/preview.mjs";
+import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
+
+const directory = mkdtempSync(join(tmpdir(), "adventure preview "));
+const playerDir = join(directory, "player");
+const cover = readFileSync(new URL("../../authoring/classic/templates/cover.webp", import.meta.url));
+const secret = "private-canary";
+before(() => buildPlayer(playerDir));
+after(() => rmSync(directory, { recursive: true, force: true }));
+
+function project(files) {
+  const folder = mkdtempSync(join(directory, "draft "));
+  for (const part of [".ai-adventure", "images", "tests"]) {
+    if (part !== "images" || files["images/images.json"]) mkdirSync(join(folder, part));
+  }
+  for (const [name, data] of Object.entries({
+    ".env": secret, ".ai-adventure/request.json": secret, "tests/commands.json": secret, ...files,
+  })) writeFileSync(join(folder, name), data);
+  return folder;
+}
+
+function browser(url) {
+  let cookie = "";
+  return async (path, data, status = 200) => {
+    const result = await fetch(url + path, {
+      method: data ? "POST" : "GET", body: JSON.stringify(data),
+      headers: { origin: url, cookie, "content-type": "application/json" },
+    });
+    assert.equal(result.status, status, path);
+    const token = result.headers.get("set-cookie");
+    if (token) {
+      assert.match(token, /HttpOnly; SameSite=Strict/);
+      cookie = token.split(";")[0];
+    }
+    assert.equal(result.headers.get("cache-control"), "no-store");
+    if (result.headers.get("content-type") === "image/webp") return Buffer.from(await result.arrayBuffer());
+    const text = await result.text();
+    assert.ok(!text.includes(secret), path);
+    return result.headers.get("content-type").includes("application/json") ? JSON.parse(text) : text;
+  };
+}
+
+const output = item => Response.json({ status: "completed", output: [item] });
+const reply = text => output({ type: "message", role: "assistant", content: [{ type: "output_text", text }] });
+
+test("Classic preview runs the draft privately, with one paid adapter call per round and no repeat on retry", async t => {
+  const adventure = { ...starter, id: "private-draft", title: "The Draft" };
+  adventure.objectives = [{ ...starter.objectives[0], gmSolution: [secret] }];
+  const folder = project({ "adventure.json": JSON.stringify(adventure), "cover.webp": cover });
+  const calls = [];
+  const send = async body => {
+    calls.push(body);
+    if (calls.length === 1) return output({
+      type: "function_call", name: "attempt_action", call_id: "1",
+      arguments: JSON.stringify({ verb: "take", targetId: "kite" }),
+    });
+    return reply("The kite tugs at your hand.");
+  };
+  const { url, close } = await startPreview(folder, { playerDir, send, assistant: false });
+  t.after(close);
+  assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
+  const visit = browser(url);
+  for (const path of ["/", "/classic.html?story=private-draft"]) {
+    const html = await visit(path);
+    assert.match(html, /OpenAI · paid API/);
+    assert.doesNotMatch(html, /Take a Lantern|analytics|about\.html|history\.html|canonical|turnzero|__GM/);
+    const scripts = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)];
+    assert.ok(scripts.length);
+    for (const [, asset] of scripts) {
+      const code = await visit(asset);
+      assert.doesNotMatch(code, /Take a Lantern|take-a-lantern|adventure\.webp|catalog\.json|gmSolution|private-draft/);
+    }
+  }
+  const { classicCovers } = await visit("/api/thinking");
+  assert.deepEqual(await visit("/covers/" + classicCovers[adventure.id]), cover);
+  for (const path of ["/.env", "/.ai-adventure/request.json", "/tests/commands.json", "/adventure.json",
+    "/assets.json", "/assets/%2e%2e/.env", "/%2e%2e%2f.env", "/player/index.html", "/catalog.json"])
+    await visit(path, undefined, 404);
+  const sendGame = data => visit("/api/game", data);
+  const { stories } = await sendGame({ action: "catalog" });
+  assert.deepEqual(stories.map(s => s.id), ["private-draft"]);
+  const { runId, revision } = await sendGame({ action: "start", storyId: adventure.id });
+  assert.equal(calls.length, 0);
+  const move = { runId, revision, action: "submit", requestId: randomUUID(), text: "pick it up" };
+  const result = await sendGame(move);
+  assert.deepEqual(result.scene.inventory, ["Kite"]);
+  assert.match(result.transcript[0].reply, /tugs at your hand/);
+  assert.deepEqual(await sendGame(move), result);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(body => !body.includes(secret)));
+  assert.deepEqual((await sendGame({ runId, revision: result.revision, requestId: randomUUID(), action: "undo" })).scene.inventory, []);
+  assert.equal((await browser(url)("/api/game", { action: "catalog" })).stories[0].saved, undefined);
+});
+
+test("Thinking preview protects the module, notebook and discoveries across sessions, failures and undo", async t => {
+  const scene = { location: "Pier", description: "Fog rolls in.", objective: "Find the boat.",
+    exits: [], inventory: [], optionalObjectives: [] };
+  const module = "# Cast Off\n\n## Opening for the player\nA horn sounds.\n\n## Private directions\n" + secret +
+    "\n\n### Starting scene\n```json\n" + JSON.stringify(scene) + "\n```";
+  const art = { theme: "journal", opening: { image: null, inventory: [], visibleObjects: [] },
+    images: [{ kind: "handout", file: "map.webp", alt: "A chart", description: secret }] };
+  const folder = project({ "module.md": module, "listing.json": JSON.stringify({ id: "boat", description: "A short trip." }),
+    "images/images.json": JSON.stringify(art), "images/map.webp": cover });
+  const requests = [];
+  const send = async raw => {
+    requests.push(JSON.parse(raw));
+    if (requests.length === 1) throw Error(secret);
+    return reply(JSON.stringify({ reply: "A chart!", edits: [{ append: secret }], outcome: "playing",
+      scene: null, handout: "map.webp", newlySolved: [] }));
+  };
+  const { url, close } = await startPreview(folder, { playerDir, send, assistant: true });
+  t.after(close);
+  const visit = browser(url), other = browser(url);
+  const api = "/api/thinking", map = api + "?story=boat&file=map.webp";
+  assert.match(await visit("/"), /Your coding assistant · no API key/);
+  await visit("/module.md", undefined, 404);
+  await visit("/images/map.webp", undefined, 404);
+  const menu = await visit(api);
+  const start = { id: randomUUID(), action: "start", revision: menu.revision, story: "boat" };
+  const first = await visit(api, start);
+  assert.equal(first.game.opening, "A horn sounds.");
+  await visit(map, undefined, 404);
+  assert.equal(requests.length, 0);
+  const move = { id: randomUUID(), action: "move", revision: first.revision, text: "read" };
+  assert.deepEqual(await visit(api, move, 409), { error: "failed" });
+  assert.deepEqual(await visit(api), first);
+  const success = await visit(api, move);
+  assert.equal(success.game.history[0].reply, "A chart!");
+  assert.deepEqual(await visit(api, move), success);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].service_tier, "default");
+  assert.ok(requests[0].input[1].content[0].text.includes(secret));
+  assert.deepEqual(await visit(map), cover);
+  assert.equal((await other(api)).game, null);
+  await other(map, undefined, 404);
+  await visit(api, { id: randomUUID(), action: "undo", revision: success.revision });
+  await visit(map, undefined, 404);
+  assert.deepEqual(readdirSync(join(folder, ".ai-adventure")), ["request.json"]);
+  for (const origin of ["", "http://example.invalid"]) {
+    const response = await fetch(url + api, { method: "POST", headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify(move) });
+    assert.equal(response.status, 403);
+  }
+  assert.equal(requests.length, 2);
+});
+
+test("only a loopback coding assistant can keep a Classic turn open past the paid lease", async () => {
+  assert.throws(() => gameHandler({ origin: "https://game.example", localAssistant: true }), /loopback/);
+  const origin = "http://127.0.0.1:3000";
+  let now = 0;
+  const handler = gameHandler({ origin, localAssistant: true, mode: "live", adventures: [starter],
+    store: memoryStore(), now: () => now, master: () => ({ converse: async () => {
+      now += 3 * 60_000;
+      return "The kite flutters.";
+    } }) });
+  const post = (data, cookie = "") => handler(new Request(origin, { method: "POST", body: JSON.stringify(data),
+    headers: { origin, cookie, "content-type": "application/json" } }));
+  const initial = await post({ action: "start" });
+  const { runId, revision } = await initial.json();
+  const result = await post({ action: "submit", requestId: randomUUID(), text: "What is that?", runId, revision },
+    initial.headers.get("set-cookie"));
+  assert.equal(result.status, 200);
+  assert.equal(now, 180_000);
+});

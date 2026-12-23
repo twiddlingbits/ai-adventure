@@ -1,0 +1,31 @@
+/* Only included in the standalone authoring player. */
+.preview-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  min-height: 60px;
+  padding: 10px 0;
+  color: #efe8c9;
+  font: 15px/1.5 "Segoe UI", Arial, sans-serif;
+}
+.preview-header > span {
+  font: 12px/1.4 monospace;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.preview-header > div { margin-left: auto }
+body:has(#catalog:not([hidden])) .preview-header { color: var(--accent) }
+.page #catalog { max-width: 580px; margin: clamp(16px, 5vh, 60px) auto 0 }
+.page #catalog .catalog-intro h1 { font-size: clamp(34px, 5vw, 54px) }
+.page #catalog .catalog-intro > p { font-size: 16px; margin: 14px auto 26px; text-wrap: balance }
+.page #catalog .shelf-heading { display: none }
+.page #catalog .story-grid { grid-template-columns: minmax(0, 1fr) }
+.page #catalog .card-copy { padding: clamp(18px, 4vw, 30px); overflow-wrap: anywhere }
+.page #catalog .card-copy h3 { font-size: clamp(28px, 4vw, 36px) }
+.page #catalog .card-art { max-height: 250px }
+@media (max-width: 560px) {
+  .preview-header { gap: 4px 12px; font-size: 14px }
+  .preview-header > div { margin-left: 0 }
+}

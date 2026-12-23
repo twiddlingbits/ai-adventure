@@ -2,6 +2,7 @@ import { el, storyCard, journeyAction, classicReplayToken } from "/shared/story-
 import { playerNames } from "/shared/player-name.js";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
+const preview = import.meta.env?.MODE === 'toolkit';
 const catalogTitle = document.title;
 const $ = (s) => document.querySelector(s);
 const catalog = $('#catalog'), story = $('#story'), status = $('#status');
@@ -88,7 +89,7 @@ function renderCatalog() {
 // The Classic server supplies its own saved journeys. Selecting one opens its
 // client without touching the active Thinking session or its model preference.
 const withPlayerName = playerNames($('.catalog-tools'));
-if (hosted) {
+if (hosted && !preview) {
   $('.fast-mode small').textContent = '2× site cost';
 }
 
@@ -131,7 +132,7 @@ async function loadClassic(covers) {
   try {
     const response = await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action:'catalog'}),signal:AbortSignal.timeout(15000)});
-    if (hosted && response.status === 401 && (await response.json()).error === 'A private tester invitation is required.') {
+    if (hosted && !preview && response.status === 401 && (await response.json()).error === 'A private tester invitation is required.') {
       const link = el('a','site-link','Enter the private Classic preview');
       link.href = '/classic.html?preview';
       list.replaceChildren(link);
@@ -145,7 +146,7 @@ async function loadClassic(covers) {
   } catch {
     showUnavailable('classic', () => loadClassic(covers));
     list.replaceChildren();
-    if (hosted) {
+    if (hosted && !preview) {
       try { await publicCards('classic', list); } catch { /* Keep the retry control. */ }
     }
   }
@@ -641,7 +642,8 @@ function turnRow(index, text, reply) {
   return row;
 }
 function showPendingMove(text) {
-  const message = el('p', 'reply thinking', 'The Game Master is thinking');
+  const assistant = preview && document.documentElement.dataset.gm === 'assistant';
+  const message = el('p', 'reply thinking', assistant ? 'Waiting for your coding assistant' : 'The Game Master is thinking');
   const dots = el('span', 'thinking-dots');
   dots.setAttribute('aria-hidden','true');
   dots.append(el('span'), el('span'), el('span'));
@@ -698,8 +700,8 @@ function render() {
   syncModel();
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
-  document.title = story.hidden ? catalogTitle : $('#illustrated-title').textContent + ' · Take a Lantern';
-  masterBar.hidden = story.hidden;
+  document.title = story.hidden ? catalogTitle : $('#illustrated-title').textContent + (preview ? ' · Local preview' : ' · Take a Lantern');
+  masterBar.hidden = preview || story.hidden;
   if (!catalog.hidden) renderCatalog();
   if (story.hidden) document.body.dataset.illustrationTheme = '';
   document.body.classList.toggle('playing', !story.hidden);
@@ -813,7 +815,7 @@ async function load({message = ''} = {}) {
     }
     status.textContent = '';
     showUnavailable('thinking', () => load());
-    if (hosted && !state) {
+    if (hosted && !preview && !state) {
       let covers;
       try { covers = await publicCards('thinking', $('#catalog-list')); }
       catch { /* Leave the retry button available. */ }
@@ -825,7 +827,7 @@ async function load({message = ''} = {}) {
 async function sendNew(action, extra = {}, options = {}) {
   if (busy || pending || !state) return;
   const payload = {id:crypto.randomUUID(), revision:state.revision, action, ...extra};
-  if (action === 'move') payload.fast = fast.checked;
+  if (action === 'move') payload.fast = !preview && fast.checked;
   if (options.gesture) { gestureDraft = {id:payload.id, text:command.value}; try { sessionStorage.setItem(draftKey, JSON.stringify(gestureDraft)); } catch {} }
   keepPending(payload); await sendPending();
 }
