@@ -29,6 +29,7 @@ test("both game shells and the public pages credit the host, and About links to 
     assert.match(html, /<footer\b[^>]*>[\s\S]*Hosted and run by <a href="https:\/\/turnzero\.ai\/">turnzero\.ai<\/a>[\s\S]*<\/footer>/);
     if (file === "about.html") {
       assert.match(html, /id="engines"[\s\S]*id="write-your-own"[\s\S]*id="early-games"/);
+      assert.match(html, /Classic adventures are text-only\. Thinking adventures can be text-only or illustrated\./);
       const authoring = html.slice(html.indexOf('id="write-your-own"'), html.indexOf('id="early-games"'));
       assert.ok(authoring.includes('href="https://github.com/twiddlingbits/ai-adventure"'));
     }
