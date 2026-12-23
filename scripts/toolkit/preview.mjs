@@ -11,7 +11,7 @@ import { memoryStore } from "../../backend/classic/storage/index.ts";
 import { defaultModel } from "../../backend/shared/openai.ts";
 import { gameMaster } from "../../backend/thinking/game-master.mjs";
 import { browserActions, fingerprint, valid } from "../../backend/thinking/session-actions.mjs";
-import { readThinkingFolder } from "../../backend/thinking/story-modules.mjs";
+import { readThinkingFolder } from "../../backend/thinking/folder.mjs";
 
 const bundledPlayer = fileURLToPath(new URL("../../player/", import.meta.url));
 const types = { ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml" };
@@ -109,7 +109,7 @@ function classicPreview(story, origin, send, assistant) {
 export async function startPreview(projectDir, { send, port = 0, assistant = true, playerDir = bundledPlayer }) {
   if (typeof send !== "function") throw Error("A Game Master transport is required.");
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error("Invalid preview port.");
-  const classic = existsSync(join(projectDir, "adventure.json"));
+  const classic = ["adventure.json", "starter.json"].some(file => existsSync(join(projectDir, file)));
   if (classic === existsSync(join(projectDir, "module.md")))
     throw Error("Choose a folder with either adventure.json or module.md.");
   const story = classic ? readClassicFolder(projectDir) : readThinkingFolder(projectDir);

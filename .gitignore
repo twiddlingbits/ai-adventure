@@ -6,6 +6,7 @@ dist/
 *.log
 *.local
 .local-saves/
+.ai-adventure/
 .turnzero/
 .tzteam/
 deploy/functions/

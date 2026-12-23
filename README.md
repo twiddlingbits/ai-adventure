@@ -46,7 +46,36 @@ Point your assistant at this repository and try a prompt like this.
 
 > Help me write a ten-minute mystery in a lighthouse. The light has gone out, the keeper is missing and a ship is approaching the rocks. Read the authoring guide, help me choose an engine and ask me how hard I want the puzzles to be. Then build the first scene and show me how to play it.
 
+## Playtest your own adventure
+
+Install Node.js 24 or newer. Run these commands in a terminal to install the toolkit and start a Thinking adventure. For Classic, replace `--thinking` with `--classic`.
+
+```sh
+npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.2.0/twiddlingbits-ai-adventure-0.2.0.tgz
+ai-adventure create lighthouse --thinking
+cd lighthouse
+ai-adventure check
+ai-adventure test
+```
+
+**Choose your Game Master.** Run one of these commands in the adventure folder, then open the address printed in the terminal.
+
+| Game Master | Command | Setup |
+| --- | --- | --- |
+| Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer moves from a second terminal in this folder. |
+| OpenAI API | `ai-adventure play --openai` | Create a private `.env` next to `adventure.json` or `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
+
+For assistant play, you can paste this into the coding tool you already use.
+
+> Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering moves until I stop.
+
+The assistant needs terminal access and an active session. Its usual usage limits apply. The server cannot start a chat for you. With OpenAI, the server sends the moves and game context directly to the API. Each preview allows up to 100 API calls. A move can take several calls.
+
+Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
+
 ## For your AI
+
+For a standalone draft, follow the generated `AGENTS.md` in the adventure folder. Run `ai-adventure guide --classic` or `ai-adventure guide --thinking` to find the installed documentation. The rest of this section is for developers working in a clone of this repository.
 
 Read [AGENTS.md](AGENTS.md) and the guide for the chosen engine, [Classic](authoring/classic/README.md) or [Thinking](authoring/thinking/README.md). Create one [source folder](adventures/README.md) in the engine’s test directory. Add the draft to the [local menu](adventures/local-menu.json). Keep it out of the public catalog until the author approves it.
 
@@ -74,9 +103,9 @@ npm run test:adventure -- adventures/classic/test/the-last-tram
 
 The runner checks every `tests/*.case.json` in that folder. It can tell you whether the engine accepted the fare. You need live play to find out whether the model understood “Pay with the token.”
 
-#### Live local play · OpenAI API key required
+#### Full development server with OpenAI
 
-To play Classic or Thinking adventures in your own words, create a file named `.env` inside the `backend` folder. Add this line to `backend/.env`, replacing the placeholder with your own OpenAI API key.
+The repository’s multi-adventure server reads `backend/.env`. The standalone toolkit above reads the individual adventure’s `.env`. To use OpenAI with the full server, add this line to `backend/.env`, replacing the placeholder with your own API key.
 
 ```dotenv
 OPENAI_API_KEY=your_openai_api_key_here

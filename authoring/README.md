@@ -9,6 +9,35 @@ description: Pick a format for your story and start a first draft with an AI ass
 
 AI Adventure lets you work with an AI assistant to turn a story idea into a playable text adventure. You decide what the world is like, what the player can change and how the story can end. The format you pick determines who judges each move.
 
+## Playtest your own adventure
+
+Install Node.js 24 or newer. Run these commands in a terminal to install the toolkit and start a Thinking adventure. For Classic, replace `--thinking` with `--classic`.
+
+```sh
+npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.2.0/twiddlingbits-ai-adventure-0.2.0.tgz
+ai-adventure create lighthouse --thinking
+cd lighthouse
+ai-adventure check
+ai-adventure test
+```
+
+**Choose your Game Master.** Run one of these commands in the adventure folder, then open the address printed in the terminal.
+
+| Game Master | Command | Setup |
+| --- | --- | --- |
+| Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer moves from a second terminal in this folder. |
+| OpenAI API | `ai-adventure play --openai` | Create a private `.env` next to `adventure.json` or `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
+
+For assistant play, you can paste this into the coding tool you already use.
+
+> Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering moves until I stop.
+
+The assistant needs terminal access and an active session. Its usual usage limits apply. The server cannot start a chat for you. With OpenAI, the server sends the moves and game context directly to the API. Each preview allows up to 100 API calls. A move can take several calls.
+
+Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
+
+Run `ai-adventure build` to create a server-side copy without your tests or local settings. The `npm run` commands and local menu instructions later in these guides apply only when working in a clone of the engine repository.
+
 ## Classic
 
 Choose [Classic](classic/README.md) when a puzzle needs precise rules. Your assistant creates a JSON file that the engine can check and play back. For example, you can require exactly two signals before a tram arrives. The Game Master interprets what the player says and narrates the result.

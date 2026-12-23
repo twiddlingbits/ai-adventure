@@ -6,6 +6,10 @@ description: Choose how much freedom to give the Game Master, then check your ad
 
 # Write a Thinking adventure
 
+**Using the installed toolkit?** Start with `ai-adventure create lighthouse --thinking` and `cd lighthouse`. Run `ai-adventure check`, `ai-adventure test` and `ai-adventure build` there. Rehearse the scenarios in `tests/` with your Game Master after the module checks pass.
+
+For a preview, choose `ai-adventure play --assistant` and ask your coding assistant to follow the generated `AGENTS.md` (no API key), or put `OPENAI_API_KEY=your-key-here` in a private `.env` beside `module.md` and run `ai-adventure play --openai` (paid). See [both play options](../#playtest-your-own-adventure). Skip the repository setup, local menu and `npm run` instructions below unless you are working in an engine checkout.
+
 In Thinking, you write an **adventure module** in a Markdown file named `module.md`. Your writing assistant can help you draft it. During play, an AI Game Master reads the whole module on every move, decides what happens and describes the result. Your first decision is how much freedom to give it.
 
 ## Choose a guide

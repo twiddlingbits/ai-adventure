@@ -6,6 +6,10 @@ description: Give an AI assistant a creative brief, review its proposed rules an
 
 # Writing your adventure with AI
 
+**Using the installed toolkit?** Start with `ai-adventure create lighthouse --classic` and `cd lighthouse`. Run `ai-adventure check`, `ai-adventure test` and `ai-adventure build` there. The test command runs the recorded cases in `tests/`.
+
+For a preview, choose `ai-adventure play --assistant` and ask your coding assistant to follow the generated `AGENTS.md` (no API key), or put `OPENAI_API_KEY=your-key-here` in a private `.env` beside `adventure.json` and run `ai-adventure play --openai` (paid). See [both play options](../#playtest-your-own-adventure). Skip the repository setup, local menu and `npm run` instructions below unless you are working in an engine checkout.
+
 AI Adventure lets you create a playable text adventure by describing it to an AI assistant in plain English. You design the world, the puzzles and the experience you want players to have. You don’t need to write code or learn the file format.
 
 Give your assistant this guide, the starter file and your idea. Together you decide what players can do and what should happen when they try. The assistant turns those decisions into an **adventure file**. You play a draft, tell the assistant what you’d like to change and try it again.
