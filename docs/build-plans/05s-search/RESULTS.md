@@ -30,7 +30,16 @@ Accessibility and best practices both scored 100 in both runs. The only failed S
 
 ## Release checks
 
-Verify that all three sitemap pages return 200 with distinct metadata, all six listings appear in the home response, and an unknown path returns 404. Check the home page with Google's live URL inspection and repeat PageSpeed. After 7–14 days review indexing and the selected canonical for each URL. No field performance data was available at audit time.
+Version 6 shipped from the independently reviewed version 5 checkout (0e089ee, 889 tests passed). All 32 HTTP checks against the hosting address matched the build byte for byte, including the three sitemap pages, six home listings, Privacy and verification file. Unknown paths with and without .html returned HTTP 404. The Analytics endpoint returned false for Global Privacy Control.
+
+Search Console showed the home page indexed. Its live test displayed the new title and preferred www URL and said the page was indexable. Google accepted all three URLs into its priority crawl queue. About and History awaited indexing.
+
+| Repeat lab run | SEO | Performance | Largest contentful paint | Cumulative layout shift |
+| --- | ---: | ---: | ---: | ---: |
+| [Mobile](https://pagespeed.web.dev/analysis/https-www-takealantern-com/oftf19qj9b4bak2xf2557o?form_factor=mobile) | 100 | 94 | 3.0 s | 0 |
+| [Desktop](https://pagespeed.web.dev/analysis/https-www-takealantern-com/oftf19qj9b4bak2xf2557o?form_factor=desktop) | 100 | 99 | 0.8 s | 0 |
+
+After 7–14 days review indexing and the selected canonical for each URL. No field performance data was available at audit time.
 
 ## Reporting limits
 
