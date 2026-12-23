@@ -11,7 +11,7 @@ export function storyCard(item,mode,resume,open) {
   const image = el('img','card-art');
   image.alt = '';
   image.loading = 'lazy';
-  image.src = item.cover ? '/covers/' + encodeURIComponent(item.cover) : '/shared/lantern.svg';
+  image.src = item.cover ? '/covers/' + encodeURIComponent(item.cover) : '/take-a-lantern.svg';
   const copy = el('div','card-copy');
   copy.append(el('p','card-kicker','A ' + mode + ' adventure'),el('h3','',item.title));
   const details = [item.difficulty,item.duration,item.illustrated ? 'Illustrated' : 'Text only'];

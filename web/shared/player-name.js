@@ -3,6 +3,8 @@ const key = "adventure-player-name";
 const valid = name => typeof name === "string" && name.length <= 32 &&
   !/[\x00-\x1f\x7f\ud800-\udfff]/u.test(name);
 
+export const guestNotice = "We cover the cost of play. OpenAI receives your player name, moves and story context. Turn Zero keeps your guest save for 30 days after you last play. Use this browser and keep its cookies to resume.";
+
 export function playerNames(toolbar, providerNotice = "") {
   let choice = null;
   const edit = document.createElement("button");

@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7efdc"><title>Take a Lantern · Adventure Next level</title>
-  <link rel="icon" href="/shared/lantern.svg">
+  <link rel="icon" href="/take-a-lantern.svg">
   <link rel="stylesheet" href="/shared/style.css"><link rel="stylesheet" href="/style.css">
   <script type="module" src="/main.mjs"></script>
 </head>
 <body><div class="page thinking-page">
   <header class="masthead">
     <div class="catalog-tools">
+      <!-- local only -->
       <label class="library-filter" hidden>Local preview
         <select id="library-filter">
           <option value="all">Test + catalog</option>
@@ -17,6 +18,7 @@
           <option value="test">Test</option>
         </select>
       </label>
+      <!-- end local -->
       <nav class="site-links" aria-label="About the site">
         <a href="/history.html">History of Adventure</a>
         <a href="/about.html">About</a>
@@ -102,5 +104,5 @@
   </div>
 </dialog>
 <dialog id="use-dialog" aria-labelledby="use-title"><div class="dialog-head"><h2 id="use-title"></h2><button id="use-cancel" type="button">Cancel</button></div><div id="use-targets"></div></dialog>
-<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><div class="dialog-head"><span>YOUR JOURNEY</span><button class="close-dialog" type="button" aria-label="Cancel">×</button></div><h2 id="confirm-title">Start a new journey?</h2><p id="confirm-message">Your active story will start over. The local playtest log stays on this computer.</p><div class="dialog-actions"><button class="close-dialog secondary" type="button">KEEP PLAYING</button><button id="confirm-start" class="dialog-action" type="button">START AGAIN</button></div></dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><div class="dialog-head"><span>YOUR JOURNEY</span><button class="close-dialog" type="button" aria-label="Cancel">×</button></div><h2 id="confirm-title">Start a new journey?</h2><p id="confirm-message">Your current Thinking journey will be replaced.</p><div class="dialog-actions"><button class="close-dialog secondary" type="button">KEEP PLAYING</button><button id="confirm-start" class="dialog-action" type="button">START AGAIN</button></div></dialog>
 </body></html>

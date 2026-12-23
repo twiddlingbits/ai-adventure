@@ -1,5 +1,7 @@
 import { el, storyCard } from "/shared/story-card.js";
-import { playerNames } from "/shared/player-name.js";
+import { guestNotice, playerNames } from "/shared/player-name.js";
+// The loopback server serves native modules. Vite bundles the guest site.
+const hosted = import.meta.env?.PROD;
 const $ = (s) => document.querySelector(s);
 const catalog = $('#catalog'), story = $('#story'), status = $('#status');
 const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
@@ -54,13 +56,13 @@ master.addEventListener('change', () => {
   if (busy || pending || !state?.models?.some((model) => model.id === master.value)) { syncModel(); return; }
   selectedModel = master.value; rememberModel(selectedModel);
 });
-const libraryFilter = $('#library-filter');
+const libraryFilter = hosted ? null : $('#library-filter');
 let catalogIds, classicStories;
 function visibleStories(stories,engine) {
-  if (libraryFilter.value === 'all' || !catalogIds) return stories;
+  if (!libraryFilter || !catalogIds || libraryFilter.value === 'all') return stories;
   return stories.filter(item=>catalogIds[engine].includes(item.id) === (libraryFilter.value === 'catalog'));
 }
-libraryFilter.addEventListener('change', () => {
+libraryFilter?.addEventListener('change', () => {
   sessionStorage.setItem('library-filter',libraryFilter.value);
   if (state) renderCatalog();
 });
@@ -84,13 +86,35 @@ function renderCatalog() {
 
 // The Classic server supplies its own saved journeys. Selecting one opens its
 // client without touching the active Thinking session or its model preference.
-const withPlayerName = playerNames($('.catalog-tools'), 'Your name and moves go to OpenAI during play.');
+const withPlayerName = playerNames($('.catalog-tools'), hosted ? guestNotice : 'Your name and moves go to OpenAI during play.');
+if (hosted) {
+  $('.catalog-intro').after(el('p','catalog-foot guest-notice',guestNotice));
+  $('.fast-mode small').textContent = '2× site cost';
+}
+
+// If one service is offline, keep its public listings and let the other engine run.
+async function publicCards(engine, list) {
+  const response = await fetch('/catalog.json', {signal:AbortSignal.timeout(10000)});
+  if (!response.ok) throw Error('Catalog unavailable');
+  const cards = (await response.json())[engine];
+  const title = engine === 'classic' ? 'Classic' : 'Thinking';
+  list.replaceChildren(...cards.map(item => storyCard(item, title, false, null)));
+  return Object.fromEntries(cards.map(item => [item.id, item.cover]));
+}
+
 async function loadClassic(covers) {
   const shelf = $('#classic-shelf'), list = $('#classic-list');
+  classicStories = undefined;
   shelf.hidden = false;
   try {
     const response = await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'catalog'})});
+      body:JSON.stringify({action:'catalog'}),signal:AbortSignal.timeout(15000)});
+    if (hosted && response.status === 401 && (await response.json()).error === 'A private tester invitation is required.') {
+      const link = el('a','site-link','Enter the private Classic preview');
+      link.href = '/classic.html?preview';
+      list.replaceChildren(link);
+      return;
+    }
     if (!response.ok) throw Error('Classic unavailable');
     const {stories} = await response.json();
     classicStories = stories.map(item=>({...item,cover:covers[item.id],description:item.premise}));
@@ -98,19 +122,23 @@ async function loadClassic(covers) {
   } catch {
     const retry = el('button','primary','Retry loading Classic');
     retry.addEventListener('click',()=>loadClassic(covers));
-    list.replaceChildren(retry);
+    list.replaceChildren();
+    if (hosted) {
+      try { await publicCards('classic', list); } catch { /* Keep the retry control. */ }
+    }
+    list.append(retry);
   }
 }
 function renderClassic() {
   const stories = visibleStories(classicStories,'classic');
   $('#classic-shelf').hidden = !stories.length;
   $('#classic-list').replaceChildren(...stories.map(item => storyCard(item,'Classic',!!item.saved,()=>{
-      if (busy || pending) return;
+      if (busy || (pending && state)) return;
       const open = name => {
         if (name) sessionStorage.setItem('classic-player-name',name);
         else sessionStorage.removeItem('classic-player-name');
         sessionStorage.setItem('thinking-home','1');
-        location.assign('/classic?story='+encodeURIComponent(item.id));
+        location.assign((hosted ? '/classic.html?story=' : '/classic?story=') + encodeURIComponent(item.id));
       };
       if (item.saved) open();
       else withPlayerName(open);
@@ -173,6 +201,7 @@ function narration(text) {
 }
 
 function imageURL(file) {
+  if (hosted) return '/api/thinking?' + new URLSearchParams({story: state.game.story, file});
   return '/api/thinking/images/' + encodeURIComponent(state.game.story) + '/' + encodeURIComponent(file);
 }
 function imageNode(file, name, className = '', source = null) {
@@ -685,18 +714,22 @@ function beginStory(id) {
 function requestStart(id) {
   if (pending || busy) return;
   if (!state.game) { beginStory(id); return; }
-  selectedStory = id; $('#confirm-message').textContent = 'This will replace your active journey. Earlier playtest logs will remain on this computer.'; confirmDialog.showModal();
+  selectedStory = id;
+  if (!hosted) $('#confirm-message').textContent = 'This will replace your active journey. Earlier playtest logs will remain on this computer.';
+  confirmDialog.showModal();
 }
 async function load({message = ''} = {}) {
   busy = true; render();
   try {
-    const response = await fetch('/api/thinking', {cache:'no-store'});
+    const response = await fetch('/api/thinking', {cache:'no-store', signal:AbortSignal.timeout(15000)});
     if (!response.ok) throw new Error('load');
     state = await response.json();
-    catalogIds = state.catalogIds;
-    libraryFilter.parentElement.hidden = !catalogIds;
-    libraryFilter.value = sessionStorage.getItem('library-filter') || 'all';
-    if (!libraryFilter.value) libraryFilter.value = 'all';
+    if (libraryFilter) {
+      catalogIds = state.catalogIds;
+      libraryFilter.parentElement.hidden = !catalogIds;
+      libraryFilter.value = sessionStorage.getItem('library-filter') || 'all';
+      if (!libraryFilter.value) libraryFilter.value = 'all';
+    }
     if (state.classicCovers) void loadClassic(state.classicCovers);
     if (location.hash === '#adventures') {
       sessionStorage.setItem('thinking-home','1');
@@ -708,9 +741,17 @@ async function load({message = ''} = {}) {
     }
     if (!state.game) inStory = false;
     else if (!sessionStorage.getItem('thinking-home')) inStory = true;
-    status.textContent = state.incompatible ? 'The adventure has changed. The previous playtest is on file. Start a new journey to continue.' : message;
+    status.textContent = state.incompatible ? 'The adventure has changed. Start a new journey to continue.' : message;
     if (pending && pending.revision !== state.revision) { keepPending(null); clearGestureDraft(); }
-  } catch { status.textContent = 'Could not connect to the local story service. Refresh to try again.'; $('#catalog-list').replaceChildren(el('p', 'load-error', status.textContent)); }
+  } catch {
+    status.textContent = 'Thinking adventures are unavailable. Refresh to try again.';
+    if (hosted && !state) {
+      let covers;
+      try { covers = await publicCards('thinking', $('#catalog-list')); }
+      catch { $('#thinking-shelf').hidden = true; }
+      void loadClassic(covers ?? {});
+    }
+  }
   finally { busy = false; render(); if (pending) $('#retry').focus(); else if (inStory && state?.game?.history.length) showNewReply('resume'); }
 }
 async function sendNew(action, extra = {}, options = {}) {
@@ -743,7 +784,8 @@ async function sendPending() {
         clearGestureDraft();
         status.textContent = ({
           failed:'The Game Master couldn’t finish that move. Nothing changed. ' + next,
-          budget:'This request would exceed the local spending limit.' + (fast.checked ? ' Turning off Fast mode may help.' : ''),
+          budget: hosted ? 'The Game Master is taking a break. Your progress is saved. Try again later.'
+            : 'This request would exceed the local spending limit.' + (fast.checked ? ' Turning off Fast mode may help.' : ''),
           invalid:'That request could not be accepted.',
           limit:'This journey has reached its move limit.',
         })[error];

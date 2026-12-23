@@ -1,6 +1,5 @@
 import "../shared/style.css";
-import { playerNames } from "../shared/player-name.js";
-import { storyCard } from "../shared/story-card.js";
+import { guestNotice, playerNames } from "../shared/player-name.js";
 
 import type {
   GameView,
@@ -201,8 +200,9 @@ function render() {
       else form.scrollIntoView({ block: "end" });
     });
 }
-const sharedMenu = import.meta.env.DEV && location.pathname === "/classic";
-const withPlayerName = playerNames($(".header-right"), sharedMenu ? "Your name and moves go to OpenAI during play." : "");
+const sharedMenu = import.meta.env.PROD || location.pathname === "/classic";
+const withPlayerName = playerNames($(".header-right"), import.meta.env.PROD
+  ? guestNotice : sharedMenu ? "Your name and moves go to OpenAI during play." : "");
 function setBusy(value: boolean) {
   busy = value;
   input.disabled = value || !!pending;
@@ -241,12 +241,6 @@ async function dispatch(request: Request) {
       body: JSON.stringify(request),
       signal: AbortSignal.timeout(34_000),
     });
-    if (import.meta.env.PROD && request.action === "catalog" && [404,405,503].includes(response.status)) {
-      await showPublicCatalog();
-      pending = undefined;
-      notice.textContent = "";
-      return;
-    }
     const data = (await response.json()) as Game & {
       error?: string;
       reference?: string;
@@ -257,6 +251,10 @@ async function dispatch(request: Request) {
       pending = undefined;
       retryArea.hidden = true;
       notice.textContent = "";
+      if (import.meta.env.PROD && data.error !== "A private tester invitation is required.") {
+        location.replace("/#adventures");
+        return;
+      }
       inviteCode.value = "";
       if (request.action !== "catalog") {
         game = undefined;
@@ -549,31 +547,6 @@ document
       button.closest("dialog")?.close();
     }),
   );
-// The published starter has no paid play service. Keep the catalog readable
-// without a session, and omit controls that would submit an unavailable move.
-async function showPublicCatalog() {
-  const response = await fetch("/catalog.json");
-  if (!response.ok) throw Error("Catalog unavailable");
-  const cards = await response.json();
-  const shelves = document.createDocumentFragment();
-  for (const [key, title] of [["thinking", "Thinking"], ["classic", "Classic"]]) {
-    if (!cards[key].length) continue;
-    const heading = document.createElement("h2");
-    heading.className = "shelf-heading";
-    heading.textContent = title + " Adventures";
-    const list = document.createElement("div");
-    list.className = "story-grid";
-    for (const story of cards[key]) list.append(storyCard(story, title, false, null));
-    shelves.append(heading, list);
-  }
-  $<HTMLElement>(".catalog-foot").hidden = true;
-  $<HTMLButtonElement>(".edit-player-name").hidden = true;
-  $(".catalog-intro > p").textContent = "Explore the collection. Online play is coming soon.";
-  $("#catalog-list").className = "";
-  $("#catalog-list").replaceChildren(shelves);
-  $("#catalog-status").textContent = "";
-  $<HTMLButtonElement>("#catalog-retry").hidden = true;
-}
 function renderCatalog() {
   if (!catalog) return;
   catalogView.hidden = false;
@@ -655,7 +628,7 @@ function renderCatalog() {
 }
 function showCatalog() {
   if (busy || pending) return;
-  if (import.meta.env.DEV && sharedMenu) location.assign("/#adventures");
+  if (sharedMenu) location.assign("/#adventures");
   else void dispatch({ action: "catalog" });
 }
 $("#back-catalog").addEventListener("click", showCatalog);
@@ -752,7 +725,7 @@ function openRestart() {
 restart.addEventListener("close", () => {
   replacement = undefined;
 });
-// The private menu links directly to the selected Classic journey. Start is
+// The shared menu links directly to the selected Classic journey. Start is
 // also the server's resume operation for a compatible save.
 const selected = sharedMenu && new URLSearchParams(location.search).get("story");
 async function openSelected(storyId: string) {
@@ -777,5 +750,6 @@ async function openSelected(storyId: string) {
   if (entry.saved) return start();
   withPlayerName(start, home);
 }
-if (import.meta.env.DEV && selected) void openSelected(selected);
+if (selected) void openSelected(selected);
+else if (import.meta.env.PROD && !new URLSearchParams(location.search).has("preview")) location.replace("/#adventures");
 else void dispatch({ action: "catalog" });
