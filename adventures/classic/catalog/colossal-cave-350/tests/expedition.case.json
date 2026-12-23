@@ -1,6 +1,7 @@
 {
   "version": 1,
   "turns": [
+    {"text":"NO","steps":[{"verb":"decline"}],"expect":{"state":{"location":"r1"}}},
     {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r3"}}},
     {"steps":[{"verb":"take","targetId":"lamp"}],"expect":{"state":{"location":"r3"}}},
     {"steps":[{"verb":"take","targetId":"keys"}],"expect":{"state":{"location":"r3"}}},
@@ -29,9 +30,9 @@
     {"steps":[{"verb":"move","targetId":"north"}],"expect":{"state":{"location":"r28"}}},
     {"steps":[{"verb":"take","targetId":"silver"}],"expect":{"state":{"location":"r28"}}},
     {"steps":[{"verb":"move","targetId":"north"}],"expect":{"state":{"location":"r33"}}},
-    {"text":"PLUGH","steps":[{"verb":"invoke","parameters":{"word":"PLUGH"}}],"expect":{"state":{"location":"r3"}}},
+    {"text":"PLUGH","steps":[{"verb":"plugh","parameters":{"word":"PLUGH"}}],"expect":{"state":{"location":"r3"}}},
     {"steps":[{"verb":"drop","targetId":"silver","dropMethod":"drop","destination":"here"}],"expect":{"state":{"location":"r3"}}},
-    {"text":"XYZZY","steps":[{"verb":"say","parameters":{"word":"XYZZY"}}],"expect":{"state":{"location":"r11","properties":{"player.snake":false}}}},
+    {"text":"XYZZY","steps":[{"verb":"xyzzy","parameters":{"word":"XYZZY"}}],"expect":{"state":{"location":"r11","properties":{"player.snake":false}}}},
     {"steps":[{"verb":"move","targetId":"up"}],"expect":{"state":{"location":"r12"}}},
     {"steps":[{"verb":"move","targetId":"up"}],"expect":{"state":{"location":"r13"}}},
     {"steps":[{"verb":"take","targetId":"rod"}],"expect":{"state":{"location":"r13"}}},
@@ -46,7 +47,7 @@
     {"steps":[{"verb":"move","targetId":"east"}],"expect":{"state":{"location":"r15"}}},
     {"steps":[{"verb":"move","targetId":"y2"}],"expect":{"state":{"location":"r34"}}},
     {"steps":[{"verb":"move","targetId":"down"}],"expect":{"state":{"location":"r33"}}},
-    {"text":"PLUGH","steps":[{"verb":"invoke","parameters":{"word":"PLUGH"}}],"expect":{"state":{"location":"r3"}}},
+    {"text":"PLUGH","steps":[{"verb":"plugh","parameters":{"word":"PLUGH"}}],"expect":{"state":{"location":"r3"}}},
     {"steps":[{"verb":"drop","targetId":"diamonds","dropMethod":"drop","destination":"here"}],"expect":{"state":{"location":"r3","properties":{"player.bridge":true,"player.score":81},"score":81}}}
   ]
 }

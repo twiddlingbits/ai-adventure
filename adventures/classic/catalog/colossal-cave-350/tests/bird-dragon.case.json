@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "seed": 0,
+  "turns": [
+    {"text":"NO","steps":[{"verb":"decline"}],"expect":{"state":{"location":"r1"}}},
+    {"steps":[{"verb":"move","targetId":"east"}]},
+    {"steps":[{"verb":"take","targetId":"lamp"}]},
+    {"steps":[{"verb":"light","targetId":"lamp"}]},
+    {"text":"XYZZY","steps":[{"verb":"xyzzy","parameters":{"word":"XYZZY"}}]},
+    {"steps":[{"verb":"move","targetId":"east"}]},
+    {"steps":[{"verb":"take","targetId":"cage"}]},
+    {"steps":[{"verb":"move","targetId":"west"}]},
+    {"steps":[{"verb":"move","targetId":"up"}]},
+    {"steps":[{"verb":"move","targetId":"up"}]},
+    {"steps":[{"verb":"take","targetId":"bird"}]},
+    {"steps":[{"verb":"move","targetId":"west"}]},
+    {"steps":[{"verb":"move","targetId":"down2"}]},
+    {"steps":[{"verb":"move","targetId":"down"}]},
+    {"steps":[{"verb":"move","targetId":"secret"}]},
+    {"steps":[{"verb":"move","targetId":"west2"}]},
+    {"steps":[{"verb":"release","targetId":"cage"}],"expect":{"visible":["BURNT TO A CINDER"],"state":{"positions":{"bird":{"kind":"offstage"}}}}},
+    {"steps":[{"verb":"look"}],"expect":{"absent":["CHEERFUL LITTLE BIRD"],"state":{"positions":{"bird":{"kind":"offstage"}}}}}
+  ]
+}

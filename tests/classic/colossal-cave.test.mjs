@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import march from "../../adventures/classic/catalog/colossal-cave-original/adventure.json" with { type: "json" };
 import marchTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/expedition.case.json" with { type: "json" };
@@ -8,6 +9,7 @@ import locksTrip from "../../adventures/classic/catalog/colossal-cave-original/t
 import suppliesTrip from "../../adventures/classic/catalog/colossal-cave-original/tests/supplies.case.json" with { type: "json" };
 import marchMoves from "../../adventures/classic/catalog/colossal-cave-original/tests/movement.json" with { type: "json" };
 import woods from "../../adventures/classic/catalog/colossal-cave-350/adventure.json" with { type: "json" };
+import woodsMoves from "../../adventures/classic/catalog/colossal-cave-350/tests/movement.json" with { type: "json" };
 import woodsTrip from "../../adventures/classic/catalog/colossal-cave-350/tests/expedition.case.json" with { type: "json" };
 import grandmaster from "../../adventures/classic/catalog/colossal-cave-350/tests/grandmaster.case.json" with { type: "json" };
 import raid from "../../adventures/classic/catalog/colossal-cave-350/tests/raid.case.json" with { type: "json" };
@@ -37,7 +39,7 @@ function follow(game, state, ...orders) {
 
 function roadStart(game, seed = 0) {
   const start = initialState(game, undefined, seed);
-  return game === march ? follow(game, start, ["decline"]) : start;
+  return follow(game, start, ["decline"]);
 }
 
 test("Crowther asks first, then gives instructions only for YES before describing the road", async () => {
@@ -132,6 +134,81 @@ test("March movement table matches 320 fixed destinations from 68 reachable room
   assert.equal(checked, 320);
 });
 
+const woodsCases = new URL("../../adventures/classic/catalog/colossal-cave-350/tests/", import.meta.url);
+for (const name of readdirSync(woodsCases)) {
+  if (!name.endsWith(".case.json") || ["grandmaster.case.json", "expedition.case.json", "raid.case.json"].includes(name)) continue;
+  test("Woods alternate route · " + name, async () => {
+    await replay(woods, JSON.parse(readFileSync(new URL(name, woodsCases), "utf8")));
+  });
+}
+
+test("Woods travel table covers every playable room and all 694 motion entries", () => {
+  // Some routes need an open door, a grown plant or a closed cave. Replay the
+  // recorded expedition once so each probe can branch from a real position.
+  const recorded = [initialState(woods, undefined, grandmaster.seed)];
+  for (const turn of grandmaster.turns) {
+    for (const step of turn.steps) {
+      const result = act(woods, recorded.at(-1), step.verb, step.targetId, step.parameters, turn.text);
+      assert.ok(result.tookStep, step.verb);
+      recorded.push(result.state);
+    }
+  }
+
+  function attempt(state, word) {
+    const order = woodsMoves.orders[word];
+    if (order) return act(woods, state, ...order).state;
+    // PLOVE is a destination in the dark room and a spoken word elsewhere.
+    const routes = briefing(woods, state).routes.filter(r => r.aliases.includes(word.toLowerCase()));
+    if (!routes.length && woodsMoves.words[word]) return act(woods, state, ...spoken(woodsMoves.words[word], word)).state;
+    assert.equal(routes.length, 1, state.location + " " + word);
+    return act(woods, state, "move", routes[0].id).state;
+  }
+
+  let fixed = 0, retries = 0;
+  for (const { from, seed, step, via, exits } of woodsMoves.paths) {
+    const base = step ? recorded[step] : initialState(woods, undefined, seed);
+    const state = via.reduce(attempt, base);
+    assert.equal(state.location, from, via.join(" "));
+    assert.ok(!state.lost);
+    for (const [word, expected] of Object.entries(exits)) {
+      // A pursuing dwarf blocks the first attempt at some exits. Check the
+      // refusal and then try the same direction to verify the actual route.
+      let result = attempt(state, word);
+      if (Array.isArray(expected)) {
+        assert.equal(result.location, expected[0], from + " " + word);
+        assert.ok(!result.lost);
+        result = attempt(result, word);
+        retries++;
+      }
+      assert.equal(result.lost ? "death" : result.location, Array.isArray(expected) ? expected[1] : expected, from + " " + word);
+      fixed++;
+    }
+  }
+  assert.equal(new Set(woodsMoves.paths.map(p => p.from)).size, 128);
+  assert.equal(fixed, 672);
+  assert.equal(retries, 19);
+
+  // Check every possible landing for each chance entry. Do not require the
+  // two generators to draw the same route on any particular turn.
+  let variable = 0;
+  for (const { from, aliases, destinations, seeds, prefix } of woodsMoves.chance) {
+    const via = prefix ?? woodsMoves.paths.find(p => p.from === from).via;
+    for (const word of aliases) {
+      const seen = new Set();
+      for (const seed of seeds) {
+        const state = via.reduce(attempt, initialState(woods, undefined, seed));
+        assert.equal(state.location, from);
+        const result = attempt(state, word);
+        assert.ok(!result.lost);
+        seen.add(result.location);
+      }
+      assert.deepEqual(seen, new Set(destinations), from + " " + word);
+      variable++;
+    }
+  }
+  assert.equal(variable, 22);
+});
+
 test("Crowther lets you eat carried food", () => {
   const house = follow(march, roadStart(march), ["move", "east"], ["take", "food"]);
   const fed = follow(march, house, ["eat", "food"]);
@@ -178,9 +255,8 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
   test(game.id + " checks attempts and reveals the inscription in the lit debris room", () => {
     validateAdventure(game);
     const house = follow(game, roadStart(game), ["move", "east"]);
-    if (game === woods) assert.doesNotMatch(JSON.stringify(briefing(game, house)), /xyzzy|plugh|plover|fee fie/i);
     assert.doesNotMatch(JSON.stringify(scene(game, house)), /xyzzy|plugh|plover|fee fie/i);
-    const verb = game === march ? "xyzzy" : "say";
+    const verb = "xyzzy";
     const invented = act(game, house, verb, undefined, {word: "XYZZY"}, "say a word");
     assert.ok(!invented.tookStep);
     assert.equal(invented.state.location, "r3");
@@ -216,8 +292,8 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
   test(game.id + " matches the grate, rod, bird, snake and bridge expedition", async () => {
     const states = [];
     const { run } = await replay(game, trip, { after: ({run}) => states.push(run.state) });
-    // The Original now asks its opening question before the 65 reference moves.
-    const after = n => states[n - 1 + (game === march ? 1 : 0)];
+    // Both editions ask the opening question before the reference moves.
+    const after = n => states[n];
     assert.equal(after(8).properties["player.grate"], false);
     assert.equal(after(9).properties["player.grate"], true);
     const locked = follow(game, after(10), ["lock", "grate-below"]);
@@ -247,8 +323,8 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
     const laden = follow(game, after(22), ["move", "south"], ["take", "gold"], ["move", "north"]);
     assert.match(act(game, laden, "move", "up").reply, /UNCLIMBABLE/);
     const pit = follow(game, laden, ["move", "y2"], ["move", "down"],
-      spoken(game === march ? "plugh" : "invoke", "PLUGH"),
-      spoken(game === march ? "xyzzy" : "say", "XYZZY"), ["move", "pit"]);
+      spoken("plugh", "PLUGH"),
+      spoken("xyzzy", "XYZZY"), ["move", "pit"]);
     assert.equal(act(game, pit, "move", "down").state.lost, true);
     if (game === march) {
       assert.equal(caught.state.positions.bird.kind, "held");
@@ -261,7 +337,8 @@ for (const [game, trip] of [[march, marchTrip], [woods, woodsTrip]]) {
       const dark = briefing(woods, after(13));
       assert.equal(scene(woods, after(13)).canSee, false);
       assert.deepEqual(dark.routes.map(route => route.id), ["east"]);
-      assert.doesNotMatch(JSON.stringify(dark), /XYZZY|black rod|wasDark/i);
+      assert.doesNotMatch(JSON.stringify(dark), /black rod|wasDark/i);
+      assert.doesNotMatch(JSON.stringify(scene(woods, after(13))), /XYZZY/i);
       assert.equal(scene(woods, after(14)).canSee, true);
       const lampFirst = follow(woods, after(12), ["light", "lamp"], ["move", "west"]);
       assert.equal(after(14).random, lampFirst.random);
@@ -291,8 +368,8 @@ test("the March darkness risk can cause a fall and replaying the same move prese
 });
 
 function litDebrisRoom(seed) {
-  return follow(woods, initialState(woods, undefined, seed), ["move", "east"], ["take", "lamp"],
-    ["light", "lamp"], spoken("say", "XYZZY"));
+  return follow(woods, roadStart(woods, seed), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], spoken("xyzzy", "XYZZY"));
 }
 
 test("Woods rolls for a fall only when traveling from darkness into darkness", () => {
@@ -317,7 +394,7 @@ test("Woods rolls for a fall only when traveling from darkness into darkness", (
 
 test("Undo recovers a traveler without a lamp when a cave shortcut has no clear reverse", async () => {
   const start = fresh(woods, "Traveler", 0);
-  const grate = follow(woods, start.state, ["move", "east"], ["take", "keys"], ["move", "west"],
+  const grate = follow(woods, start.state, ["decline"], ["move", "east"], ["take", "keys"], ["move", "west"],
     ["move", "south"], ["move", "south"], ["move", "south"], ["unlock", "grate"], ["move", "down"]);
   const passage = follow(woods, grate, ["move", "west"]);
   for (const [state, target] of [[grate, "pit"], [grate, "debris"], [passage, "pit"]]) {
@@ -343,7 +420,7 @@ test("the first move after Woods's lamp runs out already starts in darkness", ()
 });
 
 test("a caged bird can still attack with the rod present, including from a dropped cage", async () => {
-  const {run} = await replay(woods, { version: 1, turns: woodsTrip.turns.slice(0,20) });
+  const {run} = await replay(woods, { version: 1, turns: woodsTrip.turns.slice(0,21) });
   const hall = follow(woods, run.state, ["take", "rod"], ["move", "west"], ["move", "down2"], ["move", "down"]);
   for (const state of [hall, follow(woods, hall, ["drop", "cage"])]) {
     const freed = follow(woods, state, ["release", "cage"], ["move", "north"]);
@@ -354,15 +431,24 @@ test("a caged bird can still attack with the rod present, including from a dropp
 });
 
 test("the all-different maze leads to one battery purchase with the treasure coins", async () => {
-  const {run} = await replay(woods, { version:1, turns:woodsTrip.turns.slice(0,25) });
+  const {run} = await replay(woods, { version:1, turns:woodsTrip.turns.slice(0,26) });
   const machine = follow(woods, run.state, ["move","west"], ["take","coins"], ["move","west"],
     ["move","south"], ["move","south"], ["move","south"], ["move","east"], ["move","south"]);
   assert.equal(machine.location, "r140");
   assert.equal(briefing(woods, machine).objects.some(o => o.id === "batteries"), false);
   for (const order of [["drop","coins"], ["insert","machine"]]) {
     const bought = follow(woods, machine, order, ["take","batteries"]);
+    assert.equal(bought.positions.coins.kind, "offstage");
     assert.equal(bought.positions.batteries.kind, "held");
     assert.equal(act(woods, bought, "take", "coins").outcome, "blocked");
+    const dim = follow(woods, bought, ...Array(bought.properties["player.fuel"] - 31).fill(["wait"]));
+    assert.equal(dim.positions.batteries.kind, "held");
+    const charged = follow(woods, dim, ["wait"]);
+    assert.equal(charged.properties["player.fuel"], 2530);
+    assert.deepEqual(charged.positions.batteries, {kind:"floor", location:"r140"});
+    const spent = follow(woods, charged, ["take","batteries"]);
+    assert.equal(spent.positions.batteries.kind, "held");
+    assert.equal(spent.properties["player.fuel"], 2529);
   }
 });
 
@@ -371,23 +457,33 @@ test("Woods instructions, magic transport and the emerald left behind", () => {
   assert.equal(start.properties["player.fuel"], 330);
   checkScore(start, 32, "Rank Amateur");
   inquire(start);
-  const help = follow(woods, start, ["instructions"]);
+  assert.equal(view(woods, fresh(woods, "Traveler", 0)).opening.replace(/\s+/g, " "), "WELCOME TO ADVENTURE!! WOULD YOU LIKE INSTRUCTIONS?");
+  const yes = act(woods, start, "instructions");
+  const help = yes.state;
+  assert.match(yes.reply, /FIRST FIVE LETTERS[^]*WILLIE CROWTHER[^]*DON WOODS[^]*YOU ARE STANDING/);
+  const no = act(woods, start, "decline");
+  assert.match(no.reply, /^YOU ARE STANDING/);
+  assert.equal(no.state.random, start.random);
+  assert.equal(act(woods, no.state, "instructions").outcome, "blocked");
+  const lamp = follow(woods, no.state, ["move", "east"], ["take", "lamp"], ["light", "lamp"]);
+  assert.equal(lamp.properties["player.fuel"], 330);
+  const off = follow(woods, lamp, ["extinguish", "lamp"], ["wait"]);
+  assert.equal(off.properties["player.fuel"], 329);
   assert.equal(help.properties["player.fuel"], 1000);
   checkScore(help, 27, "Rank Amateur");
   const stopped = follow(woods, help, ["quit"]);
   assert.equal(stopped.quit, true);
   assert.ok(!stopped.won && !stopped.lost);
   checkScore(stopped, 27, "Rank Amateur");
-  const dark = follow(woods, start, ["move", "east"], spoken("say", "XYZZY"));
+  const dark = follow(woods, start, ["decline"], ["move", "east"], spoken("xyzzy", "XYZZY"));
   assert.equal(briefing(woods, dark).dark, true);
   inquire(dark);
   assert.equal(follow(woods, dark, ["quit"]).quit, true);
-  const plover = follow(woods, start, ["move", "east"], ["take", "lamp"], ["light", "lamp"],
-    spoken("invoke", "plugh"), spoken("say", "PLOVER"),
+  const plover = follow(woods, start, ["decline"], ["move", "east"], ["take", "lamp"], ["light", "lamp"],
+    spoken("plugh", "plugh"), spoken("plover", "PLOVER"),
     ["take", "emerald"]);
   assert.equal(act(woods, plover, "move", "west").outcome, "blocked");
-  assert.equal(act(woods, plover, ...spoken("say", "PLOVER")).outcome, "blocked");
-  const y2 = follow(woods, plover, spoken("intone", "PLOVER"));
+  const y2 = follow(woods, plover, spoken("plover", "PLOVER"));
   assert.equal(y2.location, "r33");
   assert.deepEqual(y2.positions.emerald, {kind: "floor", location: "r100"});
 });
@@ -475,9 +571,28 @@ test("March distinguishes a missed volley from two and three simultaneous hits",
 
 const woodsActors = ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5", "shadow"];
 
+test("Woods counts separate knife hits and ends the narration with the defeat", async () => {
+  for (const [seed, count, hits, ending] of [[2, 65, 1, "ONE OF THEM GETS YOU!"], [61, 64, 2, "2 OF THEM GET YOU!"]]) {
+    const y2 = follow(woods, roadStart(woods, seed), ["move","east"], ["take","lamp"], ["light","lamp"], spoken("plugh","PLUGH"));
+    const before = looks(woods, y2, count - 1);
+    const result = act(woods, before, "look");
+    assert.equal(result.state.properties["world.hits"], hits);
+    assert.equal(result.state.lost, true);
+    assert.ok(result.reply.endsWith("2 OF THEM THROW KNIVES AT YOU! " + ending));
+    const lastLine = "THE KNIVES STRIKE. YOU ARE DEAD.";
+    const narrated = await play(woods, before, "LOOK", {
+      async converse(_input, perform) {
+        perform(action("look"));
+        return lastLine;
+      }
+    });
+    assert.equal(narrated.reply, lastLine);
+  }
+});
+
 test("Woods arms the encounter on entry, then places the axe and separates an overlapping dwarf after travel", () => {
-  const hall = follow(woods, initialState(woods, undefined, 52), ["move", "east"], ["take", "lamp"],
-    ["light", "lamp"], spoken("say", "XYZZY"), ["move", "pit"], ["move", "down2"]);
+  const hall = follow(woods, roadStart(woods, 52), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], spoken("xyzzy", "XYZZY"), ["move", "pit"], ["move", "down2"]);
   assert.equal(hall.location, "r15");
   assert.equal(hall.properties["world.enteredDeep"], true);
   assert.equal(hall.positions.axe.kind, "offstage");
@@ -492,9 +607,9 @@ test("Woods arms the encounter on entry, then places the axe and separates an ov
 });
 
 test("a Woods refuge pauses pursuit without clearing it", () => {
-  const chase = follow(woods, initialState(woods, undefined, 6), ["move", "east"], ["take", "lamp"],
-    ["light", "lamp"], spoken("say", "XYZZY"), ["take", "rod"], spoken("say", "XYZZY"),
-    spoken("invoke", "PLUGH"), ["move", "east"], ["move", "up"], ["move", "west"],
+  const chase = follow(woods, roadStart(woods, 6), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], spoken("xyzzy", "XYZZY"), ["take", "rod"], spoken("xyzzy", "XYZZY"),
+    spoken("plugh", "PLUGH"), ["move", "east"], ["move", "up"], ["move", "west"],
     ["wave", "fissure"], ["move", "forward"], ["move", "north"], ["move", "south"],
     ["move", "east"], ["move", "south"]);
   assert.equal(chase.location, "r44");
@@ -507,9 +622,9 @@ test("a Woods refuge pauses pursuit without clearing it", () => {
 });
 
 test("a dwarf already in the maze can throw but cannot mistake a loop for a retreat", () => {
-  const maze = follow(woods, initialState(woods, undefined, 10), ["move", "east"], ["take", "lamp"],
-    ["light", "lamp"], spoken("say", "XYZZY"), ["take", "rod"], spoken("say", "XYZZY"),
-    spoken("invoke", "PLUGH"), ["move", "east"], ["move", "up"], ["move", "west"],
+  const maze = follow(woods, roadStart(woods, 10), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], spoken("xyzzy", "XYZZY"), ["take", "rod"], spoken("xyzzy", "XYZZY"),
+    spoken("plugh", "PLUGH"), ["move", "east"], ["move", "up"], ["move", "west"],
     ["wave", "fissure"], ["move", "forward"], ["move", "north"], ["move", "south"]);
   const before = looks(woods, maze, 5);
   assert.equal(before.location, "r42");
@@ -523,8 +638,8 @@ test("a dwarf already in the maze can throw but cannot mistake a loop for a retr
 });
 
 function armedAtY2(seed, food = false) {
-  const state = follow(woods, initialState(woods, undefined, seed), ["move", "east"], ["take", "lamp"],
-    ["light", "lamp"], ...(food ? [["take", "food"]] : []), spoken("invoke", "PLUGH"), ["look"]);
+  const state = follow(woods, roadStart(woods, seed), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], ...(food ? [["take", "food"]] : []), spoken("plugh", "PLUGH"), ["look"]);
   assert.equal(state.positions.axe.location, "r33");
   assert.equal(state.positions.dwarf3.location, "r18");
   const armed = follow(woods, state, ["take", "axe"]);
@@ -565,7 +680,7 @@ test("Woods starts with a miss, drops the thrown axe locally and lets surviving 
   const blocked = act(woods, followed, "move", "north");
   assert.equal(blocked.outcome, "blocked");
   assert.match(blocked.reply, /KNIFE BLOCKS YOUR WAY.*KNIFE IS THROWN/);
-  const home = follow(woods, blocked.state, ["move", "north"], spoken("invoke", "PLUGH"));
+  const home = follow(woods, blocked.state, ["move", "north"], spoken("plugh", "PLUGH"));
   assert.equal(home.location, "r3");
   assert.equal(home.properties["dwarf3.following"], false);
   const fed = follow(woods, armedAtY2(62, true), ["feed", "dwarf3"]);
@@ -592,9 +707,9 @@ test("the pirate takes held and loose treasure in darkness, but floor treasure a
 });
 
 test("the pyramid is exempt in the Plover Room even when other loot is stolen", () => {
-  const plover = follow(woods, initialState(woods, undefined, 0), ["move", "east"], ["take", "lamp"],
-    ["light", "lamp"], spoken("invoke", "PLUGH"), ["move", "south"], ["take", "silver"],
-    ["move", "north"], spoken("say", "PLOVER"), ["move", "northeast"], ["take", "pyramid"], ["move", "south"]);
+  const plover = follow(woods, roadStart(woods, 0), ["move", "east"], ["take", "lamp"],
+    ["light", "lamp"], spoken("plugh", "PLUGH"), ["move", "south"], ["take", "silver"],
+    ["move", "north"], spoken("plover", "PLOVER"), ["move", "northeast"], ["take", "pyramid"], ["move", "south"]);
   const before = looks(woods, plover, 34);
   assert.equal(before.positions.chest.kind, "offstage");
   const theft = act(woods, before, "look");
@@ -673,11 +788,11 @@ test("all fifteen treasures, the magazine, both closing clocks and the repositor
 
   await t.test("attempting to escape speeds up closure and a second spell cannot outrun it", () => {
     const y2 = follow(woods, closing, ["move", "north"]);
-    const refusal = act(woods, y2, ...spoken("invoke", "PLUGH"));
+    const refusal = act(woods, y2, ...spoken("plugh", "PLUGH"));
     assert.equal(refusal.outcome, "blocked");
     assert.equal(refusal.state.properties["world.final"], 35);
     const deadline = follow(woods, refusal.state, ...Array(14).fill(["wait"]));
-    const magic = act(woods, deadline, ...spoken("say", "PLOVER"));
+    const magic = act(woods, deadline, ...spoken("plover", "PLOVER"));
     assert.equal(magic.state.location, "r115");
     assert.equal(magic.state.visits.r100, deadline.visits.r100);
     assert.doesNotMatch(magic.reply, /YOUR VOICE ECHOES BACK/);
@@ -704,7 +819,7 @@ test("all fifteen treasures, the magazine, both closing clocks and the repositor
   });
 
   await t.test("leaving the chest undeposited still allows escape below maximum points", () => {
-    const deep = follow(woods, beforeDeposit, spoken("invoke", "PLUGH"), ["move", "south"]);
+    const deep = follow(woods, beforeDeposit, spoken("plugh", "PLUGH"), ["move", "south"]);
     const remaining = 30 - deep.properties["world.clock"] + 50;
     const closed = follow(woods, deep, ...Array(remaining).fill(["wait"]));
     assert.equal(closed.location, "r115");

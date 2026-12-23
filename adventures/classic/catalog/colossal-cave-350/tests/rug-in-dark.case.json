@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "seed": 0,
+  "turns": [
+    {"text":"NO","steps":[{"verb":"decline"}],"expect":{"state":{"location":"r1"}}},
+    {"steps":[{"verb":"move","targetId":"east"}]},
+    {"steps":[{"verb":"take","targetId":"lamp"}]},
+    {"steps":[{"verb":"light","targetId":"lamp"}]},
+    {"text":"PLUGH","steps":[{"verb":"plugh","parameters":{"word":"PLUGH"}}]},
+    {"steps":[{"verb":"move","targetId":"south"}]},
+    {"steps":[{"verb":"take","targetId":"silver"}]},
+    {"steps":[{"verb":"move","targetId":"south"}]},
+    {"steps":[{"verb":"move","targetId":"secret"}]},
+    {"steps":[{"verb":"drop","targetId":"lamp","dropMethod":"drop","destination":"here"}]},
+    {"steps":[{"verb":"move","targetId":"west2"}],"expect":{"state":{"location":"r121","score":59,"properties":{"player.seen_rug":false}}}}
+  ]
+}

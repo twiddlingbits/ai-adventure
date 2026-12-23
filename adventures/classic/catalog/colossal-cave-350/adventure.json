@@ -1,15 +1,15 @@
 {
   "formatVersion": 27,
   "id": "colossal-cave-350",
-  "contentVersion": 7,
+  "contentVersion": 8,
   "title": "Colossal Cave Adventure — 350 points",
   "mode": "Classic",
   "difficulty": "Expert",
   "duration": "3–6 hours",
   "menuDescription": "SOMEWHERE NEARBY IS COLOSSAL CAVE.\n\nIn 1977, Don Woods expanded Will Crowther’s original adventure with new passages, puzzles and a grand finale. This is the 350-point edition that made the cave famous, rewritten for AI Adventure from Woods’s Fortran source.",
-  "premise": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN.  MAGIC IS SAID TO WORK IN THE CAVE.",
+  "premise": "WELCOME TO ADVENTURE!!",
   "gmVoice": "Speak as the original Adventure in terse uppercase. Keep the supplied wording, oddities and dry humor. Use room text on entry, brief acknowledgments for actions. Preserve inscriptions literally. Never volunteer routes, hidden words, hints or future events. Take terse one- or two-word orders and compass abbreviations seriously. A word alone may be a destination or spoken invocation. Describe only confirmed effects.",
-  "startingLocation": "r1",
+  "startingLocation": "welcome",
   "player": {
     "properties": {
       "grate": false,
@@ -98,12 +98,10 @@
   },
   "world": {
     "properties": {
-      "opening": true,
       "wasDark": false,
       "fell": false,
       "passage": {"initial": 0, "max": 19},
-      "spell": {"initial": 0, "max": 2},
-      "witsEnd": {"initial": 0, "max": 19},
+      "spell": {"initial": 0, "max": 3},
       "clock": {"initial": 0, "max": 30},
       "closing": false,
       "panic": false,
@@ -123,11 +121,18 @@
       "retiredB": {"initial": 0, "max": 10},
       "anger": {"initial": 0, "max": 11},
       "rustling": false,
-      "cacheReady": false
+      "cacheReady": false,
+      "mergeCanyon": false,
+      "holdingVase": false,
+      "bearFree": false,
+      "recallEggs": false,
+      "refund": false,
+      "burning": false,
+      "volley": false,
+      "hits": {"initial": 0, "max": 5}
     },
     "onTurnStepEnd": [
-      {"effect": {"type": "set", "property": "world.opening", "value": false}},
-      {"effect": {"type": "set", "property": "world.passage", "value": {"rnd": [0, 19]}}},
+      {"effect": {"type": "set", "property": "world.passage", "value": {"rnd": [0, 19]}}, "if": {"notAt": "welcome"}},
       {
         "effect": {"type": "increment", "property": "world.clock", "amount": 1},
         "if": [
@@ -178,52 +183,220 @@
       {"if": [{"world.spell": 1}, {"at": "r11"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 2}, {"at": "r3"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": [{"world.spell": 2}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r3"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
-      {"if": [{"world.spell": 1}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r100"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
-      {"if": [{"world.spell": 1}, {"at": "r100"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
+      {"if": [{"world.spell": 3}, {"at": "r33"}], "effect": {"type": "movePlayer", "to": "r100"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
+      {"if": [{"world.spell": 3}, {"at": "r100"}], "effect": {"type": "movePlayer", "to": "r33"}, "text": "YOUR VOICE ECHOES BACK AT YOU."},
       {"if": {"dwarf1.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf1.throw", "value": 201}},
       {"if": {"dwarf2.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf2.throw", "value": 201}},
       {"if": {"dwarf3.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf3.throw", "value": 201}},
       {"if": {"dwarf4.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf4.throw", "value": 201}},
       {"if": {"dwarf5.throw": {"<": 201}}, "effect": {"type": "set", "property": "dwarf5.throw", "value": 201}},
+      {"if": [{"world.final": 49}, {"carrying": "lamp"}], "effect": {"type": "set", "property": "player.lamp", "value": false}},
       {
-        "if": {"world.final": 49},
-        "effect": {
-          "type": "moveObjects",
-          "objectIds": [
-            "keys",
-            "lamp",
-            "cage",
-            "rod",
-            "bird",
-            "food",
-            "bottle",
-            "gold",
-            "diamonds",
-            "silver",
-            "jewelry",
-            "coins",
-            "axe",
-            "pillow",
-            "magazine",
-            "chest",
-            "eggs",
-            "trident",
-            "vase",
-            "emerald",
-            "pyramid",
-            "pearl",
-            "rug",
-            "spices",
-            "chain",
-            "bear",
-            "clam",
-            "batteries"
-          ],
-          "from": [{"system": "inventory"}],
-          "to": {"system": "offstage"}
-        }
+        "if": {"world.spell": 3},
+        "effect": {"type": "moveObject", "objectId": "emerald", "from": {"system": "inventory"}, "to": {"system": "here"}},
+        "text": "THE EMERALD DROPS TO THE FLOOR."
       },
-      {"if": [{"world.final": 49}, {"carrying": "lamp"}], "effect": {"type": "set", "property": "player.lamp", "value": false}}
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "set", "property": "world.mergeCanyon", "value": false}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "keys", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "lamp", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "cage", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "rod", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "bird", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "food", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "bottle", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "gold", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "diamonds", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "silver", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "jewelry", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "coins", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "axe", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "pillow", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "magazine", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "chest", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "trident", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "vase", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "emerald", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "pyramid", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "pearl", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "rug", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "spices", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "chain", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "bear", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "clam", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "batteries", "from": {"location": "r119"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "keys", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "lamp", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "cage", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "rod", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "bird", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "food", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "bottle", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "gold", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "diamonds", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "silver", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "jewelry", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "coins", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "axe", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "pillow", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "magazine", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "chest", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "trident", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "vase", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "emerald", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "pyramid", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "pearl", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "rug", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "spices", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "chain", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "bear", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "clam", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"world.mergeCanyon": true}, "effect": {"type": "moveObject", "objectId": "batteries", "from": {"location": "r121"}, "to": {"location": "r120"}}},
+      {"if": {"player.broken": true}, "effect": {"type": "moveObject", "objectId": "vase", "from": {"system": "inventory"}, "to": {"system": "here"}}},
+      {"if": {"player.chained": true}, "effect": {"type": "moveObject", "objectId": "chain", "from": {"system": "inventory"}, "to": {"location": "r130"}}},
+      {
+        "if": [
+          {"player.batteries": true},
+          {"player.used": false},
+          {"reachable": "batteries"},
+          {"reachable": "lamp"},
+          {"player.fuel": {"<=": 31}},
+          {"anyOf": [{"player.fuel": {"<=": 30}}, {"world.burning": true}]}
+        ],
+        "effect": {"type": "moveObject", "objectId": "batteries", "from": {"system": "inventory"}, "to": {"system": "here"}}
+      },
+      {"if": [{"world.verse": 4}, {"player.eggsGone": true}, {"player.toll": 1}], "effect": {"type": "set", "property": "world.refund", "value": true}},
+      {
+        "if": [{"world.verse": 4}, {"notAt": "r92"}],
+        "effect": {"type": "moveObject", "objectId": "eggs", "from": {"system": "inventory"}, "to": {"location": "r92"}},
+        "text": "THE NEST OF GOLDEN EGGS HAS VANISHED!"
+      },
+      {"if": {"world.verse": 4}, "effect": {"type": "set", "property": "world.recallEggs", "value": true}},
+      {"if": [{"world.verse": 4}, {"player.eggsGone": true}], "effect": {"type": "moveObject", "objectId": "eggs", "from": {"system": "offstage"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r1"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r2"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r3"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r4"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r5"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r6"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r7"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r8"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r9"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r10"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r11"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r12"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r13"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r14"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r15"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r17"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r18"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r19"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r23"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r24"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r25"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r27"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r28"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r29"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r30"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r33"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r34"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r35"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r36"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r37"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r38"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r39"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r41"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r42"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r43"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r44"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r45"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r46"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r47"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r48"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r49"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r50"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r51"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r52"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r53"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r54"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r55"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r56"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r57"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r58"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r60"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r61"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r62"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r63"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r64"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r65"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r66"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r67"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r68"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r69"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r70"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r71"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r72"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r73"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r74"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r75"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r76"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r77"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r78"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r80"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r81"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r82"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r83"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r84"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r85"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r86"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r87"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r88"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r91"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r93"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r94"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r95"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r96"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r97"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r98"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r99"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r100"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r101"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r102"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r103"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r104"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r105"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r106"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r107"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r108"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r109"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r110"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r111"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r112"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r113"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r114"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r117"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r118"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r120"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r122"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r123"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r124"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r125"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r126"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r127"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r128"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r129"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r130"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r131"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r132"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r133"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r134"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r135"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r136"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r137"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r138"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r139"}, "to": {"location": "r92"}}},
+      {"if": {"world.verse": 4}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r140"}, "to": {"location": "r92"}}}
     ],
     "onPropertyChange": [
       {
@@ -271,33 +444,112 @@
     "onMoveAttempt": [
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
-        "if": [{"system.here": {"notIn": "refuge"}}, {"self.following": true}, {"self.alreadyHere": false}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "destination"}}],
+        "if": [
+          {"system.here": {"notIn": "refuge"}},
+          {"self.following": true},
+          {"self.alreadyHere": false},
+          {"self.location": {"system": "here"}},
+          {"self.previousLocation": {"system": "destination"}}
+        ],
         "result": "blocked",
         "text": "A LITTLE DWARF WITH A BIG KNIFE BLOCKS YOUR WAY."
       }
     ],
     "onStepResolved": [
       {
+        "if": [{"player.dragon": true}, {"anyOf": [{"at": "r119"}, {"at": "r121"}]}, {"system.action": {"in": ["release"]}}],
+        "effect": {"type": "moveObject", "objectId": "bird", "from": {"system": "here"}, "to": {"system": "offstage"}},
+        "text": "THE LITTLE BIRD ATTACKS THE GREEN DRAGON, AND IN AN ASTOUNDING FLURRY GETS BURNT TO A CINDER.  THE ASHES BLOW AWAY."
+      },
+      {
+        "firstMatch": [
+          {"if": [{"player.lamp": true}, {"player.fuel": {">": 0}}], "effect": {"type": "set", "property": "world.burning", "value": true}},
+          {"effect": {"type": "set", "property": "world.burning", "value": false}}
+        ]
+      },
+      {"if": [{"at": "r19"}, {"player.snake": false}, {"reachable": "snake"}], "effect": {"type": "moveObject", "objectId": "snake", "to": {"system": "offstage"}}},
+      {
+        "if": [{"system.action": {"in": ["instructions"]}}, {"system.traveled": true}, {"at": "r1"}],
+        "effects": [{"type": "set", "property": "player.fuel", "value": 1000}, {"type": "decrement", "property": "player.score", "amount": 5}]
+      },
+      {"if": {"world.refund": true}, "effects": [{"type": "set", "property": "player.toll", "value": 0}, {"type": "set", "property": "world.refund", "value": false}]},
+      {
+        "if": [{"world.recallEggs": true}, {"player.home_eggs": true}],
+        "effects": [{"type": "set", "property": "player.home_eggs", "value": false}, {"type": "decrement", "property": "player.score", "amount": 14}]
+      },
+      {
+        "if": [{"world.final": 50}, {"world.closed": false}, {"system.traveled": true}, {"at": "r115"}],
+        "effect": {
+          "type": "moveObjects",
+          "objectIds": [
+            "keys",
+            "lamp",
+            "cage",
+            "rod",
+            "bird",
+            "food",
+            "bottle",
+            "gold",
+            "diamonds",
+            "silver",
+            "jewelry",
+            "coins",
+            "axe",
+            "pillow",
+            "magazine",
+            "chest",
+            "eggs",
+            "trident",
+            "vase",
+            "emerald",
+            "pyramid",
+            "pearl",
+            "rug",
+            "spices",
+            "chain",
+            "bear",
+            "clam",
+            "batteries"
+          ],
+          "from": [{"system": "inventory"}],
+          "to": {"system": "offstage"}
+        }
+      },
+      {"if": {"world.recallEggs": true}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r121"}, "to": {"location": "r92"}}},
+      {"if": {"world.recallEggs": true}, "effect": {"type": "moveObject", "objectId": "eggs", "from": {"location": "r119"}, "to": {"location": "r92"}}},
+      {"if": {"world.recallEggs": true}, "effect": {"type": "set", "property": "world.recallEggs", "value": false}},
+      {"if": [{"at": "r140"}, {"player.batteries": true}], "effect": {"type": "moveObject", "objectId": "coins", "from": {"system": "here"}, "to": {"system": "offstage"}}},
+      {
+        "if": [
+          {"world.holdingVase": true},
+          {"system.action": {"in": ["drop"]}},
+          {"notCarrying": "vase"},
+          {"reachable": "vase"},
+          {"notAt": "r96"},
+          {"anyOf": [{"notReachable": "pillow"}, {"carrying": "pillow"}]}
+        ],
+        "effect": {"type": "set", "property": "player.broken", "value": true}
+      },
+      {
+        "firstMatch": [
+          {"if": {"carrying": "vase"}, "effect": {"type": "set", "property": "world.holdingVase", "value": true}},
+          {"effect": {"type": "set", "property": "world.holdingVase", "value": false}}
+        ]
+      },
+      {
         "firstMatch": [
           {
             "if": [
               {"world.clock": {"<": 30}},
               {"system.here": {"notIn": "refuge"}},
-              {"anyOf": [
-                {"system.action": {"in": ["move", "look", "examine", "say", "invoke", "utter", "intone"]}},
-                {"system.traveled": true},
-                {"world.extraMotion": true}
-              ]}
+              {"anyOf": [{"system.action": {"in": ["move", "look", "examine", "xyzzy", "plugh", "plover"]}}, {"system.traveled": true}, {"world.extraMotion": true}]}
             ],
             "effect": {"type": "set", "property": "world.advancing", "value": true}
           },
           {"effect": {"type": "set", "property": "world.advancing", "value": false}}
         ]
       },
-      {
-        "if": {"world.extraMotion": true},
-        "effect": {"type": "set", "property": "world.extraMotion", "value": false}
-      },
+      {"if": {"world.extraMotion": true}, "effect": {"type": "set", "property": "world.extraMotion", "value": false}},
       {
         "if": [{"world.advancing": true}, {"system.here": {"in": "pursuit"}}, {"world.enteredDeep": true}, {"world.encounter": false}],
         "effect": {"type": "set", "property": "world.axeChance", "value": {"brnd": 5}}
@@ -311,40 +563,19 @@
         "effects": [
           {"type": "moveObject", "objectId": "axe", "from": {"system": "offstage"}, "to": {"system": "here"}},
           {"type": "set", "property": "world.encounter", "value": true},
-          {"type": "set", "property": "world.retiredA", "value": {"rnd": [1,10]}},
-          {"type": "set", "property": "world.retiredB", "value": {"rnd": [1,10]}}
+          {"type": "set", "property": "world.retiredA", "value": {"rnd": [1, 10]}},
+          {"type": "set", "property": "world.retiredB", "value": {"rnd": [1, 10]}}
         ],
         "text": "A LITTLE DWARF JUST WALKED AROUND A CORNER, SAW YOU, THREW A LITTLE AXE AT YOU WHICH MISSED, CURSED, AND RAN AWAY. THE AXE LANDS AT YOUR FEET.",
         "interrupt": true
       },
-      {
-        "if": {"world.hunting": false},
-        "effect": {"type": "set", "property": "world.advancing", "value": false}
-      },
-      {
-        "if": {"anyOf": [{"world.retiredA": 1}, {"world.retiredB": 1}, {"dwarf1.axe": {">=": 2}}]},
-        "effect": {"type": "set", "property": "dwarf1.retired", "value": true}
-      },
-      {
-        "if": {"anyOf": [{"world.retiredA": 2}, {"world.retiredB": 2}, {"dwarf2.axe": {">=": 2}}]},
-        "effect": {"type": "set", "property": "dwarf2.retired", "value": true}
-      },
-      {
-        "if": {"anyOf": [{"world.retiredA": 3}, {"world.retiredB": 3}, {"dwarf3.axe": {">=": 2}}]},
-        "effect": {"type": "set", "property": "dwarf3.retired", "value": true}
-      },
-      {
-        "if": {"anyOf": [{"world.retiredA": 4}, {"world.retiredB": 4}, {"dwarf4.axe": {">=": 2}}]},
-        "effect": {"type": "set", "property": "dwarf4.retired", "value": true}
-      },
-      {
-        "if": {"anyOf": [{"world.retiredA": 5}, {"world.retiredB": 5}, {"dwarf5.axe": {">=": 2}}]},
-        "effect": {"type": "set", "property": "dwarf5.retired", "value": true}
-      },
-      {
-        "if": {"anyOf": [{"player.seen_chest": true}, {"reachable": "chest"}]},
-        "effect": {"type": "set", "property": "shadow.retired", "value": true}
-      },
+      {"if": {"world.hunting": false}, "effect": {"type": "set", "property": "world.advancing", "value": false}},
+      {"if": {"anyOf": [{"world.retiredA": 1}, {"world.retiredB": 1}, {"dwarf1.axe": {">=": 2}}]}, "effect": {"type": "set", "property": "dwarf1.retired", "value": true}},
+      {"if": {"anyOf": [{"world.retiredA": 2}, {"world.retiredB": 2}, {"dwarf2.axe": {">=": 2}}]}, "effect": {"type": "set", "property": "dwarf2.retired", "value": true}},
+      {"if": {"anyOf": [{"world.retiredA": 3}, {"world.retiredB": 3}, {"dwarf3.axe": {">=": 2}}]}, "effect": {"type": "set", "property": "dwarf3.retired", "value": true}},
+      {"if": {"anyOf": [{"world.retiredA": 4}, {"world.retiredB": 4}, {"dwarf4.axe": {">=": 2}}]}, "effect": {"type": "set", "property": "dwarf4.retired", "value": true}},
+      {"if": {"anyOf": [{"world.retiredA": 5}, {"world.retiredB": 5}, {"dwarf5.axe": {">=": 2}}]}, "effect": {"type": "set", "property": "dwarf5.retired", "value": true}},
+      {"if": {"anyOf": [{"player.seen_chest": true}, {"reachable": "chest"}]}, "effect": {"type": "set", "property": "shadow.retired", "value": true}},
       {
         "if": [{"world.encounter": true}, {"world.hunting": false}],
         "firstMatch": [
@@ -374,14 +605,7 @@
           "to": {
             "neighbor": "dwarfRooms",
             "avoid": "self.previousLocation",
-            "routes": {
-              "r25": ["r23"],
-              "r33": ["r28", "r34", "r35", "r100"],
-              "r61": ["r60", "r62"],
-              "r100": ["r99", "r33", "r101"],
-              "r117": ["r118"],
-              "r122": ["r123", "r124", "r126", "r129"]
-            }
+            "routes": {"r25": ["r23"], "r33": ["r28", "r34", "r35", "r100"], "r61": ["r60", "r62"], "r100": ["r99", "r33", "r101"], "r117": ["r118"], "r122": ["r123", "r124", "r126", "r129"]}
           }
         }
       },
@@ -406,10 +630,7 @@
           {"system.here": {"in": "pursuit"}},
           {"anyOf": [{"self.following": true}, {"self.location": {"system": "here"}}, {"self.previousLocation": {"system": "here"}}]}
         ],
-        "effects": [
-          {"type": "moveObject", "objectId": "self", "to": {"system": "here"}},
-          {"type": "set", "property": "self.following", "value": true}
-        ]
+        "effects": [{"type": "moveObject", "objectId": "self", "to": {"system": "here"}}, {"type": "set", "property": "self.following", "value": true}]
       },
       {
         "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
@@ -426,58 +647,6 @@
       {
         "if": {"world.advancing": true},
         "firstMatch": [
-          {
-            "if": [
-              {"world.anger": 0},
-              {
-                "count": {
-                  "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
-                  "if": {"self.alreadyHere": true},
-                  "atLeast": 2
-                }
-              }
-            ],
-            "effect": {"type": "set", "property": "world.anger", "value": 1},
-            "text": "THE DWARVES THROW KNIVES AT YOU! NONE OF THEM HIT YOU!",
-            "interrupt": true
-          },
-          {
-            "if": [
-              {"world.anger": 0},
-              {
-                "count": {
-                  "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
-                  "if": {"self.alreadyHere": true},
-                  "atLeast": 1
-                }
-              }
-            ],
-            "effect": {"type": "set", "property": "world.anger", "value": 1},
-            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU! IT MISSES!",
-            "interrupt": true
-          },
-          {
-            "if": {
-              "count": {
-                "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
-                "if": {"self.alreadyHere": true},
-                "atLeast": 2
-              }
-            },
-            "text": "THE DWARVES THROW KNIVES AT YOU!",
-            "interrupt": true
-          },
-          {
-            "if": {
-              "count": {
-                "objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
-                "if": {"self.alreadyHere": true},
-                "atLeast": 1
-              }
-            },
-            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!",
-            "interrupt": true
-          },
           {
             "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.location": {"system": "here"}}, "atLeast": 5}},
             "text": "THERE ARE 5 THREATENING LITTLE DWARVES IN THE ROOM WITH YOU!"
@@ -499,6 +668,85 @@
             "text": "THERE IS A THREATENING LITTLE DWARF IN THE ROOM WITH YOU!"
           }
         ]
+      },
+      {
+        "if": {"world.advancing": true},
+        "firstMatch": [
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 5}}, "text": "5 OF THEM THROW KNIVES AT YOU!"},
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 4}}, "text": "4 OF THEM THROW KNIVES AT YOU!"},
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 3}}, "text": "3 OF THEM THROW KNIVES AT YOU!"},
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 2}}, "text": "2 OF THEM THROW KNIVES AT YOU!"},
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 1}},
+            "text": "ONE SHARP NASTY KNIFE IS THROWN AT YOU!"
+          }
+        ]
+      },
+      {
+        "firstMatch": [
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 2}},
+            "effect": {"type": "set", "property": "world.volley", "value": true}
+          },
+          {"effect": {"type": "set", "property": "world.volley", "value": false}}
+        ]
+      },
+      {
+        "forEach": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"],
+        "firstMatch": [
+          {"if": [{"world.anger": 1}, {"self.throw": {"<=": 19}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 2}, {"self.throw": {"<=": 38}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 3}, {"self.throw": {"<=": 57}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 4}, {"self.throw": {"<=": 76}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 5}, {"self.throw": {"<=": 95}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 6}, {"self.throw": {"<=": 114}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 7}, {"self.throw": {"<=": 133}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 8}, {"self.throw": {"<=": 152}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 9}, {"self.throw": {"<=": 171}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 10}, {"self.throw": {"<=": 190}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"if": [{"world.anger": 11}, {"self.throw": {"<=": 200}}], "effect": {"type": "set", "property": "self.hit", "value": true}},
+          {"effect": {"type": "set", "property": "self.hit", "value": false}}
+        ]
+      },
+      {
+        "firstMatch": [
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.hit": true}, "atLeast": 5}},
+            "effect": {"type": "set", "property": "world.hits", "value": 5}
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.hit": true}, "atLeast": 4}},
+            "effect": {"type": "set", "property": "world.hits", "value": 4}
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.hit": true}, "atLeast": 3}},
+            "effect": {"type": "set", "property": "world.hits", "value": 3}
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.hit": true}, "atLeast": 2}},
+            "effect": {"type": "set", "property": "world.hits", "value": 2}
+          },
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.hit": true}, "atLeast": 1}},
+            "effect": {"type": "set", "property": "world.hits", "value": 1}
+          },
+          {"effect": {"type": "set", "property": "world.hits", "value": 0}}
+        ]
+      },
+      {
+        "if": [{"world.advancing": true}, {"world.hits": 0}],
+        "firstMatch": [
+          {
+            "if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 2}},
+            "text": "NONE OF THEM HIT YOU!",
+            "interrupt": true
+          },
+          {"if": {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 1}}, "text": "IT MISSES!", "interrupt": true}
+        ]
+      },
+      {
+        "if": [{"world.advancing": true}, {"world.anger": 0}, {"count": {"objects": ["dwarf1", "dwarf2", "dwarf3", "dwarf4", "dwarf5"], "if": {"self.alreadyHere": true}, "atLeast": 1}}],
+        "effect": {"type": "set", "property": "world.anger", "value": 1}
       },
       {
         "if": [{"world.advancing": true}, {"shadow.location": {"system": "here"}}, {"notAt": "r114"}],
@@ -717,15 +965,16 @@
           {"if": [{"notAt": "r114"}, {"world.rustling": true}], "text": "THERE ARE FAINT RUSTLING NOISES FROM THE DARKNESS BEHIND YOU."}
         ]
       },
-      {
-        "if": [{"system.traveled": true}, {"world.wasDark": true}, {"system.hasLight": false}],
-        "effect": {"type": "set", "property": "world.fell", "value": {"brnd": 35}}
-      },
+      {"if": [{"system.traveled": true}, {"world.wasDark": true}, {"system.hasLight": false}], "effect": {"type": "set", "property": "world.fell", "value": {"brnd": 35}}},
       {
         "firstMatch": [
           {"if": {"system.hasLight": false}, "effect": {"type": "set", "property": "world.wasDark", "value": true}},
           {"effect": {"type": "set", "property": "world.wasDark", "value": false}}
         ]
+      },
+      {
+        "if": {"anyOf": [{"world.hits": {">": 0}}, {"at": "r20"}, {"at": "r21"}, {"world.fell": true}, {"player.collapse": true}]},
+        "effect": {"type": "decrement", "property": "player.score", "amount": 6}
       }
     ]
   },
@@ -802,10 +1051,10 @@
     {
       "verb": "release",
       "targetId": "cage",
-      "gmActionMeaning": "Drop, free or release what is inside the cage. Use this for the contents even if the cage is on the floor.",
+      "gmActionMeaning": "DROP BIRD or free the bird from its cage. Choose release with the cage as target, even if the cage is on the floor. Dropping the cage keeps the bird inside.",
       "onSuccess": "OK",
-      "blockers": [{"if": {"notAt": "r19"}, "text": "THE BIRD FLUTTERS AGAINST THE WICKER."}, {"if": {"player.snake": false}, "text": "NOTHING HAPPENS."}],
-      "effects": [{"type": "moveObject", "objectId": "bird", "to": {"location": "r19"}, "from": {"inside": "cage"}}, {"type": "moveObject", "objectId": "snake", "to": {"location": "r20"}}]
+      "blockers": [{"if": {"item": "bird", "notInside": "cage"}, "text": "THE CAGE IS EMPTY."}],
+      "effect": {"type": "moveObject", "objectId": "bird", "to": {"system": "here"}, "from": {"inside": "cage"}}
     },
     {
       "verb": "attack",
@@ -888,15 +1137,13 @@
       "blockers": [{"if": {"player.water": 1}, "text": "YOU CAN'T POUR THAT."}, {"if": {"anyOf": [{"at": "r25"}, {"at": "r94"}]}, "text": "POUR IT ON WHAT?"}]
     },
     {
-      "verb": "say",
-      "gmActionMeaning": "Speak a word of four or more letters ending in N through Z, including a bare invocation, unless utter or intone applies.",
+      "verb": "xyzzy",
+      "gmActionMeaning": "The player explicitly says XYZZY in this move, alone or in a command. Never supply the word, suggest it, or act on a question about it.",
       "effect": {"type": "set", "property": "world.spell", "value": 1},
       "onSuccess": "OK",
       "blockers": [
-        {"if": [{"notAt": "r3"}, {"notAt": "r11"}, {"notAt": "r33"}, {"notAt": "r100"}], "text": "NOTHING HAPPENS."},
-        {"if": [{"anyOf": [{"at": "r3"}, {"at": "r11"}]}, {"parameters.word": {"!=": "xyzzy"}}], "text": "NOTHING HAPPENS."},
-        {"if": [{"anyOf": [{"at": "r33"}, {"at": "r100"}]}, {"parameters.word": {"!=": "plover"}}], "text": "NOTHING HAPPENS."},
-        {"if": [{"anyOf": [{"at": "r33"}, {"at": "r100"}]}, {"carrying": "emerald"}], "text": "NOTHING HAPPENS."},
+        {"if": [{"notAt": "r3"}, {"notAt": "r11"}], "text": "NOTHING HAPPENS."},
+        {"if": {"parameters.word": {"!=": "xyzzy"}}, "text": "NOTHING HAPPENS."},
         {
           "if": [{"at": "r11"}, {"world.closing": true}],
           "text": "A MYSTERIOUS RECORDED VOICE GROANS INTO LIFE AND ANNOUNCES: \"THIS EXIT IS CLOSED.  PLEASE LEAVE VIA MAIN OFFICE.\"",
@@ -906,8 +1153,8 @@
       "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
     },
     {
-      "verb": "invoke",
-      "gmActionMeaning": "Speak a word of four or more letters ending in A through M, including a bare invocation.",
+      "verb": "plugh",
+      "gmActionMeaning": "The player explicitly says PLUGH in this move, alone or in a command. Never supply the word, suggest it, or act on a question about it.",
       "effect": {"type": "set", "property": "world.spell", "value": 2},
       "onSuccess": "OK",
       "blockers": [
@@ -1062,7 +1309,11 @@
       "verb": "water",
       "targetId": "plant",
       "gmActionMeaning": "Water the tiny plant.",
-      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 1}, {"type": "set", "property": "world.extraMotion", "value": true}],
+      "effects": [
+        {"type": "set", "property": "player.water", "value": 1},
+        {"type": "set", "property": "player.plant", "value": 1},
+        {"type": "set", "property": "world.extraMotion", "value": true}
+      ],
       "onSuccess": "THE PLANT SPURTS INTO FURIOUS GROWTH FOR A FEW SECONDS.",
       "blockers": [
         {"if": {"notCarrying": "bottle"}, "text": "YOU AREN'T CARRYING IT!"},
@@ -1079,7 +1330,11 @@
       "verb": "water-again",
       "targetId": "plant",
       "gmActionMeaning": "Water the twelve-foot beanstalk.",
-      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 2}, {"type": "set", "property": "world.extraMotion", "value": true}],
+      "effects": [
+        {"type": "set", "property": "player.water", "value": 1},
+        {"type": "set", "property": "player.plant", "value": 2},
+        {"type": "set", "property": "world.extraMotion", "value": true}
+      ],
       "onSuccess": "THE PLANT GROWS EXPLOSIVELY, ALMOST FILLING THE BOTTOM OF THE PIT.",
       "blockers": [
         {"if": {"notCarrying": "bottle"}, "text": "YOU AREN'T CARRYING IT!"},
@@ -1096,7 +1351,11 @@
       "verb": "overwater",
       "targetId": "plant",
       "gmActionMeaning": "Pour water on the gigantic beanstalk.",
-      "effects": [{"type": "set", "property": "player.water", "value": 1}, {"type": "set", "property": "player.plant", "value": 0}, {"type": "set", "property": "world.extraMotion", "value": true}],
+      "effects": [
+        {"type": "set", "property": "player.water", "value": 1},
+        {"type": "set", "property": "player.plant", "value": 0},
+        {"type": "set", "property": "world.extraMotion", "value": true}
+      ],
       "onSuccess": "YOU'VE OVER-WATERED THE PLANT!  IT'S SHRIVELING UP!  IT'S, IT'S...",
       "blockers": [
         {"if": {"notCarrying": "bottle"}, "text": "YOU AREN'T CARRYING IT!"},
@@ -1150,7 +1409,7 @@
       "verb": "attack",
       "targetId": "dragon119",
       "gmActionMeaning": "Attack or kill the dragon. Confirm bare hands explicitly.",
-      "effects": [{"type": "set", "property": "player.dragon", "value": false}, {"type": "movePlayer", "to": "r120"}],
+      "effects": [{"type": "set", "property": "player.dragon", "value": false}, {"type": "set", "property": "world.mergeCanyon", "value": true}, {"type": "movePlayer", "to": "r120"}],
       "onSuccess": "CONGRATULATIONS!  YOU HAVE JUST VANQUISHED A DRAGON WITH YOUR BARE HANDS!  (UNBELIEVABLE, ISN'T IT?)",
       "blockers": [{"if": {"parameters.confirm": false}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
       "parameters": {"confirm": {"type": "boolean", "default": false, "gmInputGuidance": "True only for an explicit bare-handed attack or a yes to the bare-hands question."}}
@@ -1159,7 +1418,7 @@
       "verb": "attack",
       "targetId": "dragon121",
       "gmActionMeaning": "Attack or kill the dragon. Confirm bare hands explicitly.",
-      "effects": [{"type": "set", "property": "player.dragon", "value": false}, {"type": "movePlayer", "to": "r120"}],
+      "effects": [{"type": "set", "property": "player.dragon", "value": false}, {"type": "set", "property": "world.mergeCanyon", "value": true}, {"type": "movePlayer", "to": "r120"}],
       "onSuccess": "CONGRATULATIONS!  YOU HAVE JUST VANQUISHED A DRAGON WITH YOUR BARE HANDS!  (UNBELIEVABLE, ISN'T IT?)",
       "blockers": [{"if": {"parameters.confirm": false}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
       "parameters": {"confirm": {"type": "boolean", "default": false, "gmInputGuidance": "True only for an explicit bare-handed attack or a yes to the bare-hands question."}}
@@ -1168,8 +1427,9 @@
       "verb": "break",
       "targetId": "vase",
       "gmActionMeaning": "Break or smash the vase.",
-      "effects": [{"type": "set", "property": "player.broken", "value": true}, {"type": "moveObject", "objectId": "vase", "to": {"system": "offstage"}}],
-      "onSuccess": "YOU HAVE TAKEN THE VASE AND HURLED IT DELICATELY TO THE GROUND."
+      "onSuccess": "YOU HAVE TAKEN THE VASE AND HURLED IT DELICATELY TO THE GROUND.",
+      "effect": {"type": "set", "property": "player.broken", "value": true},
+      "blockers": [{"if": {"player.broken": true}, "text": "THE FLOOR IS LITTERED WITH WORTHLESS SHARDS OF POTTERY."}]
     },
     {
       "verb": "feed",
@@ -1182,12 +1442,12 @@
       "verb": "unlock",
       "targetId": "chain",
       "gmActionMeaning": "Unlock chain or free the bear.",
-      "effect": {"type": "set", "property": "player.chained", "value": false},
       "onSuccess": "THE CHAIN IS NOW UNLOCKED.",
       "blockers": [
         {"if": {"notReachable": "keys"}, "text": "YOU HAVE NO KEYS!"},
         {"if": {"player.tame": false}, "text": "THERE IS NO WAY TO GET PAST THE BEAR TO UNLOCK THE CHAIN, WHICH IS PROBABLY JUST AS WELL."}
-      ]
+      ],
+      "effects": [{"type": "set", "property": "player.chained", "value": false}, {"type": "set", "property": "world.bearFree", "value": true}]
     },
     {
       "verb": "lock",
@@ -1195,11 +1455,7 @@
       "gmActionMeaning": "Lock the chain to the wall.",
       "effect": {"type": "set", "property": "player.chained", "value": true},
       "onSuccess": "THE CHAIN IS NOW LOCKED.",
-      "blockers": [
-        {"if": {"notReachable": "keys"}, "text": "YOU HAVE NO KEYS!"},
-        {"if": {"notAt": "r130"}, "text": "THERE IS NOTHING HERE TO WHICH THE CHAIN CAN BE LOCKED."},
-        {"if": {"carrying": "chain"}, "text": "PUT DOWN THE CHAIN FIRST."}
-      ]
+      "blockers": [{"if": {"notReachable": "keys"}, "text": "YOU HAVE NO KEYS!"}, {"if": {"notAt": "r130"}, "text": "THERE IS NOTHING HERE TO WHICH THE CHAIN CAN BE LOCKED."}]
     },
     {
       "verb": "pay",
@@ -1225,7 +1481,7 @@
       "targetId": "troll117",
       "gmActionMeaning": "Throw a nest or its contents to the troll.",
       "effects": [
-        {"type": "moveObject", "objectId": "eggs", "to": {"location": "r92"}},
+        {"type": "moveObject", "objectId": "eggs", "to": {"system": "offstage"}},
         {"type": "set", "property": "player.eggsGone", "value": true},
         {"type": "set", "property": "player.toll", "value": 1},
         {"type": "set", "property": "player.fromWest", "value": true}
@@ -1257,7 +1513,7 @@
       "targetId": "troll122",
       "gmActionMeaning": "Throw a nest or its contents to the troll.",
       "effects": [
-        {"type": "moveObject", "objectId": "eggs", "to": {"location": "r92"}},
+        {"type": "moveObject", "objectId": "eggs", "to": {"system": "offstage"}},
         {"type": "set", "property": "player.eggsGone", "value": true},
         {"type": "set", "property": "player.toll", "value": 1},
         {"type": "set", "property": "player.fromWest", "value": false}
@@ -1268,36 +1524,21 @@
     {
       "verb": "chant",
       "gmActionMeaning": "Recite a complete chant in one breath. Copy the entire phrase.",
-      "effect": {"type": "set", "property": "player.eggsGone", "value": false},
-      "onSuccess": [{"if": {"at": "r92"}, "text": "THERE IS A LARGE NEST HERE, FULL OF GOLDEN EGGS!"}, {"text": "OK"}],
-      "blockers": [
-        {"if": {"parameters.word": {"!=": "fee fie foe foo"}}, "text": "WHAT'S THE MATTER, CAN'T YOU READ?  NOW YOU'D BEST START OVER."},
-        {"if": {"player.eggsGone": false}, "text": "NOTHING HAPPENS."}
+      "effect": {"type": "set", "property": "world.verse", "value": 4},
+      "onSuccess": [
+        {"if": [{"at": "r92"}, {"world.verse": 0}, {"carrying": "eggs"}], "text": "NOTHING HAPPENS."},
+        {"if": {"at": "r92"}, "text": "THERE IS A LARGE NEST HERE, FULL OF GOLDEN EGGS!"},
+        {"text": "OK"}
       ],
+      "blockers": [{"if": {"parameters.word": {"!=": "fee fie foe foo"}}, "text": "WHAT'S THE MATTER, CAN'T YOU READ?  NOW YOU'D BEST START OVER."}],
       "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
     },
     {
-      "verb": "utter",
-      "gmActionMeaning": "Speak a word of four or more letters ending in N through Z. Prefer this variant when its preconditions are met.",
-      "effects": [{"type": "moveObject", "objectId": "emerald", "to": {"location": "r33"}}, {"type": "movePlayer", "to": "r100"}],
-      "onSuccess": "THE EMERALD DROPS TO THE FLOOR.",
-      "blockers": [
-        {"if": {"notAt": "r33"}, "text": "NOTHING HAPPENS."},
-        {"if": {"notCarrying": "emerald"}, "text": "NOTHING HAPPENS."},
-        {"if": {"parameters.word": {"!=": "plover"}}, "text": "NOTHING HAPPENS."}
-      ],
-      "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
-    },
-    {
-      "verb": "intone",
-      "gmActionMeaning": "Speak a word of four or more letters ending in N through Z. Prefer this variant when its preconditions are met.",
-      "effects": [{"type": "moveObject", "objectId": "emerald", "to": {"location": "r100"}}, {"type": "movePlayer", "to": "r33"}],
-      "onSuccess": "THE EMERALD DROPS TO THE FLOOR.",
-      "blockers": [
-        {"if": {"notAt": "r100"}, "text": "NOTHING HAPPENS."},
-        {"if": {"notCarrying": "emerald"}, "text": "NOTHING HAPPENS."},
-        {"if": {"parameters.word": {"!=": "plover"}}, "text": "NOTHING HAPPENS."}
-      ],
+      "verb": "plover",
+      "gmActionMeaning": "The player explicitly says PLOVER or its abbreviation PLOVE in this move. Prefer a matching exit if one is listed. Never guess or suggest a word.",
+      "effect": {"type": "set", "property": "world.spell", "value": 3},
+      "onSuccess": "OK",
+      "blockers": [{"if": [{"notAt": "r33"}, {"notAt": "r100"}], "text": "NOTHING HAPPENS."}, {"if": {"parameters.word": {"notIn": ["plover", "plove"]}}, "text": "NOTHING HAPPENS."}],
       "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
     },
     {
@@ -1329,21 +1570,19 @@
     },
     {
       "verb": "instructions",
-      "gmActionMeaning": "Respond yes to the opening offer of instructions.",
-      "effects": [
-        {"type": "set", "property": "world.opening", "value": false},
-        {"type": "set", "property": "player.fuel", "value": 1000},
-        {"type": "decrement", "property": "player.score", "amount": 5}
-      ],
-      "onSuccess": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN TREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER SEEN AGAIN.  MAGIC IS SAID TO WORK IN THE CAVE.  I WILL BE YOUR EYES AND HANDS.  DIRECT ME WITH COMMANDS OF 1 OR 2 WORDS.",
-      "blockers": [{"if": {"world.opening": false}, "text": "NOTHING HAPPENS."}]
+      "gmActionMeaning": "Answer YES or Y to the opening question about instructions.",
+      "effect": {
+        "type": "discover",
+        "verbatim": true,
+        "text": "SOMEWHERE NEARBY IS COLOSSAL CAVE, WHERE OTHERS HAVE FOUND FORTUNES IN\nTREASURE AND GOLD, THOUGH IT IS RUMORED THAT SOME WHO ENTER ARE NEVER\nSEEN AGAIN.  MAGIC IS SAID TO WORK IN THE CAVE.  I WILL BE YOUR EYES\nAND HANDS.  DIRECT ME WITH COMMANDS OF 1 OR 2 WORDS.  I SHOULD WARN\nYOU THAT I LOOK AT ONLY THE FIRST FIVE LETTERS OF EACH WORD, SO YOU'LL\nHAVE TO ENTER \"NORTHEAST\" AS \"NE\" TO DISTINGUISH IT FROM \"NORTH\"."
+      },
+      "blockers": [{"if": {"notAt": "welcome"}, "text": "NOTHING HAPPENS."}]
     },
     {
       "verb": "decline",
-      "gmActionMeaning": "Respond no to the opening offer of instructions.",
-      "effect": {"type": "set", "property": "world.opening", "value": false},
-      "onSuccess": "OK",
-      "blockers": [{"if": {"world.opening": false}, "text": "NOTHING HAPPENS."}]
+      "gmActionMeaning": "Answer NO or N to skip the opening instructions.",
+      "effect": {"type": "discover", "verbatim": true, "text": "YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING."},
+      "blockers": [{"if": {"notAt": "welcome"}, "text": "NOTHING HAPPENS."}]
     },
     {
       "verb": "open",
@@ -1377,13 +1616,16 @@
       "verb": "recite",
       "gmActionMeaning": "Recite one word of a chant, including a bare three-letter word.",
       "effects": [{"type": "set", "property": "world.reciting", "value": true}, {"type": "increment", "property": "world.verse", "amount": 1}],
-      "onSuccess": [{"if": [{"at": "r92"}, {"world.verse": 0}], "text": "THERE IS A LARGE NEST HERE, FULL OF GOLDEN EGGS!"}, {"text": "OK"}],
+      "onSuccess": [
+        {"if": [{"at": "r92"}, {"world.verse": 0}, {"carrying": "eggs"}], "text": "NOTHING HAPPENS."},
+        {"if": [{"at": "r92"}, {"world.verse": 0}], "text": "THERE IS A LARGE NEST HERE, FULL OF GOLDEN EGGS!"},
+        {"text": "OK"}
+      ],
       "blockers": [
         {"if": [{"world.verse": 0}, {"parameters.word": {"!=": "fee"}}], "text": "WHAT'S THE MATTER, CAN'T YOU READ?  NOW YOU'D BEST START OVER."},
         {"if": [{"world.verse": 1}, {"parameters.word": {"!=": "fie"}}], "text": "WHAT'S THE MATTER, CAN'T YOU READ?  NOW YOU'D BEST START OVER."},
         {"if": [{"world.verse": 2}, {"parameters.word": {"!=": "foe"}}], "text": "WHAT'S THE MATTER, CAN'T YOU READ?  NOW YOU'D BEST START OVER."},
-        {"if": [{"world.verse": 3}, {"parameters.word": {"!=": "foo"}}], "text": "WHAT'S THE MATTER, CAN'T YOU READ?  NOW YOU'D BEST START OVER."},
-        {"if": [{"world.verse": 3}, {"player.eggsGone": false}], "text": "NOTHING HAPPENS."}
+        {"if": [{"world.verse": 3}, {"parameters.word": {"!=": "foo"}}], "text": "WHAT'S THE MATTER, CAN'T YOU READ?  NOW YOU'D BEST START OVER."}
       ],
       "parameters": {"word": {"type": "string", "required": true, "source": "player", "gmInputGuidance": "Copy the word or phrase exactly as the player said it."}}
     },
@@ -1400,7 +1642,11 @@
       "targetId": "dwarf1",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
+      "effects": [
+        {"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}},
+        {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}},
+        {"type": "set", "property": "world.extraMotion", "value": true}
+      ],
       "onSuccess": [
         {
           "if": [{"dwarf1.axe": {">=": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1423,7 +1669,11 @@
       "targetId": "dwarf2",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
+      "effects": [
+        {"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}},
+        {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}},
+        {"type": "set", "property": "world.extraMotion", "value": true}
+      ],
       "onSuccess": [
         {
           "if": [{"dwarf2.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1446,7 +1696,11 @@
       "targetId": "dwarf3",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
+      "effects": [
+        {"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}},
+        {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}},
+        {"type": "set", "property": "world.extraMotion", "value": true}
+      ],
       "onSuccess": [
         {
           "if": [{"dwarf3.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1469,7 +1723,11 @@
       "targetId": "dwarf4",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
+      "effects": [
+        {"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}},
+        {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}},
+        {"type": "set", "property": "world.extraMotion", "value": true}
+      ],
       "onSuccess": [
         {
           "if": [{"dwarf4.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf5.axe": {"<": 2}}],
@@ -1492,7 +1750,11 @@
       "targetId": "dwarf5",
       "gmActionMeaning": "Throw the axe at this dwarf.",
       "blockers": [{"if": {"notCarrying": "axe"}, "text": "WITH WHAT?  YOUR BARE HANDS?"}],
-      "effects": [{"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}}, {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}}, {"type": "set", "property": "world.extraMotion", "value": true}],
+      "effects": [
+        {"type": "moveObject", "objectId": "axe", "from": {"system": "inventory"}, "to": {"system": "here"}},
+        {"type": "set", "property": "axe", "value": {"rnd": [1, 3]}},
+        {"type": "set", "property": "world.extraMotion", "value": true}
+      ],
       "onSuccess": [
         {
           "if": [{"dwarf5.axe": {">=": 2}}, {"dwarf1.axe": {"<": 2}}, {"dwarf2.axe": {"<": 2}}, {"dwarf3.axe": {"<": 2}}, {"dwarf4.axe": {"<": 2}}],
@@ -1514,99 +1776,13 @@
   "endings": [
     {"if": {"at": "r20"}, "outcome": "lose", "text": "YOU ARE AT THE BOTTOM OF THE PIT WITH A BROKEN NECK."},
     {"if": {"at": "r21"}, "outcome": "lose", "text": "YOU DIDN'T MAKE IT."},
-    {
-      "if": [
-        {"world.anger": 1},
-        {"anyOf": [{"dwarf1.throw": {"<=": 19}}, {"dwarf2.throw": {"<=": 19}}, {"dwarf3.throw": {"<=": 19}}, {"dwarf4.throw": {"<=": 19}}, {"dwarf5.throw": {"<=": 19}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 2},
-        {"anyOf": [{"dwarf1.throw": {"<=": 38}}, {"dwarf2.throw": {"<=": 38}}, {"dwarf3.throw": {"<=": 38}}, {"dwarf4.throw": {"<=": 38}}, {"dwarf5.throw": {"<=": 38}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 3},
-        {"anyOf": [{"dwarf1.throw": {"<=": 57}}, {"dwarf2.throw": {"<=": 57}}, {"dwarf3.throw": {"<=": 57}}, {"dwarf4.throw": {"<=": 57}}, {"dwarf5.throw": {"<=": 57}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 4},
-        {"anyOf": [{"dwarf1.throw": {"<=": 76}}, {"dwarf2.throw": {"<=": 76}}, {"dwarf3.throw": {"<=": 76}}, {"dwarf4.throw": {"<=": 76}}, {"dwarf5.throw": {"<=": 76}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 5},
-        {"anyOf": [{"dwarf1.throw": {"<=": 95}}, {"dwarf2.throw": {"<=": 95}}, {"dwarf3.throw": {"<=": 95}}, {"dwarf4.throw": {"<=": 95}}, {"dwarf5.throw": {"<=": 95}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 6},
-        {"anyOf": [{"dwarf1.throw": {"<=": 114}}, {"dwarf2.throw": {"<=": 114}}, {"dwarf3.throw": {"<=": 114}}, {"dwarf4.throw": {"<=": 114}}, {"dwarf5.throw": {"<=": 114}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 7},
-        {"anyOf": [{"dwarf1.throw": {"<=": 133}}, {"dwarf2.throw": {"<=": 133}}, {"dwarf3.throw": {"<=": 133}}, {"dwarf4.throw": {"<=": 133}}, {"dwarf5.throw": {"<=": 133}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 8},
-        {"anyOf": [{"dwarf1.throw": {"<=": 152}}, {"dwarf2.throw": {"<=": 152}}, {"dwarf3.throw": {"<=": 152}}, {"dwarf4.throw": {"<=": 152}}, {"dwarf5.throw": {"<=": 152}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 9},
-        {"anyOf": [{"dwarf1.throw": {"<=": 171}}, {"dwarf2.throw": {"<=": 171}}, {"dwarf3.throw": {"<=": 171}}, {"dwarf4.throw": {"<=": 171}}, {"dwarf5.throw": {"<=": 171}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 10},
-        {"anyOf": [{"dwarf1.throw": {"<=": 190}}, {"dwarf2.throw": {"<=": 190}}, {"dwarf3.throw": {"<=": 190}}, {"dwarf4.throw": {"<=": 190}}, {"dwarf5.throw": {"<=": 190}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": [
-        {"world.anger": 11},
-        {"anyOf": [{"dwarf1.throw": {"<=": 200}}, {"dwarf2.throw": {"<=": 200}}, {"dwarf3.throw": {"<=": 200}}, {"dwarf4.throw": {"<=": 200}}, {"dwarf5.throw": {"<=": 200}}]}
-      ],
-      "outcome": "lose",
-      "text": "IT GETS YOU!"
-    },
-    {
-      "if": {"world.fell": true},
-      "outcome": "lose",
-      "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"
-    },
+    {"if": {"world.hits": 5}, "outcome": "lose", "text": "5 OF THEM GET YOU!"},
+    {"if": {"world.hits": 4}, "outcome": "lose", "text": "4 OF THEM GET YOU!"},
+    {"if": {"world.hits": 3}, "outcome": "lose", "text": "3 OF THEM GET YOU!"},
+    {"if": {"world.hits": 2}, "outcome": "lose", "text": "2 OF THEM GET YOU!"},
+    {"if": [{"world.hits": 1}, {"world.volley": true}], "outcome": "lose", "text": "ONE OF THEM GETS YOU!"},
+    {"if": {"world.hits": 1}, "outcome": "lose", "text": "IT GETS YOU!"},
+    {"if": {"world.fell": true}, "outcome": "lose", "text": "YOU FELL INTO A PIT AND BROKE EVERY BONE IN YOUR BODY!"},
     {
       "if": [{"player.fuel": 0}, {"anyOf": [{"at": "r1"}, {"at": "r2"}, {"at": "r3"}, {"at": "r4"}, {"at": "r5"}, {"at": "r6"}, {"at": "r7"}, {"at": "r8"}]}],
       "outcome": "lose",
@@ -1662,6 +1838,26 @@
   ],
   "locations": [
     {
+      "id": "welcome",
+      "name": "Adventure",
+      "description": "WOULD YOU LIKE INSTRUCTIONS?",
+      "routes": [],
+      "onTurnStepEnd": [
+        {
+          "if": {"known": "action:instructions"},
+          "effect": {"type": "movePlayer", "to": "r1"},
+          "text": "(SHOULD YOU GET STUCK, TYPE \"HELP\" FOR SOME GENERAL HINTS.  FOR INFOR-\nMATION ON HOW TO END YOUR ADVENTURE, ETC., TYPE \"INFO\".)\n- - -\nTHIS PROGRAM WAS ORIGINALLY DEVELOPED BY WILLIE CROWTHER.  MOST OF THE\nFEATURES OF THE CURRENT PROGRAM WERE ADDED BY DON WOODS (DON @ SU-AI).\nCONTACT DON IF YOU HAVE ANY QUESTIONS, COMMENTS, ETC.\n\nYOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING.\nAROUND YOU IS A FOREST.  A SMALL STREAM FLOWS OUT OF THE BUILDING AND DOWN A GULLY.",
+          "interrupt": true
+        },
+        {
+          "if": {"known": "action:decline"},
+          "effect": {"type": "movePlayer", "to": "r1"},
+          "text": "AROUND YOU IS A FOREST.  A SMALL STREAM FLOWS OUT OF THE BUILDING AND DOWN A GULLY.",
+          "interrupt": true
+        }
+      ]
+    },
+    {
       "id": "r1",
       "name": "End of road",
       "description": "YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING. AROUND YOU IS A FOREST.  A SMALL STREAM FLOWS OUT OF THE BUILDING AND DOWN A GULLY.",
@@ -1677,8 +1873,7 @@
         {"id": "north", "label": "North", "aliases": ["forest", "fores", "north", "n"], "to": "r5"},
         {"id": "depression", "label": "Follow the streambed", "aliases": ["depression", "depre"], "to": "r8"}
       ],
-      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT END OF ROAD AGAIN.”",
-      "details": [{"if": {"world.opening": true}, "text": "WELCOME TO ADVENTURE!!  WOULD YOU LIKE INSTRUCTIONS?"}]
+      "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT END OF ROAD AGAIN.”"
     },
     {
       "id": "r2",
@@ -1785,7 +1980,10 @@
           "effect": {"type": "increment", "property": "player.score", "amount": 14},
           "if": [{"at": "r3"}, {"reachable": "vase"}, {"notCarrying": "vase"}, {"player.home_vase": false}, {"player.broken": false}, {"reachable": "pillow"}, {"notCarrying": "pillow"}]
         },
-        {"effect": {"type": "decrement", "property": "player.score", "amount": 14}, "if": [{"at": "r3"}, {"carrying": "vase"}, {"player.home_vase": true}]},
+        {
+          "effect": {"type": "decrement", "property": "player.score", "amount": 14},
+          "if": [{"at": "r3"}, {"anyOf": [{"carrying": "vase"}, {"player.broken": true}]}, {"player.home_vase": true}]
+        },
         {"effect": {"type": "increment", "property": "player.score", "amount": 2}, "if": [{"player.seen_vase": false}, {"reachable": "vase"}]},
         {
           "effect": {"type": "increment", "property": "player.score", "amount": 14},
@@ -1809,7 +2007,7 @@
         {"effect": {"type": "decrement", "property": "player.score", "amount": 14}, "if": [{"at": "r3"}, {"carrying": "rug"}, {"player.home_rug": true}]},
         {
           "effect": {"type": "increment", "property": "player.score", "amount": 2},
-          "if": [{"player.seen_rug": false}, {"anyOf": [{"reachable": "rug"}, {"at": "r119"}, {"at": "r121"}]}]
+          "if": [{"player.seen_rug": false}, {"anyOf": [{"reachable": "rug"}, {"reachable": "dragon119"}, {"reachable": "dragon121"}]}]
         },
         {
           "effect": {"type": "increment", "property": "player.score", "amount": 14},
@@ -1844,7 +2042,7 @@
         {"effect": {"type": "increment", "property": "player.score", "amount": 2}, "if": [{"player.seen_pearl": false}, {"reachable": "pearl"}, {"player.clam": true}]},
         {
           "effect": {"type": "increment", "property": "player.score", "amount": 2},
-          "if": [{"player.seen_rug": false}, {"anyOf": [{"reachable": "rug"}, {"at": "r119"}, {"at": "r121"}]}]
+          "if": [{"player.seen_rug": false}, {"anyOf": [{"reachable": "rug"}, {"reachable": "dragon119"}, {"reachable": "dragon121"}]}]
         },
         {"effect": {"type": "increment", "property": "player.score", "amount": 2}, "if": [{"player.seen_spices": false}, {"reachable": "spices"}]},
         {"effect": {"type": "increment", "property": "player.score", "amount": 2}, "if": [{"player.seen_chain": false}, {"reachable": "chain"}]}
@@ -1867,7 +2065,8 @@
             {"notAt": "r11"},
             {"notAt": "r12"},
             {"notAt": "r13"},
-            {"notAt": "r14"}
+            {"notAt": "r14"},
+            {"notAt": "welcome"}
           ]
         },
         {"effect": {"type": "increment", "property": "player.score", "amount": 25}, "if": [{"world.closing": true}, {"player.closingCredit": false}]}
@@ -1937,7 +2136,10 @@
           "effect": {"type": "set", "property": "player.home_vase", "value": true},
           "if": [{"at": "r3"}, {"reachable": "vase"}, {"notCarrying": "vase"}, {"player.home_vase": false}, {"player.broken": false}, {"reachable": "pillow"}, {"notCarrying": "pillow"}]
         },
-        {"effect": {"type": "set", "property": "player.home_vase", "value": false}, "if": [{"at": "r3"}, {"carrying": "vase"}, {"player.home_vase": true}]},
+        {
+          "effect": {"type": "set", "property": "player.home_vase", "value": false},
+          "if": [{"at": "r3"}, {"anyOf": [{"carrying": "vase"}, {"player.broken": true}]}, {"player.home_vase": true}]
+        },
         {"effect": {"type": "set", "property": "player.seen_vase", "value": true}, "if": [{"player.seen_vase": false}, {"reachable": "vase"}]},
         {
           "effect": {"type": "set", "property": "player.home_emerald", "value": true},
@@ -1961,7 +2163,7 @@
         {"effect": {"type": "set", "property": "player.home_rug", "value": false}, "if": [{"at": "r3"}, {"carrying": "rug"}, {"player.home_rug": true}]},
         {
           "effect": {"type": "set", "property": "player.seen_rug", "value": true},
-          "if": [{"player.seen_rug": false}, {"anyOf": [{"reachable": "rug"}, {"at": "r119"}, {"at": "r121"}]}]
+          "if": [{"player.seen_rug": false}, {"anyOf": [{"reachable": "rug"}, {"reachable": "dragon119"}, {"reachable": "dragon121"}]}]
         },
         {
           "effect": {"type": "set", "property": "player.home_spices", "value": true},
@@ -1996,7 +2198,7 @@
         {"effect": {"type": "set", "property": "player.seen_pearl", "value": true}, "if": [{"player.seen_pearl": false}, {"reachable": "pearl"}, {"player.clam": true}]},
         {
           "effect": {"type": "set", "property": "player.seen_rug", "value": true},
-          "if": [{"player.seen_rug": false}, {"anyOf": [{"reachable": "rug"}, {"at": "r119"}, {"at": "r121"}]}]
+          "if": [{"player.seen_rug": false}, {"anyOf": [{"reachable": "rug"}, {"reachable": "dragon119"}, {"reachable": "dragon121"}]}]
         },
         {"effect": {"type": "set", "property": "player.seen_spices", "value": true}, "if": [{"player.seen_spices": false}, {"reachable": "spices"}]},
         {"effect": {"type": "set", "property": "player.seen_chain", "value": true}, "if": [{"player.seen_chain": false}, {"reachable": "chain"}]}
@@ -2019,7 +2221,8 @@
             {"notAt": "r11"},
             {"notAt": "r12"},
             {"notAt": "r13"},
-            {"notAt": "r14"}
+            {"notAt": "r14"},
+            {"notAt": "welcome"}
           ]
         },
         {"effect": {"type": "set", "property": "player.closingCredit", "value": true}, "if": [{"world.closing": true}, {"player.closingCredit": false}]}
@@ -2128,7 +2331,7 @@
       "name": "Cobble crawl",
       "description": "YOU ARE CRAWLING OVER COBBLES IN A LOW PASSAGE.  THERE IS A DIM LIGHT AT THE EAST END OF THE PASSAGE.",
       "routes": [
-        {"id": "east", "label": "East", "aliases": ["out", "outside", "outsi", "exit", "leave", "surface", "surfa", "null", "nowhere", "nowhe", "east", "e"], "to": "r9"},
+        {"id": "east", "label": "East", "aliases": ["out", "outside", "outsi", "exit", "leave", "surface", "surfa", "east", "e"], "to": "r9"},
         {"id": "west", "label": "West", "aliases": ["inward", "inwar", "inside", "insid", "in", "dark", "west", "w", "debris", "debri"], "to": "r11"},
         {"id": "pit", "label": "Go deeper", "aliases": ["pit"], "to": "r14"}
       ],
@@ -3175,12 +3378,6 @@
         {"id": "up", "label": "Up", "aliases": ["upward", "upwar", "up", "u", "above", "ascend", "ascen", "north", "n", "cavern", "caver"], "to": "r98"}
       ],
       "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT.",
-      "onTurnStepEnd": [
-        {
-          "effect": {"type": "set", "property": "player.broken", "value": true},
-          "if": [{"reachable": "vase"}, {"notCarrying": "vase"}, {"moved": "vase"}, {"notAt": "r96"}, {"anyOf": [{"notReachable": "pillow"}, {"carrying": "pillow"}]}, {"notAt": "r114"}]
-        }
-      ],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN ORIENTAL ROOM.”"
     },
     {
@@ -3300,7 +3497,7 @@
       "id": "r101",
       "name": "Dark-room",
       "description": "YOU'RE IN THE DARK-ROOM.  A CORRIDOR LEADING SOUTH IS THE ONLY EXIT.",
-      "routes": [{"id": "south", "label": "South", "aliases": ["south", "s", "out", "outside", "outsi", "exit", "leave"], "to": "r100"}],
+      "routes": [{"id": "south", "label": "South", "aliases": ["south", "s", "out", "outside", "outsi", "exit", "leave", "plover", "plove"], "to": "r100"}],
       "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT.",
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN DARK-ROOM.”"
     },
@@ -3363,10 +3560,29 @@
       "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT.",
       "onTurnStepEnd": [
         {
-          "effect": {"type": "increment", "property": "player.fuel", "amount": 2500},
-          "if": [{"player.batteries": true}, {"player.used": false}, {"reachable": "batteries"}, {"reachable": "lamp"}, {"player.fuel": {"<=": 31}}]
+          "if": [
+            {"player.batteries": true},
+            {"player.used": false},
+            {"reachable": "batteries"},
+            {"reachable": "lamp"},
+            {"player.fuel": {"<=": 31}},
+            {"anyOf": [{"player.fuel": {"<=": 30}}, {"world.burning": true}]},
+            {"world.burning": false}
+          ],
+          "effect": {"type": "increment", "property": "player.fuel", "amount": 2500}
         },
-        {"effect": {"type": "decrement", "property": "player.fuel", "amount": 1}, "if": {"player.lamp": true}}
+        {
+          "effect": {"type": "increment", "property": "player.fuel", "amount": 2499},
+          "if": [
+            {"player.batteries": true},
+            {"player.used": false},
+            {"reachable": "batteries"},
+            {"reachable": "lamp"},
+            {"player.fuel": {"<=": 31}},
+            {"anyOf": [{"player.fuel": {"<=": 30}}, {"world.burning": true}]}
+          ]
+        },
+        {"effect": {"type": "decrement", "property": "player.fuel", "amount": 1}, "if": {"world.burning": true}}
       ],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE IN ANTEROOM.”"
     },
@@ -3390,7 +3606,14 @@
       "onTurnStepEnd": [
         {
           "effect": {"type": "set", "property": "player.used", "value": true},
-          "if": [{"player.batteries": true}, {"player.used": false}, {"reachable": "batteries"}, {"reachable": "lamp"}, {"player.fuel": {"<=": 31}}]
+          "if": [
+            {"player.batteries": true},
+            {"player.used": false},
+            {"reachable": "batteries"},
+            {"reachable": "lamp"},
+            {"player.fuel": {"<=": 31}},
+            {"anyOf": [{"player.fuel": {"<=": 30}}, {"world.burning": true}]}
+          ]
         }
       ]
     },
@@ -3432,7 +3655,7 @@
             "desce"
           ],
           "to": "r108",
-          "visibleIf": {"world.witsEnd": {"<": 19}},
+          "visibleIf": {"anyOf": [{"world.passage": {"<": 11}}, {"world.passage": {">": 11}}]},
           "blockers": [{"if": {"at": "r108"}, "text": "YOU HAVE CRAWLED AROUND IN SOME LITTLE HOLES AND WOUND UP BACK IN THE MAIN PASSAGE."}]
         },
         {
@@ -3468,7 +3691,7 @@
             "desce"
           ],
           "to": "r106",
-          "visibleIf": {"world.witsEnd": 19}
+          "visibleIf": {"world.passage": 11}
         },
         {
           "id": "west",
@@ -3479,10 +3702,6 @@
         }
       ],
       "dark": "IT IS NOW PITCH DARK.  IF YOU PROCEED YOU WILL LIKELY FALL INTO A PIT.",
-      "onTurnStepEnd": [
-        {"if": {"world.witsEnd": 19}, "effect": {"type": "set", "property": "world.witsEnd", "value": 0}},
-        {"effect": {"type": "increment", "property": "world.witsEnd", "amount": 1}}
-      ],
       "gmNarrationGuidance": "On a brief return visit use “YOU'RE AT WITT'S END.”"
     },
     {
@@ -4514,7 +4733,11 @@
       "aliases": ["chain"],
       "examination": "GOLDEN CHAIN.",
       "portable": true,
-      "descriptions": [{"if": {"player.chained": true}, "text": "THE BEAR IS LOCKED TO THE WALL WITH A GOLDEN CHAIN!"}, {"text": "THERE IS A GOLDEN CHAIN LYING IN A HEAP ON THE FLOOR!"}],
+      "descriptions": [
+        {"if": [{"player.chained": true}, {"world.bearFree": true}], "text": "THERE IS A GOLDEN CHAIN LOCKED TO THE WALL!"},
+        {"if": {"player.chained": true}, "text": "THE BEAR IS LOCKED TO THE WALL WITH A GOLDEN CHAIN!"},
+        {"text": "THERE IS A GOLDEN CHAIN LYING IN A HEAP ON THE FLOOR!"}
+      ],
       "take": {
         "blockers": [
           {"if": {"player.chained": true}, "text": "THE CHAIN IS STILL LOCKED."},
@@ -4535,14 +4758,14 @@
       "portable": true,
       "descriptions": [
         {"if": {"player.tame": false}, "text": "THERE IS A FEROCIOUS CAVE BEAR EYING YOU FROM THE FAR END OF THE ROOM!"},
-        {"if": {"player.chained": true}, "text": "THERE IS A GENTLE CAVE BEAR SITTING PLACIDLY IN ONE CORNER."},
+        {"if": {"world.bearFree": false}, "text": "THERE IS A GENTLE CAVE BEAR SITTING PLACIDLY IN ONE CORNER."},
         {"text": "THERE IS A CONTENTED-LOOKING BEAR WANDERING ABOUT NEARBY."}
       ],
       "inventoryDescription": [{"text": "YOU ARE BEING FOLLOWED BY A VERY LARGE, TAME BEAR."}],
       "take": {
         "blockers": [
           {"if": {"player.tame": false}, "text": "WITH WHAT?  YOUR BARE HANDS?  AGAINST *HIS* BEAR HANDS??"},
-          {"if": {"player.chained": true}, "text": "THE BEAR IS STILL CHAINED TO THE WALL."},
+          {"if": {"world.bearFree": false}, "text": "THE BEAR IS STILL CHAINED TO THE WALL."},
           {"if": {"player.carriedCount": {">=": 7}}, "text": "YOU CAN'T CARRY ANYTHING MORE.  YOU'LL HAVE TO DROP SOMETHING FIRST."},
           {
             "if": [{"player.carriedCount": 6}, {"carrying": "cage"}, {"item": "bird", "inside": "cage"}],
@@ -4745,7 +4968,7 @@
       "name": "Little dwarf 1",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false, "hit": false},
       "startingLocation": "r19",
       "initiallyHidden": true
     },
@@ -4754,7 +4977,7 @@
       "name": "Little dwarf 2",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false, "hit": false},
       "startingLocation": "r27",
       "initiallyHidden": true
     },
@@ -4763,7 +4986,7 @@
       "name": "Little dwarf 3",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false, "hit": false},
       "startingLocation": "r33",
       "initiallyHidden": true
     },
@@ -4772,7 +4995,7 @@
       "name": "Little dwarf 4",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false, "hit": false},
       "startingLocation": "r44",
       "initiallyHidden": true
     },
@@ -4781,7 +5004,7 @@
       "name": "Little dwarf 5",
       "aliases": ["dwarf", "dwarves"],
       "examination": "LITTLE DWARF.",
-      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false},
+      "properties": {"throw": {"initial": 201, "max": 201}, "axe": {"initial": 0, "max": 3}, "following": false, "alreadyHere": false, "retired": false, "hit": false},
       "startingLocation": "r64",
       "initiallyHidden": true
     },

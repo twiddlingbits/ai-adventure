@@ -2,8 +2,9 @@
   "version": 1,
   "seed": 65,
   "turns": [
+    {"text":"NO","steps":[{"verb":"decline"}],"expect":{"state":{"location":"r1"}}},
     {"steps":[{"verb":"move","targetId":"east"},{"verb":"take","targetId":"lamp"},{"verb":"light","targetId":"lamp"}]},
-    {"text":"XYZZY","steps":[{"verb":"say","parameters":{"word":"XYZZY"}}]},
+    {"text":"XYZZY","steps":[{"verb":"xyzzy","parameters":{"word":"XYZZY"}}]},
     {"steps":[{"verb":"take","targetId":"rod"},{"verb":"move","targetId":"pit"},{"verb":"move","targetId":"down2"}]},
     {"steps":[{"verb":"move","targetId":"south"},{"verb":"take","targetId":"gold"},{"verb":"move","targetId":"north"}]},
     {"steps":[{"verb":"move","targetId":"west"},{"verb":"wave","targetId":"fissure"},{"verb":"move","targetId":"west"}]},

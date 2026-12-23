@@ -224,6 +224,8 @@ test("choice answers share undo with earlier steps, a replacement order gets its
   assert.deepEqual(cancel.state.pending, []);
   const replace = fixture(action("drop", "meat", { dropMethod: "drop", destination: "here" }), "Dropped.");
   const swapped = advance(a, asked, { text: "drop meat" }, await replace.run(a, asked.state, "drop meat"));
+  assert.deepEqual(swapped.state.positions.meat, { kind: "floor", location: asked.state.location });
+  assert.match(JSON.stringify(replace.requests[0].systemInstruction), /dropMethod.*destination/);
   assert.deepEqual(rewind(a, swapped, { action: "undo" }).state, asked.state);
 });
 
