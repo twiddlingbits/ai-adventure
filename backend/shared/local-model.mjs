@@ -33,7 +33,7 @@ export function thinkingModel(env, model, trial = "04A") {
 }
 
 function openAIMeter(env, model, directory, openAILimit, trial) {
-  if (!Number.isFinite(openAILimit) || openAILimit <= 0 || openAILimit > 10) throw Error("Invalid local meter limit");
+  if (!Number.isFinite(openAILimit) || openAILimit <= 0 || openAILimit > 100) throw Error("Invalid local meter limit");
   const price = prices[model];
   const allowFast = trial === "04C-play" || trial === "04G";
   const meter = metered({

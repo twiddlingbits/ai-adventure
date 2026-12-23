@@ -154,16 +154,26 @@ test("Responses requests use a fixed host, reject redirects and share a metered 
   const env = { OPENAI_API_KEY: "test" };
   const body = JSON.stringify({ model, store: false, service_tier: "default", max_output_tokens: 128 });
   const meter = localModel(env, model, dir);
+  let expectedTotal;
   try {
+    assert.equal(meter.limit, 7);
     await assert.rejects(meter.transport()(body.replace(model, "another")), /invalid_reply/);
     await meter.transport()(body);
     assert.equal(meter.total(), 505 / 1e6);
     request.mock.mockImplementation(async () => { throw new Error("network"); });
     await assert.rejects(meter.transport()(body), /network/);
+    expectedTotal = meter.total();
   } finally {
     meter.close();
   }
-  for (const limit of [-1, 0, NaN, Infinity, 10.01]) {
+  const maximum = localModel(env, model, dir, 100);
+  try {
+    assert.equal(maximum.limit, 100);
+    assert.equal(maximum.total(), expectedTotal);
+  } finally {
+    maximum.close();
+  }
+  for (const limit of [-1, 0, NaN, Infinity, 100.01]) {
     assert.throws(() => localModel(env, model, dir, limit), /meter limit/);
   }
   const capped = localModel(env, model, dir, 0.000505);
