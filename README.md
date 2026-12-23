@@ -1,37 +1,38 @@
 # AI Adventure
 
-**AI Adventure is an open source adventure authoring system with two game engines, Classic and Thinking.**
+**AI Adventure is an open-source adventure authoring system reworked to use a large language model (LLM) to play adventures.**
 
 **Classic** implements a rules engine that can run virtually any text adventure described in a JSON file (and uses an LLM as a fancy parser).
 
 **Thinking** uses an LLM to think, be creative, and be the Game Master. The adventure is described in an English-language file similar to any traditional RPG module. Thinking also supports illustrations and lets players mix point-and-click play with typed instructions.
 
-[Play on Take a Lantern](https://www.takealantern.com/) · [Write an adventure](authoring/README.md)
+You can play the published games on [Take a Lantern](https://www.takealantern.com/).
 
 ## What’s in this repository?
 
 - The [Classic](engine/classic/) and [Thinking](engine/thinking/) adventure engines.
+- [Adventure games](adventures/README.md), including test games and a [published catalog](adventures/catalog.json).
+  - The original and 350-point versions of *Colossal Cave Adventure* were each rewritten from Fortran as a single JSON adventure file for Classic.
 - [Authoring guides](authoring/README.md), sample adventures and tools to build and test your own games.
-- [Adventure games](adventures/README.md), including test games and a [published catalog](adventures/catalog.json). Two of the Classic games are rewrites of *Colossal Cave Adventure* from Fortran. Try [Will Crowther’s original](adventures/classic/catalog/colossal-cave-original/) or [Don Woods’s 350-point expansion](adventures/classic/catalog/colossal-cave-350/).
-- The [source code](web/) for [Take a Lantern](https://www.takealantern.com/), the website where you can play the published adventures.
+- The source code for the *Take a Lantern* website.
 
 ## How AI Adventure works
 
 ### Classic
 
-The Classic rules engine is a modern cousin of the [Micro Adventure Language](https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/micro-adventure-language) I wrote in high school. This time I had a few more decades of programming experience and a very smart AI to write the code.
+The Classic rules engine is a modern cousin of the [Micro Adventure Language](https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/micro-adventure-language) I wrote in high school.
 
-The author describes the rooms, objects and rules in a single [JSON file](authoring/classic/templates/starter.json). The AI translates what you type in English into one or more calls to the Classic engine. Say you type “Pick up the brass key, unlock the gate and go through.” The engine handles each action in order, applying the author’s rules as it goes. If the key doesn’t fit, you’re still on the same side of the gate. The AI tells you what happened. Classic adventures are text only.
+The author describes the rooms, objects and rules in a single [JSON file](authoring/classic/templates/starter.json). The AI translates what you type in English into one or more calls to the Classic engine. Say you type “Pick up the brass key, unlock the gate and go through.” The engine handles each action in order, applying the rules the author coded into the JSON file. If the key doesn’t fit, you’re still on the same side of the gate. Classic adventures are text only.
 
 ### Thinking
 
 The author writes an [adventure module](adventures/thinking/catalog/telling-the-bees/module.md) in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
 
-The AI model is the Game Master. On each turn it reads the module, its instructions and a private notebook it keeps in plain text. There’s a little software wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for next time.
+The AI model is the Game Master. On each turn, it reads the module, its instructions and a private notebook it keeps in plain text. There’s a harness wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for the next turn.
 
 What if you try to talk the guard into letting you through? The author might write, “The guard never opens the gate. The player must find the brass key.” Or the module might say, “The guard is desperate to get home before dark.” In that version, the Game Master can decide whether your offer to finish the guard’s shift is convincing.
 
-Thinking adventures can be text only or illustrated. In an illustrated adventure, you can click on objects in a scene or drag an item from your pack onto something you’d like to use it on.
+Thinking adventures can be text only or illustrated. In an illustrated adventure, you can click on an object for a closer look, click an exit to travel or drag an item from your pack onto something you’d like to use it on.
 
 ## Authoring docs
 
@@ -39,7 +40,9 @@ Start with [the authoring guide](authoring/README.md). For Classic, see the [JSO
 
 ## How to create your own adventure
 
-I used Codex to build AI Adventure and the Take a Lantern website. Any coding assistant that can read and write files on your computer will work. Open this repository in your assistant and tell it what you have in mind. Try something like this.
+I used Codex to build AI Adventure, the sample adventures and the *Take a Lantern* website. Any coding assistant that can read and write files on your computer will work. I recommend Codex because it writes well and makes great illustrations. I used its artwork in several adventures.
+
+Point your assistant at this repository and try a prompt like this.
 
 > Help me write a ten-minute mystery in a lighthouse. The light has gone out, the keeper is missing and a ship is approaching the rocks. Read the authoring guide, help me choose an engine and ask me how hard I want the puzzles to be. Then build the first scene and show me how to play it.
 
@@ -49,18 +52,45 @@ Read [AGENTS.md](AGENTS.md) and the guide for the chosen engine, [Classic](autho
 
 ### Build and play locally
 
-Install Node.js 24. From the repository root, run these commands.
+Install Node.js 24, then run `npm ci` from the repository root.
+
+#### Offline test mode · No API key required
 
 ```sh
-npm ci
 npm run dev
 ```
 
-Once the server starts, open the address it prints in your terminal (normally `http://127.0.0.1:5173/`). This runs a recorded journey through *The Last Tram* on your computer. No API key is needed.
+`npm run dev` starts the local development server in test mode. Open the address printed in your terminal (normally `http://127.0.0.1:5173/`) and start *The Last Tram*. Press **Enter** or click **Send** to advance through six scripted moves.
 
-For a new game, run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To check a single draft, pass its source folder after `--`. Edit the source files and rebuild after changes.
+The Classic engine applies the adventure’s rules, but the [walkthrough](scripts/classic/rehearsal.mjs) supplies the player’s commands, engine calls and replies. This lets you test the game without calling an LLM. The command box is read-only. This mode only runs *The Last Tram* and doesn’t accept an adventure path.
 
-For free-form play, put `OPENAI_API_KEY` in `backend/.env` and run `npm run dev:adventures`. Open the local menu at the address printed in your terminal (normally `http://127.0.0.1:5203/`). OpenAI charges for these calls. Keep keys and saves private. See the [Classic](scripts/classic/README.md) and [Thinking](scripts/thinking/README.md) setup guides for costs and limits.
+#### Live local play · OpenAI API key required
+
+To play Classic or Thinking adventures in your own words, create a file named `.env` inside the `backend` folder. Add this line to `backend/.env`, replacing the placeholder with your own OpenAI API key.
+
+```dotenv
+OPENAI_API_KEY=your_openai_api_key_here
+```
+
+Git ignores this file. Keep it private. OpenAI bills your account for local play. The hosted *Take a Lantern* website uses a key stored in Turn Zero’s vault.
+
+Start the local server with both engines.
+
+```sh
+npm run dev:adventures
+```
+
+Open the address printed in your terminal (normally `http://127.0.0.1:5203/`) and choose an adventure from the menu. See the [Classic](scripts/classic/README.md) and [Thinking](scripts/thinking/README.md) setup guides for costs and limits.
+
+#### Build and test adventures
+
+Run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To build a single adventure, pass its source folder after `--`. For example, this builds *Telling the Bees*.
+
+```sh
+npm run build:adventure -- adventures/thinking/catalog/telling-the-bees
+```
+
+Edit the source files and rebuild after changes.
 
 Run `npm run check` and `npm test` to check the code, build the website and run the offline tests. Run `npm run docs:build` to check the author guides. See the [architecture](docs/architecture/), [design decisions](docs/decisions/) and [build plans](docs/build-plans/). Some examples contain puzzle solutions.
 
