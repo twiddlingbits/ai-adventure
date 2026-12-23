@@ -6,7 +6,7 @@ Only the hosted build adds the local loader to the menu, Classic, About and Hist
 
 The [tzCloud Node.js runtime](https://turnzero.ai/cloud/backend-packages/nodejs-runtime/#what-the-router-sets-on-each-request) sets the first X-Forwarded-For entry to the client address as known to its router. Do not enable this endpoint behind a proxy that accepts a client-supplied first entry. The function never logs or returns the address. It returns a non-cacheable boolean. A deployment check should use a known US connection with and without Do Not Track, verify that unknown or non-US requests are skipped and check that the router replaces caller-supplied addresses.
 
-Keep GA4 enhanced measurement off. The site supplies fixed page locations and titles and an empty referrer. Do not enable form, search, history or advertising collection. Check the Analytics stream, privacy notice and home page after release. No player content belongs in telemetry.
+Keep GA4 enhanced measurement off. The site supplies fixed page locations and titles and an empty referrer. Do not enable form, search, history or advertising collection. Check the Analytics stream and home page after release. No player content belongs in telemetry.
 
 ## Refresh the data before 2027-03-23 UTC
 

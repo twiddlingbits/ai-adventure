@@ -68,7 +68,7 @@ test("only hosted public pages load one tag with fixed page metadata", async () 
   for (const file of ["index.html", "classic.html", "about.html", "history.html"]) {
     const html = client(file);
     assert.equal(html.split('src="/analytics.js"').length, 2);
-    assert.match(html, /href="\/privacy.html"/);
+    assert.doesNotMatch(html, /href="\/?privacy\.html"/);
     const { tags, window } = await visit("/" + file + "?private#private", true);
     assert.deepEqual(tags, [["/api/analytics", "omit", "no-referrer"], "https://www.googletagmanager.com/gtag/js?id=G-3YP3Q9Y44S"]);
     const config = window.dataLayer.find(args => args[0] === "config")[2];
@@ -77,5 +77,5 @@ test("only hosted public pages load one tag with fixed page metadata", async () 
     assert.equal(config.allow_google_signals, false);
     assert.doesNotMatch(JSON.stringify(window.dataLayer), /private/);
   }
-  assert.doesNotMatch(client("privacy.html"), /analytics\.js/);
+  assert.throws(() => client("privacy.html"), { code: "ENOENT" });
 });

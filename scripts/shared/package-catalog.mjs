@@ -51,8 +51,6 @@ for (const page of ["index.html", "classic.html", "about.html", "history.html"])
   const html = readFileSync(file, "utf8");
   const script = '<script defer src="/analytics.js"></script>';
   if (html.includes(script)) continue;
-  const credit = 'turnzero.ai</a></small>';
-  if (!html.includes(credit) || !html.includes("</head>")) throw Error("Missing analytics hook in " + page);
-  writeFileSync(file, html.replace("</head>", script + "</head>")
-    .replace(credit, 'turnzero.ai</a> · <a href="/privacy.html">Privacy</a></small>'));
+  if (!html.includes("</head>")) throw Error("Missing analytics hook in " + page);
+  writeFileSync(file, html.replace("</head>", script + "</head>"));
 }
