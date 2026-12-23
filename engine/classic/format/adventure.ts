@@ -930,11 +930,10 @@ export function validateAdventure(a: Adventure) {
 
   const registerTransfer = worldTransfers();
   function checkTransfer(move: AutoMove | Batch, path: string, write: (key: string, path: string) => void) {
-    if (move.type === 'moveObjects') checkBatch(move, path, guard);
-    else fields(move, path, 'type objectId from to');
-    const ids = move.type === 'moveObjects' ? move.objectIds : [move.objectId];
+    if (move.type === 'moveObject') fields(move, path, 'type objectId from to');
+    const ids = move.type === 'moveObjects' ? checkBatch(move, path, guard, a.objects, checkLocation) : [move.objectId];
     ids.forEach((item, i) => {
-      const here = path + (move.type === 'moveObjects' ? '.objectIds[' + i + ']' : '.objectId');
+      const here = path + (move.type === 'moveObject' ? '.objectId' : move.all ? '.all' : '.objectIds[' + i + ']');
       portableItem(item, here);
       checkItemMove(move, path, item);
       if ('inside' in move.to) automaticDeposits.add(item + ':' + move.to.inside);
@@ -1338,13 +1337,14 @@ export function validateAdventure(a: Adventure) {
     }
   }
 
-  function checkPlacement(place: ObjectMove['from'] | ObjectMove['to'], here: string, side: 'from' | 'to',
+  function checkPlacement(place: ObjectMove['from'] | AutoMove['from'], here: string, side: 'from' | 'to',
     item?: string, action?: Interaction) {
     check(place && typeof place === 'object', here, 'use an object with system, location or inside, such as {"system":"inventory"}');
     fields(place, here, 'system location inside');
     check(Object.keys(place).length === 1, here, 'expected exactly one of system, location or inside');
     if ('system' in place) {
-      const allowed = action && side === 'from' ? ['inventory', 'reachable', 'offstage'] : ['inventory', 'here', 'offstage'];
+      const allowed = side === 'to' ? ['inventory', 'here', 'offstage'] :
+        action ? ['inventory', 'reachable', 'offstage'] : ['inventory', 'here', 'offstage', 'anyRoom'];
       check(allowed.includes(place.system), here + '.system', 'expected one of ' + allowed.join(', '));
       if (place.system === 'reachable')
         check(!item, here + '.system', 'direct handling requires an explicit object parameter');

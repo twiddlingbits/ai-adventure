@@ -51,6 +51,8 @@ function matchesSource(s: GameState, item: AdventureObject, from: AutoMove['from
   if ('inside' in from) return p.kind === 'inside' && p.container === from.inside;
   if ('system' in from && from.system === 'inventory') return p.kind === 'held';
   if ('system' in from && from.system === 'offstage') return p.kind === 'offstage';
+  if ('system' in from && from.system === 'anyRoom')
+    return p.kind === 'floor' || p.kind === 'placed' || (p.kind === 'initial' && item.startingLocation !== undefined);
   const where = 'system' in from ? s.location : from.location;
   return p.kind === 'initial' ? item.startingLocation === where :
     (p.kind === 'floor' || p.kind === 'placed') && p.location === where;
@@ -65,14 +67,14 @@ function select(a: Adventure, s: GameState, effects: AutoEffect[], matches: (c: 
   for (const effect of effects) {
     if (effect.type !== 'moveObject' && effect.type !== 'moveObjects') continue;
     const next = placementFor(effect.to, s.location);
-    const items = effect.type === 'moveObject' ? [effect.objectId] : effect.objectIds;
+    const items = effect.type === 'moveObjects' && effect.all ? a.objects.filter(o => o.portable) :
+      (effect.type === 'moveObject' ? [effect.objectId] : effect.objectIds).map(id => a.objects.find(o => o.id === id)!);
     const start = moves.length;
-    for (const id of items) {
-      const item = a.objects.find(o => o.id === id)!;
+    for (const item of items) {
       if (effect.type === 'moveObject') {
         if (!matchesSource(s, item, effect.from)) return;
       } else if (!effect.from.some(source => matchesSource(s, item, source)) ||
-        effect.except?.some(e => e.objectId === id && matches(e.if))) continue;
+        effect.except?.some(e => e.objectId === item.id && matches(e.if))) continue;
       if (!item.portable || (next.kind === 'held' && item.take?.into)) return;
       if (next.kind === 'held' && matchesSource(s, item, { system: 'inventory' }) ||
           next.kind === 'floor' && matchesSource(s, item, { location: next.location }) ||

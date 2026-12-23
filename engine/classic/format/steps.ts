@@ -1,21 +1,20 @@
-import type { Condition, Conditions, Location, ObjectMove, RuleEffect, World } from './adventure.ts';
+import type { AdventureObject, Condition, Conditions, Location, ObjectMove, RuleEffect, World } from './adventure.ts';
 import { propertyPath } from './properties.ts';
 import { check, fields, integer, list, record, text } from './validation.ts';
 
 export interface AutoMove {
   type: 'moveObject';
   objectId: string;
-  from: ObjectMove['to'];
+  from: ObjectMove['to'] | { system: 'anyRoom' };
   to: ObjectMove['to'];
 }
 
-export interface Batch {
+export type Batch = {
   type: 'moveObjects';
-  objectIds: string[];
-  from: { system: 'inventory' | 'here' }[];
+  from: ({ system: 'inventory' | 'here' | 'anyRoom' } | { location: string })[];
   to: ObjectMove['to'];
   except?: { objectId: string; if: Conditions }[];
-}
+} & ({ objectIds: string[]; all?: never } | { all: true; objectIds?: never });
 
 export type AutoEffect = RuleEffect | AutoMove | Batch;
 
@@ -97,48 +96,57 @@ function distinct(entries: string[], path: string) {
   check(new Set(entries).size === entries.length, path, 'expected distinct entries');
 }
 
-export function checkBatch(batch: Batch, path: string, guard: Guard) {
-  fields(batch, path, 'type objectIds from to except');
-  distinct(batch.objectIds, path + '.objectIds');
+export function checkBatch(batch: Batch, path: string, guard: Guard, objects: AdventureObject[],
+  checkLocation: (room: string, path: string) => void) {
+  fields(batch, path, 'type objectIds all from to except');
+  check(Object.hasOwn(batch, 'all') !== Object.hasOwn(batch, 'objectIds'), path, 'choose objectIds or all: true');
+  if (Object.hasOwn(batch, 'all')) check(batch.all === true, path + '.all', 'expected true');
+  const ids = batch.all ? objects.filter(o => o.portable).map(o => o.id) : batch.objectIds;
+  distinct(ids, path + (batch.all ? '.all' : '.objectIds'));
   const sources = list(batch.from, path + '.from').map((source, i) => {
     const here = path + '.from[' + i + ']';
-    fields(source, here, 'system');
-    check(source.system === 'inventory' || source.system === 'here', here + '.system', 'expected inventory or here');
+    fields(source, here, 'system location');
+    check(Object.keys(source).length === 1, here, 'expected one system or location');
+    if ('location' in source) {
+      checkLocation(source.location, here + '.location');
+      return 'location:' + source.location;
+    }
+    check(['inventory', 'here', 'anyRoom'].includes(source.system), here + '.system', 'expected inventory, here or anyRoom');
     return source.system;
   });
   distinct(sources, path + '.from');
-  if (batch.except === undefined) return;
+  if (batch.except === undefined) return ids;
   const exclusions = list(batch.except, path + '.except');
   check(exclusions.length, path + '.except', 'expected at least one exclusion');
   const excluded = new Set<string>();
   exclusions.forEach((entry, i) => {
     const here = path + '.except[' + i + ']';
     fields(entry, here, 'objectId if');
-    check(batch.objectIds.includes(entry.objectId), here + '.objectId', 'expected a candidate from objectIds');
+    check(ids.includes(entry.objectId), here + '.objectId', 'expected a candidate from the selection');
     check(!excluded.has(entry.objectId), here + '.objectId', 'duplicate exclusion');
     excluded.add(entry.objectId);
     guard(entry.if, here + '.if');
   });
+  return ids;
 }
 
-// A room named explicitly can also be "here". Every other source describes
-// one distinct placement, independent of which guards happen to match.
+// Only loose placements can overlap a named room, here or anyRoom.
 function overlaps(a: AutoMove['from'], b: AutoMove['from']) {
-  if ('system' in a && 'system' in b) return a.system === b.system;
   if ('inside' in a || 'inside' in b) return 'inside' in a && 'inside' in b && a.inside === b.inside;
   if ('location' in a && 'location' in b) return a.location === b.location;
-  return ('system' in a && a.system === 'here') || ('system' in b && b.system === 'here');
+  const room = (s: AutoMove['from']) => 'location' in s || ('system' in s && (s.system === 'here' || s.system === 'anyRoom'));
+  return (room(a) && room(b)) || ('system' in a && 'system' in b && a.system === b.system);
 }
 
 export function worldTransfers() {
   const sources = new Map<string, AutoMove['from'][]>();
   return (item: string, from: AutoMove['from'] | Batch['from'], path: string) => {
     const prior = sources.get(item) ?? [];
-    for (const source of Array.isArray(from) ? from : [from]) {
+    const incoming = Array.isArray(from) ? from : [from];
+    for (const source of incoming) {
       check(!prior.some(other => overlaps(other, source)), path, 'duplicate step move for ' + item);
-      prior.push(source);
     }
-    sources.set(item, prior);
+    sources.set(item, prior.concat(incoming));
   };
 }
 

@@ -313,12 +313,27 @@ Use a player interaction when the player chooses to throw an axe. If a dwarf thr
 | `"to":{"location":"here"}` | Put it in the room whose ID is literally `here`. |
 | `"to":{"inside":"bag"}` | Put the item in the bag. |
 | `"from":{"system":"inventory"}` | Require direct possession. |
+| `"from":{"system":"anyRoom"}` | Find a loose item in any room, including its starting room. Automatic sources only. |
 | `"from":{"system":"offstage"}` | Create a fresh copy if none exists. |
 | `"to":{"system":"offstage"}` | Remove the item from play. |
 
 **Offstage means absent.** A portable object may start without a placement if an explicit transfer can issue it. A placed object can leave play and return the same way. Give a dispenser a fixed item ID. The source check stops it making a second live copy even when the first is hidden. Each replacement starts with its initial properties. Resetting them triggers no reactions. Subsequent timers run normally. Store a specific object in a room or container to keep its state.
 
-An automatic move of a portable item requires an explicit source. Use any of the five placements above as source or destination. A player interaction can omit the source for direct inventory. Use `effect` for one change or `effects` for several that must succeed together.
+An automatic move of a portable item requires an explicit source. A player interaction can omit the source for direct inventory. Use `effect` for one change or `effects` for several that must succeed together.
+
+**Recall a loose item.** In the 350-point Cave, the final word of a chant sets a flag. This rule in `world.onStepResolved` brings the eggs back to their nest from wherever the player left them.
+
+```json
+{
+  "if": {"world.recallEggs": true},
+  "effect": {
+    "type": "moveObject", "objectId": "eggs",
+    "from": {"system": "anyRoom"}, "to": {"location": "r92"}
+  }
+}
+```
+
+`anyRoom` matches a portable item lying loose, even in a room the player has never visited. It skips inventory, container contents and offstage items. The Cave has separate rules for eggs the player carries or gave away. Use `anyRoom` only in `from` on an automatic transfer. It cannot be a destination or a source for a player interaction.
 
 **Move a selection.** A thief might steal every loose treasure once the player carries at least one. The trigger decides whether to steal. The list decides what the thief can take. For a moving thief, put this rule in a stage guarded by `{"thief.location":{"system":"here"}}` in [world rules after movement](#world-rules-after-movement).
 
@@ -334,7 +349,26 @@ An automatic move of a portable item requires an explicit source. Use any of the
 }
 ```
 
-Choose either or both sources in the `from` array. Only directly held items and loose objects at the current position qualify. A ring in a bag stays in the bag, even if the whole bag moves. Use `"except":[{"objectId":"ruby","if":{"at":"shrine"}}]` inside the effect to protect the ruby at the shrine. If that ruby alone should never trigger a theft there, also narrow the trigger.
+Use `"except":[{"objectId":"ruby","if":{"at":"shrine"}}]` inside the effect to protect the ruby at the shrine. If that ruby alone should never trigger a theft there, also narrow the trigger.
+
+**Merge two rooms.** The dragon guards two approaches to the same canyon. When it dies, this rule in `world.onTurnStepEnd` collects everything lying loose on either side. An author can add more treasures later without updating the rule.
+
+```json
+{
+  "if": {"world.mergeCanyon": true},
+  "effect": {
+    "type": "moveObjects", "all": true,
+    "from": [{"location": "r119"}, {"location": "r121"}],
+    "to": {"location": "r120"}
+  }
+}
+```
+
+For `moveObjects`, choose exactly one of `"all": true` or a nonempty list such as `"objectIds": ["lamp", "keys", "cage", "rod", "silver"]`. Both forms consider only portable objects. A ring in a bag stays in the bag, even if the whole bag moves. Fixed scenery stays put.
+
+Give `from` a nonempty array of distinct sources. An item qualifies if it matches any source. Combine named top-level rooms (`location`) with any of the system sources `here`, `inventory` and `anyRoom`. Use `inventory` explicitly to include directly held items. For a single required item, `moveObject` takes one source without array brackets and also accepts `inside` or `offstage`.
+
+Two simultaneous rules cannot claim the same item from overlapping sources. For example, `anyRoom` includes both dragon rooms. The Cave merges rooms at step end and checks the recall flag after movement. Reset each flag independently so it clears even if nothing moved.
 
 The engine checks all placements together, including container capacity. An empty selection, a missing required object or an impossible destination cancels that entire rule, including messages and rolls. Independent rules still run. Avoid competing moves of the same object. Separate world rules can move an item from mutually exclusive sources, such as its first appearance from offstage and its later removal from inventory. Use `{"player.carriedCount":{">=":3}}` for a carrying limit. This read-only count tracks directly held objects.
 

@@ -124,6 +124,46 @@ test("automatic moves distinguish simultaneous sources by value, including batch
     rejects(a => a.world = { onTurnStepEnd: [{ effect: { ...sweep([system("inventory")]), to } }] }, /effect\.to/);
 });
 
+test("automatic room selection requires one selector, valid room sources and an ordinary destination", () => {
+  const all = { type: "moveObjects", all: true, from: [{location:"hall"}], to: system("offstage") };
+  const anyRoom = system("anyRoom");
+  for (const [changes, reason] of [
+    [{all: false}, /effect.all/],
+    [{all: "true"}, /effect.all/],
+    [{objectIds: ["bag"]}, /choose objectIds/],
+    [{from: [{location:"missing"}]}, /from\[0\].location/],
+    [{from: [{location:"hall"}, {location:"hall"}]}, /from.*distinct/],
+    [{from: [anyRoom, anyRoom]}, /from.*distinct/],
+    [{except: [{objectId:"slot", if:{at:"hall"}}]}, /except\[0\].objectId/],
+    [{to: anyRoom}, /to.system/],
+  ]) rejects(a => a.world = {onTurnStepEnd:[{effect:{...all,...changes}}]}, reason);
+  const {all: unused, ...neither} = all;
+  rejects(a => a.world = {onStepResolved:[{effect:neither}]}, /choose objectIds/);
+  rejects(a => a.world = {onStepResolved:[{effect:move(anyRoom, anyRoom)}]}, /to.system/);
+  rejects((a, action) => action.effect.from = anyRoom, /from.system/);
+
+  const a = draft();
+  a.world = {onTurnStepEnd:[{effect:{...all, from:[{location:"inventory"}, {location:"here"}, system("inventory")]}}]};
+  const original = structuredClone(a);
+  validateAdventure(a);
+  assert.deepEqual(a, original);
+  assert.ok(references(a, "inventory").matches[0].references.includes("world.onTurnStepEnd[0].effect.from[0].location"));
+});
+
+test("anyRoom conflicts with simultaneous loose sources, while other placements stay distinct", () => {
+  const anywhere = system("anyRoom");
+  const all = {type:"moveObjects", all:true, from:[{location:"hall"}], to:system("offstage")};
+  for (const effect of [move(anywhere, system("here")), sweep([anywhere]), {...all, from:[anywhere]}]) {
+    for (const overlapping of [all, move({location:"here"}, system("inventory")), sweep([system("here")])]) {
+      rejects(a => a.world = {onTurnStepEnd:[{effect}, {effect:overlapping}]}, /duplicate step move for ticket/);
+    }
+    const a = draft();
+    a.world = {onTurnStepEnd:[{effect}, {effect:move(system("offstage"), system("here"))},
+      {effect:sweep([system("inventory")])}]};
+    validateAdventure(a);
+  }
+});
+
 test("a resolved rule can issue a fresh item and hide a fixture in one group", () => {
   const a = draft();
   a.interactions = [];

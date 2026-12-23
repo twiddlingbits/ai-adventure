@@ -11,6 +11,7 @@ const set = (property, value) => ({ type: "set", property, value });
 const move = (objectId, from, to) => ({ type: "moveObject", objectId, from, to });
 const place = (objectId, to) => ({ type: "moveObject", objectId, to });
 const inventory = { system: "inventory" }, here = { system: "here" }, offstage = { system: "offstage" };
+const anyRoom = { system: "anyRoom" }, dunes = { location: "dunes" }, garden = { location: "garden" };
 const sweep = (objectIds, to) => ({ type: "moveObjects", objectIds, from: [inventory, here], to });
 const held = { kind: "held" }, inside = { inside: "bag" }, cache = { location: "cellar" };
 const wait = action("wait"), south = action("move", "south");
@@ -73,6 +74,59 @@ test("batch selects only direct sources, excludes guarded candidates and leaves 
   assert.doesNotMatch(JSON.stringify(briefing(a,t.state)) + t.reply,/cellar|carriedCount|\bring\b|coin/i);
   assert.match(t.reply,/A hand darts out/);
   assert.doesNotMatch(resolve(a,t.state,wait).reply,/A hand darts out/);
+});
+
+test("merging two rooms selects all portable items or just the listed ones, with Undo", async () => {
+  for (const selection of [{ all: true }, { objectIds: ["kite", "bag"] }]) {
+    const a = draft({ effect: { type: "moveObjects", ...selection, from: [dunes, garden], to: cache } });
+    a.objects.find(o => o.id === "bag").startingLocation = "garden";
+    a.objects.push({ id: "shell", name: "Shell", portable: true, aliases: [], examination: "Pink.", startingLocation: "garden" });
+    const before = fresh(a, "Sam", 4);
+    const s = before.state;
+    s.positions.ring = { kind: "inside", container: "bag" };
+    s.positions.coin = held;
+    s.positions.kite = { kind: "floor", location: "dunes" };
+    s.properties["bag.open"] = false;
+    const snapshot = structuredClone(s);
+    const turn = await run(a, s, wait);
+    const moved = { kind: "floor", location: "cellar" };
+    assert.deepEqual(turn.state.positions, { ...snapshot.positions, kite: moved, bag: moved,
+      ...(selection.all && { shell: moved }) });
+    assert.equal(turn.state.properties["bag.open"], false);
+    assert.deepEqual(s, snapshot);
+    const restored = rewind(a, advance(a, before, {text: "wait"}, turn), {action: "undo"});
+    assert.deepEqual(restored.state, snapshot);
+    assert.deepEqual((await run(a, restored.state, wait)).state, turn.state);
+  }
+});
+
+test("anyRoom recalls one loose item from its initial room or a later placement only", () => {
+  const a = draft();
+  a.world.onStepResolved = [{ effects: [move("coin", anyRoom, cache), set("seen", true)], text: "Recalled." }];
+  for (const position of [{kind:"initial"}, {kind:"floor", location:"garden"}, {kind:"placed", location:"garden"},
+    held, {kind:"inside", container:"bag"}, {kind:"offstage"}, {kind:"floor", location:"cellar"}]) {
+    const s = initialState(a);
+    s.positions.coin = position;
+    const moved = position.kind === "initial" || position.location === "garden";
+    const t = resolve(a, s, wait);
+    assert.deepEqual(t.state.positions.coin, moved ? {kind:"floor", location:"cellar"} : position);
+    assert.equal(t.state.properties["world.seen"], moved);
+    assert.equal(t.reply.includes("Recalled."), moved);
+  }
+});
+
+test("all respects exclusions, containers and absence even when scanning every room", () => {
+  const batch = { type: "moveObjects", all: true, from: [anyRoom], to: cache,
+    except: [{ objectId: "kite", if: { at: "dunes" } }] };
+  const a = draft({ effect: batch, text: "Gathered." });
+  const s = initialState(a);
+  s.positions.coin = {kind:"offstage"};
+  s.positions.bag = {kind:"placed", location:"garden"};
+  s.positions.ring = {kind:"inside", container:"bag"};
+  const first = resolve(a, s, wait);
+  assert.deepEqual(first.state.positions, { ...s.positions, bag: {kind:"floor", location:"cellar"} });
+  assert.match(first.reply, /Gathered/);
+  assert.doesNotMatch(resolve(a, first.state, wait).reply, /Gathered/);
 });
 
 test("simultaneous withdrawals free space, but a cancelled withdrawal invalidates a dependent deposit", () => {
