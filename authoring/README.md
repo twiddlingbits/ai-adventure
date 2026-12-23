@@ -7,11 +7,23 @@ description: Choose between two game engines, create a first scene and play it w
 
 # Write your own adventure
 
-AI Adventure is a free, open-source toolkit with **two game engines**. Players tell an AI Game Master what they want to do in their own words. You invent the world, its puzzles and the people who live there. Your first choice is who decides whether a player’s idea works.
+AI Adventure is a free, open-source toolkit with **two game engines**. Players tell an AI Game Master what they want to do in their own words.
+
+The usual way to write an adventure is with a **desktop AI assistant**. Describe your world and its puzzles. Your assistant reads the detailed instructions in these guides, writes the files and helps you playtest.
+
+The popular tools are all excellent, each with its own strengths and trade-offs. We built AI Adventure, the adventures and *Take a Lantern* with Codex (mostly Astra, with some Terra). We chose it in part for its excellent writing and image generation.
+
+Open an empty folder in an assistant that can edit files and run commands. With Node.js 24 or newer installed, paste one of the prompts below. Each one downloads the toolkit from npm and creates a playable starter in a new folder.
 
 ## Classic
 
 [**Write a Classic text adventure**](classic/README.md). Want the last tram to arrive only after two signals? You write the rules in `adventure.json`. The AI interprets the player’s request, calls the engine and narrates the result. The engine enforces your rules.
+
+**Getting started**
+
+```text
+Run npx -y @twiddlingbits/ai-adventure create lost-kite --classic
+```
 
 [Design puzzles](classic/PRINCIPLES.md) · [Walk through The Last Tram](classic/TRAM.md) · [Follow a turn](classic/ENGINE.md) · [Look up JSON](classic/FORMAT.md)
 
@@ -19,15 +31,21 @@ AI Adventure is a free, open-source toolkit with **two game engines**. Players t
 
 [**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure module in `module.md`. The AI Game Master reads it, judges the move and keeps notes. Players can type, click and drag. Paint the bell, let them turn around and show the ferry arriving. You can also tell the whole story in words.
 
+**Getting started**
+
+```text
+Run npx -y @twiddlingbits/ai-adventure create river-crossing --thinking
+```
+
 [Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Design a puzzle with a set solution](thinking/CLASSIC.md) · [Write an open-ended RPG](thinking/RPG.md)
 
 ## Playtest your own adventure
 
-If you use a coding assistant with file and terminal access, give it this guide and a short brief.
+Ask your assistant to open the new folder, read `AGENTS.md` and help you change the sample. If you used a prompt above, your assistant can run each `ai-adventure` command below with `npx -y @twiddlingbits/ai-adventure` in place of `ai-adventure`. Here’s a brief for the Thinking starter.
 
 > Help me make a Thinking adventure on a foggy pier. Let me try one playable scene before we expand it. Ask how hard the puzzle should be. Plan the opening picture and what changes when the ferry arrives. Follow the generated AGENTS.md and be my Game Master without an API key.
 
-To start yourself, install Node.js 24 or newer. Open a terminal in the folder where you want to keep your games. Choose a new folder name. For Classic, replace `--thinking` with `--classic`.
+To install the toolkit globally and create a starter yourself, run these commands in a terminal. Choose a new folder name. For Classic, replace `--thinking` with `--classic`.
 
 ```sh
 npm install --global @twiddlingbits/ai-adventure
