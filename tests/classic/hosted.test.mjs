@@ -33,7 +33,7 @@ function setup(t, reserve = async () => true) {
     },
   });
   const request = async (body, cookie = "", status = 200, source = origin) => {
-    const response = await handle(new Request(origin + "/api/game", {
+    const response = await handle(new Request(origin + "/api/classic", {
       method: "POST", headers: { origin: source, cookie, "content-type": "application/json" },
       body: JSON.stringify(body),
     }));

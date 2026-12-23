@@ -292,7 +292,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   const menu=await (await fetch(origin+"/")).text();
   assert.match(menu,/AI Adventure/);
   assert.doesNotMatch(menu,/HOW TO PLAY|↗|history\.html|about\.html|analytics\.js/i);
-  for(const file of ["/history.html","/about.html","/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/game","/play.sqlite","/catalog/thinking/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
+  for(const file of ["/history.html","/about.html","/backend/.env","/session-store.mjs","/backend/thinking/game-master.md","/game-master.md","/shared/../backend/thinking/game-master.md","/api/classic","/play.sqlite","/catalog/thinking/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 

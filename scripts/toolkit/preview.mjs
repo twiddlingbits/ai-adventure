@@ -148,7 +148,7 @@ export async function startPreview(projectDir, { send, port = 0, assistant = tru
         if (visit.token !== token) remember(visit.token);
         return reply(200, visit.data);
       }
-      if (req.method !== "POST" || req.url !== (classic ? "/api/game" : "/api/thinking")) return reject(404);
+      if (req.method !== "POST" || req.url !== (classic ? "/api/classic" : "/api/thinking")) return reject(404);
       if (req.headers.origin !== url || req.headers["content-type"]?.split(";")[0] !== "application/json")
         return reject(403);
       const chunks = [];

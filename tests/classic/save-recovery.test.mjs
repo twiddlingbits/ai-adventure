@@ -88,7 +88,7 @@ function client({ master, observe, ...options } = {}) {
       },
     });
     const response = await handle(
-      new Request(origin + "/api/game", {
+      new Request(origin + "/api/classic", {
         method: "POST",
         headers: { origin, cookie, "content-type": "application/json" },
         body: JSON.stringify(body),
@@ -521,7 +521,7 @@ test("reopening a migrated disk database restores both games, the two-sided shor
     try {
       const origin = "https://test.example";
       const handle = gameHandler({ origin, mode: "local", store: db.store, adventures: privateStories, master: () => ({}) });
-      const result = await handle(new Request(origin + "/api/game", {
+      const result = await handle(new Request(origin + "/api/classic", {
         method: "POST", headers: {origin, cookie: process.argv[2], "content-type": "application/json"},
         body: JSON.stringify({action: "start", storyId: process.argv[3]}),
       }));

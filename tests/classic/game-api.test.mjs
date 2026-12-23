@@ -39,7 +39,7 @@ function client(options = {}) {
   });
   async function send(body, expected = 200, source = origin) {
     const response = await handle(
-      new Request(origin + "/api/game", {
+      new Request(origin + "/api/classic", {
         method: "POST",
         headers: { origin: source, "content-type": "application/json", cookie },
         body: JSON.stringify(body),
@@ -273,7 +273,7 @@ test("private live play requires an invitation outside the loopback development 
     });
     const open = (source) =>
       handle(
-        new Request(address + "/api/game", {
+        new Request(address + "/api/classic", {
           method: "POST",
           headers: { origin: source, "content-type": "application/json" },
           body: JSON.stringify({ action: "start" }),

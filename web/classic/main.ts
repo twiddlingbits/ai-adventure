@@ -247,7 +247,7 @@ async function dispatch(request: Request) {
       ? "Opening the adventure…"
       : "The story is unfolding…";
   try {
-    const response = await fetch("/api/game", {
+    const response = await fetch("/api/classic", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
@@ -394,7 +394,7 @@ async function dispatch(request: Request) {
 async function refreshAfterStale() {
   try {
     const fromCatalog = storyView.hidden;
-    const response = await fetch("/api/game", {
+    const response = await fetch("/api/classic", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },

@@ -13,7 +13,7 @@ function client(handler, initialCookie = '') {
   return {
     get cookie() { return cookie; },
     async send(body, expected = 200) {
-      const response = await handler(new Request(origin + '/api/game', {
+      const response = await handler(new Request(origin + '/api/classic', {
         method:'POST', headers:{origin,cookie,'content-type':'application/json'}, body:JSON.stringify(body),
       }));
       const result = await response.json();

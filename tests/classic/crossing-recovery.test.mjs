@@ -22,7 +22,7 @@ const command = ({ runId, revision }, action, details) => ({
 function guest(server) {
   let cookie = "";
   return async (body, status = 200) => {
-    const response = await server(new Request(origin + "/api/game", {
+    const response = await server(new Request(origin + "/api/classic", {
       method: "POST",
       headers: { origin, cookie, "content-type": "application/json" },
       body: JSON.stringify(body),

@@ -85,7 +85,8 @@ test("Classic preview runs the draft privately, with one paid adapter call per r
   for (const path of ["/.env", "/.ai-adventure/request.json", "/tests/commands.json", "/adventure.json",
     "/assets.json", "/assets/%2e%2e/.env", "/%2e%2e%2f.env", "/player/index.html", "/catalog.json"])
     await visit(path, undefined, 404);
-  const sendGame = data => visit("/api/game", data);
+  await visit("/api/game", { action: "catalog" }, 404);
+  const sendGame = data => visit("/api/classic", data);
   const { stories } = await sendGame({ action: "catalog" });
   assert.deepEqual(stories.map(s => s.id), ["private-draft"]);
   const { runId, revision } = await sendGame({ action: "start", storyId: adventure.id });
@@ -98,7 +99,7 @@ test("Classic preview runs the draft privately, with one paid adapter call per r
   assert.equal(calls.length, 2);
   assert.ok(calls.every(body => !body.includes(secret)));
   assert.deepEqual((await sendGame({ runId, revision: result.revision, requestId: randomUUID(), action: "undo" })).scene.inventory, []);
-  assert.equal((await browser(url)("/api/game", { action: "catalog" })).stories[0].saved, undefined);
+  assert.equal((await browser(url)("/api/classic", { action: "catalog" })).stories[0].saved, undefined);
 });
 
 test("Thinking preview protects the module, notebook and discoveries across sessions, failures and undo", async t => {

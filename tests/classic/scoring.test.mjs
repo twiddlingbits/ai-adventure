@@ -209,7 +209,7 @@ test("saved scores, retries and undo recover the correct rank across a quit", as
   });
   let cookie = "";
   async function send(body) {
-    const response = await handler(new Request(origin + "/api/game", {
+    const response = await handler(new Request(origin + "/api/classic", {
       method: "POST", headers: { origin, cookie, "content-type": "application/json" },
       body: JSON.stringify(body),
     }));

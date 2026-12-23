@@ -30,11 +30,13 @@ async function preview(cwd, engine, paid) {
     const html = await (await fetch(origin)).text();
     assert.match(html, paid ? /OpenAI · paid API/ : /Your coding assistant · no API key/);
     assert.equal((await fetch(origin + "/.env")).status, 404);
+    const retired = await fetch(origin + "/api/game", {method: "POST", headers: {origin, "content-type": "application/json"}, body: '{"action":"catalog"}'});
+    assert.equal(retired.status, 404);
     if (paid) return; // Startup only. No calls to a model provider.
     let cookie = "";
     const classic = engine === "classic";
     async function request(body) {
-      const response = await fetch(origin + (classic ? "/api/game" : "/api/thinking"), {
+      const response = await fetch(origin + (classic ? "/api/classic" : "/api/thinking"), {
         method: body ? "POST" : "GET", body: JSON.stringify(body),
         headers: { origin, cookie, "content-type": "application/json" }, signal: AbortSignal.timeout(18000),
       });

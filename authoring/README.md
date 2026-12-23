@@ -14,7 +14,7 @@ AI Adventure lets you work with an AI assistant to turn a story idea into a play
 Install Node.js 24 or newer. Run these commands in a terminal to install the toolkit and start a Thinking adventure. For Classic, replace `--thinking` with `--classic`.
 
 ```sh
-npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.2.1/twiddlingbits-ai-adventure-0.2.1.tgz
+npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.3.0/twiddlingbits-ai-adventure-0.3.0.tgz
 ai-adventure create lighthouse --thinking
 cd lighthouse
 ai-adventure check

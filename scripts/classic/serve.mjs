@@ -58,7 +58,7 @@ const server = await createServer({
       name: "local-game",
       configureServer(vite) {
         vite.middlewares.use(async (req, res, next) => {
-          if (req.url !== "/api/game" && req.url !== "/api/health") return next();
+          if (req.url !== "/api/classic" && req.url !== "/api/health") return next();
           try {
             const origin = "http://127.0.0.1:" + req.socket.localPort;
             if (req.headers.host !== new URL(origin).host) {
@@ -95,9 +95,9 @@ const server = await createServer({
                     })
                   : rehearsal.master(recordedMaster, history),
             });
-            const result = req.url === "/api/game" ? await handler(request) : health(request);
+            const result = req.url === "/api/classic" ? await handler(request) : health(request);
             let body = Buffer.from(await result.arrayBuffer());
-            if (!meter && req.url === "/api/game" && result.ok) {
+            if (!meter && req.url === "/api/classic" && result.ok) {
               const data = JSON.parse(body.toString());
               if (Array.isArray(data.transcript)) {
                 data.rehearsalNext = rehearsal.next(data.transcript);

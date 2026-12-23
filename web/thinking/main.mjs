@@ -130,7 +130,7 @@ async function loadClassic(covers) {
   classicStories = undefined;
   shelf.hidden = false;
   try {
-    const response = await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},
+    const response = await fetch('/api/classic',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action:'catalog'}),signal:AbortSignal.timeout(15000)});
     if (hosted && !preview && response.status === 401 && (await response.json()).error === 'A private tester invitation is required.') {
       const link = el('a','site-link','Enter the private Classic preview');
