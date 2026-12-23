@@ -394,6 +394,8 @@ function chooseTarget(source) {
 }
 
 const caption = $('#drag-caption');
+const transferPreview = el('span', 'transfer-preview');
+transferPreview.setAttribute('aria-hidden', 'true');
 let highlighted = null;
 // Keep the browser from dragging a second copy of the entire inventory tile.
 const dragAnchor = el('span', 'drag-anchor');
@@ -412,20 +414,31 @@ document.addEventListener('dragover', event => {
 function clearTarget() {
   highlighted?.classList.remove('use-target','drop-active');
   highlighted = null;
+  transferPreview.remove();
   caption.hidden = true;
 }
 function endDrag() {
+  draggedItem?.figure.classList.remove('drag-source');
   draggedItem = null;
   dragIcon.hidden = true;
   dragIcon.replaceChildren();
   document.body.classList.remove('dragging-item');
   clearTarget();
 }
-function previewDrop(event, node, text, using) {
+function previewTransfer(row, source) {
+  if (highlighted === row) return;
+  clearTarget();
+  highlighted = row;
+  row.classList.add('drop-active');
+  // Only the preview changes. The actual move still uses the same wording as the item dialog.
+  transferPreview.textContent = (source.section === 'room' ? 'Try to pick up ' : 'Drop ') + source.item.name;
+  row.querySelector('h3').append(transferPreview);
+}
+function previewUse(event, node, text) {
   if (highlighted !== node) {
     clearTarget();
     highlighted = node;
-    node.classList.add(using ? 'use-target' : 'drop-active');
+    node.classList.add('use-target');
     caption.textContent = text;
     caption.hidden = false;
   }
@@ -457,11 +470,12 @@ function registerDrops(row, section, allowTransfer) {
       return;
     }
     event.preventDefault();
-    const text = item ? useText(draggedItem,item) : transferText(draggedItem);
     if (event.type === 'dragover') {
       event.dataTransfer.dropEffect = item ? 'link' : 'move';
-      previewDrop(event, tile || row, text, !!item);
+      if (item) previewUse(event, tile, useText(draggedItem,item));
+      else previewTransfer(row, draggedItem);
     } else {
+      const text = item ? useText(draggedItem,item) : transferText(draggedItem);
       endDrag();
       submitItem(text);
     }
@@ -487,7 +501,8 @@ function illustratedItems(target, entries, section) {
     figure.draggable = canMakeMove();
     figure.addEventListener('dragstart', event => {
       if (!currentItem(source) || !event.dataTransfer) { event.preventDefault(); return; }
-      draggedItem = source;
+      draggedItem = {...source, figure};
+      figure.classList.add('drag-source');
       event.dataTransfer.effectAllowed = 'linkMove';
       event.dataTransfer.setData('text/plain', '');
       event.dataTransfer.setDragImage(dragAnchor, 0, 0);
