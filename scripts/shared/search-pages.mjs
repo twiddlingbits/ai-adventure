@@ -27,11 +27,12 @@ export function publicCard(item, mode, first) {
   const image = item.cover ? "/covers/" + encodeURIComponent(item.cover) : "/take-a-lantern.svg";
   const details = [item.difficulty, item.duration, item.illustrated ? "Illustrated" : "Text only"];
   return `<article class="story-card" data-theme="${escape(item.id)}">
-    <img class="card-art" alt="" ${first ? 'fetchpriority="high"' : 'loading="lazy"'} src="${image}">
+    <img class="card-art" alt="" ${first ? 'loading="eager"' : 'loading="lazy"'} src="${image}">
     <div class="card-copy"><p class="card-kicker">A ${mode} adventure</p>
       <h3>${escape(item.title)}</h3>
       <p class="card-estimates">${escape(details.filter(Boolean).join(" · "))}</p>
       <p class="card-description">${escape(item.description)}</p>
+      <span class="primary" aria-hidden="true" style="visibility:hidden">&nbsp;</span>
     </div></article>`;
 }
 
@@ -68,6 +69,7 @@ export function prepareSearchPages(client, cards) {
       '<meta name="twitter:card" content="summary_large_image">',
     ];
     if (home) {
+      head.push('<link rel="preload" as="image" href="/adventure.webp" fetchpriority="high">');
       head.push(`<script type="application/ld+json">${JSON.stringify(site)}</script>`);
       html = catalog(html, cards);
     }

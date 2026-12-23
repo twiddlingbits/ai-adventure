@@ -43,6 +43,8 @@ test("the sitemap, canonical URLs, social links and public files agree", () => {
 test("all approved cards are readable without JavaScript and the menu identifies the site", () => {
   const home = read("index.html");
   const site = JSON.parse(home.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1]);
+  assert.ok(home.includes('<link rel="preload" as="image" href="/adventure.webp" fetchpriority="high">'));
+  assert.equal(home.match(/fetchpriority="high"/g)?.length, 1);
   assert.equal(site.url, origin + "/");
   assert.equal(site.name, "Take a Lantern");
   assert.equal(site["@type"], "WebSite");
