@@ -1,5 +1,7 @@
 # Colossal Cave Adventure in Classic
 
+For the latest comparisons, see [the Original](#direct-words-and-alternate-routes-in-the-original) and [the 350-point edition](#woods-350-point-edition). Earlier results below describe the builds tested at the time.
+
 Commit `2fa3757` adapts the supplied [March 11 Crowther](../../../adventures/classic/catalog/colossal-cave-original/) and [350-point Crowther–Woods](../../../adventures/classic/catalog/colossal-cave-350/) sources as private text-only Classic games. Engine, lifecycle and menus are unchanged. Spoilers follow.
 
 ## Playtest offline
@@ -94,3 +96,51 @@ GNU Fortran coverage instrumentation ran on the private portable March 11 refere
 The extra reference runs included alternative routes, aliases, bad commands, hints, blocked exits, attempts in darkness, object handling, deaths and dwarf battles. Uncounted lines include loader and invalid-dispatch stops and a missing travel record in the fatal fall loop. A bounded separate run confirmed that loop. Classic ends the game there.
 
 Six variable movement probes included the observed reference destination among the Classic outcomes. South from room 66 uses undefined destination 314 in the original. Classic retains playable outcomes 66 and 77. Classic removes eaten food, while the original can still accept a command to pick up the invisible, already eaten food. Classic also accepts natural speech such as “say XYZZY” where the reference comparison used the bare word. Exact parser quirks, random timing and narrator wording can differ.
+
+## Woods 350-point edition
+
+Commit `51c22f7` updates the [adventure](../../../adventures/classic/catalog/colossal-cave-350/adventure.json), its [replays](../../../adventures/classic/catalog/colossal-cave-350/tests/), shared Game Master instructions and tests. The Classic rules engine, adventure language and lifecycle are unchanged.
+
+### What changed in play
+
+- Answer the opening question before seeing the road. YES includes the operating instructions and credits. Spoken travel requires the player's own word. The emerald stays behind when the player uses the relevant shortcut.
+- Release and recapture the bird, try it against the dragon and the snake, and approach the dragon from either side. [Leaving silver on one side](../../../adventures/classic/catalog/colossal-cave-350/tests/both-flanks.case.json) and killing the dragon from the other now lets you retrieve the silver in the joined chamber.
+- Recall the eggs after dropping or depositing them, account for their score and check the troll after payment. The bear and chain have separate states. Taking the pillow leaves the vase intact. Breaking a deposited vase costs 14 points.
+- Correct lamp and battery timing, the vending machine payment, treasure discovery in darkness, individual knife hits in a volley and scoring on death. Test failed moves, returning over the bridge, the pirate's theft and the repository endings alongside the winning trip.
+
+### Comparing the runs
+
+Run these public checks from the repository root without credentials or a Fortran compiler.
+
+```powershell
+npm run test:adventure -- adventures/classic/catalog/colossal-cave-350
+node --test tests/classic/colossal-cave.test.mjs
+```
+
+The private comparison used the same five verified source inputs and portable Fortran build as above. After `reference/verify.py`, run `node "$private/compare350.mjs"` with the path defined in [Repeating the source comparison](#repeating-the-source-comparison). All 130 long room descriptions matched after folding whitespace. The welcome question is a separate screen in Classic.
+
+| Check | Result |
+| --- | --- |
+| Short expedition | 47 of 47 positions matched after the opening answer, with silver and diamonds home for 81 points. The earlier debris-room discrepancy is resolved. |
+| Grandmaster | Both games earned **350/350**. All 340 aligned positions and the grate, snake and bridge states matched. Carry counts matched before closure, including the caged bird. |
+| Other endings | The comparisons covered 330, 335, 315 and 311 points as well as the best blast. |
+| [Movement](../../../adventures/classic/catalog/colossal-cave-350/tests/movement.json) | 128 playable rooms and 694 room and motion pairs. Checked 672 fixed results in the selected states, including 19 retries after a dwarf blocked travel. Checked the set of possible destinations across seeds for the other 22. |
+| Live Game Master | All 116 inputs on the final five local runs matched the offline Classic room, item positions and properties. The expedition took 48 inputs, dragon 15, recapture 14, fatal fall 9 and vase 30. All nine separate spoken-word checks passed. |
+| Project checks | All 14 adventure cases, 51 Cave tests and 922 repository tests passed. Type checks, the standalone adventure build and all nine authoring pages passed. |
+
+The full game used recorded actions. Alignment excluded four dwarf blocks in Classic, three in Fortran and five additional failed attempts at Witt’s End in Classic. The last BLAST has no subsequent reference prompt, so the comparison used the final score. The two games draw different random sequences.
+
+On the first live expedition, DROP ROD left the rod in hand and the bird would not come near. The unchanged retry worked. The original log did not establish why the drop failed. The shared instructions now spell out the parameters for dropping an item on the ground. The final runs checked every item after each input, with no fallback replies.
+
+### How much of the Fortran ran
+
+GNU Fortran compiled the private portable source with coverage counters. Running `gcov -b -c woods.f90` after the winning game and again after the additional probes counted executed source lines and branch outcomes taken at least once. The second run accumulated results across 1,356 invocations, including alternate journeys, refused actions, object interactions, hints, darkness, combat and malformed input.
+
+| Reference run | Executable lines | Branch outcomes |
+| --- | --- | --- |
+| Grandmaster alone | 921/1,362 (67.62%) | 565/1,174 (48.13%) |
+| Combined | 1,320/1,362 (96.92%) | 1,077/1,174 (91.74%) |
+
+These counts measure execution of the portable reference, including its compatibility code. Administration and binary saves are outside the build. Some loader, error and dispatch paths remain unexecuted. Only the direct comparisons establish agreement with Classic.
+
+Classic offers Undo after a fatal move. Woods can return the player to the well house with a score penalty and redistribute carried items. The tested jump matched the 51 points for declining that offer. Accepting it in Fortran gave 47. Later hints and their costs, guessing unfamiliar exits in darkness, parser behavior and the timing of random encounters can also differ.
