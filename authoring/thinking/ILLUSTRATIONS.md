@@ -78,7 +78,7 @@ Give the Game Master an explicit rule in the private directions. For example, �
 
 In *The Dragon’s Small Lair*, returning to the floor after the first climb pairs `stirring.webp` with `alert.webp`. The earlier pair is `lair.webp` and `sleeping.webp`. In *The Hollow That Answers*, one dark picture can serve many underground locations because it reveals no landmarks. Paint combinations only when the player can see a difference.
 
-The Thinking browser can show a painting of the current place, pictures of nearby objects and what the player carries. A **handout** is a picture the player discovers during play, such as a page from a book. It stays with the move that revealed it. A player can reopen it for free. Undoing the discovery removes it unless an earlier copy remains.
+Players can see a painting of their surroundings and smaller pictures of nearby objects and items they carry. A **handout** is a picture the player discovers during play, such as a page from a book. It stays with the move that revealed it. A player can reopen it for free. Undoing the discovery removes it unless an earlier copy remains.
 
 ## Decide what belongs in the painting
 
@@ -264,6 +264,6 @@ Run `ai-adventure check` in the adventure folder. Then [playtest](../PLAY.md) wi
 node scripts/thinking/check-module.mjs ../ai-adventure-catalog/thinking/telling-the-bees/module.md ../ai-adventure-catalog/thinking/telling-the-bees/images
 ```
 
-The browser finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and opening references. Open each picture to see what it actually shows.
+AI Adventure finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and opening references. Open each picture to see what it actually shows.
 
 Try a question about reading the book, a failed move followed by “then read it,” and finally a successful reading. Only the last move should reveal the page. The Game Master decides when evidence is due, so test this even when the files pass every check. Then undo the discovery and try another approach.

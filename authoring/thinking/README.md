@@ -102,7 +102,7 @@ Here’s the starting scene for a delivery adventure. The empty list means the p
 
 Use a single line of plain text for each value. The location can have up to 100 characters, the description 420 and the objective 180. Each list can have up to 16 entries of 160 characters each. Use `[]` for an empty list. Include known exits even if blocked, and say what blocks them.
 
-In the browser, each known exit becomes a button. Use a short route description such as “North to the post office.” Selecting it asks the Game Master to try that route. A locked door can still block the way.
+The built-in player shows each known exit as a button. Use a short route description such as “North to the post office.” Selecting it asks the Game Master to try that route. A locked door can still block the way.
 
 The Game Master updates the panel as play continues. It also sees the last two exchanges and keeps a private notebook of lasting changes. Check that the panel and the story agree after a move. If the player leaves the bag on the boat, both letters should go with it.
 
