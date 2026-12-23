@@ -62,7 +62,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
 | 05S | Search visibility | Audited | [Plan](05s-search/PLAN.md) · [Results](05s-search/RESULTS.md) |
-| 06A | Standalone authoring and catalog releases | In progress | [Plan](06a-authoring-toolkit/PLAN.md) |
+| 06A | Standalone authoring and catalog releases | Complete | [Plan](06a-authoring-toolkit/PLAN.md) · [Results](06a-authoring-toolkit/RESULTS.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
