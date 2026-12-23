@@ -1,26 +1,29 @@
 # AI Adventure
 
-**Write a computer adventure that players can explore in their own words.**
+**AI Adventure is an open source adventure authoring system with two game engines, Classic and Thinking.** You write the world and its puzzles. Players tell the Game Master what they want to try in their own words.
+
+[Play on Take a Lantern](https://www.takealantern.com/) · [Write an adventure](authoring/README.md) · [Run it locally](#build-and-play-locally)
 
 ## What’s in this repository?
 
-- The **Classic** and **Thinking** game engines.
+- The [Classic rules engine](engine/classic/), the [Thinking engine](engine/thinking/) and its [AI Game Master](backend/thinking/).
+- [Authoring guides](authoring/README.md), sample adventures and tools to build and test your own games.
 - [Adventure games](adventures/README.md), including test games and a [published catalog](adventures/catalog.json). Two of the Classic games are rewrites of *Colossal Cave Adventure* from Fortran. Try [Will Crowther’s original](adventures/classic/catalog/colossal-cave-original/) or [Don Woods’s 350-point expansion](adventures/classic/catalog/colossal-cave-350/).
-- The [Take a Lantern](https://www.takealantern.com/) website, where you can play the published adventures.
+- The [source code](web/) for [Take a Lantern](https://www.takealantern.com/), the website where you can play the published adventures.
 
 ## How AI Adventure works
 
-The two engines differ in who decides what happens when a player tries something.
+Who decides what happens when the player tries something? In Classic, the author’s rules decide. In Thinking, the AI Game Master makes the call using the author’s adventure module.
 
 ### Classic
 
 The Classic rules engine is a modern cousin of the [Micro Adventure Language](https://github.com/twiddlingbits/anthonys-early-code/tree/main/TRS-80/micro-adventure-language) I wrote in high school. This time I had a few more decades of programming experience and a very smart AI to write the code.
 
-The author describes the rooms, objects and rules in one JSON file. When you type “Unlock the gate with the brass key,” the AI translates your English into a call to the Classic engine. The engine checks whether you have the key and whether it fits, then updates the game. The AI tells you what happened. Classic adventures are text only.
+The author describes the rooms, objects and rules in a single [JSON file](authoring/classic/templates/starter.json). When you type “Unlock the gate with the brass key,” the AI translates your English into a call to the Classic engine. The engine checks whether you have the key and whether it fits, then updates the game. The AI tells you what happened. Classic adventures are text only.
 
 ### Thinking
 
-The author writes an **adventure module** in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
+The author writes an [adventure module](adventures/thinking/catalog/telling-the-bees/module.md) in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
 
 The AI model is the Game Master. On each turn it reads the module, its instructions and a private notebook it keeps in plain text. There’s a little software wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for next time. The author decides how much room it has to improvise.
 
@@ -32,7 +35,7 @@ Start with [the authoring guide](authoring/README.md). For Classic, see the [JSO
 
 ## How to create your own adventure
 
-I used [Codex](https://openai.com/codex/) to build Take a Lantern. Any coding assistant that can read and write files on your computer will work. Open this repository in your assistant and tell it what you have in mind. Try something like this.
+I used [Codex](https://openai.com/codex/) to build AI Adventure and the Take a Lantern website. Any coding assistant that can read and write files on your computer will work. Open this repository in your assistant and tell it what you have in mind. Try something like this.
 
 > Help me write a ten-minute mystery in a lighthouse. The light has gone out, the keeper is missing and a ship is approaching the rocks. Read the authoring guide, help me choose an engine and ask me how hard I want the puzzles to be. Then build the first scene and show me how to play it.
 
