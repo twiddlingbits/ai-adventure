@@ -1,6 +1,6 @@
 {
-  "name": "@twiddlingbits/ai-adventure",
-  "version": "0.4.0",
+  "name": "ai-adventure",
+  "version": "0.4.1",
   "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
   "description": "Create and play text adventures, interactive fiction and illustrated RPGs with an AI Game Master. Includes a Node.js CLI, JSON and Markdown game engines, and browser players.",
   "keywords": ["text-adventure", "interactive-fiction", "rpg", "ai-game-master", "game-master", "game-engine", "adventure-game", "interactive-storytelling", "game-development", "authoring-tools", "llm", "cli", "markdown"],

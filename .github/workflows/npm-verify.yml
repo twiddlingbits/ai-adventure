@@ -27,11 +27,11 @@ jobs:
         env:
           EXPECTED: ${{ inputs.expected_sha256 }}
         run: |
-          name=@twiddlingbits/ai-adventure
+          name=ai-adventure
           version=$(node -p "require('./toolkit/package.json').version")
           # npm can accept an upload before validation advances the default tag.
           for attempt in {1..21}; do
-            latest=$(npm view "$name" dist-tags.latest --prefer-online)
+            latest=$(npm view "$name" dist-tags.latest --prefer-online) || latest=unavailable
             if [ "$latest" = "$version" ]; then break; fi
             if [ "$attempt" = 21 ]; then
               echo "::error::npm latest is still $latest. Check validation for $version and retry verification only."
@@ -42,7 +42,7 @@ jobs:
           done
           mkdir dist
           npm pack "$name@$version" --ignore-scripts --pack-destination dist
-          archive="dist/twiddlingbits-ai-adventure-$version.tgz"
+          archive="dist/ai-adventure-$version.tgz"
           test "$(sha256sum "$archive" | cut -d' ' -f1)" = "$EXPECTED"
           echo "$name@$version matches $EXPECTED" >> "$GITHUB_STEP_SUMMARY"
           npm run toolkit:verify

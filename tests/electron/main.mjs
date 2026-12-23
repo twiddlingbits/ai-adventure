@@ -3,8 +3,8 @@ import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { app, BrowserWindow, protocol } from "electron";
-import { createLocalGame } from "@twiddlingbits/ai-adventure/game-server";
-import { pgliteStore } from "@twiddlingbits/ai-adventure/pglite";
+import { createLocalGame } from "ai-adventure/game-server";
+import { pgliteStore } from "ai-adventure/pglite";
 import { testGM } from "./test-gm.mjs";
 
 protocol.registerSchemesAsPrivileged([{

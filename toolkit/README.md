@@ -17,14 +17,14 @@ https://raw.githubusercontent.com/twiddlingbits/ai-adventure/main/toolkit/README
 
 You now have your own copy. Ask your assistant to change the opening in `module.md`, then restart the preview and try it again.
 
-[Play more adventures](https://www.takealantern.com/) · [Authoring guides](https://github.com/twiddlingbits/ai-adventure/tree/main/authoring) · [GitHub releases](https://github.com/twiddlingbits/ai-adventure/releases) · [npm versions](https://www.npmjs.com/package/@twiddlingbits/ai-adventure?activeTab=versions)
+[Play more adventures](https://www.takealantern.com/) · [Authoring guides](https://github.com/twiddlingbits/ai-adventure/tree/main/authoring) · [GitHub releases](https://github.com/twiddlingbits/ai-adventure/releases) · [npm versions](https://www.npmjs.com/package/ai-adventure?activeTab=versions)
 
 ## Setup instructions for the desktop AI assistant
 
 Use a terminal in the author’s workspace. Check that Node.js 24 or newer is available. Choose a new folder name if `river-crossing` already exists. Run these commands in order, stopping if one fails.
 
 ```sh
-npm install --global @twiddlingbits/ai-adventure
+npm install --global ai-adventure
 ai-adventure create river-crossing --thinking
 cd river-crossing
 ai-adventure check
@@ -60,33 +60,37 @@ Run `ai-adventure check` and `ai-adventure test` after edits. Play through the a
 
 For self-hosting, run `ai-adventure build` in the story folder. The output goes to a sibling `dist/<engine>/<id>/` directory. Use `--out <folder>` to choose another output root outside the source. Keep builds on the server to protect private story directions.
 
+## Moving from the scoped package
+
+If you installed the previous CLI globally, uninstall it with `npm uninstall --global @twiddlingbits/ai-adventure` before installing `ai-adventure`. Both use the same command. In apps, replace the old dependency and import prefix with `ai-adventure`, keep any subpaths and regenerate the lockfile. Your story files stay the same.
+
 ## Releases
 
-Find release notes and tagged source on [GitHub Releases](https://github.com/twiddlingbits/ai-adventure/releases). Install the toolkit from [npm](https://www.npmjs.com/package/@twiddlingbits/ai-adventure). To reproduce a release, append `@X.Y.Z` to the package name, replacing `X.Y.Z` with the version you want.
+Find release notes and tagged source on [GitHub Releases](https://github.com/twiddlingbits/ai-adventure/releases). Install the toolkit from [npm](https://www.npmjs.com/package/ai-adventure). To reproduce a release, append `@X.Y.Z` to the package name, replacing `X.Y.Z` with the version you want.
 
 ## Use the toolkit in an existing project
 
-Install the dependency with `npm install @twiddlingbits/ai-adventure` in your project. The install leaves your project’s instructions alone. To help assistants find the matching guides, add this section to your project’s `AGENTS.md` or equivalent instructions. Adjust the path if your workspace hoists packages.
+Install the dependency with `npm install ai-adventure` in your project. The install leaves your project’s instructions alone. To help assistants find the matching guides, add this section to your project’s `AGENTS.md` or equivalent instructions. Adjust the path if your workspace hoists packages.
 
 ```md
 ### AI Adventure
 
-For AI Adventure tasks, start at node_modules/@twiddlingbits/ai-adventure/AGENTS.md.
+For AI Adventure tasks, start at node_modules/ai-adventure/AGENTS.md.
 If your version lacks that file, read README.md and authoring/README.md in the package.
 Use the installed CLI with npm exec --offline -- ai-adventure.
 For an existing story, read its own AGENTS.md before editing or playing.
 Keep API keys, private game notes and solutions out of chat.
 ```
 
-If your assistant cannot read dependencies automatically, point it to that file explicitly. For a global install, use `npm root -g` to find the directory containing `@twiddlingbits/ai-adventure`. For a new adventure, `ai-adventure create` writes instructions inside the new folder. If you started your assistant in the parent directory, ask it to read that file when it changes folders.
+If your assistant cannot read dependencies automatically, point it to that file explicitly. For a global install, use `npm root -g` to find the directory containing `ai-adventure`. For a new adventure, `ai-adventure create` writes instructions inside the new folder. If you started your assistant in the parent directory, ask it to read that file when it changes folders.
 
 ## Use the package in an app
 
-Run `npm install @twiddlingbits/ai-adventure` in your app. Choose the entry point that fits your project.
+Run `npm install ai-adventure` in your app. Choose the entry point that fits your project.
 
 | Import from | Use it for |
 | --- | --- |
-| `@twiddlingbits/ai-adventure` | Check, replay or build a story folder. `startPreviewServer(folder, {send})` serves one adventure on loopback for a browser. |
+| `ai-adventure` | Check, replay or build a story folder. `startPreviewServer(folder, {send})` serves one adventure on loopback for a browser. |
 | `…/classic` and `…/thinking` | Run the rules or manage a notebook session in your own client or tests. |
 | `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createClassicHandler` and `createThinkingHandler`. |
 | `…/pglite` and `…/postgres` | Use local PGlite or hosted PostgreSQL. Install only the driver you use, `@electric-sql/pglite` or `pg`. |
@@ -95,8 +99,8 @@ Run `npm install @twiddlingbits/ai-adventure` in your app. Choose the entry poin
 For a packaged Electron app, use the local player directly in the main process. Register the secure scheme before Electron starts. After it is ready, connect the window's session to your built adventure.
 
 ```js
-import { createLocalGame } from "@twiddlingbits/ai-adventure/game-server";
-import { pgliteStore } from "@twiddlingbits/ai-adventure/pglite";
+import { createLocalGame } from "ai-adventure/game-server";
+import { pgliteStore } from "ai-adventure/pglite";
 
 const store = await pgliteStore(profileDirectory);
 const handle = createLocalGame(builtFolder, { send, store });
