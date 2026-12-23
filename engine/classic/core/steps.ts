@@ -153,7 +153,8 @@ export function resolveSteps(a: Adventure, state: GameState, verb: string, compa
           const from = objectLocation(a, state, id) ?? ('neighbor' in effect.to && item.initiallyHidden ? item.startingLocation : undefined);
           const start = from && room(a, from);
           const next = destination(ctx, effect.to, start, self);
-          remember(id, start);
+          // A neighbor search at a dead end has not advanced the patrol.
+          if (!('neighbor' in effect.to) || next !== start) remember(id, start);
           (positions ??= { ...state.positions })[id] = next ? { kind: 'placed', location: next }
             : { kind: item.startingLocation && !item.initiallyHidden ? 'offstage' : 'initial' };
         } else if ('property' in effect) {

@@ -155,6 +155,7 @@ test("a route override replaces just that room's exits before the area filter", 
   const stopped = follow(a, arrived, look);
   assert.equal(stopped.positions.guard.location, "foyer");
   assert.equal(stopped.random, s.random);
+  assert.equal(stopped.previousLocations.guard, "hall");
 });
 
 test("a hidden guard can meet the player in its starting room after a random move and a second move back", () => {

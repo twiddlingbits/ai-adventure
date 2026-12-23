@@ -136,6 +136,8 @@ export type Evidence = {
 export type Conversation = (
   input: InterpretationInput,
   perform: (operation: unknown) => Evidence,
+  // An adapter can exhaust its tool budget before the engine reaches maxActions.
+  closeOrder?: () => Evidence | undefined,
 ) => Promise<string>;
 
 export type Advice = { text: string; level: 'nudge' | 'clue' | 'solution' };

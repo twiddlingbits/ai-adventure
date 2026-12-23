@@ -299,7 +299,7 @@ export function callable(settings: Settings): GameMaster {
         throw new TurnError(signal.aborted ? "model_timeout" : error instanceof SyntaxError ? "invalid_reply" : "gateway");
       }
     },
-    async converse({ text, briefing }, perform) {
+    async converse({ text, briefing }, perform, closeOrder) {
       const deadline = Date.now() + turnMs;
       const prompt = callableOpening({ briefing, text }, settings.history);
       const exchanges: { turn: Content; call: Call; evidence: Evidence; duplicate?: Evidence; correction?: string }[] = [];
@@ -448,6 +448,16 @@ export function callable(settings: Settings): GameMaster {
         }
         // A lookup, retry or duplicate also spends a request. Keep the final
         // one for narration and never promise a step the model cannot take.
+        if (slots === 0 && !latest.stop) {
+          const final = closeOrder?.();
+          if (final && (previous || latest.read)) {
+            // Settle the last action on its own receipt. A subsequent read
+            // or duplicate carries the new briefing, never another action.
+            const action = [...exchanges].reverse().find(e => e.evidence.result && !e.duplicate && !e.correction);
+            if (action) action.evidence = { ...action.evidence, result: final.result };
+            latest = { ...final, result: undefined, read: latest.read };
+          } else if (final) latest = final;
+        }
         const budgeted = {
           ...latest,
           remaining: {

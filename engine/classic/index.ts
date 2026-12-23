@@ -299,9 +299,12 @@ async function converse(
       turn.reply += ' ' + scene(a, turn.state).description;
     turns.push(turn);
     if (stoppingPoint(turn, turns.length)) finishOrder(a, turns);
+    earlierScenes.push(current);
+    return evidence(turn, current);
+  }
+
+  function evidence(turn: Turn, before: Briefing): Evidence {
     state = turn.state = rememberExits(a, turn.state);
-    const before = current;
-    earlierScenes.push(before);
     current = briefing(a, state);
     const { outcome, observations, guidance, discovery, literal, notices, warnings } = turn;
     stop = stoppingPoint(turn, turns.length);
@@ -312,8 +315,8 @@ async function converse(
       result: {
         outcome,
         ...(turn.event?.count && { performedCount: turn.event.count }),
-        observations,
-        ...(guidance?.length && { guidance }),
+        observations: [...observations],
+        ...(guidance?.length && { guidance: [...guidance] }),
         discovery,
         literal,
         notices,
@@ -323,9 +326,19 @@ async function converse(
     };
   }
 
+  // A lookup, retry or duplicate can leave only a narration request.
+  // Settle the same order once, before the adapter sends the final facts.
+  function closeOrder() {
+    if (stop || !turns.length) return;
+    finishOrder(a, turns);
+    const final = evidence(turns.at(-1)!, earlierScenes.at(-1)!);
+    stop = final.stop ?? 'limit';
+    return { ...final, stop, remaining: { actions: 0, reads: 0 } };
+  }
+
   let line: string | undefined;
   try {
-    line = await ask({ text, briefing: current }, perform);
+    line = await ask({ text, briefing: current }, perform, closeOrder);
   } catch (error) {
     // A transport failure cannot roll back an accepted ruling or rerun a tool.
     if (!turns.length && !requestedControl) throw error;

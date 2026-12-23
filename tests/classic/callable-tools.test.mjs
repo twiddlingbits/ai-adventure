@@ -836,6 +836,43 @@ test("a retry, lookup and duplicate spend slots without repeating an action or e
   assert.equal(f.requests[5].tools, undefined);
 });
 
+test("turn-end loss reaches narration when a lookup or duplicate uses an action slot", async () => {
+  const story = structuredClone(starter);
+  story.world = {
+    properties: { time: { initial: 0, max: 2 } },
+    onTurnEnd: [{effect: {type: "increment", property: "time", amount: 1}, text: "A bell tolls."}]
+  };
+  story.endings.unshift({if: {"world.time": 1}, outcome: "lose", text: "Time is up."});
+  const wait = action("wait"), same = action("wait", undefined, {}, "last-wait");
+  for (const calls of [[read(), wait, wait, wait, wait], [wait, wait, wait, wait, read()],
+                       [wait, wait, wait, same, same]]) {
+    const f = fixture(...calls, "A bell tolls. Time is up.");
+    const turn = await f.run(story, initialState(story), "Wait until the bell sounds");
+    const final = result(f.requests.at(-1));
+    assert.equal(final.stop, "loss");
+    const results = f.requests.at(-1).contents.flatMap(c => c.parts.flatMap(p => p.functionResponse?.response ?? []));
+    const actions = results.filter(r => r.outcome);
+    assert.equal(actions.length, 4);
+    assert.deepEqual(actions.at(-1).observations.slice(-2), ["A bell tolls.", "Time is up."]);
+    if (final.read || final.duplicate) assert.equal(final.outcome, undefined);
+    assert.equal(f.requests.at(-1).tools, undefined);
+    assert.equal(turn.state.lost, true);
+    assert.equal(turn.state.properties["world.time"], 1);
+    assert.equal(turn.reply.split("Time is up.").length, 2);
+  }
+});
+
+test("an inspection in the last tool slot never reports a second pickup", async () => {
+  const wait = action("wait");
+  const f = fixture(wait, wait, wait, take, read(), "You put the kite in your bag.");
+  await f.run();
+  const last = f.requests.at(-1);
+  assert.equal(result(last).stop, "limit");
+  assert.ok(result(last).read);
+  assert.equal(result(last).outcome, undefined);
+  assert.equal(JSON.stringify(last.contents).split("Kite added to inventory.").length, 2);
+});
+
 test("an unmatched offer in a model call cannot spend the held token", async () => {
   const prepared = await play(tram, initialState(tram), "Take the token and head east",
     operations(step("take", "token"), step("move", "east")));
