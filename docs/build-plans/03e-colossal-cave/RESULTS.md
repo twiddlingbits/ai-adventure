@@ -59,3 +59,38 @@ The opening now asks about instructions before revealing the road. YES includes 
 The live test also found a refused magic word that worked on a later try. The updated guidance distinguishes the two spoken actions by first letter. A live retry reached Y2. Offline tests show both words work in either case with the intended action, and selecting the other action reproduces a refusal. The cause of that particular live refusal remains unconfirmed. A verb named for the word exposes the answer to the model. The engine also needs the player-sourced parameter to prevent a guessed word from succeeding.
 
 During some live moves the narrator timed out after the engine accepted travel. The move stood and a warning appeared in the story. The final opening formatting was checked offline with a simulated narrator attempting to append exits. Type checks, all 902 tests and the nine-page authoring build passed.
+
+## Direct words and alternate routes in the Original
+
+Commits `71fab09` and `73affc3` update the Original to content version 9. The 350-point adventure and both engines keep their existing rules. Commit `7b2cbbc` raises the maximum explicit local OpenAI limit to $100. The default remains $7 and the meter retains prior usage.
+
+### What changed in play
+
+- `plugh` and `xyzzy` replace the alphabet split between two adventure-defined verbs. Each asks for the literal word from the current move and checks it against the chosen verb. The model can see both verb names. The shared Classic prompt tells it to ask for a missing word and respect negations. The [authoring guide](../../../authoring/classic/FORMAT.md#spoken-words) shows when to use a neutral verb for a private answer.
+- Two low passages north of the Hall of Mists now stop in rooms 40 and 59. The next movement completes the crawl. The player can eat food in the room or attack an uncaught bird. The bird can be released elsewhere and recaptured. Dropping or releasing it at the snake clears the way.
+- A dwarf encounter distinguishes the number present, the number throwing knives and the number of hits. The first live fatal volley put a throw warning after the news of the player's death. Each fatal ending now includes the throw with its result. A miss still interrupts the command. The live retry described three throws and two hits in order. An independent review exercised all six fatal combinations and all three misses.
+
+### Evidence
+
+Run these commands from the repository root. They need neither a model key nor a Fortran compiler.
+
+```powershell
+npm run test:adventure -- adventures/classic/catalog/colossal-cave-original
+node --test tests/classic/colossal-cave.test.mjs
+```
+
+| Check | Result |
+| --- | --- |
+| Opening and spoken words | YES and NO matched the reference after whitespace normalization. All 15 live intent checks passed, including words by themselves, explicit speech, negation, typos, hypothetical questions and a missing word after a successful trip. |
+| Five journeys | 66 turns returning all five treasures, 25 on detours, 25 with the bird, 17 at the grate and 12 with supplies. All 145 live positions matched. The final offline comparison also matched the grate, snake, bridge, lamp and bird position on all 145 turns. Each opening NO used the authored fallback. |
+| Dwarf battle | An additional 28-turn local live game ended with three knives thrown and two hits. The final three turns were tested again with live narration after the ordering fix. The two implementations use different random sequences. |
+| Movement | [320 fixed probes](../../../adventures/classic/catalog/colossal-cave-original/tests/movement.json) from 68 playable rooms passed. The test reaches each room from the start, then tries the five-letter reference words against the current exits. An independent table check confirmed 282 direct and 38 conditional or forced results. |
+| Project checks | 909 offline tests passed, including 38 Cave tests. Type checks, the standalone Original build and all nine authoring pages passed. |
+
+### Fortran coverage and limits
+
+GNU Fortran coverage instrumentation ran on the private portable March 11 reference, including its input and compatibility code. The expedition alone exercised 62.39% of executable lines and 48.52% of branch outcomes. The larger set reached 547 of 561 lines (97.50%) and 404 of 439 branch outcomes (92.03%). These figures measure reference execution. Only the comparisons above establish agreement with Classic.
+
+The extra reference runs included alternative routes, aliases, bad commands, hints, blocked exits, attempts in darkness, object handling, deaths and dwarf battles. Uncounted lines include loader and invalid-dispatch stops and a missing travel record in the fatal fall loop. A bounded separate run confirmed that loop. Classic ends the game there.
+
+Six variable movement probes included the observed reference destination among the Classic outcomes. South from room 66 uses undefined destination 314 in the original. Classic retains playable outcomes 66 and 77. Classic removes eaten food, while the original can still accept a command to pick up the invisible, already eaten food. Classic also accepts natural speech such as “say XYZZY” where the reference comparison used the bare word. Exact parser quirks, random timing and narrator wording can differ.
