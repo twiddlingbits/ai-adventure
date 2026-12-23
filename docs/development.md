@@ -23,7 +23,9 @@ Ask the owner before every release, including the first stage. Give the version,
 2. Run the [manual workflow](../.github/workflows/npm-stage.yml) on main with the digest blank. This tests the engine alone and prepares the npm archive. Review its contents and SHA-256. Verify the package is `@twiddlingbits/ai-adventure`.
 3. With the owner's explicit approval, run the workflow again on the same commit with the approved digest. Only the repository owner's run may stage. The workflow checks the digest again. The owner reviews and approves the staged version on npm with two-factor authentication. Check the public version, integrity and clean install before reporting success.
 
-The first version uses a short-lived personal stage-only token in the repository's Actions secrets. Subsequent releases use an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for GitHub user `twiddlingbits`, repository `ai-adventure`, workflow `npm-stage.yml`, with stage-only permissions. Keep direct publishing and tag management disabled. Remove the bootstrap credential once the transition is verified. The website has a separate release process.
+4. After approval, run [Verify public npm install and Electron app](../.github/workflows/npm-verify.yml) on main with the same SHA-256. It downloads the public version, checks the default tag and exact bytes, tests a fresh installation and launches [both starters on Windows](../tests/electron/). The verification workflow has no publishing credentials.
+
+The first version uses a short-lived personal stage-only token in the repository's Actions secrets. Subsequent releases use an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for GitHub user `twiddlingbits`, repository `ai-adventure`, workflow `npm-stage.yml`, with stage-only permissions. Configure this when the next approved release is ready. npm expires an unvalidated connection after two days. Keep direct publishing and tag management disabled. Remove the bootstrap credential once the transition is verified. The website has a separate release process.
 
 ## Keep the authoring principles current
 

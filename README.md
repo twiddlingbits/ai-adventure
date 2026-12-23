@@ -51,12 +51,14 @@ Point your assistant at this repository and try a prompt like this.
 Install Node.js 24 or newer. Run these commands in a terminal to install the toolkit and start a Thinking adventure. For Classic, replace `--thinking` with `--classic`.
 
 ```sh
-npm install --global https://github.com/twiddlingbits/ai-adventure/releases/download/v0.3.0/twiddlingbits-ai-adventure-0.3.0.tgz
+npm install --global @twiddlingbits/ai-adventure
 ai-adventure create lighthouse --thinking
 cd lighthouse
 ai-adventure check
 ai-adventure test
 ```
+
+The toolkit is on [npm](https://www.npmjs.com/package/@twiddlingbits/ai-adventure). The earlier [0.3.0 archive](https://github.com/twiddlingbits/ai-adventure/releases/tag/v0.3.0) is also available on GitHub.
 
 **Choose your Game Master.** Run one of these commands in the adventure folder, then open the address printed in the terminal.
 
