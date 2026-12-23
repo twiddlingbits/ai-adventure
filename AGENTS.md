@@ -7,6 +7,11 @@ AI Adventure lets authors work with an AI assistant to create text adventures th
 
 When working on a classic-style adventure, check which engine it uses. The style alone doesn't tell you which file format or authoring guide applies.
 
+## Find the right instructions
+
+- To **use the npm package**, start with the [toolkit README](toolkit/README.md). For a new story, work in the author’s workspace and read the generated `AGENTS.md` after `ai-adventure create`. For an existing app, see [project instructions](toolkit/README.md#use-the-toolkit-in-an-existing-project).
+- To **change this repository**, follow the development workflow below. The npm build ships a [separate guide for consumers](toolkit/PACKAGE-AGENTS.md) as the package’s `AGENTS.md`.
+
 Before planning or building, read the [requirements](docs/requirements/README.md), [architecture](docs/architecture/README.md), relevant [decisions](docs/decisions/README.md) and [build plan](docs/build-plans/README.md). Stay within the requested step. A request for a plan stops at the plan.
 
 ## Changes and releases

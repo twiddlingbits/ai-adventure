@@ -1,0 +1,15 @@
+# Using the installed AI Adventure toolkit
+
+Resolve the file paths in this guide from the installed package root. Run commands in the caller’s project. Keep changes in that project and follow its instructions. Files in this directory belong to the installed version and can be replaced on upgrade.
+
+## Choose the task
+
+- **Try the sample.** Follow “Setup instructions for the desktop AI assistant” in the package README (`README.md`). If this package is already installed locally, use the local CLI described below and skip the global install.
+- **Start a story.** Read `authoring/README.md` to compare the engines. Create a new folder with `ai-adventure create <folder> --classic` for JSON rules or `ai-adventure create <folder> --thinking` for a Markdown module. Change into the folder and read its generated `AGENTS.md` before continuing.
+- **Edit a story.** Use its own `AGENTS.md` if present. For `adventure.json`, start with the Classic guide (`authoring/classic/README.md`) and principles (`authoring/classic/PRINCIPLES.md`). For `module.md` and `listing.json`, start with Thinking (`authoring/thinking/README.md`) and choose authored puzzles (`authoring/thinking/CLASSIC.md`) or open-ended role-play (`authoring/thinking/RPG.md`). The story files identify the engine.
+- **Play or test.** Follow the adventure’s `AGENTS.md`. If absent, read the draft instructions (`toolkit/AUTHOR.md`). Keep expected answers out of the Game Master’s context. Use assistant mode unless the user chooses paid API calls.
+- **Build an app.** Read “Use the package in an app” in the README (`README.md`). Check the public exports in `package.json` before importing. Keep private story data and provider keys on the server.
+
+## Run the installed CLI
+
+With a local npm dependency, run `npm exec --offline -- ai-adventure --version` from the consuming project. Use the same prefix for commands such as `npm exec --offline -- ai-adventure guide --thinking`. With a global install, use `ai-adventure` directly. Run story commands in the adventure folder. Use the guides shipped here for this version.

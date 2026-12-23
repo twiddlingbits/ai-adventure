@@ -62,6 +62,22 @@ For self-hosting, run `ai-adventure build` in the story folder. The output goes 
 
 Find release notes and tagged source on [GitHub Releases](https://github.com/twiddlingbits/ai-adventure/releases). Install the toolkit from [npm](https://www.npmjs.com/package/@twiddlingbits/ai-adventure). To reproduce a release, append `@X.Y.Z` to the package name, replacing `X.Y.Z` with the version you want.
 
+## Use the toolkit in an existing project
+
+Install the dependency with `npm install @twiddlingbits/ai-adventure` in your project. The install leaves your project’s instructions alone. To help assistants find the matching guides, add this section to your project’s `AGENTS.md` or equivalent instructions. Adjust the path if your workspace hoists packages.
+
+```md
+### AI Adventure
+
+For AI Adventure tasks, start at node_modules/@twiddlingbits/ai-adventure/AGENTS.md.
+If your version lacks that file, read README.md and authoring/README.md in the package.
+Use the installed CLI with npm exec --offline -- ai-adventure.
+For an existing story, read its own AGENTS.md before editing or playing.
+Keep API keys, private game notes and solutions out of chat.
+```
+
+If your assistant cannot read dependencies automatically, point it to that file explicitly. For a global install, use `npm root -g` to find the directory containing `@twiddlingbits/ai-adventure`. For a new adventure, `ai-adventure create` writes instructions inside the new folder. If you started your assistant in the parent directory, ask it to read that file when it changes folders.
+
 ## Use the package in an app
 
 Run `npm install @twiddlingbits/ai-adventure` in your app. Choose the entry point that fits your project.

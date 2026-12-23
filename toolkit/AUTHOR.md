@@ -1,6 +1,15 @@
 # Playing and editing this adventure
 
-Work in the folder containing `adventure.json` (Classic) or `module.md` and `listing.json` (Thinking). Run `ai-adventure guide --classic` or `ai-adventure guide --thinking` for the installed guide path. Read the guide before changing rules. Keep walkthroughs and expected results in `tests/`.
+Work in this adventure folder. With a global install, use `ai-adventure` directly. With a local dependency in the enclosing npm project, use `npm exec --offline -- ai-adventure` instead.
+
+## Find the right guide
+
+For play, go straight to “Choose your Game Master” below. For authoring, identify the engine from the files and read the path printed by the matching command. Resolve related files beside that guide.
+
+- **Classic** (`adventure.json`). Run `ai-adventure guide --classic`. Read `PRINCIPLES.md` before designing puzzles. Check `FORMAT.md` for JSON rules.
+- **Thinking** (`module.md` and `listing.json`). Run `ai-adventure guide --thinking`. Choose `CLASSIC.md` for puzzles with authored solutions or `RPG.md` for open-ended play. Both styles use Markdown.
+
+Keep walkthroughs and expected results in `tests/`. After edits, follow “Before sharing” below. Use the installed toolkit commands in the guides. Commands for developing the engine require a separate checkout.
 
 ## Choose your Game Master
 

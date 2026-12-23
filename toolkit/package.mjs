@@ -32,6 +32,8 @@ for (const path of ["LICENSE", ...guides.map(file => "authoring/" + file), "tool
   cpSync(source, join(out, path));
 }
 cpSync(join(root, "toolkit/README.md"), join(out, "README.md"));
+// Keep repository release instructions out of consuming projects.
+cpSync(join(root, "toolkit/PACKAGE-AGENTS.md"), join(out, "AGENTS.md"));
 // Only executable modules, declarations and runtime assets. Hosts import the
 // package directly. No raw TypeScript tree or website build is needed.
 for (const path of ["shared/style.css", "shared/lantern.svg", "shared/railway.svg",
