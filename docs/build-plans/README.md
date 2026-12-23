@@ -60,6 +60,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 04 | Short rescue | Subject to the project owner’s Classic review | |
 | 05 | A Matter of Some Gravity | Proposed | |
 | 06 | Return to the village | Proposed | |
+| 05S | Search visibility | In progress | [Plan](05s-search/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
