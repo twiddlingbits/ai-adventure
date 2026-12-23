@@ -17,19 +17,17 @@ When reviewing a local playtest, keep the running save database under the sole c
 
 ## npm releases
 
-Ask the owner before every release, including the first stage. Give the version, tested commit, archive digest and changes. Approval for one version does not cover the next. Never send a package to the registry as part of a push, pull request or test run.
+A request to release authorizes the release operator to handle the following steps. The owner can review writing and playtests during development. Ordinary pushes, pull requests and tests never publish. Keep release credentials out of normal checks.
 
-1. Update the version in `toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review the archive for unexpected files and verify both authoring modes.
-2. Run the [manual workflow](../.github/workflows/npm-stage.yml) on main with the digest blank. This tests the engine alone, prepares the npm archive and plays both starters on Windows in packaged Electron. Review its contents and SHA-256. Verify the package is `@twiddlingbits/ai-adventure`.
-3. With the owner's explicit approval, run the workflow again on the same commit with the approved digest. Only the repository owner's run may stage. The workflow checks the digest again. The owner reviews and approves the staged version on npm with two-factor authentication. Check the public version, integrity and clean install before reporting success.
-
-4. After approval, run [Verify public npm install and Electron app](../.github/workflows/npm-verify.yml) on main with the same SHA-256. It downloads the public version, checks the default tag and exact bytes, tests a fresh installation and launches [both starters on Windows](../tests/electron/). The verification workflow has no publishing credentials.
-
+1. Set the version in `toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review changes, package contents and both authoring modes.
+2. Run the [manual workflow](../.github/workflows/npm-publish.yml) on main with the digest blank. Check the package name, version, archive SHA-256 and Windows Electron results. The release operator performs these checks.
+3. Run it again at the same commit with the verified digest as `expected_sha256`. Only the repository owner's workflow dispatch can publish. The job verifies the rebuilt archive and uses npm trusted publishing to publish it directly. Never supply a personal token or hand off a staged package. On an uncertain result, check the registry before retrying.
+4. Run [Verify public npm install and Electron app](../.github/workflows/npm-verify.yml) with the same digest. Confirm the default version, exact bytes, fresh installation and [both starters on Windows](../tests/electron/).
 5. Pair the verified version with a GitHub Release. Confirm that the tag `vX.Y.Z` is unused or already points to the tested SHA. Use `gh release create vX.Y.Z --target <tested-commit> --title "AI Adventure X.Y.Z" --notes-file <notes>` for a new tag. Include the npm link, digest, migration steps, compatibility and verification results. Do not move a published tag. If a step fails after npm publication, resume from the verified release.
 6. Update the exact published version and lock in Take a Lantern, regenerate the author guides and version footer, and test against its existing catalog pin. Check the catalog against the new package and coordinate any validator change separately. Record all three commit IDs and the ZIP digest. Only deploy from an authorized session when the owner has requested a live update. Check the live version, pages, catalog and APIs. Roll back the site independently if needed.
 7. Ordinary engine merges accumulate on main until the owner requests a release. A website-only change can ship using its current pins. Changes to published games use catalog review and a separate website pin update. Example-only changes stay in this repository. No new npm release is required for these cases.
 
-Use an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for GitHub user `twiddlingbits`, repository `ai-adventure`, workflow `npm-stage.yml`, with stage-only permissions. Configure the connection when an approved release is ready. npm expires an unvalidated connection after two days. Keep direct publishing and tag management disabled. The website has a separate release process.
+Use [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for the package `@twiddlingbits/ai-adventure`, GitHub repository `twiddlingbits/ai-adventure` and workflow `npm-publish.yml`. Allow direct publishing and leave separate tag management disabled. Keep two-factor authentication enabled for personal account actions.
 
 ## Keep the authoring principles current
 

@@ -1,9 +1,9 @@
-name: Prepare or stage AI Adventure on npm
+name: Prepare or publish AI Adventure on npm
 on:
   workflow_dispatch:
     inputs:
-      approved_sha256:
-        description: "Leave blank to test only. To stage, enter the SHA-256 of the owner-approved archive."
+      expected_sha256:
+        description: "Leave blank to test only. To publish, enter the SHA-256 of the verified archive."
         type: string
         required: false
 
@@ -26,6 +26,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run docs:check
       - run: npm test
       - run: npm run toolkit:test
       - name: Check the package identity and record its digest
@@ -59,9 +60,9 @@ jobs:
     with:
       artifact: npm-archive
 
-  stage:
+  publish:
     needs: [prepare, electron]
-    if: inputs.approved_sha256 != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    if: github.repository == 'twiddlingbits/ai-adventure' && github.ref == 'refs/heads/main' && inputs.expected_sha256 != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -77,14 +78,14 @@ jobs:
           package-manager-cache: false
       - name: Confirm the exact archive before accessing npm
         env:
-          APPROVED: ${{ inputs.approved_sha256 }}
+          EXPECTED: ${{ inputs.expected_sha256 }}
           BUILT: ${{ needs.prepare.outputs.digest }}
         run: |
-          test "$APPROVED" = "$BUILT"
+          test "$EXPECTED" = "$BUILT"
           archive=(twiddlingbits-ai-adventure-*.tgz)
           test "${#archive[@]}" = 1
-          test "$APPROVED" = "$(sha256sum "${archive[0]}" | cut -d' ' -f1)"
+          test "$EXPECTED" = "$(sha256sum "${archive[0]}" | cut -d' ' -f1)"
           npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
-      - name: Stage for the maintainer's approval on npm
+      - name: Publish the tested archive through npm trusted publishing
         run: |
-          npm stage publish ./twiddlingbits-ai-adventure-*.tgz --registry=https://registry.npmjs.org/ --access public --ignore-scripts
+          npm publish ./twiddlingbits-ai-adventure-*.tgz --registry=https://registry.npmjs.org/ --access public --ignore-scripts
