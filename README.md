@@ -4,7 +4,7 @@
 
 **Classic** implements a rules engine that can implement virtually any text adventure as a JSON adventure file (and uses an LLM as a fancy parser).
 
-**Thinking** uses an LLM to think, be creative, and be the Game Master. The adventure is described in an English-language file similar to any traditional RPG module.
+**Thinking** uses an LLM to think, be creative, and be the Game Master. The adventure is described in an English-language file similar to any traditional RPG module. Thinking also supports illustrations and lets players mix point-and-click play with typed instructions.
 
 [Play on Take a Lantern](https://www.takealantern.com/) · [Write an adventure](authoring/README.md)
 
