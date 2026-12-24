@@ -73,7 +73,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06I | Optional speech for Thinking | Complete locally | [Plan](06i-thinking-voice/PLAN.md) · [Results](06i-thinking-voice/RESULTS.md) |
 | 06J | Adventure casts and narration | Complete locally | [Plan](06j-thinking-cast/PLAN.md) · [Results](06j-thinking-cast/RESULTS.md) |
 | 06K | Mobile illustrated play and playtest review | Complete locally | [Plan](06k-mobile-playtest/PLAN.md) · [Results](06k-mobile-playtest/RESULTS.md) |
-| 06L | Thinking sound effects and keys | In progress | [Plan](06l-thinking-effects/PLAN.md) |
+| 06L | Thinking sound effects and keys | Complete locally | [Plan](06l-thinking-effects/PLAN.md) · [Results](06l-thinking-effects/RESULTS.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
