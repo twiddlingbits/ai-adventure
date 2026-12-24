@@ -165,6 +165,102 @@ export function speechQueue(update, play = playSpeech) {
   return {stop, start, toggle, active: () => current};
 }
 
+// Keep the full reply readable. Group only this reading into short phrases,
+// preserving the original whitespace and emphasis across phrase boundaries.
+function passages(line) {
+  const original = [...line.childNodes];
+  const parts = [], cues = [];
+  let cue, words = 0, inWord = false, endOfPhrase = false;
+  for (const node of original) {
+    let strong;
+    for (const text of node.textContent.match(/\s+|\S+/g) ?? []) {
+      const space = !text.trim();
+      if (space) {
+        inWord = false;
+        if (endOfPhrase || text.includes('\n')) cue = null;
+      }
+      if (!cue) {
+        if (space) { parts.push(text); continue; }
+        cue = {span:el('span'), start:words};
+        cues.push(cue);
+        parts.push(cue.span);
+        strong = null;
+      }
+      if (!strong && node.nodeName === 'STRONG') {
+        strong = el('strong');
+        cue.span.append(strong);
+      }
+      (strong ?? cue.span).append(text);
+      if (!space) {
+        if (!inWord) cue.end = ++words;
+        inWord = true;
+        endOfPhrase = words - cue.start >= 6 || /[.!?][”"'’]?$/.test(text);
+      }
+    }
+  }
+  line.replaceChildren(...parts);
+  return {cues, words, restore:() => line.replaceChildren(...original)};
+}
+
+function followNarration(reply, audio) {
+  if (!document.body.classList.contains('mobile-game')) return;
+  const stream = document.querySelector('#story-stream');
+  const follow = document.querySelector('#follow-narration');
+  const line = document.querySelectorAll('#transcript .opening-text, #transcript .reply')[reply];
+  if (!stream || !follow || !line?.textContent.trim()) return;
+  const {cues, words, restore} = passages(line);
+  let active, position = stream.scrollTop;
+  let time = 0, word = 0;
+  function update() {
+    if (!line.isConnected || !document.body.classList.contains('mobile-game')) return finish();
+    // Estimate 150 words a minute until the browser knows the duration.
+    // Spread only the remaining words over the remaining time so a late
+    // duration or a longer stream can't pull the reader back up the page.
+    const {currentTime = 0, duration} = audio;
+    if (currentTime < time) { time = 0; word = 0; }
+    const pace = Number.isFinite(duration) && duration > time ? (words - word) / (duration - time) : 2.5;
+    word = Math.min(words, word + (currentTime - time) * pace);
+    time = currentTime;
+    const cue = cues.find(part => part.end > word) ?? cues.at(-1);
+    if (active !== cue.span) {
+      active?.classList.remove('narrating');
+      active = cue.span;
+      active.classList.add('narrating');
+    }
+    if (!follow.hidden || !stream.clientHeight) return;
+    const top = stream.getBoundingClientRect().top + stream.clientTop;
+    const height = stream.clientHeight;
+    let box = active.getBoundingClientRect();
+    // With a large font or the keyboard open, follow a wrapped phrase
+    // one line at a time if the entire phrase cannot fit.
+    if (box.height > height) {
+      const lines = active.getClientRects();
+      const progress = (word - cue.start) / (cue.end - cue.start);
+      box = lines[Math.min(lines.length - 1, Math.floor(progress * lines.length))];
+    }
+    if (box.top < top || box.bottom > top + height) {
+      stream.scrollTop += box.top - top - Math.max(0, (height - box.height) / 3);
+      position = stream.scrollTop;
+    }
+  }
+  // scroll also fires for our own movements. Any other position means
+  // the reader has taken control, whether by touch, wheel or keyboard.
+  function scrolled() { if (stream.scrollTop !== position) follow.hidden = false; }
+  function resume() { position = stream.scrollTop; follow.hidden = true; update(); }
+  function finish() {
+    audio.removeEventListener('timeupdate', update);
+    stream.removeEventListener('scroll', scrolled);
+    follow.removeEventListener('click', resume);
+    follow.hidden = true;
+    restore();
+  }
+  audio.addEventListener('timeupdate', update);
+  stream.addEventListener('scroll', scrolled);
+  follow.addEventListener('click', resume);
+  update();
+  return finish;
+}
+
 function preference(name, text) {
   const label = el('label');
   const box = el('input');
@@ -210,12 +306,15 @@ export function voiceControls(form, layout) {
   function mark(button) {
     const active = !queue.active()?.resume && button.dataset.speech === JSON.stringify(queue.active()?.target);
     button.classList.toggle('speaking', active);
-    button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject;
+    button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject +
+      (!active && options.live ? ' (live audio uses credits)' : '');
     button.setAttribute('aria-label', button.title);
   }
-  let effects;
+  let effects, stopFollowing;
   const queue = speechQueue((target, message = '', audio) => {
     effects?.duck(!!audio);
+    stopFollowing?.();
+    stopFollowing = audio && Number.isInteger(target.reply) ? followNarration(target.reply, audio) : null;
     status.textContent = message;
     viewerStatus.textContent = message;
     stop.hidden = !target;
@@ -269,5 +368,5 @@ export function voiceControls(form, layout) {
     });
     if (targets.length) void queue.start(current.revision, targets);
   }
-  return {view, attach, viewer, autoplay, canPlay: target => options.canPlay(target)};
+  return {panel, view, attach, viewer, autoplay, canPlay: target => options.canPlay(target)};
 }

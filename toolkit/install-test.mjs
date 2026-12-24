@@ -100,6 +100,7 @@ async function preview(cwd, engine, paid, playtest = false) {
         const rows = raw.trim().split("\n").map(line=>JSON.parse(line));
         assert.deepEqual(rows.map(r=>[r.phase,r.turn,r.playtest.entertainment[0]]),
           [["start",0,"private test suggestion"],["move",1,"private test suggestion"]]);
+        assert.deepEqual(rows.map(r=>r.state.objectiveChanged),[null,false]);
         assert.equal(rows[0].run.model,"assistant");
         assert.match(rows[0].run.storyHash,/^[a-f0-9]{64}$/);
         assert.equal((await fetch(origin + "/.ai-adventure/playtests/" + reports[0])).status,404);
@@ -124,6 +125,9 @@ try {
   assert.doesNotMatch(files, /^authoring\/.*\.html?$/im);
   assert.ok(files.includes("authoring/README.md"));
   assert.ok(files.includes("authoring/PLAYTEST.md"));
+  const playtestGuide = readFileSync(join(pkg, "authoring/PLAYTEST.md"), "utf8");
+  assert.match(playtestGuide,/## Keep brief notes by turn/);
+  assert.match(playtestGuide,/## Review the run independently/);
   const reference = readFileSync(join(pkg, "authoring/classic/LIFECYCLE.md"), "utf8");
   const spec = readFileSync(new URL("../docs/architecture/execution-lifecycle.md", import.meta.url), "utf8");
   assert.equal(reference.slice(reference.indexOf("# Game execution lifecycle")).replaceAll("\r\n","\n"), spec.replaceAll("\r\n","\n"));
@@ -183,6 +187,7 @@ try {
     assert.match(guide, /play --openai/);
     assert.match(guide,/ART-PROMPTS\.md/);
     assert.match(guide,/describe-images/);
+    assert.match(guide,/PLAYTEST\.md/);
     assert.match(run(cwd, "check"), new RegExp("Valid " + engine));
       if (engine==="thinking") {
         assert.match(guide,/pre-recorded narration/i);

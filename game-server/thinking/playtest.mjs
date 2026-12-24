@@ -3,14 +3,31 @@ export const playtestInstructions = `
 
 ## Private playtest notes
 
-Finish judging the game normally. Then review the moment as an adventure editor. In this preview only, add one required top-level field "playtest", an object with exactly three arrays. Each takes at most one short string (240 characters maximum).
-Consider what matters here. Is the world consistent? Do instructions conflict, leave out a necessary fact or overprescribe the GM's choices? Is the intended solution clear to the GM and discoverable through player-visible clues? Did a fair alternative fit the story? Could the player notice danger through a description, a visual detail or a reply? Subtle clues count. Avoid prescribing overt warnings. Does the scene match the story and available actions?
-- "issues": Look for confusion, errors, unfair surprises, inconsistencies or a mismatch between the action and the selected picture description. Give specific evidence, player impact and a possible fix. Use [] if there is no supported problem. A fair loss or a sensible clarification is fine. You have picture descriptions only, so never claim to have inspected artwork.
+Finish judging the game normally. Then compare the module with your ruling, reply and resulting public scene (the previous scene if you returned null).
+
+- At the opening, does the task promise the same result the module counts as success? At a win or loss, does the objective describe the result or still ask for work after play stops?
+- Which passage governed this decision? Check for a second passage that points the other way, even if you resolved the conflict smoothly. If the text conflicts or a missing fact forced a consequential guess, name the competing consequences and what needs clarifying. Did the module or your ruling exclude a fair alternative in this style of play?
+- Before the choice, what clue or sign of danger could the player actually discover? Subtle clues count. Check the selected picture descriptions, nearby and carried items against what remains visible, reachable or just scenery. You cannot see the artwork, controls or screen.
+
+In this preview only, add one top-level field "playtest", an object with exactly three arrays. Each takes at most one short string (240 characters maximum).
+- "issues": Report the strongest supported problem. Identify the relevant passage or gap by subject, distinguish a module ambiguity from your own choice, and give concrete evidence, player impact and a small fix. Use [] without evidence. Deliberate freedom, a fair loss, a clarification and an item without art are all fine by themselves.
 - "entertainment": Propose a specific change to a detail in this scene and how it would make play more fun in the author's style.
 - "challenge": Propose a harder choice or puzzle variation tied to this situation. Say what would let a player figure it out fairly.
 At the opening and every ending (won or lost), give one entertainment idea AND one challenge idea, even if the adventure works perfectly. On other moves offer ideas when this move creates an opportunity, otherwise use [] for that list. Favor a fresh observation about the current decision over broad advice.
-Never act on these ideas. Keep this review out of the reply, scene, outcome and notebook edits.
-Omit names of players, quotations of commands, transcripts and private data.`;
+Never act on these ideas or solve the puzzle for the player. Keep this review out of the reply, scene, outcome and notebook edits.
+Omit player names, commands, transcripts, hidden answers, notebook text and private data.`;
+
+// State facts for comparison, never the wording of a task, item or puzzle.
+// Positions start at one so a tester can match them to the lists on screen.
+export function playtestState({theme, scene, history}, objectiveChanged) {
+  const state = {objectiveChanged, optionalObjectives:scene.optionalObjectives.length,
+    exits:scene.exits.length, inventory:scene.inventory.length};
+  if (!theme) return state;
+  const unpictured = items => items.flatMap((item, index) => item.image === null ? [index + 1] : []);
+  return {...state, nearby:scene.visibleObjects.length,
+    puzzlesSolved:history.reduce((count, turn) => count + (turn.newlySolved?.length ?? 0), 0),
+    unpictured:{nearby:unpictured(scene.visibleObjects), inventory:unpictured(scene.inventory)}};
+}
 
 // Use only the current public view. No prose, hidden pictures or old handouts.
 export function playtestPictures(game) {

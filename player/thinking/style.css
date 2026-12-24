@@ -201,7 +201,7 @@ body[data-story="bees"] .story-flourish { display:flex; align-items:center; gap:
 .story-flourish svg { width:34px; height:27px; flex:none; }
 .mobile-art-title, .picture-jump { display:none; }
 /* Keep the location illustration and command in view while each page scrolls separately.
-   Small screens use one continuous page with jumps between scene and story. */
+   Narrow illustrated games use the dedicated phone layout below. */
 @media(min-width:921px) and (min-height:540px) {
  body.playing .thinking-page {
    display:grid; grid-template-columns:1fr auto; grid-template-rows:auto minmax(0,1fr);
@@ -372,3 +372,163 @@ body[data-illustration-theme="storybook"] .voice-controls { color-scheme:light; 
   .voice-controls label, .voice-stop { min-height:44px; }
   .voice-play { width:40px; height:40px; }
 }
+/* The phone player keeps the art, nearby objects and command in view.
+   Only the transcript scrolls with the story. Longer lists scroll within their group. */
+#journey-open, #mobile-routes { display:none; }
+body.mobile-game { --game-top:0px; --game-height:100dvh; overflow:hidden; background:var(--art-paper); }
+.mobile-game .thinking-page {
+  position:fixed; top:var(--game-top); left:0; width:100%; height:var(--game-height);
+  display:flex; flex-direction:column; margin:0; padding:0; overflow:hidden;
+}
+.mobile-game :is(.thinking-page > header, footer, .picture-jump, .story-flourish, .turn-number, .command-box > span) { display:none; }
+.mobile-game main, .mobile-game #story, body.mobile-game .story-layout, .mobile-game .story-layout .story-column {
+  display:flex; flex-direction:column; flex:1; min-height:0; margin:0; padding:0; gap:0;
+  border:0; border-radius:0; box-shadow:none; background:var(--art-paper);
+}
+body.mobile-game .story-layout::before { content:none; }
+.mobile-game :is(#status,#retry-area) {
+  flex:none; max-height:25%; overflow:auto; margin:0; padding:6px 12px;
+  font:14px/1.4 Arial,sans-serif; color:var(--art-ink); background:var(--art-field);
+}
+.mobile-game #status:empty { display:none; }
+.mobile-game #status, .mobile-game #retry-area { order:-1; }
+.mobile-game #status.starting-story { position:absolute; clip-path:inset(50%); }
+.mobile-game #retry-area button { color:var(--art-accent); min-height:44px; padding:6px; }
+.mobile-game #retry-area { display:flex; align-items:center; gap:10px; letter-spacing:normal; }
+.mobile-game #retry-area p { margin:0; }
+.mobile-game #retry-area button { flex:0 0 100px; }
+
+/* The picture and its markers share the same box, including portrait images. */
+.mobile-game #illustrated-scene {
+  display:grid; flex:none; width:100%; order:-1;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:"title flip menu" "art art art" "routes routes routes" "items items items";
+}
+.mobile-game #location-picture { display:contents; }
+.mobile-game #mobile-art-title {
+  grid-area:title; align-self:center; min-width:0; margin:0; padding:0 0 0 14px;
+  font:italic 23px/1.25 Georgia,serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.mobile-game #journey-open, .mobile-game .turn-around {
+  display:flex; align-items:center; justify-content:center; min-height:44px;
+  color:var(--art-accent); background:none; border:0; box-shadow:none;
+  font:600 14px Arial,sans-serif; padding:0 12px; gap:5px;
+}
+.mobile-game #journey-open { grid-area:menu; }
+.mobile-game .view-divider { grid-area:flip; margin:0; gap:0; }
+.mobile-game .view-divider::before,.mobile-game .view-divider::after { content:none; }
+.mobile-game .painting {
+  grid-area:art; display:grid; place-items:center; container-type:size;
+  height:min(56.25vw, calc(var(--game-height) * .36)); background:var(--art-field);
+}
+.mobile-game .location-picture { width:min(100cqw, calc(100cqh * var(--ratio,1.77778))); }
+.mobile-game .location-placeholder { border:none; min-height:0; }
+.mobile-game:not(.compact-game) .painting:has(.location-placeholder) { display:none; }
+.mobile-game .painting .picture-error { max-height:100cqh; overflow:auto; }
+.mobile-game #mobile-routes {
+  grid-area:routes; min-width:0; display:flex; align-items:center; overflow-x:auto;
+  gap:12px; padding-inline:8px; color:var(--art-accent); scrollbar-width:thin;
+}
+.mobile-game #mobile-routes button {
+  border:0; min-height:44px; padding:4px; flex:none; max-width:none; white-space:nowrap;
+  text-decoration:underline; text-underline-offset:3px;
+}
+.mobile-game #mobile-routes svg { width:14px; height:19px; stroke:currentColor; stroke-width:1.8; fill:none; }
+/* Keep exits as text until the active view is usable, including failed loads. */
+.mobile-game #illustrated-scene:has(.location-picture.loaded) #mobile-routes .on-picture { display:none; }
+
+.mobile-game .collections {
+  grid-area:items; display:grid; grid-template-columns:var(--here) 1fr; background:var(--art-field);
+}
+.mobile-game .collections > section { min-height:0; padding:0 5px 4px; }
+.mobile-game .collections > section + section { border-left:1px solid var(--art-rule); }
+.mobile-game .collections h3 { min-height:22px; padding:0 4px; letter-spacing:.06em; font-size:10px; }
+.mobile-game .illustrated-items {
+  display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(51px,1fr);
+  gap:0; padding:0; min-height:0; max-height:92px; overflow:auto; scrollbar-width:thin;
+}
+.mobile-game .illustrated-empty { grid-column:auto; justify-self:center; font-size:13px; }
+.mobile-game .illustrated-items:has(.illustrated-empty) { grid-auto-columns:1fr; }
+.mobile-game .item-picture { min-height:0; }
+.mobile-game .item-picture .picture-button { grid-template-rows:44px auto; min-height:44px; }
+.mobile-game .item-picture img { width:44px; height:44px; }
+.mobile-game .item-name {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; max-width:100%;
+  font:12px/1.2 Arial,sans-serif; margin:1px 0;
+}
+.mobile-game .collections .picture-error { padding:0; font:12px Arial,sans-serif; }
+.mobile-game .collections .picture-error span { display:none; }
+.mobile-game .collections .picture-retry { font-size:12px; padding:2px; }
+.mobile-game #scene-progress { z-index:4; }
+
+.mobile-game #story-stream {
+  flex:1; min-height:65px; overflow-y:auto; overscroll-behavior:contain;
+  padding:0 16px 12px; scrollbar-width:thin; scrollbar-color:var(--art-rule) transparent;
+}
+.mobile-game #transcript { margin:0; padding:0; }
+.mobile-game .story-layout :is(.opening,.turn) {
+  display:block; margin:0; padding:14px 0 8px; border-left:0;
+}
+.mobile-game .story-layout .turn { border-top:1px solid var(--art-rule); }
+.mobile-game :is(.opening,.turn-content) > .voice-play { top:0; }
+.mobile-game .opening > .voice-play { top:6px; }
+.mobile-game #transcript :is(.scene-label,.player-line) {
+  color:var(--art-accent); font:600 14px/1.4 Arial,sans-serif; letter-spacing:0;
+  margin:0; min-height:30px; padding-top:4px;
+}
+.mobile-game #transcript :is(.opening-text,.reply) { font:18px/1.45 Georgia,serif; margin:6px 0; }
+.mobile-game .narrating { background:color-mix(in srgb, var(--art-accent) 22%, transparent); }
+.mobile-game #follow-narration { align-self:center; padding:9px 16px; border-radius:20px; border:0; background:var(--art-accent); color:var(--art-field); }
+.mobile-game .story-column .voice-controls { padding:0 12px; gap:8px; flex:none; max-height:72px; overflow-y:auto; }
+.mobile-game .story-column .voice-controls:has(.voice-status:empty):not(:has(button:not([hidden]))) { display:none; }
+.mobile-game #command-form { flex:none; margin:0; padding:7px 10px max(7px,env(safe-area-inset-bottom)); border-top:1px solid var(--art-rule); }
+.mobile-game .command-box { border-radius:12px; border-color:var(--art-rule); background:var(--art-field); }
+.mobile-game .command-box:focus-within { outline:2px solid var(--art-accent); }
+.mobile-game #command { min-height:46px; padding:8px 12px; font:16px Arial,sans-serif; }
+.mobile-game #send { font-size:0; padding:0; min-width:44px; border-radius:10px; margin:2px; }
+.mobile-game #send::after { content:"↑"; font:24px/1 Arial,sans-serif; }
+.mobile-game [aria-busy=true] > .command-box #send::after { content:"•••"; font-size:15px; }
+.mobile-game #progress:empty { display:none; }
+.mobile-game .ending { margin:20px 0 8px; }
+.mobile-game .ending h2 { font-size:26px; margin:12px 0; }
+.mobile-game #journey-dialog {
+  background:var(--art-paper); color:var(--art-ink); padding:0 16px 16px; max-height:90dvh;
+}
+.mobile-game #journey-dialog .dialog-head {
+  position:sticky; top:0; align-items:center; color:inherit; background:var(--art-paper); z-index:1;
+  border-bottom:1px solid var(--art-rule);
+}
+.mobile-game #journey-title { font:600 15px Arial,sans-serif; margin:0; }
+.mobile-game #journey-dialog .close-dialog { color:inherit; width:44px; height:44px; }
+.mobile-game #journey-dialog .master-bar { position:static; flex-wrap:wrap; height:auto; margin-top:12px; }
+.mobile-game #journey-dialog .edit-player-name { color:var(--art-accent); min-height:44px; }
+.mobile-game #journey-dialog .story-controls button { flex:auto; padding:10px 6px; min-height:44px; }
+
+/* In a short visual viewport (including the software keyboard), give the
+   title space to the art. The two item groups sit beside it. */
+.compact-game #illustrated-scene {
+  grid-template-columns:auto minmax(0,1fr) auto 106px;
+  grid-template-areas:"art art art items" "flip routes routes menu";
+  grid-template-rows:min(42vw, calc(var(--game-height) * .42), 185px) auto;
+}
+.compact-game #mobile-art-title { display:none; }
+.compact-game .painting { height:100%; }
+.compact-game .collections { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) minmax(61px,38%); min-height:0; }
+.compact-game .collections > section { display:flex; flex-direction:column; border-left:1px solid var(--art-rule); padding:0 3px; }
+.compact-game .collections h3 { min-height:17px; font-size:10px; letter-spacing:0; }
+.compact-game .illustrated-items { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:row; max-height:none; }
+.compact-game .illustrated-empty { grid-column:1/-1; margin:1px; }
+.compact-game .item-picture.loaded .item-name { display:none; }
+.compact-game .item-picture .picture-button { grid-template-rows:42px auto; min-height:42px; }
+.compact-game .item-picture img { width:40px; height:40px; }
+.compact-game .item-picture .picture-placeholder { font-size:0; grid-template-rows:auto; }
+.compact-game #journey-open, .compact-game .turn-around, .compact-game #mobile-routes button { min-height:36px; padding:2px 6px; font-size:13px; }
+.compact-game .turn-around { font-size:0; gap:0; }
+.compact-game #command-form { padding:3px 6px; }
+.mobile-game .story-layout { overflow-y:auto; }
+.mobile-game .story-layout .story-column { min-height:140px; }
+.compact-game #command-form { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; }
+.compact-game #command-form #journey-open { grid-area:auto; min-height:44px; padding:0 10px 0 4px; }
+.compact-game #command-form #progress { grid-column:1/-1; }
+.compact-game .command-box { min-width:0; }
+.compact-game #illustrated-scene:not(:has(> #journey-open)) #mobile-routes { grid-column:2/-1; }

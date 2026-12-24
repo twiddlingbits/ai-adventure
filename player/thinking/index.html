@@ -43,10 +43,14 @@
         <button id="view-scene" class="picture-jump" type="button">↑ See the scene and your things</button>
         <section id="ending" class="ending" hidden aria-live="polite"><div class="ending-rule">✦ <span id="ending-label"></span> ✦</div><h2 id="ending-title" tabindex="-1"></h2><div class="ending-actions"><button id="ending-home" type="button">BACK TO HOME</button><button id="ending-more" type="button" aria-expanded="false" aria-controls="ending-options">UNDO OR PLAY AGAIN ▾</button></div><div id="ending-options" hidden><button id="ending-undo" type="button">↶ UNDO</button><button id="ending-restart" type="button">PLAY AGAIN</button></div></section>
         </div>
+        <button type="button" id="follow-narration" hidden>Follow narration ↓</button>
         <form id="command-form" class="command-form"><div class="command-box"><span aria-hidden="true">›</span><input id="command" aria-label="Your move" autocomplete="off" maxlength="1000" placeholder="What do you do?" required><button id="send" type="submit" aria-label="Send command">SEND</button></div><p class="prompt-hint" id="progress" role="status"></p></form>
         <div class="story-controls" id="story-controls"><button id="undo" type="button">↶ UNDO</button><button id="restart" type="button">START AGAIN</button><button id="home" type="button">ALL ADVENTURES</button></div></div>
         <aside id="illustrated-scene" class="illustrated-scene" aria-label="Current scene" tabindex="-1" hidden>
-          <div id="mobile-art-title" class="mobile-art-title" aria-hidden="true"></div><div id="location-picture"></div>
+          <div id="mobile-art-title" class="mobile-art-title"></div>
+          <button type="button" id="journey-open" aria-haspopup="dialog" aria-controls="journey-dialog" aria-label="Journey notes and settings">Notes</button>
+          <div id="location-picture"></div>
+          <div id="mobile-routes" role="group" aria-label="Other exits"></div>
           <div id="scene-contents" role="region" aria-label="Location and items" tabindex="0">
             <div class="illustrated-heading"><h2 id="illustrated-location"></h2></div>
             <p id="illustrated-description" class="illustrated-description"></p>
@@ -76,6 +80,13 @@
   </footer>
 </div>
 <div id="drag-caption" hidden aria-hidden="true"></div>
+<dialog id="journey-dialog" aria-labelledby="journey-title">
+  <div class="dialog-head"><h2 id="journey-title">Journey notes</h2>
+    <button class="close-dialog" type="button" aria-label="Close journey notes" autofocus>×</button>
+  </div>
+  <div id="notes-content"></div>
+  <div id="notes-voice" class="voice-controls" hidden></div>
+</dialog>
 <dialog id="puzzles-dialog" aria-labelledby="puzzles-title">
   <div class="dialog-head">
     <h2 id="puzzles-title">Puzzles solved so far</h2>
