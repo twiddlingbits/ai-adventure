@@ -32,18 +32,19 @@ function checkMarkers(scene,images) {
  * @param {(body: string, signal: AbortSignal) => Promise<Response>} send
  * @param {{images?: object[], playerName?: string, effort?: string, fast?: boolean, localAssistant?: boolean,
  *   observeBatch?: (batch: object) => void, proposal?: (value: object) => void, playtest?: (notes: object|null) => void,
- *   performance?: (directions: unknown,sounds?:unknown) => void}} [options]
+ *   performance?: (directions: unknown,effects?:unknown) => void}} [options]
  */
 export function gameMaster(module, model, send, {images, playerName, effort = "low", fast = false, localAssistant = false, observeBatch = () => {}, proposal: record, playtest, performance} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   // Only the instructions and complete story are shared across plays.
   const effects = performance?.effects;
   const live = performance && performance.live!==false;
+  const voices = live ? performance.voices : undefined;
   const prefix = [
     {role: "developer", content: (images ? illustratedInstructions : instructions) + (playtest ? playtestInstructions : "") +
       (live ? voiceInstructions : "") + (effects ? effectInstructions : "")},
     {role: "user", content: [
-      {type: "input_text", text: JSON.stringify({module,images,effects}), prompt_cache_breakpoint: {mode: "explicit"}},
+      {type: "input_text", text: JSON.stringify({module,images,voices,effects}), prompt_cache_breakpoint: {mode: "explicit"}},
     ]},
   ];
   const cacheKey = "thinking-" + createHash("sha256").update(JSON.stringify(prefix)).digest("hex").slice(0, 32);
@@ -73,9 +74,9 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
       // Strip private observations before validation, including any repair prompt.
       const notes = playtest ? readPlaytest(proposal?.playtest) : null;
       const directions = proposal?.performance;
-      const sounds = proposal?.sounds;
-      if (effects && proposal && typeof proposal === "object") delete proposal.sounds;
-      if (performance && proposal && typeof proposal === "object") delete proposal.performance;
+      const selection = proposal?.effects;
+      if (effects && proposal && typeof proposal === "object") delete proposal.effects;
+      if (live && proposal && typeof proposal === "object") delete proposal.performance;
       if (playtest && proposal && typeof proposal === "object") delete proposal.playtest;
       // A bad or missing scene can be corrected just like a rejected notebook edit.
       const optional = images ? {handout:null,newlySolved:[]} : {};
@@ -97,7 +98,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
         change = {error:"Use handout null or an exact handout filename for evidence just revealed. newlySolved must be [] or up to four brief, nonblank single lines of at most 80 characters."};
       } else change = applyBatch(memory, edits);
       if (!change.error) {
-        performance?.(directions,sounds);
+        performance?.(directions,selection);
         playtest?.(notes);
         observeBatch({operations: edits.map(e => Object.keys(e).find(k => k !== "replace")),
           patterns: edits.filter(e => e.pattern)});

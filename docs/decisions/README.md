@@ -63,5 +63,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [057 · Thinking openings](057-thinking-opening.md) | Let the GM present the first scene from prose and save the result before the player acts. |
 | [058 · Spoken Thinking](058-spoken-thinking.md) | Direct speech during a normal GM turn and play authorized recordings separately. |
 | [059 · Thinking casts](059-thinking-cast.md) | Keep voices portable by name and recordings separate from host accounts and private observations. |
+| [060 · Thinking media](060-thinking-media.md) | Use named lists for images, voices and sound effects in author files, GM briefings and playtest observations. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

@@ -11,13 +11,13 @@ import {startPreviewServer} from "../../toolkit/preview.mjs";
 import {readThinkingFolder} from "../../game-server/thinking/folder.mjs";
 import {localGames} from "../../game-server/thinking/session-store.mjs";
 
-const manifest=[
-  {name:"breeze",description:"A private test of an airy wind.",loop:true},
-  {name:"clatter",description:"Coin drops on stone."},
-  {name:"secret",description:"The distant alarm."},
-];
+const manifest={effects:[
+  {file:"breeze.mp3",kind:"ambience",description:"A private test of an airy wind."},
+  {file:"clatter.mp3",kind:"event",description:"Coin drops on stone."},
+  {file:"secret.mp3",kind:"event",description:"The distant alarm."},
+]};
 const scene={location:"Square",description:"A fountain.",objective:"Explore.",exits:[],inventory:[],optionalObjectives:[]};
-const step=(reply,sounds,place=null)=>({reply,edits:[],outcome:"playing",scene:place,sounds});
+const step=(reply,effects,place=null)=>({reply,edits:[],outcome:"playing",scene:place,effects});
 const body = value=>Response.json({status:"completed",output:[{type:"message",role:"assistant",
   content:[{type:"output_text",text:JSON.stringify({...value,playtest:{issues:[],entertainment:[],challenge:[]}})}]}]});
 const scoped=(revision,effect)=>({action:"speak",revision,target:{effect}});
@@ -31,7 +31,7 @@ function project(t) {
   writeFileSync(join(dir,"index.html"),"Test __DISCLOSURE__");
   writeFileSync(join(dir,"assets.json"),"[]");
   writeFileSync(join(folder,"effects.json"),JSON.stringify(manifest));
-  for (const entry of manifest) writeFileSync(join(folder,entry.name+".mp3"),"ID3:"+entry.name);
+  for (const {file} of manifest.effects) writeFileSync(join(folder,file),"ID3:"+file);
   return {dir,folder,out:join(base,"out")};
 }
 
@@ -51,16 +51,16 @@ function visitor(url) {
 
 test("an effects-only adventure uses no speech key and only the current guest and revision can hear a choice", async t=>{
   const {dir}=project(t);
-  const replies=[step("Hello.",{ambience:"breeze"},scene),step("It falls.",{event:"clatter"}),
-    step("Outside.",{event:"breeze"},{...scene,location:"Street"}),step("No effect.",{event:"../secret",ambience:"clatter"}),
-    step("Hello again.",{ambience:"breeze"},scene)];
+  const replies=[step("Hello.",{ambience:"breeze.mp3"},scene),step("It falls.",{event:"clatter.mp3"}),
+    step("Outside.",{event:"breeze.mp3"},{...scene,location:"Street"}),step("No effect.",{event:"../secret",ambience:"clatter.mp3"}),
+    step("Hello again.",{ambience:"breeze.mp3"},scene)];
   let requests=0;
   const send=async raw=>{
     const {input}=JSON.parse(raw);
     assert.match(input[0].content,/Sound effects/);
     assert.doesNotMatch(input[0].content,/Spoken performance/);
-    assert.deepEqual(JSON.parse(input[1].content[0].text).effects,manifest);
-    if (requests===1) assert.equal(JSON.parse(input[2].content).ambience,"breeze");
+    assert.deepEqual(JSON.parse(input[1].content[0].text).effects,manifest.effects);
+    if (requests===1) assert.equal(JSON.parse(input[2].content).ambience,"breeze.mp3");
     return body(replies[requests++]);
   };
   const server=await startPreviewServer(dir,{playerDir:dir,send,playtest:true});
@@ -70,8 +70,9 @@ test("an effects-only adventure uses no speech key and only the current guest an
   const first=await visit(start);
   const token=first.game.effects.ambience;
   assert.ok(token);
-  assert.deepEqual(first.game.recordings,{live:false,replies:[],images:[]});
-  assert.equal(await visit(scoped(first.revision,"ambience")),"ID3:breeze");
+  assert.equal(first.game.voice,undefined);
+  assert.equal(first.game.recordings,undefined);
+  assert.equal(await visit(scoped(first.revision,"ambience")),"ID3:breeze.mp3");
   const other=visitor(server.url);
   await other();
   await other(scoped(first.revision,"ambience"),404);
@@ -82,7 +83,7 @@ test("an effects-only adventure uses no speech key and only the current guest an
   const second=await visit(drop);
   assert.deepEqual(second.game.effects,{ambience:token,event:true});
   assert.deepEqual(await visit(drop),second);
-  assert.equal(await visit(scoped(second.revision,"event")),"ID3:clatter");
+  assert.equal(await visit(scoped(second.revision,"event")),"ID3:clatter.mp3");
   await visit(scoped(first.revision,"ambience"),409);
   const outside=await visit(move(second.revision));
   assert.deepEqual(outside.game.effects,{ambience:null,event:false});
@@ -101,11 +102,11 @@ test("an effects-only adventure uses no speech key and only the current guest an
     .find(log=>log.includes('"phase":"undo"'));
   const rows=history.trim().split("\n").map(line=>JSON.parse(line));
   assert.deepEqual(rows.map(r=>r.phase),["start","listen","move","listen","move","undo","move"]);
-  assert.equal(rows[2].effects.event,"clatter");
-  assert.equal(rows[3].effects.event,"clatter");
+  assert.equal(rows[2].effects.event,"clatter.mp3");
+  assert.equal(rows[3].effects.event,"clatter.mp3");
   assert.equal(rows[5].restored,3);
-  assert.deepEqual(rows[5].effects,{ambience:"breeze",event:null});
-  assert.doesNotMatch(history,/secret|Coin drops|private test|mp3/);
+  assert.deepEqual(rows[5].effects,{ambience:"breeze.mp3",event:null});
+  assert.doesNotMatch(history,/secret|Coin drops|private test/);
 });
 
 test("effects and speech share a turn without routing effects to TTS, and persist in local saves",async t=>{
@@ -115,7 +116,7 @@ test("effects and speech share a turn without routing effects to TTS, and persis
   const provider={name:"test",models:[],speech:{has:()=>false,speak:()=>{calls++;return new Response("voice");}},
     respond:(_s,_a,_m,_f,_n,capture)=>()=>{
       assert.equal(capture.live,true);
-      capture({reply:[{cue:"warmly"}]},{event:"clatter"});
+      capture({reply:[{cue:"warmly"}]},{event:"clatter.mp3"});
       return {reply:"Hello.",memory:null,scene,outcome:"playing"};
     }};
   let games=localGames(dir,[story],provider);
@@ -124,7 +125,7 @@ test("effects and speech share a turn without routing effects to TTS, and persis
   games.close();
   games=localGames(dir,[story],provider);
   try {
-    assert.equal(await (await games.speak(token,scoped(a.revision,"event"))).text(),"ID3:clatter");
+    assert.equal(await (await games.speak(token,scoped(a.revision,"event"))).text(),"ID3:clatter.mp3");
     assert.equal(calls,0);
     assert.equal(await (await games.speak(token,{action:"speak",revision:a.revision,target:{reply:0}})).text(),"voice");
     assert.equal(calls,1);
@@ -148,9 +149,10 @@ test("builds include approved effects only, bind saves to bytes and reject unkno
   assert.throws(()=>buildAdventure(dir,out),/Unexpected/);
   assert.equal(readFileSync(surprise,"utf8"),"keep");
   unlinkSync(surprise);
-  for (const bad of [[...manifest,manifest[0]],[{...manifest[0],name:"../bad"}],
-    [{...manifest[0],private:true}],[{...manifest[0],loop:"false"}],[],Array(33).fill(manifest[0])]) {
-    writeFileSync(join(folder,"effects.json"),JSON.stringify(bad));
+  const [first] = manifest.effects;
+  for(const bad of [[first,first],[{...first,file:"../bad.mp3"}],[{...first,kind:"other"}],
+    [{...first,private:true}],[{...first,loop:false}],[],Array(33).fill(first)]) {
+    writeFileSync(join(folder,"effects.json"),JSON.stringify({effects:bad}));
     assert.throws(()=>prepare(dir));
   }
   writeFileSync(join(folder,"effects.json"),JSON.stringify(manifest));
@@ -165,9 +167,9 @@ test("author effects preview is free and generation can never overwrite an appro
   const {dir,folder}=project(t);
   const calls=[];
   const api={generate:async opts=>{calls.push(opts);return Buffer.from("ID3:new");}};
-  const options={name:"waves",text:"Beach waves",duration:"2",loop:true};
+  const options={file:"waves.mp3",kind:"ambience",text:"Beach waves",duration:"2"};
   await prepareEffect(dir,options,api);
-  for (const bad of [{name:"../file"},{name:"clatter"},{duration:"31"},{text:""}])
+  for (const bad of [{file:"../file.mp3"},{file:"clatter.mp3"},{kind:"unknown"},{duration:"31"},{text:""}])
     await assert.rejects(prepareEffect(dir,{...options,...bad,generate:true},api));
   assert.deepEqual(calls,[]);
   await prepareEffect(dir,{...options,generate:true},api);

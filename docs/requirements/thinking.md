@@ -81,6 +81,12 @@ The player can inspect a handout again from the turn that revealed it. Supply eq
 
 Prove it in [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/telling-the-bees/module.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md) and the [build plan](../build-plans/04g1-illustrated-thinking/PLAN.md).
 
+## Shared media conventions
+
+Give the GM three optional collections called `images`, `voices` and `effects`. Each is a list of objects. Give each selectable entry a private one-line `description` of up to 320 characters. Use `file` and `kind` for prepared images and sound effects. Use `name` for a voice that can perform many readings. Keep public alternatives, voice bindings and generation prompts distinct from selection descriptions.
+
+The author decides what to supply. The module can give creative direction without listing triggers. Let the GM choose what the player sees and hears in the ordinary turn, using the same names in private playtest observations. The story determines what is true and what may be revealed. Preserve important evidence in text. Inspecting or playing approved media never advances time.
+
 ## Voices and narration
 
 An adventure can have a cast just as it can have a collection of illustrations. A **voice** is a reusable synthetic performer. A **voice description** tells the GM how that performer sounds. The **adventure cast** includes a consistent narrator and optional character voices. A **performance** combines words, voice and acting directions. **Pre-recorded narration** is finished audio supplied with the adventure. **Live narration** is made during play, even when a later listen reuses a cached recording. A voice can do both.

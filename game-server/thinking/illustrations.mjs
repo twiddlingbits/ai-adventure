@@ -1,16 +1,15 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { mediaLine as line, mediaFile } from "./media.mjs";
 
 const fields = (value, keys) => value && typeof value === "object" &&
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value,key));
-const line = (text, max) => typeof text === "string" && text.trim() && text.length <= max &&
-  text.isWellFormed() && !/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(text);
 
 function localFile(directory, name, limit) {
   const path = join(directory,name);
   const stat = lstatSync(path);
-  if (!stat.isFile() || stat.size > limit) throw Error("Expected a regular file within the size limit: "+name);
+  if (!stat.isFile() || stat.nlink !== 1 || stat.size > limit) throw Error("Expected a regular file within the size limit: "+name);
   return readFileSync(path);
 }
 
@@ -48,7 +47,9 @@ export function illustrate(story, directory, candidate) {
   const filesOfKind = kind => new Set(images.filter(image=>image?.kind === kind).map(image=>image.file));
   const locations = filesOfKind("location"), objects = filesOfKind("object");
   const reverseViews = [];
-  const hash = createHash("sha256").update(story.hash).update(source);
+  const serialized = JSON.stringify(manifest);
+  if (Buffer.byteLength(serialized)>65536) throw Error("Built images.json exceeds 64 KiB.");
+  const hash = createHash("sha256").update(story.hash).update("images\0").update(serialized);
   const assets = new Map();
   let total = 0;
   const catalog = [];
@@ -61,7 +62,7 @@ export function illustrate(story, directory, candidate) {
     if (image && Object.hasOwn(image,"objectTargets")) keys.push("objectTargets");
     if (!fields(image, keys)) throw Error(here+" needs "+keys.join(", "));
     const {file,kind,description,alt,exitMarkers=[]} = image;
-    if (typeof file !== "string" || !/^[a-z0-9][a-z0-9-]{0,58}\.webp$/.test(file) || assets.has(file))
+    if (!mediaFile(file,".webp") || assets.has(file))
       throw Error(here+".file must be a unique lowercase WebP filename");
     if (!["location","object","handout","reverse"].includes(kind)) throw Error(here+".kind must be location, object, handout or reverse");
     if (keys.includes("objectTargets")) checkObjectTargets(image,objects,here);
@@ -73,7 +74,7 @@ export function illustrate(story, directory, candidate) {
         throw Error(here+".whenVisible must name an object illustration");
       reverseViews.push(image);
     } else {
-      if (!line(description,320)) throw Error(here+".description needs one line for the model (up to 320 characters)");
+      if (!line(description)) throw Error(here+".description needs one line for the model (up to 320 characters)");
       catalog.push({file,kind,description});
     }
     if (keys.includes("exitMarkers") && (kind === "object" || !Array.isArray(exitMarkers)))
@@ -114,7 +115,7 @@ export function illustrate(story, directory, candidate) {
     if (names.size) image.markers = [...names];
   }
   if (Buffer.byteLength(JSON.stringify(catalog)) > 12000) throw Error("Image briefing exceeds 12,000 bytes");
-  return {...story,hash:hash.digest("hex"),art:{theme,images:catalog,assets,reverseViews}};
+  return {...story,hash:hash.digest("hex"),art:{theme,images:catalog,assets,reverseViews,manifest}};
 }
 
 function resolveMarkers(markers,scene,handout) {

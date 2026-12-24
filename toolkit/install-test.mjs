@@ -192,11 +192,12 @@ try {
       if (engine==="thinking") {
         assert.match(guide,/pre-recorded narration/i);
         assert.match(guide,/EFFECTS\.md/);
-        assert.match(run(cwd,"prepare-effect","--name","coin","--text","One coin on stone","--duration","1"),/--generate/);
-        writeFileSync(join(cwd,"cast.json"),JSON.stringify({narrator:"Guide",
+        assert.match(run(cwd,"prepare-effect","--file","coin.mp3","--kind","event","--text","One coin on stone","--duration","1"),/--generate/);
+        mkdirSync(join(cwd,"voices"));
+        writeFileSync(join(cwd,"voices","voices.json"),JSON.stringify({narrator:"Guide",
           voices:[{name:"Guide",description:"A warm, familiar storyteller.",fallback:"Talia"}],
           readings:[{text:"Welcome."}]}));
-        assert.match(run(cwd,"voices","--role","Guide","--audition"),/--generate/);
+        assert.match(run(cwd,"voices","--name","Guide","--audition","--text","Low and warm with a lively lilt."),/--generate/);
         assert.match(run(cwd,"prepare-voice","--line","1"),/1 new readings/);
       }
     run(cwd, "test");

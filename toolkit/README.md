@@ -53,11 +53,13 @@ Every new Thinking game uses one Game Master request for the introduction and fi
 
 Pre-recorded narration comes with the adventure and needs no speech key. For live narration, put `ELEVENLABS_API_KEY` in the server environment or the adventure's private `.env`. Text to Speech is sufficient for reading with existing voice IDs. Grant any additional permissions you use for authoring and choose a provider credit ceiling. Keep the key and `.ai-adventure/` private.
 
-Run `ai-adventure play --assistant --voice` or `ai-adventure play --openai --voice`. Press Play on a reply, handout or item close-up. The arrival reply covers the location. **Autoplay GM replies** and **Autoplay new items and handouts** start off. A browser can require a tap to begin playback. Add `--playtest` for private voice and picture diagnostics in the same history.
+Run `ai-adventure play --assistant --voice` or `ai-adventure play --openai --voice`. Press Play on a reply, handout or item close-up. The arrival reply covers the location. **Autoplay GM replies** and **Autoplay new items and handouts** start off. A browser can require a tap to begin playback. Add `--playtest` for private images, voices and sound effects diagnostics in the same history.
 
-Open `VOICES.md` and `EFFECTS.md` beside the guide printed by `ai-adventure guide --thinking`. Use one private `ELEVENLABS_API_KEY` per environment. Your laptop key covers authoring and local play. A hosted site uses its own key. Run `ai-adventure prepare-voice` to count new readings before using `--generate` to pay for them. Use `--export` to copy prepared clips into `narration/`. Auditions, bindings and synced library entries stay under `.ai-adventure/voices/`.
+Open `ILLUSTRATIONS.md`, `VOICES.md` and `EFFECTS.md` beside the guide printed by `ai-adventure guide --thinking`. The private lists are `images` in `images/images.json`, `voices` in `voices/voices.json` and `effects` in `effects/effects.json`. Supply a one-line `description` of up to 320 characters per GM choice. Reference a WebP or sound effect MP3 by `file` and a reusable voice by `name`. The GM chooses as part of the normal turn.
 
-Use `ai-adventure prepare-effect --name clink --duration 1 --text "One small coin landing on stone"` to preview an effects job. Add `--generate` only to pay for generation. Approve clips in `effects/effects.json`. Sound effects play independently of narration with no speech key.
+Use one private `ELEVENLABS_API_KEY` per environment. Your laptop key covers authoring and local play. A hosted site uses its own key. Run `ai-adventure prepare-voice` to count new readings before using `--generate` to pay for them. Use `--export` to copy prepared clips into `narration/`. Auditions, bindings and synced library entries stay under `.ai-adventure/voices/`.
+
+Use `ai-adventure prepare-effect --file clink.mp3 --kind event --duration 1 --text "One small coin landing on stone"` to preview an effects job. Add `--generate` only to pay for generation. Approve clips in `effects/effects.json`. Sound effects play independently of narration with no speech key.
 
 ElevenLabs receives the words to perform and delivery cues. This can include a name or other details repeated in the story. Cached recordings live in `.ai-adventure/speech/`. Back up recordings you want to keep and delete private recordings you no longer need. Set `AI_ADVENTURE_VOICE_HOME` to the same private working directory for preparation and play if using the multi-story development menu. Each server or preparation process allows up to 100 new speech requests and 10,000 input characters across its sessions. A restart resets those local limits. Provider limits and charges are separate. An interrupted request can still cost credits.
 
@@ -91,7 +93,8 @@ If your draft has a starting scene in JSON, update the source before rebuilding.
 1. Add a single-line `title` beside `id` and `description` in `listing.json`. A heading in `module.md` is optional.
 2. Replace the scene block in `module.md` with prose. Explain where the player starts, what they carry, the known exits, their goal and which clues they can see. Keep the whole module within 12,000 characters. The Game Master uses it to write the introduction and fill in the panel.
 3. For illustrated play, remove `opening` from `images/images.json`. Keep `theme` and `images`. Describe when to show each picture.
-4. Run `ai-adventure check` and `ai-adventure test`. Build into a fresh folder with `ai-adventure build --out ../new-build`. Start a new game and check the introduction, panel and pictures for missing clues or spoilers.
+4. Move your cast to `voices/voices.json` and provide the `voices` array. Give effects a top-level `effects` array with a full MP3 `file`, `kind` (`event` or `ambience`) and `description` for each entry. Use a new save for the revised adventure.
+5. Run `ai-adventure check` and `ai-adventure test`. Build into a fresh folder with `ai-adventure build --out ../new-build`. Start a new game and check the introduction, panel and pictures for missing clues or spoilers.
 
 ## Releases
 

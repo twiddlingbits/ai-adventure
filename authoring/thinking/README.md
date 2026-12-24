@@ -103,6 +103,24 @@ If the puzzle spans locations, give it one shared note under a heading such as `
 
 Test a request that names only the goal, then one that supplies the missing idea in the player’s own words. The first should leave the choice open. The second should work without a special phrase.
 
+## Images, voices and sound effects
+
+Give the Game Master choices that express the intent of `module.md`. Use any combination of these three collections or none. The author supplies the choices. The GM decides what fits the current moment as it writes the turn. A description helps it choose. The module and what happened in play decide what is true.
+
+| Collection and file | Required list | What goes in each entry | What the GM chooses |
+| --- | --- | --- | --- |
+| [Images](ILLUSTRATIONS.md) in `images/images.json` | `images` | `file`, `kind`, `description`, public `alt` | A location, objects and a newly revealed handout. The player controls the reverse view. |
+| [Voices](VOICES.md) in `voices/voices.json` | `voices` | `name`, `description`, preset `fallback` | Performers and acting directions for live narration. The narrator stays consistent between lines of dialogue. |
+| [Sound effects](EFFECTS.md) in `effects/effects.json` | `effects` | `file`, `kind`, `description` | Looping ambience, a one-time event, both or silence. |
+
+Each JSON file holds one object. Its named list is an array of objects. All the entry fields above are strings. Give each GM choice a private `description` on one line, up to 320 characters. Describe what a player will see or hear and any difference that matters when choosing. Leave technical generation instructions out. Public image text goes in `alt`. A reverse image uses a `from` list in place of `description` because the player turns around.
+
+Keep each prepared WebP or MP3 beside its list. Use its exact filename in `file`. Before the extension use 1–59 lowercase letters, digits or hyphens, starting with a letter or digit. Avoid reserved device names. Use regular files without links. A voice has a `name` because it can perform many readings. Its finished pre-recorded narration goes in `narration/`. Keep account IDs, keys, auditions and private bindings out of all three lists.
+
+For example, when the landing bell rings, the GM might show the boat arriving, have the ferryman call out and play a single bell strike over the water. The module can suggest the mood in a sentence. No script of triggers is required. A player who cannot see or hear the scene should still have the evidence needed to act.
+
+Run `ai-adventure check` and build into a fresh folder. Play through the moment and Undo it. Compare the player’s experience with `images`, `voices` and `effects` in the same [private playtest history](../PLAYTEST.md#read-the-playtest-history).
+
 ## Illustrate your adventure
 
 [Illustrate a location and its reverse view](ILLUSTRATIONS.md), add clickable objects and exits, then test the changes after a move and after Undo. The [quay example](ILLUSTRATIONS.md#prepare-the-files) uses the opening above.

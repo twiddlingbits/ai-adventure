@@ -8,6 +8,8 @@ description: Illustrate a playable scene, add a reverse view and keep pictures, 
 
 Draw the moment **before** the player acts. Then draw the moment that proves the action mattered. A gate swings open, a dragon opens one eye or the light goes out. Good illustrations let players notice the consequences of their own choices.
 
+Images follow the [same conventions as voices and sound effects](README.md#images-voices-and-sound-effects). The private `description` helps the GM choose an image. The public `alt` gives the player equivalent information and can be read aloud for an object or handout. Choose images from the facts in the story. An illustration alone cannot put an object within reach.
+
 ## Illustrate your first location
 
 Start with [The Waiting Boat](README.md#make-your-first-scene). Make three WebP pictures and put them in `images/` beside `module.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
@@ -16,7 +18,7 @@ Start with [The Waiting Boat](README.md#make-your-first-scene). Make three WebP 
 - **`bank.webp`** is the view back from the same spot. Show the near bank and the back of the landing. Keep the river behind the viewer.
 - **`branch.webp`** is the portable object. Use a plain or transparent background. Test the silhouette at the small size used in the inventory.
 
-Save this list as `images/images.json`. The file contains just the theme and the pictures. On a new game the Game Master uses your module and the picture descriptions to choose the first view, visible objects, inventory pictures and exit markers. Here the packet in the player’s pocket has only a text label.
+Save this list as `images/images.json`. The two required fields are a `theme` string (`journal` or `storybook`) and the `images` array. Each entry uses `file` for the WebP filename and `kind` for its purpose (`location`, `object`, `handout` or `reverse`). On a new game the Game Master uses your module and the picture descriptions to choose the first view, visible objects, inventory pictures and exit markers. Here the packet in the player’s pocket has only a text label.
 
 ```json
 {
@@ -328,7 +330,7 @@ Try all four combinations. With the gate shut, look behind you and test the bolt
 
 Follow the [visual playtest checklist](../PLAYTEST.md#inspect-the-pictures-on-every-turn) at the opening and after every move. Look at the images themselves. A file can load perfectly and still show the wrong side of a door.
 
-Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep `images.json` within 64 KiB, each WebP within 4 MiB and all pictures together within 24 MiB.
+Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep both source and built `images.json` within 64 KiB, each WebP within 4 MiB and all pictures together within 24 MiB.
 
 Run `ai-adventure check` in the adventure folder. Then [playtest](../PLAY.md) with the player window at both phone and laptop sizes. In the engine checkout, you can check [the orchard source](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees) in a neighboring catalog clone.
 

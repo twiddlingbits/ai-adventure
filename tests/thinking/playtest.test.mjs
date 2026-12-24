@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { gameMaster } from "../../game-server/thinking/game-master.mjs";
-import { playtestPictures, readPlaytest } from "../../game-server/thinking/playtest.mjs";
+import { playtestImages, readPlaytest } from "../../game-server/thinking/playtest.mjs";
 import { thinkingHandler } from "../../game-server/thinking/hosted.mjs";
 import { memoryStore } from "../../game-server/storage/index.ts";
 
@@ -30,10 +30,10 @@ test("illustrated reports point only to current public art, without names, text 
     inventory:[{name:"Ring",image:"ring.webp"}]},reverse:{image:"bank.webp"},history:[],
     imageText:{"hidden.webp":"Unseen solution"}};
   const expected={scene:"dock.webp",reverse:"bank.webp",nearby:["lamp.webp",null],inventory:["ring.webp"],handout:null};
-  assert.deepEqual(playtestPictures(game),{pictures:expected});
-  assert.deepEqual(playtestPictures({...game,history:[{handout:"map.webp"}]}),{pictures:{...expected,handout:"map.webp"}});
-  assert.deepEqual(playtestPictures({...game,reverse:null,history:[{handout:"map.webp"},{}]}),{pictures:{...expected,reverse:null}});
-  assert.deepEqual(playtestPictures({scene:opening.scene}),{});
+  assert.deepEqual(playtestImages(game),{images:expected});
+  assert.deepEqual(playtestImages({...game,history:[{handout:"map.webp"}]}),{images:{...expected,handout:"map.webp"}});
+  assert.deepEqual(playtestImages({...game,reverse:null,history:[{handout:"map.webp"},{}]}),{images:{...expected,reverse:null}});
+  assert.deepEqual(playtestImages({scene:opening.scene}),{});
 });
 
 test("playtest prompt has a separate cache key and no notes leak into a repair or save", async () => {
