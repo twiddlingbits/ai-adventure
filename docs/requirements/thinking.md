@@ -87,6 +87,14 @@ Prefer authorized pre-recorded narration, including without a speech account. Au
 
 In private playtest mode, record the narrator, character switches and acting cues beside the picture choices in the same history. Link listening events to the accepted turn. Distinguish pre-recorded, freshly generated and cached audio, failures and budget refusals. Never log the spoken script, raw account identifiers or credentials in these observations. Listening must leave the playtest branch unchanged. See [reading the report](../../authoring/PLAYTEST.md#read-the-playtest-history).
 
+## Sound effects and account ownership
+
+Let the author supply short sound effects and looping ambience, for example a coin landing and wind in a cave. Let the GM choose from the approved collection when it fits the module. A player can enable or silence effects independently of narration. Start silent. Leave essential evidence in the story. Keep speech intelligible. Playing a sound costs no turn or provider credits.
+
+Only the current accepted state can authorize a sound. Undo restores the appropriate ambience. A retry, reload or Undo never repeats an event. Include selections and playback in private playtest history. Keep availability, file paths and descriptions of other sounds private. A missing or invalid GM choice must never reject a valid move.
+
+Use one private ElevenLabs key per environment. The author's key covers local speech, voice management and optional effects preparation. Take a Lantern uses its own separately budgeted production key in the Turn Zero vault. Supply both under the same environment variable in their respective environments. Never copy one credential into the other environment. Only explicitly requested generation may spend credits on effects. See [06L](../build-plans/06l-thinking-effects/PLAN.md).
+
 ## Longer stories and harder tests
 
 The following are tests for later steps, not features of the rehearsal. Treat implementation examples as options. Test whether a notebook and judgment suffice before prescribing a tool. For a constraint a product must guarantee, enforce it outside the model.
