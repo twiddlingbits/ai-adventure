@@ -436,7 +436,7 @@ function setGame(next: Game) {
   game = next;
 }
 function request(
-  action: "submit" | "restart" | "undo" | "restore" | "restoreStart" | "save",
+  action: "submit" | "undo" | "restore" | "restoreStart" | "save",
   text?: string,
 ): Extract<Request, { runId: string }> {
   return {
@@ -522,15 +522,15 @@ backToGame.addEventListener("click", () => {
   if (!journeyControls.hidden) journeyControls.scrollIntoView({ block: "nearest" });
 });
 function restartRequest({runId, revision}: Pick<Game, "runId" | "revision">): Extract<Request, { runId: string }> {
-  return {action: "restart", runId, revision, requestId: crypto.randomUUID()};
+  // A restart would otherwise inherit a nickname from an older save.
+  return {action: "restart", runId, revision, requestId: crypto.randomUUID(), playerName: "Traveler"};
 }
 $("#confirm-restart").addEventListener("click", () => {
-  const target = replacement;
-  if (game || target) {
+  const target = replacement ?? game;
+  if (target) {
     restart.close();
     replacement = undefined;
-    const command = target ? restartRequest(target) : request("restart");
-    void dispatch(command);
+    void dispatch(restartRequest(target));
   }
 });
 editMove.addEventListener("click", () => {
@@ -562,7 +562,7 @@ function renderCatalog() {
   $<HTMLButtonElement>("#catalog-retry").hidden = true;
   if (!preview) $("#disclosure").textContent =
     catalog.mode === "live"
-      ? "Your name, moves, recent turns and relevant scene context are sent to " +
+      ? "Your moves, recent turns and relevant scene context, including any saved name, are sent to " +
         (catalog.provider === "openai" ? "OpenAI." :
           catalog.provider === "vertex" ? "Gemini through Google Cloud." :
           catalog.provider === "turnzero" ? "Gemini through Turn Zero." : "Gemini.") +

@@ -70,6 +70,8 @@ export function mobilePlayer() {
     const enabled = narrow.matches && body.classList.contains('illustrated');
     if (enabled !== active()) {
       body.classList.toggle('mobile-game', enabled);
+      open.hidden = !enabled;
+      find('#mobile-routes').hidden = !enabled;
       if (enabled) {
         move(items, find('#illustrated-scene'));
         move(find('#scene-contents'), notes);
