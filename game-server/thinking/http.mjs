@@ -10,6 +10,7 @@ const assets = new Map([
   ["/", ["../../player/thinking/index.html","text/html"]],
   ["/main.mjs", ["../../player/thinking/main.mjs","text/javascript"]],
   ["/voice.mjs", ["../../player/thinking/voice.mjs","text/javascript"]],
+  ["/mobile.mjs", ["../../player/thinking/mobile.mjs","text/javascript"]],
   ["/style.css", ["../../player/thinking/style.css","text/css"]],
   ["/shared/style.css", ["../../player/shared/style.css","text/css"]],
   ["/shared/story-card.js", ["../../player/shared/story-card.js","text/javascript"]],

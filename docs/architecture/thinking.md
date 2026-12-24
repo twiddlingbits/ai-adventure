@@ -43,6 +43,8 @@ At startup and on each move the [adapter](../../game-server/thinking/game-master
 
 For an opt-in [local playtest](../../authoring/PLAYTEST.md), the first message requests three short lists of private observations in a separate `playtest` field. The adapter removes that field before checking the game response or preparing a correction. Only the final accepted response reaches the local observer after the save. The CLI writes a private report outside the build. Missing observations or report errors never require an extra GM call. The player, notebook and saved game use their ordinary formats.
 
+The GM compares the module with its ruling, including conflicts it resolved silently. The observer separately records counts, unpictured item positions and whether the task wording changed, including across Undo. Only a player tester can establish what the interface actually showed. A fresh reviewer compares the module and turn evidence before reading the GM’s suggestions.
+
 The GM proposes creative variations at the opening and endings. Issues require evidence. Prior observations stay out of later requests. The reviewer groups repeats after play. Illustrated reports include filenames from the accepted public scene, available reverse view, nearby and carried objects and any handout revealed on that turn. Only the tester sees the rendered pictures. The GM receives the picture descriptions.
 
 The sole [cache breakpoint](https://developers.openai.com/api/docs/guides/prompt-caching/) is at the end of message 2. We request the 30-minute option and derive a routing key from the first two messages. Even on a hit, the client sends the full request. A new player can reuse the same story without inheriting anyone's notebook. Undo and recovery read the local session. The service does not depend on a previous response ID.
@@ -68,6 +70,10 @@ For an illustrated story, [the loader](../../game-server/thinking/illustrations.
 - The server looks up markers by exact name. It sends the browser plain exit labels and the positions of active doors, withholding controls with duplicate labels. Use only the current scene and handouts in surviving history from the current location. Selecting the door or its list button sends the same request.
 - The server matches each illustration’s optional `objectTargets` by object illustration to one visible entry with an unambiguous name. Only the list index and rectangle reach the browser. The browser uses the entry’s current name for Examine and Use. The Game Master gets the ordinary command without any coordinates.
 - A reverse view is local to presentation. Require exactly one matching front picture and visible object combination, with every marked route known. Apply the same check to image retrieval. Only the selected reverse view becomes readable. Changing facing makes no game request.
+
+The [mobile layout](../../player/thinking/mobile.mjs) uses the visual viewport to respond to the keyboard. It moves existing controls into a Notes dialog and restores their positions when the player widens the window or leaves illustrated play. The full exit list remains in Notes. A text shortcut disappears only while its corresponding door is on the loaded location illustration. The picture and percentage targets share an uncropped box.
+
+The [voice player](../../player/thinking/voice.mjs) estimates the current phrase from the audio clock and word counts. It uses 150 words per minute until the duration is known, then spreads the remaining words across the remaining time. It scrolls only the transcript. Manual scrolling suspends following until the reader asks to resume.
 
 See the [author example](../../authoring/thinking/README.md#illustrate-your-adventure) and [decision 045](../decisions/045-illustrated-thinking.md).
 

@@ -30,6 +30,8 @@ Give a fresh tester just the preview link and this brief.
 
 As the observer, jot down what the tester saw before you explain anything. Try a phone and a larger screen. Which clues were visible at first? Could you find them again by scrolling or opening the scene details, even with the keyboard up? Check the task again at the ending. A successful move alone can’t answer these questions.
 
+The GM can compare the module with its ruling. The player tester checks the screen. On a phone, open **Notes** to compare the description and all routes with the visible doors and shortcuts. Turn around if you can. Type a draft, inspect an item and check the draft survives. With voice enabled, play a reply, scroll away and tap **Follow narration**. Record missing or hard-to-find information even if the GM reports no issues.
+
 Keep a private note like this. Give each run a name, record the draft and GM, then match your notes to `seq` and `turn` in the [history](#read-the-playtest-history) afterward. With feedback off, use your own move numbers and identify the saved draft. For a free action like zooming or refreshing, refer to the last accepted state.
 
 | Run · seq · turn | Scenario and control | Expected | Observed | View and private evidence |

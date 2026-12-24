@@ -52,7 +52,9 @@ test("playtest prompt has a separate cache key and no notes leak into a repair o
   const prompt=requests[1].input[0].content;
   assert.match(prompt,/Private playtest notes/);
   assert.match(prompt,/opening and every ending.*entertainment idea AND one challenge idea/);
-  assert.match(prompt,/conflicting directions or a missing fact/);
+  assert.match(prompt,/resolved the conflict smoothly/);
+  assert.match(prompt,/missing fact forced a consequential guess/);
+  assert.match(prompt,/name the competing consequences/);
   assert.match(prompt,/module ambiguity from your own choice/);
   assert.match(prompt,/objective.*after play stops/);
   assert.match(prompt,/cannot see the artwork, controls or screen/);

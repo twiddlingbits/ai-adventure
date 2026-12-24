@@ -305,7 +305,8 @@ export function voiceControls(form, layout) {
   function mark(button) {
     const active = !queue.active()?.resume && button.dataset.speech === JSON.stringify(queue.active()?.target);
     button.classList.toggle('speaking', active);
-    button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject;
+    button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject +
+      (!active && options.live ? ' (live audio uses credits)' : '');
     button.setAttribute('aria-label', button.title);
   }
   let stopFollowing;

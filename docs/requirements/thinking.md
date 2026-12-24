@@ -65,7 +65,11 @@ Keep all known exits available as compact text controls, including those outside
 
 An optional **Turn around** control shows the other side of a location without submitting a move. Offer it only when a single current picture fits and every route marked on it is known. A discovery in the transcript stays readable after leaving, but its doorway works only from the matching location.
 
-On wide screens, keep the whole location illustration and command box in view. Separate the illustration from the scrolling story and show complete lines of prose at the edges. Let the player scroll the story and the scene independently. Give the location and inventory a full row each and let discoveries fill the reply width. Use one page on phones with links between the scene and the story. Keep All adventures beside Start again.
+On wide screens, keep the whole location illustration and command box in view. Separate the illustration from the scrolling story and show complete lines of prose at the edges. Let the player scroll the story and the scene independently. Give the location and inventory a full row each and let discoveries fill the reply width. Keep All adventures beside Start again.
+
+On phones, keep the illustration, Here, Carrying and the move box in view while the story scrolls. In a short window, give the location title’s space to the picture and move the items beside it. Keep exits without a visible door available by name. Notes opens the full description, every exit, goals, puzzles, audio preferences and journey controls for free. Turning around, resizing or inspecting an item must preserve a draft move. Allow scrolling to reach every control even on exceptionally short screens.
+
+During mobile narration, keep the entire reply readable and follow the approximate spoken passage. If the reader scrolls away, let them resume following with one tap. Stop following when playback ends or the journey changes.
 
 Keep fixed features in a location illustration when they stay true. Where a prominent feature changes, supply a second version. For example, show the pear branch with a swarm until the player collects the bees, then show the empty branch.
 

@@ -284,7 +284,7 @@ test('mobile narration follows the clock, yields to scrolling and resumes at the
   assert.equal(requests.length, 1);
   audio.dispatchEvent(new Event('ended'));
   await tick();
-  assert.equal(button.title, 'Play reading');
+  assert.equal(button.title, 'Play reading (live audio uses credits)');
   assert.equal(highlighted(reply), undefined);
   assert.equal(reply.children[1].nodeName, 'STRONG');
   stream.scrollTop = 0;

@@ -1,10 +1,12 @@
 import { el, storyCard, journeyAction, classicReplayToken } from "../shared/story-card.js";
 import { playerNames } from "../shared/player-name.js";
 import { voiceControls } from "./voice.mjs";
+import { mobilePlayer, routeButtons } from "./mobile.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const preview = import.meta.env?.MODE === 'toolkit';
 const catalogTitle = document.title;
+const openingNotice = 'A new journey begins.';
 const $ = (s) => document.querySelector(s);
 const catalog = $('#catalog'), story = $('#story'), status = $('#status');
 const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
@@ -185,6 +187,7 @@ function renderClassic() {
   }));
 }
 const masterBar = $('.master-bar');
+const mobile = mobilePlayer();
 function measureMasterBar() {
   document.documentElement.style.setProperty('--bar-height', masterBar.offsetHeight + 'px');
 }
@@ -259,7 +262,10 @@ function imageNode(file, name, className = '', source = null) {
   fallback.append(el('span', '', 'Image unavailable. '));
   const retry = el('button', 'picture-retry', 'Try again'); retry.type = 'button';
   const load = () => { wrapper.classList.remove('loaded'); fallback.hidden = true; button.hidden = false; img.src = imageURL(file); };
-  img.addEventListener('load', () => wrapper.classList.add('loaded'));
+  img.addEventListener('load', () => {
+    if (className === 'location-picture') wrapper.style.setProperty('--ratio', String(img.naturalWidth / img.naturalHeight));
+    wrapper.classList.add('loaded');
+  });
   retry.addEventListener('click', load);
   img.addEventListener('error', () => { button.hidden = true; fallback.hidden = false; });
   fallback.append(retry);
@@ -561,6 +567,7 @@ function renderPainting(scene) {
   function paint() {
     const view = facingBack ? reverse : state.game;
     const image = facingBack ? reverse.image : scene.image;
+    $('#mobile-routes').replaceChildren(...routeButtons(scene.exits, view.exitMarkers, exitControl));
     turn.setAttribute('aria-pressed',String(facingBack));
     const picture = imageNode(image, scene.location + (facingBack ? ' (reverse view)' : ''), 'location-picture');
     for (const marker of view.exitMarkers ?? []) {
@@ -572,6 +579,7 @@ function renderPainting(scene) {
     mount.replaceChildren(picture);
   }
   if (!scene.image) {
+    $('#mobile-routes').replaceChildren(...routeButtons(scene.exits, [], exitControl));
     mount.append(el('div', 'location-placeholder', scene.location));
     return;
   }
@@ -636,6 +644,7 @@ function renderScene(scene, illustrated) {
     renderPainting(scene);
     illustratedItems(room, scene.visibleObjects, 'room');
     illustratedItems(inventory, scene.inventory, 'inventory');
+    mobile.counts(scene.visibleObjects.length, scene.inventory.length);
   } else {
     // Text scenes have inventory names and prose, without a separate list of nearby objects.
     painting.replaceChildren();
@@ -688,7 +697,8 @@ function renderStory() {
   renderScene(game.scene, illustrated);
   const title = state.stories.find(item => item.id === game.story)?.title || 'Your adventure';
   $('#illustrated-title').textContent = title;
-  $('#mobile-art-title').textContent = title;
+  $('#mobile-art-title').textContent = illustrated ? game.scene.location : title;
+  $('#mobile-art-title').setAttribute('aria-hidden', String(!illustrated));
   $('#view-latest').textContent = game.history.length ? 'Go to the latest move ↓' : 'Go to the story ↓';
   const transcript = $('#transcript'); transcript.replaceChildren();
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
@@ -735,6 +745,8 @@ function render() {
   if (story.hidden) document.body.dataset.illustrationTheme = '';
   document.body.classList.toggle('playing', !story.hidden);
   document.body.classList.toggle('illustrated', !!document.body.dataset.illustrationTheme);
+  mobile.update(voice?.panel);
+  status.classList.toggle('starting-story', status.textContent === openingNotice);
   if (!unchangedWhileWaiting) fitPuzzleList();
   retryArea.hidden = !pending || busy;
   if (!retryArea.hidden) {
@@ -903,16 +915,16 @@ async function sendPending(autoplay = false) {
       return;
     }
     const action = pending.action, restoredDraft = gestureDraft?.id === pending.id ? gestureDraft.text : null; keepPending(null); clearGestureDraft(); state = data; inStory = !!state.game; more = false; sessionStorage.removeItem('thinking-home');
-    status.textContent = action === 'undo' ? 'Last change undone.' : action === 'start' ? 'A new journey begins.' : '';
+    status.textContent = action === 'undo' ? 'Last change undone.' : action === 'start' ? openingNotice : '';
     if (action === 'move') command.value = restoredDraft ?? '';
     if (action === 'start') command.value = '';
     completed = true; completedAction = action;
   } catch { status.textContent = 'Connection interrupted. Retry the same request to check its result.'; }
-  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (completedAction === 'start') focusStory(); else command.focus(); }
+  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (completedAction === 'start') focusStory(); else if (!mobile.active()) command.focus(); }
     if (pending) retryArea.scrollIntoView({block:'nearest'});
     else if (status.textContent && !completed) status.scrollIntoView({block:'nearest'});
     if (completed && state.game && inStory) {
-      if (completedAction !== 'start' && !form.hidden) form.scrollIntoView({block:'nearest'});
+      if (completedAction !== 'start' && !form.hidden && !mobile.active()) form.scrollIntoView({block:'nearest'});
       showNewReply(completedAction);
       if (autoplay) voice?.autoplay(completedAction, previous, state);
     }
@@ -934,7 +946,12 @@ $('#retry').addEventListener('click', () => void sendPending());
 for (const id of ['#undo','#ending-undo']) $(id).addEventListener('click', () => void sendNew('undo'));
 for (const id of ['#restart','#ending-restart']) $(id).addEventListener('click', () => requestStart(state.game.story));
 for (const id of ['#home','#ending-home']) $(id).addEventListener('click', () => { sessionStorage.setItem('thinking-home','1'); showHome(); });
-$('#ending-more').addEventListener('click', () => { more = !more; render(); });
+$('#ending-more').addEventListener('click', () => {
+  more = !more;
+  $('#ending-more').setAttribute('aria-expanded', String(more));
+  $('#ending-options').hidden = !more;
+  if (more) $('#ending-options').scrollIntoView({block:'nearest'});
+});
 $('#confirm-start').addEventListener('click', () => confirmDialog.close('start'));
 document.querySelectorAll('.close-dialog').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
 void load();

@@ -6,7 +6,7 @@ export const playtestInstructions = `
 Finish judging the game normally. Then compare the module with your ruling, reply and resulting public scene (the previous scene if you returned null).
 
 - At the opening, does the task promise the same result the module counts as success? At a win or loss, does the objective describe the result or still ask for work after play stops?
-- Which passage governed this decision? Did conflicting directions or a missing fact force you to guess something consequential? Did the module or your ruling exclude a fair alternative in this style of play?
+- Which passage governed this decision? Check for a second passage that points the other way, even if you resolved the conflict smoothly. If the text conflicts or a missing fact forced a consequential guess, name the competing consequences and what needs clarifying. Did the module or your ruling exclude a fair alternative in this style of play?
 - Before the choice, what clue or sign of danger could the player actually discover? Subtle clues count. Check the selected picture descriptions, nearby and carried items against what remains visible, reachable or just scenery. You cannot see the artwork, controls or screen.
 
 In this preview only, add one top-level field "playtest", an object with exactly three arrays. Each takes at most one short string (240 characters maximum).
