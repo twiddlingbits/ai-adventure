@@ -64,6 +64,7 @@ function saved(result) {
   return { id: result.voice_id };
 }
 
+/** @param {{apiKey:string,fetch?:typeof globalThis.fetch,timeoutMs?:number,callLimit?:number}} options */
 export function createVoiceLibrary({ apiKey, fetch = globalThis.fetch, timeoutMs = 45_000, callLimit = 25 }) {
   if (typeof apiKey !== "string" || !/^[!-~]+$/.test(apiKey)) throw Error("Supply a private ElevenLabs API key.");
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000 ||
@@ -103,6 +104,10 @@ export function createVoiceLibrary({ apiKey, fetch = globalThis.fetch, timeoutMs
     }
   }
 
+  /**
+   * @param {{query?:string,shared?:boolean,page?:string}} [options]
+   * @returns {Promise<{voices:{id:string,name:string,description:string,owner?:string}[],nextPage?:string}>}
+   */
   async function search({ query = "", shared = false, page } = {}) {
     if (typeof shared !== "boolean") throw Error("Choose workspace or shared voices.");
     const term = field(query, 0, 200, "Use up to 200 characters for the voice search.");
@@ -134,12 +139,17 @@ export function createVoiceLibrary({ apiKey, fetch = globalThis.fetch, timeoutMs
     return { voices, nextPage };
   }
 
+  /** @param {{id:string,owner:string,name:string,confirm:true}} options */
   async function add({ id, owner, name, confirm }) {
     confirmRequest(confirm);
     if (!identifier(id) || !identifier(owner)) throw Error("Use the voice ID and owner from a shared voice search.");
     return saved(await request(`/v1/voices/add/${owner}/${id}`, "Voices Write", { new_name: nameOf(name) }));
   }
 
+  /**
+   * @param {{description:string,text:string,seed?:number,model?:string,confirm:true}} options
+   * @returns {Promise<{model:string,seed:number,previews:{id:string,audio:Buffer}[]}>}
+   */
   async function design({ description, text, seed = randomInt(0x80000000), model = defaultDesignModel, confirm }) {
     confirmRequest(confirm);
     if (!models.includes(model)) throw Error("Choose a supported ElevenLabs voice design model.");
@@ -154,6 +164,7 @@ export function createVoiceLibrary({ apiKey, fetch = globalThis.fetch, timeoutMs
     return { model, seed, previews };
   }
 
+  /** @param {{id:string,name:string,description:string,confirm:true}} options */
   async function save({ id, name, description, confirm }) {
     confirmRequest(confirm);
     if (!identifier(id)) throw Error("Choose one generated preview ID.");

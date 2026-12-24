@@ -111,7 +111,7 @@ Test a request that names only the goal, then one that supplies the missing idea
 
 Your existing module is enough. With speech enabled, the GM can cast voices and add acting directions while writing a reply. It can remember a casting choice in its private notebook. If a detail matters, say it in ordinary prose. For example, “The ferryman tells even the worst news with the cheerful calm of a weather announcer.”
 
-Use `ai-adventure play --assistant --voice` with a private ElevenLabs key to try it. Speech uses credits. Listen to the same person in two scenes. Check that their voice still fits when their mood changes. Play a picture again after an unrelated move. The same illustration should keep its first reading. Use a different picture when the visible state changes. Handouts read the public image text, so check any quoted clue word for word.
+An adventure can have a cast just as it can have a collection of illustrations. [Cast a Thinking adventure](VOICES.md) explains how to audition voices, supply pre-recorded narration with the game and enable live narration during play. Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
 
 ## How time passes
 

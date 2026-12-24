@@ -9,7 +9,7 @@ import { playtestHistory } from "./playtest-history.mjs";
 /**
  * @param {string} projectDir
  * @param {{send:(body:string, signal:AbortSignal)=>Promise<Response>, assistant?:boolean, port?:number, playerDir?:string,
- *   speech?: ReturnType<typeof import("../game-server/providers/elevenlabs.mjs").createSpeech>,
+ *   speech?: import("../game-server/thinking/voice.mjs").Speech,
  *   playtest?:boolean, onPlaytest?:(row:object)=>void|Promise<void>}} options
  * @returns {Promise<{url:string, close:()=>Promise<void>, playtestDirectory?:string}>}
  */
@@ -54,6 +54,7 @@ export async function startPreviewServer(projectDir, { port = 0, ...options }) {
         history?.record(row, context);
         return callback?.(row);
       };
+      if (history) options.onPlaytest.listen = history.record;
     }
     handle = playerHandler(projectDir, options, url);
   } catch (error) {

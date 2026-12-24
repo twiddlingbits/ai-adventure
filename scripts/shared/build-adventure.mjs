@@ -21,6 +21,9 @@ export function prepare(directory,expected) {
   if (story.coverBytes) files.set("cover.webp",story.coverBytes);
   if (thinking) {
     files.set("module.md",sourceFile(directory,"module.md"));
+    if (story.cast && existsSync(join(directory,"cast.json")))
+      files.set("cast.json",JSON.stringify(story.cast,null,2)+"\n");
+    for (const {file,bytes} of story.recordings?.values() ?? []) files.set("narration/"+file,bytes);
     const {title,description,difficulty,duration} = story;
     files.set("listing.json",JSON.stringify({id,title,description,difficulty,duration},null,2)+"\n");
     if (story.art) {
@@ -46,10 +49,11 @@ function generatedFiles(directory,engine,id) {
   if (previous.id !== id) throw Error("Unrelated adventure in "+directory);
   for (const item of entries) {
     if (item.isFile() && previous.files.has(item.name)) continue;
-    if (item.name === "images" && item.isDirectory() && previous.files.has("images/images.json")) {
-      for (const image of readdirSync(join(directory,"images"),{withFileTypes:true})) {
-        if (!image.isFile() || !previous.files.has("images/"+image.name))
-          throw Error("Unexpected file in built images: "+image.name);
+    if (["images","narration"].includes(item.name) && item.isDirectory() &&
+        [...previous.files.keys()].some(file=>file.startsWith(item.name+"/"))) {
+      for (const entry of readdirSync(join(directory,item.name),{withFileTypes:true})) {
+        if (!entry.isFile() || !previous.files.has(item.name+"/"+entry.name))
+          throw Error("Unexpected file in built "+item.name+": "+entry.name);
       }
     } else throw Error("Unexpected file in build folder: "+item.name);
   }
@@ -73,9 +77,13 @@ function planBuild({id,engine,files},root,sources) {
 
 function writeBuild({destination,previous,files}) {
   const images = join(destination,"images");
+  const narration = join(destination,"narration");
+  const audio = [...files.keys()].some(file=>file.startsWith("narration/"));
+  if (audio) mkdirSync(narration,{recursive:true});
   if (files.has("images/images.json")) mkdirSync(images,{recursive:true});
   for (const file of previous) unlinkSync(join(destination,file));
   if (!files.has("images/images.json") && existsSync(images)) rmdirSync(images);
+  if (!audio && existsSync(narration)) rmdirSync(narration);
   for (const [file,bytes] of files) writeFileSync(join(destination,file),bytes,{flag:"wx"});
   return destination;
 }

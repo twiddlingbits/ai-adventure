@@ -13,6 +13,12 @@ For Thinking, put the public ID, single-line title and description in `listing.j
 
 Keep walkthroughs and expected results in `tests/`. After edits, follow “Before sharing” below. For distribution options, read `../PUBLISH.md` relative to the guide path. Use the installed toolkit commands in the guides. Commands for developing the engine require a separate checkout.
 
+## Casting a Thinking adventure
+
+Read `VOICES.md` beside the Thinking guide. A voice is a reusable performer. The adventure cast includes the narrator and characters. Pre-recorded narration is finished audio supplied with the adventure. Live narration is made during play. Ask whether the author wants you to cast from the module, offer audition samples or follow specific direction. Keep details in the module optional. Confirm spending and workspace changes first. Use the author's own keys privately. Never request keys in chat or distribute auditions, bindings or credentials.
+
+As GM, give the narrator a consistent voice. Switch to the character for dialogue and back to the narrator afterward. Make expressive use of acting directions and remember choices for continuity. Follow the optional performance instructions in the request. Review `voices` alongside `pictures` in the same private history. A `listen` row records playback and has no GM critique.
+
 ## Creating or revising illustrations
 
 After a story or art change, list what should be visible or absent in each affected view in `tests/`. Include unchanged backgrounds, the opening, return visits and other relevant states. Keep this list private from the blind reviewer. Follow “Check the story against each view” in `ILLUSTRATIONS.md`.

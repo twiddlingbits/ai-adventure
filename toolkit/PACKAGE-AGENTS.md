@@ -4,6 +4,8 @@ Resolve the file paths in this guide from the installed package root. Run comman
 
 ## Choose the task
 
+- **Cast a Thinking adventure.** Follow `authoring/thinking/VOICES.md`. Ask whether the author wants you to cast, offer auditions or follow their direction. Keep the narrator distinct from characters and use expressive acting directions. Pre-recorded narration ships with the game. Live narration is made during play. Confirm paid calls and account changes first. Keep keys, private voice choices and playtest records out of the build.
+
 - **Try the sample.** Follow “Setup instructions for the desktop AI assistant” in the package README (`README.md`). If this package is already installed locally, use the local CLI described below and skip the global install.
 - **Start a story.** Read `authoring/README.md` to compare the engines. Create a new folder with `ai-adventure create <folder> --classic` for JSON rules or `ai-adventure create <folder> --thinking` for a Markdown module. Change into the folder and read its generated `AGENTS.md` before continuing.
 - **Edit a story.** Use its own `AGENTS.md` if present. For `adventure.json`, start with the Classic guide (`authoring/classic/README.md`) and principles (`authoring/classic/PRINCIPLES.md`). For `module.md` and `listing.json`, start with Thinking (`authoring/thinking/README.md`) and choose authored puzzles (`authoring/thinking/CLASSIC.md`) or open-ended role-play (`authoring/thinking/RPG.md`). For the exact Classic hook order, read `authoring/classic/LIFECYCLE.md`. For artwork and turning around, use `authoring/thinking/ILLUSTRATIONS.md`. See `authoring/PLAY.md` for testing and `authoring/PUBLISH.md` for local, catalog, hosted and app distribution.

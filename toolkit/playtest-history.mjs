@@ -71,7 +71,7 @@ export function playtestHistory(projectDir) {
     closeSync(run.file);
   }
 
-  function record(row, {session,story,storyHash,model}) {
+  function record(row, {session,story,storyHash,model,revision}) {
     const time = new Date().toISOString();
     let opening;
     if (row.phase === "start") {
@@ -81,14 +81,16 @@ export function playtestHistory(projectDir) {
       // Never reopen a report by pathname. A failed or redirected write must
       // not send later observations into the preceding adventure's history.
       const file = openSync(path,"wx",0o600);
-      runs.set(session, {file, seq:0, branch:[]});
+      runs.set(session, {file, seq:0, branch:[], revisions:new Map()});
       opening = {id, story, storyHash, git, toolkit, model};
     }
     const run = runs.get(session);
+    const listen = row.phase==="listen";
+    if (listen && !run?.revisions.has(revision)) return;
     if (!run) throw Error("No open playtest report.");
     const undo = row.phase === "undo";
     const seq = ++run.seq;
-    const parent = run.branch.at(-1) ?? null;
+    const parent = listen ? run.revisions.get(revision) : run.branch.at(-1) ?? null;
     const restored = undo ? run.branch[row.turn] : undefined;
     const event = {time, seq, parent, restored, run:opening, ...row};
     try {
@@ -97,6 +99,8 @@ export function playtestHistory(projectDir) {
       finish(session);
       throw error;
     }
+    if (listen) return;
+    if (revision) run.revisions.set(revision,seq);
     if (undo) run.branch.length = row.turn + 1;
     else run.branch.push(seq);
   }

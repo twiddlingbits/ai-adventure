@@ -85,6 +85,8 @@ Play or stop a reply, a handout or an object in its free close-up. Let the arriv
 
 Prefer authorized pre-recorded narration, including without a speech account. Authors fund preparation. A host funds its own live narration and approves its own voice bindings. A standalone app can play recordings alone, use a publisher service or accept the player's private key. Never distribute credentials, private auditions, provider bindings or saves. See [06J](../build-plans/06j-thinking-cast/PLAN.md).
 
+In private playtest mode, record the narrator, character switches and acting cues beside the picture choices in the same history. Link listening events to the accepted turn. Distinguish pre-recorded, freshly generated and cached audio, failures and budget refusals. Never log the spoken script, raw account identifiers or credentials in these observations. Listening must leave the playtest branch unchanged. See [reading the report](../../authoring/PLAYTEST.md#read-the-playtest-history).
+
 ## Longer stories and harder tests
 
 The following are tests for later steps, not features of the rehearsal. Treat implementation examples as options. Test whether a notebook and judgment suffice before prescribing a tool. For a constraint a product must guarantee, enforce it outside the model.

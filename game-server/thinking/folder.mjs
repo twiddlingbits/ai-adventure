@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { illustrate } from "./illustrations.mjs";
+import { withCast } from "./cast.mjs";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { checkEstimates } from "../../engine/shared/listing.ts";
@@ -31,5 +32,6 @@ export function readThinkingFolder(directory,withPictures = true) {
   const story = {...entry, ...coverFor(directory,"thinking",entry.id),
     module, hash:createHash("sha256").update("thinking-gm-start\0").update(module).digest("hex")};
   const pictures = join(directory,"images");
-  return withPictures && existsSync(pictures) ? illustrate(story,pictures) : story;
+  if (!withPictures) return story;
+  return withCast(existsSync(pictures) ? illustrate(story,pictures) : story,directory);
 }

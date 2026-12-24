@@ -47,7 +47,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
   return async ({ phase, opening, memory, scene = null, recent, text, puzzlesSolved = [] }) => {
     const starting = phase === "start";
     const progress = images ? {puzzlesSolved} : {};
-    const frame = {phase, playerName, notebook: memory, scene, ...progress, recent,
+    const frame = {phase, playerName, notebook: memory, scene, ...progress, recent,cast:performance?.cast,
       ...(!starting && {opening, command: text})};
     const input = [...prefix, {role: "user", content: JSON.stringify(frame)}];
     for (let round = 0; round < 2; round++) {

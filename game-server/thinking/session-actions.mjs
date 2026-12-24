@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } from "./illustrations.mjs";
 import { start, submit, undo } from "../../engine/thinking/session.mjs";
-import { spokenWithReply } from "./voice.mjs";
+import { audioView } from "./voice.mjs";
+import { castBrief } from "./casting.mjs";
 
 export const digest = text => createHash("sha256").update(text).digest("hex");
 export const uuid = s => typeof s === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
@@ -36,7 +37,7 @@ export function browserActions(stories, provider) {
     const reverse = story?.art ? reverseView(story,state.scene) : null;
     const imageText = story?.art ? pictureText(story,state,reverse) : {};
     return {revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
-      ...(provider.speech ? {voice:true,spokenWithReply:spokenWithReply(saved,imageText)} : {}),
+      ...audioView(story,saved,imageText,!!provider.speech),
       ...(story.art ? {theme:story.art.theme,imageText,reverse,
         exitMarkers:pictureExitMarkers(story,state.scene,state.history),
         objectTargets:pictureObjectTargets(story,state.scene)} : {}),
@@ -69,13 +70,18 @@ export function browserActions(stories, provider) {
       if (state.outcome !== "playing") return {error:"invalid"};
       if (state.history.length >= 100) return {error:"limit"};
     }
-    return {model,fast,starting,playerName,story,state};
+    const cast = provider.speech && castBrief(story,starting ? undefined : saved.performance,provider.speech.casting);
+    return {model,fast,starting,playerName,story,state,cast};
   }
 
   function play(p, command, audit) {
     const {state,story,model,fast,playerName} = command;
     if (p.action === "undo") return undo(state);
     const capture = provider.speech ? directions => { command.performance = directions; } : undefined;
+    if (capture) {
+      capture.cast = command.cast;
+      command.casting = provider.speech.casting;
+    }
     const respond = provider.respond(story,audit,model,fast,playerName,capture);
     if (p.action === "start") return start(respond,story.art?.images);
     return submit(state, {id:p.id, text:p.text}, respond,story.art?.images);

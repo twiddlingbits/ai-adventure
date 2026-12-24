@@ -3,6 +3,7 @@ import { startPreviewServer } from "ai-adventure";
 import { initialState, type Adventure } from "ai-adventure/classic";
 import { start, validScene, submit } from "ai-adventure/thinking";
 import { createLocalGame, createThinkingHandler, memoryStore } from "ai-adventure/game-server";
+import { createElevenLabsSpeech, createElevenLabsVoiceLibrary, createThinkingCast } from "ai-adventure/game-server";
 import { pgliteStore } from "ai-adventure/pglite";
 import { postgresStore } from "ai-adventure/postgres";
 
@@ -25,6 +26,11 @@ const send = async (_body: string, _signal: AbortSignal) => new Response();
 const local = createLocalGame("folder", { store: await pgliteStore("saves"), send });
 const response: Response = await local(new Request("adventure://game/"));
 createThinkingHandler({ stories: [], store: memoryStore(), apiKey: "test", reserve: async () => true });
+const catalog = createElevenLabsVoiceLibrary({apiKey:"example"});
+const search = (page:string) => catalog.search({query:"warm",page});
+const casting = createThinkingCast({bindings:{garden:{Guide:"example"}}});
+createThinkingHandler({stories:[],store:memoryStore(),apiKey:"test",reserve:async ()=>true,
+  speech:{...createElevenLabsSpeech({apiKey:"example",directory:"cache"}),casting}});
 const server = await startPreviewServer("folder", { send });
 await server.close();
 postgresStore("postgres://example.invalid");

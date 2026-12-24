@@ -17,6 +17,8 @@ Run one of these commands in the adventure folder, then open the address printed
 | Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer requests from a second terminal in this folder. |
 | OpenAI API | `ai-adventure play --openai` | Create a private `.env` next to `adventure.json` or `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
 
+For optional Thinking audio, use Play beside a reply or handout or inside the item close-up. The arrival reply covers the room. Pre-recorded narration works without a speech key. For paid live narration and automatic playback choices, see [Cast a Thinking adventure](thinking/VOICES.md).
+
 For assistant play, you can paste this into the coding tool you already use.
 
 > Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering requests until I stop.

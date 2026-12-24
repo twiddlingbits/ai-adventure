@@ -66,7 +66,7 @@ function thinkingPreview(story, send, assistant, store, onPlaytest, speech) {
     leaseMs: assistant ? 31 * 60_000 : undefined,
     provider: {
       name, models: [{ id: name, label: name }],
-      onPlaytest, speech,
+      onPlaytest, onListen:onPlaytest?.listen,speech,
       respond(story, audit, _model, _fast, playerName, performance) {
         return gameMaster(story.module, defaultModel, send, {
           localAssistant: assistant, playerName, images: story.art?.images, performance,
@@ -84,7 +84,7 @@ const desktop = "adventure://game";
  * @param {string} projectDir
  * @param {{send: (body:string, signal:AbortSignal)=>Promise<Response>, assistant?:boolean,
  *   store?: import("./storage/index.ts").Store<any>, playerDir?:string,
- *   speech?: ReturnType<typeof import("./providers/elevenlabs.mjs").createSpeech>}} options
+ *   speech?: import("./thinking/voice.mjs").Speech}} options
  * @returns {(request: Request) => Promise<Response>}
  */
 export function createLocalGame(projectDir, options) {
@@ -149,7 +149,7 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
     response.headers.set("Content-Security-Policy",
       "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" +
-      (speech && !classic ? "; media-src 'self' blob:" : ""));
+      ((speech || story.recordings?.size) && !classic ? "; media-src 'self' blob:" : ""));
     return response;
   };
 }

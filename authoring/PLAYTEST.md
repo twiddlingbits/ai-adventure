@@ -79,9 +79,9 @@ The OpenAI option costs money. Feedback shares the opening or move request and a
 
 ## Read the playtest history
 
-The terminal prints the private folder, `.ai-adventure/playtests/` inside the draft. Each successful opening starts a new dated `.jsonl` file, even after a restart in the same preview. Open a file in a text editor. Each line is one accepted opening, move or Undo. Failed requests and duplicate submissions add nothing.
+The terminal prints the private folder, `.ai-adventure/playtests/` inside the draft. Each successful opening starts a new dated `.jsonl` file, even after a restart in the same preview. Open a file in a text editor. Each line records an accepted opening, move, Undo or a listening event. Failed moves and duplicate move submissions add nothing.
 
-The first line is turn zero. Its `run` tells you which story, toolkit version and GM you used. An assistant appears as `assistant`. The preview records the draft repository’s `git.commit` when available. A true `git.dirty` means files under the adventure folder had local changes. A missing Git value is unknown. Two runs at one commit can test different drafts. Compare `storyHash` to check the loaded module and illustrations. Restart the preview process after editing to load your changes.
+The first line is turn zero. Its `run` tells you which story, toolkit version and GM you used. An assistant appears as `assistant`. The preview records the draft repository’s `git.commit` when available. A true `git.dirty` means files under the adventure folder had local changes. A missing Git value is unknown. Two runs at one commit can test different drafts. Compare `storyHash` to check the loaded module, illustrations, cast and bundled narration. Restart the preview process after editing to load your changes.
 
 Follow `seq` for the order of play and `turn` for the turn in the story. For example, after the opening, two moves and Undo, line 4 points back to line 2 in `restored`. A different second move on line 5 has `parent` 2. Both attempts are still there. Undo calls no GM and has no critique.
 
@@ -95,7 +95,18 @@ The GM is asked for one entertainment idea and one harder variation at the openi
 
 For illustrated games, `pictures` lists the available scene, reverse view, nearby and carried pictures, and any handout on the current turn. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Turning around and zooming don’t add report entries. Check those views during play.
 
-Keep the reports private. They can contain spoilers and model-generated text. The toolkit ignores them in Git and leaves them out of the player’s view, saves, subsequent requests and adventure builds. Never give them to a blind player or feed them back to the GM. Use a fresh session for an independent check. Keep repeatable scenarios in `tests/` and submit only the adventure’s source, art and tests.
+Keep the reports private. They can contain spoilers and model-generated text. The toolkit ignores them in Git and leaves them out of the player’s view, saves, subsequent requests and adventure builds. Never give them to a blind player or feed them back to the GM. Use a fresh session for an independent check. Keep repeatable scenarios in `tests/` and share only reviewed adventure materials.
+
+### Check narrator and character voices
+
+Add `--voice` to the playtest command for [live narration](thinking/VOICES.md). It costs credits. You can test pre-recorded narration without it. The same private file keeps the voice and picture observations together.
+
+- On a game turn, look for `voices` beside `pictures`. Compare `narrator` and the `reply` directions. Each direction has a starting character offset, a speaker and any acting cue. A reply might switch from narrator to dragon and back.
+- A `listen` line points to the accepted state in `parent`. Its `turn` is the current turn. For a replay of the opening on turn five, `voices.target.reply` is 0. An item or handout uses its image filename or an item position. Listening has no critique, costs no turn and never becomes the parent of a move. Follow `parent` and `restored` across Undo.
+- Under `voices`, compare `parts` for the speaker and cue. For synthesized speech, matching short `performer` codes mean the same voice ID was requested. If the code stays the same while delivery changes, compare the cues and wording. Synthesis itself can vary. A pre-recorded `clip` code identifies the file contents, so compare it only to other clips.
+- `source` distinguishes bundled `pre-recorded` audio, a `cached` reading, a fresh `live` request or a shared `in-flight` request. Check `status` for `served`, `failed`, `budget` or `cancelled`. Time in `ms` measures server handling. A served response cannot establish what reached the listener’s ears.
+
+Try one reply twice, a character returning after a move, then Undo. Listen in the actual player. The diagnostics omit the script, credentials and provider IDs. Treat the file as private even so.
 
 ## Report back after every playtest
 

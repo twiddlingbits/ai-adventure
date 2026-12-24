@@ -3,7 +3,7 @@ import { openAITransport } from "../providers/openai.ts";
 import { gameMaster } from "./game-master.mjs";
 import { playtestPictures } from "./playtest.mjs";
 import { choices } from "./model-choices.mjs";
-import { savedPerformance, speechResponse } from "./voice.mjs";
+import { savedPerformance, speechResponse, playtestVoices } from "./voice.mjs";
 import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
 
 const cookie = "__Host-thinking";
@@ -39,7 +39,7 @@ function hostedModels(apiKey, baseUrl, reserve) {
   return {
     name: "astra",
     models: choices.map(({id,label}) => ({id,label})),
-    respond(story, _audit, id, fast, playerName) {
+    respond(story, _audit, id, fast, playerName, performance) {
       const {model,effort} = choices.find(c => c.id === id);
       const transport = openAITransport(apiKey, baseUrl);
       const send = async (body, signal) => {
@@ -48,7 +48,7 @@ function hostedModels(apiKey, baseUrl, reserve) {
         if (await reserve() !== true) throw new BudgetDenied();
         return transport(body, signal);
       };
-      return gameMaster(story.module, model, send, {effort, fast, playerName, images:story.art?.images});
+      return gameMaster(story.module, model, send, {effort, fast, playerName, performance,images:story.art?.images});
     },
   };
 }
@@ -57,11 +57,12 @@ function hostedModels(apiKey, baseUrl, reserve) {
 // identity comes only from a random server-issued cookie in this engine's scope.
 /**
  * @param {{stories: object[], classicCovers?: Record<string, string|null>, store: import("../storage/index.ts").Store<any>,
+ *  speech?:import("./voice.mjs").Speech,
  *  newGuest?: () => Promise<boolean>, reserve: () => Promise<boolean>, apiKey: string, baseUrl?: string}} options
  * @returns {(request: Request) => Promise<Response>}
  */
-export function createThinkingHandler({stories, classicCovers, store, newGuest = async () => true, reserve, apiKey, baseUrl}) {
-  return thinkingHandler({ stories, classicCovers, store, newGuest, provider: hostedModels(apiKey, baseUrl, reserve) });
+export function createThinkingHandler({stories, classicCovers, store, newGuest = async () => true, reserve, apiKey, baseUrl,speech}) {
+  return thinkingHandler({ stories, classicCovers, store, newGuest, provider: {...hostedModels(apiKey, baseUrl, reserve),speech} });
 }
 
 // Both the embedded game and the website use the same receipts and save protocol.
@@ -105,7 +106,8 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
         // Undo must not undo a receipt. Older retries still fail the revision check.
         receipts: [...row.receipts.slice(-127), {id:p.id, hash}],
       };
-      if (provider.onPlaytest) accepted = {session:owner, story:story.id, storyHash:story.hash, model:command.model};
+      if (provider.onPlaytest) accepted = {session:owner, story:story.id, storyHash:story.hash, model:command.model,
+        revision:value.revision, audio:playtestVoices(story,value.game,!!provider.speech)};
       return {value, result:view(value)};
     }
 
@@ -116,7 +118,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
         try {
           const {game} = result;
           await provider.onPlaytest({phase:p.action, turn:game.history.length, outcome:game.outcome,
-            ...playtestPictures(game), playtest:notes}, accepted);
+            ...playtestPictures(game), ...accepted.audio,playtest:notes}, accepted);
         } catch {
           console.warn("Could not record private playtest notes. Your move was saved.");
         }
@@ -171,7 +173,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       if (request.method !== "POST") return json({error:"invalid"}, 405, {Allow:"GET, POST"});
       if (!token) return json({error:"expired"}, 409);
       const p = await payload(request);
-      if (!url.search && p?.action==="speak" && provider.speech) {
+      if (!url.search && p?.action==="speak" && (provider.speech || stories.some(s=>s.recordings?.size))) {
         const owner = key(token);
         const row = await store.update(owner,value=>unchanged(value,value));
         return speechResponse(provider,stories,owner,row,p);

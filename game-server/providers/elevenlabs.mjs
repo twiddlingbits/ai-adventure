@@ -147,15 +147,19 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
     }
   }
 
-  async function speak(scope, segments) {
+  async function speak(scope, segments, observe = () => {}) {
     const { hash, parts, characters } = recording(scope, segments);
     const previous = active.get(hash);
-    if (previous) return previous.listen();
+    if (previous) { observe("in-flight"); return previous.listen(); }
     try {
       const path = cached(hash);
-      if (path) return new Response(await openAsBlob(path), { headers });
+      if (path) {
+        observe("cached");
+        return new Response(await openAsBlob(path), { headers });
+      }
       mkdirSync(root, { recursive: true, mode: 0o700 });
     } catch { throw unavailable(); }
+    observe("live");
     if (!apiKey) throw unavailable();
     if (active.size >= 4 || characters > characterLimit || parts.length > callLimit) throw limited();
     // Reserve the full clip before any asynchronous work. A timeout, abort or

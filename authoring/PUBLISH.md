@@ -18,6 +18,12 @@ Who do you want to play your game? If you’re handing a laptop to a friend, you
 
 Two questions help narrow it down. **Who pays for the Game Master’s model calls?** And **can players see the puzzle solutions?** A public source repository or a game installed on someone else’s computer exposes the files you distribute. If a mystery depends on keeping the ending secret, keep the module or rules on a server you control.
 
+## Who pays for speech?
+
+For Thinking, [cast the adventure](thinking/VOICES.md) with your own account. You can ship approved pre-recorded narration in `narration/` and a portable `cast.json`. Confirm rights to distribute every clip and check the destination's submission rules first. A desktop or mobile game can play these files without a speech key. For live narration use a publisher service with a private key and budget, or let the player supply a key privately on their device. Never bundle a publisher key.
+
+Each host funds its own live narration and connects the cast to voices in its workspace. Rehearse the transition from a recording to live dialogue with that host. Take a Lantern would use its own account if it enables live speech. This toolkit feature does not change what the catalog accepts or what the site currently offers.
+
 ## Run it on your computer
 
 From the adventure folder, run `ai-adventure check` and `ai-adventure test`. Then choose [how to play](PLAY.md#choose-your-game-master).

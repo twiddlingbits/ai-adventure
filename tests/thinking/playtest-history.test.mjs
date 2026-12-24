@@ -40,6 +40,23 @@ test("private histories isolate concurrent games, restarts and branches without 
   } finally { history.close(); }
 });
 
+test("a late listen stays with its original turn and cannot cross a restart",t=>{
+  const history=playtestHistory(temporary(t));
+  try {
+    const start={...context,revision:"opening"};
+    history.record(event("start",0),start);
+    history.record(event("move",1),{...context,revision:"next"});
+    history.record({phase:"listen",turn:0,voices:{status:"served"}},start);
+    history.record(event("undo",0),{...context,revision:"back"});
+    history.record(event("start",0),{...context,revision:"again"});
+    history.record({phase:"listen",turn:0,voices:{status:"failed"}},start);
+    const [first,second]=records(history.directory).sort((a,b)=>b.length-a.length);
+    assert.deepEqual(first.map(r=>r.parent),[null,1,1,2]);
+    assert.equal(first[3].restored,1);
+    assert.equal(second.length,1);
+  } finally { history.close(); }
+});
+
 test("captures the story checkout at load and distinguishes two drafts at the same commit", t => {
   const root = temporary(t);
   const env = {...process.env};

@@ -150,7 +150,8 @@ try {
       "": ["prepare", "buildAdventure", "startPreviewServer"],
       "/classic": ["initialState", "resolveProposal"],
       "/thinking": ["start", "submit", "undo"],
-      "/game-server": ["createLocalGame", "createClassicHandler", "createThinkingHandler"],
+      "/game-server": ["createLocalGame", "createClassicHandler", "createThinkingHandler",
+        "createThinkingCast","createElevenLabsSpeech","createElevenLabsVoiceLibrary"],
       "/pglite": ["pgliteStore"]
     })) {
       const mod = await import(pkg + suffix);
@@ -183,6 +184,14 @@ try {
     assert.match(guide,/ART-PROMPTS\.md/);
     assert.match(guide,/describe-images/);
     assert.match(run(cwd, "check"), new RegExp("Valid " + engine));
+      if (engine==="thinking") {
+        assert.match(guide,/pre-recorded narration/i);
+        writeFileSync(join(cwd,"cast.json"),JSON.stringify({narrator:"Guide",
+          voices:[{name:"Guide",description:"A warm, familiar storyteller.",fallback:"Talia"}],
+          readings:[{text:"Welcome."}]}));
+        assert.match(run(cwd,"voices","--role","Guide","--audition"),/--generate/);
+        assert.match(run(cwd,"prepare-voice","--line","1"),/1 new readings/);
+      }
     run(cwd, "test");
     const missing = spawnSync(process.execPath, [bin, "play", "--openai"], { ...options, cwd, timeout: 5000 });
     assert.equal(missing.status, 1);

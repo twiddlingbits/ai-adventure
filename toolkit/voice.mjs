@@ -1,46 +1,54 @@
 import { join } from "node:path";
-import { parseEnv } from "node:util";
-import { sourceFile } from "../game-server/shared/adventure-folder.mjs";
+import { lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { createSpeech } from "../game-server/providers/elevenlabs.mjs";
 import { readThinkingFolder } from "../game-server/thinking/folder.mjs";
+import { checkClip, readingList } from "../game-server/thinking/cast.mjs";
 import { preparedReading } from "../game-server/thinking/voice.mjs";
-import { privateDirectory } from "./assistant.mjs";
+import { key, localCasting, voiceHome } from "./casting.mjs";
 
-function key(dir) {
-  if (process.env.ELEVENLABS_API_KEY?.trim()) return process.env.ELEVENLABS_API_KEY.trim();
-  try { return parseEnv(sourceFile(dir,".env").toString("utf8")).ELEVENLABS_API_KEY?.trim(); }
-  catch { return undefined; }
+function localSpeech(dir,apiKey,design) {
+  return {...createSpeech({apiKey,directory:join(voiceHome(dir),"speech")}),casting:localCasting(dir,design)};
 }
-
-// The multi-story development menu shares a cache across projects. Select
-// the same private workspace when preparing recordings from a source checkout.
-const cache = dir => join(privateDirectory(process.env.AI_ADVENTURE_VOICE_HOME || dir),"speech");
 
 // One provider per host, shared across all sessions and revisions.
-export function openSpeech(dir) {
-  const apiKey = key(dir);
+export function openSpeech(dir,design=false) {
+  const apiKey = key(dir,"ELEVENLABS_API_KEY");
   if (!apiKey) throw Error("Set ELEVENLABS_API_KEY in the server environment or the adventure's private .env to enable speech.");
   console.error("Speech enabled. ElevenLabs receives spoken text and acting cues. Limit 10,000 input characters and 100 requests per run.");
-  return createSpeech({apiKey,directory:cache(dir)});
+  return localSpeech(dir,apiKey,design);
 }
 
-export async function prepareVoice(dir,{image,generate}, speech) {
+export async function prepareVoice(dir,{image,generate,export:publish,line},speech) {
   const story = readThinkingFolder(dir);
-  if (!story.art) throw Error("Choose a Thinking adventure with pictures.");
-  if (image !== undefined && !story.art.assets.has(image)) throw Error("Choose a filename from images.json.");
-  const files = image ? [image] : [...story.art.assets.keys()];
-  const provider = speech ?? (generate ? openSpeech(dir) :
-    createSpeech({directory:cache(dir),apiKey:undefined}));
-  const pending = files.map(file=>preparedReading(story,file)).filter(args=>!provider.has(...args));
-  const characters = pending.reduce((n,[,parts])=>n+parts[0].text.length,0);
-  console.log(files.length-pending.length+" ready, "+pending.length+" new picture readings ("+characters+" input characters).");
-  if (!pending.length) return;
-  if (!generate) return console.log("Add --generate to send these public captions to ElevenLabs for paid speech.");
-  if (characters>10000 || pending.length>100)
-    throw Error("This batch exceeds the preview limit. Select an individual picture with --image file.webp.");
-  for (const args of pending) {
-    const result = await provider.speak(...args);
-    await result.arrayBuffer();
+  const rows = readingList(story);
+  if (line!==undefined && (!/^[1-9][0-9]*$/.test(line) || image!==undefined)) throw Error("Choose one --line number or --image.");
+  const selected = image!==undefined ? rows.filter(row=>row.image===image) :
+    line!==undefined ? rows.filter(r=>!r.image).slice(Number(line)-1,Number(line)) : rows;
+  if (!selected.length) throw Error("Select an object, handout or numbered reply reading from cast.json.");
+  const provider = speech ?? (generate ? openSpeech(dir) : localSpeech(dir));
+  const batch = selected.filter(row=>!story.recordings?.has(row.image ? "image:"+row.image : "reply:"+row.text))
+    .map(row=>({row,args:preparedReading(story,row,provider.casting)}));
+  const pending = batch.filter(({args})=>!provider.has(...args));
+  const characters = pending.reduce((n,{args})=>n+args[1][0].text.length,0);
+  console.log(selected.length-pending.length+" ready, "+pending.length+" new readings ("+characters+" input characters).");
+  if (pending.length && !generate) {
+    if (publish) throw Error("Generate the missing readings before export.");
+    return console.log("Add --generate to send these public words and cues to ElevenLabs for paid speech.");
   }
-  console.log("Prepared "+pending.length+" private recordings.");
+  if (characters>10000 || pending.length>100)
+    throw Error("This batch exceeds the preview limit. Select an individual --image or --line.");
+  const folder = join(dir,"narration");
+  let total = [...story.recordings?.values() ?? []].reduce((n,r)=>n+r.bytes.length,0);
+  for (const {row,args} of publish ? batch : pending) {
+    const result = await provider.speak(...args);
+    const bytes = Buffer.from(await result.arrayBuffer());
+    if (!publish) continue;
+    checkClip(bytes);
+    total += bytes.length;
+    if (total>64*1024*1024) throw Error("Narration exceeds 64 MiB.");
+    mkdirSync(folder,{recursive:true});
+    if (!lstatSync(folder).isDirectory()) throw Error("Expected a local narration directory.");
+    writeFileSync(join(folder,row.file),bytes,{flag:"wx"});
+  }
+  console.log(publish ? "Exported "+batch.length+" clips to narration/." : "Prepared "+pending.length+" private recordings.");
 }

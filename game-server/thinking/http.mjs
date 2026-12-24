@@ -28,6 +28,7 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
 // The combined local preview mounts these same routes alongside the Classic client.
 export function thinkingApp(directory,provider,stories = browserStories(),classic) {
   const games = localGames(directory,stories,provider);
+  const audio = !!provider.speech || stories.some(s=>s.recordings?.size);
   const classicCovers = classic && Object.fromEntries(classic.map(({adventure,cover})=>[adventure.id,cover]));
   // Classify by engine and identity. Local drafts can have the same title.
   const selected = (engine,file,ids) => {
@@ -52,7 +53,7 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
     res.setHeader("Cache-Control","no-store");
     res.setHeader("X-Content-Type-Options","nosniff");
     res.setHeader("Content-Security-Policy","default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" +
-      (provider.speech ? "; media-src 'self' blob:" : ""));
+      (audio ? "; media-src 'self' blob:" : ""));
     res.setHeader("Content-Type","application/json; charset=utf-8");
     const send = (status,data) => res.writeHead(status).end(JSON.stringify(data));
     try {
@@ -98,7 +99,7 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
       let payload;
       try { payload=JSON.parse(Buffer.concat(chunks).toString()); }
       catch { return send(400,{error:"invalid"}); }
-      if (provider.speech && payload?.action === "speak") {
+      if (audio && payload?.action === "speak") {
         const response = await games.speak(token,payload);
         if (res.destroyed) return await response.body.cancel();
         res.writeHead(response.status,Object.fromEntries(response.headers));

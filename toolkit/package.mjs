@@ -23,7 +23,7 @@ const guides = ["README.md", "PLAY.md", "PLAYTEST.md", "PUBLISH.md", "thinking/I
   "classic/templates/starter.json", "classic/templates/tests/commands.json", "classic/templates/tests/return.case.json",
   "classic/templates/tests/visit.case.json", "classic/templates/tests/win.case.json",
   "classic/tool-loop.svg", "classic/turn-detail.svg", "classic/turn.svg", "thinking/CLASSIC.md",
-  "thinking/README.md", "thinking/RPG.md"];
+  "thinking/README.md", "thinking/RPG.md", "thinking/VOICES.md"];
 for (const path of ["LICENSE", ...guides.map(file => "authoring/" + file), "toolkit/AUTHOR.md",
   ...["listing.json","module.md","tests/rehearsal.md"].map(file => "toolkit/templates/thinking/" + file),
   "game-server/thinking/game-master.md", "game-server/thinking/illustrated-scene.md"]) {

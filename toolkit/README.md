@@ -51,13 +51,15 @@ Every new Thinking game uses one Game Master request for the introduction and fi
 
 ### Hear a Thinking adventure
 
-Speech is optional and uses a separate ElevenLabs account. Put `ELEVENLABS_API_KEY` in the server environment or the adventure's private `.env`. Limit the key to Text to Speech and set a credit ceiling with the provider. Keep the key and `.ai-adventure/` private.
+Pre-recorded narration comes with the adventure and needs no speech key. For live narration, put `ELEVENLABS_API_KEY` in the server environment or the adventure's private `.env`. Limit the key to Text to Speech and set a credit ceiling with the provider. Keep the key and `.ai-adventure/` private.
 
-Run `ai-adventure play --assistant --voice` or `ai-adventure play --openai --voice`. The GM can direct the delivery during ordinary play. Press a speaker to listen or enable **Read GM replies** and **Describe new pictures** independently. Both start off. A browser can require a tap to begin playback.
+Run `ai-adventure play --assistant --voice` or `ai-adventure play --openai --voice`. Press Play on a reply, handout or item close-up. The arrival reply covers the location. **Autoplay GM replies** and **Autoplay new items and handouts** start off. A browser can require a tap to begin playback. Add `--playtest` for private voice and picture diagnostics in the same history.
 
-For illustrated stories, run `ai-adventure prepare-voice` to count missing picture readings and characters without sending anything. Add `--image gate.webp` to select one. Add `--generate` only when ready to pay for rendering those captions. It can include pictures the player has yet to discover. The player still needs to earn access to each one.
+Open `VOICES.md` beside the guide printed by `ai-adventure guide --thinking` for `cast.json`, voice descriptions, auditions, Voice Design and the separate private `ELEVENLABS_VOICE_KEY`. Run `ai-adventure prepare-voice` to count new readings before using `--generate` to pay for them. Use `--export` to copy prepared clips into `narration/`. The player still needs to earn access to each one. Auditions, bindings and synced library entries stay under `.ai-adventure/voices/`.
 
 ElevenLabs receives the words to perform and delivery cues. This can include a name or other details repeated in the story. Cached recordings live in `.ai-adventure/speech/`. Back up recordings you want to keep and delete private recordings you no longer need. Set `AI_ADVENTURE_VOICE_HOME` to the same private working directory for preparation and play if using the multi-story development menu. Each server or preparation process allows up to 100 new speech requests and 10,000 input characters across its sessions. A restart resets those local limits. Provider limits and charges are separate. An interrupted request can still cost credits.
+
+For hosting, import `createThinkingCast`, `createElevenLabsVoiceLibrary` and `createElevenLabsSpeech` from `ai-adventure/game-server`. Pass `speech: { ...speechProvider, casting }` to `createThinkingHandler` or `createLocalGame`. A cast takes private `bindings` keyed by story ID then cast name, an optional `library` of approved voices, and optional `lookup` and `design` callbacks. Use durable, atomic reservations keyed by run and slot across retries and workers. A design callback must return an existing choice on replay. Enforce a host budget for speech and designs independently of model calls. Keep host credentials out of client and author folders.
 
 ## Write your own interactive fiction
 

@@ -137,9 +137,11 @@ The local store commits each new state and its diagnostic event together. The re
 
 ## Optional speech
 
-Local previews and embedded apps can enable [spoken performances](../decisions/058-spoken-thinking.md). The GM can include acting directions in its ordinary reply. The server saves those directions privately alongside the accepted turn. Undo restores the earlier performance history with the game.
+Local previews, embedded apps and hosts can enable [spoken performances](../decisions/058-spoken-thinking.md). A [cast](../decisions/059-thinking-cast.md) gives the GM a narrator, optional character voices and descriptions. The current turn supplies private casting context outside the shared prompt prefix. The GM includes acting directions in its ordinary reply. The server saves recognized directions privately alongside the accepted turn. Undo restores the earlier performance history. Design reservations stay spent.
 
-When a player presses a speaker, the player interface sends the saved revision and a reference to a reply, location, object or illustration. The [server](../../game-server/thinking/voice.mjs) checks the reference against the current save and selects the words. It reuses a completed recording when available. A new recording sends the spoken words and acting cues to ElevenLabs and uses credits. Listening costs no game step and leaves the save unchanged even if playback fails.
+Play sends the saved revision and a reference to a reply, object or handout. The [server](../../game-server/thinking/voice.mjs) checks the reference against the current save and selects the words. First serve a matching bundled clip, even without a speech provider. Otherwise reuse the matching private recording or synthesize the accepted text and cues under the host’s budget. The host can offer a synced voice library and explicitly authorize new designs. Listening costs no game step and leaves the save unchanged even if playback fails.
+
+The [local playtest history](../../toolkit/playtest-history.mjs) appends voice choices alongside picture observations. Playback records refer to the accepted turn by sequence number. A late completion stays with its original revision and cannot become the parent of a move. See [how to read the history](../../authoring/PLAYTEST.md#check-narrator-and-character-voices).
 
 ## Why ordered edits
 
