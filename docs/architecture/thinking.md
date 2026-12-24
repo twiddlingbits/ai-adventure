@@ -135,6 +135,12 @@ An opaque cookie identifies a browser. A random revision identifies the current 
 
 The local store commits each new state and its diagnostic event together. The reviewer reads a separate private copy. A failed copy cannot roll back a committed action. No private story or diagnostic data enters the Classic package. The [comparison runner](../../scripts/shared/compare-modes.mjs) uses the same player commands on the two separate paths. It never supplies the expected outcomes to the Game Master.
 
+## Optional speech
+
+Local previews and embedded apps can enable [spoken performances](../decisions/058-spoken-thinking.md). The GM can include acting directions in its ordinary reply. The server saves those directions privately alongside the accepted turn. Undo restores the earlier performance history with the game.
+
+When a player presses a speaker, the player interface sends the saved revision and a reference to a reply, location, object or illustration. The [server](../../game-server/thinking/voice.mjs) checks the reference against the current save and selects the words. It reuses a completed recording when available. A new recording sends the spoken words and acting cues to ElevenLabs and uses credits. Listening costs no game step and leaves the save unchanged even if playback fails.
+
 ## Why ordered edits
 
 The [first experiment](../build-plans/04a-thinking-experiment/RESULTS.md) showed that a short story worked with a replacement string. Copying a dense record exceeded the output allowance. An editor call and readback solved that problem at the cost of additional requests. [Ordered edits](../build-plans/04b-incremental-notebook/RESULTS.md) retained the record in one response. Earlier experiments are available at Git revision 321c1b9.
