@@ -1,5 +1,7 @@
 # 047 · Keep each adventure together
 
+[Decision 057](057-thinking-opening.md) supersedes this record on the source of the public Thinking title.
+
 ## Why
 
 An author should be able to move an adventure to another checkout without hunting for its cover, updating browser code or copying unrelated drafts. A single Markdown or JSON file cannot carry all the pictures and rehearsal materials conveniently.

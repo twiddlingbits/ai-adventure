@@ -4,9 +4,10 @@ import cases from "../../examples/thinking/bell-in-the-fog/tests/normal.json" wi
 import followup from "../../examples/thinking/bell-in-the-fog/tests/followup.json" with { type: "json" };
 import favor from "../../examples/thinking/bell-in-the-fog/tests/favor.json" with { type: "json" };
 import delivery from "../../examples/thinking/the-night-post/tests/delivery.json" with { type: "json" };
-import { fresh, submit } from "../../engine/thinking/session.mjs";
-import { loadModule, startingScene } from "../../game-server/thinking/story-modules.mjs";
+import { start, submit } from "../../engine/thinking/session.mjs";
+import { loadModule } from "../../game-server/thinking/story-modules.mjs";
 import { terminalModel } from "../../game-server/thinking/terminal-model.mjs";
+import { stagePosition } from "./rehearsal.mjs";
 
 const [name, group, ...selection] = process.argv.slice(2);
 const pattern = { ...stress, memory: stress.memory.replace("Coil on ground.", "\nCoil: on ground\n") };
@@ -21,8 +22,22 @@ const print = row => console.log(JSON.stringify(row));
 try {
   print({name, group, start: meter.total()});
   for (const key of selection.length ? selection : Object.keys(scripts)) {
-    const { moves, memory = "", scene } = scripts[key];
-    let state = { ...fresh(scene ?? startingScene(module)), memory };
+    const { moves, memory, scene } = scripts[key];
+    let state;
+    if (scene) state = await stagePosition({scene, memory});
+    else {
+      receipts.length = 0;
+      batches.length = 0;
+      const row = {key, phase:"start", receipts, batches};
+      try {
+        state = await start(respond);
+        print({...row, reply:state.opening, scene:state.scene, outcome:state.outcome, memory:state.memory});
+      } catch (error) {
+        print({...row, category:error.category ?? "failed"});
+        process.exitCode = 1;
+        break;
+      }
+    }
     for (const [index, text] of moves.entries()) {
       if (state.outcome !== "playing") break;
       receipts.length = 0;

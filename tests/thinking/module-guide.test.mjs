@@ -1,55 +1,133 @@
-import { hasCatalog } from "../../game-server/shared/adventure-folder.mjs";
-import cases from "../../examples/thinking/bell-in-the-fog/tests/normal.json" with { type: "json" };
-import { validScene } from "../../engine/thinking/session.mjs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { PassThrough, Readable } from "node:stream";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { classicFerry, rpgFerry } from "./cases/guide-modules.mjs";
-import { loadModule, openingForPlayer, startingScene } from "../../game-server/thinking/story-modules.mjs";
+import { stress } from "./cases/notebook-stress.mjs";
+import cases from "../../examples/thinking/bell-in-the-fog/tests/normal.json" with { type: "json" };
+import { fixtureStory, validateModule } from "../../game-server/thinking/story-modules.mjs";
+import { playTerminal } from "../../scripts/thinking/play.mjs";
+import { rehearseOpening, stagePosition } from "../../scripts/thinking/rehearsal.mjs";
 
 for (const [style, module] of [["classic", classicFerry], ["RPG", rpgFerry]]) {
-  test("the " + style + " guide starts on the pier without leaking private directions", () => {
-    const scene = startingScene(module);
-    const opening = openingForPlayer(module);
-    assert.equal(scene.location, "Pier");
-    assert.match(opening, /RING FOR SERVICE/);
-    assert.doesNotMatch(opening + JSON.stringify(scene), /supper|spoon|Starting scene|Private directions/i);
-    assert.equal(opening.includes("guard"), style === "classic");
-    assert.equal(opening.includes("postman"), style === "RPG");
+  test("the " + style + " guide gives the Game Master a prose ferry adventure", () => {
+    assert.equal(validateModule(module), module);
+    assert.match(module, /pier/i);
+    assert.match(module, /RING FOR SERVICE/);
+    assert.match(module, style === "classic" ? /guard/i : /postman/i);
+    assert.doesNotMatch(module, /```json/);
   });
 }
 
-test("every local story starts with a public scene", () => {
-  const ids = ["bell", "post"];
-  if (hasCatalog()) ids.push("bees", "hollow", "dragon");
-  for (const story of ids) {
-    const source = loadModule(story);
-    assert.equal(startingScene(source.replaceAll("\n","\r\n")).inventory.length, 0);
-    assert.doesNotMatch(openingForPlayer(source), /Private directions|Starting scene/);
+test("a module is private prose regardless of its headings or formatting", () => {
+  for (const source of [
+    "At the quay, a ferry waits.",
+    "## Crossing\n## Crossing\nLeave the sign blank.",
+    "### A note\n```json\nA handwritten label.\n```",
+    "x".repeat(12000),
+  ]) {
+    assert.equal(validateModule("  " + source.replaceAll("\n","\r\n") + "\r\n"), source);
+  }
+  for (const invalid of ["", " \t\n", "x".repeat(12001)]) assert.throws(() => validateModule(invalid));
+  for (const id of ["bell", "post"]) {
+    const story = fixtureStory(id);
+    assert.ok(story.title);
+    assert.equal(story.module, validateModule(story.module));
+    assert.ok(!Object.hasOwn(story,"opening") && !Object.hasOwn(story,"scene"));
   }
 });
 
-test("refuse unclear boundaries, duplicate scenes and unrecognized public properties", () => {
-  const example = rpgFerry;
-  for (const broken of [
-    example.replace("## Private directions", "## Notes"),
-    example.replace("# Closing Time","Title"),
-    ...["  ## Private directions","##\tPrivate directions","### Starting scene"].map(
-      heading => example.replace("## Private directions",heading+"\nPrivate notes\n## Private directions")),
-    example.replace("### Starting scene","### Current scene"),
-    example + "\n### Starting scene\n",
-    example.replace('"inventory"', '"notes"'),
-    example.replace('"inventory"', '"notes":"Private", "inventory"'),
-    example.replace('"exits": []', '"exits": [1]'),
-    example.replace('"Pier"', 'invalid'),
-    example + "x".repeat(12000),
-  ]) assert.throws(() => startingScene(broken));
+test("the free module check accepts unstructured text and rejects an empty module", t => {
+  const directory = mkdtempSync(join(tmpdir(), "thinking-check-"));
+  t.after(() => rmSync(directory, {recursive:true}));
+  const file = join(directory, "module.md");
+  const check = () => spawnSync(process.execPath, ["scripts/thinking/check-module.mjs", file], {encoding:"utf8"});
+  writeFileSync(file, "Keep the hidden key private.");
+  const result = check();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Play the story/);
+  assert.doesNotMatch(result.stdout, /hidden key/);
+  writeFileSync(file, "  ");
+  assert.equal(check().status, 1);
 });
 
-test("mid-story rehearsals begin with the location in their private notes", () => {
-  for (const trial of [cases.private,cases.distance,cases.forced]) {
-    assert.ok(validScene(trial.scene));
-    assert.equal(trial.scene.location, "School Steps");
-    assert.ok(trial.memory.includes(trial.scene.location));
-    assert.deepEqual(trial.scene.inventory, []);
+test("synthetic positions begin with the supplied scene and notes, with no prior moves", async () => {
+  for (const trial of [cases.private, cases.distance, cases.forced, stress]) {
+    const state = await stagePosition(trial);
+    assert.deepEqual(state.scene, trial.scene);
+    assert.equal(state.memory, trial.memory);
+    assert.ok(state.memory.includes(state.scene.location));
+    assert.deepEqual(state.history, []);
+  }
+});
+
+const scene = {location:"Pier", description:"A ferry waits.", inventory:[], exits:[],
+  objective:"Catch the ferry", optionalObjectives:[]};
+
+test("rehearsal logs the opening and any failed start separately from paid moves", async () => {
+  const log = [], story = {module:"Run the crossing."};
+  const provider = {
+    respond(source, audit) {
+      assert.equal(source, story);
+      return input => {
+        assert.deepEqual(input, {phase:"start", memory:"", scene:null, recent:[]});
+        audit.receipts.push({micros:100});
+        return {reply:"Welcome aboard.", scene, outcome:"playing", memory:null};
+      };
+    },
+  };
+  const state = await rehearseOpening("crossing", story, provider, row => log.push(row));
+  assert.equal(state.opening, "Welcome aboard.");
+  assert.deepEqual(state.history, []);
+  assert.equal(log[0].phase, "start");
+  assert.equal(log[0].reply, state.opening);
+  assert.deepEqual(log[0].receipts, [{micros:100}]);
+  const failing = {respond: (_, audit) => () => {
+    audit.receipts.push({reserved:true});
+    throw Error("Lost response.");
+  }};
+  await assert.rejects(rehearseOpening("crossing", story, failing, row => log.push(row)));
+  assert.equal(log[1].category, "failed");
+  assert.deepEqual(log[1].receipts, [{reserved:true}]);
+  assert.ok(!Object.hasOwn(log[1], "reply"));
+});
+
+test("the terminal preserves the game on a failed restart and reuses its opening on undo", async () => {
+  const input = Readable.from([":scene\nCross\n:restart\n:scene\n:undo\n:restart\n:undo\n:quit\n"]);
+  const output = new PassThrough();
+  const calls = [];
+  await playTerminal(async request => {
+    calls.push(request);
+    if (calls.length === 3) throw Error("Private failure");
+    if (request.phase === "start") return {
+      reply:calls.length === 1 ? "First greeting." : "Next greeting.",
+      memory:"Private notes.", scene, outcome:"playing",
+    };
+    return {reply:"You cross.", memory:"Private change.", scene:{...scene,location:"Shore"}, outcome:"playing"};
+  }, input, output);
+  const text = output.read().toString();
+  assert.deepEqual(calls.map(c => c.phase), ["start", "move", "start", "start"]);
+  assert.equal(calls[1].opening, "First greeting.");
+  assert.equal(calls[1].memory, "Private notes.");
+  assert.equal(calls[3].memory, "");
+  assert.match(text, /First greeting.*Pier.*You cross.*unchanged.*Shore.*First greeting.*Next greeting.*Nothing to undo/s);
+  assert.doesNotMatch(text, /Private/);
+});
+
+test("the terminal exits without printing module prose or writing a save when start fails", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "thinking-cli-"));
+  t.after(() => rmSync(cwd, {recursive:true}));
+  for (const id of ["bell","post"]) {
+    const result = spawnSync(process.execPath, [resolve("scripts/thinking/play.mjs"),"terra",id], {
+      cwd, env:{...process.env,OPENAI_API_KEY:""}, input:":quit\n", encoding:"utf8",
+    });
+    assert.equal(result.status, 1);
+    assert.ok(result.stdout.includes(fixtureStory(id).title));
+    assert.match(result.stderr, /Could not start play/);
+    assert.doesNotMatch(result.stdout + result.stderr, /swallowed|Running the adventure|frayed|blue parcel|brass lens/i);
+    assert.deepEqual(readdirSync(cwd), []);
   }
 });

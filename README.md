@@ -38,7 +38,7 @@ The author describes the rooms, objects and rules in a single [JSON file](author
 
 The author writes an [adventure module](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/telling-the-bees/module.md) in plain English, much like one you’d prepare for a tabletop RPG. It describes the world, the places you can explore, the characters and the puzzles.
 
-The AI model is the Game Master. On each turn, it reads the module, its instructions and a private notebook it keeps in plain text. There’s a harness wrapped around it, but that’s basically it. You tell it what you do. It plays the characters, decides what happens and makes notes for the next turn.
+The AI model is the Game Master. At the start of a new game it reads the module, introduces the story in the author’s voice and shows the player where they are, what they carry and where they can go. On each turn it reads the module and a private notebook it keeps in plain text. You tell it what you do. It plays the characters, decides what happens and makes notes for the next turn.
 
 What if you try to talk the guard into letting you through? The author might write, “The guard never opens the gate. The player must find the brass key.” Or the module might say, “The guard is desperate to get home before dark.” In that version, the Game Master can decide whether your offer to finish the guard’s shift is convincing.
 
@@ -74,14 +74,16 @@ The toolkit is on [npm](https://www.npmjs.com/package/ai-adventure).
 
 | Game Master | Command | Setup |
 | --- | --- | --- |
-| Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer moves from a second terminal in this folder. |
+| Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer requests from a second terminal in this folder. |
 | OpenAI API | `ai-adventure play --openai` | Create a private `.env` next to `adventure.json` or `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
 
 For assistant play, you can paste this into the coding tool you already use.
 
-> Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering moves until I stop.
+> Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering requests until I stop.
 
 The assistant needs terminal access and an active session. Its usual usage limits apply. The server cannot start a chat for you. With OpenAI, the server sends the moves and game context directly to the API. Each preview allows up to 100 API calls. A move can take several calls.
+
+**Start the Game Master before you begin a Thinking game.** Each new game needs a request for the introduction and scene, even before you type a move. With OpenAI, this counts toward the limit and costs one call, plus one more if the Game Master needs to correct its answer. Resuming a saved game reuses the opening.
 
 Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
 

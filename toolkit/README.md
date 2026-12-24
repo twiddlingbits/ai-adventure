@@ -15,7 +15,7 @@ https://raw.githubusercontent.com/twiddlingbits/ai-adventure/main/toolkit/README
 
 **The Waiting Boat** is one of the sample adventures included in the npm package for playtesting. The last boat is leaving, and the bell rope hangs just out of reach. How will you signal the ferryman?
 
-You now have your own copy. Ask your assistant to change the opening in `module.md`, then restart the preview and try it again.
+You now have your own copy. Ask your assistant to change how high the rope hangs in `module.md`, then restart the preview and try it again. Does the introduction give you the new clue?
 
 [Play more adventures](https://www.takealantern.com/) · [Authoring guides](https://github.com/twiddlingbits/ai-adventure/tree/main/authoring) · [GitHub releases](https://github.com/twiddlingbits/ai-adventure/releases) · [npm versions](https://www.npmjs.com/package/ai-adventure?activeTab=versions)
 
@@ -32,22 +32,24 @@ ai-adventure test
 ai-adventure play --assistant
 ```
 
-1. Leave the preview running. Open the local URL it prints in the player’s browser or give them the link.
-2. In a second terminal, enter the adventure folder and read its generated `AGENTS.md`. Follow the Game Master instructions there. Use `ai-adventure gm next --wait` to receive requests and `ai-adventure gm reply` to answer them.
-3. Keep answering moves until the player stops. Keep solutions and private game notes out of chat. Stop the preview with Ctrl+C when the session ends. Local saves are temporary.
+1. Leave the preview running. In a second terminal, enter the adventure folder and read its generated `AGENTS.md`. Open the local URL printed by the preview in the player’s browser or give them the link.
+2. Start the Game Master loop immediately with `ai-adventure gm next --wait`. Answer each request with `ai-adventure gm reply`. In Thinking, answer the opening request before waiting for a player command.
+3. Keep answering requests until the player stops. Keep solutions and private game notes out of chat. Stop the preview with Ctrl+C when the session ends. Local saves are temporary.
 
-**Running the commands yourself?** The global install makes `ai-adventure` available directly if npm’s executable directory is on your PATH. After starting the preview, ask your assistant to follow steps 2 and 3.
+**Running the commands yourself?** The global install makes `ai-adventure` available directly if npm’s executable directory is on your PATH. After starting the preview, ask your assistant to follow the three steps above.
 
 ## Choose a Game Master for local testing
 
-- **Your desktop AI assistant** uses its existing session and service limits. No separate API key is needed. Keep the assistant active while you play. It follows the generated `AGENTS.md` to read and answer each move.
+- **Your desktop AI assistant** uses its existing session and service limits. No separate API key is needed. Keep the assistant active while you play. It follows the generated `AGENTS.md` to read and answer each request.
 - **Your own OpenAI API key** lets the preview run without an active assistant. Put `OPENAI_API_KEY=your-key-here` in a private `.env` file beside the story. Enter the key locally and keep it out of chat and Git. Run `ai-adventure play --openai`. OpenAI bills you for requests, which include moves and story context. Each preview process allows up to 100 requests. A move can use several.
+
+Every new Thinking game uses one Game Master request for the introduction and first scene, plus one more if a correction is needed. With OpenAI these count toward the limit. Resuming a saved game reuses the opening.
 
 ## Write your own interactive fiction
 
 | If you want to… | Start here |
 | --- | --- |
-| Write a mystery or an open-ended role-playing game | **Thinking** lets the Game Master judge actions using your Markdown directions and a private notebook. Edit `module.md` in `river-crossing` and try changing how the ferryman responds. Run `ai-adventure guide --thinking` for the guide. |
+| Write a mystery or an open-ended role-playing game | **Thinking** lets the Game Master introduce the story and judge actions using your prose and a private notebook. Edit `module.md` in `river-crossing` and try changing how the ferryman responds. Put the menu title and description in `listing.json`. Run `ai-adventure guide --thinking` for the guide. |
 | Design a puzzle with exact rules | **Classic** checks moves against your JSON rules. From the parent folder, run `ai-adventure create lost-kite --classic`, then edit `lost-kite/adventure.json`. Run `ai-adventure guide --classic` for the guide. |
 
 Run `ai-adventure check` and `ai-adventure test` after edits. Play through the adventure and record test scenarios in `tests/`. Keep `.env`, `.ai-adventure/` and private notes out of submissions.
@@ -62,7 +64,16 @@ For self-hosting, run `ai-adventure build` in the story folder. The output goes 
 
 ## Moving from the scoped package
 
-If you installed the previous CLI globally, uninstall it with `npm uninstall --global @twiddlingbits/ai-adventure` before installing `ai-adventure`. Both use the same command. In apps, replace the old dependency and import prefix with `ai-adventure`, keep any subpaths and regenerate the lockfile. Your story files stay the same.
+If you installed the previous CLI globally, uninstall it with `npm uninstall --global @twiddlingbits/ai-adventure` before installing `ai-adventure`. Both use the same command. In apps, replace the old dependency and import prefix with `ai-adventure`, keep any subpaths and regenerate the lockfile.
+
+## Update a Thinking adventure
+
+If your draft has a starting scene in JSON, update the source before rebuilding. Players with saves from that format will need to start a new game.
+
+1. Add a single-line `title` beside `id` and `description` in `listing.json`. A heading in `module.md` is optional.
+2. Replace the scene block in `module.md` with prose. Explain where the player starts, what they carry, the known exits, their goal and which clues they can see. Keep the whole module within 12,000 characters. The Game Master uses it to write the introduction and fill in the panel.
+3. For illustrated play, remove `opening` from `images/images.json`. Keep `theme` and `images`. Describe when to show each picture.
+4. Run `ai-adventure check` and `ai-adventure test`. Build into a fresh folder with `ai-adventure build --out ../new-build`. Start a new game and check the introduction, panel and pictures for missing clues or spoilers.
 
 ## Releases
 
@@ -109,6 +120,10 @@ await window.loadURL("adventure://game/");
 ```
 
 The app supplies `send(body, signal)`, which takes a serialized model request and returns a compatible Fetch response. The app controls credentials and spending. Keep developer keys out of distributed games. Players can inspect any solutions shipped with the app. Use a hosted game server if you need to keep them private.
+
+In Thinking, have `send` ready before a new game starts. The first request uses `phase: "start"` with an empty notebook and no prior scene or player command. The Game Master supplies the opening and a complete scene in one response. Starting costs no in-game time and creates no move or undo point. Undoing the first change restores the original opening.
+
+If you use `ai-adventure/thinking` directly, replace `fresh(scene, images)` with `await start(respond, images)`. Your `respond` function now handles both `start` and `move`. Return the accepted notebook as `memory` (a string, or `null` for no change). The server adapter translates the GM’s `edits` into this value. An illustrated start also requires `handout: null` and `newlySolved: []`. The game server handles this for you when you use its request handlers.
 
 The default in-memory store lasts for the life of the handler. Give each player a private writable directory for persistent PGlite saves. Close the store with `await store.close()` on exit. See the [complete Electron test](https://github.com/twiddlingbits/ai-adventure/tree/main/tests/electron) for registration, window security and reopening saves.
 

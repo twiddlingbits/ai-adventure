@@ -1,13 +1,18 @@
 // A deterministic substitute for the GM transport. No keys or network calls.
 export function testGM(engine) {
   let round = 0;
-  return async () => {
+  return async raw => {
     const message = text => ({
       type: "message", role: "assistant", content: [{ type: "output_text", text }],
     });
     let output;
     if (engine === "thinking") {
-      output = message(JSON.stringify({
+      const { phase } = JSON.parse(JSON.parse(raw).input[2].content);
+      output = message(JSON.stringify(phase === "start" ? {
+        reply: "A light shines across the river.", edits: [], outcome: "playing",
+        scene: { location: "Landing", description: "A brass bell hangs above a fallen branch.",
+          objective: "Cross the river.", exits: [], inventory: ["Sunflower seeds"], optionalObjectives: [] },
+      } : {
         reply: "The river glints.", edits: [], outcome: "playing", scene: null,
       }));
     } else if (round++ === 0) {

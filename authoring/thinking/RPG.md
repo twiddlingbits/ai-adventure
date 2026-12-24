@@ -26,49 +26,40 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 **Show the effect of a mistake.** A scarf against brass makes a soft pat that disappears under the engine noise. That tells the player what went wrong. Leave them the pleasure of finding the next idea. If the next mistake could cost them something for good, make the danger clear first.
 
-**Say which choice belongs to the player.** Give each room with a puzzle a [short private note](README.md#what-should-the-player-figure-out). In *Telling the Bees*, “the smoker lights only at the stove” lets the Game Master pick the stove for the player. If finding a heat source is the puzzle, say so. Try “light the smoker” and check that it stays cold while the narrator asks how. Then answer “with a glowing coal from the grate.” Once the player has the idea, the narrator can supply the details of working the bellows.
+**Say which choice belongs to the player.** Give each room with a puzzle a [short puzzle note](README.md#what-should-the-player-figure-out). In *Telling the Bees*, “the smoker lights only at the stove” lets the Game Master pick the stove for the player. If finding a heat source is the puzzle, say so. Try “light the smoker” and check that it stays cold while the narrator asks how. Then answer “with a glowing coal from the grate.” Once the player has the idea, the narrator can supply the details of working the bellows.
 
 ## Ask your writing assistant
 
-> First ask who will play and how hard I want the game to be. Help me choose where the challenge lies. Ask what the player wants and who else has something at stake. What would each person do if the player did nothing? Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the private notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Save the playtest and expected consequences in `tests/playtest.md` beside the module.
+> First ask who will play and how hard I want the game to be. Help me choose where the challenge lies. Ask what the player wants and who else has something at stake. What would each person do if the player did nothing? Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Save the playtest and expected consequences in `tests/playtest.md` beside the module.
 
 ## A complete module
 
-Copy this example into a Markdown file. Notice how much of the private section describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
+Copy this example into `module.md` in a Thinking starter. Set the title in [`listing.json`](README.md#check-the-file-and-play-it) to `Closing Time` and update the description. Notice how much of the module describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
 
 ````markdown
 # Closing Time
 
-## Opening for the player
-
-The last ferry pulls away. Your boots are still on dry land.
-Above a brass bell, a sign reads RING FOR SERVICE. An empty hook
-swings inside the bell. An open picnic hamper sits on the bench.
-
-A gust plucks a letter from a young postman’s arms. He pins it to
-the pier with his shoe. The other envelopes flutter under his chin.
-
-## Private directions
+## Running the adventure
 
 Run this as a natural RPG simulation. Play the people in the scene
 and judge unexpected plans by what they could actually accomplish.
 Keep the narration brisk and wry. Give the player room to decide
 how much trouble to take for a stranger.
 
-### Starting scene
+## Opening
 
-```json
-{
-  "location": "Pier",
-  "description": "The last ferry is pulling away. A postman struggles with loose letters beside the pier bell.",
-  "exits": [],
-  "inventory": [],
-  "objective": "Catch the last ferry",
-  "optionalObjectives": []
-}
-```
+Start at the Pier as the last ferry pulls away. The player wants
+to catch it, but their boots are still on dry land. They carry
+nothing and there’s no way aboard yet. Quote the sign above the
+brass bell exactly. It reads “RING FOR SERVICE”. Show the empty hook
+swinging inside the bell, its exposed rim and the open picnic
+hamper on the bench. Leave its contents for later discovery.
 
-### What carries across the water
+Introduce a young postman with one letter pinned to the pier
+under his shoe. A gust has plucked it from his arms. The other
+envelopes flutter under his chin.
+
+## What carries across the water
 
 The captain is late for supper. She listens for the familiar bell.
 The ferry stays within earshot while the player experiments.
@@ -90,7 +81,7 @@ back if she sees a convincing sign of distress. A casual wave
 looks like a farewell. Let her respond to what she believes she
 saw. If she suspects a trick, give her a chance to ask about it.
 
-### The postman
+## The postman
 
 Kit has never missed a delivery. He knows the captain’s signal
 and can explain it if asked. His hands and one foot are busy.
@@ -100,7 +91,7 @@ in the hamper and how to use it. Let him suggest a fair exchange
 if the player asks for a favor. He checks addresses
 under his breath whenever he is nervous.
 
-### When the ferry comes alongside
+## When the ferry comes alongside
 
 The captain lowers the gangplank and waits. Show it as an exit.
 Her wake rocks the pier. If Kit’s letters are still loose, one
@@ -114,7 +105,7 @@ A question about known facts costs no time. Accept any credible
 rescue. Remember what happened, who helped and what each person
 witnessed.
 
-### Ending
+## Ending
 
 Boarding wins, even if a letter was lost. Leave boarding to the
 player. Give the final moment to the person most affected by
@@ -127,7 +118,7 @@ Keep the bell’s exposed rim visible. Paint the pier with the ferry distant, th
 
 ## Try three different players
 
-[Check the file](README.md#check-the-file-and-play-it) and start fresh for each attempt. Judge what changed and why. The Game Master can find its own words.
+[Check the file](README.md#check-the-file-and-play-it) and start fresh for each attempt. Does the opening show the sign, exposed bell rim and postman’s predicament while leaving your response to you? The Game Master can find its own words.
 
 | Player | Try this | What to watch for |
 | --- | --- | --- |

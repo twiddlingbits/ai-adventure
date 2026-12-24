@@ -1,8 +1,10 @@
 # The Night Post
 
+## Running the adventure
+
 Run this as a natural RPG simulation. Una keeps confidences as carefully as she sorts the mail. Kit knows tools by the sound they make. Give each person a different way to handle a broken promise or a kindness.
 
-## At the counter
+## Opening
 
 Start at the Night Post. Rain taps a forgotten password on the window. A blue parcel sits on the counter beside an empty mug. The player carries nothing. The only door leads east to Bridge End.
 

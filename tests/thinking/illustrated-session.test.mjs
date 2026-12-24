@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fresh, submit, undo, validEnvelope, validScene } from '../../engine/thinking/session.mjs';
+import { start as openGame, submit, undo, validEnvelope, validScene } from '../../engine/thinking/session.mjs';
 
 const images = [
   { file: 'landing.webp', kind: 'location', description: 'Private landing guidance', markers: ['gate', 'path'] },
@@ -26,12 +26,13 @@ const illustrated = {
 const proposal = (scene = null, handout = null) => ({
   scene, handout, reply: 'You look around.', memory: null, outcome: 'playing',
 });
+const openingAt = (scene) => openGame(() => ({ ...proposal(scene), newlySolved: [] }), images);
 const move = (session, id, result = proposal()) =>
   submit(session, { id, text: 'Look around.' }, () => result, images);
 const reload = session => JSON.parse(JSON.stringify(session));
 
 test('solved puzzles belong to accepted turns, survive reload and rewind on undo',async () => {
-  const start = fresh(illustrated, images);
+  const start = await openingAt(illustrated);
   const first = await move(start,'1',{...proposal(), newlySolved:['Rang the bell', 'Found the stairs']});
   const retry = await move(first,'1');
   assert.equal(retry, first);
@@ -48,16 +49,16 @@ test('solved puzzles belong to accepted turns, survive reload and rewind on undo
 });
 
 test('puzzle labels are short public text, checked before committing the turn',async () => {
-  const start = fresh(illustrated, images);
+  const start = await openingAt(illustrated);
   for (const newlySolved of [null, false, 'Lantern', [' '], ['a\nb'], ['a'.repeat(81)], Array(5).fill('a'), [{}]]) {
     await assert.rejects(move(start,'1',{...proposal(),newlySolved}),/Invalid Thinking reply/);
   }
-  assert.deepEqual(start, fresh(illustrated,images));
+  assert.deepEqual(start, await openingAt(illustrated));
   assert.equal(validEnvelope({scene:null,memory:null,reply:'Hi',outcome:'playing',newlySolved:[]},'memory'),false);
 });
 
 test('a long puzzle list stays in history while only recent labels travel to the model',async () => {
-  let state = fresh(illustrated, images);
+  let state = await openingAt(illustrated);
   for (let i=1; i<=34; i++) state = await move(state,String(i),{...proposal(), newlySolved:['Solved '+i]});
   const last = await submit(state,{id:'35',text:'Look'},frame=>{
     assert.equal(frame.puzzlesSolved.length,32);
@@ -94,7 +95,6 @@ test('illustrated scenes check exact item shapes, roles and nullable images', ()
     { ...illustrated, visibleObjects: [{ name: '\ud800', image: null }] },
     { ...illustrated, visibleObjects: [{ name: 'x'.repeat(161), image: null }] },
   ]) assert.equal(validScene(scene, images), false);
-  assert.throws(() => fresh(textScene, images), /Invalid Thinking scene/);
 });
 
 test('illustrated exits use exact labels and unique markers from the selected picture', () => {
@@ -122,7 +122,7 @@ test('illustrated exits use exact labels and unique markers from the selected pi
 });
 
 test('invalid exit accessors and duplicate markers are rejected before a turn commits', async () => {
-  const start = fresh(illustrated, images);
+  const start = await openingAt(illustrated);
   const linked = { label: 'East into the street', marker: 'gate' };
   const getter = () => assert.fail('Exit getter was called');
   const accessors = [
@@ -134,14 +134,14 @@ test('invalid exit accessors and duplicate markers are rejected before a turn co
   for (const exits of [...accessors, [linked, { ...linked, label: 'West to the wharf' }]]) {
     await assert.rejects(move(start, 'open', proposal({ ...illustrated, exits }, 'notice.webp')),
       /Invalid Thinking reply/);
-    assert.deepEqual(start, fresh(illustrated, images));
+    assert.deepEqual(start, await openingAt(illustrated));
   }
   const retried = await move(start, 'open', proposal({ ...illustrated, exits: [linked] }));
   assert.deepEqual(retried.scene.exits, [linked]);
 });
 
 test('a marker-only change is cloned, checkpointed and undone', async () => {
-  const start = fresh(illustrated, images);
+  const start = await openingAt(illustrated);
   const linked = { ...start.scene.exits[0], marker: 'gate' };
   const updated = { ...start.scene, exits: [linked] };
   const marked = await move(start, 'open', proposal(updated));
@@ -175,7 +175,7 @@ test('each illustrated envelope explicitly selects one handout or null', () => {
 
 test('illustrated scenes compare by value and image-only changes can be undone', async () => {
   const opening = structuredClone(illustrated);
-  const start = fresh(opening, images);
+  const start = await openingAt(opening);
   opening.inventory[0].name = 'Altered opening';
   const equal = Object.fromEntries(Object.entries(illustrated).reverse());
   equal.inventory = [{ image: 'rope.webp', name: 'Rope' }];
@@ -204,7 +204,7 @@ test('illustrated scenes compare by value and image-only changes can be undone',
 });
 
 test('handout-only turns can be undone individually and retried without another discovery', async () => {
-  const start = fresh(illustrated, images);
+  const start = await openingAt(illustrated);
   const first = await move(start, 'first', proposal(null, 'notice.webp'));
   const second = await move(first, 'second', proposal(null, 'notice.webp'));
   const checked = reload(await move(second, 'look'));
@@ -218,12 +218,12 @@ test('handout-only turns can be undone individually and retried without another 
 });
 
 test('a rejected scene or handout leaves all turn fields available for retry', async () => {
-  const start = fresh(illustrated, images);
+  const start = await openingAt(illustrated);
   const next = { ...illustrated, image: 'landing-evening.webp' };
   for (const [scene, handout] of [[next, 'rope.webp'], [{ ...next, image: 'notice.webp' }, 'notice.webp']]) {
     const response = { ...proposal(scene, handout), outcome: 'won', memory: 'Ended.', reply: 'The story ends.' };
     await assert.rejects(move(start, 'finish', response), /Invalid Thinking reply/);
-    assert.deepEqual(start, fresh(illustrated, images));
+    assert.deepEqual(start, await openingAt(illustrated));
   }
   const landed = await move(start, 'finish', { ...proposal(next, 'notice.webp'), outcome: 'won', memory: 'Ended.' });
   assert.equal(landed.outcome, 'won');

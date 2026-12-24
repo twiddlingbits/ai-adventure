@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fixtureStory } from "../../game-server/thinking/story-modules.mjs";
 import { validScene } from "../../engine/thinking/session.mjs";
+import { stagePosition } from "../../scripts/thinking/rehearsal.mjs";
 const dragon = catalogJSON("thinking/the-dragons-small-lair/tests/illustrations.json");
 const hollow = catalogJSON("thinking/the-hollow-that-answers/tests/illustrations.json");
 const discovery = catalogJSON("thinking/telling-the-bees/tests/discovery.json");
@@ -13,7 +14,10 @@ const use = catalogJSON("thinking/telling-the-bees/tests/use.json");
 // Catch stale references before paying to rehearse moves with a model.
 for (const [key, steps] of [["dragon", dragon], ["hollow", hollow]]) {
   test(key + " rehearsals branch from earlier scenes and use real pictures and exits", () => {
-    const { scene, art } = fixtureStory(key);
+    const { art } = fixtureStory(key);
+    const folder = key === "dragon" ? "the-dragons-small-lair" : "the-hollow-that-answers";
+    const scene = catalogJSON("thinking/" + folder + "/tests/opening.json");
+    assert.ok(validScene(scene, art.images));
     const pictures = new Map(art.images.map(p => [p.file, p]));
     const positions = new Map([["start", scene.image]]);
     for (const step of steps) {
@@ -25,6 +29,11 @@ for (const [key, steps] of [["dragon", dragon], ["hollow", hollow]]) {
       const items = (step.use ?? []).map(file => file + ".webp");
       for (const file of [step.carrying, step.visible, step.setup?.item, ...items])
         if (file) assert.equal(pictures.get(file)?.kind, "object", file);
+      for (const file of step.outOfReach ?? []) {
+        assert.equal(pictures.get(file)?.kind, "object", file);
+        assert.notEqual(file, step.visible);
+        assert.notEqual(file, step.carrying);
+      }
       if (step.save) {
         assert.ok(!positions.has(step.save), step.save);
         positions.set(step.save, step.image);
@@ -34,9 +43,12 @@ for (const [key, steps] of [["dragon", dragon], ["hollow", hollow]]) {
   });
 }
 
-test("the Bees rehearsals use a valid starting scene and available illustrations", () => {
-  const { scene, art } = fixtureStory("bees");
-  assert.ok(validScene({...scene, ...pickup.scene}, art.images));
+test("the Bees rehearsals use valid scenes and available illustrations", async () => {
+  const { art } = fixtureStory("bees");
+  assert.ok(validScene(catalogJSON("thinking/telling-the-bees/tests/opening.json"), art.images));
+  const state = await stagePosition(pickup, art.images);
+  assert.deepEqual(state.scene, pickup.scene);
+  assert.equal(state.memory, pickup.memory);
   for (const [, file] of [...discovery, ...smoker.flat()])
     if (file) assert.ok(art.assets.has(file), file);
   for (const step of use) {

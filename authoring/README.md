@@ -29,7 +29,7 @@ Run npx -y ai-adventure create lost-kite --classic
 
 ## Thinking
 
-[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure module in `module.md`. The AI Game Master reads it, judges the move and keeps notes. Players can type, click and drag. Paint the bell, let them turn around and show the ferry arriving. You can also tell the whole story in words.
+[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure in `module.md`. The AI Game Master uses your prose to introduce the world, judge each move and keep notes. Put the public title and description in `listing.json`. Players can type, click and drag. Paint the bell, let them turn around and show the ferry arriving. You can also tell the whole story in words.
 
 **Getting started**
 

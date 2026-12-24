@@ -22,7 +22,7 @@ Two questions help narrow it down. **Who pays for the Game Master’s model call
 
 From the adventure folder, run `ai-adventure check` and `ai-adventure test`. Then choose [how to play](PLAY.md#choose-your-game-master).
 
-- With `ai-adventure play --assistant`, ask your coding assistant to follow the folder’s `AGENTS.md`. It answers moves while its session stays active. No API key is needed.
+- With `ai-adventure play --assistant`, ask your coding assistant to follow the folder’s `AGENTS.md`. It answers requests while its session stays active. No API key is needed.
 - With `ai-adventure play --openai`, put your own key in a private `.env` in the adventure folder. Your API account pays for play.
 
 Open the address printed in the terminal. It works on that computer. To test with a friend, let them take the keyboard and watch where they hesitate. The preview’s saves disappear when it stops.
@@ -41,7 +41,7 @@ A reviewer checks the submission. After the catalog change is merged, a separate
 
 We recommend [Turn Zero](https://turnzero.ai/), which hosts Take a Lantern. You can use any provider that runs your game server and supports the storage you choose. A static host can serve the player if you run the backend somewhere else.
 
-For a private group, for example, give each friend access to your site and set a spending limit before sending the invitation. Plan for three parts.
+For a private group, for example, give each friend access to your site and set a spending limit before sending the invitation. Budget for a Game Master request each time someone starts a Thinking game, plus a possible correction. Plan for three parts.
 
 1. **Build the game.** In your adventure folder run `ai-adventure build`. By default the playable files go into `dist/<engine>/<id>/` beside the source folder. They include private Game Master instructions or rules. Keep them out of the public web directory.
 2. **Connect the player.** Install the published toolkit as an application dependency. Bundle the matching browser player and page template. In the backend, connect `createClassicHandler` to `/api/classic` or `createThinkingHandler` to `/api/thinking`. The bundled player calls these paths on the same origin as the page. If the backend runs elsewhere, forward the API paths through your website. The browser sends moves and displays the result. Your backend loads the game and calls the model.
@@ -65,7 +65,7 @@ For a game people can open on their phones, try the browser player on a small sc
 
 ## Before you share
 
-- Try the game as a new player, then leave and return. Check the saved room, inventory and story.
+- Try the game as a new player, then leave and return. Check the saved room, inventory and story. In Thinking, verify that resuming reuses the same introduction without a model call.
 - If two people can play, verify that neither sees the other’s progress.
 - Test a slow or interrupted move. Make sure the player can recover without spending a second turn.
 - Check the public files and downloads for keys, personal details, test transcripts and unintended spoilers. Only distribute art and stories you have the right to share.

@@ -1,6 +1,6 @@
 # How AI Adventure works
 
-The two modes share a player experience and a standard for how time passes. They differ in who decides what happens. Read the [execution lifecycle](execution-lifecycle.md) first when changing gameplay. Changes to that specification require explicit human approval.
+The two modes share a player experience and a standard for how time passes. They differ in who decides what happens. Read the [Classic execution lifecycle](execution-lifecycle.md) and the [Thinking game flow](thinking.md) before changing gameplay. Changes to that specification require explicit human approval.
 
 | Question | [Classic](classic.md) | [Thinking](thinking.md) |
 | --- | --- | --- |

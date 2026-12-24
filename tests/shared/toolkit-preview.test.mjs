@@ -108,16 +108,18 @@ test("Classic preview runs the draft privately, with one paid adapter call per r
 test("Thinking preview protects the module, notebook and discoveries across sessions, failures and undo", async t => {
   const scene = { location: "Pier", description: "Fog rolls in.", objective: "Find the boat.",
     exits: [], inventory: [], optionalObjectives: [] };
-  const module = "# Cast Off\n\n## Opening for the player\nA horn sounds.\n\n## Private directions\n" + secret +
-    "\n\n### Starting scene\n```json\n" + JSON.stringify(scene) + "\n```";
-  const art = { theme: "journal", opening: { image: null, inventory: [], visibleObjects: [] },
+  const module = "Start at a foggy pier. A horn sounds. " + secret;
+  const art = { theme: "journal",
     images: [{ kind: "handout", file: "map.webp", alt: "A chart", description: secret }] };
-  const folder = project({ "module.md": module, "listing.json": JSON.stringify({ id: "boat", description: "A short trip." }),
+  const folder = project({ "module.md": module, "listing.json": JSON.stringify({ id: "boat", title: "Cast Off", description: "A short trip." }),
     "images/images.json": JSON.stringify(art), "images/map.webp": cover });
   const requests = [];
   const send = async raw => {
     requests.push(JSON.parse(raw));
-    if (requests.length === 1) throw Error(secret);
+    if (requests.length === 1) return reply(JSON.stringify({ reply: "A horn sounds.",
+      edits: [{ append: secret }], outcome: "playing", scene: {...scene, image:null, visibleObjects:[]},
+      handout:null, newlySolved:[] }));
+    if (requests.length === 2) throw Error(secret);
     return reply(JSON.stringify({ reply: "A chart!", edits: [{ append: secret }], outcome: "playing",
       scene: null, handout: "map.webp", newlySolved: [] }));
   };
@@ -133,14 +135,17 @@ test("Thinking preview protects the module, notebook and discoveries across sess
   const first = await visit(api, start);
   assert.equal(first.game.opening, "A horn sounds.");
   await visit(map, undefined, 404);
-  assert.equal(requests.length, 0);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(JSON.parse(requests[0].input[2].content), {phase:"start", notebook:"", scene:null, puzzlesSolved:[], recent:[]});
+  assert.equal(JSON.stringify(first).includes(secret),false);
+  assert.deepEqual(await visit(api, start), first);
   const move = { id: randomUUID(), action: "move", revision: first.revision, text: "read" };
   assert.deepEqual(await visit(api, move, 409), { error: "failed" });
   assert.deepEqual(await visit(api), first);
   const success = await visit(api, move);
   assert.equal(success.game.history[0].reply, "A chart!");
   assert.deepEqual(await visit(api, move), success);
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
   assert.equal(requests[0].service_tier, "default");
   assert.ok(requests[0].input[1].content[0].text.includes(secret));
   assert.deepEqual(await visit(map), cover);
@@ -154,7 +159,7 @@ test("Thinking preview protects the module, notebook and discoveries across sess
       body: JSON.stringify(move) });
     assert.equal(response.status, 403);
   }
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
 });
 
 test("only a loopback coding assistant can keep a Classic turn open past the paid lease", async () => {
@@ -213,6 +218,8 @@ test("desktop play uses the private protocol, keeps saves separate and survives 
     assert.deepEqual(result.scene.inventory, ["Kite"]);
     assert.deepEqual(await classic(take), result);
     const start = await thinking({ id: randomUUID(), action: "start", revision: (await thinking()).revision, story: "the-waiting-boat" });
+    assert.equal(start.game.opening, "A light shines across the river.");
+    assert.deepEqual(start.game.history, []);
     const turn = { id: randomUUID(), action: "move", text: "look", revision: start.revision };
     const response = await thinking(turn);
     assert.equal(response.game.history[0].reply, "The river glints.");

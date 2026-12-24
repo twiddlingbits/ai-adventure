@@ -87,9 +87,29 @@ test("every private menu entry runs from its own build with identical rules, pic
   assert.deepEqual(buildMenu(root),builds);
   assert.throws(()=>buildAdventure(builds.thinking[0],root),/overlaps source/);
   const first = builds.thinking[0];
-  writeFileSync(join(first,"listing.json"),JSON.stringify({id:"other",description:"Another story"}));
+  writeFileSync(join(first,"listing.json"),JSON.stringify({id:"other",title:"Second story",description:"Another story"}));
   assert.throws(()=>buildMenu(root,mode=>mode==="thinking" ? [localFolders(mode)[0],first] : []),/overlaps source/);
   assert.equal(readThinkingFolder(first).id,"other");
+});
+
+test("Thinking reads only the listing for a title and keeps the whole brief private",t=>{
+  const draft = workspace(t);
+  const listing = {id:"bell",description:"A short rescue."};
+  const save = title=>writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,title}));
+  const module = "# A secret revealed later\n\n## Anything\nKeep the name hidden.";
+  writeFileSync(join(draft,"module.md"),module);
+  for (const title of [undefined," ","two\nlines",42]) {
+    save(title);
+    assert.throws(()=>readThinkingFolder(draft),/title/);
+  }
+  save("The Bell");
+  const story = readThinkingFolder(draft);
+  assert.equal(story.title,"The Bell");
+  assert.equal(story.module,module);
+  assert.equal("scene" in story,false);
+  assert.equal("opening" in story,false);
+  writeFileSync(join(draft,"module.md"),"Begin at dawn.");
+  assert.equal(readThinkingFolder(draft).module,"Begin at dawn.");
 });
 
 test("a change of difficulty or play time updates the listing without changing a Thinking save",t=>{
@@ -97,7 +117,7 @@ test("a change of difficulty or play time updates the listing without changing a
   const draft = join(root,"sample");
   cpSync("examples/thinking/bell-in-the-fog",draft,{recursive:true});
   const previous = readThinkingFolder(draft);
-  const listing = {id:previous.id,description:previous.description};
+  const listing = {id:previous.id,title:previous.title,description:previous.description};
   const write = extra=>writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,...extra}));
   write({difficulty:"Expert",duration:"1 hour"});
   const copy = readThinkingFolder(buildAdventure(draft,join(root,"out")));
@@ -118,13 +138,13 @@ test("a folder can travel without the menu, unused art, test cases or author not
   mkdirSync(join(draft,"tests"),{recursive:true});
   for (const file of ["walkthrough.md","tests/win.case.json","tests/commands.json","images/secret.webp",".env"])
     writeFileSync(join(draft,file),"private planning");
-  writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"sample",description:"The cave",notes:"spoiler"}));
+  writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"sample",title:"Hidden lair",description:"The cave",notes:"spoiler"}));
   const game = buildAdventure(draft,out);
   assert.throws(()=>buildMenu(out,engine=>engine==="thinking" ? [draft,draft] : []),/Repeated/);
   assert.throws(()=>buildMenu(out,engine=>engine==="classic" ? [draft] : []),/Expected one/);
   rmSync(draft,{recursive:true});
   assert.equal(readThinkingFolder(game).art.assets.size,14);
-  assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),{id:"sample",description:"The cave"});
+  assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),{id:"sample",title:"Hidden lair",description:"The cave"});
   assert.deepEqual(readdirSync(game).sort(),["cover.webp","images","listing.json","module.md"]);
   assert.ok(!readdirSync(join(game,"images")).includes("secret.webp"));
   cpSync(game,draft,{recursive:true});
@@ -135,7 +155,7 @@ test("a folder can travel without the menu, unused art, test cases or author not
   writeFileSync(join(game,"notes.md"),"keep");
   assert.throws(()=>buildAdventure(draft,out),/Unexpected file/);
   assert.equal(readFileSync(join(game,"notes.md"),"utf8"),"keep");
-  writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"../other",description:"Test"}));
+  writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"../other",title:"Other",description:"Test"}));
   assert.throws(()=>buildAdventure(draft,out),/Expected id/);
 });
 

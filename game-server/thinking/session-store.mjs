@@ -18,6 +18,7 @@ export function localGames(directory, stories, provider) {
       owner TEXT, request TEXT, fingerprint TEXT, accepted INTEGER, event TEXT
     );
     CREATE UNIQUE INDEX IF NOT EXISTS accepted_once ON attempts(owner,request) WHERE accepted=1;
+    CREATE INDEX IF NOT EXISTS by_request ON attempts(owner,request);
   `);
   const lookup = db.prepare("SELECT * FROM sessions WHERE owner=?");
   const actions = browserActions(stories,provider);
@@ -44,8 +45,14 @@ export function localGames(directory, stories, provider) {
     const row = owner && lookup.get(owner);
     if (!row) return {error:"expired"};
     const requestHash = fingerprint(p);
-    const prior = db.prepare("SELECT fingerprint FROM attempts WHERE owner=? AND request=? AND accepted=1").get(owner,p.id);
-    if (prior) return prior.fingerprint === requestHash ? view(row) : {error:"invalid"};
+    // An opening with an uncertain charge has no game to pause. Remember the
+    // request so a lost response cannot turn a retry into another charge.
+    const prior = db.prepare(`SELECT fingerprint,accepted FROM attempts WHERE owner=? AND request=?
+      AND (accepted=1 OR json_extract(event,'$.error')='unverified')`).get(owner,p.id);
+    if (prior) {
+      if (prior.fingerprint !== requestHash) return {error:"invalid"};
+      return prior.accepted ? view(row) : {error:"unverified"};
+    }
     if (p.revision !== row.revision) return {error:"stale"};
     const saved = JSON.parse(row.game);
     const command = actions.prepare(saved,p);
@@ -60,7 +67,7 @@ export function localGames(directory, stories, provider) {
     if (!locked.changes) return {error:"busy"};
     const run = starting ? randomUUID() : saved.run;
     const audit = {run, at:new Date(now).toISOString(), action:p.action, story:story.id, moduleHash:story.hash,
-      model, fast, before:state.history.length, text:p.text,
+      model, fast, before:state?.history.length ?? 0, text:p.text,
       receipts:[], proposals:[], batches:[]};
     let next = state;
     try {
@@ -75,13 +82,15 @@ export function localGames(directory, stories, provider) {
     }
     const ok = !audit.error;
     const revision = ok ? randomUUID() : row.revision;
-    const game = ok || unverified ? JSON.stringify({
-      run,id:story.id,hash:story.hash,playerName,state:next, paused:unverified || (!starting && !!saved.paused),
-    }) : row.game;
+    let game = row.game;
+    if (ok) game = JSON.stringify({
+      run,id:story.id,hash:story.hash,playerName,state:next, paused:!starting && !!saved.paused,
+    });
+    else if (unverified && !starting) game = JSON.stringify({...saved,paused:true});
+    const move = ok && p.action === "move" ? next.history.at(-1) : undefined;
     const event = JSON.stringify({...audit, elapsedMs:Date.now()-now, accepted:ok,
-      turn:next.history.length, memory:next.memory, scene:next.scene, outcome:next.outcome,
-      handout:ok && p.action === "move" ? next.history.at(-1).handout : undefined,
-      reply:ok && p.action === "move" ? next.history.at(-1).reply : undefined});
+      turn:next?.history.length ?? 0, memory:next?.memory, scene:next?.scene, outcome:next?.outcome,
+      handout:move?.handout, reply:starting ? next?.opening : move?.reply});
     db.exec("BEGIN IMMEDIATE");
     try {
       const updated = db.prepare(`UPDATE sessions SET revision=?,game=?,claim=NULL,untilMs=NULL

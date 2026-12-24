@@ -16,20 +16,15 @@ Start with [The Waiting Boat](README.md#make-your-first-scene). Make three WebP 
 - **`bank.webp`** is the view back from the same spot. Show the near bank and the back of the landing. Keep the river behind the viewer.
 - **`branch.webp`** is the portable object. Use a plain or transparent background. Test the silhouette at the small size used in the inventory.
 
-Save this complete opening as `images/images.json`. The packet in the player’s pocket starts with a text label, so the single inventory slot is `null`.
+Save this list as `images/images.json`. The file contains just the theme and the pictures. On a new game the Game Master uses your module and the picture descriptions to choose the first view, visible objects, inventory pictures and exit markers. Here the packet in the player’s pocket has only a text label.
 
 ```json
 {
   "theme": "storybook",
-  "opening": {
-    "image": "landing.webp",
-    "visibleObjects": [{"name": "Fallen branch", "image": "branch.webp"}],
-    "inventory": [null]
-  },
   "images": [
     {
       "file": "landing.webp", "kind": "location",
-      "description": "At the landing before the boat arrives.",
+      "description": "The opening view across the river from the landing. Use until the boat arrives.",
       "alt": "A short rope hangs from a bell above the flood. One window shines on the far bank."
     },
     {
@@ -38,14 +33,14 @@ Save this complete opening as `images/images.json`. The packet in the player’s
     },
     {
       "file": "branch.webp", "kind": "object",
-      "description": "The long branch, wherever the player leaves it.",
+      "description": "The long fallen branch on the landing at first, then wherever the player takes or leaves it.",
       "alt": "A long straight branch forks at one end."
     }
   ]
 }
 ```
 
-Run `ai-adventure check` and [start a fresh preview](../PLAY.md). Select **Turn around** twice. The view should change and return without a new move. Pick up the branch. Check that its picture travels with it, then drop it and undo the drop.
+Run `ai-adventure check` and [start a fresh preview](../PLAY.md). Check that the landing appears with the branch nearby and the packet in your inventory. Select **Turn around** twice. The view should change and return without a new move. Pick up the branch and check that its picture travels with it. Undo the pickup. You should see the same introduction and pictures as before.
 
 To finish the scene, edit a copy of `landing.webp` to add the boat alongside. Give it a new filename, a `location` entry and a description that clearly says when the boat has arrived. Add the new filename to the reverse picture’s `from` list if the bank still looks the same. Put the arrival condition in the module so an unsuccessful shout leaves the river empty.
 
@@ -74,11 +69,11 @@ Write a row for each visible change before commissioning art. Name the event, th
 | Wake a dragon | Keep the path, ledge and hoard fixed. Change the eyelid, head and posture. | Update the close-up, name and description together. Visiting again should show the same alert dragon. |
 | Carry a chest away | A movable chest needs a separate object picture or a room without it. | Keep its current open or closed state in the carrying list, after dropping it and on a return visit. |
 
-Give the Game Master an explicit rule in the private directions. For example, “Once the latch clicks, remember that the chest is open. Show the open chest until the player closes it. Once the gem is taken, show the empty chest whenever it is open.” A filename alone never enforces a puzzle rule.
+Give the Game Master an explicit rule in the module. For example, “Once the latch clicks, remember that the chest is open. Show the open chest until the player closes it. Once the gem is taken, show the empty chest whenever it is open.” A filename alone never enforces a puzzle rule.
 
 In *The Dragon’s Small Lair*, returning to the floor after the first climb pairs `stirring.webp` with `alert.webp`. The earlier pair is `lair.webp` and `sleeping.webp`. In *The Hollow That Answers*, one dark picture can serve many underground locations because it reveals no landmarks. Paint combinations only when the player can see a difference.
 
-Players can see a painting of their surroundings and smaller pictures of nearby objects and items they carry. A **handout** is a picture the player discovers during play, such as a page from a book. It stays with the move that revealed it. A player can reopen it for free. Undoing the discovery removes it unless an earlier copy remains.
+Players can see a painting of their surroundings and smaller pictures of nearby objects and items they carry. A **handout** is a picture the player discovers on a move, such as a page from a book. Save handouts for after the opening. Each stays with the move that revealed it. A player can reopen it for free. Undoing the discovery removes it unless an earlier copy remains.
 
 ## Decide what belongs in the painting
 
@@ -101,7 +96,7 @@ When a change dominates the scene, make two views from the same angle. Give your
 
 ## Check the view from the player’s position
 
-Before asking an AI to paint a location, read the nearby locations, object descriptions and private puzzle notes together. Trace the player’s path. Where do they stand? What can they see from there? What can they see only after they bend down, open something or move closer?
+Before asking an AI to paint a location, read the nearby locations, object descriptions and puzzle notes together. Trace the player’s path. Where do they stand? What can they see from there? What can they see only after they bend down, open something or move closer?
 
 In *Telling the Bees*, the player stoops at the straw hive and looks back across the yard. From that height they can see a way through the hedge. A continuous brick wall would make the discovery hard to believe. Give the artist a direction like this.
 
@@ -113,24 +108,18 @@ In a dark scene, decide which light sources still work. In *The Hollow That Answ
 
 ## Prepare the files
 
-This second example uses the [quay starting scene](README.md#fill-in-the-panel) in `module.md`. Create an `images` folder beside it. Put `images.json` and the WebP pictures inside that folder. Use just the filename to reference each picture. Here is a small example for the quay.
+This second example uses the [quay opening](README.md#what-the-player-sees) in `module.md`. Create an `images` folder beside it. Put `images.json` and the WebP pictures inside that folder. Use just the filename to reference each picture.
 
 ```json
 {
   "theme": "storybook",
-  "opening": {
-    "image": "quay.webp",
-    "exitMarkers": [null, "gangplank"],
-    "visibleObjects": [{"name": "Mail boat", "image": "boat.webp"}],
-    "inventory": [null, null]
-  },
   "images": [
     {
       "file": "quay.webp",
       "kind": "location",
       "objectTargets": [{"image": "boat.webp", "x": 20, "y": 38, "width": 42, "height": 30}],
       "exitMarkers": [{"marker": "gangplank", "x": 67, "y": 56}],
-      "description": "At the quay while the mail boat is moored.",
+      "description": "At the quay while the mail boat is moored, including the first scene. The gangplank leads aboard.",
       "alt": "A small boat rides against the pilings beneath the post office window."
     },
     {
@@ -150,11 +139,10 @@ This second example uses the [quay starting scene](README.md#fill-in-the-panel) 
 ```
 
 - Choose `storybook` for light paper or `journal` for a dark background. You make this choice for the adventure.
-- `opening` sets the first view. Use one inventory picture per starting item, in the same order. The two `null` entries leave the bag and lantern in the list by name. A location or an object can also use `null` when no picture fits. The optional `opening.exitMarkers` list follows the order of the starting exits. Here the post office has no marker and the boat uses `gangplank`.
 - `description` tells the Game Master what the picture shows and when to use it. `alt` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
 - Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds, descriptions and available marker names. It cannot see the pixels, coordinates or `alt`.
 
-Use a wide landscape for a place and a clear silhouette for an object. Check your handouts at phone size.
+Start on the quay. Look for the boat in the painting and object list, the `gangplank` door on the painting and both exits in the panel. The bag and lantern have names only. The timetable should stay hidden. Check your handouts at phone size.
 
 ## Let the player use the pictures
 
@@ -174,7 +162,7 @@ Mark each location or reverse view separately. The target works only while one o
 
 Dragging an object onto another sends “Use X on Y” with the names shown on the screen. Opening the first picture and choosing **Use on…** does the same thing. The target appears over any other object, so players can experiment without the interface giving away a solution.
 
-Keep object names short and distinct. “Lit smoker” and “Old straw hive” work well in a sentence. If a simple use has a particular meaning, explain it in the private puzzle note. For example, using the key on a hive means one knock unless the player asks for more. Try the gesture and type the same request. Both should give the same result. Then try the key on the gate and check that the Game Master respects the bolt.
+Keep object names short and distinct. “Lit smoker” and “Old straw hive” work well in a sentence. If a simple use has a particular meaning, explain it in the puzzle note. For example, using the key on a hive means one knock unless the player asks for more. Try the gesture and type the same request. Both should give the same result. Then try the key on the gate and check that the Game Master respects the bolt.
 
 ## Check the puzzle list
 
@@ -264,6 +252,6 @@ Run `ai-adventure check` in the adventure folder. Then [playtest](../PLAY.md) wi
 node scripts/thinking/check-module.mjs ../ai-adventure-catalog/thinking/telling-the-bees/module.md ../ai-adventure-catalog/thinking/telling-the-bees/images
 ```
 
-AI Adventure finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and opening references. Open each picture to see what it actually shows.
+AI Adventure finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and references between pictures. Start twice to see whether the Game Master picks the right view and keeps hidden routes, items and handouts out of sight. Open each picture to see what it actually shows.
 
 Try a question about reading the book, a failed move followed by “then read it,” and finally a successful reading. Only the last move should reveal the page. The Game Master decides when evidence is due, so test this even when the files pass every check. Then undo the discovery and try another approach.

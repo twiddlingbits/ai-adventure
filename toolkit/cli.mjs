@@ -108,7 +108,7 @@ async function main([command, ...args]) {
   console.log("Valid " + entry.engine + " adventure " + entry.id);
   if (command === "check") return;
   if (entry.engine === "thinking") {
-    console.log("Module, opening scene and picture references checked. Rehearse the scenarios in tests/ with your GM to test the story.");
+    console.log("Module size, listing and picture references checked. Rehearse the opening and scenarios in tests/ with your GM to test the story.");
     return;
   }
   const result = spawnSync(process.execPath, [join(root,"scripts/classic/try-adventure.mjs"), "--tests", dir],

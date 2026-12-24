@@ -3,7 +3,8 @@ import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import { pairedCases } from "../../tests/shared/cases/paired-stories.mjs";
 import { pairedModel } from "../../game-server/thinking/browser-model.mjs";
 import { pairedStories } from "../../game-server/thinking/story-modules.mjs";
-import { fresh, submit } from "../../engine/thinking/session.mjs";
+import { submit } from "../../engine/thinking/session.mjs";
+import { rehearseOpening } from "../thinking/rehearsal.mjs";
 import { verifiedTransport } from "../../game-server/providers/meter.mjs";
 import { initialState, play } from "../../engine/classic/index.ts";
 import { callable } from "../../game-server/classic/ai/callable.ts";
@@ -24,7 +25,12 @@ try {
     const scenario = pairedCases[key], story = stories.find(s => s.id === scenario.story);
     const book = {hollow,bees}[story.id];
     const history = [];
-    let state = mode === "classic" ? initialState(book) : fresh(story.scene);
+    let state;
+    if (mode === "classic") state = initialState(book);
+    else {
+      try { state = await rehearseOpening(key, story, provider, log); }
+      catch { process.exitCode = 1; break; }
+    }
     for (const [i,text] of scenario.moves.entries()) {
       const audit = {key, index:i+1, text, receipts:[]};
       const start = performance.now();

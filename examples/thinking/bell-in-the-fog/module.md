@@ -1,8 +1,10 @@
 # The Bell in the Fog
 
+## Running the adventure
+
 Run this as a natural RPG simulation. Let the player earn trust by listening. Moss covers worry with jokes about past rescues. Neri notices small practical things adults overlook. Let both remember how this particular stranger treated them.
 
-## Bell Landing
+## Opening
 
 Open with fog swallowing the far end of the footbridge, the only way across. The player stands empty-handed on Bell Landing. Beside the bell, the keeper, Moss, worries a woolly cap between their hands. A coil of rope lies by the bell housing.
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
+import {randomUUID} from "node:crypto";
 import {mkdirSync, mkdtempSync, rmSync} from "node:fs";
 import {syncBuiltinESMExports} from "node:module";
 import {tmpdir} from "node:os";
@@ -8,6 +9,8 @@ import {DatabaseSync} from "node:sqlite";
 import test from "node:test";
 import {localModel, thinkingModel} from "../../game-server/providers/local-model.mjs";
 import {verifiedTransport} from "../../game-server/providers/meter.mjs";
+import {browserModels} from "../../game-server/thinking/browser-model.mjs";
+import {localGames} from "../../game-server/thinking/session-store.mjs";
 
 const terra = "gpt-6.1-terra", astra = "gpt-6.3-astra";
 const env = {OPENAI_API_KEY:"test"};
@@ -23,7 +26,8 @@ const usage = {
   },
 };
 const reply = (model,tier,counts=usage) => Response.json({model,service_tier:tier,usage:counts});
-const hold = (request,input,output,multiplier=1) => Math.ceil(((Buffer.byteLength(request)+2048)*input + 128*output)*multiplier);
+const hold = (request,input,output,multiplier=1) =>
+  Math.ceil(((Buffer.byteLength(request)+2048)*input + JSON.parse(request).max_output_tokens*output)*multiplier);
 
 function ledger(t) {
   const root = mkdtempSync(join(tmpdir(),"thinking-fast-meter-"));
@@ -89,6 +93,48 @@ test("Thinking reserves Fast rates only for Fast requests and settles the report
       assert.equal(meter.total(),(before+cost)/1e6);
     }
   }
+});
+
+test("a local opening and its repair settle independently, with no second charge for a retry",async t=>{
+  const {db,open} = ledger(t);
+  const dir = mkdtempSync(join(tmpdir(),"thinking-start-meter-"));
+  const story = {id:"ferry",hash:"first",title:"Ferry",module:"A ferry arrives. Keep the captain’s secret."};
+  const provider = browserModels("terra-high",open);
+  let games = localGames(dir,[story],provider);
+  t.after(()=>{ games.close(); rmSync(dir,{recursive:true}); });
+  const calls = [];
+  t.mock.method(globalThis,"fetch",async (_url,{body})=>{
+    calls.push({body,held:Math.round(provider.meter.total()*1e6)});
+    const invalid = calls.length === 1;
+    const text = JSON.stringify({reply:invalid ? "Rejected draft" : "A ferry arrives.",outcome:"playing",edits:[],
+      scene:invalid ? null : {location:"Dock",description:"A boat.",exits:[],inventory:[],objective:"Cross",optionalObjectives:[]}});
+    return Response.json({model:terra,service_tier:invalid ? "fast" : "default",status:"completed",
+      usage:calls.length <= 2 ? usage : undefined,output:[{type:"message",role:"assistant",content:[{type:"output_text",text}]}]});
+  });
+  const {token,data} = games.open();
+  const start = {id:randomUUID(),action:"start",revision:data.revision,story:story.id,fast:true};
+  const accepted = await games.act(token,start);
+  assert.equal(accepted.game.opening,"A ferry arrives.");
+  assert.deepEqual(await games.act(token,start),accepted);
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].held,hold(calls[0].body,2.5,5,2));
+  assert.equal(calls[1].held,8069+hold(calls[1].body,2.5,5,2));
+  assert.equal(provider.meter.total(),(8069+4035)/1e6);
+
+  const uncertain = {...start,id:randomUUID(),revision:accepted.revision};
+  assert.deepEqual(await games.act(token,uncertain),{error:"unverified"});
+  assert.equal(provider.meter.total(),calls[2].held/1e6);
+  games.close();
+  games = localGames(dir,[story],provider);
+  assert.deepEqual(await games.act(token,uncertain),{error:"unverified"});
+  assert.deepEqual(games.open(token).data,accepted);
+  db.prepare("UPDATE meter SET spent=? WHERE id=4").run(5_000_000);
+  assert.deepEqual(await games.act(token,{...uncertain,id:randomUUID()}),{error:"budget"});
+  assert.deepEqual(games.open(token).data,accepted);
+  const other = games.open();
+  assert.deepEqual(await games.act(other.token,{...start,revision:other.data.revision}),{error:"budget"});
+  assert.deepEqual(games.open(other.token).data,other.data);
+  assert.equal(calls.length,3);
 });
 
 test("04G has a separate shared $3 cap and rejects a Fast hold that will not fit",async t=>{

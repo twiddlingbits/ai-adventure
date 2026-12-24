@@ -7,7 +7,7 @@
 | File | Purpose |
 | --- | --- |
 | `adventure.json` | Classic rules and menu information. See [Classic Dragon](classic/one-heartbeat/). |
-| `module.md` and `listing.json` | Thinking story and public menu information. The title comes from the first heading. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
+| `module.md` and `listing.json` | Thinking story and public menu information. The listing supplies the title. The Game Master reads the whole module and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
 | `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
 | `tests/` | Walkthroughs, sample commands and expected results. See the [Tram demo](classic/the-last-tram/tests/demo.case.json) and the [Dragon picture checks](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/the-dragons-small-lair/tests/illustrations.json). |

@@ -1,5 +1,7 @@
 # 044 · Separate what players see from how the Game Master tells it
 
+[Decision 057](057-thinking-opening.md) supersedes this record on the authored initial scene.
+
 **Accepted for the local Thinking trial.** The [earlier comparison](041-paired-thinking.md) kept the notebook private. The browser now needs a stable public view, and the author wants freedom to choose the narrative style.
 
 An authored starting scene gives the browser useful information before a paid move. In play the Game Master sees the current public scene and a private notebook. A single response supplies prose, outcome, notebook edits and a complete public scene or `null` for no change. Store those together and restore them together. Only the public view and accepted story reach the browser. Avoid extracting state from prose or the private notebook. No second model request for display. The [cache boundary](043-thinking-cache.md) stays before all playthrough state.

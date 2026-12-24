@@ -10,7 +10,7 @@ import { callable } from "../../game-server/classic/ai/callable.ts";
 import { defaultModel } from "../../game-server/providers/openai.ts";
 import { gameMaster } from "../../game-server/thinking/game-master.mjs";
 import { initialState, play } from "../../engine/classic/index.ts";
-import { fresh, submit, undo } from "../../engine/thinking/session.mjs";
+import { start, submit, undo } from "../../engine/thinking/session.mjs";
 import { assistantBridge } from "../../toolkit/assistant.mjs";
 
 // Use a different process for the coding assistant, just as in the CLI.
@@ -81,7 +81,13 @@ test("Thinking assistant repairs notebook edits against the same private frame",
   const { send, next, reply, files } = preview(t);
   const module = "A brass bell hangs above the counter. Record whenever it rings.";
   const gm = gameMaster(module, defaultModel, send, { localAssistant: true });
-  const before = fresh();
+  const starting = start(gm);
+  const opening = await next();
+  assert.deepEqual(JSON.parse(opening.input[2].content), {phase:"start", notebook:"", scene:null, recent:[]});
+  await reply({ id: opening.id, json: { reply: "The shop is silent.", outcome: "playing", edits: [],
+    scene: {location:"Shop",description:"A bell hangs over the counter.",objective:"Call for help.",
+      inventory:[],exits:[],optionalObjectives:[]} } });
+  const before = await starting;
   const move = { id: "one", text: "Ring the bell." };
   const pending = submit(before, move, gm);
   const first = await next();
@@ -145,8 +151,8 @@ test("only the local assistant gets extra time to answer", async t => {
     await play(starter, initialState(starter), "What is in the grass?", gm);
     await play(starter, initialState(starter), "hint", gm);
     const respond = gameMaster("A windy day.", defaultModel, async () =>
-      reply(JSON.stringify({ reply: "A red kite.", outcome: "playing", edits: [], scene: null })), options);
-    await submit(fresh(), { id: "one", text: "What's there?" }, respond);
+      reply(JSON.stringify({ reply: "A red kite.", outcome: "playing", edits: [], scene: {location:"Field",description:"A kite.",objective:"Catch it.",inventory:[],exits:[],optionalObjectives:[]} })), options);
+    await start(respond);
     assert.deepEqual(deadlines.splice(0), options.localAssistant ? [900_000, 900_000, 900_000] : [17_000, 17_000, 45_000]);
   }
 });

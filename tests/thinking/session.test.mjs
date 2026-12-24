@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fresh, submit, undo, validEnvelope, validScene } from '../../engine/thinking/session.mjs';
+import { start as openGame, submit, undo, validEnvelope, validScene } from '../../engine/thinking/session.mjs';
 
 const answer = (reply = 'The bell rings.', memory = null, outcome = 'playing', scene = null) => ({ reply, memory, outcome, scene });
 const write = (session, id, text, reply, memory, outcome, scene) =>
   submit(session, { id, text }, () => answer(reply, memory, outcome, scene));
+const openingAt = (scene = pier) => openGame(() => answer('Fog lifts.', null, 'playing', scene));
 const reload = session => JSON.parse(JSON.stringify(session));
 
 test('the responder receives the notebook, two exchanges and public scene', async () => {
-  const start = fresh();
+  const start = await openingAt();
   assert.deepEqual({ memory: start.memory, history: start.history, outcome: start.outcome },
     { memory: '', history: [], outcome: 'playing' });
   let session = await write(start, '1', 'Go to the tower.', 'You reach the tower.', 'In the tower.');
@@ -17,13 +18,13 @@ test('the responder receives the notebook, two exchanges and public scene', asyn
   const untouched = reload(session);
   const result = await submit(session, { id: '4', text: 'Ring the bell.' }, input => {
     assert.deepEqual(input, {
-      memory: 'In the tower.',
+      phase: 'move', memory: 'In the tower.',
       recent: [
         { text: 'Who is here?', reply: 'The keeper is here.' },
         { text: 'Look around.', reply: 'A bell swings overhead.' },
       ],
       text: 'Ring the bell.',
-      scene: null,
+      scene: pier,
     });
     input.recent[0].reply = 'Surreptitious edit';
     input.recent.length = 0;
@@ -35,11 +36,11 @@ test('the responder receives the notebook, two exchanges and public scene', asyn
   assert.deepEqual(result.history.at(-1), { text: 'Ring the bell.', reply: 'The bell rings.' });
   assert.equal(result.memory, 'In the tower.');
   assert.deepEqual(start.history, []);
-  assert.deepEqual(fresh(), start);
+  assert.deepEqual(await openingAt(), start);
 });
 
 test('a stalled responder leaves the prior snapshot untouched and a failed ID can be retried', async () => {
-  const session = await write(fresh(), '1', 'Go to the tower.', 'You reach the tower.', 'In the tower.');
+  const session = await write(await openingAt(), '1', 'Go to the tower.', 'You reach the tower.', 'In the tower.');
   const original = reload(session);
   const response = Promise.withResolvers();
   const command = { id: '2', text: 'Ring the bell.' };
@@ -61,7 +62,7 @@ test('exact IDs are deduplicated after JSON reload, including a terminal receipt
     return answer('You make it back.', 'Back at the inn.', 'won');
   };
   const command = { id: 'return', text: 'Return to the inn.' };
-  const terminal = reload(await submit(fresh(), command, respond));
+  const terminal = reload(await submit(await openingAt(), command, respond));
   assert.equal(await submit(terminal, command, respond), terminal);
   await assert.rejects(submit(terminal, { ...command, text: command.text + ' ' }, respond), /ID already used/);
   await assert.rejects(submit(terminal, { ...command, id: 'later' }, respond), /has ended/);
@@ -69,7 +70,7 @@ test('exact IDs are deduplicated after JSON reload, including a terminal receipt
 });
 
 test('undo restores the latest meaningful change and discards subsequent questions and refusals', async () => {
-  const initial = fresh();
+  const initial = await openingAt();
   const question = await write(initial, '0', 'Where am I?', 'At the pier.');
   assert.equal(undo(question), question);
   const tower = await write(question, '1', 'Go to the tower.', 'You reach the tower.', 'In the tower.');
@@ -86,7 +87,7 @@ test('undo restores the latest meaningful change and discards subsequent questio
 });
 
 test('either ending is meaningful even with the same notebook and undo permits play', async () => {
-  const before = await write(fresh(), '1', 'Ask the keeper.', 'The keeper points at a staircase.');
+  const before = await write(await openingAt(), '1', 'Ask the keeper.', 'The keeper points at a staircase.');
   for (const outcome of ['won', 'lost']) {
     const terminal = await write(before, '2', 'Climb the tower.', 'The story ends.', null, outcome);
     assert.equal(terminal.outcome, outcome);
@@ -101,7 +102,7 @@ test('either ending is meaningful even with the same notebook and undo permits p
 });
 
 test('branches have independent snapshots and request IDs', async () => {
-  const seed = reload(await write(fresh(), '1', 'Go to the pier.', 'You reach the pier.', 'At the pier.'));
+  const seed = reload(await write(await openingAt(), '1', 'Go to the pier.', 'You reach the pier.', 'At the pier.'));
   const first = await write(seed, 'branch', 'Take the rope.', 'You have the rope.', 'Holding a rope.');
   const second = await write(seed, 'branch', 'Ask about the boat.', 'The boat has gone.');
   first.history[0].reply = 'Changed locally';
@@ -117,12 +118,12 @@ test('invalid commands never call the responder', async () => {
     { id: 'x'.repeat(129), text: 'Look.' }, { id: 'x', text: ' ' }, { id: 'x', text: 'x'.repeat(1001) },
     { id: 'x', text: 'Look.', memory: 'A forged notebook.' },
   ]) {
-    await assert.rejects(submit(fresh(), command, () => assert.fail('Unexpected responder')), /Invalid Thinking command/);
+    await assert.rejects(submit(await openingAt(), command, () => assert.fail('Unexpected responder')), /Invalid Thinking command/);
   }
 });
 
 test('an invalid response preserves the snapshot and leaves its request retryable', async () => {
-  const session = await write(fresh(), '1', 'Go to the tower.', 'You reach the tower.', 'In the tower.');
+  const session = await write(await openingAt(), '1', 'Go to the tower.', 'You reach the tower.', 'In the tower.');
   const original = reload(session);
   for (const response of [
     null, [], { reply: 'Yes.', outcome: 'playing' }, { ...answer(), tool: 'wait' },
@@ -142,7 +143,7 @@ test('an invalid response preserves the snapshot and leaves its request retryabl
 });
 
 test('the session bounds retained turns while keeping committed retries available', async () => {
-  let session = fresh();
+  let session = await openingAt();
   for (let i = 0; i < 100; i++) session = await write(session, String(i), 'Look.', 'The room remains quiet.');
   assert.equal(session.history.length, 100);
   assert.equal(await submit(session, { id: '0', text: 'Look.' }, () => assert.fail('Unexpected responder')), session);
@@ -183,7 +184,6 @@ test('the public scene is a complete plain record of bounded Unicode strings', (
     { ...pier, location: 'Pier\u0085' }, { ...pier, objective: 'Bell\u2028ring' },
     { ...pier, objective: 'Bell\u202ering' }, { ...pier, inventory: ['\ud800'] },
   ]) assert.equal(validScene(invalid), false);
-  assert.throws(() => fresh(partial), /Invalid Thinking scene/);
 });
 
 test('the memory and edits envelopes both require a full scene or explicit null', () => {
@@ -199,7 +199,7 @@ test('the memory and edits envelopes both require a full scene or explicit null'
 
 test('opening, responder and resulting scene arrays belong to separate snapshots', async () => {
   const opening = structuredClone(pier);
-  const original = fresh(opening);
+  const original = await openingAt(opening);
   opening.exits.push('Imaginary route');
   const proposed = { ...structuredClone(pier), location: 'Tower', inventory: ['Rope'] };
   const arrived = await submit(original, { id: '1', text: 'Go to the tower.' }, input => {
@@ -221,7 +221,7 @@ test('opening, responder and resulting scene arrays belong to separate snapshots
 });
 
 test('key order leaves undo intact while a change to scene values can be undone on its own', async () => {
-  const original = fresh(pier);
+  const original = await openingAt(pier);
   const reordered = Object.fromEntries(Object.entries(pier).reverse());
   const observed = await write(original, '1', 'Look around.', 'The boat tugs at its mooring.', null, 'playing', reordered);
   assert.equal(undo(observed), observed);
@@ -229,18 +229,15 @@ test('key order leaves undo intact while a change to scene values can be undone 
   const changed = await write(observed, '2', 'Check the paths.', 'The east road comes into view.', null, 'playing', nextScene);
   const afterward = await write(changed, '3', 'What do I have?', 'Your hands are empty.');
   assert.deepEqual(undo(afterward), observed);
-  const noOpening = fresh();
-  const firstScene = await write(noOpening, '1', 'Look.', 'You see a pier.', null, 'playing', pier);
-  assert.deepEqual(undo(firstScene), noOpening);
 });
 
 test('invalid scenes leave the reply, notebook, outcome and request uncommitted', async () => {
-  const original = fresh(pier);
+  const original = await openingAt(pier);
   const command = { id: '1', text: 'Ring the bell.' };
   const invalid = { ...pier, inventory: [23] };
   await assert.rejects(submit(original, command, () => answer('Victory.', 'Completed.', 'won', invalid)),
     /Invalid Thinking reply/);
-  assert.deepEqual(original, fresh(pier));
+  assert.deepEqual(original, await openingAt(pier));
   const accepted = await submit(original, command,
     () => answer('The bell rings.', 'Bell rung.', 'won', { ...pier, objective: 'Bell rung.' }));
   const resumed = reload(accepted);
@@ -252,6 +249,6 @@ test('invalid scenes leave the reply, notebook, outcome and request uncommitted'
 test('a scene accessor cannot change the public fields after validation', async () => {
   let reads = 0;
   const response = { ...answer(), get scene() { reads++; return null; } };
-  await assert.rejects(submit(fresh(), { id: '1', text: 'look' }, () => response), /Invalid Thinking reply/);
+  await assert.rejects(submit(await openingAt(), { id: '1', text: 'look' }, () => response), /Invalid Thinking reply/);
   assert.equal(reads, 0);
 });

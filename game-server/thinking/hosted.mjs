@@ -113,8 +113,8 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       if (row.untilMs > Date.now()) return reject("busy");
       const command = actions.prepare(row.game,p);
       if (command.error) return reject(command.error);
-      if (p.action !== "move") return accept(row, command, actions.play(p,command));
-      if (command.state.ids.includes(p.id)) return reject("invalid");
+      if (p.action === "undo") return accept(row, command, actions.play(p,command));
+      if (command.state?.ids.includes(p.id)) return reject("invalid");
       // Release the DB transaction for the two possible 45 second calls.
       return {value:{...row, claim, untilMs:Date.now()+leaseMs}, result:{command}};
     });

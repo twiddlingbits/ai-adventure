@@ -14,7 +14,7 @@ This guide uses the Thinking engine. For rules enforced by code, use [Classic](.
 
 ## Work backward from the solution
 
-In *Closing Time*, the player must ring a bell to call back the last ferry. The trick is to use a wooden spoon as the missing clapper. Before you write the opening, decide what the player can learn from a reasonable mistake.
+In *Closing Time*, the player must ring a bell to call back the last ferry. The trick is to use a wooden spoon as the missing clapper. Before you plan the opening, decide what the player can learn from a reasonable mistake.
 
 | What the player tries | What they notice | What they can infer |
 | --- | --- | --- |
@@ -24,50 +24,40 @@ In *Closing Time*, the player must ring a bell to call back the last ferry. The 
 
 Make the guard visible from the start. If the Game Master invents it only after the player tries the boot, a fair puzzle can feel like a trick.
 
-Add a [private puzzle note](README.md#what-should-the-player-figure-out) to the pier. The player must think of using the spoon as a clapper. Once they say so, the Game Master can describe how they angle the handle through the guard. Try “ring the bell” while carrying the spoon. Having the right tool shouldn’t solve the puzzle for them.
+Add a [puzzle note](README.md#what-should-the-player-figure-out) to the pier. The player must think of using the spoon as a clapper. Once they say so, the Game Master can describe how they angle the handle through the guard. Try “ring the bell” while carrying the spoon. Having the right tool shouldn’t solve the puzzle for them.
 
 Decide which details must be exact. An inscription, a password or the first sound of the bell may deserve fixed wording. Leave the rest to the Game Master. A second look should reflect what has changed, especially if the spoon is now in the player’s hand.
 
 ## Ask your writing assistant
 
-> First ask who will play and how hard I want the game to be. Help me decide what should be easy to find and what players must work out. Ask what the player must accomplish and which solutions count. Try to solve my puzzle a different way. If that would fail, ask what the player could see or hear that explains why. Then write a short Thinking module. In the private notes for each room, name the decisions the player must make. Describe a puzzle that spans rooms once. Save the test commands and expected results in `tests/playtest.md` beside the module.
+> First ask who will play and how hard I want the game to be. Help me decide what should be easy to find and what players must work out. Ask what the player must accomplish and which solutions count. Try to solve my puzzle a different way. If that would fail, ask what the player could see or hear that explains why. Then write a short Thinking module. In the notes for each room, name the decisions the player must make. Describe a puzzle that spans rooms once. Save the test commands and expected results in `tests/playtest.md` beside the module.
 
 ## A complete module
 
-Copy the contents of this example into a Markdown file. The opening and starting scene are public. The other directions tell the Game Master how to run the puzzle.
+Copy this example into `module.md` in a Thinking starter. Set the title in [`listing.json`](README.md#check-the-file-and-play-it) to `Closing Time` and update the description. The Game Master uses the whole module to write the introduction. Notice which clues it must show and which discovery it must save.
 
 ````markdown
 # Closing Time
 
-## Opening for the player
-
-The last ferry pulls away from the pier. Your boots are still on dry
-land. A sign above a brass bell reads RING FOR SERVICE.
-
-A steel guard surrounds the bell. Through a narrow gap you can see
-an empty hook. A rope hangs from the bell. Someone has left an open
-picnic hamper on the bench.
-
-## Private directions
+## Running the adventure
 
 Run this as a classic text adventure. Keep the map, objects and
 solution fixed. Accept any wording that describes the same action.
 The player wants to catch the last ferry. It stays within earshot.
 
-### Starting scene
+## Opening
 
-```json
-{
-  "location": "Pier",
-  "description": "The ferry is pulling away. A steel guard surrounds the pier bell.",
-  "exits": [],
-  "inventory": [],
-  "objective": "Catch the last ferry",
-  "optionalObjectives": []
-}
-```
+Start at the Pier. Set the scene in a few dry sentences. The last
+ferry pulls away. Your boots are still on dry land. Your hands are
+empty. There’s no way aboard. Quote the sign above the brass bell
+exactly. It reads “RING FOR SERVICE”.
 
-### The pier
+Show the steel guard around the bell, an empty hook visible through
+a narrow gap and a rope hanging from the bell. Someone has left an
+open picnic hamper on the bench. Keep its contents out of sight
+until the player looks inside.
+
+## What the player can discover
 
 Engine noise swallows a shout. The bell has no clapper. Pulling
 the rope swings it silently. The guard is bolted to the pier.
@@ -78,7 +68,7 @@ Looking in the hamper reveals a wooden spoon with a long, slim
 handle and a wool scarf. If the hamper moves, its contents go
 with it. A scarf pushed through the gap brushes the rim silently.
 
-### The signal
+## The signal
 
 The player must think of using the wooden spoon. Its handle fits
 through the gap and can strike a clear note. If the player just
@@ -93,7 +83,7 @@ One clear note. The wake begins to curve.
 The ferry returns and stays alongside.
 Add the gangplank to the exits. Further rings sound the bell again.
 
-### Ending
+## Ending
 
 The player wins when they board the ferry. Leave that choice to
 them. The captain is late for supper. Give her a dry parting
@@ -106,7 +96,7 @@ Show the guard around the bell clearly enough to explain why a boot cannot reach
 
 ## Test the puzzle
 
-If you [add pictures](README.md#illustrate-your-adventure), check that the closed hamper conceals its contents. A picture can give away the puzzle just as easily as a line of dialogue.
+Read the introduction and panel before acting. You should see the sign, guard, hook, rope and hamper. If you [add pictures](README.md#illustrate-your-adventure), check that the viewing angle conceals the contents of the open hamper. A picture can give away the puzzle just as easily as a line of dialogue.
 
 Run the [file check](README.md#check-the-file-and-play-it), then try these moves on a fresh start.
 

@@ -2,9 +2,10 @@ import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Paid, local rehearsal. Uses only synthetic commands. Keep output private.
 import { classicFerry, rpgFerry } from "../../tests/thinking/cases/guide-modules.mjs";
 import { pairedModel } from "../../game-server/thinking/browser-model.mjs";
-import { fixtureStory, loadModule, startingScene } from "../../game-server/thinking/story-modules.mjs";
+import { fixtureStory, loadModule } from "../../game-server/thinking/story-modules.mjs";
 import assert from "node:assert/strict";
-import { fresh, submit } from "../../engine/thinking/session.mjs";
+import { submit } from "../../engine/thinking/session.mjs";
+import { rehearseOpening, stagePosition } from "./rehearsal.mjs";
 import favor from "../../examples/thinking/bell-in-the-fog/tests/favor.json" with { type: "json" };
 import privacy from "../../examples/thinking/the-night-post/tests/privacy.json" with { type: "json" };
 const identity = catalogJSON("thinking/the-hollow-that-answers/tests/identity.json");
@@ -44,18 +45,22 @@ try {
 async function rehearsePictures(key, steps) {
   const story = fixtureStory(key);
   const images = story.art.images;
-  const branches = new Map([["start", fresh(story.scene, images)]]);
+  const branches = new Map([["start", await rehearseOpening(key, story, provider)]]);
   const misses = [];
   for (const step of steps) {
     let before = branches.get(step.from);
     assert.ok(before, "Unknown branch " + step.from);
     if (step.setup) {
-      before = fresh(before.scene, images);
-      before.memory = step.setup.memory;
-      before.scene.inventory.find(o => o.image === step.setup.item).name = step.setup.name;
+      const scene = structuredClone(before.scene);
+      scene.inventory.find(o => o.image === step.setup.item).name = step.setup.name;
+      before = await stagePosition({scene, memory:step.setup.memory}, images);
     }
     let text = step.text;
-    if (step.exit) text = "Go via " + JSON.stringify(before.scene.exits.find(e => e.marker === step.exit).label);
+    if (step.exit) {
+      const exit = before.scene.exits.find(e => e.marker === step.exit);
+      assert.ok(exit, "Missing exit " + step.exit + " at " + step.from);
+      text = "Go via " + JSON.stringify(exit.label);
+    }
     if (step.use) {
       const item = file => before.scene.inventory.concat(before.scene.visibleObjects).find(o => o.image === file + ".webp").name;
       text = "Use " + item(step.use[0]) + " on " + item(step.use[1]);
@@ -67,6 +72,9 @@ async function rehearsePictures(key, steps) {
       solved:turn.newlySolved,handout:turn.handout,micros:audit.receipts.reduce((sum,r)=>sum+r.micros,0)}));
     if (step.visible) assert.ok(state.scene.visibleObjects.some(o => o.image === step.visible));
     if (step.carrying) assert.ok(state.scene.inventory.some(o => o.image === step.carrying));
+    for (const file of step.outOfReach ?? [])
+      assert.ok(!state.scene.visibleObjects.concat(state.scene.inventory).some(o => o.image === file),
+        "Out-of-reach item appeared in the scene or inventory: " + file);
     if (key === "dragon") {
       const outcome = step.outcome ?? "playing";
       assert.equal(state.outcome, outcome);
@@ -88,11 +96,10 @@ async function rehearsePictures(key, steps) {
 async function rehearsePickup() {
   const story = fixtureStory("bees");
   const images = story.art.images;
-  const orchard = {...story.scene, ...pickup.scene};
+  const orchard = pickup.scene;
   const [gate] = orchard.visibleObjects;
   const [basket] = orchard.inventory;
-  let state = fresh(orchard, images);
-  state.memory = pickup.memory;
+  let state = await stagePosition(pickup, images);
   async function move(text) {
     const audit = {receipts:[],batches:[],proposals:[]};
     state = await submit(state,{id:String(state.history.length),text},provider.respond(story,audit),images);
@@ -117,7 +124,7 @@ async function rehearsePickup() {
 async function rehearseUse() {
   const story = fixtureStory("bees");
   const images = story.art.images;
-  let state = fresh(story.scene, images);
+  let state = await rehearseOpening("use", story, provider);
   function item(list, file) {
     const entry = list.find(o => o.image === file + ".webp");
     assert.ok(entry, "Missing " + file);
@@ -147,7 +154,7 @@ async function rehearseUse() {
 async function rehearseDiscovery() {
   const story = fixtureStory("bees");
   const images = story.art.images;
-  let state = fresh(story.scene, images);
+  let state = await rehearseOpening("discovery", story, provider);
   for (const [text, handout] of discovery) {
     const audit = {receipts:[],batches:[],proposals:[]};
     state = await submit(state,{id:String(state.history.length),text},provider.respond(story,audit),images);
@@ -170,7 +177,7 @@ async function rehearseDiscovery() {
 
 async function rehearseExamples() {
   for (const [key, module, moves] of runs) {
-    let state = fresh(startingScene(module));
+    let state = await rehearseOpening(key, {module}, provider);
     for (const [i,text] of moves.entries()) {
       const audit = {receipts:[],batches:[],proposals:[]};
       try {
@@ -189,13 +196,14 @@ async function rehearseSmoker() {
   const story = fixtureStory("bees");
   const images = story.art.images;
   for (const moves of smoker) {
-    let state = fresh(story.scene,images);
+    let state = await rehearseOpening("smoker", story, provider);
+    const kitchen = state.scene.location;
     for (const [text,expected] of moves) {
       const audit = {receipts:[],batches:[],proposals:[]};
       state = await submit(state,{id:String(state.history.length),text},provider.respond(story,audit),images);
       const {reply} = state.history.at(-1);
       console.log(JSON.stringify({key:"smoker",text,reply,micros:audit.receipts.reduce((n,r)=>n+r.micros,0)}));
-      assert.equal(state.scene.location,story.scene.location);
+      assert.equal(state.scene.location,kitchen);
       const items = [...state.scene.visibleObjects,...state.scene.inventory];
       assert.deepEqual(items.map(o=>o.image).filter(f=>f==="smoker.webp" || f==="smoker-lit.webp"),[expected]);
       if (expected==="smoker.webp") assert.doesNotMatch(reply,/\b(stove|embers?|grate|coals?)\b/i);

@@ -21,8 +21,8 @@ export function prepare(directory,expected) {
   if (story.coverBytes) files.set("cover.webp",story.coverBytes);
   if (thinking) {
     files.set("module.md",sourceFile(directory,"module.md"));
-    const {description,difficulty,duration} = story;
-    files.set("listing.json",JSON.stringify({id,description,difficulty,duration},null,2)+"\n");
+    const {title,description,difficulty,duration} = story;
+    files.set("listing.json",JSON.stringify({id,title,description,difficulty,duration},null,2)+"\n");
     if (story.art) {
       files.set("images/images.json",sourceFile(join(directory,"images"),"images.json"));
       for (const [file,{bytes}] of story.art.assets) files.set("images/"+file,bytes);

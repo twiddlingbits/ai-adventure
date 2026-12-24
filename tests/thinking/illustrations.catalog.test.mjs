@@ -10,14 +10,52 @@ import { thinkingServer } from "../../game-server/thinking/http.mjs";
 import { browserStories, pairedStories } from "../../game-server/thinking/story-modules.mjs";
 import { illustrate, pictureExitMarkers, pictureObjectTargets, reverseView } from "../../game-server/thinking/illustrations.mjs";
 import { gameMaster } from "../../game-server/thinking/game-master.mjs";
+import { start as openGame, validScene } from "../../engine/thinking/session.mjs";
 import { localGames } from "../../game-server/thinking/session-store.mjs";
 
 const stories = browserStories();
 const bees = stories.find(s=>s.id==="bees");
 const text = pairedStories().find(s=>s.id==="bees");
+const sample = {
+  bees: catalogJSON("thinking/telling-the-bees/tests/opening.json"),
+  dragon: catalogJSON("thinking/the-dragons-small-lair/tests/opening.json"),
+  hollow: catalogJSON("thinking/the-hollow-that-answers/tests/opening.json"),
+};
 const page = "last-entry.webp";
 const packet = {reply:"You read the page.",outcome:"playing",edits:[],scene:null,handout:page};
 const request = (s,action,fields={}) => ({revision:s.revision,id:randomUUID(),action,...fields});
+
+for (const [id,scene] of Object.entries(sample)) {
+  test(id + " accepts a first view selected by the GM from the art list", async () => {
+    const story = stories.find(s=>s.id===id);
+    const initial = await openGame(frame => {
+      assert.deepEqual(frame,{phase:"start",memory:"",scene:null,recent:[],puzzlesSolved:[]});
+      return {reply:"Morning.",memory:null,outcome:"playing",scene,handout:null,newlySolved:[]};
+    },story.art.images);
+    assert.deepEqual(initial.scene,scene);
+    assert.deepEqual(initial.history,[]);
+    assert.equal(story.opening,undefined);
+  });
+}
+
+test("an illustrated start can repair a rejected handout or puzzle without making a discovery",async()=>{
+  const images=bees.art.images;
+  const good = {...packet,handout:null,newlySolved:[],scene:sample.bees};
+  for (const bad of [{handout:page},{newlySolved:["Found a secret"]},{scene:null},{scene:{...sample.bees,image:page}}]) {
+    const calls=[];
+    const respond=gameMaster(bees.module,"fake",async raw=>{
+      calls.push(JSON.parse(raw));
+      const draft = calls.length===1 ? {...good,...bad} : good;
+      return Response.json({status:"completed",output:[{type:"message",role:"assistant",
+        content:[{type:"output_text",text:JSON.stringify(draft)}]}]});
+    },{images});
+    const opened=await openGame(respond,images);
+    assert.equal(calls.length,2);
+    assert.deepEqual(calls[1].input.slice(0,3),calls[0].input);
+    assert.deepEqual(opened.scene,sample.bees);
+    assert.deepEqual(opened.history,[]);
+  }
+});
 function folder(t,close) {
   const dir = mkdtempSync(join(tmpdir(),"thinking-art-"));
   t.after(async()=>{await close?.(); rmSync(dir,{recursive:true,force:true});});
@@ -26,18 +64,19 @@ function folder(t,close) {
 
 test("illustrated web adventures leave the paired text comparisons unchanged",()=>{
   assert.equal(text.art,undefined);
-  assert.equal(text.scene.image,undefined);
+  assert.equal(text.scene,undefined);
+  assert.equal(bees.scene,undefined);
   assert.equal(bees.module,text.module);
   assert.notEqual(bees.hash,text.hash);
-  assert.equal(bees.scene.image,"kitchen.webp");
+  assert.equal(sample.bees.image,"kitchen.webp");
   const cave = stories.find(s=>s.id==="hollow");
   const plainCave = pairedStories().find(s=>s.id==="hollow");
   assert.equal(plainCave.art,undefined);
   assert.equal(cave.module,plainCave.module);
   assert.notEqual(cave.hash,plainCave.hash);
-  assert.equal(cave.scene.image,"hut.webp");
-  assert.deepEqual(pictureExitMarkers(cave,cave.scene).map(m=>m.exit),plainCave.scene.exits);
-  assert.equal(pictureObjectTargets(cave,cave.scene).length,3);
+  assert.equal(sample.hollow.image,"hut.webp");
+  assert.deepEqual(pictureExitMarkers(cave,sample.hollow).map(m=>m.exit),sample.hollow.exits.map(e=>e.label));
+  assert.equal(pictureObjectTargets(cave,sample.hollow).length,3);
   assert.ok(bees.module.includes(bees.art.assets.get(page).alt.match(/“.*”/u)[0]));
   for (const file of ["orchard.webp","orchard-swarm.webp"]) {
     assert.ok(bees.art.images.some(i=>i.file===file && i.kind==="location"));
@@ -51,15 +90,16 @@ function example(path, heading) {
 }
 
 test("the Waiting Boat picture tutorial works with the installed starter", t => {
-  const scene = example("toolkit/templates/thinking/module.md", "### Starting scene");
+  const scene = {location:"Landing", description:"The river is rising.", objective:"Cross the river.",
+    exits:[], optionalObjectives:[], image:"landing.webp", inventory:[{name:"Packet of seeds",image:null}],
+    visibleObjects:[{name:"Fallen branch",image:"branch.webp"}]};
   const catalog = example(artGuide, "## Paint your first location");
   const dir = folder(t);
   writeFileSync(join(dir, "images.json"), JSON.stringify(catalog));
   for (const image of catalog.images) writeFileSync(join(dir,image.file), bees.art.assets.get("key.webp").bytes);
-  const story = illustrate({scene,hash:"landing"},dir);
-  assert.equal(story.scene.inventory[0].image, null);
-  assert.equal(story.scene.image, "landing.webp");
-  assert.equal(reverseView(story,story.scene)?.image, "bank.webp");
+  const story = illustrate({hash:"landing"},dir);
+  assert.ok(validScene(scene, story.art.images));
+  assert.equal(reverseView(story,scene)?.image, "bank.webp");
 });
 
 test("the two orchard examples cover both gate states with and without the swarm", () => {
@@ -68,7 +108,7 @@ test("the two orchard examples cover both gate states with and without the swarm
   const exits = ["badger-gap","orchard-gate"].map(marker=>({label:marker,marker}));
   for (const image of ["orchard.webp","orchard-swarm.webp"]) {
     for (const [gate,expected] of [["gate.webp","orchard-return.webp"],["gate-open.webp","orchard-return-open.webp"]]) {
-      const scene = {...bees.scene,image,exits,visibleObjects:[{name:"Gate",image:gate}]};
+      const scene = {...sample.bees,image,exits,visibleObjects:[{name:"Gate",image:gate}]};
       assert.equal(reverseView(bees,scene)?.image,expected);
       assert.equal(reverseView(bees,{...scene,exits:[]}),null);
       assert.equal(reverseView(bees,{...scene,visibleObjects:[]}),null);
@@ -77,21 +117,23 @@ test("the two orchard examples cover both gate states with and without the swarm
 });
 
 test("the picture guide pairs the quay's two inventory names with its opening pictures",t=>{
-  const scene = example("authoring/thinking/README.md", "## Fill in the panel");
+  const view = {location:"Quay",description:"A boat waits.",objective:"Board the boat.",
+    exits:[{label:"North to the post office",marker:null},{label:"Gangplank to the mail boat",marker:"gangplank"}],
+    optionalObjectives:[],image:"quay.webp",
+    visibleObjects:[{name:"Mail boat",image:"boat.webp"}],
+    inventory:[{name:"Canvas bag with two letters",image:null},{name:"Lit lantern, six units of oil",image:null}]};
   const catalog = example(artGuide, "## Prepare the files");
   const dir=folder(t);
   writeFileSync(join(dir,"images.json"),JSON.stringify(catalog));
   // Stand in for the author's drawings. This test checks the references and scene layout.
   for(const image of catalog.images) writeFileSync(join(dir,image.file),bees.art.assets.get("key.webp").bytes);
-  const story=illustrate({scene,hash:"quay"},dir);
-  const view=story.scene;
+  const story=illustrate({hash:"quay"},dir);
+  assert.ok(validScene(view,story.art.images));
   assert.equal(view.image,"quay.webp");
   assert.deepEqual(pictureExitMarkers(story,view),
     [{exit:"Gangplank to the mail boat",x:67,y:56}]);
   assert.equal(view.visibleObjects[0].image,"boat.webp");
   assert.equal(pictureObjectTargets(story,view)[0].index,0);
-  assert.equal(view.inventory.length,2);
-  assert.deepEqual(view.inventory,scene.inventory.map(name=>({name,image:null})));
 });
 
 test("the manifest identifies each picture once and invalid references fail before play",t=>{
@@ -113,10 +155,7 @@ test("the manifest identifies each picture once and invalid references fail befo
   assert.throws(()=>read(()=>{}), /WebP/);
   for (const [file,{bytes}] of bees.art.assets) writeFileSync(join(dir,file),bytes);
   assert.throws(()=>read(c=>c.images.push(c.images[0])), /unique/);
-  assert.throws(()=>read(c=>c.opening.image=page),/opening/);
-  assert.throws(()=>read(c=>c.opening.inventory=["key.webp"]),/inventory/);
-  assert.throws(()=>read(c=>c.opening.exitMarkers=[]),/opening/);
-  assert.throws(()=>read(c=>c.opening.exitMarkers=["badger-gap"]),/opening/);
+  assert.throws(()=>read(c=>c.opening={}),/theme/);
   const back = c=>c.images.find(image=>image.kind==="reverse");
   assert.throws(()=>read(c=>back(c).from=["gate.webp"]),/\.from/);
   assert.throws(()=>read(c=>back(c).whenVisible=page),/whenVisible/);
@@ -131,14 +170,14 @@ test("the reverse view follows known routes and the visible gate, including thro
   assert.doesNotMatch(JSON.stringify(bees.art.images),/orchard-return|whenVisible|exitMarkers|objectTargets/);
   const exits = [{label:"Back on hands and knees",marker:"badger-gap"},
     {label:"Through the iron bars",marker:"orchard-gate"}];
-  const orchard = {...bees.scene,location:"Old orchard",image:"orchard-swarm.webp",exits,
+  const orchard = {...sample.bees,location:"Old orchard",image:"orchard-swarm.webp",exits,
     visibleObjects:[{name:"Shut gate",image:"gate.webp"}]};
   const opened = {...orchard,visibleObjects:[{name:"Open gate",image:"gate-open.webp"}]};
   const bare = {...opened,image:"orchard.webp"};
   assert.equal(reverseView(bees,{...orchard,visibleObjects:[]}),null);
   assert.equal(reverseView(bees,{...orchard,exits:exits.map(e=>({...e,label:"West"}))}),null);
   assert.equal(reverseView(bees,{...orchard,visibleObjects:[...orchard.visibleObjects,...opened.visibleObjects]}),null);
-  const steps = [{...orchard,exits:exits.slice(1)},orchard,opened,bare,bees.scene];
+  const steps = [{...orchard,exits:exits.slice(1)},orchard,opened,bare,sample.bees];
   const games=localGames(folder(t,()=>games.close()),[bees],mock(()=>async()=>({...response,scene:steps.shift()})));
   const {token,data}=games.open(), other=games.open();
   const step = (state,action="move")=>games.act(token,request(state,action,action==="move"?{text:"look"}:{}));
@@ -165,11 +204,11 @@ test("the reverse view follows known routes and the visible gate, including thro
 
 test("the cached artist brief and one private correction cover the whole illustrated turn",async()=>{
   const images=bees.art.images;
-  const initial={memory:"At the table",recent:[],text:"Read the almanac",scene:bees.scene};
-  const valid={...packet,scene:{...bees.scene,visibleObjects:images.filter(i=>i.kind==="object")
+  const initial={memory:"At the table",recent:[],text:"Read the almanac",scene:sample.bees};
+  const valid={...packet,scene:{...sample.bees,visibleObjects:images.filter(i=>i.kind==="object")
     .slice(0,16).map(i=>({name:i.description.slice(0,145),image:i.file}))}};
   for(const bad of [{...packet,handout:"kitchen.webp"}, {...packet,handout:"../page.webp"},
-    {...packet,handout:undefined}, {...packet,newlySolved:[" "]}, {...packet,scene:{...bees.scene,image:"key.webp"}}]) {
+    {...packet,handout:undefined}, {...packet,newlySolved:[" "]}, {...packet,scene:{...sample.bees,image:"key.webp"}}]) {
     const calls=[];
     const run=gameMaster(bees.module,"fake",async raw=>{
       assert.ok(Buffer.byteLength(raw)<80000);
@@ -199,7 +238,19 @@ test("the cached artist brief and one private correction cover the whole illustr
   }
 });
 
-const mock = (respond)=>({name:"astra",models:[{id:"astra",label:"Astra"}],respond});
+// Simulate an accepted GM opening with test data kept outside the story files.
+const mock = (respond, opening = story=>sample[story.id])=>({
+  name:"astra", models:[{id:"astra",label:"Astra"}],
+  respond(story, ...args) {
+    const move = respond(story,...args);
+    return input => {
+      if (input.phase !== "start") return move(input);
+      const scene = opening(story);
+      return {reply:"A new day.",memory:null,outcome:"playing",scene,
+        ...(story.art && {handout:null,newlySolved:[]})};
+    };
+  },
+});
 test("Hollow keeps the page private until discovered and removes the discovery on undo",async t=>{
   const cave = stories.find(s=>s.id==="hollow");
   const clue = "backlit-page.webp";
@@ -219,7 +270,7 @@ test("Hollow keeps the page private until discovered and removes the discovery o
 
 test("the dragon's first climb changes the visible artwork and undo restores the sleeping view",async t=>{
   const dragon = stories.find(s=>s.id==="dragon");
-  const path = {...dragon.scene,location:"Rocky path",image:"path.webp",
+  const path = {...sample.dragon,location:"Rocky path",image:"path.webp",
     visibleObjects:[{name:"Stirring dragon",image:"alert.webp"}],
     exits:[{label:"Up to the ledge",marker:"up-to-ledge"},{label:"Down to the coins",marker:"down-to-hoard"}]};
   const provider = mock(()=>async()=>({reply:"The dragon stirs.",memory:"On the rocky path.",outcome:"playing",handout:null,scene:path}));
@@ -234,9 +285,14 @@ test("the dragon's first climb changes the visible artwork and undo restores the
   assert.equal(next.game.scene.image,"path.webp");
   assert.equal(next.game.exitMarkers.length,2);
   assert.ok(games.picture(token,"dragon","alert.webp"));
+  for (const item of ["sword.webp","gold.webp"]) {
+    assert.equal(games.picture(token,"dragon",item),undefined);
+    assert.equal(next.game.imageText[item],undefined);
+  }
   const undone = await games.act(token,request(next,"undo"));
   assert.deepEqual(undone.game,start.game);
   assert.equal(games.picture(token,"dragon","alert.webp"),undefined);
+  for (const item of ["sword.webp","gold.webp"]) assert.ok(games.picture(token,"dragon",item));
 });
 const response = {reply:"The letters are harder to read here.",memory:null,outcome:"playing",scene:null,handout:null};
 
@@ -246,22 +302,21 @@ function markerManifest(t) {
   const files = [["kitchen.webp","location"],["yard.webp","location"],["key.webp","object"],[page,"handout"]];
   const manifest = {
     theme:"storybook",
-    opening:{image:"kitchen.webp",visibleObjects:[],inventory:[]},
     images:files.map(([file,kind])=>({file,kind,description:file,alt:file})),
   };
   for (const [file] of files) writeFileSync(join(dir,file),bees.art.assets.get(file).bytes);
   return (change=()=>{})=>{
     const updated = structuredClone(manifest);
-    change(updated.images,updated.opening);
+    change(updated.images);
     writeFileSync(join(dir,"images.json"),JSON.stringify(updated).replaceAll('"huge-number"',"1e400"));
-    return illustrate({...text,scene:{...text.scene,exits:["sOuTh to the yard","Southbound","South-east to town","East","East to the lane","North-west to the sea"]}},dir);
+    return illustrate(text,dir);
   };
 }
 
 test("painted areas must identify an object and fit the picture without overlapping each other",t=>{
   const load = markerManifest(t);
   const area = {image:"key.webp",x:0,y:50,width:20,height:50};
-  assert.deepEqual(pictureObjectTargets(load(),bees.scene),[]);
+  assert.deepEqual(pictureObjectTargets(load(),sample.bees),[]);
   for (const index of [2,3]) {
     assert.throws(()=>load(images=>images[index].objectTargets=[area]),/objectTargets/);
   }
@@ -305,20 +360,23 @@ test("exit marker lists are optional and only accept names with finite location 
   }
 });
 
+const kitchenScene = {...sample.bees,visibleObjects:[],exits:[]};
 test("the model selects named exits independently of label wording and never sees coordinates",async t=>{
-  const story = markerManifest(t)((images,opening)=>{
+  const story = markerManifest(t)(images=>{
     images[0].exitMarkers = [{marker:"yard-door",x:82.5,y:48}];
-    opening.exitMarkers = ["yard-door",null,null,null,null,null];
     images[1].exitMarkers = [{marker:"kitchen-door",x:30,y:70}];
   });
   const prompts = [];
   const provider = mock(selected=>gameMaster(selected.module,"fake",async raw=>{
     prompts.push(raw);
-    const scene = {...story.scene,location:"Bee yard",image:"yard.webp",exits:[{label:"Back to Tam",marker:"kitchen-door"},{label:"North",marker:null},{label:"Tunnel",marker:"yard-door"},{label:"Unmarked"}]};
+    const scene = {...kitchenScene,location:"Bee yard",image:"yard.webp",exits:[{label:"Back to Tam",marker:"kitchen-door"},{label:"North",marker:null},{label:"Tunnel",marker:"yard-door"},{label:"Unmarked"}]};
     const answer = {...packet,reply:"You go out to the yard.",handout:null,scene};
     return Response.json({status:"completed",output:[{type:"message",role:"assistant",
       content:[{type:"output_text",text:JSON.stringify(answer)}]}]});
-  },{images:selected.art.images}));
+  },{images:selected.art?.images}),selected => selected.art
+    ? {...kitchenScene,exits:["sOuTh to the yard","Southbound","South-east to town","East","East to the lane","North-west to the sea"]
+      .map((label,i)=>({label,marker:i===0?"yard-door":null}))}
+    : {location:"Kitchen",description:"A door.",objective:"Find the bees.",exits:[],inventory:[],optionalObjectives:[]});
   const games = localGames(folder(t,()=>games.close()),[story,{...text,id:"text-bees"}],provider);
   const {token,data} = games.open();
   const start = await games.act(token,request(data,"start",{story:"bees"}));
@@ -357,8 +415,8 @@ test("discovered handout markers follow the current picture and surviving histor
     images[3].exitMarkers = [{from:"yard.webp",marker:"gap",x:97.25,y:53},
       {from:"yard.webp",marker:"tunnel",x:75,y:75}];
   });
-  const yard = {...story.scene,location:"Bee yard",image:"yard.webp",exits:[{label:"North to the kitchen",marker:"door"},{label:exit,marker:"gap"}]};
-  const kitchen = {...story.scene,exits:[{label:exit,marker:null}]};
+  const yard = {...kitchenScene,location:"Bee yard",image:"yard.webp",exits:[{label:"North to the kitchen",marker:"door"},{label:exit,marker:"gap"}]};
+  const kitchen = {...kitchenScene,exits:[{label:exit,marker:null}]};
   const replies = new Map([
     ["Enter yard",{scene:yard}],
     ["Search hedge",{handout:page}],
@@ -373,7 +431,7 @@ test("discovered handout markers follow the current picture and surviving histor
     const answer = {...packet,scene:null,handout:null,...replies.get(command)};
     return Response.json({status:"completed",output:[{type:"message",role:"assistant",
       content:[{type:"output_text",text:JSON.stringify(answer)}]}]});
-  },{images:selected.art.images}));
+  },{images:selected.art.images}),()=>kitchenScene);
   const games = localGames(folder(t,()=>games.close()),[story],provider);
   const {token,data} = games.open();
   const step = (view,action,fields)=>games.act(token,request(view,action,fields));
@@ -412,7 +470,7 @@ test("rejected drafts and unverified receipts never make a page available",async
   for (const paused of [false,true]) {
     const provider=mock((story,audit)=>async()=>{
       if(paused) audit.receipts.push({reserved:true});
-      return {...response,handout:page,scene:paused?null:{...story.scene,image:page}};
+      return {...response,handout:page,scene:paused?null:{...kitchenScene,image:page}};
     });
     const games=localGames(folder(t,()=>games.close()),stories,provider);
     const {token,data}=games.open();

@@ -33,7 +33,10 @@ async function preview(cwd, engine, paid) {
     assert.equal((await fetch(origin + "/.env")).status, 404);
     const retired = await fetch(origin + "/api/game", {method: "POST", headers: {origin, "content-type": "application/json"}, body: '{"action":"catalog"}'});
     assert.equal(retired.status, 404);
-    if (paid) return; // Startup only. No calls to a model provider.
+    if (paid) {
+      if (engine === "thinking") assert.match(html, /Starting or restarting a story/);
+      return; // Preview server only. No calls to a model provider.
+    }
     let cookie = "";
     const classic = engine === "classic";
     async function request(body) {
@@ -46,17 +49,27 @@ async function preview(cwd, engine, paid) {
       if (response.status !== 200) throw Error(body.action + " failed " + await response.text());
       return response.json();
     }
-    const start = await request(classic ? { action: "start", storyId: engine } :
+    const starting = request(classic ? { action: "start", storyId: engine } :
       { id: randomUUID(), action: "start", revision: (await request()).revision, story: engine });
+    starting.catch(() => {});
+    if (!classic) await answer({ json: { reply: "A light shines across the river.", edits: [], outcome: "playing",
+      scene: { location: "Landing", description: "A brass bell hangs above a fallen branch.",
+        objective: "Cross the river.", exits: [], inventory: ["Sunflower seeds"], optionalObjectives: [] } } }, "start");
+    const start = await starting;
+    if (!classic) {
+      assert.equal(start.game.opening, "A light shines across the river.");
+      assert.deepEqual(start.game.history, []);
+    }
     const result = request(classic ? { action: "submit", text: "take kite", requestId: randomUUID(),
       revision: start.revision, runId: start.runId } :
       { id: randomUUID(), action: "move", revision: start.revision, text: "look" });
     result.catch(() => {});
-    async function answer(response) {
+    async function answer(response, phase) {
       for (let i = 0; i < 30; i++) {
         await delay(100);
         const pending = JSON.parse(run(cwd, "gm", "next"));
         if (!pending) continue;
+        if (phase) assert.equal(JSON.parse(pending.input[2].content).phase, phase);
         const input = JSON.stringify({ id: pending.id, ...response });
         assert.ok(JSON.parse(execFileSync(process.execPath, [bin, "gm", "reply"], { ...options, cwd, input })).accepted);
         return;
@@ -69,7 +82,7 @@ async function preview(cwd, engine, paid) {
       assert.deepEqual((await result).scene.inventory, ["Kite"]);
     } else {
       await answer({ json: { reply: "The river glints.", edits: [], outcome: "playing",
-        scene: null } });
+        scene: null } }, "move");
       assert.equal((await result).game.history[0].reply, "The river glints.");
     }
   } finally {
@@ -111,7 +124,7 @@ try {
     for (const [suffix, api] of Object.entries({
       "": ["prepare", "buildAdventure", "startPreviewServer"],
       "/classic": ["initialState", "resolveProposal"],
-      "/thinking": ["fresh", "submit", "undo"],
+      "/thinking": ["start", "submit", "undo"],
       "/game-server": ["createLocalGame", "createClassicHandler", "createThinkingHandler"],
       "/pglite": ["pgliteStore"]
     })) {

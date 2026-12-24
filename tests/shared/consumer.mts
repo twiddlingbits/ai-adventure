@@ -1,7 +1,7 @@
 // Compiled in a fresh installation, outside the engine checkout.
 import { startPreviewServer } from "ai-adventure";
 import { initialState, type Adventure } from "ai-adventure/classic";
-import { fresh, validScene, submit } from "ai-adventure/thinking";
+import { start, validScene, submit } from "ai-adventure/thinking";
 import { createLocalGame, createThinkingHandler, memoryStore } from "ai-adventure/game-server";
 import { pgliteStore } from "ai-adventure/pglite";
 import { postgresStore } from "ai-adventure/postgres";
@@ -12,7 +12,11 @@ const images = [{ kind: "location", file: "pier.webp" }];
 const scene = { location: "Pier", description: "Fog", objective: "Find a boat", image: "pier.webp",
   exits: [], inventory: [], optionalObjectives: [], visibleObjects: [] };
 if (validScene(scene, images)) {
-  const session = await submit(fresh(scene, images), { id: "1", text: "look" }, async input => ({
+  const opening = await start(async input => ({
+    reply: input.phase, outcome: "playing", scene, memory: null, handout: null, newlySolved: []
+  }), images);
+  opening.opening.toUpperCase();
+  const session = await submit(opening, { id: "1", text: "look" }, async input => ({
     reply: input.text, outcome: "playing", scene, memory: null, handout: null
   }), images);
   session.history[0].reply.toUpperCase();

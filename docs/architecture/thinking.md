@@ -14,6 +14,14 @@
 
 Keep Classic playable on its own. Two different ways to run a story don't require two websites. Avoid coupling a small trial to Classic's parser, action vocabulary or hidden rules. Access to the model and paid services belongs outside the engine. Keep test scenarios, scoring and the module outside the player bundle.
 
+## Before the first command
+
+The server loads the public title and description from `listing.json`. The complete [module](../../authoring/thinking/README.md) stays on the GM side of the interface. Authors may organize it however they like. The loader checks its size and passes on the prose without interpreting it.
+
+A new game calls [start](../../engine/thinking/session.mjs) with the same GM used for play. Only the server can select the start phase. The GM sees an empty notebook, no current scene, no recent exchanges and no command. The GM may adapt the introduction and add private notes. The response must include a complete scene and a playing outcome. Illustrated games also start with no handout or solved puzzles.
+
+Store the introduction, scene and notes as one snapshot. No player action, time, undo point or puzzle credit is consumed. The first two commands include the introduction for continuity. Long-lived facts belong in the notebook. An accepted retry or a resume reuses the stored snapshot. A new game costs a GM request, with the same reservation and one correction limit as a move. Failure leaves any prior game in place. See [decision 057](../decisions/057-thinking-opening.md).
+
 ## What happens on a command
 
 1. Give the model its standing role, **the whole original module**, the saved notebook, current public scene, last two complete exchanges and current input, clearly separated. Never silently truncate a module.
@@ -24,13 +32,13 @@ Keep Classic playable on its own. Two different ways to run a story don't requir
 
 ## What the model receives
 
-On each move the [adapter](../../game-server/thinking/game-master.mjs) sends a single request with three messages. The order lets OpenAI reuse the work of reading the first two.
+At startup and on each move the [adapter](../../game-server/thinking/game-master.mjs) sends a single request with three messages. The order lets OpenAI reuse the work of reading the first two.
 
 | Message | Role | Contents | Changes |
 | --- | --- | --- | --- |
 | 1 | developer | [Game Master instructions](../../game-server/thinking/game-master.md), including the JSON response contract | When the prompt changes |
-| 2 | user | `module`, the complete adventure including its private directions, plus `images` for illustrated play | When the adventure changes |
-| 3 | user | Optional `playerName`, `notebook`, `scene`, `recent` and `command` | Every move |
+| 2 | user | `module`, the complete private adventure, plus `images` for illustrated play | When the adventure changes |
+| 3 | user | `phase`, optional `playerName`, `notebook`, `scene`, `recent` and, for illustrations, `puzzlesSolved`. Moves include `command` and initially `opening`. | Each request |
 | 4, only on correction | user | `correction` and `rejected` | One repair attempt |
 
 The sole [cache breakpoint](https://developers.openai.com/api/docs/guides/prompt-caching/) is at the end of message 2. We request the 30-minute option and derive a routing key from the first two messages. Even on a hit, the client sends the full request. A new player can reuse the same story without inheriting anyone's notebook. Undo and recovery read the local session. The service does not depend on a previous response ID.
@@ -38,8 +46,6 @@ The sole [cache breakpoint](https://developers.openai.com/api/docs/guides/prompt
 The API format setting requests a JSON object. The developer message specifies the fields. The player's message contains only the data for this move. A correction repeats the original three messages unchanged and appends the fourth.
 
 ## What the player can see
-
-The [module loader](../../game-server/thinking/story-modules.mjs) reads the public opening and one marked starting scene in the [author's module](../../authoring/thinking/README.md). The scene is the only structured part of the story. The rest of the private directions stay on the server and travel to the Game Master. The model reads the author's choice of a classic text adventure or a natural RPG simulation as prose. Both styles use exactly the same engine.
 
 After the opening, the model proposes either a complete public scene or `null` to retain the current one. It describes what the player knows after the last resolved step. This costs no extra tool call. The display is a summary. The model uses the notebook for private facts and corrections. No code infers the contents of a parcel or eligibility for a reward.
 
@@ -49,7 +55,7 @@ The [session](../../engine/thinking/session.mjs) accepts six fields for text pla
 
 For an illustrated story, [the loader](../../game-server/thinking/illustrations.mjs) checks the author’s folder at startup and hashes the manifest and pictures with the module. The cached request includes filenames, picture types, private selection guidance and the names of the exit markers for each scene. The model sees no image bytes. The browser receives the selected pictures’ references, public text alternatives and applicable markers. Players can switch to an available reverse view locally. Journal and Storybook share one rendering path.
 
-- The opening uses the authored scene plus the initial picture choices. A full replacement scene adds `image` and `visibleObjects`. Its inventory and visible objects use `{name,image}`. A null picture leaves a named item. An unchanged scene can still accompany a `handout` on the move.
+- The GM selects the initial and subsequent pictures from the same catalog. A full replacement scene adds `image` and `visibleObjects`. Its inventory and visible objects use `{name,image}`. A null picture leaves a named item. An unchanged scene can still accompany a `handout` on the move.
 - The adapter checks both the kind and the exact name before accepting the entire response. An invalid selection can trigger the ordinary private repair. A valid but premature revelation is a playtest failure the validator cannot recognize.
 - Each request to `/api/thinking/images/{story}/{filename}` checks the browser session and saved version. Serve only pictures in the current scene or handouts in retained moves, with `no-store`. Undo withdraws access with the same snapshot. A handout by itself counts as a change.
 - Opening a picture is local to the interface. Examine, Pick up, Drop and Use on submit normal moves with the existing revision and request ID rules. Dropping on another object uses both public names. Dropping on the opposite heading or background transfers the object if the Game Master agrees. The button and inventory drop both send `Pick up "object name"` to distinguish a pickup from choosing a route. The client knows no recipes.

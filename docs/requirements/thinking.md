@@ -2,6 +2,10 @@
 
 **Give the Game Master a story to run, people to play and enough memory to make a promise matter later.** A player can invent a solution that the author never listed. The Game Master must judge it fairly, play the characters according to their own motives and remember what changed without surrendering the point of the puzzle.
 
+## Opening a game
+
+The GM runs the opening before the player acts. Let the author describe the starting situation in prose. Keep headings optional and let the GM find words that fit the story while preserving essential clues. The player should see an introduction, a goal and a coherent first scene. The GM may initialize private notes. Do not advance time, expose answers or count setup as a move. Retain the generated opening on resume and when undo returns to the beginning. A failed restart must preserve the last accepted game.
+
 ## First experiment · 04A
 
 Give the model the full original adventure on every request. Separate what players first hear from what the referee knows. Include people, motives, limits on knowledge, physical constraints, secrets, examples of credible approaches and the condition that ends play. An example is evidence that a puzzle is possible. It does not exclude alternatives.

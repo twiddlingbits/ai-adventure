@@ -35,12 +35,12 @@ function rememberModel(value) {
   try { localStorage.setItem(modelKey, value); } catch { /* The current tab still keeps the selection. */ }
 }
 function syncModel() {
-  if (pending?.action === 'move') fast.checked = pending.fast ?? true;
+  if (pending?.fast !== undefined) fast.checked = pending.fast;
   const models = Array.isArray(state.models) ? state.models : [];
   const valid = (id) => models.some((model) => model.id === id);
   let saved = null;
   try { saved = localStorage.getItem(modelKey); } catch { /* Storage is optional. */ }
-  const pendingModel = pending?.action === 'move' && valid(pending.model) ? pending.model : null;
+  const pendingModel = valid(pending?.model) ? pending.model : null;
   const choice = pendingModel || (valid(selectedModel) && selectedModel) || (valid(saved) && saved) || (valid(state.model) && state.model) || models[0]?.id || '';
   selectedModel = choice;
   if (pendingModel) rememberModel(pendingModel);
@@ -336,7 +336,7 @@ function exitControl(label, marker) {
   button.addEventListener('click', () => {
     if (!canMakeMove() || state.revision !== revision) return;
     // A route label can include an obstacle. Quote it as a single destination.
-    void sendNew('move', {text:'Go via ' + JSON.stringify(label), model:selectedModel}, {gesture:true});
+    void sendNew('move', {text:'Go via ' + JSON.stringify(label)}, {gesture:true});
   });
   return button;
 }
@@ -356,7 +356,7 @@ function useText(source, target) {
   return 'Use ' + source.item.name + ' on ' + target.name;
 }
 function submitItem(text) {
-  void sendNew('move', {text, model:selectedModel}, {gesture:true});
+  void sendNew('move', {text}, {gesture:true});
 }
 function paintedObject(item, {index,x,y,width,height}) {
   const area = el('button','painted-object');
@@ -701,7 +701,8 @@ function render() {
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
   document.title = story.hidden ? catalogTitle : $('#illustrated-title').textContent + (preview ? ' · Local preview' : ' · ' + catalogTitle.split(/ [·|] /)[0]);
-  masterBar.hidden = preview || story.hidden;
+  masterBar.hidden = preview || (story.hidden && (hosted || !state.stories.length));
+  if (!hosted) master.labels[0].textContent = story.hidden ? 'THINKING GAME MASTER' : 'GAME MASTER';
   if (!catalog.hidden) renderCatalog();
   if (story.hidden) document.body.dataset.illustrationTheme = '';
   document.body.classList.toggle('playing', !story.hidden);
@@ -827,14 +828,21 @@ async function load({message = ''} = {}) {
 async function sendNew(action, extra = {}, options = {}) {
   if (busy || pending || !state) return;
   const payload = {id:crypto.randomUUID(), revision:state.revision, action, ...extra};
-  if (action === 'move') payload.fast = !preview && fast.checked;
+  if (action === 'start' || action === 'move') {
+    payload.model = selectedModel;
+    payload.fast = !preview && fast.checked;
+  }
   if (options.gesture) { gestureDraft = {id:payload.id, text:command.value}; try { sessionStorage.setItem(draftKey, JSON.stringify(gestureDraft)); } catch {} }
   keepPending(payload); await sendPending();
 }
 async function sendPending() {
   if (!pending || busy) return;
   endDrag();
-  busy = true; status.textContent = ''; render();
+  const starting = pending.action === 'start';
+  busy = true;
+  status.textContent = starting ? 'The Game Master is preparing your opening scene…' : '';
+  render();
+  if (starting) status.scrollIntoView({block:'nearest'});
   if (pending.action === 'move' && state.game) showPendingMove(pending.text);
   let completed = false, completedAction = null;
   try {
@@ -846,14 +854,17 @@ async function sendPending() {
         keepPending(null); clearGestureDraft(); busy = false; await load({message: error === 'stale' ? 'This journey changed. Showing its latest state.' : 'This session expired. Showing the current journeys.'}); return;
       }
       if (error === 'unverified') {
-        keepPending(null); clearGestureDraft(); busy = false; await load({message:'Play paused because the model charge could not be verified.'}); return;
+        const message = starting ? 'The model charge could not be verified. No new journey was saved.'
+          : 'Play paused because the model charge could not be verified.';
+        keepPending(null); clearGestureDraft(); busy = false; await load({message}); return;
       }
       if (['budget','invalid','limit','failed'].includes(error)) {
         const next = gestureDraft?.id === pending.id ? 'Try the action again.' : 'Edit your move or send it again.';
         keepPending(null);
         clearGestureDraft();
         status.textContent = ({
-          failed:'The Game Master couldn’t finish that move. Nothing changed. ' + next,
+          failed:starting ? 'The Game Master couldn’t start the story. Nothing changed. Try again.'
+            : 'The Game Master couldn’t finish that move. Nothing changed. ' + next,
           budget: hosted ? 'The Game Master is taking a break. Your progress is saved. Try again later.'
             : 'This request would exceed the local spending limit.' + (fast.checked ? ' Turning off Fast mode may help.' : ''),
           invalid:'That request could not be accepted.',
@@ -888,7 +899,7 @@ $('#view-latest').addEventListener('click', () => {
   latest.focus({preventScroll:true});
   latest.scrollIntoView({block:'start'});
 });
-form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text, model:selectedModel}); });
+form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text}); });
 $('#retry').addEventListener('click', () => void sendPending());
 for (const id of ['#undo','#ending-undo']) $(id).addEventListener('click', () => void sendNew('undo'));
 for (const id of ['#restart','#ending-restart']) $(id).addEventListener('click', () => requestStart(state.game.story));

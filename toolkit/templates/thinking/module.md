@@ -1,10 +1,12 @@
 # The Waiting Boat
 
+## Running the adventure
+
 Run this as an open-ended RPG. Keep the telling short and warm. Let the player find a convincing way to signal the ferryman.
 
-## On the river landing
+## Opening
 
-Open with the single light in the ferryman’s window across the flooded river. The player needs to get a little packet of sunflower seeds to the other bank. Miss the last boat and they’ll be too late for the spring planting. The packet is all they carry.
+Start on the river landing. A single light burns in the ferryman’s window across the flooded river. The player needs to get a little packet of sunflower seeds to the other bank. Miss the last boat and they’ll be too late for the spring planting. The packet in their pocket is all they carry.
 
 Show the brass bell beside them, its rope a foot beyond their reach, and a long fallen branch on the landing below it. The boat is still across the river. There’s no way off the landing yet. Leave the connection between branch and bell for the player to make.
 

@@ -14,14 +14,16 @@ Run one of these commands in the adventure folder, then open the address printed
 
 | Game Master | Command | Setup |
 | --- | --- | --- |
-| Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer moves from a second terminal in this folder. |
+| Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer requests from a second terminal in this folder. |
 | OpenAI API | `ai-adventure play --openai` | Create a private `.env` next to `adventure.json` or `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
 
 For assistant play, you can paste this into the coding tool you already use.
 
-> Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering moves until I stop.
+> Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering requests until I stop.
 
 The assistant needs terminal access and an active session. Its usual usage limits apply. The server cannot start a chat for you. With OpenAI, the server sends the moves and game context directly to the API. Each preview allows up to 100 API calls. A move can take several calls.
+
+**Start the Game Master before you begin a Thinking game.** Each new game needs a request for the introduction and scene, even before you type a move. With OpenAI, this counts toward the limit and costs one call, plus one more if the Game Master needs to correct its answer. Resuming a saved game reuses the opening.
 
 Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
 
@@ -30,7 +32,7 @@ Both previews keep progress in memory until you stop the server with Ctrl+C. Kee
 Run `ai-adventure check` to catch file problems, then `ai-adventure test`. Leave the preview running only while you play. After an edit, restart it and begin a fresh game.
 
 - **Classic** replays the actions in [your cases](classic/README.md#test-the-draft-locally) against a fresh game. Check the puzzle once with the wrong item and once with the right one. Try a paraphrase with a Game Master too. Replaying engine actions skips the language step.
-- **Thinking** checks the adventure files. Rehearse each scenario in `tests/` yourself or with an independent player. In *The Waiting Boat*, first shout across the river, then try to ring the bell. Does the ferryman react to the right sound? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
+- **Thinking** checks the adventure files. Rehearse each scenario in `tests/` yourself or with an independent player. In *The Waiting Boat*, check that the introduction leaves the bell rope out of reach. Shout across the river, then try to ring the bell. Does the ferryman react to the right sound? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
 
 ## Share your adventure
 

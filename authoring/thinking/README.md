@@ -8,12 +8,12 @@ description: Give an AI Game Master a world to run, illustrate the first scene a
 
 A bell hangs just out of reach. Across the river, the ferryman’s window is lit. In your first illustration, where will you put the rope? Can a player tell why they can’t reach it?
 
-In Thinking, you write an **adventure module** in `module.md`. The AI Game Master reads it on every move, judges the player’s ideas and keeps a private notebook. You supply the pictures and tell the Game Master when each one fits. Players can type a plan, click an object or drag one thing onto another.
+In Thinking, you write an **adventure module** in `module.md`. The AI Game Master reads it to introduce the story and judge each move. It keeps a private notebook of what changes. If you supply pictures, tell the Game Master when each one fits. Players can type a plan, click an object or drag one thing onto another.
 
 ## Make your first scene
 
 1. [Create the Thinking starter](../#playtest-your-own-adventure) and [play it](../PLAY.md). In *The Waiting Boat*, try to reach the bell with your bare hand. Then look for something longer.
-2. Open `module.md`. Read the public opening, the starting panel and the private directions together. Change one fact, such as how high the rope hangs. Does your puzzle still work?
+2. Open `module.md`. Change one fact, such as how high the rope hangs. Restart the preview. Does the introduction reflect the change? Does your puzzle still work?
 3. [Illustrate the landing](ILLUSTRATIONS.md). Try looking behind you. Then signal the ferryman. Decide what a player should see when the boat arrives.
 4. Start a fresh game. Compare a typed move with the same action using the pictures. What could a player tell from the art that the opening never said?
 
@@ -30,11 +30,11 @@ Imagine the last ferry pulling away. The player needs to ring the pier bell, but
 
 Each guide has a complete version of *Closing Time* to copy, a prompt for your writing assistant and a short playtest.
 
-Both styles use Thinking. Tell the Game Master which style you want in the private directions. There’s no switch to set. You can make an exception, such as a lock in an RPG that opens only to an exact phrase. For puzzles that need rules enforced by code, see the [Classic engine](../classic/README.md).
+Both styles use Thinking. Tell the Game Master which style you want in the module. There’s no switch to set. You can make an exception, such as a lock in an RPG that opens only to an exact phrase. For puzzles that need rules enforced by code, see the [Classic engine](../classic/README.md).
 
 ## How hard should the game be?
 
-Before you write the opening or plan the pictures, agree with your AI writing assistant on who will play and how hard you want the game to be. Pick a puzzle and ask three questions from the player’s point of view.
+Before you plan the opening or the pictures, agree with your AI writing assistant on who will play and how hard you want the game to be. Pick a puzzle and ask three questions from the player’s point of view.
 
 1. **Discovery** — What objects are worth investigating?
 2. **Understanding** — What purpose might they serve?
@@ -57,21 +57,33 @@ Rate the main route for a first-time player. Use the clues the player actually g
 
 Estimate time separately. A short game can be difficult. Playtest the version players will see and adjust the menu estimates. They have no effect on the Game Master or the rules.
 
+## Write for the Game Master
+
+The whole module is private during play. Write in ordinary language. Use headings, lists or a few paragraphs, in whatever order helps you tell the story. The game reads the file as a single piece of text. There are no required headings or fields. Leave JSON out of the module.
+
+The examples use **Running the adventure** for style and rules and **Opening** for the scene to introduce. Both are directions to the Game Master. Put the public title and description in [`listing.json`](#check-the-file-and-play-it). The title inside the module is optional.
+
+Use 1 to 12,000 characters after the game normalizes line endings and trims whitespace at both ends.
+
 ## What the player sees
 
-Keep the module within 12,000 characters. Begin with a title such as `# Closing Time`. Use the following headings once each, in this order.
+On a new game, the Game Master reads the whole module and any picture list. It writes an introduction in the voice you describe and fills in the player’s panel. Give it a sense of the place, a reason to act and the clues a newcomer should notice. You can draft a passage to suggest the tone. Quote any words that must survive a retelling, such as an inscription.
 
-| Heading | What goes there | Who sees it |
-| --- | --- | --- |
-| `## Opening for the player` | The first passage of the story, exactly as you want it to appear. | The player and the Game Master. |
-| `## Private directions` | Your choice of style, the facts of the world and how to judge a move. | The Game Master, with one public section below. |
-| `### Starting scene` | A fenced `json` block with the six fields shown below. | Its contents appear on the player’s panel immediately. |
+Here’s one way to open a delivery adventure.
 
-Use `###` for any other headings in the private directions. Keep secrets out of both the opening and the starting scene. For instance, the player can see a sealed letter without knowing who signed it.
+> Begin on the quay in the brisk voice of a harbor pilot. A mail boat nudges the pilings beneath the post office window. The player must deliver two letters before high tide. They carry both in a canvas bag and have a lit lantern with six units of oil. They can go north to the post office or cross the gangplank to the boat. Save the timetable for someone who goes aboard and reads it.
+
+Check the panel. Does it show the quay, the boat, both exits, the bag with its letters, the lit lantern and the delivery goal? Keep optional goals hidden until the player learns about them. The built-in player turns each known exit into a button. Include visible obstacles, so the player can tell when a door is locked.
+
+**Seeing something and reaching it are separate questions.** From a ledge, a player might see gold on the floor far below. Describe it in the scenery. To keep the controls useful, tell the GM to leave the gold out of the nearby object list until the player returns to the floor. Items the player carried up should stay in their inventory. Try taking the gold from the ledge, then from the floor. The Game Master should judge each attempt from where the player stands.
+
+The Game Master starts with an empty notebook and can record details it establishes in the introduction. The player has yet to act. No time passes, no puzzle is solved and no handout appears. The game saves this opening separately from the moves. Resume brings it back unchanged. Undoing the first change restores it, including the initial notes. A fresh game may tell it differently.
+
+During play, the Game Master sees the last two exchanges and keeps notes on lasting changes. It also sees the introduction on the first two moves. Check that the panel and the story agree after a move. If the player leaves the bag on the boat, both letters should go with it.
 
 ## What should the player figure out?
 
-In your private notes for each location, name any puzzle there. Say what the player must work out, what they can notice and which details the Game Master can supply once they have the idea. Skip this for locations without a puzzle.
+In your notes for each location, name any puzzle there. Say what the player must work out, what they can notice and which details the Game Master can supply once they have the idea. Skip this for locations without a puzzle.
 
 For example, here’s a note for *Telling the Bees*.
 
@@ -81,34 +93,9 @@ If the puzzle spans locations, give it one shared note under a heading such as `
 
 Test a request that names only the goal, then one that supplies the missing idea in the player’s own words. The first should leave the choice open. The second should work without a special phrase.
 
-## Fill in the panel
-
-Here’s the starting scene for a delivery adventure. The empty list means the player has yet to discover an optional goal.
-
-````markdown
-### Starting scene
-
-```json
-{
-  "location": "Quay",
-  "description": "A mail boat nudges the pilings under the post office window.",
-  "exits": ["North to the post office", "Gangplank to the mail boat"],
-  "inventory": ["Canvas bag (contains two letters)", "Lantern (lit, 6 units of oil)"],
-  "objective": "Deliver the letters before high tide",
-  "optionalObjectives": []
-}
-```
-````
-
-Use a single line of plain text for each value. The location can have up to 100 characters, the description 420 and the objective 180. Each list can have up to 16 entries of 160 characters each. Use `[]` for an empty list. Include known exits even if blocked, and say what blocks them.
-
-The built-in player shows each known exit as a button. Use a short route description such as “North to the post office.” Selecting it asks the Game Master to try that route. A locked door can still block the way.
-
-The Game Master updates the panel as play continues. It also sees the last two exchanges and keeps a private notebook of lasting changes. Check that the panel and the story agree after a move. If the player leaves the bag on the boat, both letters should go with it.
-
 ## Illustrate your adventure
 
-[Paint a location and its reverse view](ILLUSTRATIONS.md), add clickable objects and exits, then test the changes after a move and after Undo. The [quay example](ILLUSTRATIONS.md#prepare-the-files) uses the starting scene above.
+[Paint a location and its reverse view](ILLUSTRATIONS.md), add clickable objects and exits, then test the changes after a move and after Undo. The [quay example](ILLUSTRATIONS.md#prepare-the-files) uses the opening above.
 
 ## How time passes
 
@@ -122,15 +109,25 @@ Say what happens to the rest of a command when a scene interrupts it. Try “jum
 
 ## Check the file and play it
 
-Run `ai-adventure check` in your adventure folder. The free check verifies the title, length, headings and starting panel. Play through the story to find out whether it makes sense or gives away a secret.
+Every Thinking adventure needs a public `listing.json` beside `module.md`. Include an ID, a single-line title and a description. For example, the quay story might use this listing.
 
-For the menu, add `listing.json` next to `module.md`. For example, use `{"id":"misty-quay","description":"The last ferry has sailed. A bell rings out in the fog.","difficulty":"Moderate","duration":"10–20 min"}`. Choose a unique ID made of lowercase letters, digits and hyphens. Start with a letter or digit and keep the ID stable so players can resume. The title comes from the first heading in your module.
+```json
+{
+  "id": "misty-quay",
+  "title": "Misty Quay",
+  "description": "Two letters to deliver before high tide. The mail boat is about to leave.",
+  "difficulty": "Moderate",
+  "duration": "10–20 min"
+}
+```
 
-Both estimates are optional. Use a [difficulty from the table](#how-hard-should-the-game-be) and a nonempty, single-line duration of up to 40 characters. The menu detects **Illustrated** or **Text only** from the pictures used during play. A cover alone counts as text only.
+Choose a unique ID made of lowercase letters, digits and hyphens. Start with a letter or digit and keep the ID stable. Both estimates are optional. Use a [difficulty from the table](#how-hard-should-the-game-be) and a nonempty, single-line duration of up to 40 characters. The menu detects **Illustrated** or **Text only** from the pictures used during play. A cover alone counts as text only.
 
 Choose a cover that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. If you omit the cover, the menu shows a lantern.
 
-[Playtest the module and build a copy](../PLAY.md). If you work in the engine repository, see [the checkout commands](../PLAY.md#in-an-engine-checkout).
+Run `ai-adventure check` in your adventure folder. The free check verifies the listing, module length and any picture files. [Playtest the module](../PLAY.md) to check what the Game Master actually reveals. If you work in the engine repository, see [the checkout commands](../PLAY.md#in-an-engine-checkout).
+
+**Updating an older draft?** Add the title to `listing.json`. Turn the old starting scene into prose in `module.md`, keeping the clues, carried items and exits. Remove `opening` from `images/images.json` and describe when each picture belongs. Check the files and rebuild into a fresh output folder. Players with saves from the previous format will need to start a new game.
 
 ## Keep playtests beside your adventure
 
@@ -138,4 +135,4 @@ Create a `tests/` folder next to `module.md`. For example, `tests/crossing.md` m
 
 Use Markdown for a walkthrough or JSON for a scripted rehearsal. Keep only fictional examples here. Leave executable checks in the shared test tools and keep real transcripts and saves private. The build leaves `tests/` out of the playable copy, and the Game Master never sees the walkthrough. Adding a file alone does not run it.
 
-Give a fresh reader the opening without your walkthrough. The first time they see a choice you didn’t expect, ask what gave them the idea.
+Start twice and compare the facts. Then give a fresh reader the opening without your walkthrough. The first time they see a choice you didn’t expect, ask what gave them the idea.
