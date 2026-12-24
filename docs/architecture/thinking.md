@@ -135,7 +135,7 @@ First ask whether the module makes intent clear and whether the model saw the ri
 
 The local server offers [three Game Master choices](../../game-server/thinking/browser-model.mjs). The browser remembers the model and a separate Fast mode preference. The server records both, includes them in the retry fingerprint and applies them to every request for that move. Switching requires no model call and leaves the saved game intact. All choices share one play allowance. The [meter](../../game-server/providers/local-model.mjs) reserves the requested rate and settles the returned tier, including a downgrade to Standard. See [decision 046](../decisions/046-thinking-browser-moves.md).
 
-When the player starts a first game, the local menu asks for an optional nickname. It remembers the choice in this browser for both engines. A new game takes a copy. Changing the preference leaves existing saves alone. Thinking sends the optional `playerName` with the current command, outside the shared prompt cache.
+The bundled player starts both kinds of adventure without asking for or storing a name. Other clients can supply an optional `playerName`. Existing saves keep their original names. Thinking sends a saved name with the current command, outside the shared prompt cache.
 
 An opaque cookie identifies a browser. A random revision identifies the current snapshot. The service reserves the revision before asking the model and checks it when committing. A retry of an accepted request returns the current view without repeating the move, even after undo. Incompatible module versions require a fresh start. A failed model turn consumes no fictional time. If the provider charge is unknown, that game is paused.
 

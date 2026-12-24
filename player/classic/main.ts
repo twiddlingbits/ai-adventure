@@ -1,7 +1,6 @@
 import "../shared/style.css";
 const initialTitle = document.title;
 const siteName = initialTitle.split(/ [·|] /)[0];
-import { playerNames } from "../shared/player-name.js";
 import { journeyAction, classicReplayToken } from "../shared/story-card.js";
 
 import type {
@@ -110,7 +109,6 @@ function render() {
   $<HTMLElement>("#score-panel").hidden = ended || !scoreText;
   $("#score").textContent = scoreText;
   $("#location").textContent = scene.location;
-  $("#traveler-name").textContent = `Playing as ${game.playerName}`;
   renderList("#exits", scene.exits, "None");
   renderList("#location-items", scene.locationItems ?? [], scene.canSee ? "Nothing in sight" : "Too dark to see");
   renderList("#inventory", scene.inventory, "Empty");
@@ -215,7 +213,6 @@ function render() {
     });
 }
 const sharedMenu = import.meta.env.PROD || location.pathname === "/classic";
-const withPlayerName = playerNames($(".header-right"));
 function setBusy(value: boolean) {
   busy = value;
   input.disabled = value || !!pending;
@@ -228,7 +225,6 @@ function setBusy(value: boolean) {
     .forEach((button) => {
       button.disabled = value || !!pending;
     });
-  $<HTMLButtonElement>(".edit-player-name").disabled = value || !!pending;
   $<HTMLButtonElement>("#catalog-retry").disabled = value;
   for (const id of ["#save", "#restore-list", "#undo", "#restart-button", "#back-catalog", "#ending-catalog"])
     $<HTMLButtonElement>(id).disabled =
@@ -534,7 +530,7 @@ $("#confirm-restart").addEventListener("click", () => {
     restart.close();
     replacement = undefined;
     const command = target ? restartRequest(target) : request("restart");
-    withPlayerName((playerName: string) => void dispatch({ ...command, playerName }));
+    void dispatch(command);
   }
 });
 editMove.addEventListener("click", () => {
@@ -606,11 +602,8 @@ function renderCatalog() {
     );
     button.addEventListener("click", () => {
       if (busy || pending) return;
-      const start = (playerName?: string) =>
-        void dispatch({action:"start",storyId:story.id,...(playerName ? {playerName} : {})});
-      if (action === "resume") start();
-      else if (action === "replay") confirmReplacement();
-      else withPlayerName(start);
+      if (action === "replay") confirmReplacement();
+      else void dispatch({action:"start", storyId:story.id});
     });
     card.append(art, paragraph("book-number","A CLASSIC ADVENTURE"), heading, meta, premise);
     if (story.updated) {
@@ -738,33 +731,23 @@ restart.addEventListener("close", () => {
 const selected = sharedMenu && new URLSearchParams(location.search).get("story");
 async function openSelected(storyId: string) {
   catalogView.hidden = true;
-  const name = sessionStorage.getItem("classic-player-name");
   const replay = sessionStorage.getItem("classic-replay");
-  sessionStorage.removeItem("classic-player-name");
   sessionStorage.removeItem("classic-replay");
-  const home = () => location.replace("/#adventures");
   const failed = () => {
     sessionStorage.setItem("classic-start-error","1");
-    home();
+    location.replace("/#adventures");
   };
-  const start = async (playerName?: string) => {
-    await dispatch({action:"start",storyId,...(playerName ? {playerName} : {})});
-    if (!game) failed();
-  };
-  if (name && !replay) return start(name);
-  // A bookmark or a reload may arrive without a handoff from the picker.
-  await dispatch({action:"catalog"});
-  catalogView.hidden = true;
-  const entry = catalog?.stories.find(item => item.id === storyId);
-  if (!entry) return failed();
   if (replay) {
-    if (!name || !entry.saved || classicReplayToken(entry) !== replay) return failed();
-    await dispatch({...restartRequest(entry.saved), playerName: name});
-    if (!game) failed();
-    return;
+    // Only replace the exact completed run confirmed in the shared menu.
+    await dispatch({action:"catalog"});
+    catalogView.hidden = true;
+    const entry = catalog?.stories.find(item => item.id === storyId);
+    if (!entry?.saved || classicReplayToken(entry) !== replay) return failed();
+    await dispatch(restartRequest(entry.saved));
+  } else {
+    await dispatch({action:"start", storyId});
   }
-  if (entry.saved) return start();
-  withPlayerName(start, home);
+  if (!game) failed();
 }
 if (selected) void openSelected(selected);
 else if (import.meta.env.PROD && (preview || !new URLSearchParams(location.search).has("preview"))) location.replace("/#adventures");

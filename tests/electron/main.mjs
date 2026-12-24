@@ -46,9 +46,8 @@ async function play(engine) {
     await waitFor('!!document.querySelector(".card-copy button.primary")', "the starter");
     assert.equal(await evaluate('typeof require'), 'undefined');
     await evaluate('document.querySelector(".card-copy button.primary").click()');
-    await waitFor('!!document.querySelector("dialog[open] .accept-name")', "the name prompt");
-    await evaluate('document.querySelector(".accept-name").click()');
     await waitFor('!!document.querySelector("#command:enabled")?.getClientRects().length', "input");
+    assert.equal(await evaluate('document.querySelector(".player-prompt, .edit-player-name, #traveler-name")'), null);
     const command = engine === "classic" ? "take kite" : "look";
     await evaluate('document.querySelector("#command").value = ' + JSON.stringify(command));
     await evaluate('document.querySelector("#command-form").requestSubmit()');

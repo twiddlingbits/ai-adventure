@@ -22,8 +22,8 @@ function playerAssets(directory, story, assistant, embedded, voice) {
   const charges = story.adventure ? "Each move can use multiple paid requests."
     : "Starting or restarting a story and making moves use paid requests.";
   const disclosure = embedded ? "Choose your next move." : assistant
-    ? `Keep your assistant running. It receives your moves, nickname and ${context}. Progress lasts until you stop this preview.`
-    : `OpenAI receives your moves, nickname and ${context}. ${charges} Progress lasts until you stop this preview.`;
+    ? `Keep your assistant running. It receives your moves and ${context}. Progress lasts until you stop this preview.`
+    : `OpenAI receives your moves and ${context}. ${charges} Progress lasts until you stop this preview.`;
   for (const page of ["index.html", "classic.html"]) {
     if (page === "classic.html" && !story.adventure) continue;
     const html = readFileSync(join(directory, page), "utf8")

@@ -1,5 +1,4 @@
 import { el, storyCard, journeyAction, classicReplayToken } from "../shared/story-card.js";
-import { playerNames } from "../shared/player-name.js";
 import { voiceControls } from "./voice.mjs";
 import { mobilePlayer, routeButtons } from "./mobile.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
@@ -92,7 +91,6 @@ function renderCatalog() {
 
 // The Classic server supplies its own saved journeys. Selecting one opens its
 // client without touching the active Thinking session or its model preference.
-const withPlayerName = playerNames($('.catalog-tools'));
 if (hosted && !preview) {
   $('.fast-mode small').textContent = '2× site cost';
 }
@@ -169,20 +167,16 @@ function renderClassic() {
     const resume = action === 'resume';
     return storyCard(item,'Classic',resume,()=>{
       if (busy || (pending && state)) return;
-      const open = name => {
-        if (name) sessionStorage.setItem('classic-player-name',name);
-        else sessionStorage.removeItem('classic-player-name');
+      const open = () => {
         const replay = classicReplayToken(item);
         if (replay) sessionStorage.setItem('classic-replay',replay);
         else sessionStorage.removeItem('classic-replay');
         sessionStorage.setItem('thinking-home','1');
         location.assign((hosted ? '/classic.html?story=' : '/classic?story=') + encodeURIComponent(item.id));
       };
-      if (resume) open();
-      else if (action === 'replay') {
-        confirmReplacement('This will replace your completed Classic journey in ' + item.title + ' and its transcript.',
-          () => withPlayerName(open));
-      } else withPlayerName(open);
+      if (action === 'replay') {
+        confirmReplacement('This will replace your completed Classic journey in ' + item.title + ' and its transcript.', open);
+      } else open();
     });
   }));
 }
@@ -298,7 +292,7 @@ function openImage(file, title, source = null) {
   $('#image-title').textContent = title;
   const target = file ? {image:file} : {section:source.section, index:source.index ?? itemsIn(source.section).indexOf(source.item)};
   const subject = file ? 'description of ' + title : 'item name · ' + title;
-  voice?.viewer($('#image-title'), target, source ? subject : 'handout');
+  voice?.viewer($('#image-description'), target, source ? subject : 'handout');
   $('#image-close').setAttribute('aria-label', file ? 'Close illustration' : 'Close details');
   $('#image-description').textContent = file ? state.game.imageText?.[file] || ''
     : textItem ? 'You’re carrying this item.' : 'No illustration is available for this object.';
@@ -805,7 +799,7 @@ function showStory() {
 function showHome() { if (pending || busy) return; inStory = false; more = false; render(); $('#catalog-title').setAttribute('tabindex', '-1'); $('#catalog-title').focus(); }
 function beginStory(id) {
   if (pending || busy) return;
-  withPlayerName(playerName => void sendNew('start', {story:id, playerName}));
+  void sendNew('start', {story:id});
 }
 function requestStart(id) {
   if (pending || busy) return;

@@ -75,8 +75,6 @@ export function mobilePlayer() {
         move(find('#scene-contents'), notes);
         move(find('#story-controls'), notes);
         move(find('.master-bar'), notes);
-        const name = find('.edit-player-name');
-        if (name) move(name, notes);
       } else {
         dialog.close();
         find('#mobile-art-title').after(open);
@@ -100,7 +98,7 @@ export function mobilePlayer() {
     dialog.scrollTop = 0;
   });
   dialog.addEventListener('click', event => {
-    if (event.target.closest('.exit-action, #story-controls button, .edit-player-name')) dialog.close();
+    if (event.target.closest('.exit-action, #story-controls button')) dialog.close();
   }, true);
   narrow.addEventListener('change', () => update(panel));
   window.addEventListener('resize', size);

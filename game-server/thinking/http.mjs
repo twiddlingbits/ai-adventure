@@ -15,7 +15,6 @@ const assets = new Map([
   ["/style.css", ["../../player/thinking/style.css","text/css"]],
   ["/shared/style.css", ["../../player/shared/style.css","text/css"]],
   ["/shared/story-card.js", ["../../player/shared/story-card.js","text/javascript"]],
-  ["/shared/player-name.js", ["../../player/shared/player-name.js","text/javascript"]],
   ["/bees.svg", ["../../player/thinking/bees.svg","image/svg+xml"]],
   ["/shared/lantern.svg", ["../../player/shared/lantern.svg","image/svg+xml"]],
 ]);

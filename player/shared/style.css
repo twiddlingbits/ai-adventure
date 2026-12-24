@@ -65,7 +65,7 @@ a:focus-visible {
   display: flex;
   align-items: center;
 }
-.page:has(#catalog[hidden]) :is(.catalog-tools, .site-links, .edit-player-name),
+.page:has(#catalog[hidden]) :is(.catalog-tools, .site-links),
 .page:has(#catalog:not([hidden])) .site-links + .mode { display: none; }
 .mode,
 .text-button,
@@ -729,11 +729,6 @@ dialog p {
   outline: 2px solid #f1d995;
   outline-offset: 4px;
 }
-.traveler-name {
-  font: 13px/1.4 "DM Sans", sans-serif;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
 .book .new-game {
   margin-top: 8px;
   border-color: #6c765f;
@@ -948,8 +943,7 @@ body {
   box-shadow: 5px 6px 0 #0f171173;
 }
 .panel-top,
-.panel-bottom,
-.traveler-name {
+.panel-bottom {
   color: #495a42;
 }
 .panel-heading h2,
@@ -1571,24 +1565,6 @@ body:has(#catalog:not([hidden])) :focus-visible { outline-color:var(--accent) }
 .page .catalog-intro h1 { margin:10px 0; font:normal clamp(40px,5vw,66px)/1.05 var(--display); letter-spacing:-.035em; color:var(--ink) }
 .page .catalog h1 em { color:var(--accent); font-weight:normal }
 .catalog-foot { color:var(--copy); font:14px/1.6 "Segoe UI",Arial,sans-serif }
-.edit-player-name {
-  padding:10px 0; border:0; background:none; color:var(--accent); max-width:100%; overflow-wrap:anywhere;
-  text-decoration:underline; text-underline-offset:4px; font:14px/1.4 "Segoe UI",Arial,sans-serif;
-}
-.edit-player-name:hover { text-decoration-thickness:2px }
-dialog.player-prompt {
-  box-sizing:border-box; width:min(440px,calc(100% - 32px)); padding:clamp(20px,5vw,32px);
-  color:#312d25; background:#fffaf0; color-scheme:light; border:1px solid #ceb990; border-radius:10px;
-  font:16px Georgia,serif; text-align:left;
-}
-.player-prompt .cancel-name { float:right; background:none; border:0; color:#244637; font:24px/1 Arial,sans-serif; padding:8px; margin:-7px -8px 0 6px }
-.player-prompt h2 { margin:0 0 22px; font:normal 29px/1.15 "Palatino Linotype",Georgia,serif; color:#244637 }
-.player-prompt label, .player-prompt p { font:15px/1.5 "Segoe UI",Arial,sans-serif; color:#574e40; letter-spacing:normal }
-.player-prompt input { display:block; width:100%; margin:7px 0 10px; padding:12px; color:#312d25; background:white; border:1px solid #867862; border-radius:5px; font:18px Georgia,serif }
-.player-prompt p { margin:0 0 20px }
-.player-prompt .accept-name { padding:12px 22px; background:#244637; color:#fffaf0; border:0; border-radius:7px; font:600 16px "Segoe UI",Arial,sans-serif }
-.player-prompt .accept-name:hover { background:#163428 }
-.player-prompt :focus-visible { outline:2px solid #8e4125; outline-offset:2px }
 .page .catalog-intro>p:last-child { color:var(--copy); font:18px/1.6 Georgia,serif }
 
 /* Adventure shelves in the preview and public catalog. */

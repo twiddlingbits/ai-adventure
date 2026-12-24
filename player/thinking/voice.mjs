@@ -339,14 +339,14 @@ export function voiceControls(form, layout) {
     button.addEventListener('click', () => void queue.toggle(revision, target));
     parent.append(button);
   }
-  function viewer(title, target, subject) {
+  function viewer(description, target, subject) {
     viewerControls.remove();
     if (!options.canPlay(target)) return;
     viewerControls.replaceChildren();
     attach(viewerControls, target, subject);
     viewerStatus.textContent = queue.active() ? status.textContent : '';
     viewerControls.append(viewerStatus);
-    title.after(viewerControls);
+    description.before(viewerControls);
   }
   function view(state, locked) {
     options = speechOptions(state?.game);

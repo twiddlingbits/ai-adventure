@@ -148,6 +148,20 @@ function fakeControls(t) {
   return {controls, layout, body, stream, follow, opening, reply, buttons};
 }
 
+test('the item Play control sits by the caption and stays out of silent location views', t => {
+  const {controls} = fakeControls(t);
+  controls.view(start);
+  const placed = [];
+  const description = {before: node => placed.push(node)};
+  controls.viewer(description, {image:'quay.webp'}, 'the quay');
+  assert.equal(placed.length, 0);
+  controls.viewer(description, {image:'bell.webp'}, 'description of the bell');
+  assert.equal(placed.length, 1);
+  const [play, status] = placed[0].children;
+  assert.match(play['aria-label'], /^Play description of the bell/);
+  assert.equal(status.role, 'status');
+});
+
 test('choosing recorded autoplay never opts the player into live spending', t => {
   const {controls, layout} = fakeControls(t);
   assert.equal(controls.panel, layout.children[0]);
