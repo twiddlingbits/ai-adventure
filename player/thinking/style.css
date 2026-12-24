@@ -320,3 +320,54 @@ body:not(.dragging-item) :is(:hover:enabled,:focus-visible) > .painting-label { 
 .label-below .painting-label { top:calc(100% + 2px); bottom:auto; }
 .picture:not(.loaded) :is(.exit-marker,.painted-object) { display:none; }
 .image-tools button { overflow-wrap:anywhere; }
+
+/* One voice at a time, with the same stop control in the picture viewer. */
+.voice-controls {
+  display:flex; align-items:center; flex-wrap:wrap; gap:2px 14px; padding:4px 0 0;
+  color:var(--art-ink); font:13px/1.4 Arial,sans-serif;
+}
+.voice-controls label { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }
+.voice-controls input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
+.voice-controls small { font-size:12px; color:var(--art-accent); }
+.voice-controls:has(.voice-status:not(:empty)) small { display:none; }
+.voice-status:empty { display:none; }
+.viewer-voice { margin-right:auto; display:inline-flex; align-items:center; gap:6px; font:13px/1.25 Arial,sans-serif; }
+.viewer-voice .voice-speaker { flex-shrink:0; }
+.voice-stop { min-height:32px; padding:0; border:0; color:var(--art-accent); background:none; text-decoration:underline; }
+.voice-speaker {
+  display:inline-grid; place-items:center; vertical-align:middle; width:34px; height:34px; margin-inline-start:8px;
+  padding:0; color:var(--art-accent); background:var(--art-field); border:1px solid var(--art-rule); border-radius:50%;
+}
+.voice-speaker svg {
+  width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+.voice-speaker:hover:enabled, .voice-speaker.speaking { color:var(--art-field); background:var(--art-accent); }
+.voice-speaker.speaking svg { display:none; }
+.voice-speaker.speaking::after { content:""; background:currentColor; width:12px; height:12px; border-radius:2px; }
+.voice-speaker:focus-visible { outline:2px solid var(--art-ink); outline-offset:2px; box-shadow:0 0 0 2px var(--art-field); }
+:is(.turn-content, .opening, .item-picture):has(> .voice-speaker) { position:relative; }
+:is(.turn-content, .opening):has(> .voice-speaker) > :is(.scene-label, .player-line) { padding-right:40px; }
+:is(.turn-content, .opening) > .voice-speaker { position:absolute; top:-6px; right:1px; }
+.picture > .voice-speaker { position:absolute; top:8px; right:8px; box-shadow:0 1px 4px #0005; }
+.item-picture > .voice-speaker { width:28px; height:28px; top:0; right:0; }
+.item-picture > .voice-speaker svg { width:16px; height:16px; }
+.dragging-item .picture > .voice-speaker { visibility:hidden; }
+@media(min-width:921px) and (min-height:540px) {
+  body.playing .story-layout:has(> .voice-controls:not([hidden])) {
+    grid-template-areas:"art scene" "story scene" "story voice";
+    grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  body.playing:not(.illustrated) .story-layout:has(> .voice-controls:not([hidden])) {
+    grid-template-areas:"story scene" "story voice";
+    grid-template-rows:minmax(0,1fr) auto;
+  }
+  .story-layout > .voice-controls { grid-area:voice; border-top:1px solid var(--art-rule); }
+  .story-layout:has(> .voice-controls:not([hidden])) #location-picture:has(.view-divider) {
+    width:min(100%, clamp(230px, 128dvh - 460px, 74dvh));
+  }
+}
+@media(pointer:coarse) {
+  .voice-controls label, .voice-stop { min-height:44px; }
+  .voice-speaker { width:40px; height:40px; }
+  .item-picture > .voice-speaker { width:32px; height:32px; }
+}

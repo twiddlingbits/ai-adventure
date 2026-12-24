@@ -1,5 +1,6 @@
 import { el, storyCard, journeyAction, classicReplayToken } from "../shared/story-card.js";
 import { playerNames } from "../shared/player-name.js";
+import { voiceControls } from "./voice.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const preview = import.meta.env?.MODE === 'toolkit';
@@ -22,6 +23,7 @@ fast.addEventListener('change', () => {
 let selectedModel = null;
 let state = null, pending = null, busy = false, inStory = false, more = false;
 let renderedRevision = null;
+let voice;
 const imageDialog = $('#image-dialog');
 try { pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); gestureDraft = JSON.parse(sessionStorage.getItem(draftKey) || 'null'); if (pending && gestureDraft?.id === pending.id) command.value = gestureDraft.text; } catch { gestureDraft = null; }
 
@@ -242,12 +244,20 @@ function imageURL(file) {
   if (hosted) return '/api/thinking?' + new URLSearchParams({story: state.game.story, file});
   return '/api/thinking/images/' + encodeURIComponent(state.game.story) + '/' + encodeURIComponent(file);
 }
+function speaker(node, target, subject) {
+  if (state.game.voice === true) voice.attach(node, target, subject);
+}
+function pictureSpeech(file, source) {
+  return file ? {image:file} : {section:source.section, index:itemsIn(source.section).indexOf(source.item)};
+}
 function imageNode(file, name, className = '', source = null) {
   const wrapper = el('div', 'picture ' + className);
   if (!file) {
     const button = el('button', 'picture-button picture-placeholder', '✳'); button.type = 'button';
     button.setAttribute('aria-label', 'View details for ' + name);
-    button.addEventListener('click', () => openImage(null, name, source)); wrapper.append(button); return wrapper;
+    button.addEventListener('click', () => openImage(null, name, source)); wrapper.append(button);
+    speaker(wrapper, pictureSpeech(file, source), name);
+    return wrapper;
   }
   const button = el('button', 'picture-button'); button.type = 'button';
   button.setAttribute('aria-label', 'Enlarge ' + name);
@@ -264,6 +274,7 @@ function imageNode(file, name, className = '', source = null) {
   inspect.addEventListener('click', () => openImage(file, name, source));
   fallback.append(inspect);
   button.append(img); wrapper.append(button, fallback);
+  speaker(wrapper, pictureSpeech(file, source), name);
   button.addEventListener('click', () => openImage(file, name, source));
   load(); return wrapper;
 }
@@ -286,6 +297,7 @@ function openImage(file, title, source = null) {
   const zoom = $('#image-zoom'); zoom.hidden = !file; zoom.setAttribute('aria-pressed', 'false'); zoom.textContent = 'Zoom in';
   $('#image-view').classList.remove('zoomed');
   $('#image-title').textContent = title;
+  if (state.game.voice === true) voice.viewer($('#image-title'), pictureSpeech(file, source), title);
   $('#image-description').textContent = file ? state.game.imageText?.[file] || '' : 'No illustration is available for this object.';
   const view = $('#image-view'); view.replaceChildren();
   const img = document.createElement('img'); img.alt = ''; const error = el('div', 'viewer-error'); error.hidden = true;
@@ -569,7 +581,13 @@ function renderPainting(scene) {
   if (reverse) {
     const divider = el('div','view-divider');
     turn.type = 'button';
-    turn.addEventListener('click', () => { facingBack = !facingBack; paint(); });
+    turn.addEventListener('click', () => {
+      const previous = {...state, back:facingBack};
+      voice?.stop();
+      facingBack = !facingBack;
+      paint();
+      voice?.autoplay('turn', previous, {...state, back:facingBack});
+    });
     divider.append(turn);
     container.append(divider);
   }
@@ -608,6 +626,7 @@ function renderScene(scene, illustrated) {
     facingBack = false;
   }
   $('#illustrated-location').textContent = scene.location;
+  if (!scene.image) speaker($('#illustrated-location'), {location:true}, scene.location);
   $('#illustrated-description').textContent = scene.description;
   $('#illustrated-exits').replaceChildren(...(scene.exits.length ? scene.exits.map(label => exitControl(label)) : ['No known exits']));
   $('#illustrated-objective').textContent = scene.objective;
@@ -629,7 +648,11 @@ function renderScene(scene, illustrated) {
     painting.replaceChildren();
     room.replaceChildren();
     const list = el('ul', 'carried-items');
-    for (const name of scene.inventory) list.append(el('li', '', name));
+    scene.inventory.forEach((name, index) => {
+      const item = el('li', '', name);
+      speaker(item, {section:'inventory', index}, name);
+      list.append(item);
+    });
     inventory.replaceChildren(scene.inventory.length ? list : el('p', 'illustrated-empty', 'Nothing yet'));
   }
 }
@@ -669,8 +692,10 @@ function renderStory() {
   $('#view-latest').textContent = game.history.length ? 'Go to the latest move ↓' : 'Go to the story ↓';
   const transcript = $('#transcript'); transcript.replaceChildren();
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
+  speaker(opening, {reply:0}, 'opening');
   game.history.forEach((turn, index) => {
     const row = turnRow(index, turn.text, narration(turn.reply));
+    speaker(row.lastElementChild, {reply:index + 1}, 'GM reply ' + (index + 1));
     if (illustrated && turn.handout) {
       const picture = imageNode(turn.handout, 'Discovery', 'handout-picture');
       for (const marker of game.exitMarkers ?? []) {
@@ -698,6 +723,8 @@ function render() {
   const unchangedWhileWaiting = busy && renderedRevision === state.revision;
   renderedRevision = state.revision;
   syncModel();
+  if (state.game?.voice === true) voice ??= voiceControls(form, $('.story-layout'));
+  voice?.view(inStory ? state : null, busy || !!pending);
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
   document.title = story.hidden ? catalogTitle : $('#illustrated-title').textContent + (preview ? ' · Local preview' : ' · ' + catalogTitle.split(/ [·|] /)[0]);
@@ -833,10 +860,11 @@ async function sendNew(action, extra = {}, options = {}) {
     payload.fast = !preview && fast.checked;
   }
   if (options.gesture) { gestureDraft = {id:payload.id, text:command.value}; try { sessionStorage.setItem(draftKey, JSON.stringify(gestureDraft)); } catch {} }
-  keepPending(payload); await sendPending();
+  keepPending(payload); await sendPending(true);
 }
-async function sendPending() {
+async function sendPending(autoplay = false) {
   if (!pending || busy) return;
+  const previous = {...state, back:facingBack};
   endDrag();
   const starting = pending.action === 'start';
   busy = true;
@@ -885,6 +913,7 @@ async function sendPending() {
     if (completed && state.game && inStory) {
       if (completedAction !== 'start' && !form.hidden) form.scrollIntoView({block:'nearest'});
       showNewReply(completedAction);
+      if (autoplay) voice?.autoplay(completedAction, previous, {...state, back:facingBack});
     }
   }
 }
