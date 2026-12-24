@@ -74,6 +74,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06J | Adventure casts and narration | Complete locally | [Plan](06j-thinking-cast/PLAN.md) · [Results](06j-thinking-cast/RESULTS.md) |
 | 06K | Mobile illustrated play and playtest review | Complete locally | [Plan](06k-mobile-playtest/PLAN.md) · [Results](06k-mobile-playtest/RESULTS.md) |
 | 06L | Thinking sound effects and keys | Complete locally | [Plan](06l-thinking-effects/PLAN.md) · [Results](06l-thinking-effects/RESULTS.md) |
+| 06M | Consistent Thinking media | In progress | [Plan](06m-thinking-media/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
