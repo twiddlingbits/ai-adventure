@@ -91,15 +91,18 @@ async function preview(cwd, engine, paid, playtest = false) {
       const view = await result;
       assert.equal(view.game.history[0].reply, "The river glints.");
       assert.doesNotMatch(JSON.stringify([start,view]), /private test suggestion|playtest/);
-      const reports = readdirSync(join(cwd,".ai-adventure")).filter(f=>f.startsWith("playtest-"));
+      const directory = join(cwd,".ai-adventure","playtests");
+      const reports = existsSync(directory) ? readdirSync(directory).filter(f=>f.endsWith(".jsonl")) : [];
       assert.equal(reports.length, playtest ? 1 : 0);
       if (playtest) {
-        const raw = readFileSync(join(cwd,".ai-adventure",reports[0]),"utf8");
+        const raw = readFileSync(join(directory,reports[0]),"utf8");
         assert.doesNotMatch(raw, /river glints|Sunflower seeds/);
         const rows = raw.trim().split("\n").map(line=>JSON.parse(line));
         assert.deepEqual(rows.map(r=>[r.phase,r.turn,r.playtest.entertainment[0]]),
           [["start",0,"private test suggestion"],["move",1,"private test suggestion"]]);
-        assert.equal((await fetch(origin + "/.ai-adventure/" + reports[0])).status,404);
+        assert.equal(rows[0].run.model,"assistant");
+        assert.match(rows[0].run.storyHash,/^[a-f0-9]{64}$/);
+        assert.equal((await fetch(origin + "/.ai-adventure/playtests/" + reports[0])).status,404);
       }
     }
   } finally {

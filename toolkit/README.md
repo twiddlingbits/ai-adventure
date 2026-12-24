@@ -38,7 +38,7 @@ ai-adventure play --assistant
 
 **Running the commands yourself?** The global install makes `ai-adventure` available directly if npm’s executable directory is on your PATH. After starting the preview, ask your assistant to follow the three steps above.
 
-For private Thinking feedback, add `--playtest` to either play command. The [playtest guide](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/PLAYTEST.md) explains how to check the results. The report stays in the draft’s private `.ai-adventure/` folder.
+For private Thinking feedback, add `--playtest` to either play command. Each new game gets a file in `.ai-adventure/playtests/`. The [playtest guide](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/PLAYTEST.md) explains how to compare revisions and report the GM’s feedback to the author.
 
 For illustrated adventures, [record each art prompt](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/thinking/ILLUSTRATIONS.md#keep-a-prompt-history) in `ART-PROMPTS.md` beside the module. Run `ai-adventure describe-images` to prepare the finished WebPs for an independent review. The guide explains how to apply the descriptions afterward.
 
@@ -132,5 +132,7 @@ If you use `ai-adventure/thinking` directly, replace `fresh(scene, images)` with
 The default in-memory store lasts for the life of the handler. Give each player a private writable directory for persistent PGlite saves. Close the store with `await store.close()` on exit. See the [complete Electron test](https://github.com/twiddlingbits/ai-adventure/tree/main/tests/electron) for registration, window security and reopening saves.
 
 On a website, check the requesting origin, supply the reviewed catalog and enforce spending limits on the server. Apply `postgresMigrations` in order before opening a hosted store. Mount the handlers at `/api/classic` and `/api/thinking`. The website can render the Markdown under `authoring/` beside the installed package manifest.
+
+For a private Thinking rehearsal, use `startPreviewServer(folder, {send, playtest: true})`. The result includes `playtestDirectory`. Pass `onPlaytest(row)` too if you want each accepted event as it happens. A callback alone requests observations in memory without saving files. Keep the feedback out of the player interface. Close the server when finished.
 
 Version 0.4 replaces `startPreview` with `startPreviewServer`. Use the public exports above in place of raw source paths.

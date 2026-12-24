@@ -94,6 +94,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
   async function act(owner, p) {
     const hash = fingerprint(p);
     const claim = randomUUID();
+    let accepted;
     function accept(row, command, state) {
       const {story,playerName} = command;
       const value = {
@@ -102,7 +103,23 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
         // Undo must not undo a receipt. Older retries still fail the revision check.
         receipts: [...row.receipts.slice(-127), {id:p.id, hash}],
       };
+      if (provider.onPlaytest) accepted = {session:owner, story:story.id, storyHash:story.hash, model:command.model};
       return {value, result:view(value)};
+    }
+
+    // Observe only a newly committed action. A receipt replay also returns a
+    // game view, but never calls accept. Undo restores a view without a GM call.
+    async function observed(result, notes = null) {
+      if (accepted && result.game) {
+        try {
+          const {game} = result;
+          await provider.onPlaytest({phase:p.action, turn:game.history.length, outcome:game.outcome,
+            ...playtestPictures(game), playtest:notes}, accepted);
+        } catch {
+          console.warn("Could not record private playtest notes. Your move was saved.");
+        }
+      }
+      return result;
     }
 
     const result = await store.update(owner, row => {
@@ -119,7 +136,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       // Release the DB transaction for the two possible 45 second calls.
       return {value:{...row, claim, untilMs:Date.now()+leaseMs}, result:{command}};
     });
-    if (!result.command) return result;
+    if (!result.command) return observed(result);
 
     const {command} = result;
     try {
@@ -127,17 +144,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       const state = await actions.play(p,command,audit);
       const saved = await store.update(owner, row => row?.claim === claim
         ? accept(row,command,state) : unchanged(row,{error:"stale"}));
-      // Only the loopback author preview supplies this observer. Duplicate
-      // requests and Undo return above, before invoking the GM.
-      if (audit && !saved.error) {
-        try {
-          await provider.onPlaytest({phase:p.action, turn:state.history.length, outcome:state.outcome,
-            ...playtestPictures(saved.game), playtest:audit.notes});
-        } catch {
-          console.warn("Could not record private playtest notes. Your move was saved.");
-        }
-      }
-      return saved;
+      return observed(saved, audit?.notes);
     } catch (error) {
       // Never clear a replacement worker's claim. If a save succeeded but its
       // acknowledgement was lost, return the existing receipt instead.

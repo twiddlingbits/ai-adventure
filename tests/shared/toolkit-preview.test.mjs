@@ -55,6 +55,32 @@ function browser(url) {
 const output = item => Response.json({ status: "completed", output: [item] });
 const reply = text => output({ type: "message", role: "assistant", content: [{ type: "output_text", text }] });
 
+test("Thinking callback receives only the observation and disk history is opt-in", async t => {
+  const folder = project({"listing.json":JSON.stringify({id:"snow",title:"Snow",description:"Find shelter."}),
+    "module.md":"Start in a snowy field."});
+  for (const playtest of [false,true]) {
+    const events = [];
+    const send = async () => reply(JSON.stringify({
+      reply:"Winter comes early.", edits:[], outcome:"playing", playtest:{issues:[],entertainment:[secret],challenge:[]},
+      scene:{location:"Field",description:"Snow.",inventory:[],exits:["North"],objective:"Find shelter.",optionalObjectives:[]},
+    }));
+    const server = await startPreviewServer(folder,{playerDir,send,playtest,onPlaytest:(...args)=>events.push(args)});
+    t.after(server.close);
+    const visit = browser(server.url);
+    const route = "/api/thinking";
+    const {revision} = await visit(route);
+    await visit(route,{action:"start",id:randomUUID(),story:"snow",revision,playerName:"Identity"});
+    assert.deepEqual(events,[[{phase:"start",turn:0,outcome:"playing",playtest:{issues:[],entertainment:[secret],challenge:[]}}]]);
+    assert.equal(readdirSync(join(folder,".ai-adventure")).includes("playtests"),playtest);
+    if (playtest) {
+      const name = readdirSync(server.playtestDirectory).find(f=>f.endsWith(".jsonl"));
+      const raw = readFileSync(join(server.playtestDirectory,name),"utf8");
+      assert.doesNotMatch(raw,/Identity|Winter comes|snowy field/);
+      assert.match(raw,/private-canary/);
+    }
+  }
+});
+
 test("Classic preview runs the draft privately, with one paid adapter call per round and no repeat on retry", async t => {
   const adventure = { ...starter, id: "private-draft", title: "The Draft" };
   adventure.objectives = [{ ...starter.objectives[0], gmSolution: [secret] }];

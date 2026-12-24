@@ -14,6 +14,8 @@ For an older Thinking draft, follow “Update a Thinking adventure” in `README
 
 For playtest scenarios and private Thinking feedback, see `authoring/PLAYTEST.md`. Give a fresh player only the preview link and the spoiler-free brief. Inspect the actual art at the opening and every turn. Flag unchecked views. Keep reports separate from player-facing text. Treat suggestions as observations for the author to review.
 
+Always report GM feedback after playtesting. Compare matching runs in `.ai-adventure/playtests/` by story hash, revision and model. Summarize issues, entertainment and optional challenges separately from observed results. Say when feedback was off, missing or empty. Never send private history to the GM or blind testers.
+
 For generated art, follow “Keep a prompt history” in `authoring/thinking/ILLUSTRATIONS.md`. Append each prompt and revision to the adventure’s `ART-PROMPTS.md`. After export, give only the `review` object from `ai-adventure describe-images` to an independent visual reviewer without inherited context. Follow the guide for comparison and corrections.
 
 ## Run the installed CLI

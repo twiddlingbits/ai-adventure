@@ -1,15 +1,20 @@
 import { once } from "node:events";
+import { existsSync } from "node:fs";
 import { createServer } from "node:http";
+import { join } from "node:path";
 import { playerHandler } from "../game-server/local.mjs";
+import { playtestHistory } from "./playtest-history.mjs";
 
 /**
  * @param {string} projectDir
  * @param {{send:(body:string, signal:AbortSignal)=>Promise<Response>, assistant?:boolean, port?:number, playerDir?:string,
- *   onPlaytest?:(row:object)=>void|Promise<void>}} options
- * @returns {Promise<{url:string, close:()=>Promise<void>}>}
+ *   playtest?:boolean, onPlaytest?:(row:object)=>void|Promise<void>}} options
+ * @returns {Promise<{url:string, close:()=>Promise<void>, playtestDirectory?:string}>}
  */
 export async function startPreviewServer(projectDir, { port = 0, ...options }) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error("Invalid preview port.");
+  if (options.playtest && !existsSync(join(projectDir, "module.md")))
+    throw Error("Private playtest history is for Thinking adventures only.");
   const server = createServer(async (req, res) => {
     if (req.headers.host !== host || !req.url.startsWith("/")) return res.writeHead(403).end();
     try {
@@ -33,12 +38,23 @@ export async function startPreviewServer(projectDir, { port = 0, ...options }) {
     server.close(() => resolve());
     server.closeAllConnections();
   });
-  let handle;
+  let handle, history;
   try {
+    if (options.playtest) {
+      history = playtestHistory(projectDir);
+      server.once("close", history.close);
+    }
+    if (history || options.onPlaytest) {
+      const callback = options.onPlaytest;
+      options.onPlaytest = (row, context) => {
+        history?.record(row, context);
+        return callback?.(row);
+      };
+    }
     handle = playerHandler(projectDir, options, url);
   } catch (error) {
     await close();
     throw error;
   }
-  return { url, close };
+  return { url, close, ...(history && {playtestDirectory:history.directory}) };
 }

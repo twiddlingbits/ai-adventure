@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { closeSync, cpSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
@@ -22,7 +21,7 @@ const help = `AI Adventure
   ai-adventure gm reply [file]        Or pipe a JSON answer on stdin
 
 Play defaults to your coding assistant as GM. It must run the gm commands.
-For private Thinking feedback, add --playtest. Reports stay in .ai-adventure/.
+For private Thinking feedback, add --playtest. One file per run in .ai-adventure/playtests/.
 For paid play, put OPENAI_API_KEY in the adventure's .env and use --openai.
 Use a new lowercase folder name for create. The default engine is Classic.`;
 
@@ -70,21 +69,12 @@ async function preview(dir, options) {
     bridge = assistantBridge(dir);
     send = bridge.send;
   }
-  let server, report;
+  let server;
   try {
-    let onPlaytest;
-    if (options.playtest) {
-      const { privateDirectory } = await import("./assistant.mjs");
-      const path = join(privateDirectory(dir), "playtest-" + randomUUID() + ".jsonl");
-      // Hold a new file open so another path can never redirect later writes.
-      report = openSync(path, "wx", 0o600);
-      onPlaytest = row => writeFileSync(report, JSON.stringify(row) + "\n");
-      console.error("Private playtest notes:", path);
-    }
-    server = await startPreviewServer(dir, { send, port, assistant: !options.openai, onPlaytest });
+    server = await startPreviewServer(dir, { send, port, assistant: !options.openai, playtest:options.playtest });
+    if (server.playtestDirectory) console.error("Private playtest history (one file per game):", server.playtestDirectory);
   } catch (error) {
     bridge?.close();
-    if (report !== undefined) closeSync(report);
     throw error;
   }
   console.log(server.url, options.openai ? "OpenAI · paid · limit 100 API requests per session" :
@@ -92,7 +82,6 @@ async function preview(dir, options) {
   const stop = async () => {
     bridge?.close();
     await server.close();
-    if (report !== undefined) closeSync(report);
   };
   for (const name of ["SIGINT", "SIGTERM"]) process.once(name, stop);
 }

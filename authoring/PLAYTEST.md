@@ -75,7 +75,15 @@ ai-adventure play --openai --playtest
 
 The OpenAI option costs money. Feedback shares the opening or move request and adds tokens. The usual limit of 100 API calls per preview still applies.
 
-The terminal prints the private report path. Each preview creates a new `.ai-adventure/playtest-….jsonl` file. Open it in a text editor or ask your coding assistant to summarize it after play. Each line records an accepted opening (turn zero) or move, its outcome and three lists under `playtest`.
+## Read the playtest history
+
+The terminal prints the private folder, `.ai-adventure/playtests/` inside the draft. Each successful opening starts a new dated `.jsonl` file, even after a restart in the same preview. Open a file in a text editor. Each line is one accepted opening, move or Undo. Failed requests and duplicate submissions add nothing.
+
+The first line is turn zero. Its `run` tells you which story, toolkit version and GM you used. An assistant appears as `assistant`. The preview records the draft repository’s `git.commit` when available. A true `git.dirty` means files under the adventure folder had local changes. A missing Git value is unknown. Two runs at one commit can test different drafts. Compare `storyHash` to check the loaded module and illustrations. Restart the preview process after editing to load your changes.
+
+Follow `seq` for the order of play and `turn` for the turn in the story. For example, after the opening, two moves and Undo, line 4 points back to line 2 in `restored`. A different second move on line 5 has `parent` 2. Both attempts are still there. Undo calls no GM and has no critique.
+
+On the opening and moves, read the outcome and three lists under `playtest`.
 
 - **Issues** flag friction, errors or confusing wording. Did a gate appear locked after the player opened it?
 - **Entertainment** suggests ways to make a moment more fun. Could the worried king on a coin turn up again at the worst possible moment?
@@ -83,9 +91,15 @@ The terminal prints the private report path. Each preview creates a new `.ai-adv
 
 The GM is asked for one entertainment idea and one harder variation at the opening and each ending, even if play went well. On other moves ideas are optional. Issues always need evidence. An empty list means the GM offered nothing in that category. A `null` value marks unusable feedback for one category or the entire turn. Neither proves the adventure passed.
 
-For illustrated games, `pictures` lists the available scene, reverse view, nearby and carried pictures, and any new handout. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Undo, turning around and zooming don’t add report entries. Check those views during play.
+For illustrated games, `pictures` lists the available scene, reverse view, nearby and carried pictures, and any handout on the current turn. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Turning around and zooming don’t add report entries. Check those views during play.
 
-Undo leaves earlier observations in the file. A restart adds another opening. Retain the report line number as well as the turn when comparing branches. Keep reports private. The toolkit leaves them out of the player’s view, saves, subsequent requests and adventure builds. A coding assistant may still remember its own observations. Use a fresh session for an independent check.
+Keep the reports private. They can contain spoilers and model-generated text. The toolkit ignores them in Git and leaves them out of the player’s view, saves, subsequent requests and adventure builds. Never give them to a blind player or feed them back to the GM. Use a fresh session for an independent check. Keep repeatable scenarios in `tests/` and submit only the adventure’s source, art and tests.
+
+## Report back after every playtest
+
+**Always include the GM’s feedback in the report to the author.** Start with what you tried, what happened and anything you couldn’t check. Then summarize issues, entertainment ideas and optional challenges separately. Count repeated observations and give the private file, sequence and turn for examples. Distinguish empty lists, missing feedback and a run with feedback switched off. Never assume silence means a test passed.
+
+When comparing runs, group them by story revision and GM. Did a problem disappear after an edit? Could you reproduce it with feedback off? Separate your own findings from the GM’s suggestions and ask before changing the plot or difficulty.
 
 ## Decide what to change
 

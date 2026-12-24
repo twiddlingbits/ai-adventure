@@ -53,7 +53,7 @@ test("playtest prompt has a separate cache key and no notes leak into a repair o
   assert.match(requests[1].input[0].content,/opening and every ending.*entertainment idea AND one challenge idea/);
 });
 
-test("only a committed start or move produces notes, never a duplicate, failed request or undo",async () => {
+test("committed actions include Undo without GM feedback and exclude duplicates and failures",async () => {
   const rows=[], requests=[];
   const answers=[{...opening,playtest:note},
     {...opening,reply:"Snow starts.",scene:null,edits:[{append:"Snow."}],playtest:{issues:42}},
@@ -82,11 +82,14 @@ test("only a committed start or move produces notes, never a duplicate, failed r
   const next=await request(move);
   assert.equal(next.game.history.length,1);
   assert.deepEqual(await request(move),next);
-  const undone=await request({action:"undo",revision:next.revision,id:randomUUID()});
+  const undo={action:"undo",revision:next.revision,id:randomUUID()};
+  const undone=await request(undo);
+  assert.deepEqual(await request(undo),undone);
   assert.equal(undone.game.history.length,0);
   assert.equal((await request({...move,id:randomUUID(),revision:undone.revision})).error,"failed");
   assert.deepEqual(rows,[{phase:"start",turn:0,outcome:"playing",playtest:note},
-    {phase:"move",turn:1,outcome:"playing",playtest:null}]);
+    {phase:"move",turn:1,outcome:"playing",playtest:null},
+    {phase:"undo",turn:0,outcome:"playing",playtest:null}]);
   assert.equal(requests.length,3);
   assert.doesNotMatch(JSON.stringify(requests),/Private observation/);
 });

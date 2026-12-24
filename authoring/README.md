@@ -65,6 +65,8 @@ Thinking starts with *The Waiting Boat*. Classic starts with a small playable ex
 
 [Playtesting your adventure](PLAYTEST.md) shows how to try unexpected moves, check the pictures and collect private feedback from the Thinking Game Master.
 
+For Thinking, add `--playtest` to either play command to keep a [private history](PLAYTEST.md#read-the-playtest-history) in `.ai-adventure/playtests/`. Ask your assistant to compare the latest runs and always report the GM’s ideas separately from what it observed, including any gaps in feedback.
+
 Keep a `tests/` folder beside your story file. Write down a solution, a failed approach and a way to recover. Run `ai-adventure check` and `ai-adventure test` in the adventure folder. Classic replays authored cases. For Thinking, play through the scenarios separately and compare the results with your notes.
 
 [Play and test your adventure](PLAY.md) covers both Game Master options. [Publishing your adventure](PUBLISH.md) compares local play, Take a Lantern, your own website, Electron and mobile apps. [Working on the engine itself?](PLAY.md#in-an-engine-checkout) Use the repository commands there.
