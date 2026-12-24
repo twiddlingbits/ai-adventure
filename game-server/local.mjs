@@ -15,9 +15,9 @@ const bundledPlayer = fileURLToPath(new URL("../preview/", import.meta.url));
 const types = { ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml" };
 
 // Build an exact route table once. No request path is ever opened as a file.
-function playerAssets(directory, story, assistant, embedded) {
+function playerAssets(directory, story, assistant, embedded, voice) {
   const assets = new Map();
-  const label = embedded ? "Game Master" : assistant ? "Your coding assistant · no API key" : "OpenAI · paid API";
+  const label = embedded ? "Game Master" : assistant ? (voice ? "Your coding assistant" : "Your coding assistant · no API key") : "OpenAI · paid API";
   const context = story.adventure ? "scene details" : "the full module and private notebook";
   const charges = story.adventure ? "Each move can use multiple paid requests."
     : "Starting or restarting a story and making moves use paid requests.";
@@ -30,7 +30,8 @@ function playerAssets(directory, story, assistant, embedded) {
       .replaceAll("__PLAYER_TITLE__", embedded ? "Local game" : "Local preview")
       .replace("__GM__", assistant ? "assistant" : "openai")
       .replace("__GM_LABEL__", label)
-      .replace("__DISCLOSURE__", disclosure);
+      .replace("__DISCLOSURE__", disclosure + (voice
+        ? " Listening sends spoken text and acting cues to ElevenLabs. New recordings use credits." : ""));
     assets.set("/" + page, ["text/html; charset=utf-8", html]);
   }
   assets.set("/", assets.get("/index.html"));
@@ -98,7 +99,7 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     throw Error("Choose a folder with either adventure.json or module.md.");
   const story = classic ? readClassicFolder(projectDir) : readThinkingFolder(projectDir);
   const embedded = origin === desktop;
-  const assets = playerAssets(playerDir, story, assistant, embedded);
+  const assets = playerAssets(playerDir, story, assistant, embedded, !classic && !!speech);
   const menu = classic && { stories: [], game: null, classicCovers: { [story.adventure.id]: story.cover } };
   // A desktop profile owns one save per story. Its identity never comes from the renderer.
   const slot = "desktop-" + (classic ? "classic-" + story.adventure.id : "thinking-" + story.id);

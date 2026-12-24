@@ -81,7 +81,7 @@ async function preview(dir, options) {
     throw error;
   }
   console.log(server.url, options.openai ? "OpenAI · paid · limit 100 API requests per session" :
-    "Assistant GM · no API key. Ask your assistant to follow AGENTS.md and run ai-adventure gm next --wait here.");
+    "Assistant GM. Ask your assistant to follow AGENTS.md and run ai-adventure gm next --wait here.");
   const stop = async () => {
     bridge?.close();
     await server.close();

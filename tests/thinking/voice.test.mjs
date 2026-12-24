@@ -32,7 +32,7 @@ function project(t) {
   writeFileSync(join(root,"module.md"), secret);
   // A minimal local shell, not a second connection to an active preview.
   writeFileSync(join(root,"assets.json"),"[]");
-  writeFileSync(join(root,"index.html"),"Test");
+  writeFileSync(join(root,"index.html"),"Test __DISCLOSURE__");
   mkdirSync(join(root,"images"));
   const images = [
     {file:"dock.webp",kind:"location",alt:"Salt spray."},
@@ -163,6 +163,8 @@ test("a provider failure or budget denial leaves the visible game intact, and di
     };
     const server=await startPreviewServer(root,{playerDir:root,send,speech});
     t.after(server.close);
+    const home=await (await fetch(server.url)).text();
+    assert.equal(home.includes("ElevenLabs"),enabled);
     const visit=visitor(server.url);
     const a=await visit({revision:(await visit()).revision,id:randomUUID(),action:"start",story:"dock"});
     assert.equal(!!a.game.voice,enabled);
