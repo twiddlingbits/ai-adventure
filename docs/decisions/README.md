@@ -61,5 +61,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [055 · Independent checkouts](055-independent-checkouts.md) | Read published games from an optional sibling clone during engine development. |
 | [056 · Package interfaces](056-package-interfaces.md) | Ship one toolkit for browser previews, embedded apps and hosted play. |
 | [057 · Thinking openings](057-thinking-opening.md) | Let the GM present the first scene from prose and save the result before the player acts. |
+| [058 · Spoken Thinking](058-spoken-thinking.md) | Direct speech during a normal GM turn and play authorized recordings separately. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.
