@@ -278,12 +278,17 @@ function preference(name, text) {
     try { localStorage.setItem(key, box.checked ? 'on' : 'off'); } catch {}
   });
   label.append(box, text);
-  return {label, show, enabled:() => !label.hidden && box.checked};
+  return {label, box, show, enabled:() => !label.hidden && box.checked};
 }
 
 export function voiceControls(form, layout) {
   const panel = el('div', 'voice-controls');
-  const replies = preference('replies', 'Autoplay GM replies');
+  const replies = preference('replies', el('span', 'long-label', 'Autoplay GM replies'));
+  replies.label.className = 'reply-narration';
+  const shortLabel = el('span', 'short-label', 'Narration');
+  const creditHint = el('small', '', 'Uses credits');
+  shortLabel.append(creditHint);
+  replies.label.append(shortLabel);
   const images = preference('pictures', 'Autoplay new items and handouts');
   const source = el('small');
   const status = el('span', 'voice-status');
@@ -355,6 +360,9 @@ export function voiceControls(form, layout) {
     effects?.view(hasEffects ? state : null);
     panel.hidden = !options.replies && !options.pictures && !hasEffects;
     replies.show(options.replies, options.live);
+    creditHint.hidden = !options.live;
+    replies.label.title = 'Read new Game Master replies aloud' + (options.live ? ' (uses live audio credits)' : '');
+    replies.box.setAttribute('aria-description', replies.label.title);
     images.show(options.pictures, options.live);
     source.textContent = options.live ? 'Live narration uses ElevenLabs credits' : 'Recorded audio';
     if (revision !== state?.revision || panel.hidden || locked) queue.stop();

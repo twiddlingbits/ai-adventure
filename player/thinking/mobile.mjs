@@ -1,5 +1,5 @@
 // Only the doors in the current view replace shortcuts. Keep a complete list
-// in journey notes, including exits on handouts or the other side of the room.
+// in the menu, including exits on handouts or the other side of the room.
 export function routeButtons(exits, markers, makeButton) {
   const doors = new Set(markers?.filter(marker => !marker.handout).map(marker => marker.exit));
   return exits.map(label => {
@@ -15,6 +15,14 @@ export function itemColumns(here, carrying) {
   return Math.round(Math.max(.3, Math.min(.7, share)) * 100) + '%';
 }
 
+function disclosure(title) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = title;
+  details.append(summary);
+  return details;
+}
+
 export function mobilePlayer() {
   const find = selector => document.querySelector(selector);
   const {body} = document;
@@ -24,13 +32,24 @@ export function mobilePlayer() {
   const form = find('#command-form');
   const notes = find('#notes-content');
   const preferences = find('#notes-voice');
+  const scene = find('#illustrated-scene');
+  const home = find('#home');
+  const homeLabel = home.textContent;
+  const place = disclosure('Location and exits');
+  const audio = disclosure('Audio options');
+  open.textContent = 'Menu';
+  open.setAttribute('aria-label', 'Game menu');
+  find('#journey-title').textContent = 'Game menu';
+  dialog.querySelector('.close-dialog').setAttribute('aria-label', 'Close game menu');
+  preferences.before(place, audio);
+  audio.append(preferences);
   const items = find('.collections');
   const room = find('#illustrated-room').previousElementSibling;
   const pack = find('#illustrated-inventory').previousElementSibling;
   const labels = [room.firstChild, pack.firstChild];
   const normal = labels.map(label => label.data);
   const positions = new Map();
-  let panel, here = 0, carrying = 0;
+  let panel, narration, here = 0, carrying = 0;
   const active = () => body.classList.contains('mobile-game');
 
   function counts(roomCount, packCount) {
@@ -60,9 +79,14 @@ export function mobilePlayer() {
       body.style.setProperty('--game-top', (viewport?.offsetTop ?? 0) + 'px');
       body.classList.toggle('compact-game', height < 560);
     }
-    const inForm = body.classList.contains('compact-game') && !form.hidden;
+    const compact = body.classList.contains('compact-game');
+    const inForm = compact && !form.hidden;
     if (inForm && open.parentNode !== form) form.prepend(open);
     else if (!inForm && open.parentNode === form) find('#mobile-art-title').after(open);
+    if (narration) {
+      if (compact && narration.parentNode !== preferences) preferences.prepend(narration);
+      else if (!compact && narration.parentNode !== scene) open.before(narration);
+    }
   }
 
   function update(voicePanel) {
@@ -70,11 +94,13 @@ export function mobilePlayer() {
     const enabled = narrow.matches && body.classList.contains('illustrated');
     if (enabled !== active()) {
       body.classList.toggle('mobile-game', enabled);
+      home.textContent = enabled ? 'Home' : homeLabel;
       open.hidden = !enabled;
       find('#mobile-routes').hidden = !enabled;
       if (enabled) {
-        move(items, find('#illustrated-scene'));
-        move(find('#scene-contents'), notes);
+        move(items, scene);
+        move(find('#scene-contents'), place);
+        for (const goal of place.querySelectorAll('.illustrated-objective')) move(goal, notes);
         move(find('#story-controls'), notes);
         move(find('.master-bar'), notes);
       } else {
@@ -82,20 +108,25 @@ export function mobilePlayer() {
         find('#mobile-art-title').after(open);
         for (const [node, slot] of positions) slot.replaceWith(node);
         positions.clear();
+        narration = null;
         body.classList.remove('compact-game');
         body.style.removeProperty('--game-height');
         body.style.removeProperty('--game-top');
       }
       counts(here, carrying);
     }
-    if (enabled && panel) {
-      for (const option of panel.querySelectorAll(':scope > label, :scope > small')) move(option, preferences);
-      preferences.hidden = panel.hidden;
+    if (enabled) {
+      audio.hidden = preferences.hidden = !panel || panel.hidden;
+      if (panel) {
+        narration ??= panel.querySelector('.reply-narration');
+        for (const option of panel.querySelectorAll(':scope > label, :scope > small')) move(option, preferences);
+      }
     }
     size();
   }
 
   open.addEventListener('click', () => {
+    place.open = audio.open = false;
     dialog.showModal();
     dialog.scrollTop = 0;
   });

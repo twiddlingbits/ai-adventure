@@ -67,7 +67,9 @@ An optional **Turn around** control shows the other side of a location without s
 
 On wide screens, keep the whole location illustration and command box in view. Separate the illustration from the scrolling story and show complete lines of prose at the edges. Let the player scroll the story and the scene independently. Give the location and inventory a full row each and let discoveries fill the reply width. Keep All adventures beside Start again.
 
-On phones, keep the illustration, Here, Carrying and the move box in view while the story scrolls. In a short window, give the location title’s space to the picture and move the items beside it. Keep exits without a visible door available by name. Notes opens the full description, every exit, goals, puzzles, audio preferences and journey controls for free. Turning around, resizing or inspecting an item must preserve a draft move. Allow scrolling to reach every control even on exceptionally short screens.
+While the Game Master prepares the opening, show a visible wait message even when the player chose the last card in a long catalog. Respect reduced motion. Clear the message on success, failure or retry.
+
+On phones, keep the illustration, Here, Carrying and the move box in view while the story scrolls. In a short window, give the location title’s space to the picture and move the items beside it. Keep exits without a visible door available by name. The game menu shows the objective, puzzle progress and available journey controls. Expand Location and exits for the full scene or Audio options for listening preferences. Put the Narration toggle for new replies in the header when there’s room and in Audio options when the keyboard is open. Turning around, resizing or inspecting an item must preserve a draft move. Allow scrolling to reach every control even on exceptionally short screens.
 
 During mobile narration, keep the entire reply readable and follow the approximate spoken passage. If the reader scrolls away, let them resume following with one tap. Stop following when playback ends or the journey changes.
 

@@ -305,7 +305,7 @@ body[data-illustration-theme="storybook"] .ending-rule { color:#82441f; }
 .exit-action:hover:enabled { background:#9d8b5550; }
 .exit-action:focus-visible { outline:3px solid #bd8541; outline-offset:3px; }
 .exit-action:disabled { opacity:.55; cursor:not-allowed; }
-body[aria-busy="true"] :is(button:disabled, input:disabled, select:disabled, .story-view, .story-view *) { cursor:progress; }
+body:has(#story[aria-busy="true"]) :is(button:disabled, input:disabled, select:disabled, .story-view, .story-view *) { cursor:progress; }
 .story-view .pending-turn .thinking { color:var(--art-accent,#e0ca91); font-style:italic; scroll-margin-block:calc(var(--bar-height,60px) + 12px) 20px; }
 @media(max-width:520px) {
  .story-controls { gap:6px; }
@@ -327,14 +327,40 @@ body:not(.dragging-item) :is(:hover:enabled,:focus-visible) > .painting-label { 
 .picture:not(.loaded) :is(.exit-marker,.painted-object) { display:none; }
 .image-tools button { overflow-wrap:anywhere; }
 
+/* Keep the opening visible from any catalog card, including a restart in play. */
+body:has(#catalog:not([hidden])) #retry-area { color:var(--copy); font:16px/1.5 Arial,sans-serif; letter-spacing:normal; }
+body:has(#catalog:not([hidden])) #retry-area p { margin-top:0; }
+body #status:has(> .opening-wait) {
+  position:fixed; inset:0; z-index:100; display:grid; place-items:center;
+  max-height:none; padding:16px; margin:0; overflow:auto; background:#161c19a6; cursor:progress;
+}
+.opening-wait {
+  box-sizing:border-box; width:min(100%, 330px); padding:25px 28px 30px;
+  border:1px solid #bc9457; border-radius:14px; box-shadow:0 12px 40px #19120740;
+  color:#352817; background:radial-gradient(ellipse at 50% 31%, #fff7ce, #f9efd9 65%);
+  font:italic 23px/1.3 Georgia,serif; text-align:center; letter-spacing:normal; text-wrap:balance;
+}
+.opening-wait svg {
+  display:block; width:62px; height:78px; margin:0 auto 14px; transform-origin:50% 7%;
+  stroke:#743a14; stroke-width:2.5; stroke-linejoin:round;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .opening-wait svg { animation:swing-lantern 1.15s ease-in-out infinite alternate; }
+}
+@keyframes swing-lantern {
+  from { transform:rotate(-10deg); filter:drop-shadow(0 0 4px #efae49); }
+  to { transform:rotate(10deg); filter:drop-shadow(0 0 10px #efae49); }
+}
+
 /* One voice at a time, with the same stop control in the picture viewer. */
+.voice-controls .short-label, #illustrated-scene .reply-narration .long-label { display:none; }
 .voice-controls {
   display:flex; align-items:center; flex-wrap:wrap; gap:2px 14px; padding:4px 0 0;
   color:var(--art-ink); font:13px/1.4 Arial,sans-serif;
 }
 .voice-controls label { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }
 .voice-controls input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
-body[data-illustration-theme="storybook"] .voice-controls { color-scheme:light; }
+body[data-illustration-theme="storybook"] :is(.voice-controls, .reply-narration) { color-scheme:light; }
 .voice-controls small { font-size:12px; color:var(--art-accent); }
 .voice-controls:has(.voice-status:not(:empty)) small { display:none; }
 .voice-status:empty { display:none; }
@@ -409,8 +435,8 @@ body.mobile-game .story-layout::before { content:none; }
 /* The picture and its markers share the same box, including portrait images. */
 .mobile-game #illustrated-scene {
   display:grid; flex:none; width:100%; order:-1;
-  grid-template-columns:minmax(0,1fr) auto auto;
-  grid-template-areas:"title flip menu" "art art art" "routes routes routes" "items items items";
+  grid-template-columns:minmax(0,1fr) auto auto auto;
+  grid-template-areas:"title flip voice menu" "art art art art" "routes routes routes routes" "items items items items";
 }
 .mobile-game #location-picture { display:contents; }
 .mobile-game #mobile-art-title {
@@ -423,6 +449,15 @@ body.mobile-game .story-layout::before { content:none; }
   font:600 14px Arial,sans-serif; padding:0 12px; gap:5px;
 }
 .mobile-game #journey-open { grid-area:menu; }
+.mobile-game #illustrated-scene .reply-narration {
+  grid-area:voice; display:flex; align-items:center; gap:5px; padding-inline:6px;
+  min-height:44px; color:var(--art-accent); font:14px Arial,sans-serif; cursor:pointer;
+}
+.reply-narration input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
+.reply-narration .short-label small { display:block; font-size:11px; }
+@media (max-width:480px) {
+  .mobile-game #illustrated-scene:has(.reply-narration:not([hidden])) .turn-around { font-size:0; gap:0; padding:0 10px; }
+}
 .mobile-game .view-divider { grid-area:flip; margin:0; gap:0; }
 .mobile-game .view-divider::before,.mobile-game .view-divider::after { content:none; }
 .mobile-game .painting {
@@ -500,16 +535,28 @@ body.mobile-game .story-layout::before { content:none; }
 .mobile-game .ending { margin:20px 0 8px; }
 .mobile-game .ending h2 { font-size:26px; margin:12px 0; }
 .mobile-game #journey-dialog {
-  background:var(--art-paper); color:var(--art-ink); padding:0 16px 16px; max-height:90dvh;
+  background:var(--art-paper); color:var(--art-ink); padding:0 18px 10px; max-height:90dvh;
+  width:min(360px, 100% - 28px); border-radius:14px;
 }
 .mobile-game #journey-dialog .dialog-head {
   position:sticky; top:0; align-items:center; color:inherit; background:var(--art-paper); z-index:1;
   border-bottom:1px solid var(--art-rule);
 }
-.mobile-game #journey-title { font:600 15px Arial,sans-serif; margin:0; }
+.mobile-game #journey-title { font:italic 24px Georgia,serif; letter-spacing:normal; margin:0; }
 .mobile-game #journey-dialog .close-dialog { color:inherit; width:44px; height:44px; }
 .mobile-game #journey-dialog .master-bar { position:static; flex-wrap:wrap; height:auto; margin-top:12px; }
-.mobile-game #journey-dialog .story-controls button { flex:auto; padding:10px 6px; min-height:44px; }
+.mobile-game #journey-dialog .story-controls { margin:16px 0; gap:8px; }
+.mobile-game #journey-dialog .story-controls button {
+  flex:auto; padding:10px 7px; min-height:44px; background:var(--art-field); color:var(--art-accent);
+  font:14px Arial,sans-serif; letter-spacing:normal; text-transform:lowercase; border-radius:7px;
+}
+.mobile-game #journey-dialog .story-controls button::first-letter { text-transform:uppercase; }
+.mobile-game #journey-dialog #undo:disabled { display:none; }
+.mobile-game #journey-dialog details { border-top:1px solid var(--art-rule); }
+.mobile-game #journey-dialog summary { padding:14px 0; color:var(--art-accent); font:15px Arial,sans-serif; cursor:pointer; }
+.mobile-game #journey-dialog .illustrated-heading { margin-top:0; }
+.mobile-game #journey-dialog .illustrated-heading h2 { font-size:21px; }
+.mobile-game #notes-voice { flex-direction:column; align-items:start; padding:0 0 12px; }
 
 /* In a short visual viewport (including the software keyboard), give the
    title space to the art. The two item groups sit beside it. */

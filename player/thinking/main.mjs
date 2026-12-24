@@ -318,6 +318,26 @@ function labelMarker(button, text, x, y) {
   if (x >= 65) button.classList.add('label-right');
   if (y <= 30) button.classList.add('label-below');
 }
+function openingWait() {
+  const wait = el('span', 'opening-wait', 'The Game Master is setting the scene…');
+  const lantern = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  lantern.setAttribute('viewBox', '0 0 62 78');
+  lantern.setAttribute('aria-hidden', 'true');
+  for (const [fill, shape] of [
+    ['none', 'M12 35C8 6 26 5 31 5s23 1 19 30'],
+    ['#ffe496', 'M18 31 12 59Q12 68 31 68T50 59L44 31Z'],
+    ['none', 'M17 32Q10 32 7 57T20 66M45 32Q52 32 55 57T42 66'],
+    ['#a95e20', 'M12 32 19 26H43L50 32ZM18 26V20Q31 12 44 20V26ZM19 67H43L48 73H14Z'],
+    ['#b14e0d', 'M31 37 34 47 43 50 34 53 31 63 28 53 19 50 28 47Z'],
+  ]) {
+    const path = document.createElementNS(lantern.namespaceURI, 'path');
+    path.setAttribute('d', shape);
+    path.setAttribute('fill', fill);
+    lantern.append(path);
+  }
+  wait.prepend(lantern);
+  return wait;
+}
 function doorIcon() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 32');
@@ -593,13 +613,15 @@ const puzzleList = $('#solved-puzzles'), puzzlesOpen = $('#puzzles-open');
 const puzzleDialog = $('#puzzles-dialog');
 function fitPuzzleList() {
   const pane = $('#scene-contents');
-  if (!puzzleList.offsetWidth) return;
+  // The phone menu is closed while new solves arrive. Its puzzle list
+  // always shows the last three, independent of the location disclosure.
+  if (!mobile.active() && !puzzleList.offsetWidth) return;
   const count = puzzleList.childElementCount;
   // In a single column, keep the story close. In the two-page view, show
   // everything that fits without adding a scrollbar to the scene.
   puzzleList.classList.remove('recent-only');
   puzzleList.start = 1;
-  const compact = count > 3 && (getComputedStyle(pane).overflowY !== 'auto' || pane.scrollHeight > pane.clientHeight);
+  const compact = count > 3 && (mobile.active() || getComputedStyle(pane).overflowY !== 'auto' || pane.scrollHeight > pane.clientHeight);
   if (compact) {
     puzzleList.start = count - 2;
     puzzleList.classList.add('recent-only');
@@ -765,7 +787,9 @@ function render() {
     $('#send').disabled = true;
     $('#progress').textContent = 'A charge could not be verified. This story is paused. Start again to play a new game.';
   }
-  document.body.setAttribute('aria-busy', String(busy));
+  // Leave the sibling status region live while the opening is being prepared.
+  catalog.setAttribute('aria-busy', String(busy));
+  story.setAttribute('aria-busy', String(busy));
 }
 function showNewReply(action) {
   const stream = $('#story-stream');
@@ -875,9 +899,11 @@ async function sendPending(autoplay = false) {
   endDrag();
   const starting = pending.action === 'start';
   busy = true;
-  status.textContent = starting ? 'The Game Master is preparing your opening scene…' : '';
+  // The selected card may be several screens below the catalog's live region.
+  // Replacing its contents with a result or error also removes the overlay.
+  status.textContent = '';
+  if (starting) status.append(openingWait());
   render();
-  if (starting) status.scrollIntoView({block:'nearest'});
   if (pending.action === 'move' && state.game) showPendingMove(pending.text);
   let completed = false, completedAction = null;
   try {

@@ -182,6 +182,23 @@ test('choosing recorded autoplay never opts the player into live spending', t =>
   assert.equal(checkbox.checked, true);
 });
 
+test('the same reply checkbox carries the live credit warning into the phone header', t => {
+  const {controls} = fakeControls(t);
+  const [replies] = controls.panel.children;
+  const [box, full, short] = replies.children;
+  assert.equal(replies.className, 'reply-narration');
+  assert.equal(full.textContent, 'Autoplay GM replies');
+  assert.equal(short.children[0].textContent, 'Narration');
+  const hint = short.children[1];
+  controls.view(start);
+  assert.equal(hint.hidden, false);
+  assert.match(box['aria-description'], /Game Master replies.*credits/);
+  controls.view({...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}});
+  assert.equal(hint.hidden, true);
+  assert.doesNotMatch(box['aria-description'], /credits/);
+  assert.equal(box.checked, false);
+});
+
 test('a manual choice interrupts the current clip and skips the rest of its queue', async () => {
   const calls = [];
   const queue = speechQueue(() => {}, (revision, target, signal) =>
