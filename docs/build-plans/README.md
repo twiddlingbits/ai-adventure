@@ -68,7 +68,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06D | Author guides | Complete | [Plan](06d-author-guides/PLAN.md) · [Results](06d-author-guides/RESULTS.md) |
 | 06E | Thinking Game Master opening | Complete locally | [Plan](06e-thinking-opening/PLAN.md) · [Results](06e-thinking-opening/RESULTS.md) |
 | 06F | Private Thinking playtests | Complete locally | [Plan](06f-thinking-playtests/PLAN.md) · [Results](06f-thinking-playtests/RESULTS.md) |
-| 06G | Describe finished illustrations | In progress | [Plan](06g-illustration-review/PLAN.md) |
+| 06G | Describe finished illustrations | Complete locally | [Plan](06g-illustration-review/PLAN.md) · [Results](06g-illustration-review/RESULTS.md) · `064102d` |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
