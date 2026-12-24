@@ -149,6 +149,12 @@ Play sends the saved revision and a reference to a reply, object or handout. The
 
 The [local playtest history](../../toolkit/playtest-history.mjs) appends voice choices alongside picture observations. Playback records refer to the accepted turn by sequence number. A late completion stays with its original revision and cannot become the parent of a move. See [how to read the history](../../authoring/PLAYTEST.md#check-narrator-and-character-voices).
 
+## Optional sound effects
+
+The [effects loader](../../game-server/thinking/effects.mjs) binds approved MP3s and descriptions to the story hash. The GM sees the list and the current ambience alongside its usual request. Its optional `sounds` choice is presentation data. The server saves one frame per accepted turn, restores ambience on Undo and discards the event. An omitted loop continues in the same location. Changing location requires a new selection and an ending clears the loop.
+
+The browser sees an opaque loop identifier and event availability. The same session and revision checks as speech protect requests for the current ambience or event. A request cannot name an arbitrary file. The [player](../../player/thinking/effects.mjs) starts silent, plays an event once on a new turn and lowers effects during speech. Only the [authoring command](../../toolkit/effects.mjs) can request new effects from a provider. See [the author guide](../../authoring/thinking/EFFECTS.md) and [playtest checks](../../authoring/PLAYTEST.md#check-sound-effects).
+
 ## Why ordered edits
 
 The [first experiment](../build-plans/04a-thinking-experiment/RESULTS.md) showed that a short story worked with a replacement string. Copying a dense record exceeded the output allowance. An editor call and readback solved that problem at the cost of additional requests. [Ordered edits](../build-plans/04b-incremental-notebook/RESULTS.md) retained the record in one response. Earlier experiments are available at Git revision 321c1b9.

@@ -19,6 +19,8 @@ Read `VOICES.md` beside the Thinking guide. A voice is a reusable performer. The
 
 As GM, give the narrator a consistent voice. Switch to the character for dialogue and back to the narrator afterward. Make expressive use of acting directions and remember choices for continuity. Follow the optional performance instructions in the request. Review `voices` alongside `pictures` in the same private history. A `listen` row records playback and has no GM critique.
 
+For sound effects, read `EFFECTS.md`. Use the same private authoring key for local narration and effects. Preview the request before confirming any spend. Let the GM select approved clips as part of the usual turn. Keep clues in the text. Check `effects` and `listen` in the same private history.
+
 ## Creating or revising illustrations
 
 After a story or art change, list what should be visible or absent in each affected view in `tests/`. Include unchanged backgrounds, the opening, return visits and other relevant states. Keep this list private from the blind reviewer. Follow “Check the story against each view” in `ILLUSTRATIONS.md`.

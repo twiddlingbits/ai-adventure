@@ -155,7 +155,7 @@ try {
       "/classic": ["initialState", "resolveProposal"],
       "/thinking": ["start", "submit", "undo"],
       "/game-server": ["createLocalGame", "createClassicHandler", "createThinkingHandler",
-        "createThinkingCast","createElevenLabsSpeech","createElevenLabsVoiceLibrary"],
+        "createThinkingCast","createElevenLabsSpeech","createElevenLabsVoiceLibrary","createElevenLabsEffects"],
       "/pglite": ["pgliteStore"]
     })) {
       const mod = await import(pkg + suffix);
@@ -191,6 +191,8 @@ try {
     assert.match(run(cwd, "check"), new RegExp("Valid " + engine));
       if (engine==="thinking") {
         assert.match(guide,/pre-recorded narration/i);
+        assert.match(guide,/EFFECTS\.md/);
+        assert.match(run(cwd,"prepare-effect","--name","coin","--text","One coin on stone","--duration","1"),/--generate/);
         writeFileSync(join(cwd,"cast.json"),JSON.stringify({narrator:"Guide",
           voices:[{name:"Guide",description:"A warm, familiar storyteller.",fallback:"Talia"}],
           readings:[{text:"Welcome."}]}));

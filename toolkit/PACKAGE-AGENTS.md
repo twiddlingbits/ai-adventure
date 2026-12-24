@@ -5,6 +5,7 @@ Resolve the file paths in this guide from the installed package root. Run comman
 ## Choose the task
 
 - **Cast a Thinking adventure.** Follow `authoring/thinking/VOICES.md`. Ask whether the author wants you to cast, offer auditions or follow their direction. Keep the narrator distinct from characters and use expressive acting directions. Pre-recorded narration ships with the game. Live narration is made during play. Confirm paid calls and account changes first. Keep keys, private voice choices and playtest records out of the build.
+- **Prepare sound effects.** Follow `authoring/thinking/EFFECTS.md`. Preview each request and confirm spending. Use one private ElevenLabs key per environment. Approve clips before building. Let the GM choose from them while keeping clues in the text.
 
 - **Try the sample.** Follow “Setup instructions for the desktop AI assistant” in the package README (`README.md`). If this package is already installed locally, use the local CLI described below and skip the global install.
 - **Start a story.** Read `authoring/README.md` to compare the engines. Create a new folder with `ai-adventure create <folder> --classic` for JSON rules or `ai-adventure create <folder> --thinking` for a Markdown module. Change into the folder and read its generated `AGENTS.md` before continuing.

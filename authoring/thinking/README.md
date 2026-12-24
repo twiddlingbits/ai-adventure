@@ -113,6 +113,8 @@ Your existing module is enough. With speech enabled, the GM can cast voices and 
 
 An adventure can have a cast just as it can have a collection of illustrations. [Cast a Thinking adventure](VOICES.md) explains how to audition voices, supply pre-recorded narration with the game and enable live narration during play. Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
 
+You can also [prepare sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. The player controls effects separately from speech.
+
 ## How time passes
 
 Acting, looking around, waiting and making a failed attempt each cost one step. Answering a question from known facts or asking for clarification costs none. The player can read the panel for free.

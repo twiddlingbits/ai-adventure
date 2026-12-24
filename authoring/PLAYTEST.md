@@ -105,7 +105,7 @@ The OpenAI option costs money. Feedback shares the opening or move request and a
 
 The terminal prints the private folder, `.ai-adventure/playtests/` inside the draft. Each successful opening starts a new dated `.jsonl` file, even after a restart in the same preview. Open a file in a text editor. Each line records an accepted opening, move, Undo or a listening event. Failed moves and duplicate move submissions add nothing.
 
-The first line is turn zero. Its `run` tells you which story, toolkit version and GM you used. An assistant appears as `assistant`. The preview records the draft repository’s `git.commit` when available. A true `git.dirty` means files under the adventure folder had local changes. A missing Git value is unknown. Two runs at one commit can test different drafts. Compare `storyHash` to check the loaded module, illustrations, cast and bundled narration. Restart the preview process after editing to load your changes.
+The first line is turn zero. Its `run` tells you which story, toolkit version and GM you used. An assistant appears as `assistant`. The preview records the draft repository’s `git.commit` when available. A true `git.dirty` means files under the adventure folder had local changes. A missing Git value is unknown. Two runs at one commit can test different drafts. Compare `storyHash` to check the loaded module, illustrations, cast, bundled narration and sound effects. Restart the preview process after editing to load your changes.
 
 Follow `seq` for the order of play and `turn` for the turn in the story. For example, after the opening, two moves and Undo, line 4 points back to line 2 in `restored`. A different second move on line 5 has `parent` 2. Both attempts are still there. Undo calls no GM and has no critique.
 
@@ -137,6 +137,12 @@ Add `--voice` to the playtest command for [live narration](thinking/VOICES.md). 
 - `source` distinguishes bundled `pre-recorded` audio, a `cached` reading, a fresh `live` request or a shared `in-flight` request. Check `status` for `served`, `failed`, `budget` or `cancelled`. Time in `ms` measures server handling. A served response cannot establish what reached the listener’s ears.
 
 Try one reply twice, a character returning after a move, then Undo. Listen in the actual player. The diagnostics omit the script, credentials and provider IDs. Treat the file as private even so.
+
+### Check sound effects
+
+With [prepared effects](thinking/EFFECTS.md), look for `effects` beside `pictures` and `voices` in the same private file. The game turn records the selected `ambience` and `event` even when the player has sound off. A `listen` line records a request for a clip, with its name, status and timing under `effects`. Follow `parent` to the turn. An uninterrupted loop needs no new request. A served clip can still be blocked or muted by the browser.
+
+Turn **Sound effects** on. Listen during narration, switch locations, reload and try Undo. The earlier loop should return on Undo. A one-time sound should never repeat just because you restored a turn. Check that silencing effects leaves speech alone and that no clue depends on listening.
 
 ## Review the run independently
 
