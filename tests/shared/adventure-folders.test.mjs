@@ -135,6 +135,7 @@ test("a folder can travel without the menu, unused art, test cases or author not
   const draft = join(root,"scratch");
   const out = join(root,"out");
   cpSync(join(catalogRoot,"thinking/the-dragons-small-lair"),draft,{recursive:true});
+  const expectedArt = JSON.parse(readFileSync(join(draft,"images","images.json"),"utf8")).images.map(i=>i.file).sort();
   mkdirSync(join(draft,"tests"),{recursive:true});
   for (const file of ["walkthrough.md","tests/win.case.json","tests/commands.json","images/secret.webp",".env"])
     writeFileSync(join(draft,file),"private planning");
@@ -143,7 +144,7 @@ test("a folder can travel without the menu, unused art, test cases or author not
   assert.throws(()=>buildMenu(out,engine=>engine==="thinking" ? [draft,draft] : []),/Repeated/);
   assert.throws(()=>buildMenu(out,engine=>engine==="classic" ? [draft] : []),/Expected one/);
   rmSync(draft,{recursive:true});
-  assert.equal(readThinkingFolder(game).art.assets.size,14);
+  assert.deepEqual([...readThinkingFolder(game).art.assets.keys()].sort(),expectedArt);
   assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),{id:"sample",title:"Hidden lair",description:"The cave"});
   assert.deepEqual(readdirSync(game).sort(),["cover.webp","images","listing.json","module.md"]);
   assert.ok(!readdirSync(join(game,"images")).includes("secret.webp"));

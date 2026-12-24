@@ -42,9 +42,9 @@ Before you plan the opening or the pictures, agree with your AI writing assistan
 2. **Understanding** — What purpose might they serve?
 3. **Problem solving** — How do I use them together?
 
-An illustrated game makes discovery much easier. The object list names things worth a closer look, and the painting lets the player select them. Understanding their purpose and working out how to use them together still take thought.
+An illustrated game makes discovery much easier. The object list names things worth a closer look, and the illustration lets the player select them. Understanding their purpose and working out how to use them together still take thought.
 
-Decide where you want the challenge to be. A spoon lying beside the bell is easy to find. A spoon inside a closed hamper takes some looking for. Either way, the player still has to think of using it as a clapper. If you hide the spoon, check that the painting, object list and labels all keep it hidden until the player opens the hamper.
+Decide where you want the challenge to be. A spoon lying beside the bell is easy to find. A spoon inside a closed hamper takes some looking for. Either way, the player still has to think of using it as a clapper. If you hide the spoon, check that the illustration, object list and labels all keep it hidden until the player opens the hamper.
 
 Watch a new player try the scene. Ask what gave them the idea. If trying every pair of objects worked without reading a clue, was that the experience you wanted?
 
@@ -105,7 +105,7 @@ Test a request that names only the goal, then one that supplies the missing idea
 
 ## Illustrate your adventure
 
-[Paint a location and its reverse view](ILLUSTRATIONS.md), add clickable objects and exits, then test the changes after a move and after Undo. The [quay example](ILLUSTRATIONS.md#prepare-the-files) uses the opening above.
+[Illustrate a location and its reverse view](ILLUSTRATIONS.md), add clickable objects and exits, then test the changes after a move and after Undo. The [quay example](ILLUSTRATIONS.md#prepare-the-files) uses the opening above.
 
 ## How time passes
 

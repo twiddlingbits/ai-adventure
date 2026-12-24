@@ -10,7 +10,7 @@ Let players try an idea with two objects without giving away solutions. Recogniz
 
 Treat a drop onto another object and the **Use on…** picker as two ways to type “Use X on Y”. Use the current public names. The hovered object takes precedence over the surrounding section. Previewing and cancelling are local. Submitting goes through the normal move path once. A list of permitted combinations would disclose solutions and prevent improvisation.
 
-Keep a compact list of every known exit even if the painting has doors. A route may be behind the player or visible only on a discovery.
+Keep a compact list of every known exit even if the illustration has doors. A route may be behind the player or visible only on a discovery.
 
 Let the Game Master record new puzzle successes with the illustrated reply. Keep each short label on the move that earned it. Reuse the existing transcript and undo history. No new request, puzzle definitions or authoritative score are needed. Recognition and paraphrased duplicates depend on model judgment.
 
@@ -18,4 +18,4 @@ Start Thinking browser games with Fast mode enabled. The player can change it in
 
 ## Check
 
-Try a useful and an ineffective pair, a cancelled drag, the keyboard picker and a failed request with a draft. Reopen the game and undo a solution. Check Fast and Standard receipts, downgrades, rejected reservations and retry identity. Verify both themes, including routes on the reverse painting.
+Try a useful and an ineffective pair, a cancelled drag, the keyboard picker and a failed request with a draft. Reopen the game and undo a solution. Check Fast and Standard receipts, downgrades, rejected reservations and retry identity. Verify both themes, including routes on the reverse view.

@@ -4,7 +4,7 @@
 
 [Study plan](PLAN.md) · [First results](RESULTS.md) · [Requirements](../../requirements/shared.md#screen-and-conversation) · [Scene and voice decision](../../decisions/044-thinking-scene-and-voice.md)
 
-**What we built.** [04G.1](../04g1-illustrated-thinking/PLAN.md) takes Journal and Storybook into live play. The [author guide](../../../authoring/thinking/README.md#illustrate-your-adventure) describes the current file format. The earlier alternatives below record the design study. Keep fixed landmarks such as the two hives in the painting. Show a different view when a prominent feature changes, as with the swarm leaving the pear tree.
+**What we built.** [04G.1](../04g1-illustrated-thinking/PLAN.md) takes Journal and Storybook into live play. The [author guide](../../../authoring/thinking/README.md#illustrate-your-adventure) describes the current file format. The earlier alternatives below record the design study. Keep fixed landmarks such as the two hives in the location illustration. Show a different view when a prominent feature changes, as with the swarm leaving the pear tree.
 
 ## What we have agreed
 
@@ -15,9 +15,9 @@
 
 ## What the kitchen tests
 
-Keep the stove, window and doorway in the painting. Show the almanac, door key and smoker as separate objects. When the key moves into inventory, the painting stays true. The smoker gets a second illustration when lit. The almanac page appears in the story when read. Its wording comes from [the module](../../../adventures/thinking/catalog/telling-the-bees/module.md). Until then the player sees only a small illustration of the book.
+Keep the stove, window and doorway in the location illustration. Show the almanac, door key and smoker as separate objects. When the key moves into inventory, the illustration stays true. The smoker gets a second illustration when lit. The almanac page appears in the story when read. Its wording comes from [the module](../../../adventures/thinking/catalog/telling-the-bees/module.md). Until then the player sees only a small illustration of the book.
 
-There are two reasonable approaches to fixed paintings. Omit movable objects by default. If the author wants a rich opening tableau containing them, try placing it once in the transcript, where it describes a moment in the past. A player who studies the persistent scene for clues should be able to trust it. Test that assumption with players before choosing a rule.
+There are two reasonable approaches to fixed illustrations. Omit movable objects by default. If the author wants a rich opening tableau containing them, try placing it once in the transcript, where it describes a moment in the past. A player who studies the persistent scene for clues should be able to trust it. Test that assumption with players before choosing a rule.
 
 ## A candidate Thinking design
 
@@ -30,7 +30,7 @@ Keep a short, private image catalog with the module. Group images by location, o
 | `smoker-lit.webp` | The same smoker giving off a white plume. Use while lit. |
 | `almanac-page.webp` | Tam’s final entry. Reveal on reading or examining the book. Preserve the exact wording and distinguish it from what the player has deduced. |
 
-These are examples of a possible catalog. The layout study uses a painting, a sheet of four object illustrations and a page image. It has no catalog parser.
+These are examples of a possible catalog. The layout study uses a location illustration, a sheet of four object illustrations and a page image. It has no catalog parser.
 
 **Persistent scene.** Today the public scene provides a location name, description, exits, inventory strings, objective and optional objectives. The Game Master returns a complete scene or `null`. Try adding a location image reference and named entries for visible and carried objects. Keep a stable identity when a smoker moves or changes appearance. Use one inventory entry for a loaded basket with its known contents. A player cannot see into a closed container just because the Game Master knows what it holds.
 

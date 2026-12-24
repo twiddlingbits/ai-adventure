@@ -6,7 +6,7 @@
 
 Keep the Markdown module and the terminal path intact. The server explicitly selects a private sibling directory with `images.json` and prepared WebP files. Validate the author’s theme, public opening, allowed roles, unique flat filenames, text bounds, file availability and references at startup. Include art and manifest changes in story compatibility. The filename is the sole key. A separate public alternative describes visible evidence. A private description tells the model what is depicted and when to use it.
 
-Use the original kitchen, a bee yard and an orchard. Keep moving items, secret passages and variable states out of the permanent paintings. Show the iron key, smoker, almanac and the catching basket as changing objects. Test the loaded basket, swarm, hives, balm and gate. Check Tam’s entry word for word. Write practical picture guidance for both Thinking styles.
+Use the original kitchen, a bee yard and an orchard. Keep moving items, secret passages and variable states out of the permanent illustrations. Show the iron key, smoker, almanac and the catching basket as changing objects. Test the loaded basket, swarm, hives, balm and gate. Check Tam’s entry word for word. Write practical picture guidance for both Thinking styles.
 
 ## B. Extend a turn
 
@@ -20,7 +20,7 @@ Use the active game’s session, story version, current scene and retained histo
 
 ## D. Share one interface
 
-One responsive Thinking page, two author-selected themes. Reuse history, exits, current task, model switch, pending and recovery controls. Give the artwork enough space without hiding the latest reply or command. Keep portable things out of the painted backdrop. Allow close inspection, alternative text and a free image retry, including keyboard and phone interaction. Keep a discovered page with its move. Leave room for a name without an image. No in-play graphics setting, generation during play, Classic changes, publication or deployment.
+One responsive Thinking page, two author-selected themes. Reuse history, exits, current task, model switch, pending and recovery controls. Give the artwork enough space without hiding the latest reply or command. Keep portable things out of the fixed backdrop. Allow close inspection, alternative text and a free image retry, including keyboard and phone interaction. Keep a discovered page with its move. Leave room for a name without an image. No in-play graphics setting, generation during play, Classic changes, publication or deployment.
 
 ### Additional checks requested during implementation
 

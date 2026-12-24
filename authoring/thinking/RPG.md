@@ -24,7 +24,7 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 **Give important facts more than one way to come out.** A sign explains the signal. A local knows the captain’s habits. The player might watch her glance back when metal strikes metal. If the player misses the sign, the story can still move. Let a character share only what they could know.
 
-**Show the effect of a mistake.** A scarf against brass makes a soft pat that disappears under the engine noise. That tells the player what went wrong. Leave them the pleasure of finding the next idea. If the next mistake could cost them something for good, make the danger clear first.
+**Show the effect of a mistake.** A scarf against brass makes a soft pat that disappears under the engine noise. That tells the player what went wrong. Leave them the pleasure of finding the next idea. If the next mistake could cost them something for good, let a detail in the scene hint at the risk.
 
 **Say which choice belongs to the player.** Give each room with a puzzle a [short puzzle note](README.md#what-should-the-player-figure-out). In *Telling the Bees*, “the smoker lights only at the stove” lets the Game Master pick the stove for the player. If finding a heat source is the puzzle, say so. Try “light the smoker” and check that it stays cold while the narrator asks how. Then answer “with a glowing coal from the grate.” Once the player has the idea, the narrator can supply the details of working the bellows.
 
@@ -114,7 +114,7 @@ the player’s choices. Let their words or behavior show why.
 
 ## Illustrate an improvised solution
 
-Keep the bell’s exposed rim visible. Paint the pier with the ferry distant, then alongside. Reuse that arrival picture whether the player rang the bell with a spoon or a boot. [Choose pictures by what changed](ILLUSTRATIONS.md#plan-pictures-that-change) so unexpected solutions still fit.
+Keep the bell’s exposed rim visible. Show the pier with the ferry distant, then alongside. Reuse that arrival picture whether the player rang the bell with a spoon or a boot. [Choose pictures by what changed](ILLUSTRATIONS.md#plan-pictures-that-change) so unexpected solutions still fit.
 
 ## Try three different players
 
@@ -144,7 +144,7 @@ Those three sentences let the Game Master judge a shout, a return trip and an at
 
 Write down where important objects begin and what moves with them. If a player leaves a loaded basket on the pier, the contents stay there. If they tell Kit something in confidence, the captain needs a way to learn it. Return after a few unrelated moves and check that the right people remember.
 
-If the world changes with time, name the event that starts the clock, what the player can notice and what happens when time runs out. Use the [game’s step rules](README.md#how-time-passes). A rising tide might cover the lower landing while the upper path stays open. Give the player enough warning to make a choice.
+If the world changes with time, name the event that starts the clock, what the player can notice and what happens when time runs out. Use the [game’s step rules](README.md#how-time-passes). A rising tide might cover the lower landing while the upper path stays open. On the way down the player sees a crab scuttle across the lowest step. On the way back, a wave breaks over the next one up.
 
 Decide who tells the story. A neighbor telling it years later might answer a greeting. Only someone on the pier can catch the letter.
 

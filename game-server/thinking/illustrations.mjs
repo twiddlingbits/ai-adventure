@@ -66,16 +66,16 @@ export function illustrate(story, directory) {
     if (!line(alt,1000)) throw Error(here+".alt needs one line of public text (up to 1000 characters)");
     if (reverse) {
       if (!Array.isArray(image.from) || !image.from.length || !image.from.every(name=>locations.has(name)))
-        throw Error(here+".from must list known location pictures");
+        throw Error(here+".from must list known location illustrations");
       if (Object.hasOwn(image,"whenVisible") && !objects.has(image.whenVisible))
-        throw Error(here+".whenVisible must name an object picture");
+        throw Error(here+".whenVisible must name an object illustration");
       reverseViews.push(image);
     } else {
       if (!line(description,320)) throw Error(here+".description needs one line for the model (up to 320 characters)");
       catalog.push({file,kind,description});
     }
     if (keys.includes("exitMarkers") && (kind === "object" || !Array.isArray(exitMarkers)))
-      throw Error(here+".exitMarkers must be a list on a location picture, reverse view or handout");
+      throw Error(here+".exitMarkers must be a list on a location illustration, reverse view or handout");
     const names = new Set();
     for (const [j,marker] of exitMarkers.entries()) {
       const path = here+".exitMarkers["+j+"]";
@@ -84,7 +84,7 @@ export function illustrate(story, directory) {
           ![marker.x,marker.y].every(n=>Number.isFinite(n) && n >= 0 && n <= 100))
         throw Error(path+" needs a lowercase marker name and x/y percentages from 0 to 100"+(kind === "handout" ? " and a from picture" : ""));
       if (kind === "handout" && !locations.has(marker.from))
-        throw Error(path+".from must name a known location picture");
+        throw Error(path+".from must name a known location illustration");
       const key = [marker.from,marker.marker].join("/");
       if (names.has(key)) throw Error(path+" repeats a marker on the same picture");
       names.add(key);
@@ -146,7 +146,7 @@ export function pictureObjectTargets(story,scene,file=scene.image) {
   });
 }
 
-// A reverse painting can show a way through even without its marker.
+// A reverse view can show a way through even without its marker.
 // Withhold the whole view until all its marked routes are known.
 export function reverseView(story,scene) {
   const candidates = story.art.reverseViews.filter(view=>view.from.includes(scene.image) &&

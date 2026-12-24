@@ -86,6 +86,7 @@ test("illustrated web adventures leave the paired text comparisons unchanged",()
 const artGuide = "authoring/thinking/ILLUSTRATIONS.md";
 function example(path, heading) {
   const section = readFileSync(path, "utf8").replaceAll("\r\n", "\n").split(heading + "\n")[1];
+  assert.ok(section, "Missing example heading " + heading + " in " + path);
   return JSON.parse(section.split("```json\n")[1].split("\n```")[0]);
 }
 
@@ -93,7 +94,7 @@ test("the Waiting Boat picture tutorial works with the installed starter", t => 
   const scene = {location:"Landing", description:"The river is rising.", objective:"Cross the river.",
     exits:[], optionalObjectives:[], image:"landing.webp", inventory:[{name:"Packet of seeds",image:null}],
     visibleObjects:[{name:"Fallen branch",image:"branch.webp"}]};
-  const catalog = example(artGuide, "## Paint your first location");
+  const catalog = example(artGuide, "## Illustrate your first location");
   const dir = folder(t);
   writeFileSync(join(dir, "images.json"), JSON.stringify(catalog));
   for (const image of catalog.images) writeFileSync(join(dir,image.file), bees.art.assets.get("key.webp").bytes);

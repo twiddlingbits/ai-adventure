@@ -196,7 +196,7 @@ body[data-story="bees"] .story-flourish { display:flex; align-items:center; gap:
 .story-flourish:before,.story-flourish:after { content:""; flex:1; border-top:1px solid var(--art-rule); }
 .story-flourish svg { width:34px; height:27px; flex:none; }
 .mobile-art-title, .picture-jump { display:none; }
-/* Keep the painting and command in view while each page scrolls separately.
+/* Keep the location illustration and command in view while each page scrolls separately.
    Small screens use one continuous page with jumps between scene and story. */
 @media(min-width:921px) and (min-height:540px) {
  body.playing .thinking-page {

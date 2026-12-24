@@ -6,7 +6,7 @@
 
 ## First experiment
 
-Use one painting of Tam’s kitchen, the same opening in Mrs. Pell’s voice and the same item illustrations. Change only how the page uses them. Preserve the current sample state when switching views.
+Use one illustration of Tam’s kitchen, the same opening in Mrs. Pell’s voice and the same item illustrations. Change only how the page uses them. Preserve the current sample state when switching views.
 
 1. **Journal.** Keep the picture and the objects beside the conversation. Check whether a player can follow both without scrolling away from the last reply.
 2. **Cinema.** Let the picture span the scene. Test whether the view establishes the room quickly and leaves space for reading.

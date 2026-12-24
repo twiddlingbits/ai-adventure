@@ -8,11 +8,11 @@
 
 Open `preview/index.html` in a browser. No setup is required. Select the sample moves to act. Tap a picture to enlarge it without acting. Take the key, light and take the smoker, then read the almanac. Inspect the handwriting or open the plain text. Close the page and switch layouts using the buttons at the top. The room, inventory and transcript stay together. Undo removes the latest move. Reset or reload starts over.
 
-The main question is which layout you would enjoy after twenty minutes of play. Check whether you still need the painting after the first few moves, and whether you can easily find the almanac entry again.
+The main question is which layout you would enjoy after twenty minutes of play. Check whether you still need the illustration after the first few moves, and whether you can easily find the almanac entry again.
 
 ## What the study established
 
-- Movable objects can change hands without repainting the kitchen. The lit smoker has a different illustration and label. The almanac stays on the table when read.
+- Movable objects can change hands without reillustration the kitchen. The lit smoker has a different illustration and label. The almanac stays on the table when read.
 - The first desktop layouts left a gap above the command box and pushed it off screen. Grouping the picture, possessions and task in one column brought the controls back into view.
 - An independent review identified a clipped almanac in the transcript and a mismatch between the button and typed command. On desktop a small page now sits beside Mrs. Pell’s reply. On phones it follows her reply. Players can type “View the page” after reading it.
 - The three PNGs are original artwork generated for this study. The almanac uses Tam’s exact entry from the [Thinking module](../../../adventures/thinking/catalog/telling-the-bees/module.md). Its illustration first loads on reading. All files are local, so anyone with the files could inspect the solution.

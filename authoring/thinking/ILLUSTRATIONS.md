@@ -1,18 +1,18 @@
 ---
 title: Illustrate a Thinking adventure
 order: 9
-description: Paint a playable scene, add a reverse view and keep pictures, objects and exits in step with the story.
+description: Illustrate a playable scene, add a reverse view and keep pictures, objects and exits in step with the story.
 ---
 
 # Illustrate a Thinking adventure
 
 Draw the moment **before** the player acts. Then draw the moment that proves the action mattered. A gate swings open, a dragon opens one eye or the light goes out. Good illustrations let players notice the consequences of their own choices.
 
-## Paint your first location
+## Illustrate your first location
 
 Start with [The Waiting Boat](README.md#make-your-first-scene). Make three WebP pictures and put them in `images/` beside `module.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
 
-- **`landing.webp`** is the view across the river. Paint the brass bell and its short rope. Leave the movable branch out of the background so the player can pick it up.
+- **`landing.webp`** is the view across the river. Show the brass bell and its short rope. Leave the movable branch out of the background so the player can pick it up.
 - **`bank.webp`** is the view back from the same spot. Show the near bank and the back of the landing. Keep the river behind the viewer.
 - **`branch.webp`** is the portable object. Use a plain or transparent background. Test the silhouette at the small size used in the inventory.
 
@@ -42,46 +42,46 @@ Save this list as `images/images.json`. The file contains just the theme and the
 
 Run `ai-adventure check` and [start a fresh preview](../PLAY.md). Check that the landing appears with the branch nearby and the packet in your inventory. Select **Turn around** twice. The view should change and return without a new move. Pick up the branch and check that its picture travels with it. Undo the pickup. You should see the same introduction and pictures as before.
 
-To finish the scene, edit a copy of `landing.webp` to add the boat alongside. Give it a new filename, a `location` entry and a description that clearly says when the boat has arrived. Add the new filename to the reverse picture’s `from` list if the bank still looks the same. Put the arrival condition in the module so an unsuccessful shout leaves the river empty.
+To finish the scene, edit a copy of `landing.webp` to add the boat alongside. Give it a new filename, a `location` entry and a description that clearly says when the boat has arrived. Add the new filename to the reverse view’s `from` list if the bank still looks the same. Put the arrival condition in the module so an unsuccessful shout leaves the river empty.
 
 ## Direct the artist
 
 Sketch a floor plan before you generate pictures. Mark where the player stands, which way they face, the exits, the light source and anything large enough to block a sight line. Pick an aspect ratio, palette, medium and time of day. A wide 16:9 frame works well for places. Save a reference image for each recurring character and prop.
 
-**Ask for a base painting.**
+**Ask for a base illustration.**
 
 > Paint a wide storybook watercolor at eye level from the end of a timber landing. A brass bell hangs on the left. Its rope ends a foot above an adult’s reach. A flooded river fills the middle distance. Across it, a single amber window glows in the dusk. Leave the landing empty. No boat, lettering or interface.
 
-**Edit the approved painting for each state.** Give the artist the same base image each time. Specify the one change and what must stay fixed. Starting from the last edit again and again can gradually move a doorway or change a character’s face.
+**Edit the approved illustration for each state.** Give the artist the same base image each time. Specify the one change and what must stay fixed. Starting from the last edit again and again can gradually move a doorway or change a character’s face.
 
 > Keep the camera, framing, light, bell, rope and far bank fixed. Bring a small wooden ferry alongside the right edge of the landing. Its bow touches the nearest piling. Leave the window in view.
 
-**Turn the camera for the reverse view.** Supply the sketch and painting as references. Rotate the view 180 degrees in place. A mirror image would still show the far bank. A real turn reveals what was behind the player. Check which side catches the light, where the shoreline continues and how the route looks from the adjoining location.
+**Turn the camera for the reverse view.** Supply the sketch and illustration as references. Rotate the view 180 degrees in place. A mirror image would still show the far bank. A real turn reveals what was behind the player. Check which side catches the light, where the shoreline continues and how the route looks from the adjoining location.
 
 ## Plan pictures that change
 
 Write a row for each visible change before commissioning art. Name the event, the lasting fact to remember and what the player can now see. Use the same terms in the module, picture descriptions, labels and test cases.
 
-| Change | Location painting | Object and story check |
+| Change | Location illustration | Object and story check |
 | --- | --- | --- |
-| Open a chest | If painted into the room, edit the lid in place. Otherwise reuse the room. | Switch `chest-closed.webp` to `chest-open.webp`. Reveal the contents only now. If a gem can be taken, plan an empty version too. |
+| Open a chest | If part of the location illustration, edit the lid in place. Otherwise reuse the room. | Switch `chest-closed.webp` to `chest-open.webp`. Reveal the contents only now. If a gem can be taken, plan an empty version too. |
 | Light the lamp | In a cave, replace the dark frame with the lit view. In daylight, keep the room. | Use a burning lamp icon. When the last oil runs out, remove unseen objects and markers from the dark view. |
 | Wake a dragon | Keep the path, ledge and hoard fixed. Change the eyelid, head and posture. | Update the close-up, name and description together. Visiting again should show the same alert dragon. |
-| Carry a chest away | A movable chest needs a separate object picture or a room without it. | Keep its current open or closed state in the carrying list, after dropping it and on a return visit. |
+| Carry a chest away | A movable chest needs a separate object illustration or a room without it. | Keep its current open or closed state in the carrying list, after dropping it and on a return visit. |
 
 Give the Game Master an explicit rule in the module. For example, “Once the latch clicks, remember that the chest is open. Show the open chest until the player closes it. Once the gem is taken, show the empty chest whenever it is open.” A filename alone never enforces a puzzle rule.
 
-In *The Dragon’s Small Lair*, returning to the floor after the first climb pairs `stirring.webp` with `alert.webp`. The earlier pair is `lair.webp` and `sleeping.webp`. In *The Hollow That Answers*, one dark picture can serve many underground locations because it reveals no landmarks. Paint combinations only when the player can see a difference.
+In *The Dragon’s Small Lair*, returning to the floor after the first climb pairs `stirring.webp` with `alert.webp`. The earlier pair is `lair.webp` and `sleeping.webp`. In *The Hollow That Answers*, one dark picture can serve many underground locations because it reveals no landmarks. Create combinations only when the player can see a difference.
 
-Players can see a painting of their surroundings and smaller pictures of nearby objects and items they carry. A **handout** is a picture the player discovers on a move, such as a page from a book. Save handouts for after the opening. Each stays with the move that revealed it. A player can reopen it for free. Undoing the discovery removes it unless an earlier copy remains.
+The **location illustration** shows where the player stands. A **reverse view** shows what’s behind them. **Object illustrations** show nearby characters and objects, including anything the player carries. A **handout** is an illustration revealed in the story during a move, such as a page from a book. Save handouts for after the opening. Each stays with the move that revealed it. A player can reopen it for free. Undoing the discovery removes it unless an earlier copy remains.
 
-## Decide what belongs in the painting
+## Decide what belongs in the location illustration
 
 Give players the pleasure of seeing their actions change the world. A richer set of pictures can make an adventure more entertaining, especially when players return to a familiar place and notice a difference. In *Telling the Bees*, the orchard gate stands open on the way home and the branch that held the swarm is bare.
 
-Plan variations for **objects** as well as **places**. Imagine the pictures side by side. What tells you at a glance that the smoker is lit or the basket is full? Follow the object from the scene to the player’s hands and back. Check the painting, close-up, label and carrying list after the change, after dropping the object and after Undo.
+Plan variations for **objects** as well as **places**. Imagine the pictures side by side. What tells you at a glance that the smoker is lit or the basket is full? Follow the object from the scene to the player’s hands and back. Check the illustration, close-up, label and carrying list after the change, after dropping the object and after Undo.
 
-Imagine the player leaves with everything they can carry. What should still be in the picture? In *Telling the Bees*, the two hives stay under the eaves. The basket can travel. Paint the hives into the yard and give the basket its own picture. A permanent fixture can also have a close-up in the object list.
+Imagine the player leaves with everything they can carry. What should still be in the picture? In *Telling the Bees*, the two hives stay under the eaves. The basket can travel. Include the hives in the yard and give the basket a separate object illustration. A permanent fixture can also have a close-up in the object list.
 
 | When the player… | What should change |
 | --- | --- |
@@ -92,13 +92,13 @@ Imagine the player leaves with everything they can carry. What should still be i
 | Reads the almanac | Attach the page to this move. Include the exact writing in its text description. |
 | Examines the straw hive | Show the view across the yard from hive height as a handout. Add the newly discovered route to the exits. |
 
-When a change dominates the scene, make two views from the same angle. Give your artist the first painting as a reference and specify what changes in the second. For a dragon’s lair, keep the rocks and ledge in place and show the dragon alive in one version and slain in the other. Check that both pictures agree with the directions in your story.
+When a change dominates the scene, make two views from the same angle. Give your artist the first location illustration as a reference and specify what changes in the second. For a dragon’s lair, keep the rocks and ledge in place and show the dragon alive in one version and slain in the other. Check that both pictures agree with the directions in your story.
 
 ## Check the view from the player’s position
 
-Before asking an AI to paint a location, read the nearby locations, object descriptions and puzzle notes together. Trace the player’s path. Where do they stand? What can they see from there? What can they see only after they bend down, open something or move closer?
+Before asking an AI to illustrate a location, read the nearby locations, object descriptions and puzzle notes together. Trace the player’s path. Where do they stand? What can they see from there? What can they see only after they bend down, open something or move closer?
 
-Try the same route twice, once empty-handed and once carrying an object. From a high ledge, a distant pile of gold can still be visible in the painting. A sword left in the gold should be out of reach. A sword carried up the path should be in the player’s hand. Check the return trip too. Describe the distances and the objects in the module, then put the [checks for the pictures and controls](../PLAYTEST.md) in the adventure’s tests.
+Try the same route twice, once empty-handed and once carrying an object. From a high ledge, a distant pile of gold can still be visible in the location illustration. A sword left in the gold should be out of reach. A sword carried up the path should be in the player’s hand. Check the return trip too. Describe the distances and the objects in the module, then put the [checks for the pictures and controls](../PLAYTEST.md) in the adventure’s tests.
 
 In *Telling the Bees*, the player stoops at the straw hive and looks back across the yard. From that height they can see a way through the hedge. A continuous brick wall would make the discovery hard to believe. Give the artist a direction like this.
 
@@ -106,7 +106,7 @@ In *Telling the Bees*, the player stoops at the straw hive and looks back across
 
 Check the finished picture twice. First, look at it as a new player. Can you spot the solution too soon? Then try the discovery in the game. Can you explain how the player sees it from there? A close-up of the hive can show its shape and texture. The view back across the yard belongs to the discovery.
 
-In a dark scene, decide which light sources still work. In *The Hollow That Answers*, putting out the lamp on a ledge calls for a dark view. The same action in a sunlit hut only changes the lamp picture. Test the last unit of fuel as well as deliberate actions. If two things can change independently, list the combinations before painting. The vault has three states for the stone and two for the bars, so it needs six views.
+In a dark scene, decide which light sources still work. In *The Hollow That Answers*, putting out the lamp on a ledge calls for a dark view. The same action in a sunlit hut only changes the lamp picture. Test the last unit of fuel as well as deliberate actions. If two things can change independently, list the combinations before creating the illustrations. The vault has three states for the stone and two for the bars, so it needs six views.
 
 ## Prepare the files
 
@@ -144,7 +144,7 @@ This second example uses the [quay opening](README.md#what-the-player-sees) in `
 - `description` tells the Game Master what the picture shows and when to use it. `alt` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
 - Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds, descriptions and available marker names. It cannot see the pixels, coordinates or `alt`.
 
-Start on the quay. Look for the boat in the painting and object list, the `gangplank` door on the painting and both exits in the panel. The bag and lantern have names only. The timetable should stay hidden. Check your handouts at phone size.
+Start on the quay. Look for the boat in the location illustration and object list, the `gangplank` door over the boat and both exits in the panel. The bag and lantern have names only. The timetable should stay hidden. Check your handouts at phone size.
 
 ## Let the player use the pictures
 
@@ -152,13 +152,13 @@ Opening a close-up and zooming are free. **Examine** sends a move to the Game Ma
 
 Players can choose **Pick up** or **Drop**, or drag a picture onto the other section’s heading or empty space. The Game Master decides whether the object moves. If an object is also an exit, test both actions. Trying to pick up a bolted gate should leave the player where they are with the gate still bolted.
 
-## Make an object in the painting interactive
+## Make an object in the location illustration interactive
 
-If an object has a clear place in the painting, draw an invisible rectangle around it with `objectTargets`. In the quay example, the boat starts 20% from the left and 38% from the top. Its rectangle covers 42% of the picture’s width and 30% of its height. Use the filename of the boat’s object picture. Keep each rectangle inside the picture and separate from other object rectangles.
+If an object has a clear place in the location illustration, draw an invisible rectangle around it with `objectTargets`. In the quay example, the boat starts 20% from the left and 38% from the top. Its rectangle covers 42% of the picture’s width and 30% of its height. Use the filename of the boat’s object illustration. Keep each rectangle inside the picture and separate from other object rectangles.
 
-The same rectangle supports two actions. Selecting the boat opens the same free close-up as choosing its picture or name in **This location**. From there the player can choose **Examine**. Dragging another object onto the painted boat sends the same request as dropping it on the boat in the list. The door symbol still means travel. Clicking the background enlarges the painting for free.
+The same rectangle supports two actions. Selecting the boat opens the same free close-up as choosing its picture or name in **This location**. From there the player can choose **Examine**. Dragging another object onto the boat in the scene sends the same request as dropping it on the boat in the list. The door symbol still means travel. Clicking the background enlarges the illustration for free.
 
-Mark each location or reverse view separately. The target works only while one object in **This location** has that picture and its name identifies it clearly. For example, mark the swarm on the branch in one orchard painting. Leave the bare branch unmarked in the other. Test the same spot before and after catching the bees.
+Mark each location or reverse view separately. The target works only while one object in **This location** has that picture and its name identifies it clearly. For example, mark the swarm on the branch in one orchard illustration. Leave the bare branch unmarked in the other. Test the same spot before and after catching the bees.
 
 ## Let players try two objects together
 
@@ -174,7 +174,7 @@ There’s no checklist to write. Where a puzzle takes several steps, say what fi
 
 ## Mark a way through
 
-Look for each visible exit in the painting. If you can point to it, add a small door symbol there with `exitMarkers`. In the quay example, the door sits 67% across from the left and 56% down from the top. Both coordinates range from 0 to 100. Leave enough space for a fingertip between doors. If a gate is also an object, place the door symbol just above it so players can tap either one on a phone. If the path is out of view, the player can still use the exit list.
+Look for each visible exit in the location illustration. If you can point to it, add a small door symbol there with `exitMarkers`. In the quay example, the door sits 67% across from the left and 56% down from the top. Both coordinates range from 0 to 100. Leave enough space for a fingertip between doors. If a gate is also an object, place the door symbol just above it so players can tap either one on a phone. If the path is out of view, the player can still use the exit list.
 
 Give each route a short, meaningful name such as `orchard-gate` or `badger-gap`. Use lowercase letters and digits, with single hyphens between words, up to 64 characters. Two routes can both lead east. Name the feature that tells them apart.
 
@@ -194,7 +194,7 @@ You can mark an exit on a handout too. For example, here is the picture that app
 }
 ```
 
-Here `from` names the location picture where the journey begins. If the yard also has an open-gate painting, add a second entry with that filename. After the player leaves, the picture stays in the story and the door disappears. Check that looking around before the discovery gives away neither the passage nor its marker.
+Here `from` names the location illustration where the journey begins. If the yard also has an illustration of the open gate, add a second entry with that filename. After the player leaves, the picture stays in the story and the door disappears. Check that looking around before the discovery gives away neither the passage nor its marker.
 
 ## Give the player a second view
 
@@ -205,7 +205,7 @@ In *Telling the Bees*, **Turn around** reveals the way home. Looking back costs 
 | Swarm on branch · `orchard-swarm.webp` | `orchard-return.webp` | `orchard-return-open.webp` |
 | Bare branch · `orchard.webp` | `orchard-return.webp` | `orchard-return-open.webp` |
 
-Here are the two reverse entries from the orchard’s `images` array. Both refer to the two forward locations and both need the corresponding gate object pictures in the same catalog. Measure the clickable rectangle and the two exit points on **each** finished picture. Notice how the gate marker shifts when the gate opens.
+Here are the two reverse entries from the orchard’s `images` array. Both refer to the two forward locations and both need the corresponding gate object illustrations in the same catalog. Measure the clickable rectangle and the two exit points on **each** finished picture. Notice how the gate marker shifts when the gate opens.
 
 ```json
 [
@@ -238,13 +238,15 @@ Here are the two reverse entries from the orchard’s `images` array. Both refer
 
 **If Turn around disappears**, check the current scene.
 
-1. The forward filename must be in `from`. A reverse picture has `alt` and no `description`. The player interface chooses it automatically.
+1. The forward filename must be in `from`. A reverse view has `alt` and no `description`. The player interface chooses it automatically.
 2. Exactly one reverse entry must match. `whenVisible` checks the **image** of an object in `visibleObjects`. An item in inventory or a note saying “gate open” cannot select that view. Omit `whenVisible` for an unchanging reverse. An unconditional view alongside a matching conditional one makes the choice ambiguous.
 3. Every exit marker on that view must match a known exit marker in the current scene. If the far side contains a secret route, leave that marker off until you have a view that can safely show it.
 
 Try all four combinations. With the gate shut, look behind you and test the bolt. Open the gate, turn back to the tree, then look behind you again. Undo opening the gate and check the bolt, the exit label and the target. Repeat after the swarm has gone.
 
 ## Check the pictures
+
+Follow the [visual playtest checklist](../PLAYTEST.md#inspect-the-pictures-on-every-turn) at the opening and after every move. Look at the images themselves. A file can load perfectly and still show the wrong side of a door.
 
 Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep `images.json` within 64 KiB, each WebP within 4 MiB and all pictures together within 24 MiB.
 

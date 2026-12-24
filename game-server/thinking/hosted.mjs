@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { openAITransport } from "../providers/openai.ts";
 import { gameMaster } from "./game-master.mjs";
+import { playtestPictures } from "./playtest.mjs";
 import { choices } from "./model-choices.mjs";
 import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
 
@@ -130,7 +131,8 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       // requests and Undo return above, before invoking the GM.
       if (audit && !saved.error) {
         try {
-          await provider.onPlaytest({phase:p.action, turn:state.history.length, outcome:state.outcome, playtest:audit.notes});
+          await provider.onPlaytest({phase:p.action, turn:state.history.length, outcome:state.outcome,
+            ...playtestPictures(saved.game), playtest:audit.notes});
         } catch {
           console.warn("Could not record private playtest notes. Your move was saved.");
         }

@@ -93,7 +93,7 @@ remark about what she actually saw or heard.
 
 ## Illustrate the clue
 
-Show the guard around the bell clearly enough to explain why a boot cannot reach the rim. Keep the shape of the gap consistent in both the pier painting and the bell close-up. [Plan the views](ILLUSTRATIONS.md) before revealing a solution.
+Show the guard around the bell clearly enough to explain why a boot cannot reach the rim. Keep the shape of the gap consistent in both the location illustration of the pier and the close-up of the bell. [Plan the views](ILLUSTRATIONS.md) before revealing a solution.
 
 ## Test the puzzle
 

@@ -6,7 +6,7 @@
 
 ## What changed
 
-Implementation through `15fe679` includes Engine `8b3e581` and Experience `ac6e612`, `d81c722` and `e8580e6`. One interface uses an author-selected theme. Four views of three places, thirteen object pictures and one handwritten page occupy 3.49 MiB in WebP. Only descriptions and filenames travel to the Game Master with the adventure. The server reads the saved view and surviving handouts to decide which files the browser may request.
+Implementation through `15fe679` includes Engine `8b3e581` and Experience `ac6e612`, `d81c722` and `e8580e6`. One interface uses an author-selected theme. Four views of three places, thirteen object illustrations and one handwritten page occupy 3.49 MiB in WebP. Only descriptions and filenames travel to the Game Master with the adventure. The server reads the saved view and surviving handouts to decide which files the browser may request.
 
 Ordinary inspection is free in the local study and live game. In live play a drag or explicit Take or Drop sends one ordinary move. An unsent draft survives a drag. On narrow screens the player can jump between the latest reply and the scene. The earlier kitchen study remains a scripted layout comparison.
 
@@ -40,9 +40,9 @@ The server can reject an unknown or wrongly classified picture. A valid handout 
 
 ## Human playtest follow-up
 
-The player found that the Game Master supplied a puzzle solution, the yard painting made a sightline hard to believe and enlarging an object felt like examining it. The [revised module](../../../adventures/thinking/catalog/telling-the-bees/module.md) leaves the choice of heat source to the player. Grass now hides the foot of the hedge in the yard painting. A separate view from hive height shows what the player can see when they stoop. The adventure now has 19 pictures.
+The player found that the Game Master supplied a puzzle solution, the yard illustration made a sightline hard to believe and enlarging an object felt like examining it. The [revised module](../../../adventures/thinking/catalog/telling-the-bees/module.md) leaves the choice of heat source to the player. Grass now hides the foot of the hedge in the yard illustration. A separate view from hive height shows what the player can see when they stoop. The adventure now has 19 pictures.
 
-Through `a73e548`, both themes gained a larger painting above the story on wide screens, separate scrolling for the story and location, and full-width rows for nearby and carried objects. Opening a picture is free. **Examine** sends a move, as do the exit buttons and arrows on the doors. The player can see the pending move while the Game Master thinks.
+Through `a73e548`, both themes gained a larger illustration above the story on wide screens, separate scrolling for the story and location, and full-width rows for nearby and carried objects. Opening a picture is free. **Examine** sends a move, as do the exit buttons and arrows on the doors. The player can see the pending move while the Game Master thinks.
 
 The [smoker and discovery rehearsals](../../../scripts/thinking/rehearse-guide.mjs) passed on Astra Low and Terra Low, nine live moves apiece. Both asked how to light the smoker, stopped the compound order to wait for an answer and accepted a source the player supplied. In a separate four-move Astra browser check, examining the almanac showed its page, the door arrow led to the yard, the painted hive kept the gap hidden and the straw hive revealed the new view and exit. These are observations of individual runs. The model still decides when a valid picture appears.
 
@@ -52,16 +52,16 @@ Controlled browser checks covered both themes, phones and six desktop viewport s
 
 In `fab20df`, the Game Master pairs a visible exit with a named marker in the same response that describes the scene. This lets it vary the wording of an exit without losing its place in the picture. If the match is missing or ambiguous, the player can still use the Exits list. The model decides when the player discovers a way through.
 
-The orchard is the one place in *Telling the Bees* where the player can **Turn around**. A view of the pear tree gives the player no way to see the gate behind them. The second painting shows that gate and the gap. The yard fits the hives, kitchen door and gate in one view. Looking back costs no move and keeps any unfinished command.
+The orchard is the one place in *Telling the Bees* where the player can **Turn around**. A view of the pear tree gives the player no way to see the gate behind them. The second illustration shows that gate and the gap. The yard fits the hives, kitchen door and gate in one view. Looking back costs no move and keeps any unfinished command.
 
-Live browser rehearsals covered Storybook on a desktop with Astra Low and Journal at phone width with Terra Low. Each used five moves and two undos. The gap stayed hidden until discovered. Its close-up led to the orchard and lost its active door after the move. Turning around sent no request. Opening the gate changed the painting and the player could return through the open gate. These checks establish what the models did on those runs, without guaranteeing the timing of future discoveries.
+Live browser rehearsals covered Storybook on a desktop with Astra Low and Journal at phone width with Terra Low. Each used five moves and two undos. The gap stayed hidden until discovered. Its close-up led to the orchard and lost its active door after the move. Turning around sent no request. Opening the gate changed the illustration and the player could return through the open gate. These checks establish what the models did on those runs, without guaranteeing the timing of future discoveries.
 
 Controlled browser checks included partial lines at the scroll boundary, keyboard controls, pending and blocked moves, the footer at 360 pixels, returning from **All adventures**, and a text-only game. Both previews served the updated footer. Type checking, all 703 tests and the nine-page author guide build passed.
 
 <details>
-<summary>Paintings and generation prompts</summary>
+<summary>Illustrations and generation prompts</summary>
 
-The built-in image generation tool produced these four paintings. The WebP files are part of the adventure’s 22-picture collection.
+The built-in image generation tool produced these four illustrations. The WebP files are part of the adventure’s 22-picture collection.
 
 **[yard.webp](../../../adventures/thinking/catalog/telling-the-bees/images/yard.webp)**
 
@@ -98,13 +98,13 @@ The two Game Masters grouped related successes differently. Both recorded the ri
 
 Independent review and local Chrome checks covered both themes, narrow and wide displays, real dragging, keyboard and touch, draft preservation, cancellation, retry, reload, undo and ending controls. A refused correction reservation now reports the budget, and a failed gesture no longer tells the player to resubmit an unrelated draft. Type checks, 711 offline tests and all nine pages of the guide passed. The first full run revealed a test teardown ordering error on Windows. Closing the disposable session before cleaning its folder fixed it.
 
-### Painted objects and puzzle history
+### Interactive objects and puzzle history
 
-An author can mark an object once in a location or reverse painting. The browser offers the same close-up as its thumbnail and name. Dropping another object on it submits the same Use command as the list. Only current unambiguous objects are eligible. The model's image briefing stays unchanged.
+An author can mark an object once in a location or reverse view. The browser offers the same close-up as its thumbnail and name. Dropping another object on it submits the same Use command as the list. Only current unambiguous objects are eligible. The model's image briefing stays unchanged.
 
-An independent check found that a doorway could obscure the painted gate on phones. Moving the symbol above the gate left room to select either. The controls in the close-up have equal emphasis. How to Play precedes the mode label, and the exit links sit under their own heading.
+An independent check found that a doorway could obscure the gate in the illustration on phones. Moving the symbol above the gate left room to select either. The controls in the close-up have equal emphasis. How to Play precedes the mode label, and the exit links sit under their own heading.
 
-Chrome checks with a local substitute covered Storybook and Journal at 320, 390 and 1440 pixels. Selecting the swarm from the painting, thumbnail or name opened identical controls without a move. Keyboard selection, dragging, draft preservation, the reverse gate, the bare branch, undo and viewing after victory passed. Runs with 8 and 48 solved puzzles checked the three-entry preview, full history, resize, undo and reload. Type checks, 713 offline tests and the nine-page guide build passed.
+Chrome checks with a local substitute covered Storybook and Journal at 320, 390 and 1440 pixels. Selecting the swarm from the illustration, thumbnail or name opened identical controls without a move. Keyboard selection, dragging, draft preservation, the reverse gate, the bare branch, undo and viewing after victory passed. Runs with 8 and 48 solved puzzles checked the three-entry preview, full history, resize, undo and reload. Type checks, 713 offline tests and the nine-page guide build passed.
 
 ### Picking up a fixture
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { gameMaster } from "../../game-server/thinking/game-master.mjs";
-import { readPlaytest } from "../../game-server/thinking/playtest.mjs";
+import { playtestPictures, readPlaytest } from "../../game-server/thinking/playtest.mjs";
 import { thinkingHandler } from "../../game-server/thinking/hosted.mjs";
 import { memoryStore } from "../../game-server/storage/index.ts";
 
@@ -19,8 +19,21 @@ const response = data => Response.json({status:"completed",output:[{type:"messag
 test("private observations are optional and bounded independently of a valid move", () => {
   assert.deepEqual(readPlaytest(blank),blank);
   assert.deepEqual(readPlaytest({...note, raw:"private"}),note);
+  for (const challenge of [["a".repeat(241)], ["a\u2028b"], ["a\u202eb"], ["a\u0085b"], ["a\u2029b"]])
+    assert.deepEqual(readPlaytest({...note,challenge}),{...note,challenge:null});
   for (const value of [undefined, null, {}, {issues:[]}, ...[0, [""], ["a","b"], ["x".repeat(241)], [123], ["\n"]]
     .map(issues=>({...blank,issues}))]) assert.equal(readPlaytest(value),null);
+});
+
+test("illustrated reports point only to current public art, without names, text or past handouts", () => {
+  const game={theme:"storybook",scene:{image:"dock.webp",visibleObjects:[{name:"A lamp",image:"lamp.webp"},{image:null}],
+    inventory:[{name:"Ring",image:"ring.webp"}]},reverse:{image:"bank.webp"},history:[],
+    imageText:{"hidden.webp":"Unseen solution"}};
+  const expected={scene:"dock.webp",reverse:"bank.webp",nearby:["lamp.webp",null],inventory:["ring.webp"],handout:null};
+  assert.deepEqual(playtestPictures(game),{pictures:expected});
+  assert.deepEqual(playtestPictures({...game,history:[{handout:"map.webp"}]}),{pictures:{...expected,handout:"map.webp"}});
+  assert.deepEqual(playtestPictures({...game,reverse:null,history:[{handout:"map.webp"},{}]}),{pictures:{...expected,reverse:null}});
+  assert.deepEqual(playtestPictures({scene:opening.scene}),{});
 });
 
 test("playtest prompt has a separate cache key and no notes leak into a repair or save", async () => {
@@ -37,6 +50,7 @@ test("playtest prompt has a separate cache key and no notes leak into a repair o
   assert.doesNotMatch(JSON.stringify(requests[0]),/playtest/);
   assert.doesNotMatch(JSON.stringify(requests[2]),/Private observation/);
   assert.match(requests[1].input[0].content,/Private playtest notes/);
+  assert.match(requests[1].input[0].content,/opening and every ending.*entertainment idea AND one challenge idea/);
 });
 
 test("only a committed start or move produces notes, never a duplicate, failed request or undo",async () => {
