@@ -3,6 +3,7 @@ import { openAITransport } from "../providers/openai.ts";
 import { gameMaster } from "./game-master.mjs";
 import { playtestPictures } from "./playtest.mjs";
 import { choices } from "./model-choices.mjs";
+import { savedPerformance, speechResponse } from "./voice.mjs";
 import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
 
 const cookie = "__Host-thinking";
@@ -99,7 +100,8 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       const {story,playerName} = command;
       const value = {
         revision: randomUUID(),
-        game: {id:story.id, hash:story.hash, playerName, state},
+        game: {id:story.id, hash:story.hash, playerName, state,
+          ...savedPerformance(row.game,command,state,!!provider.speech)},
         // Undo must not undo a receipt. Older retries still fail the revision check.
         receipts: [...row.receipts.slice(-127), {id:p.id, hash}],
       };
@@ -169,6 +171,11 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       if (request.method !== "POST") return json({error:"invalid"}, 405, {Allow:"GET, POST"});
       if (!token) return json({error:"expired"}, 409);
       const p = await payload(request);
+      if (!url.search && p?.action==="speak" && provider.speech) {
+        const owner = key(token);
+        const row = await store.update(owner,value=>unchanged(value,value));
+        return speechResponse(provider,stories,owner,row,p);
+      }
       if (url.search || !valid(p,provider.models)) return json({error:"invalid"}, 400);
       const result = await act(key(token),p);
       return json(result, result.error ? 409 : 200);

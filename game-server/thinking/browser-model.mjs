@@ -10,10 +10,10 @@ function openMeter(model, trial) {
   return thinkingModel(env, model, trial);
 }
 
-function responder(meter, story, audit, effort, fast, playerName) {
+function responder(meter, story, audit, effort, fast, playerName, performance) {
   const send = verifiedTransport(meter, entry => audit.receipts.push(entry));
   return gameMaster(story.module, meter.model, send, {
-    effort, fast, playerName, images:story.art?.images,
+    effort, fast, playerName, performance, images:story.art?.images,
     observeBatch: action => audit.batches.push(action),
     proposal: value => audit.proposals.push(value),
   });
@@ -33,9 +33,9 @@ export function browserModels(defaultId = "astra", open = openMeter) {
   return {
     name, meter: get(initial.model),
     models: choices.map(({id,label}) => ({id,label})),
-    respond(story, audit, id, fast = true, playerName) {
+    respond(story, audit, id, fast = true, playerName, performance) {
       const {model,effort} = choices.find(c => c.id === id);
-      return responder(get(model), story, audit, effort, fast, playerName);
+      return responder(get(model), story, audit, effort, fast, playerName, performance);
     },
     close() {
       for (const meter of meters.values()) meter.close();

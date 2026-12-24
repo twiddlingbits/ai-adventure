@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } from "./illustrations.mjs";
 import { start, submit, undo } from "../../engine/thinking/session.mjs";
+import { spokenWithReply } from "./voice.mjs";
 
 export const digest = text => createHash("sha256").update(text).digest("hex");
 export const uuid = s => typeof s === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
@@ -33,8 +34,10 @@ export function browserActions(stories, provider) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;
     const reverse = story?.art ? reverseView(story,state.scene) : null;
+    const imageText = story?.art ? pictureText(story,state,reverse) : {};
     return {revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
-      ...(story.art ? {theme:story.art.theme,imageText:pictureText(story,state,reverse),reverse,
+      ...(provider.speech ? {voice:true,spokenWithReply:spokenWithReply(saved,imageText)} : {}),
+      ...(story.art ? {theme:story.art.theme,imageText,reverse,
         exitMarkers:pictureExitMarkers(story,state.scene,state.history),
         objectTargets:pictureObjectTargets(story,state.scene)} : {}),
       story:story.id, opening:state.opening,
@@ -69,9 +72,11 @@ export function browserActions(stories, provider) {
     return {model,fast,starting,playerName,story,state};
   }
 
-  function play(p, {state,story,model,fast,playerName}, audit) {
+  function play(p, command, audit) {
+    const {state,story,model,fast,playerName} = command;
     if (p.action === "undo") return undo(state);
-    const respond = provider.respond(story,audit,model,fast,playerName);
+    const capture = provider.speech ? directions => { command.performance = directions; } : undefined;
+    const respond = provider.respond(story,audit,model,fast,playerName,capture);
     if (p.action === "start") return start(respond,story.art?.images);
     return submit(state, {id:p.id, text:p.text}, respond,story.art?.images);
   }

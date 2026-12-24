@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
+import { savedPerformance, speechResponse } from "./voice.mjs";
 
 // Single game per browser. Receipts live outside the rewindable game.
 // The private audit is durable even when the disposable review copy is unavailable.
@@ -84,6 +85,7 @@ export function localGames(directory, stories, provider) {
     const revision = ok ? randomUUID() : row.revision;
     let game = row.game;
     if (ok) game = JSON.stringify({
+      ...savedPerformance(saved,command,next,!!provider.speech),
       run,id:story.id,hash:story.hash,playerName,state:next, paused:!starting && !!saved.paused,
     });
     else if (unverified && !starting) game = JSON.stringify({...saved,paused:true});
@@ -115,5 +117,11 @@ export function localGames(directory, stories, provider) {
     if (!ok) return {error: audit.error === "gateway" && audit.receipts.every(r=>r.reserved===false) ? "budget" : "failed"};
     return view({game,revision});
   }
-  return {open,act,picture,close:()=>db.close()};
+  function speak(token,p) {
+    const owner = uuid(token) && digest(token);
+    const row = owner && lookup.get(owner);
+    if (row) row.game = JSON.parse(row.game);
+    return speechResponse(provider,stories,owner,row,p);
+  }
+  return {open,act,picture,speak,close:()=>db.close()};
 }
