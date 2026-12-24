@@ -209,12 +209,17 @@ function followNarration(reply, audio) {
   if (!stream || !follow || !line?.textContent.trim()) return;
   const {cues, words, restore} = passages(line);
   let active, position = stream.scrollTop;
+  let time = 0, word = 0;
   function update() {
     if (!line.isConnected || !document.body.classList.contains('mobile-game')) return finish();
-    // Streams can have an unknown duration. Estimate 150 words a minute
-    // until the browser reports the length, always using the playback clock.
+    // Estimate 150 words a minute until the browser knows the duration.
+    // Spread only the remaining words over the remaining time so a late
+    // duration or a longer stream can't pull the reader back up the page.
     const {currentTime = 0, duration} = audio;
-    const word = Number.isFinite(duration) && duration > 0 ? currentTime / duration * words : currentTime * 2.5;
+    if (currentTime < time) { time = 0; word = 0; }
+    const pace = Number.isFinite(duration) && duration > time ? (words - word) / (duration - time) : 2.5;
+    word = Math.min(words, word + (currentTime - time) * pace);
+    time = currentTime;
     const cue = cues.find(part => part.end > word) ?? cues.at(-1);
     if (active !== cue.span) {
       active?.classList.remove('narrating');

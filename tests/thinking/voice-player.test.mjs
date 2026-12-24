@@ -294,6 +294,32 @@ test('mobile narration follows the clock, yields to scrolling and resumes at the
   assert.equal(stream.scrollTop, 0);
 });
 
+test('a late stream duration never sends the highlight or scroll position backward', async t => {
+  const {audio, reply, stream, button} = await listening(t, {reply:1});
+  const [, second, last] = reply.children.filter(node => node.nodeName === 'SPAN');
+  second.offset = 120;
+  last.offset = 240;
+  audio.advance(3.5);
+  assert.equal(highlighted(reply), last);
+  assert.equal(stream.scrollTop, 220);
+  audio.advance(3.6, 9);
+  assert.equal(highlighted(reply), last);
+  assert.equal(stream.scrollTop, 220);
+  button.click();
+  await tick();
+});
+
+test('the remaining reading time is shared among the words still to come', async t => {
+  const {audio, reply, button} = await listening(t, {reply:1});
+  audio.advance(2); // Five words read, seven left.
+  audio.advance(2.1, 9);
+  assert.equal(highlighted(reply).textContent, 'Wait for the bell.');
+  audio.advance(5.2); // Seven remaining seconds at one word per second.
+  assert.equal(highlighted(reply).textContent, 'A curtain falls quietly.');
+  button.click();
+  await tick();
+});
+
 test('when the keyboard leaves room for one line, a wrapped phrase follows the spoken line', async t => {
   const {audio, opening, stream, button} = await listening(t, {reply:0});
   stream.clientHeight = 20;
